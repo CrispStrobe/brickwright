@@ -257,14 +257,64 @@ struct Document {
     writable: bool,
 }
 
-/// The open document, the one being loaded (not yet accepted by the VM), and a cold-launch
-/// association waiting for the web layer.
+/// Keep open candidates separate from the current document. Native events,
+/// recent entries and the file picker can all deliver overlapping opens.
+#[derive(Default)]
+struct DocumentSession {
+    current: Option<Document>,
+    candidates: std::collections::BTreeMap<u64, Document>,
+    pending: Option<LoadPayload>,
+    next_ticket: u64,
+    revision: u64,
+}
+
+impl DocumentSession {
+    fn offer(&mut self, document: Document) -> u64 {
+        self.next_ticket += 1;
+        self.candidates.insert(self.next_ticket, document);
+        if self.candidates.len() > 64 {
+            self.candidates.pop_first();
+        }
+        self.next_ticket
+    }
+
+    fn discard(&mut self, ticket: u64) {
+        self.candidates.remove(&ticket);
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|payload| payload.ticket == ticket)
+        {
+            self.pending = None;
+        }
+    }
+
+    fn activate(&mut self, ticket: u64, path: &str) -> Result<PathBuf, String> {
+        let candidate = self
+            .candidates
+            .get(&ticket)
+            .ok_or("No opened project to activate")?;
+        if candidate.path.display().to_string() != path {
+            return Err("The opened project changed while it was loading".into());
+        }
+        let candidate = candidate.clone();
+        let path = candidate.path.clone();
+        self.discard(ticket);
+        self.current = Some(candidate);
+        self.revision += 1;
+        Ok(path)
+    }
+
+    fn clear(&mut self) {
+        self.current = None;
+        self.revision += 1;
+    }
+}
+
 #[derive(Default)]
 pub struct Documents {
-    current: Mutex<Option<Document>>,
-    candidate: Mutex<Option<Document>>,
-    pending: Mutex<Option<LoadPayload>>,
-    /// Serialises saves, so two Save requests cannot interleave their conflict check and write.
+    session: Mutex<DocumentSession>,
+    /// Serialise native save dialogs and writes.
     saving: Mutex<()>,
 }
 
@@ -273,6 +323,7 @@ pub struct LoadPayload {
     name: String,
     bytes: Vec<u8>,
     path: String,
+    ticket: u64,
 }
 
 #[derive(Debug, Serialize)]
@@ -281,6 +332,7 @@ pub struct SaveResult {
     saved: bool,
     conflict: bool,
     name: Option<String>,
+    revision: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -307,7 +359,10 @@ fn display_name(path: &Path) -> String {
 /// The lower-case project extension of `path`, if it is one the editor opens.
 fn project_extension(path: &Path) -> Option<&'static str> {
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
-    PROJECT_EXTENSIONS.iter().copied().find(|known| *known == ext)
+    PROJECT_EXTENSIONS
+        .iter()
+        .copied()
+        .find(|known| *known == ext)
 }
 
 /// A path the user picked in a Save dialog, with `.sb3` appended when they typed none.
@@ -350,31 +405,76 @@ fn back_up(backups: &Path, previous: &[u8]) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Replace `path` with `bytes`: back up what is there, write a sibling temporary file and
-/// rename it over the target, so a failed write never leaves a half-written project. A
-/// symlink is written through (renaming over it would replace the link itself), and where the
-/// platform refuses the rename the backup above is what protects the old bytes.
-fn write_document(path: &Path, bytes: &[u8], backups: &Path) -> Result<(), String> {
-    if let Ok(previous) = std::fs::read(path) {
-        back_up(backups, &previous).map_err(|e| format!("could not back up the old file: {e}"))?;
-    }
-    if !path.is_symlink() {
-        let mut temporary = path.as_os_str().to_os_string();
-        temporary.push(format!(".{}.tmp", stamp()));
-        let temporary = PathBuf::from(temporary);
-        let written = std::fs::File::create(&temporary)
-            .and_then(|mut file| file.write_all(bytes).and_then(|_| file.sync_all()));
-        match written.and_then(|_| std::fs::rename(&temporary, path)) {
-            Ok(()) => return Ok(()),
-            Err(_) => {
-                let _ = std::fs::remove_file(&temporary);
+/// Replace the file atomically, including a symlink's resolved target. A
+/// failed temporary write or rename leaves the original bytes intact.
+fn write_document(
+    path: &Path,
+    bytes: &[u8],
+    backups: &Path,
+    expected_digest: Option<&str>,
+) -> Result<bool, String> {
+    let path = if path.is_symlink() {
+        path.canonicalize().map_err(|error| error.to_string())?
+    } else {
+        path.to_path_buf()
+    };
+    let permissions = match std::fs::read(&path) {
+        Ok(previous) => {
+            if expected_digest.is_some_and(|expected| digest(&previous) != expected) {
+                return Ok(false);
             }
+            back_up(backups, &previous)
+                .map_err(|error| format!("could not back up the old file: {error}"))?;
+            Some(
+                std::fs::metadata(&path)
+                    .map_err(|error| error.to_string())?
+                    .permissions(),
+            )
         }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            if expected_digest.is_some() {
+                return Ok(false);
+            }
+            None
+        }
+        Err(error) => return Err(error.to_string()),
+    };
+    let mut random = [0u8; 8];
+    getrandom::getrandom(&mut random).map_err(|error| error.to_string())?;
+    let mut temporary = path.as_os_str().to_os_string();
+    temporary.push(format!(".{:016x}.tmp", u64::from_ne_bytes(random)));
+    let temporary = PathBuf::from(temporary);
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary)
+        .map_err(|error| error.to_string())?;
+    let written = (|| {
+        if let Some(permissions) = permissions {
+            file.set_permissions(permissions)?;
+        }
+        file.write_all(bytes)?;
+        file.sync_all()
+    })();
+    drop(file);
+    let replaced = written.and_then(|_| {
+        if expected_digest.is_some_and(|expected| !unchanged_on_disk(&path, expected)) {
+            return Ok(false);
+        }
+        std::fs::rename(&temporary, &path)?;
+        Ok(true)
+    });
+    if !matches!(replaced, Ok(true)) {
+        let _ = std::fs::remove_file(&temporary);
     }
-    let mut file = std::fs::File::create(path).map_err(|e| e.to_string())?;
-    file.write_all(bytes)
-        .and_then(|_| file.sync_all())
-        .map_err(|e| e.to_string())
+    replaced.map_err(|error| error.to_string())
+}
+
+fn same_document_path(left: &Path, right: &Path) -> bool {
+    left == right
+        || left
+            .canonicalize()
+            .is_ok_and(|path| right.canonicalize().is_ok_and(|other| path == other))
 }
 
 /// Most recent first, unique, at most `MAX_RECENTS`, and only files that still exist.
@@ -432,17 +532,19 @@ fn remember(app: &AppHandle, path: &Path) {
 fn read_document(app: &AppHandle, path: PathBuf) -> Result<LoadPayload, String> {
     let extension = project_extension(&path).ok_or("Choose a .sb3, .sb2 or .lms project")?;
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-    let payload = LoadPayload {
-        name: display_name(&path),
-        path: path.display().to_string(),
-        bytes,
-    };
-    *lock(&app.state::<Documents>().candidate)? = Some(Document {
-        digest: digest(&payload.bytes),
+    let name = display_name(&path);
+    let shown_path = path.display().to_string();
+    let ticket = lock(&app.state::<Documents>().session)?.offer(Document {
+        digest: digest(&bytes),
         writable: extension == "sb3" && !cfg!(mobile),
         path,
     });
-    Ok(payload)
+    Ok(LoadPayload {
+        name,
+        bytes,
+        path: shown_path,
+        ticket,
+    })
 }
 
 /// File > Load from your computer (desktop): the native Open dialog.
@@ -457,7 +559,9 @@ pub async fn open_project_document(app: AppHandle) -> Result<Option<LoadPayload>
             .blocking_pick_file()
     })
     .await?;
-    let Some(picked) = picked else { return Ok(None) };
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
     let path = picked.into_path().map_err(|e| e.to_string())?;
     read_document(&app, path).map(Some)
 }
@@ -465,11 +569,14 @@ pub async fn open_project_document(app: AppHandle) -> Result<Option<LoadPayload>
 /// Reopen an entry of Recent Projects. Only a path already in that list is accepted, so the
 /// web layer cannot use this to read an arbitrary file.
 #[tauri::command]
-pub fn open_recent_project(app: AppHandle, path: String) -> Result<LoadPayload, String> {
-    if !read_recents(&app).iter().any(|recent| recent.path == path) {
-        return Err("This project is not in Recent Projects".into());
-    }
-    read_document(&app, PathBuf::from(path))
+pub async fn open_recent_project(app: AppHandle, path: String) -> Result<LoadPayload, String> {
+    off_ipc_thread(move || {
+        if !read_recents(&app).iter().any(|recent| recent.path == path) {
+            return Err("This project is not in Recent Projects".into());
+        }
+        read_document(&app, PathBuf::from(path))
+    })
+    .await?
 }
 
 #[tauri::command]
@@ -480,44 +587,47 @@ pub fn recent_projects(app: AppHandle) -> Vec<RecentDocument> {
 /// The association a cold launch received before the web layer was listening.
 #[tauri::command]
 pub fn pending_project(app: AppHandle) -> Result<Option<LoadPayload>, String> {
-    Ok(lock(&app.state::<Documents>().pending)?.take())
+    Ok(lock(&app.state::<Documents>().session)?.pending.take())
 }
 
 /// Something other than a native open replaced the project (New, an example, an importer, the
 /// web file input): Save must no longer write to the old file.
 #[tauri::command]
-pub fn clear_project_document(app: AppHandle) -> Result<(), String> {
-    let documents = app.state::<Documents>();
-    *lock(&documents.current)? = None;
-    *lock(&documents.candidate)? = None;
-    *lock(&documents.pending)? = None;
-    Ok(())
+pub async fn clear_project_document(app: AppHandle) -> Result<u64, String> {
+    off_ipc_thread(move || {
+        let documents = app.state::<Documents>();
+        let mut session = lock(&documents.session)?;
+        session.clear();
+        Ok(session.revision)
+    })
+    .await?
 }
 
-/// The VM accepted the candidate read from `path`: it is now the open document.
+/// Only the matching native request can claim the document after the VM accepts it.
 #[tauri::command]
-pub fn activate_project_document(app: AppHandle, path: String) -> Result<(), String> {
-    let documents = app.state::<Documents>();
-    let candidate = lock(&documents.candidate)?.take();
-    let Some(candidate) = candidate else {
-        return Err("No opened project to activate".into());
-    };
-    if candidate.path.display().to_string() != path {
-        return Err("The opened project changed while it was loading".into());
-    }
-    *lock(&documents.pending)? = None;
-    remember(&app, &candidate.path);
-    *lock(&documents.current)? = Some(candidate);
-    Ok(())
+pub async fn activate_project_document(
+    app: AppHandle,
+    path: String,
+    ticket: u64,
+) -> Result<u64, String> {
+    off_ipc_thread(move || {
+        let documents = app.state::<Documents>();
+        let mut session = lock(&documents.session)?;
+        let accepted = session.activate(ticket, &path)?;
+        remember(&app, &accepted);
+        Ok(session.revision)
+    })
+    .await?
 }
 
-/// The VM refused the candidate, or the user kept the current project.
+/// The VM refused this candidate, or the user kept the current project.
 #[tauri::command]
-pub fn discard_open_project(app: AppHandle) -> Result<(), String> {
-    let documents = app.state::<Documents>();
-    *lock(&documents.candidate)? = None;
-    *lock(&documents.pending)? = None;
-    Ok(())
+pub async fn discard_open_project(app: AppHandle, ticket: u64) -> Result<(), String> {
+    off_ipc_thread(move || {
+        lock(&app.state::<Documents>().session)?.discard(ticket);
+        Ok(())
+    })
+    .await?
 }
 
 /// `mode`: `save` writes back to the open document (or asks where, when there is none or it
@@ -529,6 +639,7 @@ pub async fn save_project_document(
     filename: String,
     bytes: Vec<u8>,
     mode: String,
+    expected_revision: Option<u64>,
 ) -> Result<SaveResult, String> {
     if !matches!(mode.as_str(), "save" | "saveAs" | "copy") {
         return Err(format!("unknown save mode {mode}"));
@@ -537,26 +648,31 @@ pub async fn save_project_document(
         return Err("A project is saved as .sb3".into());
     }
     let backups = data_dir(&app)?.join("project-versions");
+    let requested_revision =
+        expected_revision.unwrap_or(lock(&app.state::<Documents>().session)?.revision);
     off_ipc_thread(move || {
         let documents = app.state::<Documents>();
         let _saving = lock(&documents.saving)?;
-        let current = lock(&documents.current)?.clone();
+        let cancelled = || SaveResult {
+            saved: false,
+            conflict: false,
+            name: None,
+            revision: None,
+        };
+        let current = {
+            let session = lock(&documents.session)?;
+            if session.revision != requested_revision {
+                return Ok(cancelled());
+            }
+            session.current.clone()
+        };
         let in_place = if mode == "save" {
             current.clone().filter(|document| document.writable)
         } else {
             None
         };
         let path = match &in_place {
-            Some(document) => {
-                if !unchanged_on_disk(&document.path, &document.digest) {
-                    return Ok(SaveResult {
-                        saved: false,
-                        conflict: true,
-                        name: Some(display_name(&document.path)),
-                    });
-                }
-                document.path.clone()
-            }
+            Some(document) => document.path.clone(),
             None => {
                 let picked = app
                     .dialog()
@@ -565,32 +681,64 @@ pub async fn save_project_document(
                     .add_filter("Scratch project", &["sb3"])
                     .blocking_save_file();
                 let Some(picked) = picked else {
-                    return Ok(SaveResult {
-                        saved: false,
-                        conflict: false,
-                        name: None,
-                    });
+                    return Ok(cancelled());
                 };
                 with_sb3_extension(picked.into_path().map_err(|e| e.to_string())?)
             }
         };
-        if mode == "copy" && current.as_ref().is_some_and(|document| document.path == path) {
+        let mut session = lock(&documents.session)?;
+        if session.revision != requested_revision {
+            return Ok(cancelled());
+        }
+        if mode == "copy"
+            && current
+                .as_ref()
+                .is_some_and(|document| same_document_path(&document.path, &path))
+        {
             return Err("Choose a different name or folder for the copy".into());
         }
-        write_document(&path, &bytes, &backups)?;
-        log::info!("[fileio] saved project {} ({} bytes)", path.display(), bytes.len());
+        // Check the file immediately before the atomic replacement, after any
+        // earlier save has written its updated digest into the session.
+        if let Some(document) = &in_place {
+            if !unchanged_on_disk(&document.path, &document.digest) {
+                return Ok(SaveResult {
+                    saved: false,
+                    conflict: true,
+                    name: Some(display_name(&document.path)),
+                    revision: None,
+                });
+            }
+        }
+        let expected = in_place.as_ref().map(|document| document.digest.as_str());
+        if !write_document(&path, &bytes, &backups, expected)? {
+            return Ok(SaveResult {
+                saved: false,
+                conflict: true,
+                name: Some(display_name(&path)),
+                revision: None,
+            });
+        }
+        log::info!(
+            "[fileio] saved project {} ({} bytes)",
+            path.display(),
+            bytes.len()
+        );
         if mode != "copy" {
             remember(&app, &path);
-            *lock(&documents.current)? = Some(Document {
+            session.current = Some(Document {
                 path: path.clone(),
                 digest: digest(&bytes),
                 writable: !cfg!(mobile),
             });
+            if in_place.is_none() {
+                session.revision += 1;
+            }
         }
         Ok(SaveResult {
             saved: true,
             conflict: false,
             name: Some(display_name(&path)),
+            revision: (mode != "copy").then_some(session.revision),
         })
     })
     .await?
@@ -603,9 +751,15 @@ pub async fn save_project_document(
 pub fn emit_load_project(app: &AppHandle, path: &Path) {
     match read_document(app, path.to_path_buf()) {
         Ok(payload) => {
-            log::info!("[fileio] opening {} ({} bytes)", payload.name, payload.bytes.len());
-            if let Ok(mut pending) = lock(&app.state::<Documents>().pending) {
-                *pending = Some(payload.clone());
+            log::info!(
+                "[fileio] opening {} ({} bytes)",
+                payload.name,
+                payload.bytes.len()
+            );
+            if let Ok(mut session) = lock(&app.state::<Documents>().session) {
+                if payload.ticket == session.next_ticket {
+                    session.pending = Some(payload.clone());
+                }
             }
             let _ = app.emit("load-project", payload);
         }
@@ -632,9 +786,18 @@ mod tests {
         assert_eq!(project_extension(Path::new("b.lms")), Some("lms"));
         assert_eq!(project_extension(Path::new("b.txt")), None);
         assert_eq!(project_extension(Path::new("sb3")), None);
-        assert_eq!(with_sb3_extension(PathBuf::from("/x/game")), PathBuf::from("/x/game.sb3"));
-        assert_eq!(with_sb3_extension(PathBuf::from("/x/game.lms")), PathBuf::from("/x/game.lms.sb3"));
-        assert_eq!(with_sb3_extension(PathBuf::from("/x/game.SB3")), PathBuf::from("/x/game.SB3"));
+        assert_eq!(
+            with_sb3_extension(PathBuf::from("/x/game")),
+            PathBuf::from("/x/game.sb3")
+        );
+        assert_eq!(
+            with_sb3_extension(PathBuf::from("/x/game.lms")),
+            PathBuf::from("/x/game.lms.sb3")
+        );
+        assert_eq!(
+            with_sb3_extension(PathBuf::from("/x/game.SB3")),
+            PathBuf::from("/x/game.SB3")
+        );
     }
 
     #[test]
@@ -642,9 +805,9 @@ mod tests {
         let dir = scratch_dir("write");
         let backups = dir.join("versions");
         let path = dir.join("game.sb3");
-        write_document(&path, b"first", &backups).unwrap();
+        write_document(&path, b"first", &backups, None).unwrap();
         assert!(!backups.exists(), "a new file has nothing to back up");
-        write_document(&path, b"second", &backups).unwrap();
+        write_document(&path, b"second", &backups, None).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"second");
         let kept: Vec<_> = std::fs::read_dir(&backups).unwrap().flatten().collect();
         assert_eq!(kept.len(), 1);
@@ -656,9 +819,94 @@ mod tests {
             .collect();
         assert!(stray.is_empty(), "temporary file left behind: {stray:?}");
         for round in 0..(MAX_BACKUPS + 3) {
-            write_document(&path, format!("round {round}").as_bytes(), &backups).unwrap();
+            write_document(&path, format!("round {round}").as_bytes(), &backups, None).unwrap();
         }
         assert_eq!(std::fs::read_dir(&backups).unwrap().count(), MAX_BACKUPS);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn ticket_operations_leave_other_candidates_and_cold_opens_intact() {
+        let make = |path: &str| Document {
+            path: PathBuf::from(path),
+            digest: path.into(),
+            writable: true,
+        };
+        let mut session = DocumentSession::default();
+        let first = session.offer(make("first.sb3"));
+        let second = session.offer(make("second.sb3"));
+        session.pending = Some(LoadPayload {
+            path: "second.sb3".into(),
+            name: "second.sb3".into(),
+            bytes: vec![],
+            ticket: second,
+        });
+        assert!(session.activate(second, "first.sb3").is_err());
+        assert_eq!(session.pending.as_ref().unwrap().ticket, second);
+        session.discard(first);
+        session.clear();
+        assert_eq!(session.pending.as_ref().unwrap().ticket, second);
+        assert!(session.activate(first, "first.sb3").is_err());
+        let revision = session.revision;
+        assert_eq!(
+            session.activate(second, "second.sb3").unwrap(),
+            PathBuf::from("second.sb3")
+        );
+        assert_eq!(session.revision, revision + 1);
+        assert!(session.pending.is_none());
+        assert!(session.activate(second, "second.sb3").is_err());
+    }
+
+    #[test]
+    fn backup_failure_leaves_the_original_file_and_no_temporary_copy() {
+        let dir = scratch_dir("backup-failure");
+        let project = dir.join("existing.sb3");
+        let backups = dir.join("not-a-directory");
+        std::fs::write(&project, b"saved project").unwrap();
+        std::fs::write(&backups, b"unrelated file").unwrap();
+        assert!(write_document(&project, b"modified project", &backups, None).is_err());
+        assert_eq!(std::fs::read(&project).unwrap(), b"saved project");
+        assert_eq!(std::fs::read(&backups).unwrap(), b"unrelated file");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_stale_document_digest_refuses_replacement_even_when_the_path_still_exists() {
+        let dir = scratch_dir("write-conflict");
+        let path = dir.join("game.sb3");
+        std::fs::write(&path, b"new external file").unwrap();
+        assert!(!write_document(
+            &path,
+            b"old snapshot",
+            &dir.join("versions"),
+            Some(&digest(b"opened"))
+        )
+        .unwrap());
+        assert_eq!(std::fs::read(&path).unwrap(), b"new external file");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn replacing_a_symlink_preserves_the_link_and_replaces_the_target_atomically() {
+        use std::os::unix::fs::symlink;
+        let dir = scratch_dir("symlink");
+        let target = dir.join("game.sb3");
+        let link = dir.join("alias.sb3");
+        std::fs::write(&target, b"old").unwrap();
+        symlink(&target, &link).unwrap();
+        assert!(same_document_path(&link, &target));
+        assert!(
+            write_document(&link, b"new", &dir.join("versions"), Some(&digest(b"old"))).unwrap()
+        );
+        assert!(link.is_symlink());
+        assert_eq!(std::fs::read(&target).unwrap(), b"new");
+        let missing = dir.join("missing.sb3");
+        let broken = dir.join("broken.sb3");
+        symlink(&missing, &broken).unwrap();
+        assert!(write_document(&broken, b"must not create", &dir.join("versions"), None).is_err());
+        assert!(!missing.exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 
