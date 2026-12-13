@@ -908,6 +908,20 @@ edited JS remains editable source with declared conversion limits.
 
 ### 9.5 Export deliverables and packaging choices
 
+For an authored Stage listing, **Code → ⋯ → Pseudocode to web game** and
+**Pseudocode to Python + pygame game** build directly from the listing. The ZIP
+includes the original text at `source/main.bw`. Its source receipt records the
+revision, digest and authored lines of generated blocks. The editor keeps its
+open Blocks project while preparing either download.
+
+The listing declares the Stage and sprites in the game. Existing costumes and
+sounds carry over from matching project targets, in their current order.
+A name-only declaration uses matching saved media. An explicit shape, costume
+recipe or tone frequency takes precedence for that asset. Missing media and
+unsupported lines appear in the Code notices. The separate **Blocks to …**
+actions continue to export the current Blocks project.
+
+
 | Deliverable | Proposed contents or route | What still needs qualification |
 | --- | --- | --- |
 | JS source download | Visible source with the existing save action | Its runtime/API assumptions must be clear; this alone does not include a game player |
