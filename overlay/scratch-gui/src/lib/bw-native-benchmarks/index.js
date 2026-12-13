@@ -146,8 +146,11 @@ export async function runNativeBenchmark (assets, {signal, onProgress} = {}) {
     const machine = new ExperimentalI80386ATMachine({...PCAT80386_EXPERIMENTAL,
         regions: [...PCAT80386_EXPERIMENTAL.regions, trapRegion()]});
     machine.cpu.reset();
-    const dos = createDos8086(machine, {files: new Map(Object.entries(manifest.mount || {})
-        .map(([name, file]) => [name, files[file]]))}).install();
+    // The pinned AT profile supplies the PIC/PIT clock configured below.
+    const dos = createDos8086(machine, {
+        syntheticTick: false,
+        files: new Map(Object.entries(manifest.mount || {}).map(([name, file]) => [name, files[file]]))
+    }).install();
     initializeNativeDosClock(machine);
     const bridge = adaptNativeDosService(machine, dos);
     dos.loadExe(program, {at: 0x0800, args: manifest.program.args || ''});
