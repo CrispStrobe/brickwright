@@ -9,7 +9,9 @@ const dependencies = {
     bmp280: ['i2c-transfer'], sensors: ['i2c-transfer']
 };
 const aliases = {l293d: 'motor', 'led-pwm': 'pwm', tcs34725: 'sensors', ina219: 'sensors',
-    mpu6050: 'sensors', veml7700: 'sensors', sgp30: 'sensors'};
+    mpu6050: 'sensors', veml7700: 'sensors', sgp30: 'sensors',
+    '74hc595': 'gpio-peripherals', '74hc165': 'gpio-peripherals',
+    'seven-segment': 'gpio-peripherals', 'keypad-4x4': 'gpio-peripherals', tmp36: 'mcp3008'};
 const initialize = {
     bmp280: 'clBmpReady%=0', sensors: 'clSensorReady%=0:clSensorAllocated%=0',
     hd44780: 'clLcdReady%=0', bh1750: 'clCircuitLuxReady%=0',

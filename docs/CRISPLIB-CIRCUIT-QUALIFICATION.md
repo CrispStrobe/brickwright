@@ -1726,3 +1726,37 @@ and Circuit UI `14e9d6f58dbefdb288bfe47c0e594d951babe004`.
 node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/spi-sensors.hex microbit-v2
 node scripts/verify-crisplib-microbit-v2-gallery.mjs http://localhost:8676/ --spi-sensors
 ```
+
+## Shift registers, keypad, display, and TMP36
+
+Five new Circuit cards use the same editable source and wiring as the
+Code library. Each includes ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol,
+and ACK Pascal. Search for **74HC595 output shift register**,
+**74HC165 input shift register**, **seven-segment digit**, **4×4 keypad**,
+or **TMP36 temperature**. Every card has a schematic drawn from its
+fixture JSON. [CrispLib device pages and wiring](https://github.com/CrispStrobe/CrispLib/blob/main/docs/gpio-peripheral-batch.md)
+
+The chip picker maps the controller pads and rewrites the example's pin
+arguments together. The temperature example also uses the selected
+board's ADC reference. The keypad needs two four-pin GPIO ranges. The
+micro:bit and ESP8266 options explain that wiring limit, and Z80/CP/M
+requires a separate native fixture.
+
+A keypad press is a momentary simulation input. The Circuit UI excludes
+the held key from its structural edit fingerprint, and the runner still
+invalidates a program when the netlist or configuration changes. The
+gallery keypad program polls every 100 ms so the displayed key code can
+change while it runs.
+
+The December 13 offline Chromium run passed 240 checks. These covered
+25 electrical checks on Uno, 165 on reseated boards, 25 editable programs,
+and 25 device-page quick starts. The installed board and designer
+packages were checked against pinned Git package bytes.
+
+The [offline browser replay](../scripts/verify-crisplib-circuit.mjs)
+checks both editable sources and the programs published in the SDK
+device pages. It measures the 595-driven LED currents, verifies the 165
+byte, checks hexadecimal segment patterns including blank, checks keypad
+release and row drive modes, and measures the temperature input and
+reference while the board changes temperature. Native firmware for these
+five parts is tracked in the [CrispLib roadmap](https://github.com/CrispStrobe/CrispLib/blob/main/PLAN.md#shift-registers-keypad-display-and-analog-temperature).

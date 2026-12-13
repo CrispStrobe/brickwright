@@ -1,0 +1,203 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "uno",
+      "kind": "arduino_uno",
+      "x": 205,
+      "y": 105,
+      "terminals": [
+        "d10",
+        "d11",
+        "d12",
+        "d13",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "adc",
+      "kind": "mcp3008",
+      "x": 470,
+      "y": 140,
+      "terminals": [
+        "vcc",
+        "vref",
+        "gnd",
+        "clk",
+        "din",
+        "dout",
+        "csb",
+        "ch0"
+      ],
+      "params": {}
+    },
+    {
+      "id": "temp",
+      "kind": "tmp36",
+      "x": 660,
+      "y": 135,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "out"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      }
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "temp",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "temp",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vref"
+      }
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "uno",
+        "terminal": "d13"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "uno",
+        "terminal": "d11"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "uno",
+        "terminal": "d12"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "dout"
+      }
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "uno",
+        "terminal": "d10"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "temp",
+        "terminal": "out"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch0"
+      }
+    }
+  ]
+}

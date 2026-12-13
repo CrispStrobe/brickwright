@@ -36,6 +36,8 @@ import {crispBasicAvrAvailable, crispBasicStcAvailable, crispBasicCpmAvailable, 
     crispBasicSourceTargets, CRISPBASIC_CPM_PROFILE, CRISPBASIC_RISCV_PROFILE,
     crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET} from '../crispbasic-compiler.js';
 import {logoEmAvailable, logoEmLabel, logoEmProfile, logoEmTargets} from '../logo-compact-compiler.js';
+import {CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_EXPORTS, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable}
+    from '../crispbasic-wasm-build.js';
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
 
@@ -432,6 +434,10 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
     if (compiledWasmDisplayFor('basic', device, 'crispbasic-sdl')) {
         rows.push({...CRISPBASIC_SDL_ARCADE_ROUTE, available: isolatedSdl});
         rows.push(run('crispbasic-wasm-file', 'CrispBASIC · Wasm graphics', 'artifact'));
+        rows.push(...CRISPBASIC_WASM_RUNS.map(route => ({...route, editorProfile: 'crispbasic-sdl',
+            runAction: route.id, available: crispBasicWasmRunAvailable(route, {remoteToolchains, isolatedSdl})})),
+        ...CRISPBASIC_WASM_EXPORTS.map(route => ({...route, editorProfile: 'crispbasic-sdl',
+            available: crispBasicWasmBuildAvailable(remoteToolchains)})));
     }
     return [...rows, ...ackRows({language: ACK_BASIC_PROFILE, device, remoteImages}).map(route => ({
         ...route, label: `ACK BASIC · ${route.label}`

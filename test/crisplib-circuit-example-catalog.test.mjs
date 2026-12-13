@@ -26,9 +26,9 @@ test('named CrispBASIC display and servo Stop examples keep the last output visi
 
 test('CrispLib Circuit checks are discoverable as editable Code examples', async () => {
     const rows = codeExampleStage.filter(example => example.crispLibCircuit);
-    assert.equal(rows.length, 151);
+    assert.equal(rows.length, 176);
     assert.equal(new Set(rows.map(example => example.id)).size, rows.length);
-    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 31);
+    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 36);
     for (const row of rows) {
         assert.equal(row.machine, 'arduino-uno');
         assert.ok(codeExampleSurfaces(row).includes('circuit'));
@@ -42,6 +42,25 @@ test('CrispLib Circuit checks are discoverable as editable Code examples', async
         if (row.id.endsWith('-bus-held')) {
             assert.ok(!fixture.parts.some(part => part.id === 'sclR' || part.id === 'sdaR'));
         }
+    }
+});
+
+test('new CrispLib peripherals include five editable programs and matching schematic artwork', async () => {
+    const path = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
+    const artwork = JSON.parse(await readFile(new URL('manifest.json', path), 'utf8'));
+    const cards = new Map(crispLibCircuitExamples().map(card => [card.id, card]));
+    for (const device of ['74hc595', '74hc165', 'seven-segment', 'keypad-4x4', 'tmp36']) {
+        const card = cards.get('crisplib-' + device);
+        assert.equal(card.variants.length, 5);
+        assert.equal(artwork.circuits[card.id].source, card.artworkSource);
+        assert.match((await readFile(new URL(artwork.circuits[card.id].artwork, path), 'utf8')), /<svg/);
+        for (const board of ['arduino-uno', 'arduino-nano', 'pico', 'stm32f030', 'stc89c52rc'])
+            assert.ok(card.targets.includes(board), board);
+        assert.ok(!card.targets.includes('z80'));
+        if (device === 'keypad-4x4') {
+            assert.ok(!card.targets.includes('microbit'));
+            assert.ok(card.variants.every(({codeExample}) => codeExample.crispLibCircuitRepeat));
+        } else assert.ok(card.targets.includes('microbit'));
     }
 });
 
@@ -269,8 +288,9 @@ test('every crispLib Circuit card can use its packaged schematic', async () => {
     const manifest = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     const records = Object.fromEntries(Object.entries(manifest.circuits).map(([id, item]) =>
         [id, [item.source, item.artwork]]));
-    const cards = circuitExamplesWithArtwork(crispLibCircuitExamples(), records);
-    assert.equal(cards.length, 31);
+    const examples = crispLibCircuitExamples();
+    const cards = circuitExamplesWithArtwork(examples, records);
+    assert.equal(cards.length, examples.length);
     for (const card of cards) {
         assert.ok(card.artworkUrl, card.id);
         assert.match(await readFile(new URL(card.artworkUrl.split('/').at(-1), artworkRoot), 'utf8'), /<svg/);

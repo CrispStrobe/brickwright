@@ -39,6 +39,8 @@ export async function runBench(language, bench, verify = true, source, target = 
     const terminal = pin => mapping.pinMap.find(entry =>
         entry.pin === remapCrispLibArguments(target, 1, [pin])[0])?.terminal;
     const led = [], edges = [], contact = [];
+    const outputPatterns = [];
+    let lastLatch, keypadReleased, stimulusChanged = false;
     const isI2cBatch = ['ds3231', 'mcp4725', 'at24c02', 'as5600', 'bmp280'].includes(bench);
     let device, firstOledByte;
     const dacReadings = [], adcCodes = [], rtcTimes = [];
@@ -48,7 +50,7 @@ export async function runBench(language, bench, verify = true, source, target = 
     const netOf = (part, terminal) => board.nets.find(net =>
         net.terminals.some(pin => pin.part === part && pin.terminal === terminal))?.id;
     const dacOutput = netOf('dac', 'out');
-    const adcNets = bench === 'mcp3008' ? ['ch0', 'ch1', 'ch2', 'ch3', 'vref'].map(pin => netOf('adc', pin)) : [];
+    const adcNets = bench === 'tmp36' ? ['ch0', 'vref'].map(pin => netOf('adc', pin)) : bench === 'mcp3008' ? ['ch0', 'ch1', 'ch2', 'ch3', 'vref'].map(pin => netOf('adc', pin)) : [];
     let maxVelocity = 0, minVelocity = 0, expander, display, expelledLed = 0;
     let enable = false, safeDirection = true, braked = false;
     const motorLevels = {[terminal(4)]: false, [terminal(5)]: false};
@@ -69,6 +71,29 @@ export async function runBench(language, bench, verify = true, source, target = 
         }
         if (event.type !== 'time') return;
         const time = board.getTime();
+        if (verify && (bench === 'keypad-4x4' || bench === 'tmp36') && !stimulusChanged && time >= 10000000n) {
+            stimulusChanged = true;
+            if (bench === 'keypad-4x4') board.setPartParam('keypad', 'pressed', -1);
+            if (bench === 'tmp36') board.setTemperature(-10);
+        }
+        if (bench === '74hc595' || bench === 'seven-segment') {
+            const latch = board.getDeviceState('shift').latchReg;
+            if (latch !== lastLatch) {
+                lastLatch = latch;
+                const count = bench === '74hc595' ? 8 : 7;
+                const lit = Array.from({length: count}, (_, i) =>
+                    -board.branchCurrent(`led${i}`, 'anode') > 0.0005 ? 1 << i : 0);
+                outputPatterns.push([latch, lit.reduce((mask, bit) => mask | bit, 0)]);
+            }
+        }
+        if (bench === 'keypad-4x4' && time >= 10000000n && keypadReleased === undefined) {
+            const [firstRow] = remapCrispLibArguments(target, 51, [2, 6]);
+            const rows = new Set(mapping.pinMap.filter(({pin}) => pin >= firstRow && pin < firstRow + 4)
+                .map(({terminal: pad}) => pad.toLowerCase()));
+            const configured = board.getPinStates().filter(({pin}) =>
+                rows.has(pin.toLowerCase().replace(/^uno\./, '')));
+            keypadReleased = configured.length === rows.size && configured.every(pin => pin.mode === 'input');
+        }
         if (bench === 'gpio') {
             if (time === 5000000n) board.setControl('button', 1);
             const level = board.readPin(terminal(2));
@@ -112,7 +137,7 @@ export async function runBench(language, bench, verify = true, source, target = 
             displayTest ||= testing;
             matrix = {digits: [...digits], intensity, scanLimit, decodeMode, shutdown, displayTest: testing};
         }
-        if (bench === 'mcp3008') {
+        if (bench === 'mcp3008' || bench === 'tmp36') {
             const state = board.getDeviceState('adc');
             if (!state._haveCfg) sampledAdc = false;
             if (state._haveCfg && state._pos >= 2 && !sampledAdc) {
@@ -173,6 +198,7 @@ export async function runBench(language, bench, verify = true, source, target = 
     }
     return {status, text, led, visibleLed, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
         repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, displayTest, adcCodes, adcVoltages, device, firstOledByte,
+        outputPatterns, keypadReleased,
         elapsedMs: Number(board.getTime()) / 1e6, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};
 }

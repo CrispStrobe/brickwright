@@ -17,6 +17,29 @@ import {
     collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction
 } from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
 
+test('the compiled BASIC Run and Download routes agree in both matrices', async () => {
+    const {crispBasicWasmBuildAvailable, CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_EXPORTS} =
+        await import('../overlay/scratch-gui/src/lib/crispbasic-wasm-build.js');
+    for (const remoteToolchains of [true, false]) {
+        for (const isolatedSdl of [true, false]) {
+            const environment = {remoteToolchains, isolatedSdl};
+            const available = crispBasicWasmBuildAvailable(remoteToolchains);
+            const routes = codeLanguageRoutes('basic', null, environment);
+            for (const descriptor of [...CRISPBASIC_WASM_RUNS, ...CRISPBASIC_WASM_EXPORTS]) {
+                const expected = available && (!descriptor.isolated || isolatedSdl);
+                const route = routes.find(row => row.id === descriptor.id);
+                assert.equal(route?.available, expected, descriptor.id);
+                assert.equal(route.editorProfile, 'crispbasic-sdl');
+                assert.equal(compilerMatrix.find(row => row.id === descriptor.id)?.available(environment), expected);
+                assert.ok(!codeLanguageRoutes('basic', 'arduino-uno', environment)
+                    .some(row => row.id === descriptor.id));
+                if (descriptor.kind === 'build') assert.equal(route.runnable, false);
+                else assert.equal(route.runAction, route.id);
+            }
+        }
+    }
+});
+
 test('every editor language has a registry entry and every pair resolves unique, typed profiles', () => {
     const languageIds = codeProfileLanguages.map(({id}) => id);
     assert.equal(new Set(languageIds).size, languageIds.length);

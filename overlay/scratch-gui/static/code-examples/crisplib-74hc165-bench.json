@@ -1,0 +1,252 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "uno",
+      "kind": "arduino_uno",
+      "x": 205,
+      "y": 105,
+      "terminals": [
+        "d10",
+        "d12",
+        "d13",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "shift",
+      "kind": "74hc165",
+      "x": 460,
+      "y": 160,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "qh",
+        "clk",
+        "shldb",
+        "clkinh",
+        "ser",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      }
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "shift",
+        "terminal": "qh"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "d12"
+      }
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "uno",
+        "terminal": "d13"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "uno",
+        "terminal": "d10"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "shldb"
+      }
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "clkinh"
+      }
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "ser"
+      }
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "c"
+      }
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "d"
+      }
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "e"
+      }
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "f"
+      }
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "g"
+      }
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "h"
+      }
+    }
+  ]
+}

@@ -204,8 +204,7 @@ import {
 import {createFrameChannel} from '../../lib/screen-session.js';
 
 import {prepareStarter, validStarterState, validStarterFile, starterFile} from '../../lib/basic-electron-starter-state.js';
-import {buildCrispBasicWasm, forgetCrispBasicCheckpoint, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
-    CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_TARGETS} from '../../lib/crispbasic-wasm-build.js';
+import {buildCrispBasicWasm, forgetCrispBasicCheckpoint, CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_EXPORTS} from '../../lib/crispbasic-wasm-build.js';
 
 import {PASCUAL_EXPORT_ACTION, pascualTranslatorPath} from '../../lib/bw-lang/pascual-export.js';
 
@@ -9910,9 +9909,10 @@ class PseudocodeImporter extends React.Component {
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const profileEnvironment = this.codeProfileEnvironment();
-        const sdlArcadeRoute = basicRunProfile?.id === CRISPBASIC_SDL_ARCADE_ROUTE.editorProfile &&
-            codeLanguageRoutes('basic', codeDevice, profileEnvironment).find(route =>
-                route.id === CRISPBASIC_SDL_ARCADE_ROUTE.id && route.available);
+        const sdlRoutes = basicRunProfile?.id === CRISPBASIC_SDL_ARCADE_ROUTE.editorProfile ?
+            codeLanguageRoutes('basic', codeDevice, profileEnvironment).filter(route => route.available) : [];
+        const sdlActionAvailable = id => sdlRoutes.some(route => route.id === id);
+        const sdlArcadeRoute = sdlRoutes.find(route => route.id === CRISPBASIC_SDL_ARCADE_ROUTE.id);
         const pybadgeRoutes = basicRunProfile?.id === PYBADGE_BASIC_PROFILE ?
             codeLanguageRoutes('basic', codeDevice, profileEnvironment).filter(route => route.available &&
                 route.editorProfile === PYBADGE_BASIC_PROFILE) : [];
@@ -10363,21 +10363,20 @@ class PseudocodeImporter extends React.Component {
                                 style={actionBtn} onClick={() => this.exportCrispBasicSdl(true)}>
                                 {german ? 'SDL-Stiftzeichnung (HTML)' : 'SDL pen drawing (HTML)'}
                             </button>}
-                        {basicRunProfile?.id === 'crispbasic-sdl' && crispBasicWasmBuildAvailable() && this.activeCode().trim() &&
+                        {sdlRoutes.length > 0 && this.activeCode().trim() &&
                             <React.Fragment>
-                                {CRISPBASIC_WASM_RUNS.filter(route => crispBasicWasmRunAvailable(route)).map(route => (
+                                {CRISPBASIC_WASM_RUNS.filter(route => sdlActionAvailable(route.id)).map(route => (
                                     <button key={route.id} type="button" data-code-action="run" data-code-explicit-run
                                         data-testid={route.id} style={actionBtn} disabled={this.state.busy || this.state.running}
                                         onClick={() => this.buildEditorCrispBasicWasm(route.target, false)}>
                                         {german ? route.german : route.label}
                                     </button>
                                 ))}
-                                {CRISPBASIC_WASM_TARGETS.map(target => (
-                                    <button key={target} type="button" data-code-action="download"
-                                        data-testid={`bw-crispbasic-build-${target}`} style={actionBtn}
-                                        disabled={this.state.busy || this.state.running}
-                                        onClick={() => this.buildEditorCrispBasicWasm(target, true)}>
-                                        {target === 'wasm32-wasi' ? 'Wasm · WASI' : 'Wasm · Brickwright I/O'}
+                                {CRISPBASIC_WASM_EXPORTS.filter(route => sdlActionAvailable(route.id)).map(route => (
+                                    <button key={route.id} type="button" data-code-action="download"
+                                        data-testid={route.id} style={actionBtn} disabled={this.state.busy || this.state.running}
+                                        onClick={() => this.buildEditorCrispBasicWasm(route.target, true)}>
+                                        {route.label}
                                     </button>
                                 ))}
                             </React.Fragment>}
@@ -11043,7 +11042,7 @@ class PseudocodeImporter extends React.Component {
             !/^\/\* @bw-program\b/m.test(this.activeCode()) ? 'bw-ack-in-app-cpm-run' : null;
         // A circuit may coexist with a board-specific BASIC editor. Keep the
         // profile's Run action ahead of optional explicit Circuit actions.
-        const defaultBoardBasic = basicRunProfile && codeLanguageRoutes('basic', codeDevice, profileEnvironment)
+        const defaultBoardBasic = codeDevice && basicRunProfile && codeLanguageRoutes('basic', codeDevice, profileEnvironment)
             .find(route => route.editorProfile === basicRunProfile.id && route.available !== false)?.runAction;
         const defaultRun = [defaultBoardBasic, defaultC, nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
             .find(id => primary.run.some(option => option.id === id));

@@ -21,9 +21,9 @@ Set `BW_CRISPBASIC_WASM_ENDPOINT=http://127.0.0.1:18751/compile` when
 building the GUI and serve Brickwright from the origin in the service's
 allowlist. The build actions appear when the distribution permits remote
 toolchains and has a compiler URL. They send the editor source and
-selected target to that URL. Running the Wasm in Controller Widgets
-requires the same cross-origin isolation as opening an existing Wasm
-file. Downloads also work from a GUI without isolation.
+selected target to that URL. WASI runs with full SDL on an isolated preview and with the VDU canvas on
+an ordinary preview. Both Wasm downloads work on either preview. Both
+matrices describe the Run and Download actions and their requirements.
 
 The service binds to loopback by default. A deployment needs a trusted
 HTTPS endpoint, an exact UI origin allowlist, and a private build process
@@ -32,10 +32,10 @@ time, accepts at most 128 KiB of BASIC, and returns at most 2 MiB of Wasm.
 Build requests carry no application credentials. The caller verifies the
 source hash, artifact hash, and Wasm declarations before using the result.
 
-The Brickwright I/O download can contain typed GPIO imports. Controller
-execution of that ABI with a circuit or logical board is a separate
-qualification step. The service builds the compiled BASIC subset supported
-by the pinned frontend.
+The Brickwright I/O artifact can contain typed GPIO imports. In an isolated
+preview, **Build Wasm and run on Arduino Uno circuit** connects that worker
+to a loaded circuit with one Uno and shows its serial output in Controller.
+The service builds the compiled BASIC subset supported by the pinned frontend.
 
 ## Electron debugger
 
