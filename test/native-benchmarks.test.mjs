@@ -100,3 +100,37 @@ test('the MIT Sieve only admits its verified raw image', async () => {
     await assert.rejects(runNativeBenchmark({project, files: {}}), /executable unavailable/);
     await assert.rejects(runNativeBenchmark({project, files: {'SIEVE.BIN': new Uint8Array(375)}}), /SHA-256 mismatch/);
 });
+
+test('native benchmark progress keeps the first and final snapshots and can stop after a slice', async t => {
+    const project = 'native-sieve';
+    const {manifest, files} = catalog[project];
+    const name = manifest.slots.raw;
+    // MOV ECX,6500; DEC ECX; JNZ back to DEC; HLT.
+    const bytes = Uint8Array.of(0xb9, 0x64, 0x19, 0, 0, 0x49, 0x75, 0xfd, 0xf4);
+    const assets = {project, files: {[name]: bytes}};
+    const originalProof = files[name];
+    const originalOutput = manifest.expectedOutput;
+    const {runNativeBenchmark} = module.exports;
+    t.mock.method(performance, 'now', () => 0);
+    files[name] = {bytes: bytes.length, sha256: hash(bytes)};
+    manifest.expectedOutput = '';
+    try {
+        const progress = [];
+        const result = await runNativeBenchmark(assets, {onProgress: event => progress.push(event)});
+        assert.deepEqual(progress.map(event => event.steps), [5000, 13002]);
+        assert.equal(result.retired, 13002);
+        assert.equal(result.accepted, true);
+        assert.deepEqual(result.screen, []);
+
+        const controller = new AbortController();
+        const stopped = [];
+        await assert.rejects(runNativeBenchmark(assets, {signal: controller.signal, onProgress: event => {
+            stopped.push(event.retired);
+            controller.abort();
+        }}), /Stopped; no accepted result/);
+        assert.deepEqual(stopped, [5000]);
+    } finally {
+        files[name] = originalProof;
+        manifest.expectedOutput = originalOutput;
+    }
+});

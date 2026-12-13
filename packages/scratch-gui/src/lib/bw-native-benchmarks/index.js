@@ -50,22 +50,42 @@ export async function fetchAssets (project, {signal, onNotice = () => {}, fetche
         mediaCommit};
 }
 
-const yieldToUI = () => new Promise(resolve => setTimeout(resolve, 0));
+const progressIntervalMs = 100;
 
 async function runSlices(machine, {signal, max, terminated, step, snapshot, onProgress}) {
     const start = machine.cpu.cycles;
     let steps = 0;
-    while (!terminated() && steps < max) {
-        cancelled(signal);
-        for (let slice = 0; slice < 5000 && !terminated() && steps < max; slice++, steps++) {
-            step();
-            if (machine.cpu.shutdown) throw new Error('Native core shutdown');
+    let nextProgress = 0;
+    // Keep an event-loop task between slices so Stop and rendering can run,
+    // without the delay browsers impose on recurring setTimeout calls.
+    const channel = new MessageChannel();
+    let resume;
+    channel.port1.onmessage = () => resume();
+    try {
+        while (!terminated() && steps < max) {
+            cancelled(signal);
+            for (let slice = 0; slice < 5000 && !terminated() && steps < max; slice++, steps++) {
+                step();
+                if (machine.cpu.shutdown) throw new Error('Native core shutdown');
+            }
+            if (onProgress) {
+                const now = performance.now();
+                if (now >= nextProgress || terminated() || steps === max) {
+                    nextProgress = now + progressIntervalMs;
+                    onProgress({status: 'running', steps, retired: machine.cpu.cycles - start, ...snapshot()});
+                }
+            }
+            await new Promise(resolve => {
+                resume = resolve;
+                channel.port2.postMessage(null);
+            });
         }
-        onProgress({status: 'running', steps, retired: machine.cpu.cycles - start, ...snapshot()});
-        await yieldToUI();
+        cancelled(signal);
+        return {steps, retired: machine.cpu.cycles - start};
+    } finally {
+        channel.port1.close();
+        channel.port2.close();
     }
-    cancelled(signal);
-    return {steps, retired: machine.cpu.cycles - start};
 }
 
 async function runRawBenchmark({manifest, program, machine, serial, signal, onProgress}) {
@@ -97,7 +117,7 @@ async function runRawBenchmark({manifest, program, machine, serial, signal, onPr
 
 // Ordinary native stepping, same loader, devices, DOS bridge and terminal
 // predicates as media-lab run.mjs. UI slices are not timing measurements.
-export async function runNativeBenchmark (assets, {signal, onProgress = () => {}} = {}) {
+export async function runNativeBenchmark (assets, {signal, onProgress} = {}) {
     const {project, files} = assets;
     if (!Object.hasOwn(catalog, project)) throw new Error('Unknown benchmark');
     const {manifest} = catalog[project];
