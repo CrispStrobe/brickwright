@@ -18,7 +18,7 @@ import {llvmBasicAvailable, BASIC_LLVM_PROFILE} from '../llvm-wasm/llvm-basic.js
 import {llvmStm32Available, STM32_LLVM_ROUTE} from '../llvm-wasm/llvm-stm32.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
-import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION} from '../bw-debug/pybadge-compile.js';
+import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION, PYBADGE_TFT_RUN_ACTION} from '../bw-debug/pybadge-compile.js';
 import {calliopeBasicRunAvailable, CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION}
     from '../bw-debug/calliope-basic-firmware.js';
 import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, microbitTftRunAvailable, microbitTftWiredRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
@@ -47,6 +47,13 @@ export const pybadgeBasicSimulatorProfile = Object.freeze({
     label: 'CrispBASIC · PyBadge simulator',
     kind: 'simulator',
     requirement: 'Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access'
+});
+
+export const pybadgeTftSimulatorProfile = Object.freeze({
+    ...pybadgeBasicSimulatorProfile,
+    id: PYBADGE_TFT_RUN_ACTION,
+    runAction: PYBADGE_TFT_RUN_ACTION,
+    label: 'PyBadge · TFT and serial'
 });
 
 export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
@@ -374,7 +381,8 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
                 ((profile.browser && !profile.circuitHost) || profile.inApp) ? 'browser' : 'simulator',
             basicProfileAvailable(profile, {remoteImages, remoteToolchains})));
     if (device === pybadgeBasicSimulatorProfile.device) {
-        rows.push({...pybadgeBasicSimulatorProfile, available: pybadgeBasicRunAvailable(device, remoteToolchains)});
+        const available = pybadgeBasicRunAvailable(device, remoteToolchains);
+        rows.push({...pybadgeBasicSimulatorProfile, available}, {...pybadgeTftSimulatorProfile, available});
     }
     if (device === 'esp8266') {
         rows.push(basicSimulatorRoute(ESP8266_BASIC_RUN_ACTION, ESP8266_BASIC_PROFILE, 'CrispBASIC · NodeMCU ESP8266 simulator',

@@ -9868,6 +9868,11 @@ class PseudocodeImporter extends React.Component {
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const profileEnvironment = this.codeProfileEnvironment();
+        const pybadgeRoutes = basicRunProfile?.id === PYBADGE_BASIC_PROFILE ?
+            codeLanguageRoutes('basic', codeDevice, profileEnvironment).filter(route => route.available &&
+                route.editorProfile === PYBADGE_BASIC_PROFILE) : [];
+        const pybadgeSerialRoute = pybadgeRoutes.find(route => route.runAction === PYBADGE_BASIC_RUN_ACTION);
+        const pybadgeTftRoute = pybadgeRoutes.find(route => route.runAction === PYBADGE_TFT_RUN_ACTION);
         const compiledBasicC = this.state.lang === 'c' && compiledBasicTarget(this.activeCode());
         const basicEmTarget = crispBasicEmTargets.includes(compiledBasicC) ? compiledBasicC : null;
         const flashDevice = this.state.lang === 'c' ? codeDevice : this.currentDevice();
@@ -10340,15 +10345,15 @@ class PseudocodeImporter extends React.Component {
                         {this._codeBuild?.stopOnCodeStop && this.state.busy &&
                             <button type="button" data-code-action="stop" data-testid="bw-basic-stop-pybadge"
                                 style={actionBtn} onClick={() => this.stopCodeRun()}>■ {this.L.stop}</button>}
-                        {basicRunProfile?.id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable(codeDevice) &&
+                        {pybadgeSerialRoute &&
                             <button type="button" data-code-action="run" data-testid={PYBADGE_BASIC_RUN_ACTION}
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runPybadgeBasic()}>
                                 {german ? '▶ PyBadge · Seriell' : '▶ PyBadge · Serial'}
                             </button>}
-                        {basicRunProfile?.id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable(codeDevice) &&
+                        {pybadgeTftRoute &&
                             <button type="button" data-code-action="run" data-testid={PYBADGE_TFT_RUN_ACTION}
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runPybadgeBasic({tft: true})}>
-                                {german ? '▶ PyBadge · TFT und seriell' : '▶ PyBadge · TFT and serial'}
+                                {german ? '▶ PyBadge · TFT und seriell' : '▶ ' + pybadgeTftRoute.label}
                             </button>}
                         {basicRunProfile?.id === CALLIOPE_BASIC_PROFILE && calliopeBasicRunAvailable(codeDevice) &&
                             <button type="button" data-code-action="run"

@@ -240,7 +240,10 @@ preview uses the partial VDU canvas.
 The physical display models are independent of this serial display. **Draw a
 line and rectangle on the PyBadge TFT** selects **PyBadge · TFT and serial**
 and sends SPI display commands from the firmware. **PyBadge · Serial** keeps
-the board console and GPIO without attaching the display controller. **Scan the 5 × 5 LED matrix** uses the simulated micro:bit GPIO
+the board console and GPIO without attaching the display controller.
+The Code Run menu and both matrices expose these two PyBadge actions from
+the same language routes. Availability depends on a configured PyBadge
+compiler, bundled LabWired assets and toolchain access. **Scan the 5 × 5 LED matrix** uses the simulated micro:bit GPIO
 multiplexer. A reverses the scan and B reduces the brightness.
 
 Each simulated graphics route has twelve BASIC lessons. For PyBadge, choose

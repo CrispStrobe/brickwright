@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     basicEditorLanguage, basicProfileChoices, basicProfileFor, basicProfileCompatible, basicProfileName,
-    codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile
+    codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile,
+    pybadgeTftSimulatorProfile
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {CODE_DOCUMENT_LANGUAGES, createCodeDocument, readCodeDocument, resolveCodeTarget} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -89,24 +90,27 @@ test('Calliope BASIC offers a board-specific source export and a gated simulator
     assert.equal(codeLanguageRoutes('basic', 'microbit').some(route => route.id === CALLIOPE_BASIC_RUN_ACTION), false);
 });
 
-test('PyBadge keeps its conditional simulator distinct from the C99 export in both matrices', () => {
-    const {id, label} = pybadgeBasicSimulatorProfile;
-    const simulator = compilerMatrix.find(route => route.id === id);
-    assert.ok(simulator);
-    assert.equal(simulator.label, label);
+test('PyBadge lists both simulator actions and C99 export in the matrices', () => {
+    const profiles = [pybadgeBasicSimulatorProfile, pybadgeTftSimulatorProfile];
+    assert.deepEqual(profiles.map(profile => profile.runAction), ['bw-basic-run-pybadge', 'bw-basic-run-pybadge-tft']);
     for (const remoteToolchains of [true, false]) {
         const options = {remoteToolchains};
         const available = remoteToolchains && Boolean(process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT);
         const routes = codeLanguageRoutes('basic', 'pybadge', options);
-        assert.deepEqual(routes.find(route => route.id === id), {...pybadgeBasicSimulatorProfile, available});
+        assert.deepEqual(routes.filter(route => route.kind === 'simulator'), profiles.map(profile => ({...profile, available})));
+        for (const profile of profiles) {
+            const row = compilerMatrix.find(route => route.id === profile.id);
+            assert.equal(row?.label, profile.label);
+            assert.equal(row?.available(options), available);
+        }
         assert.deepEqual(routes.filter(route => route.kind === 'export').map(route => [route.id, route.available]),
             [['source:pybadge', true]]);
         assert.ok(!routes.some(route => route.kind === 'browser'));
-        assert.equal(simulator.available(options), available);
         assert.equal(codeProfileMachineOptions('basic', options).some(machine => machine.id === 'pybadge'), available);
     }
     for (const device of ['pybadge-lc', 'samd51', null]) {
-        assert.ok(!codeLanguageRoutes('basic', device).some(route => route.id === id));
+        const routes = codeLanguageRoutes('basic', device);
+        assert.ok(!profiles.some(profile => routes.some(route => route.id === profile.id)));
     }
 });
 
