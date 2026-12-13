@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
 
 const release = {
@@ -20,22 +21,28 @@ export const tinyasmSample = [
     'message: db "Hello from the XT!", 13, 10, 0x24'
 ];
 
-export async function readTinyasmSource (file) {
+export async function readTinyasmSource (file, signal) {
+    signal?.throwIfAborted();
     if (!file) return dosText(tinyasmSample);
-    if (!file.size || file.size > 16384) throw new Error('Choose a nonempty ASM source file up to 16 KiB.');
-    const source = await file.text();
+    const size = file.size;
+    if (!Number.isSafeInteger(size) || size < 1 || size > 16384) {
+        throw new Error('Choose a nonempty ASM source file up to 16 KiB.');
+    }
+    const bytes = await readGuestFileBytes(file, size, 'selected TinyASM source', signal);
+    const source = new TextDecoder().decode(bytes);
     if (!source.trim() || /[^\x09\x0a\x0d\x20-\x7e]/.test(source)) {
         throw new Error('TinyASM source must be plain ASCII text.');
     }
     return dosText(source.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n'));
 }
 
-export function createTinyasmMachine (floppy, signal, archive, source) {
+export async function createTinyasmMachine (floppy, signal, archive, source) {
+    const input = await readTinyasmSource(source, signal);
     return createFreedosGuest(floppy, {
         title: 'TinyASM (DOS)', machine: 'i8086',
         readFiles: async () => [
             ...await readFreedosGuestPackage(archive, release, signal),
-            {name: 'HELLO.ASM', bytes: await readTinyasmSource(source)},
+            {name: 'HELLO.ASM', bytes: input},
             {name: 'BUILD.BAT', bytes: dosText([
                 '@ECHO OFF',
                 'IF EXIST HELLO.COM DEL HELLO.COM',
@@ -50,8 +57,8 @@ export function createTinyasmMachine (floppy, signal, archive, source) {
     }, signal);
 }
 
-export async function readTinyasmCode (floppy, archive, source) {
-    const bytes = await readTinyasmSource(source);
+export async function readTinyasmCode (floppy, archive, source, signal) {
+    const bytes = await readTinyasmSource(source, signal);
     return {
         language: 'asm', machine: 'i8086', title: 'TinyASM (DOS)',
         text: new TextDecoder().decode(bytes).replace(/\r\n/g, '\n'),

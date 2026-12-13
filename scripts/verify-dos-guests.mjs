@@ -16,6 +16,8 @@ import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keybo
 import {readDosFloppyFiles, readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 import {runLiveSqlite} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite-live.js';
 import {imgEditStarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/imgedit-dos.js';
+import {grafx2StarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js';
+import {microWebIndex} from '../overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js';
 
 import {mapPattern, textPattern} from './lib/microweb-glyphs.mjs';
 import {reviseAmbBook} from './prepare-machine-route-media.mjs';
@@ -49,7 +51,7 @@ async function loadGuest (id, signal, {savedFloppy, editSource, guestFile}) {
     }
     const [floppy, ...files] = await guestDownloads(id, signal);
     assert.ok(floppy, `Missing download inputs for ${id}`);
-    if (editSource && entry.readGuestCode) return {code: await entry.readGuestCode(floppy, ...files)};
+    if (editSource && entry.readGuestCode) return {code: await entry.readGuestCode([floppy, ...files, guestFile], signal)};
     return {launch: await entry.freedosGuest(floppy, signal, ...files, guestFile)};
 }
 
@@ -582,10 +584,11 @@ const guests = new Map([
         return 'the real AMB reader navigated the original and revised books, then returned to each index';
     }],
     ['microweb', async () => {
-        const {target, wait, send, screen} = await bootGuest('microweb-dos');
+        const index = microWebIndex.join('\n').replace('OFFLINE ATLAS', 'CUSTOM ATLAS');
+        const {target, wait, send, screen} = await bootGuest('microweb-dos', {guestFile: new Blob([index])});
         const waitPattern = (pattern, label, minY = 22, maxY = 100, seconds = 12) =>
             wait(() => cgaHasPattern(target.video(), pattern, minY, maxY), label, seconds);
-        waitPattern(textPattern('OFFLINE ATLAS', 2, true), 'the rendered offline index', 22, 100, 120);
+        waitPattern(textPattern('CUSTOM ATLAS', 2, true), 'the rendered offline index', 22, 100, 120);
         send('\t');
         waitPattern(textPattern('file://A:/MAP.HTM', 1), 'the selected map link', 184, 192);
         send('\r');
@@ -594,10 +597,10 @@ const guests = new Map([
         send('\t');
         waitPattern(textPattern('file://A:/INDEX.HTM', 1), 'the selected backlink', 184, 192);
         send('\r');
-        waitPattern(textPattern('OFFLINE ATLAS', 2, true), 'the index after following the backlink');
+        waitPattern(textPattern('CUSTOM ATLAS', 2, true), 'the index after following the backlink');
         send('\x1b');
         wait(() => target.video()?.mode === 3 && screen().includes('A:\\>'), 'the returning DOS prompt', 12);
-        return 'the guest rendered two linked local pages and their GIF in CGA before returning to DOS';
+        return 'the guest rendered the uploaded HTML, followed a local link in both directions, decoded its GIF in CGA, and returned to DOS';
     }],
     ['relay-room', async () => {
         const bench = await bootGuest('relay-room-dos');
@@ -961,7 +964,7 @@ const guests = new Map([
         return 'PS/2 input painted a single pixel and saved it in DOT.BMP';
     }],
     ['grafx2', async () => {
-        const bench = await bootGuest('grafx2-dos');
+        const bench = await bootGuest('grafx2-dos', {guestFile: new Blob([grafx2StarterBmp()])});
         bench.wait(() => {
             const frame = bench.target.video();
             if (frame?.width !== 320 || frame.height !== 200) return false;
@@ -969,7 +972,7 @@ const guests = new Map([
             return r > 80 && r < 165 && r === g && colorAt(frame, 257, 164)[2] > 160;
         }, 'the GrafX2 editing surface and palette');
         checkPointer(bench, 'GrafX2 pointer redraw');
-        return 'the 320×200 editor displayed its starter and redrew its PS/2 cursor';
+        return 'the 320×200 editor opened the supplied BMP and redrew its PS/2 cursor';
     }]
 ]);
 

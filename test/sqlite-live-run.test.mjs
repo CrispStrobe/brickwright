@@ -358,3 +358,9 @@ test('cancelling while reading the saved SQLite database preserves the cancellat
     const file = {size: 512, arrayBuffer: async () => { owner.abort(reason); throw new Error('read aborted'); }};
     await assert.rejects(openDatabase(file, owner.signal), error => error === reason);
 });
+
+test('a saved SQLite database cannot spoof an ArrayBuffer with a toStringTag', async () => {
+    const fake = {byteLength: 512, [Symbol.toStringTag]: 'ArrayBuffer'};
+    const file = {size: 512, arrayBuffer: async () => fake};
+    await assert.rejects(openDatabase(file), /completed SQLite database up to 512 KiB/);
+});

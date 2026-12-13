@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
 import {microWebCgaPack} from './microweb-cga.js';
 
@@ -28,21 +29,27 @@ const mapPage = [
 ];
 const mapGif = 'R0lGODlhMAAYAPABAAAAAP///yH5BAAAAAAALAAAAAAwABgAAAJwhI+py+0P4wq02ouz1mj7D1JdSJbBaKYbejKY8roV28SsKOOGVV+wn2vtZkHdwfYz8orCI3BCHBoTSGk02VxCtU4u9eq9Na1TWncsxpbP5u2VjGbL3eVqGxA+159YseqfBSioNCjoV0giobjI2NhYAAA7';
 
-export async function readMicroWebIndex (file) {
+export async function readMicroWebIndex (file, signal) {
+    signal?.throwIfAborted();
     if (!file) return dosText(microWebIndex);
-    if (!file.size || file.size > 12 * 1024) throw new Error('Choose a nonempty HTML file up to 12 KiB.');
-    const text = await file.text();
+    const size = file.size;
+    if (!Number.isSafeInteger(size) || size < 1 || size > 12 * 1024) {
+        throw new Error('Choose a nonempty HTML file up to 12 KiB.');
+    }
+    const bytes = await readGuestFileBytes(file, size, 'selected MicroWeb HTML', signal);
+    const text = new TextDecoder().decode(bytes);
     if (!text.trim() || /[^\x09\x0a\x0d\x20-\x7e]/.test(text)) throw new Error('The MicroWeb lesson uses ASCII HTML.');
     return dosText(text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n'));
 }
 
-export function createMicroWebMachine (floppy, signal, archive, index) {
+export async function createMicroWebMachine (floppy, signal, archive, index) {
+    const input = await readMicroWebIndex(index, signal);
     return createFreedosGuest(floppy, {
         title: 'MicroWeb 2.1 (offline)', machine: 'i8086', floppyFormat: '120m',
         readFiles: async () => [
             ...await readFreedosGuestPackage(archive, release, signal),
             {name: 'CGA.DAT', bytes: microWebCgaPack()},
-            {name: 'INDEX.HTM', bytes: await readMicroWebIndex(index)},
+            {name: 'INDEX.HTM', bytes: input},
             {name: 'MAP.HTM', bytes: dosText(mapPage)},
             {name: 'MAP.GIF', bytes: Uint8Array.from(atob(mapGif), byte => byte.charCodeAt(0))}
         ],

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {createFreedosGuest, readFreedosGuestPackage} from './freedos-guest.js';
 import {readCwsdpmi, readDjgppCoprocessor} from './freedos-djgpp.js';
 import {readCuteMouse} from './freedos-mouse.js';
@@ -47,10 +48,12 @@ export function grafx2StarterBmp () {
     return bytes;
 }
 
-async function readTile (file) {
+async function readTile (file, signal) {
+    signal?.throwIfAborted();
     const error = 'Choose a bottom-up, uncompressed 8-bit BMP up to 256 × 256.';
-    if (file.size < 54 || file.size > 128 * 1024) throw new Error(error);
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const size = file.size;
+    if (!Number.isSafeInteger(size) || size < 54 || size > 128 * 1024) throw new Error(error);
+    const bytes = await readGuestFileBytes(file, size, 'selected GrafX2 BMP', signal);
     const header = new DataView(bytes.buffer);
     const width = header.getInt32(18, true);
     const height = header.getInt32(22, true);
@@ -75,10 +78,11 @@ function useClassicSkin (bytes) {
 }
 
 export async function createGrafx2Machine (floppy, signal, archive, extender, coprocessor, mouse, savedTile) {
+    const tile = savedTile ? await readTile(savedTile, signal) : grafx2StarterBmp();
     const media = await createFreedosGuest(floppy, {
         title: 'GrafX2 (DOS)',
         hardDiskLabel: 'GRAFX2 LAB',
-        readFiles: async () => [{name: tileName, bytes: savedTile ? await readTile(savedTile) : grafx2StarterBmp()}],
+        readFiles: async () => [{name: tileName, bytes: tile}],
         async readHardDiskFiles () {
             const [program, [binary, notice], x87, [driver, mouseNotice]] = await Promise.all([
                 readFreedosGuestPackage(archive, release, signal), readCwsdpmi(extender, signal),
