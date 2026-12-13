@@ -184,7 +184,7 @@ function fakeFrames (t) {
 }
 
 test('the machine screen face paints frames outside React, types into the machine and releases keys', async t => {
-    const ScreenFace = await loadComponent(['screen-face.jsx'], t);
+    const ScreenFace = await loadComponent(['machine-momentary-button.jsx', 'screen-face.jsx'], t);
     const {create, act} = require('react-test-renderer');
     const React = require('react');
     const clock = fakeFrames(t);
@@ -255,7 +255,7 @@ test('the machine screen face paints frames outside React, types into the machin
 });
 
 test('the program screen face shows the VDU, sends keys and offers a line only while INPUT waits', async t => {
-    const CodeScreenFace = await loadComponent(['screen-face.jsx', 'code-screen-face.jsx'], t);
+    const CodeScreenFace = await loadComponent(['machine-momentary-button.jsx', 'screen-face.jsx', 'code-screen-face.jsx'], t);
     const {create, act} = require('react-test-renderer');
     const React = require('react');
     const clock = fakeFrames(t);
@@ -511,7 +511,7 @@ test('a queued callback cannot paint or restart the micro:bit matrix after unmou
 });
 
 async function openFrameScreen (t, contextPatch = {}, frames = createFrameChannel()) {
-    const FrameCanvas = await loadComponent(['screen-face.jsx'], t, 'FrameCanvas');
+    const FrameCanvas = await loadComponent(['machine-momentary-button.jsx', 'screen-face.jsx'], t, 'FrameCanvas');
     const {create, act} = require('react-test-renderer');
     const React = require('react');
     const clock = fakeFrames(t);
@@ -654,4 +654,115 @@ test('the circuit VGA widget rejects short and non-byte pixel buffers and resume
     assert.equal(clears, 2);
     act(() => view.update(screen(new Uint8Array(8).fill(21))));
     assert.deepEqual(paints, [Array(8).fill(17), Array(8).fill(21)]);
+});
+
+async function programFaceFixture (t, initial) {
+    const CodeScreenFace = await loadComponent(['machine-momentary-button.jsx', 'screen-face.jsx', 'code-screen-face.jsx'], t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const clock = fakeFrames(t);
+    const store = createDisplayStore(initial);
+    const display = {store, owner: {}};
+    let props = {mode: 'play', display};
+    let renderer;
+    const faceNode = {focus () {}, contains: () => false};
+    const render = () => React.createElement(CodeScreenFace, props);
+    act(() => {
+        renderer = create(render(), {createNodeMock: element =>
+            element.props['data-testid'] === 'bw-screen-face' ? faceNode : {focus () {}}});
+    });
+    t.after(() => { act(() => renderer.unmount()); });
+    const element = id => renderer.root.findByProps({'data-testid': id});
+    const line = () => element('bw-screen-face-line');
+    const input = () => line().findByType('input');
+    return {
+        store, display, element, line, input, act, clock,
+        update (patch) {
+            props = {...props, ...patch};
+            act(() => renderer.update(render()));
+        },
+        type (value) { act(() => input().props.onChange({target: {value}})); },
+        submit () { act(() => line().props.onSubmit({preventDefault () {}})); },
+        keyDown (key) { act(() => element('bw-screen-face').props.onKeyDown({key, target: faceNode, preventDefault () {}})); },
+        status () { return renderer.root.findAllByProps({role: 'status'}).map(node => node.props.children); }
+    };
+}
+
+test('rejected or throwing INPUT submissions keep the draft available for retry', async t => {
+    const sent = [];
+    let attempt = 0;
+    const fixture = await programFaceFixture(t, {inputMethod: 'line', keyboard: {sendLine (line) {
+        attempt++;
+        if (attempt === 1) return false;
+        if (attempt === 2) throw new Error('disconnected');
+        sent.push(line);
+    }}});
+    fixture.type('Ada');
+    fixture.submit();
+    assert.equal(fixture.input().props.value, 'Ada');
+    assert.match(fixture.status()[0], /did not accept/);
+    fixture.submit();
+    assert.equal(fixture.input().props.value, 'Ada');
+    fixture.submit();
+    assert.deepEqual(sent, ['Ada']);
+    assert.equal(fixture.input().props.value, '');
+    assert.deepEqual(fixture.status(), []);
+});
+
+test('refused End input reports the failure and leaves the line editable', async t => {
+    const receivers = [];
+    const keyboard = {sendLine () {}, endInput () { receivers.push(this); return false; }};
+    const fixture = await programFaceFixture(t, {inputMethod: 'line', keyboard});
+    fixture.type('keep this');
+    fixture.act(() => fixture.element('bw-screen-face-end-input').props.onClick());
+    assert.equal(receivers[0], keyboard);
+    assert.match(fixture.status()[0], /did not accept/);
+    assert.equal(fixture.input().props.value, 'keep this');
+});
+
+test('composing a line with an IME leaves the draft in the field until submission', async t => {
+    const sent = [];
+    const fixture = await programFaceFixture(t, {inputMethod: 'line', keyboard: {sendLine: line => sent.push(line)}});
+    fixture.act(() => fixture.input().props.onCompositionStart());
+    fixture.type('東京');
+    fixture.submit();
+    assert.deepEqual(sent, []);
+    assert.equal(fixture.input().props.value, '東京');
+    fixture.act(() => fixture.input().props.onCompositionEnd());
+    fixture.submit();
+    assert.deepEqual(sent, ['東京']);
+    assert.equal(fixture.line().findByProps({type: 'submit'}).props['aria-label'], 'Send line');
+});
+
+test('an incoming program gets its own line draft and edit mode hides live input', async t => {
+    const sent = [], keyboard = {sendLine: line => sent.push(line)};
+    const fixture = await programFaceFixture(t, {inputMethod: 'line', keyboard});
+    fixture.type('old draft');
+    const next = createDisplayStore({inputMethod: 'line', keyboard});
+    fixture.update({display: {store: next, owner: 'new program'}});
+    assert.equal(fixture.input().props.value, '');
+    fixture.type('new draft');
+    fixture.update({mode: 'edit'});
+    assert.throws(fixture.line, /No instances/);
+    fixture.update({mode: 'play'});
+    assert.equal(fixture.input().props.value, '');
+    assert.deepEqual(sent, []);
+});
+
+test('a late callback from the previous display cannot overwrite the current display', async t => {
+    const fixture = await programFaceFixture(t, {console: true, output: 'first'});
+    const callbacks = [];
+    let output = 'old';
+    const old = {get: () => ({console: true, output}), subscribe: fn => { callbacks.push(fn); return () => {}; }};
+    fixture.update({display: {store: old}});
+    fixture.update({display: fixture.display});
+    output = 'stale';
+    fixture.act(() => { callbacks[0](); fixture.clock.flush(); });
+    assert.equal(fixture.element('bw-controller-wasm-console').props.children, 'first');
+});
+
+test('a program that rejects a raw key reports the failed delivery', async t => {
+    const fixture = await programFaceFixture(t, {keyboard: {sendKey: () => false}});
+    fixture.keyDown('x');
+    assert.match(fixture.status()[0], /did not accept/);
 });
