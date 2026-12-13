@@ -11,6 +11,27 @@ const EXAMPLES_BATCH_SIZE = 24;
 const EXAMPLES_PREFETCH_PX = 240;
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]';
 
+const isShortcut = event => event.altKey || event.ctrlKey || event.metaKey;
+const handledKey = event => event.defaultPrevented || event.nativeEvent?.isComposing || event.isComposing || event.keyCode === 229;
+
+function observeIfAvailable (Observer, targets, callback, options) {
+    if (typeof Observer !== 'function' || !targets.length) return null;
+    let active = true;
+    let observer;
+    const disconnect = () => {
+        active = false;
+        observer?.disconnect();
+    };
+    try {
+        observer = new Observer(entries => { if (active) callback(entries); }, options);
+        for (const target of targets) observer.observe(target);
+        return disconnect;
+    } catch {
+        disconnect();
+        return null;
+    }
+}
+
 export const EXAMPLES_TEXT = {
     en: {title: 'Robot Lab examples', results: 'Example results', search: 'Search models and physics', topics: 'Physics topic', all: 'All topics',
         size: 'Model size', anySize: 'Any piece count', large: 'More than 50 pieces', small: 'Up to 50 pieces',
@@ -98,7 +119,6 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     const visibleModels = includeExperimental ? models : defaultModels;
     const filtered = useMemo(() => filterModelExamples(visibleModels, EXAMPLE_DETAILS, {query, topic, size}),
         [visibleModels, query, topic, size]);
-    const canObserve = typeof IntersectionObserver === 'function';
     const visible = filtered.slice(0, limit);
     const hasMore = visible.length < filtered.length;
     const nextLimit = Math.min(limit + EXAMPLES_BATCH_SIZE, filtered.length);
@@ -109,14 +129,14 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
         onClose();
     };
     const keyboard = e => {
-        if (e.defaultPrevented || e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229) return;
+        if (hidden || handledKey(e) || isShortcut(e)) return;
         if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
             close();
             return;
         }
-        if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !dialog.current) return;
+        if (e.key !== 'Tab' || !dialog.current) return;
         const nodes = [...dialog.current.querySelectorAll(FOCUSABLE)];
         const first = nodes[0];
         const last = nodes.at(-1);
@@ -136,11 +156,19 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     };
 
     useLayoutEffect(() => {
-        if (keyboardNextCard.current === null) return;
-        const cards = scrollArea.current?.querySelectorAll('[data-testid="bw-sim-example-card"]');
-        cards?.[keyboardNextCard.current]?.querySelector(FOCUSABLE)?.focus();
+        const index = keyboardNextCard.current;
         keyboardNextCard.current = null;
-    }, [limit]);
+        if (hidden || index === null) return;
+        const cards = scrollArea.current?.querySelectorAll('[data-testid="bw-sim-example-card"]') || [];
+        for (let i = index; i < cards.length; i++) {
+            const action = cards[i].querySelector(FOCUSABLE);
+            if (action) {
+                action.focus();
+                return;
+            }
+        }
+        search.current?.focus({preventScroll: true});
+    }, [limit, hidden]);
     useLayoutEffect(() => {
         if (hidden) return;
         const previous = lessonReturn.current;
@@ -153,10 +181,12 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
             search.current?.focus({preventScroll: true});
         }
         const restoreKeyboardFocus = event => {
-            if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey ||
-                !dialog.current || dialog.current.contains(event.target)) return;
+            const panel = dialog.current;
+            if (event.key !== 'Tab' || handledKey(event) || isShortcut(event) || !panel || panel.contains(event.target)) return;
+            const target = event.shiftKey ? [...panel.querySelectorAll(FOCUSABLE)].at(-1) : search.current;
+            if (!target) return;
             event.preventDefault();
-            search.current?.focus({preventScroll: true});
+            target.focus({preventScroll: true});
         };
         const owner = dialog.current?.ownerDocument;
         owner?.addEventListener('keydown', restoreKeyboardFocus, true);
@@ -165,42 +195,35 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     useLayoutEffect(() => {
         const root = scrollArea.current;
         if (hidden || !hasMore || !root) return;
-        if (!canObserve) {
-            let active = true;
-            const checkScroll = () => {
-                if (active && root.clientHeight > 0 && root.scrollHeight - root.scrollTop - root.clientHeight <= EXAMPLES_PREFETCH_PX) {
-                    setLimit(nextLimit);
-                }
-            };
-            const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(checkScroll) : null;
-            resizeObserver?.observe(root);
-            // Images can change the grid height while the scrolling region keeps its size.
-            resizeObserver?.observe(cardGrid.current);
-            root.addEventListener('scroll', checkScroll, {passive: true});
-            window.addEventListener('resize', checkScroll);
-            checkScroll();
-            return () => {
-                active = false;
-                resizeObserver?.disconnect();
-                root.removeEventListener('scroll', checkScroll);
-                window.removeEventListener('resize', checkScroll);
-            };
-        }
-        if (!loadSentinel.current) return;
+        const host = root.ownerDocument?.defaultView || globalThis.window || globalThis;
         let active = true;
-        const observer = new IntersectionObserver(entries => {
-            if (active && entries.some(entry => entry.isIntersecting)) {
-                setLimit(nextLimit);
+        const append = () => { if (active) setLimit(nextLimit); };
+        const checkScroll = () => {
+            if (root.clientHeight > 0 && root.scrollHeight - root.scrollTop - root.clientHeight <= EXAMPLES_PREFETCH_PX) {
+                append();
             }
+        };
+        const sentinel = loadSentinel.current;
+        const stopIntersection = observeIfAvailable(host.IntersectionObserver, sentinel ? [sentinel] : [], entries => {
+            if (entries.some(entry => entry.target === sentinel && entry.isIntersecting)) append();
         }, {root, rootMargin: `0px 0px ${EXAMPLES_PREFETCH_PX}px 0px`});
-        observer.observe(loadSentinel.current);
+        // Native scrolling still advances the gallery if the observer stops reporting.
+        root.addEventListener('scroll', checkScroll, {passive: true});
+        host.addEventListener?.('resize', checkScroll);
+        const stopResize = stopIntersection ? null : observeIfAvailable(host.ResizeObserver,
+            [root, cardGrid.current].filter(Boolean), checkScroll);
+        checkScroll();
         return () => {
             active = false;
-            observer.disconnect();
+            stopIntersection?.();
+            stopResize?.();
+            root.removeEventListener('scroll', checkScroll);
+            host.removeEventListener?.('resize', checkScroll);
         };
-    }, [canObserve, hasMore, nextLimit, filtered, hidden]);
+    }, [hasMore, nextLimit, filtered, hidden]);
 
-    const changeFilter = (setter, value) => {
+    const changeFilter = (setter, previous, value) => {
+        if (previous === value) return;
         cancelOpening();
         setPending(null);
         keyboardNextCard.current = null;
@@ -219,18 +242,18 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                     <button type="button" style={button} aria-label={pending ? T.cancel : T.close} onClick={close}>×</button>
                 </header>
                 <div style={{padding: 12, display: 'flex', gap: 8, flexWrap: 'wrap'}}>
-                    <input ref={search} type="search" aria-label={T.search} placeholder={T.search} value={query} onChange={e => changeFilter(setQuery, e.target.value)}
+                    <input ref={search} type="search" aria-label={T.search} placeholder={T.search} value={query} onChange={e => changeFilter(setQuery, query, e.target.value)}
                         style={{...button, minWidth: 160, flex: '2 1 220px', boxSizing: 'border-box'}} />
-                    <select aria-label={T.topics} value={topic} onChange={e => changeFilter(setTopic, e.target.value)} style={{...button, minWidth: 0, flex: '1 1 170px'}}>
+                    <select aria-label={T.topics} value={topic} onChange={e => changeFilter(setTopic, topic, e.target.value)} style={{...button, minWidth: 0, flex: '1 1 170px'}}>
                         <option value="">{T.all}</option>
                         {Object.entries(EXAMPLE_TOPICS).map(([id, title]) => <option key={id} value={id}>{title[lang]}</option>)}
                     </select>
-                    <select aria-label={T.size} value={size} onChange={e => changeFilter(setSize, e.target.value)} style={{...button, minWidth: 0, flex: '1 1 170px'}}>
+                    <select aria-label={T.size} value={size} onChange={e => changeFilter(setSize, size, e.target.value)} style={{...button, minWidth: 0, flex: '1 1 170px'}}>
                         <option value="">{T.anySize}</option><option value="large">{T.large}</option><option value="small">{T.small}</option>
                     </select>
                     {hiddenExperimental > 0 && (
                         <label style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12}}>
-                            <input type="checkbox" checked={includeExperimental} onChange={e => changeFilter(setIncludeExperimental, e.target.checked)} />
+                            <input type="checkbox" checked={includeExperimental} onChange={e => changeFilter(setIncludeExperimental, includeExperimental, e.target.checked)} />
                             {lang === 'de' ? 'Experimentelle Modelle anzeigen' : 'Include experimental'} ({hiddenExperimental})
                         </label>
                     )}
