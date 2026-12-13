@@ -303,7 +303,7 @@ const runSignatures = [
     'pythonProfiles (target = this.currentDevice()) {',
     'submitCodeInput (event, expectedInput = this.state.codeInput) {', 'bindCodeStopRuntime () {',
     'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {', 'syncMicrobitSensorSource () {',
-    'componentWillUnmount () {', 'activeCode () {', 'chooseCodeTarget (title, options) {'
+    'componentWillUnmount () {', 'activeCode () {', 'chooseCodeTarget (title, options, preferredId = null) {'
 ];
 const runMethods = runSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
 const runClock = () => {

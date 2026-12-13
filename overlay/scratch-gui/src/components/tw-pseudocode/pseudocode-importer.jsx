@@ -220,6 +220,7 @@ import {academyDisplaySource} from '../../lib/academy-export.mjs';
 
 import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
+    selectCrispLibFirmwareProfile,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument, codeDocumentConversionRefusal,
     codeTargetFromSource, resolveCodeTarget, OWNED_CONSOLE_EXECUTION, PASCAL_P5_ACTION, pascalEditorText,
     applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile,
@@ -6183,7 +6184,7 @@ class PseudocodeImporter extends React.Component {
 
     loadCrispBasicRunner (...args) { return importerAction(this, 'loadCrispBasicRunner', args); }
 
-    chooseCodeTarget (title, options) {
+    chooseCodeTarget (title, options, preferredId = null) {
         this._cancelCodeTarget?.();
         if (this._unmounted || this.props.isVisible === false || !options.length) return Promise.resolve(null);
         const {vm} = this.props;
@@ -6202,7 +6203,8 @@ class PseudocodeImporter extends React.Component {
             };
             const cancel = () => finish(null);
             this._cancelCodeTarget = cancel;
-            this.setState({actionsOpen: false, codeTargetDialog: {title, options, finish, isCurrent}});
+            const initialId = options.find(option => option.id === preferredId)?.id ?? options[0].id;
+            this.setState({actionsOpen: false, codeTargetDialog: {title, options, initialId, finish, isCurrent}});
         });
     }
 
@@ -6219,7 +6221,7 @@ class PseudocodeImporter extends React.Component {
             }} style={{display: 'grid', gap: 12, maxWidth: 'min(440px, 85vw)'}}>
                 <strong>{dialog.title}</strong>
                 <select name="machine" aria-label={de ? 'Kompatible Maschine' : 'Compatible machine'} autoFocus
-                    defaultValue={dialog.options[0]?.id}>
+                    defaultValue={dialog.initialId}>
                     {dialog.options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
                 <div style={{display: 'flex', gap: 8, justifyContent: 'flex-end'}}>
@@ -6428,6 +6430,16 @@ class PseudocodeImporter extends React.Component {
         }));
     }
 
+    rememberCrispLibFirmwareProfile (id, editorCurrent) {
+        const owner = this.state.codeDocument;
+        this.setState(state => {
+            if (!editorCurrent() || state.codeDocument !== owner) return null;
+            const document = this.codeDocumentSnapshot(state);
+            const next = selectCrispLibFirmwareProfile(document, id);
+            return next === owner ? null : {codeDocument: next};
+        });
+    }
+
     async exportCrispBasicFirmware () {
         const profile = this.selectedBasicProfile();
         const source = this.activeCode();
@@ -6437,12 +6449,14 @@ class PseudocodeImporter extends React.Component {
             !source.trim() || this.basicGenerationPlaceholder(source)) return;
         const route = this._codeRunRoute;
         const vm = this.props.vm;
+        const stage = vm.runtime?.getTargetForStage?.();
         const model = vm.runtime?.circuitModel;
         const authoredCircuit = model?.toJSON?.();
         const circuitSnapshot = JSON.stringify(authoredCircuit);
         const german = pickLocale(this.props.locale) === 'de';
         const editorCurrent = () => !this._unmounted && this.props.vm === vm &&
             this._codeRunRoute === route && this.state.lang === 'basic' && this.activeCode() === source &&
+            vm.runtime?.getTargetForStage?.() === stage &&
             vm.runtime?.circuitModel === model && JSON.stringify(model?.toJSON?.()) === circuitSnapshot;
         const profiles = crispBasicFirmwareProfilesForCircuit(authoredCircuit);
         if (!profiles.length) {
@@ -6454,7 +6468,7 @@ class PseudocodeImporter extends React.Component {
         const id = await this.chooseCodeTarget(german ? 'CrispLib-Firmwareprofil wählen' : 'Choose a CrispLib firmware profile',
             profiles.map(({id: profileId, label, labelDe}) => ({
                 id: profileId, label: german ? labelDe : label
-            })));
+            })), this.state.codeDocument?.crisplibFirmwareProfile);
         if (!id || !editorCurrent() || this.state.busy || this.state.running || this.state.basicResetting) return;
         const controller = new AbortController();
         const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource: editorCurrent,
@@ -6465,7 +6479,10 @@ class PseudocodeImporter extends React.Component {
         try {
             const archive = await exportCrispBasicCircuit({source, profileId: id, signal: build.signal,
                 authoredCircuit: authoredCircuit?.parts?.length ? authoredCircuit : undefined});
-            if (current()) await this.saveBlob(archive.bytes, archive.name, 'application/zip');
+            if (current()) {
+                await this.saveBlob(archive.bytes, archive.name, 'application/zip', {isCurrent: current});
+                if (current()) this.rememberCrispLibFirmwareProfile(id, editorCurrent);
+            }
         } catch (error) {
             if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
         } finally {
@@ -6542,6 +6559,7 @@ class PseudocodeImporter extends React.Component {
                     firmware: {name, device, wiredBoard: board, wiredCircuitCurrent: matchesCircuit,
                         ...(avr ? {text, clockHz: 16000000} : {bytes})}}, null, status);
             }
+            if (current()) this.rememberCrispLibFirmwareProfile(profile.id, matchesSource);
         } catch (error) {
             if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
         } finally {

@@ -156,6 +156,14 @@ preserved, and the rebuilt TCS34725 example confirmed 256 red-channel
 counts and released the I²C lines. The firmware, route handoff, and
 gallery catalog suite also passed 32 checks.
 
+The project now saves the selected native firmware recipe alongside the
+draft and wiring. Offline Chromium confirmed the chooser restored
+`avr-uno-l293d`, `stm32f030-lcd20`, and `stm32f030-tcs34725` from their
+project files. It ran four fresh builds and reimported all three reopened
+projects' results on their restored circuits. The editor and archive suite
+passed 233 checks, including invalid saved recipes, project replacement,
+and a saved recipe that no longer matches an available choice.
+
 Run the production browser probe against a loopback-only Brickwright
 build with the target source and local CrispBASIC executable.
 

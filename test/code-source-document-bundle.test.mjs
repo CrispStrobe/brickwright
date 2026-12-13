@@ -12,6 +12,7 @@ import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-co
 import {CODE_AUTOSAVE_KEY} from '../overlay/scratch-gui/src/lib/hard-reload.js';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {createCodeDocument, addCodeProjection, editCodeDocument, serializeCodeDocument, selectLlvmBuild,
+    selectCrispLibFirmwareProfile,
     restoreCodeDocumentState, retainPascalExampleDrafts, selectPascalCrcProvider, selectPascalEngine, pascalRouteRefusal} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {llvmPackRecord, llvmPackIdentity} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-pack.js';
 import {llvmProfile, llvmCxxAvailable} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
@@ -86,6 +87,43 @@ test('real project save/open preserves source, selected generated text, target a
     });
 });
 
+test('a queued firmware recipe update cannot follow a project replacement', () => {
+    const source = readPseudocodeImporterSource();
+    const method = codeEditorMethod(source, 'rememberCrispLibFirmwareProfile (id, editorCurrent) {');
+    const Editor = new Function('selectCrispLibFirmwareProfile', `return class { ${method} }`)(selectCrispLibFirmwareProfile);
+    const editor = new Editor();
+    const original = createCodeDocument({lang: 'basic', code: 'PRINT "Original"'});
+    const replacement = createCodeDocument({lang: 'basic', code: 'PRINT "New project"'});
+    editor.state = {codeDocument: original};
+    editor.codeDocumentSnapshot = state => state.codeDocument;
+    let pending;
+    editor.setState = callback => { pending = callback; };
+    editor.rememberCrispLibFirmwareProfile('stm32f030-lcd20', () => true);
+    assert.equal(pending(editor.state).codeDocument.crisplibFirmwareProfile, 'stm32f030-lcd20');
+    assert.equal(pending({codeDocument: replacement}), null);
+    assert.equal(replacement.crisplibFirmwareProfile, undefined);
+});
+
+test('the CrispLib recipe survives source edits and project save without changing ownership', async () => {
+    await withBrowser(async () => {
+        const original = createCodeDocument({lang: 'basic', code: 'PRINT "Initial"', target: 'stm32f030'});
+        const selected = selectCrispLibFirmwareProfile(original, 'stm32f030-lcd20');
+        assert.equal(selected.revision, original.revision);
+        assert.equal(original.crisplibFirmwareProfile, undefined);
+        assert.equal(selectCrispLibFirmwareProfile(selected, 'stm32f030-lcd20'), selected);
+        assert.throws(() => selectCrispLibFirmwareProfile(selected, '../unknown'), /invalid CrispLib firmware profile/);
+        const edited = editCodeDocument(selected, {lang: 'basic', code: 'PRINT "Updated"'});
+        globalThis.localStorage = memoryStorage({'bw-code-autosave': serializeCodeDocument(edited)});
+        const saved = await attachBrickwrightState(new Blob([await archive()]));
+        globalThis.localStorage = memoryStorage({'bw-code-autosave': serializeCodeDocument(original)});
+        assert.equal((await extractBrickwrightState(await saved.arrayBuffer())).outcome, 'loaded');
+        const restored = restoreCodeDocumentState(JSON.parse(globalThis.localStorage.getItem('bw-code-autosave')));
+        assert.equal(restored.codeDocument.crisplibFirmwareProfile, 'stm32f030-lcd20');
+        assert.equal(restored.buffers.basic, 'PRINT "Updated"');
+        assert.equal(restored.codeTarget, 'stm32f030');
+    });
+});
+
 test('an edited generated source keeps its target and async conversion contract through the archive', async () => {
     await withBrowser(async () => {
         const generated = addCodeProjection(createCodeDocument({code: 'DEVICE PICO\n'}), {
@@ -108,6 +146,7 @@ test('an edited generated source keeps its target and async conversion contract 
 for (const [name, mutate] of [
     ['future version', document => ({...document, version: 2})],
     ['invalid source identity', document => ({...document, revision: 0})],
+    ['malformed CrispLib recipe', document => ({...document, crisplibFirmwareProfile: 'invalid/profile'})],
     ['oversized stored source', document => ({...document, code: '€'.repeat(180000)})],
     ['stale projection', document => ({...document, projections: {javascript: {
         code: 'stale', sourceRevision: 999, options: {}, diagnostics: null, execution: null

@@ -13,11 +13,11 @@ import {findCircuitGalleryExample, verifyCircuitGalleryMotorPhases} from './lib/
 const [url, program, compiler, target = 'uno'] = process.argv.slice(2);
 const scenarios = {
     uno: {card: 'avr-l293d', title: 'AVR L293D motor control', profile: 'avr-uno-l293d', device: 'arduino_uno',
-        edits: [['(250)', '(200)'], ['(250)', '(320)']]},
-    lcd: {card: 'stm32-lcd20', title: 'STM32 20×4 LCD text', profile: 'stm32f030-lcd20',
-        edits: [['"CRISPLIB"', '"BRICKLAB"']]},
-    color: {card: 'stm32-tcs34725', title: 'STM32 TCS34725 clear light', profile: 'stm32f030-tcs34725',
-        edits: [[/ClearByte/g, 'RedByte']]}
+        part: 'avr', restoredText: /CircuitDelayMs\(320\)/, edits: [['(250)', '(200)'], ['(250)', '(320)']]},
+    lcd: {card: 'stm32-lcd20', title: 'STM32 20×4 LCD text', profile: 'stm32f030-lcd20', device: 'stm32f030',
+        part: 'stm32', restoredText: /BRICKLAB/, edits: [['"CRISPLIB"', '"BRICKLAB"']]},
+    color: {card: 'stm32-tcs34725', title: 'STM32 TCS34725 clear light', profile: 'stm32f030-tcs34725', device: 'stm32f030',
+        part: 'stm32', restoredText: /RedByte/, edits: [[/ClearByte/g, 'RedByte']]}
 };
 const scenario = scenarios[target];
 assert.ok(url && program && compiler && scenario,
@@ -184,6 +184,10 @@ try {
         await exportDialog.getByRole('button', {name: 'Continue'}).click();
         const build = await mkdtemp(path.join(work, 'build-'));
         await buildZip(await downloaded, build);
+        await page.waitForFunction(profileId => {
+            const saved = JSON.parse(localStorage.getItem('bw-code-autosave') || '{}');
+            return saved.crisplibFirmwareProfile === profileId;
+        }, scenario.profile);
         built = path.join(build, 'build/crispbasic-result.json');
         await loadAndRun(page, built, target === 'uno' ? Number(to.slice(1, -1)) : undefined);
         if (target === 'uno' && to === '(200)') {
@@ -204,24 +208,33 @@ try {
         console.log(`${scenario.title} loaded through the Code menu and ran on the original wired board after changing the source to ${to}.`);
     }
 
-    if (target === 'uno') {
-        await page.getByText('File', {exact: true}).click();
-        const [file] = await Promise.all([page.waitForEvent('download'),
-            page.getByText('Save to your computer', {exact: true}).click()]);
-        const reopened = await openPage();
-        await reopened.getByText('File', {exact: true}).click();
-        await reopened.getByText('Load from your computer', {exact: true}).click();
-        await reopened.locator('body > input[type="file"][accept*=".sb3"]').setInputFiles({
-            name: 'rebuilt-firmware.sb3', mimeType: 'application/x.scratch.sb3', buffer: await readFile(await file.path())
-        });
-        await circuitTab(reopened);
-        await reopened.waitForFunction(device => window.__board?.getParts().some(part =>
-            part.kind === device && part.id === 'avr'), scenario.device);
-        await codeTab(reopened);
-        await editorFor(reopened).getByText(/CircuitDelayMs\(320\)/).waitFor();
-        await loadAndRun(reopened, built, 320);
-        console.log('The saved project reopened with the edited source and ran the same firmware result on the restored wiring.');
-    }
+    await page.getByText('File', {exact: true}).click();
+    const [file] = await Promise.all([page.waitForEvent('download'),
+        page.getByText('Save to your computer', {exact: true}).click()]);
+    const bytes = await readFile(await file.path());
+    const project = await JSZip.loadAsync(bytes);
+    const sidecar = JSON.parse(await project.file('brickwright/state.json').async('text'));
+    assert.equal(sidecar.state.code.crisplibFirmwareProfile, scenario.profile);
+    assert.equal(sidecar.state.code.code, edited);
+
+    const reopened = await openPage();
+    await reopened.getByText('File', {exact: true}).click();
+    await reopened.getByText('Load from your computer', {exact: true}).click();
+    await reopened.locator('body > input[type="file"][accept*=".sb3"]').setInputFiles({
+        name: 'rebuilt-firmware.sb3', mimeType: 'application/x.scratch.sb3', buffer: bytes
+    });
+    await circuitTab(reopened);
+    await reopened.waitForFunction(({device, part}) => window.__board?.getParts().some(item =>
+        item.kind === device && item.id === part), {device: scenario.device, part: scenario.part});
+    await codeTab(reopened);
+    await editorFor(reopened).getByText(scenario.restoredText).first().waitFor();
+    await openCodeActions(reopened);
+    await reopened.getByTestId('bw-basic-export-circuit-firmware').click();
+    const reopenedExport = reopened.getByRole('dialog', {name: 'Choose a CrispLib firmware profile'});
+    assert.equal(await reopenedExport.getByRole('combobox').inputValue(), scenario.profile);
+    await reopenedExport.getByRole('button', {name: 'Cancel'}).click();
+    await loadAndRun(reopened, built, target === 'uno' ? 320 : undefined);
+    console.log(`The reopened project restored ${scenario.profile} as the export choice and ran its result on the restored wiring.`);
 } finally {
     await browser.close();
     await rm(work, {recursive: true, force: true});

@@ -20,7 +20,7 @@ import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-s
 const source = readPseudocodeImporterSource();
 const signatures = [
     'chooseEditorMachine (device) {',
-    'chooseCodeTarget (title, options) {',
+    'chooseCodeTarget (title, options, preferredId = null) {',
     'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null, basicProfile = null} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
     'machineHistorySnapshot ({withCircuit = false, withCp1 = false, withController = false, withCardiac = false} = {}) {',
@@ -1160,6 +1160,18 @@ for (const [label, change] of [
         assert.equal(f.editor.state.codeTargetDialog, null);
     });
 }
+
+test('a saved target is preselected only when the picker offers it', async () => {
+    const {editor} = fixture();
+    const options = [{id: 'stm32f030-l293d'}, {id: 'stm32f030-lcd20'}];
+    const saved = editor.chooseCodeTarget('Choose a firmware recipe', options, 'stm32f030-lcd20');
+    assert.equal(editor.state.codeTargetDialog.initialId, 'stm32f030-lcd20');
+    const fallback = editor.chooseCodeTarget('Choose a firmware recipe', options, 'pico-lcd20');
+    assert.equal(await saved, null);
+    assert.equal(editor.state.codeTargetDialog.initialId, 'stm32f030-l293d');
+    editor.state.codeTargetDialog.finish(editor.state.codeTargetDialog.initialId);
+    assert.equal(await fallback, 'stm32f030-l293d');
+});
 
 test('a replaced Code target dialog cannot settle or close its successor', async () => {
     const {editor} = fixture();
