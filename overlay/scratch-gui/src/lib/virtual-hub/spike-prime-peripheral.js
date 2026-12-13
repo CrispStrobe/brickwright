@@ -111,7 +111,7 @@ export class VirtualSpikePrimePeripheral {
         if (!this.isAvailable()) throw new Error('virtual SPIKE BLE is not enabled for this firmware profile');
         const owner = connectedPeripherals.get(this.hubState);
         if (owner === this) return;
-        if (owner) throw new DOMException('The virtual SPIKE hub already has a BLE connection.', 'NetworkError');
+        if (owner || this.state.connected) throw new DOMException('The virtual SPIKE hub already has a connection.', 'NetworkError');
         connectedPeripherals.set(this.hubState, this);
         this.state.connected = true;
         this._unsubscribe = this.hubState.subscribe(() => this.emitDeviceNotification());

@@ -128,3 +128,237 @@ test('the WebSocket wrapper: nothing registered falls through to the real socket
     assert.equal(new host.WebSocket(legacy).native, true);
     host.__brickwrightVirtualSpikeClassicClaim();
 });
+
+test('a late reply or close callback from a replaced Classic session cannot affect the new brick', async () => {
+    let oldLink;
+    const first = {id: 'first', name: 'First', open: link => {
+        oldLink = link;
+        return {receive () { link.send(Uint8Array.of(7)); }};
+    }};
+    const current = echo('next', 'Next');
+    const socket = new VirtualClassicSocket(URL, {peripherals: [first, current.peripheral]});
+    const {messages, call} = rpc(socket);
+    await settle();
+    call('connect', {peripheralId: 'first'});
+    call('send', {message: 'AQ==', encoding: 'base64'});
+    call('connect', {peripheralId: 'next'});
+    oldLink.send(Uint8Array.of(8));
+    oldLink.close();
+    call('send', {message: 'CQ==', encoding: 'base64'});
+    await settle();
+    assert.equal(socket.readyState, 1);
+    assert.deepEqual(messages.filter(message => message.method === 'didReceiveMessage')
+        .map(message => message.params.message), ['CQ==']);
+    socket.close();
+});
+
+test('Classic snapshots a reply buffer before a simulated brick can reuse it', async () => {
+    const peripheral = {id: 'brick', name: 'Brick', open: link => ({
+        receive () {
+            const bytes = Uint8Array.of(5);
+            link.send(bytes);
+            bytes[0] = 9;
+        }
+    })};
+    const socket = new VirtualClassicSocket(URL, {peripherals: [peripheral]});
+    const {messages, call} = rpc(socket);
+    await settle();
+    call('connect', {peripheralId: 'brick'});
+    call('send', {message: 'AQ==', encoding: 'base64'});
+    await settle();
+    assert.equal(messages.find(message => message.method === 'didReceiveMessage').params.message, 'BQ==');
+    socket.close();
+});
+
+test('a failed receive gets one RPC error and never publishes a staged success reply', async () => {
+    const peripheral = {id: 'brick', name: 'Brick', open: link => ({
+        receive () {
+            link.send(Uint8Array.of(5));
+            throw new Error('device rejected command');
+        }
+    })};
+    const socket = new VirtualClassicSocket(URL, {peripherals: [peripheral]});
+    const {messages, call} = rpc(socket);
+    await settle();
+    call('connect', {peripheralId: 'brick'});
+    const send = call('send', {message: 'AQ==', encoding: 'base64'});
+    await settle();
+    assert.match(messages.find(message => message.id === send).error.message, /rejected command/);
+    assert.equal(messages.filter(message => message.id === send).length, 1);
+    assert.ok(!messages.some(message => message.method === 'didReceiveMessage'));
+    socket.close();
+});
+
+test('Classic accepts connections only from the latest matching discovery', async () => {
+    const robot = echo('robot', 'Robot', {majorDeviceClass: 8});
+    const printer = echo('printer', 'Printer', {majorDeviceClass: 6});
+    const socket = new VirtualClassicSocket(URL, {peripherals: [robot.peripheral, printer.peripheral]});
+    const {messages, call} = rpc(socket);
+    await settle();
+    call('discover', {majorDeviceClass: 8});
+    call('discover', {majorDeviceClass: 6});
+    await settle();
+    assert.deepEqual(messages.filter(message => message.method === 'didDiscoverPeripheral')
+        .map(message => message.params.peripheralId), ['printer']);
+    const refused = call('connect', {peripheralId: 'robot'});
+    assert.match(messages.find(message => message.id === refused).error.message, /no virtual peripheral/);
+    assert.equal(robot.log.opened, 0);
+    socket.close();
+});
+
+test('an old registration cannot be reselected by its discovery ID after unregister and re-register', async t => {
+    clearVirtualClassicPeripheralsForTest();
+    t.after(clearVirtualClassicPeripheralsForTest);
+    const brick = echo('same', 'Brick');
+    const remove = registerVirtualClassicPeripheral(brick.peripheral);
+    const socket = new VirtualClassicSocket(URL);
+    const {messages, call} = rpc(socket);
+    await settle();
+    call('discover', {});
+    await settle();
+    remove();
+    registerVirtualClassicPeripheral(brick.peripheral);
+    remove();
+    const refused = call('connect', {peripheralId: 'same'});
+    assert.match(messages.find(message => message.id === refused).error.message, /no virtual peripheral/);
+    call('discover', {});
+    const next = call('connect', {peripheralId: 'same'});
+    assert.equal(messages.find(message => message.id === next).result, null);
+    socket.close();
+});
+
+test('retiring a registration closes only the Classic sockets connected to that brick', async t => {
+    clearVirtualClassicPeripheralsForTest();
+    t.after(clearVirtualClassicPeripheralsForTest);
+    const brick = echo('brick', 'Brick');
+    const other = echo('other', 'Other');
+    const remove = registerVirtualClassicPeripheral(brick.peripheral);
+    registerVirtualClassicPeripheral(other.peripheral);
+    const socket = new VirtualClassicSocket(URL);
+    const unrelated = new VirtualClassicSocket(URL);
+    await settle();
+    rpc(socket).call('connect', {peripheralId: 'brick'});
+    rpc(unrelated).call('connect', {peripheralId: 'other'});
+    remove();
+    assert.equal(socket.readyState, 3);
+    assert.equal(brick.log.closed, 1);
+    assert.equal(unrelated.readyState, 1);
+    assert.equal(other.log.closed, 0);
+    unrelated.close();
+});
+
+test('a scene replacement invalidates pending I/O even when its peripheral object is still registered', async () => {
+    const brick = echo('brick', 'Brick');
+    let hub = {};
+    brick.peripheral.identity = () => hub;
+    const socket = new VirtualClassicSocket(URL, {peripherals: [brick.peripheral]});
+    const {messages, call} = rpc(socket);
+    await settle();
+    call('connect', {peripheralId: 'brick'});
+    call('send', {message: 'AA==', encoding: 'base64'});
+    hub = {};
+    await settle();
+    const stale = call('send', {message: 'AQ==', encoding: 'base64'});
+    assert.match(messages.find(message => message.id === stale).error.message, /no longer available/);
+    assert.deepEqual(brick.log.got, [[0]]);
+    assert.ok(!messages.some(message => message.method === 'didReceiveMessage'));
+    assert.equal(brick.log.closed, 1);
+    socket.close();
+});
+
+test('Classic duplicate connects reuse the session and a second socket cannot take it over', async t => {
+    clearVirtualClassicPeripheralsForTest();
+    t.after(clearVirtualClassicPeripheralsForTest);
+    const brick = echo('brick', 'Brick');
+    registerVirtualClassicPeripheral(brick.peripheral);
+    const socket = new VirtualClassicSocket(URL), rival = new VirtualClassicSocket(URL);
+    const primary = rpc(socket), secondary = rpc(rival);
+    await settle();
+    primary.call('connect', {peripheralId: 'brick'});
+    primary.call('connect', {peripheralId: 'brick'});
+    const busy = secondary.call('connect', {peripheralId: 'brick'});
+    assert.match(secondary.messages.find(message => message.id === busy).error.message, /already connected/);
+    assert.equal(brick.log.opened, 1);
+    socket.close();
+    secondary.call('connect', {peripheralId: 'brick'});
+    assert.equal(brick.log.opened, 2);
+    rival.close();
+});
+
+test('a virtual brick that closes during its open cannot retain a session', async () => {
+    let released = 0;
+    const peripheral = {id: 'brick', name: 'Brick', open: link => {
+        link.close();
+        return {receive () {}, close () { released++; }};
+    }};
+    const socket = new VirtualClassicSocket(URL, {peripherals: [peripheral]});
+    const {call} = rpc(socket);
+    await settle();
+    call('connect', {peripheralId: 'brick'});
+    assert.equal(socket.readyState, 3);
+    assert.equal(socket.session, null);
+    assert.equal(released, 1);
+});
+
+test('malformed Classic requests return errors without poisoning the active socket', async () => {
+    const brick = echo('brick', 'Brick');
+    const socket = new VirtualClassicSocket(URL, {peripherals: [brick.peripheral]});
+    const {messages, call} = rpc(socket);
+    await settle();
+    assert.doesNotThrow(() => socket.send('null'));
+    const badParams = call('connect', null);
+    assert.equal(messages.find(message => message.id === badParams).error.code, -32602);
+    const unknown = call('unrecognized');
+    assert.equal(messages.find(message => message.id === unknown).error.code, -32601);
+    call('connect', {peripheralId: 'brick'});
+    const invalid = call('send', {message: '!', encoding: 'base64'});
+    assert.ok(messages.find(message => message.id === invalid).error);
+    const valid = call('send', {message: 'AA==', encoding: 'base64'});
+    assert.equal(messages.find(message => message.id === valid).result, null);
+    socket.close();
+});
+
+test('an explicit EV3 route stays virtual and offers its brick before the global SPIKE route', async t => {
+    const {withClassicPeripheral} = await import(`${LIB}/bt-classic-registry.js`);
+    clearVirtualClassicPeripheralsForTest();
+    t.after(clearVirtualClassicPeripheralsForTest);
+    class NativeSocket {}
+    const host = {WebSocket: NativeSocket};
+    const state = new HubState();
+    state.setSimulationEnabled(true);
+    state.setFirmwareTarget('legacy-v2');
+    installSpike(state, {host});
+    t.after(host.__brickwrightVirtualSpikeClassicClaim);
+    registerVirtualClassicPeripheral(echo('ev3', 'EV3').peripheral);
+    registerVirtualClassicPeripheral(echo('nxt', 'NXT').peripheral);
+    await withClassicPeripheral(host, 'ev3', async () => {
+        const socket = new host.WebSocket(URL);
+        assert.ok(socket instanceof VirtualClassicSocket);
+        const {messages, call} = rpc(socket);
+        await settle();
+        call('discover', {});
+        await settle();
+        assert.deepEqual(messages.filter(message => message.method === 'didDiscoverPeripheral')
+            .map(message => message.params.peripheralId), ['ev3']);
+        socket.close();
+    });
+    const normal = new host.WebSocket(URL);
+    assert.ok(normal instanceof VirtualSpikeClassicSocket);
+    normal.close();
+});
+
+test('a scoped Lab Classic request stays on the virtual socket while its target is absent', async () => {
+    const {withClassicPeripheral} = await import(`${LIB}/bt-classic-registry.js`);
+    class NativeSocket {}
+    const host = {WebSocket: NativeSocket};
+    await withClassicPeripheral(host, 'missing-ev3', async () => {
+        const socket = new host.WebSocket(URL);
+        assert.ok(socket instanceof VirtualClassicSocket);
+        const {messages, call} = rpc(socket);
+        await settle();
+        const connect = call('connect', {peripheralId: 'missing-ev3'});
+        assert.match(messages.find(message => message.id === connect).error.message, /no virtual peripheral/);
+        socket.close();
+    });
+    assert.ok(new host.WebSocket(URL) instanceof NativeSocket);
+});

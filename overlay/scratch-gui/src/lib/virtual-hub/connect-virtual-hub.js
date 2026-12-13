@@ -41,8 +41,9 @@ const virtualChoosers = new WeakMap();
 export async function connectVirtualHub ({host = globalThis, extensionId = 'the extension', hubState, connected, disconnect,
     connect, onSelected, timeoutMs = 5000, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), vm = null, peripheralId = null}) {
     if (peripheralId) {
-        await connectVirtualBtClassic({vm, extensionId, peripheralId, timeoutMs, wait});
-        return;
+        const {withClassicPeripheral} = await import('./bt-classic-registry.js');
+        return withClassicPeripheral(host, peripheralId,
+            () => connectVirtualBtClassic({vm, extensionId, peripheralId, timeoutMs, wait}));
     }
     if (!hubState) throw new Error(`The virtual hub for ${extensionId} is unavailable.`);
     const previous = host.__brickwrightChooseVirtualBluetooth;

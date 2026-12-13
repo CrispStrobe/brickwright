@@ -40,6 +40,25 @@ export const decodeBase64 = text => {
     return Uint8Array.from(binary, character => character.charCodeAt(0));
 };
 
+/** Parse the shared Scratch Link envelope before touching a virtual brick. */
+export const parseClassicRequest = frame => {
+    try {
+        const text = String(frame);
+        if (text.length > 2 * CLASSIC_MESSAGE_MAX_BYTES) return null;
+        const request = JSON.parse(text);
+        if (!request || typeof request.method !== 'string' || (request.jsonrpc !== undefined && request.jsonrpc !== '2.0')) return null;
+        return request;
+    } catch (_) {
+        return null;
+    }
+};
+
+/** Deliver serial replies after the RPC result and the caller's next microtask. */
+export const deferClassicReply = fn => {
+    const timer = typeof window !== 'undefined' && window.setTimeout ? window.setTimeout.bind(window) : setTimeout;
+    timer(fn, 0);
+};
+
 /**
  * Socket claims, in priority order: (url) => a socket, or null to pass. SPIKE's 2.x REPL
  * simulation claims FIRST while it is enabled, as it always did, whenever the Robot Lab's
@@ -69,7 +88,7 @@ export const installVirtualClassicScratchLink = ({host = typeof window === 'unde
     const Wrapped = function WebSocket (url, protocols) {
         if (isClassicScratchLink(url)) {
             for (const claim of claims.slice()) {
-                const socket = claim(url);
+                const socket = claim(url, host);
                 if (socket) return socket;
             }
         }
@@ -83,6 +102,8 @@ export const installVirtualClassicScratchLink = ({host = typeof window === 'unde
 };
 
 export const CLASSIC_INPUT_MAX_BYTES = 4096;
+const SPIKE_PERIPHERAL_ID = 'brickwright-virtual-spike-classic';
+const classicOwners = new WeakMap();
 
 export class VirtualSpikeClassicSocket {
     constructor (url, {hubState = new VirtualSpikeHubState()} = {}) {
@@ -94,6 +115,9 @@ export class VirtualSpikeClassicSocket {
         this.onmessage = null;
         this._listeners = {};
         this._input = '';
+        this._decoder = new TextDecoder();
+        this._replies = null;
+        this._discovery = 0;
         this.hubState = hubState;
         this.state = hubState.data;
         this._unregisterTransport = this.hubState.registerTransport('classic', () => this.close(false));
@@ -118,7 +142,7 @@ export class VirtualSpikeClassicSocket {
     }
 
     _json (value) {
-        this._emit('message', {data: JSON.stringify(value)});
+        if (this.readyState === 1) this._emit('message', {data: JSON.stringify(value)});
     }
 
     _result (request, result = null) {
@@ -127,62 +151,104 @@ export class VirtualSpikeClassicSocket {
         }
     }
 
+    _error (request, message, code = -32000) {
+        if (Object.prototype.hasOwnProperty.call(request, 'id')) {
+            this._json({jsonrpc: '2.0', id: request.id, error: {code, message}});
+        }
+    }
+
+    _ownsConnection () {
+        return classicOwners.get(this.hubState) === this;
+    }
+
     send (frame) {
         if (this.readyState !== 1) throw new Error('virtual Scratch Link socket is not open');
-        let request;
+        const request = parseClassicRequest(frame);
+        if (!request) return;
         try {
-            request = JSON.parse(String(frame));
-        } catch (_) {
-            return;
-        }
-        const {method, params = {}} = request;
-        if (method === 'discover') {
-            this._result(request);
-            queueMicrotask(() => this._json({
-                jsonrpc: '2.0',
-                method: 'didDiscoverPeripheral',
-                params: {
-                    peripheralId: 'brickwright-virtual-spike-classic',
-                    name: 'Brickwright Virtual SPIKE Prime (Classic)',
-                    rssi: -30
+            const {method, params = {}} = request;
+            if (!params || typeof params !== 'object' || Array.isArray(params)) {
+                return this._error(request, 'virtual Classic params must be an object', -32602);
+            }
+            switch (method) {
+            case 'discover': {
+                const discovery = ++this._discovery;
+                this._result(request);
+                queueMicrotask(() => {
+                    if (discovery === this._discovery) this._json({
+                        jsonrpc: '2.0',
+                        method: 'didDiscoverPeripheral',
+                        params: {peripheralId: SPIKE_PERIPHERAL_ID, name: 'Brickwright Virtual SPIKE Prime (Classic)', rssi: -30}
+                    });
+                });
+                return;
+            }
+            case 'connect':
+                if (params.peripheralId !== SPIKE_PERIPHERAL_ID) {
+                    return this._error(request, `no virtual peripheral ${params.peripheralId}`);
                 }
-            }));
-        } else if (method === 'connect') {
-            this.state.connected = true;
-            this._result(request);
-        } else if (method === 'send') {
-            this._receiveRfcomm(params);
-            this._result(request);
-        } else if (method === 'ping') {
-            this._result(request, 42);
-        } else {
-            this._result(request);
+                if (!this._ownsConnection() && (this.state.connected || classicOwners.has(this.hubState))) {
+                    return this._error(request, 'the virtual SPIKE already has a connection');
+                }
+                classicOwners.set(this.hubState, this);
+                this.state.connected = true;
+                return this._result(request);
+            case 'send': return this._sendCommand(request, params);
+            case 'ping': return this._result(request, 42);
+            case 'getVersion': return this._result(request, {protocol: '1.3'});
+            default: return this._error(request, `Unknown virtual Classic method ${method}`, -32601);
+            }
+        } catch (error) {
+            this._error(request, error?.message || String(error));
         }
+    }
+
+    _sendCommand (request, params) {
+        if (!this._ownsConnection()) return this._error(request, 'not connected');
+        const replies = [];
+        this._replies = replies;
+        try { this._receiveRfcomm(params); }
+        finally { this._replies = null; }
+        if (replies.length) deferClassicReply(() => {
+            if (this._ownsConnection()) for (const reply of replies) this._json(reply);
+        });
+        this._result(request);
     }
 
     _receiveRfcomm (params) {
         if (params.encoding !== 'base64' || typeof params.message !== 'string') {
             throw new Error('virtual Classic transport requires base64 bytes');
         }
-        const text = new TextDecoder().decode(decodeBase64(params.message));
-        if (text.includes('\x03')) this._input = '';
-        const next = this._input + text.replaceAll('\x03', '');
-        if (new TextEncoder().encode(next).length > CLASSIC_INPUT_MAX_BYTES) {
-            this._input = '';
-            throw new RangeError('virtual Classic command buffer is too large');
-        }
-        this._input = next;
-        const records = this._input.split(/\r\n|\r|\n/);
-        this._input = records.pop();
-        for (const record of records) {
-            const trimmed = record.trim();
-            if (trimmed) this._handleRecord(trimmed);
+        const text = this._decoder.decode(decodeBase64(params.message), {stream: true});
+        const encoder = new TextEncoder();
+        for (const part of text.split(/([\r\n\x03])/)) {
+            if (!this._ownsConnection()) return;
+            if (part === '\x03') {
+                this._input = '';
+            } else if (part === '\r' || part === '\n') {
+                const record = this._input.trim();
+                this._input = '';
+                if (record) this._handleRecord(record);
+            } else if (part) {
+                this._input += part;
+                if (encoder.encode(this._input).length > CLASSIC_INPUT_MAX_BYTES) {
+                    this._input = '';
+                    this._decoder = new TextDecoder();
+                    throw new RangeError('virtual Classic command buffer is too large');
+                }
+            }
         }
     }
 
-    _sendRfcomm (text) {
+    _sendRfcomm (text, deferred = false) {
+        if (!this._ownsConnection() || this.readyState !== 1) return;
         const message = encodeBase64(new TextEncoder().encode(text));
-        this._json({jsonrpc: '2.0', method: 'didReceiveMessage', params: {message, encoding: 'base64'}});
+        const frame = {jsonrpc: '2.0', method: 'didReceiveMessage', params: {message, encoding: 'base64'}};
+        if (this._replies) this._replies.push(frame);
+        else if (deferred) deferClassicReply(() => {
+            if (this._ownsConnection()) this._json(frame);
+        });
+        else this._json(frame);
     }
 
     _handleRecord (record) {
@@ -195,6 +261,7 @@ export class VirtualSpikeClassicSocket {
             else this._translatePython(record);
             return;
         }
+        if (!command || typeof command !== 'object' || Array.isArray(command)) return;
         this.state.lastCommand = command;
         if (command.m === 'trigger_current_state') {
             this.emitCurrentState();
@@ -223,7 +290,7 @@ export class VirtualSpikeClassicSocket {
             this.hubState.setDisplay(pixels);
         }
         if (command.i === undefined) return;
-        const reply = () => { if (this.readyState === 1) this._sendRfcomm(`${JSON.stringify({i: command.i, r: null})}\r\n`); };
+        const reply = () => this._sendRfcomm(`${JSON.stringify({i: command.i, r: null})}\r\n`, true);
         if (motion && motion.done) motion.done.then(reply);
         else reply();
     }
@@ -243,9 +310,17 @@ export class VirtualSpikeClassicSocket {
         this.readyState = 3;
         if (this._unregisterTransport) { this._unregisterTransport(); this._unregisterTransport = null; }
         if (this._unsubscribe) { this._unsubscribe(); this._unsubscribe = null; }
-        this.state.connected = false;
-        if (stop) this.hubState.stopAll();
-        this._emit('close', {code: 1000, wasClean: true});
+        this._input = '';
+        this._replies = null;
+        try {
+            if (this._ownsConnection()) {
+                classicOwners.delete(this.hubState);
+                this.state.connected = false;
+                if (stop) this.hubState.stopAll();
+            }
+        } finally {
+            this._emit('close', {code: 1000, wasClean: true});
+        }
     }
 }
 
@@ -257,10 +332,15 @@ export default function installVirtualSpikeClassicScratchLink (hubState = new Vi
     if (typeof window === 'undefined' && !options.host) return 'unavailable';
     const host = options.host || window;
     if (host.__brickwrightVirtualSpikeClassicClaim) return 'already installed';
-    host.__brickwrightVirtualSpikeClassicClaim = addClassicSocketClaim(url => (
-        hubState.data.simulationEnabled && hubState.data.firmwareTarget !== 'official-v3' ?
+    const removeClaim = addClassicSocketClaim((url, socketHost) => (
+        socketHost === host && hubState.data.simulationEnabled && hubState.data.firmwareTarget !== 'official-v3' ?
             new VirtualSpikeClassicSocket(url, {hubState}) : null), true);
-    // No object spread here: Babel would add its spread helpers to the first load for it (P17).
-    return installVirtualClassicScratchLink({host, NativeWebSocket: options.NativeWebSocket});
+    const unregister = () => {
+        removeClaim();
+        if (host.__brickwrightVirtualSpikeClassicClaim === unregister) delete host.__brickwrightVirtualSpikeClassicClaim;
+    };
+    host.__brickwrightVirtualSpikeClassicClaim = unregister;
+    const result = installVirtualClassicScratchLink({host, NativeWebSocket: options.NativeWebSocket});
+    if (result === 'unavailable') unregister();
+    return result;
 }
-

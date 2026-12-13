@@ -10,7 +10,7 @@ const {default: HubState} = await import(resolve(here, `${root}spike-hub-state.j
 const {VirtualSpikePrimePeripheral} = await import(resolve(here, `${root}spike-prime-peripheral.js`));
 const {VirtualSpikeClassicSocket} = await import(resolve(here, `${root}spike-classic-scratch-link.js`));
 
-test('BLE and Classic adapters share one neutral state and failsafe', () => {
+test('BLE and Classic adapters share one neutral state and failsafe', async () => {
     const hubState = new HubState();
     hubState.setSimulationEnabled(true);
     const ble = new VirtualSpikePrimePeripheral({hubState});
@@ -20,6 +20,8 @@ test('BLE and Classic adapters share one neutral state and failsafe', () => {
     assert.equal(classic.state.classicPorts[3][1][0], 60);
     hubState.setPort('B', 'distance', {distance: 321});
     assert.equal(ble.state.sensors[1].distance, 321);
+    await Promise.resolve();
+    classic.send(JSON.stringify({method: 'connect', params: {peripheralId: 'brickwright-virtual-spike-classic'}}));
     classic.close();
     assert.equal(ble.state.motors[3].speed, 0);
 });
@@ -102,4 +104,25 @@ test('an already disposed SPIKE offer cannot reconnect even while simulation is 
     peripheral.dispose();
     assert.throws(() => peripheral.connect(), /not enabled/);
     assert.equal(state.transports.size, 0);
+});
+
+test('SPIKE Classic and BLE cannot drive the same hub at the same time', async () => {
+    const state = new HubState();
+    state.setSimulationEnabled(true);
+    const ble = new VirtualSpikePrimePeripheral({hubState: state});
+    const classic = new VirtualSpikeClassicSocket('ws://127.0.0.1:20111/scratch/bt', {hubState: state});
+    const replies = [];
+    classic.onmessage = message => replies.push(JSON.parse(message.data));
+    await Promise.resolve();
+    const connect = () => classic.send(JSON.stringify({id: 1, method: 'connect',
+        params: {peripheralId: 'brickwright-virtual-spike-classic'}}));
+    ble.connect();
+    connect();
+    assert.match(replies.at(-1).error.message, /already has a connection/);
+    ble.disconnect();
+    connect();
+    assert.equal(replies.at(-1).result, null);
+    assert.throws(() => ble.connect(), {name: 'NetworkError'});
+    classic.close();
+    assert.equal(state.data.connected, false);
 });
