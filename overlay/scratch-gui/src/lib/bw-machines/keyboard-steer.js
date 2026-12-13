@@ -152,11 +152,13 @@ export function createKeyboardSteer(opts = {}) {
             while (pending.length && activeGeneration === generation) {
                 try { if (keyIn(pending[0]) === false) break; }
                 catch { break; } // the runner can be temporarily unavailable during a reset
-                pending.shift();
                 sent++;
+                if (activeGeneration !== generation) break;
+                pending.shift();
             }
         } finally {
             draining = false;
+            if (!running) panel?.removeListener(onWidgetInput);
             keysSent += sent;
         }
         return sent;
@@ -207,22 +209,32 @@ export function createKeyboardSteer(opts = {}) {
         });
     }
 
+    const clearWidgetInput = () => {
+        if (!isKeyboard || !attached()) return;
+        while (panel.hasKeyboardInput(widget.name)) panel.readKeyboardKey(widget.name);
+    };
+
     return {
         get widget() { return (isKeyboard || isKeypad) && attached() ? widget : null; },
         get running() { return running; },
         get keysSent() { return keysSent; },
         tick,
-        start() {
+        start({discardQueued = false} = {}) {
             if (running || (!isKeyboard && !isKeypad) || !attached() || typeof keyIn !== 'function') return;
+            if (discardQueued) clearWidgetInput();
             running = true;
             panel.addListener(onWidgetInput);
             ensureLoop();
         },
         stop() {
+            if (running) clearWidgetInput();
             running = false;
             generation++;
+            pending.length = 0;
             if (handle != null) { cancel(handle); handle = null; }
-            panel?.removeListener(onWidgetInput);
+            // The panel iterates its listeners live. If keyIn restarts the
+            // steerer, keep this registration in place until the dispatch ends.
+            if (!draining) panel?.removeListener(onWidgetInput);
             if (ownsWidget && attached()) panel.removeWidget(widget.name);
         }
     };
