@@ -1046,6 +1046,15 @@ CRISPLIB_CHECK_EXAMPLE_SOURCE=1 \
 node scripts/verify-circuit-gallery-choices.mjs http://localhost:8617/
 ```
 
+The December 13 local Chromium replay checked the nine editable card
+selections above the native firmware layer. Both Nano PWM cards illuminated
+the LED. The finite lesson finished with the LED off, and Stop turned it
+off in the repeating lesson. ACK EM BASIC on Nano and CrispBASIC on Pico
+wrote `CRISP` and `  OK` to the two LCD rows after the host learned to accept
+a repeated power-on notification while it already owns a powered board.
+The replay also checked the Code library’s one-line Scratch stage filter,
+the language choices inside the example card, and the alternate STC15 bench.
+
 ### Native Z80 SPI and I²C fixture
 
 In **Circuit → Examples**, search for **CrispLib Z80** and choose a language.
