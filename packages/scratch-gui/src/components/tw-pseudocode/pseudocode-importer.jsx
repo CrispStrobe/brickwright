@@ -68,7 +68,8 @@ import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBA
 import {buildCalliopeBasicFirmware, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
     CALLIOPE_BASIC_RUN_ACTION} from '../../lib/bw-debug/calliope-basic-firmware.js';
 import {buildMicrobitBasicFirmware, microbitV2HexToElf, microbitBasicFirmwareAvailable, microbitBasicRunAvailable,
-    MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
+    microbitTftRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION,
+    MICROBIT_TFT_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
 import {crispBasicFirmwareProfiles, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
@@ -7321,10 +7322,10 @@ class PseudocodeImporter extends React.Component {
 
     runKim1Basic (...args) { return importerAction(this, 'runKim1Basic', args); }
 
-    async runMicrobitBasic ({download = false} = {}) {
+    async runMicrobitBasic ({download = false, tft = false} = {}) {
         const source = this.activeCode();
-        const available = download ? microbitBasicFirmwareAvailable : microbitBasicRunAvailable;
-        if (this.state.lang !== 'basic' || this.selectedBasicProfile()?.id !== MICROBIT_BASIC_SOURCE_PROFILE ||
+        const available = download ? microbitBasicFirmwareAvailable : tft ? microbitTftRunAvailable : microbitBasicRunAvailable;
+        if (download && tft || this.state.lang !== 'basic' || this.selectedBasicProfile()?.id !== MICROBIT_BASIC_SOURCE_PROFILE ||
             !available(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
             this.basicGenerationPlaceholder(source)) return;
         const build = this.beginCodeBuild(() => this.activeCode());
@@ -7335,7 +7336,7 @@ class PseudocodeImporter extends React.Component {
             if (!download && !await loadLabwired()) throw new Error('The LabWired simulator is unavailable in this build.');
             if (!build.current()) { build.finish(); return; }
             // Run asks for BASIC line sites as well; a download needs only the HEX.
-            const {hex, lines} = await buildMicrobitBasicFirmware(source, build.signal, {lines: !download});
+            const {hex, lines} = await buildMicrobitBasicFirmware(source, build.signal, {lines: !download, tft});
             if (!build.current()) { build.finish(); return; }
             if (download) {
                 await this.saveBlob(hex, 'microbit-v2-basic.hex', 'text/plain',
@@ -7358,7 +7359,9 @@ class PseudocodeImporter extends React.Component {
                     window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
                 this.deliverAssembly({format: 'firmware', target: 'microbit', kind: 'labwired',
                     labwiredChip: MICROBIT_V2_LABWIRED_BOARD,
-                    firmware: {name: 'microbit-v2-basic.elf', bytes, device: 'microbit', focusController: true, firmwareVdu: true, ...sourceDebug}},
+                    firmware: {name: tft ? 'microbit-v2-tft-basic.elf' : 'microbit-v2-basic.elf', bytes, device: 'microbit',
+                        focusController: true, firmwareVdu: true, ...(tft && {microbitTft: true, clearOnStop: true}),
+                        ...sourceDebug}},
                 null, '');
             }
             if (build.finish()) this.setState({busy: false, status: ''});
@@ -7629,7 +7632,9 @@ class PseudocodeImporter extends React.Component {
             tft: this.codeActionPreference('run:basic:pybadge') === PYBADGE_TFT_RUN_ACTION
         });
         if (selection?.id === CALLIOPE_BASIC_PROFILE) return this.runCalliopeBasic();
-        if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) return this.runMicrobitBasic();
+        if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) return this.runMicrobitBasic({
+            tft: microbitTftRunAvailable(this.codeDevice()) && this.codeActionPreference('run:basic:microbit') === MICROBIT_TFT_RUN_ACTION
+        });
         if (selection?.id === crispBasicSpectrumProfile(this.codeDevice())) return this.runSpectrumBasic();
         if (selection?.id === CRISPBASIC_RISCV_PROFILE) {
             if (!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed() || this.state.basicGenerationFailed ||
@@ -8705,7 +8710,8 @@ class PseudocodeImporter extends React.Component {
         const tags = full ? catalogSurfaceFilters || [] : [];
         const quickBasic = !full && language === 'basic' ? this.selectedBasicProfile() : null;
         const quickProfile = quickBasic?.id;
-        const quickRunProfile = quickProfile === 'crispbasic-sdl' || quickProfile === PYBADGE_BASIC_PROFILE ? undefined :
+        const quickRunProfile = quickProfile === 'crispbasic-sdl' || quickProfile === PYBADGE_BASIC_PROFILE ||
+            quickProfile === MICROBIT_BASIC_SOURCE_PROFILE ? undefined :
             language === 'cowgol' ? cowgolExampleRunProfile(runProfile) : runProfile;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
@@ -10342,8 +10348,14 @@ class PseudocodeImporter extends React.Component {
                         {basicRunProfile?.id === MICROBIT_BASIC_SOURCE_PROFILE && microbitBasicRunAvailable(codeDevice) &&
                             <button type="button" data-code-action="run"
                                 data-testid={menu ? `${MICROBIT_BASIC_RUN_ACTION}-menu` : MICROBIT_BASIC_RUN_ACTION}
-                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runMicrobitBasic()}>
                                 {german ? '▶ CrispBASIC auf micro:bit V2 ausführen' : '▶ Run CrispBASIC on micro:bit V2'}
+                            </button>}
+                        {basicRunProfile?.id === MICROBIT_BASIC_SOURCE_PROFILE && microbitTftRunAvailable(codeDevice) &&
+                            <button type="button" data-code-action="run"
+                                data-testid={menu ? `${MICROBIT_TFT_RUN_ACTION}-menu` : MICROBIT_TFT_RUN_ACTION}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runMicrobitBasic({tft: true})}>
+                                {german ? '▶ micro:bit V2 · Externes TFT und seriell' : '▶ micro:bit V2 · External TFT and serial'}
                             </button>}
                         {basicRunProfile?.id === crispBasicSpectrumProfile(codeDevice) && remoteToolchainsAllowed() &&
                             <>

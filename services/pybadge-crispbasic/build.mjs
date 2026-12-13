@@ -11,10 +11,15 @@ import {buildCompiledC, resolveCompilerTarget} from '../../packages/crisp-basic/
 import {AVR_BASIC_DEVICES} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
 import {withBasicLineMarkers} from '../../overlay/scratch-gui/src/lib/basic-source-lines.js';
 import {hexToSegments} from 'bw-board/hex-app-region.js';
+import {MICROBIT_TFT_PINS} from '../../overlay/scratch-gui/src/lib/bw-debug/microbit-tft-board.js';
 import {basicSitesFromDecodedLines} from '../basic-firmware-lines.mjs';
 
 const sdkFixture = fileURLToPath(new URL('./simulation-startup.cpp', import.meta.url));
-const tftDriver = fileURLToPath(new URL('./pybadge-tft.cpp', import.meta.url));
+async function stageTftDriver (project, driver) {
+    for (const file of [driver, 'st7735-basic-vdu.h']) {
+        await copyFile(fileURLToPath(new URL('./' + file, import.meta.url)), join(project, 'src', file));
+    }
+}
 
 function runCompilerProcess (command, args, label, signal, env = undefined) {
     signal?.throwIfAborted();
@@ -97,7 +102,7 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
 }`);
         await writeFile(hostPath, simulatedHost);
         await copyFile(sdkFixture, join(project, 'src/simulation-startup.cpp'));
-        if (tft) await copyFile(tftDriver, join(project, 'src/pybadge-tft.cpp'));
+        if (tft) await stageTftDriver(project, 'pybadge-tft.cpp');
     }
     await runCompilerProcess(platformio, ['run', '--project-dir', project, '-j', '2'], 'PyBadge SDK build', signal);
     const elf = await readFile(join(project, '.pio/build/crispbasic/firmware.elf'));
@@ -113,7 +118,7 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
  * -g reaches PlatformIO through PLATFORMIO_BUILD_FLAGS, which it appends to
  * the project's build_flags: the vendored CrispBASIC builder stays as pinned.
  */
-export async function buildMicrobitFirmware ({source, work, signal, lines = false,
+export async function buildMicrobitFirmware ({source, work, signal, lines = false, tft = false,
     objdump = (process.env.ARM_GNU_PREFIX || 'arm-none-eabi-') + 'objdump'}) {
     const target = 'microbit-v2';
     const sourcePath = join(work, 'program.c');
@@ -123,12 +128,34 @@ export async function buildMicrobitFirmware ({source, work, signal, lines = fals
     const builder = fileURLToPath(new URL('../../packages/crisp-basic/scripts/build-sdk-target.py', import.meta.url));
     const env = lines ? {...process.env, PLATFORMIO_BUILD_FLAGS:
         [process.env.PLATFORMIO_BUILD_FLAGS, '-g'].filter(Boolean).join(' ')} : undefined;
+    const platformio = process.env.PLATFORMIO || 'pio';
     await runCompilerProcess(process.env.PYTHON || 'python3', [builder, sourcePath, '--target', target,
-        '-o', archive, '--timeout-ms', '290000', '--platformio', process.env.PLATFORMIO || 'pio'],
+        '-o', archive, '--timeout-ms', '290000', '--platformio', platformio, ...(tft ? ['--emit-project'] : [])],
     'micro:bit SDK build', signal, env);
-    const hex = execFileSync('unzip', ['-p', archive, 'firmware.hex'], {encoding: 'utf8', maxBuffer: 2 * 1024 * 1024});
+    let hex;
+    let elfPath = join(work, 'firmware.elf');
+    if (tft) {
+        const project = join(work, 'tft-project');
+        await mkdir(project);
+        execFileSync('unzip', ['-q', archive, '-d', project]);
+        const hostPath = join(project, 'src/host.cpp');
+        const host = await readFile(hostPath, 'utf8');
+        const put = 'Serial.write(byte);';
+        assert.equal(host.split(put).length, 2, 'The pinned SDK must retain its serial byte writer.');
+        await writeFile(hostPath, 'extern "C" void bw_microbit_tft_vdu(unsigned char);\n' +
+            host.replace(put, put + ' bw_microbit_tft_vdu(byte);'));
+        await stageTftDriver(project, 'microbit-tft.cpp');
+        await writeFile(join(project, 'src/microbit-tft-pins.h'),
+            Object.entries(MICROBIT_TFT_PINS).map(([name, {edge}]) => `constexpr unsigned ${name} = ${edge};\n`).join(''));
+        await runCompilerProcess(platformio, ['run', '--project-dir', project, '-j', '2'], 'micro:bit TFT SDK build', signal, env);
+        const image = join(project, '.pio/build/crispbasic/firmware');
+        hex = await readFile(image + '.hex', 'utf8');
+        elfPath = image + '.elf';
+    } else {
+        hex = execFileSync('unzip', ['-p', archive, 'firmware.hex'], {encoding: 'utf8', maxBuffer: 2 * 1024 * 1024});
+    }
     if (!lines) return hex;
-    const table = execFileSync(objdump, ['--dwarf=decodedline', join(work, 'firmware.elf')],
+    const table = execFileSync(objdump, ['--dwarf=decodedline', elfPath],
         {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
     return {hex, lines: basicSitesFromDecodedLines(table, {file: 'editor.bas', segments: hexToSegments(hex)})};
 }

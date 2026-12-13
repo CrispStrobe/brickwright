@@ -2622,6 +2622,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (labwiredChip.startsWith('board:') && !labBoard) {
             throw new Error(`'${labwiredChip.slice(6)}' is not a board the LabWired engine offers`);
         }
+        const microbitTft = labBoard?.name === 'microbit-v2' && userFirmware?.device === 'microbit' &&
+            userFirmware.microbitTft === true;
+        const {microbitTftBoard, readMicrobitV2Matrix} = microbitTft ?
+            await import(/* webpackChunkName: "labwired-catalog" */ './microbit-tft-board.js') : {};
         const chip = LABWIRED_CATALOG[labBoard ? labBoard.chip : labwiredChip];
         if (!chip) throw new Error(`'${labwiredChip}' is not a chip the LabWired engine offers`);
         // A .hex only for an S110 board (the SoftDevice-emulated app region).
@@ -2636,7 +2640,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             /* webpackChunkName: "bw-debug-stm32-llvm-source" */ './stm32-llvm-source.js').catch(() => null) : null;
         if (!checkMediaLaunch()) return null;
         const { target: lwTarget, adapter: lwAdapter } = await createDebugTarget('labwired', {
-            wasm, chip, firmware: built.image, labwiredBoard: labBoard || undefined,
+            wasm, chip, firmware: built.image,
+            labwiredBoard: microbitTft ? microbitTftBoard(labBoard) : labBoard || undefined,
         });
         board = null;
         if (labBoard?.name === CALLIOPE_BASIC_TARGET && userFirmware?.device === 'calliopemini') {
@@ -2644,8 +2649,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         if (labBoard?.name === 'microbit-v2' && userFirmware?.device === 'microbit') {
             const setButton = (button, pressed) => lwAdapter.sim.set_board_io_input(button, pressed);
+            runner.microbitTft = microbitTft;
             runner.microbitGpio = {
                 snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)}),
+                ...(microbitTft && {matrix: () => readMicrobitV2Matrix(lwAdapter.sim)}),
                 setButton,
                 release: () => {
                     setButton('button_a', false);
@@ -2658,6 +2665,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 ? `Your ${labBoard.name} application on the ${chip.name}, with the Nordic ` +
                   `${labBoard.softdevice.toUpperCase()} SoftDevice EMULATED (only the application region of the ` +
                   'image is loaded — no Nordic byte). Serial console and buttons A/B work; there is no circuit.'
+                : microbitTft
+                ? 'micro:bit V2 with an external ST7735R simulator. Controller shows the TFT, LED matrix and serial.'
                 : labBoard
                 ? `Your firmware on the ${labBoard.name} board (${chip.name}, ${chip.arch}), with its ` +
                   `${labBoard.displays.map(d => d.type).join(', ')} display shown in Widgets; other pins ` +
@@ -2681,8 +2690,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // A full simulated frame on the Blue Pill can hold the UI thread after
         // main returns to the firmware's idle loop. Yield between short slices
         // so Code, Stop and the debugger controls remain responsive.
-        const sessionOptions = labwiredChip === 'stm32f103' ? {wallBudgetMs: 6, maxQuantumNs: 250_000} : {};
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false,
+        const sessionOptions = labwiredChip === 'stm32f103' || microbitTft ? {wallBudgetMs: 6, maxQuantumNs: 250_000} : {};
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, microbitTft,
             sessionOptions, sourceBuilt);
     }
 

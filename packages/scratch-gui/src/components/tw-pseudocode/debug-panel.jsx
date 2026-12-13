@@ -1698,12 +1698,14 @@ class DebugPanel extends React.Component {
             ...(keyboardSet ? {face: 'pc'} : {}),
             keyInFn: typeof runner.keyIn === 'function' ? byte => runner.keyIn(byte) : null,
             mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
-            ...(selected === PYBADGE_UART_SIM ? {transient: true} : {}),
+            ...(selected === PYBADGE_UART_SIM || runner.microbitTft ? {transient: true} : {}),
             ...(selected === 'board:microbit-v2' || selected === PYBADGE_UART_SIM || runner.calliopeGpio ? {focusController: false} : {}), widget: {
-            name: keyboardSet ? (keyboardSet === 'xt-set1' ? 'PC screen' : 'AT VGA') : selected === PYBADGE_UART_SIM ? 'PyBadge TFT' : 'LabWired display', type: 'simplevga', source: 'video',
+            name: keyboardSet ? (keyboardSet === 'xt-set1' ? 'PC screen' : 'AT VGA') :
+                selected === PYBADGE_UART_SIM ? 'PyBadge TFT' : runner.microbitTft ? 'micro:bit External TFT' : 'LabWired display',
+            type: 'simplevga', source: 'video',
             config: {width: (first && first.width) || (selected.includes('esp32-4848s040') ? 480 : 128),
                 height: (first && first.height) || (selected.includes('esp32-4848s040') ? 480 :
-                    selected.startsWith('software:') ? 160 : 64)}
+                    selected.startsWith('software:') || runner.microbitTft ? 160 : 64)}
         }});
     }
 
@@ -1785,7 +1787,7 @@ class DebugPanel extends React.Component {
                 }})
             }}),
             ...(runner.microbitGpio && typeof runner.video === 'function' && {
-                microbitMatrix: () => phase === 'closed' ? null : runner.video(),
+                microbitMatrix: () => phase === 'closed' ? null : gpio.matrix ? gpio.matrix() : runner.video(),
                 ...(gpio.setButton && {microbitButton: (button, pressed) => {
                     if (phase !== 'closed' && (!pressed || phase === 'running')) gpio.setButton(button, pressed);
                 }})
