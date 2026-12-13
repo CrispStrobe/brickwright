@@ -294,6 +294,30 @@ Physical-board execution remains unqualified.
    Stop clears the input handlers. Reuse the native PyBadge driver for
    firmware on that board once the display work above qualifies.
 
+### External colour TFT for micro:bit V2
+
+Add an optional **micro:bit V2 + ST7735R TFT** simulator route for
+CrispBASIC. Use the existing nRF52 SPI master and ST7735R display models.
+Start with the micro:bit YAML in `bw-board/src/labwired-catalog.js` and the
+SPI header in `bw-circuit-ui/src/parts-data/microbit_breakout.json`. The
+breakout labels P13 as SCK, P14 as MISO and P15 as MOSI. Define and document
+the CS, D/C and reset connections in the same board contract consumed by
+the firmware build and the example circuit.
+
+- Couple the selected SPI instance to the ST7735R and expose its framebuffer
+  through a named Controller widget. The onboard LED matrix retains its own
+  display route.
+- Build the display driver into the micro:bit BASIC SDK firmware. Start with
+  clear, pixel, line and filled rectangle. Require SPI writes from the
+  firmware to update Controller pixels.
+- Register the profile and examples in the Code matrix when the matching
+  compiler and simulator are available. Add a starter that draws two coloured
+  regions, echoes a byte from Controller serial and reads both onboard buttons.
+- Record an automated run from Code through compilation and firmware boot.
+  Compare pixels at the edges and centre, prove that Stop and machine switching
+  release the TFT widget, and verify that the onboard matrix and serial still
+  work after switching back. Track physical hardware validation separately.
+
 ## First slice and shared acceptance
 
 The [IDE-01 claim](../lanes/2026-12-09-code-ide-language-correctness.md) records
