@@ -130,10 +130,12 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     }
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
         ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => `microbit-v2-${scenario}`));
-    assert.deepEqual(options([{kind: 'pi_pico'}]), ['pico-l293d', 'pico-lcd20', 'pico-gpio-peripherals', 'pico-oled-text', 'pico-sh1106-text']);
+    assert.deepEqual(options([{kind: 'pi_pico'}]),
+        ['l293d', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo']
+            .map(scenario => `pico-${scenario}`));
     for (const board of ['stm32f030', 'stm32g030']) {
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
-            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280']
+            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo']
                 .map(scenario => `${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),

@@ -335,12 +335,9 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
 
     const cardsById = new Map(cards.map(card => [card.id, card]));
     const displayBoards = ['arduino-uno', 'arduino-nano', 'microbit', 'pico', 'stm32f030', 'stm32g030'];
-    for (const [family, chips] of [
-        ['lcd20', displayBoards], ['oled-text', displayBoards], ['sh1106-text', displayBoards],
-        ['bmp280', displayBoards.filter(chip => chip !== 'pico')], ['servo', displayBoards.slice(0, 3)]
-    ]) {
+    for (const family of ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo']) {
         const card = cardsById.get(`crisplib-${family}`);
-        for (const chip of chips) {
+        for (const chip of displayBoards) {
             assert.ok(card.variants.every(variant => variant.nativeByDevice[chip]), `${card.id} / ${chip}`);
         }
     }

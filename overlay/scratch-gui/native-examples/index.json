@@ -7517,5 +7517,345 @@
       "intro": "crisplib-pico-sh1106-text/intro.md",
       "introDE": "crisplib-pico-sh1106-text/intro.de.md"
     }
+  },
+  {
+    "id": "crisplib-pico-bmp280-ack-basic",
+    "title": {
+      "en": "CrispLib Pico BMP280 temperature and pressure · ACK EM BASIC",
+      "de": "CrispLib Pico BMP280 Temperatur und Druck · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-bmp280/circuit.json",
+      "rom": "crisplib-pico-bmp280/ack-basic.uf2",
+      "intro": "crisplib-pico-bmp280/intro.md",
+      "introDE": "crisplib-pico-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-bmp280-crispbasic",
+    "title": {
+      "en": "CrispLib Pico BMP280 temperature and pressure · CrispBASIC",
+      "de": "CrispLib Pico BMP280 Temperatur und Druck · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-bmp280/circuit.json",
+      "rom": "crisplib-pico-bmp280/crispbasic.uf2",
+      "intro": "crisplib-pico-bmp280/intro.md",
+      "introDE": "crisplib-pico-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-bmp280-logo",
+    "title": {
+      "en": "CrispLib Pico BMP280 temperature and pressure · CrispLogo",
+      "de": "CrispLib Pico BMP280 Temperatur und Druck · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-bmp280/circuit.json",
+      "rom": "crisplib-pico-bmp280/logo.uf2",
+      "intro": "crisplib-pico-bmp280/intro.md",
+      "introDE": "crisplib-pico-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-bmp280-cowgol",
+    "title": {
+      "en": "CrispLib Pico BMP280 temperature and pressure · Cowgol",
+      "de": "CrispLib Pico BMP280 Temperatur und Druck · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-bmp280/circuit.json",
+      "rom": "crisplib-pico-bmp280/cowgol.uf2",
+      "intro": "crisplib-pico-bmp280/intro.md",
+      "introDE": "crisplib-pico-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-bmp280-pascal",
+    "title": {
+      "en": "CrispLib Pico BMP280 temperature and pressure · ACK Pascal",
+      "de": "CrispLib Pico BMP280 Temperatur und Druck · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-bmp280/circuit.json",
+      "rom": "crisplib-pico-bmp280/pascal.uf2",
+      "intro": "crisplib-pico-bmp280/intro.md",
+      "introDE": "crisplib-pico-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-servo-ack-basic",
+    "title": {
+      "en": "CrispLib Pico RC servo · ACK EM BASIC",
+      "de": "CrispLib Pico RC-Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-servo/circuit.json",
+      "rom": "crisplib-pico-servo/ack-basic.uf2",
+      "intro": "crisplib-pico-servo/intro.md",
+      "introDE": "crisplib-pico-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-servo-crispbasic",
+    "title": {
+      "en": "CrispLib Pico RC servo · CrispBASIC",
+      "de": "CrispLib Pico RC-Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-servo/circuit.json",
+      "rom": "crisplib-pico-servo/crispbasic.uf2",
+      "intro": "crisplib-pico-servo/intro.md",
+      "introDE": "crisplib-pico-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-servo-logo",
+    "title": {
+      "en": "CrispLib Pico RC servo · CrispLogo",
+      "de": "CrispLib Pico RC-Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-servo/circuit.json",
+      "rom": "crisplib-pico-servo/logo.uf2",
+      "intro": "crisplib-pico-servo/intro.md",
+      "introDE": "crisplib-pico-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-servo-cowgol",
+    "title": {
+      "en": "CrispLib Pico RC servo · Cowgol",
+      "de": "CrispLib Pico RC-Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-servo/circuit.json",
+      "rom": "crisplib-pico-servo/cowgol.uf2",
+      "intro": "crisplib-pico-servo/intro.md",
+      "introDE": "crisplib-pico-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-servo-pascal",
+    "title": {
+      "en": "CrispLib Pico RC servo · ACK Pascal",
+      "de": "CrispLib Pico RC-Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-servo/circuit.json",
+      "rom": "crisplib-pico-servo/pascal.uf2",
+      "intro": "crisplib-pico-servo/intro.md",
+      "introDE": "crisplib-pico-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32-servo-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 RC servo · ACK EM BASIC",
+      "de": "CrispLib STM32F030 RC-Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-servo/circuit.json",
+      "rom": "crisplib-stm32-servo/ack-basic.bin",
+      "intro": "crisplib-stm32-servo/intro.md",
+      "introDE": "crisplib-stm32-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32-servo-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 RC servo · CrispBASIC",
+      "de": "CrispLib STM32F030 RC-Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-servo/circuit.json",
+      "rom": "crisplib-stm32-servo/crispbasic.bin",
+      "intro": "crisplib-stm32-servo/intro.md",
+      "introDE": "crisplib-stm32-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32-servo-logo",
+    "title": {
+      "en": "CrispLib STM32F030 RC servo · CrispLogo",
+      "de": "CrispLib STM32F030 RC-Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-servo/circuit.json",
+      "rom": "crisplib-stm32-servo/logo.bin",
+      "intro": "crisplib-stm32-servo/intro.md",
+      "introDE": "crisplib-stm32-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32-servo-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 RC servo · Cowgol",
+      "de": "CrispLib STM32F030 RC-Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-servo/circuit.json",
+      "rom": "crisplib-stm32-servo/cowgol.bin",
+      "intro": "crisplib-stm32-servo/intro.md",
+      "introDE": "crisplib-stm32-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32-servo-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 RC servo · ACK Pascal",
+      "de": "CrispLib STM32F030 RC-Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-servo/circuit.json",
+      "rom": "crisplib-stm32-servo/pascal.bin",
+      "intro": "crisplib-stm32-servo/intro.md",
+      "introDE": "crisplib-stm32-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-servo-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 RC servo · ACK EM BASIC",
+      "de": "CrispLib STM32G030 RC-Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-servo/circuit.json",
+      "rom": "crisplib-stm32g030-servo/ack-basic.bin",
+      "intro": "crisplib-stm32g030-servo/intro.md",
+      "introDE": "crisplib-stm32g030-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-servo-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 RC servo · CrispBASIC",
+      "de": "CrispLib STM32G030 RC-Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-servo/circuit.json",
+      "rom": "crisplib-stm32g030-servo/crispbasic.bin",
+      "intro": "crisplib-stm32g030-servo/intro.md",
+      "introDE": "crisplib-stm32g030-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-servo-logo",
+    "title": {
+      "en": "CrispLib STM32G030 RC servo · CrispLogo",
+      "de": "CrispLib STM32G030 RC-Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-servo/circuit.json",
+      "rom": "crisplib-stm32g030-servo/logo.bin",
+      "intro": "crisplib-stm32g030-servo/intro.md",
+      "introDE": "crisplib-stm32g030-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-servo-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 RC servo · Cowgol",
+      "de": "CrispLib STM32G030 RC-Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-servo/circuit.json",
+      "rom": "crisplib-stm32g030-servo/cowgol.bin",
+      "intro": "crisplib-stm32g030-servo/intro.md",
+      "introDE": "crisplib-stm32g030-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-servo-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 RC servo · ACK Pascal",
+      "de": "CrispLib STM32G030 RC-Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-servo/circuit.json",
+      "rom": "crisplib-stm32g030-servo/pascal.bin",
+      "intro": "crisplib-stm32g030-servo/intro.md",
+      "introDE": "crisplib-stm32g030-servo/intro.de.md"
+    }
   }
 ]
