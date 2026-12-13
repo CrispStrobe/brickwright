@@ -14,7 +14,7 @@ import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext}
     from '../../overlay/scratch-gui/src/lib/code-problems.js';
 import {balancedFrom} from './js-scope.mjs';
 import {
-    basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
+    basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable, compiledBoardBasicCanRun, ACK_BASIC_PROFILE,
     hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, codeLanguageAvailable, isSpectrumDevice
 } from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
@@ -30,7 +30,7 @@ import {portableBasicConsoleSource} from '../../overlay/scratch-gui/src/lib/cris
 import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, crispBasicEmTargets, isCrispBasicConsoleRunProfile,
     crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE, CRISPBASIC_SPECTRUM_TARGET}
     from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
-import {PYBADGE_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {PYBADGE_BASIC_PROFILE, PYBADGE_TFT_RUN_ACTION} from '../../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
 import {KIM1_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {KIM1_PASCAL_TARGET} from '../../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
 import {avrBasicRunAvailable} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
@@ -141,7 +141,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         ...documentApi, CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext,
         NO_CODE_PROBLEMS: Object.freeze([]),
         isDrawingOnlyExample, exampleControllerNames, installControllerLayout, retireExampleController, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
-        basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
+        basicProfileChoices, basicProfileAvailable, compiledBoardBasicCanRun, ACK_BASIC_PROFILE,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, codeLanguageAvailable, isRetroProfile,
         remoteToolchainsAllowed: () => false, RISCV_CC_ENDPOINT: null, blinkFamily, blinkSource, blinkStarter,
@@ -150,7 +150,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
         crispBasicEmTargets, isCrispBasicConsoleRunProfile, crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE,
         CRISPBASIC_SPECTRUM_TARGET,
-        KIM1_BASIC_PROFILE, KIM1_PASCAL_TARGET, PYBADGE_BASIC_PROFILE, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
+        KIM1_BASIC_PROFILE, KIM1_PASCAL_TARGET, PYBADGE_BASIC_PROFILE, PYBADGE_TFT_RUN_ACTION, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
         // chooseEditorMachine hands the 68000 serial bench to the machine manager (8dcd0f62c).
         M68K_SERIAL_MACHINE, isSpectrumDevice,
         // Logo's in-app EM profiles choose whether Logo runs on the DOS guest.
