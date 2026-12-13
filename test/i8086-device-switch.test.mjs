@@ -73,7 +73,7 @@ test('loadExample also skips retarget for a pool-less device and switches DEVICE
     // switch the DEVICE line so an example loads onto the i8086 DOS bench.
     // ce05d7ef1d rewrote the guard as optional chaining and moved the result into
     // `source`; read it inside loadExample itself, not anywhere in the file.
-    const loadExample = codeEditorMethod(src, 'async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {');
+    const loadExample = codeEditorMethod(src, 'async loadExample (key, options = {}) {');
     // A pool-less device only skips retargeting while the example declares no PIN or PART
     // lines; one with wiring goes through retargetPseudocode and reports why it cannot map.
     assert.match(loadExample, /if \(!SB3Creator\.RETARGET_POOLS\?\.\[device\] && !\/\^\[ \\t\]\*\(\?:PIN\|PART\)\\s\+\/im\.test\(src\)\) \{/,
