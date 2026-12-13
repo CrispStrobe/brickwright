@@ -348,6 +348,29 @@ positions, axis assignments and a subtractive move with a signed-limit
 operand against the native coordinate guard.
 
 
+## Live tile and wall edits
+
+Pass an inline `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
+`tiles.setWallAt`, `tiles.tileAtLocationEquals`, and
+`tiles.tileAtLocationIsWall`. Use a literal `img` for image edits and
+comparisons. Arcade matches images by dimensions and pixel content. Each
+declared map retains its edited cells, walls and tileset when another map
+becomes active. Image and collision state can be edited independently.
+
+The [fixture](../scripts/probes/arcade-linux-aot/tile-edit-game.ts) blocks the
+player at a closed gate, changes the image and removes the wall, then passes
+through the gate. It also checks map switches, a wall added to an initially
+empty mask, and out-of-map queries. The native stress replay fills all 256
+tile slots and checks the boundary and reuse of a registered image.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-edits tileEdits
+```
+
+Schedule tile writes outside synchronous wall-hit callbacks, where collision
+processing is still in progress.
+
+
 ## Walls and hit callbacks
 
 The [wall fixture](../scripts/probes/arcade-linux-aot/wall-game.ts) moves a

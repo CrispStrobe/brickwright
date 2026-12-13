@@ -21,14 +21,21 @@ struct arcade_tile_image {
     const unsigned char *pixels;
 };
 
+enum { ARCADE_TILE_LIMIT = 256 };
+
 struct arcade_tilemap {
     int width, height, size;
-    const unsigned char *cells;
-    const struct arcade_tile_image *images;
-    const unsigned char *walls;
+    unsigned char *cells;
+    struct arcade_tile_image *images;
+    unsigned char *walls;
+    int image_count;
 };
 
-void game_set_tilemap(const struct arcade_tilemap *map);
+void game_set_tilemap(struct arcade_tilemap *map);
+void game_set_tile(int32_t column, int32_t row, const struct arcade_tile_image *tile);
+void game_set_wall(int32_t column, int32_t row, bool on);
+bool game_tile_equals(int32_t column, int32_t row, const struct arcade_tile_image *tile);
+bool game_tile_is_wall(int32_t column, int32_t row);
 void game_place_on_tile(unsigned slot, int32_t column, int32_t row);
 void game_camera_at(int32_t x, int32_t y);
 void game_camera_follow(int slot);
