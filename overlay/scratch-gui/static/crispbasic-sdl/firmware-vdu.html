@@ -10,7 +10,8 @@ body{display:flex;flex-direction:column;align-items:center}
 button,p{margin:4px}
 p:empty{display:none}
 main{flex:1;min-height:0;width:100%;display:grid;place-items:center;container-type:size}
-canvas{display:block;width:min(100cqw,125cqh);height:auto;max-height:100cqh;background:black;image-rendering:pixelated}
+canvas{display:block;width:min(100cqw,125cqh);height:auto;max-height:100cqh;background:black}
+@container (min-height:512px) and (min-width:640px){canvas{image-rendering:pixelated}}
 </style>
 <script type="module" src="./firmware-vdu.mjs"></script>
 </head>
