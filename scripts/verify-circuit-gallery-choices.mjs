@@ -102,9 +102,12 @@ try {
                 };
                 board.onChange(observe);
             });
+            const started = Date.now();
             await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
             try {
-                await page.waitForFunction(() => window.__galleryLcdText);
+                // The level-shifted Pico I²C bench takes longer than the UI action timeout.
+                await page.waitForFunction(() => window.__galleryLcdText, undefined, {timeout: 75000});
+                console.log(`${language} wrote both LCD rows on ${device} in ${Date.now() - started} ms`);
             } catch (error) {
                 const state = await page.evaluate(() => {
                     const lcd = window.__board?.getDeviceState('lcd');
