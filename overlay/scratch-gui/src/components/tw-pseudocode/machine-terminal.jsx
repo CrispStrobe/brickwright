@@ -1,6 +1,7 @@
 import React from 'react';
 import MachineScreenHeader from './machine-screen-header.jsx';
 import MicrobitMatrix from './microbit-matrix.jsx';
+import MachineMomentaryButton from './machine-momentary-button.jsx';
 import useMachineExport from './use-machine-export.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 
@@ -17,8 +18,16 @@ const graphicsT = makeT({
 });
 
 const serialT = makeT({
-    en: {inputBlocked: 'The console could not send that line. Try again.'},
-    de: {inputBlocked: 'Die Konsole konnte die Zeile nicht senden. Bitte versuche es erneut.'}
+    en: {
+        input: 'Serial input', send: 'Send',
+        inputBlocked: 'The console could not send that line. Try again.',
+        interruptFailed: 'The console could not interrupt the program. Try again.'
+    },
+    de: {
+        input: 'Serielle Eingabe', send: 'Senden',
+        inputBlocked: 'Die Konsole konnte die Zeile nicht senden. Bitte versuche es erneut.',
+        interruptFailed: 'Die Konsole konnte das Programm nicht unterbrechen. Bitte versuche es erneut.'
+    }
 });
 
 const pinsT = makeT({
@@ -26,41 +35,32 @@ const pinsT = makeT({
     de: {group: 'PyBadge-GPIO', hold: 'Gedrückt halten, um D5 auf Low zu ziehen', button: 'D5-Taster'}
 });
 
-function PybadgePins({gpio}) {
-    const locale = browserLocale();
-    const [pins, setPins] = React.useState(null);
-    React.useEffect(() => {
-        const unsubscribe = gpio.subscribe(setPins);
-        const release = () => gpio.setPressed(false);
-        window.addEventListener('blur', release);
+function usePinSnapshot(gpio) {
+    const [snapshot, setSnapshot] = React.useState(null);
+    React.useLayoutEffect(() => {
+        setSnapshot(null);
+        let active = true;
+        const unsubscribe = gpio.subscribe(pins => {
+            if (active) setSnapshot({gpio, pins});
+        });
         return () => {
+            active = false;
             unsubscribe();
-            window.removeEventListener('blur', release);
-            release();
         };
     }, [gpio]);
+    return snapshot?.gpio === gpio ? snapshot.pins : null;
+}
+
+function PybadgePins({gpio}) {
+    const locale = browserLocale();
+    const pins = usePinSnapshot(gpio);
+    const setPressed = React.useCallback(down => gpio.setPressed(down), [gpio]);
     if (!pins) return null;
-    const keyPress = (event, pressed) => {
-        if (event.key !== ' ' && event.key !== 'Enter') return;
-        event.preventDefault();
-        gpio.setPressed(pressed);
-    };
     return (
         <div role="group" aria-label={pinsT(locale, 'group')} style={{display: 'flex', flexWrap: 'wrap',
             alignItems: 'center', gap: '6px 12px', padding: '6px 8px', background: '#161d29'}}>
-            <button type="button" disabled={!pins.canPress} aria-pressed={pins.pressed}
-                title={pinsT(locale, 'hold')}
-                onPointerDown={event => {
-                    if (event.button !== 0 || !event.isPrimary) return;
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    gpio.setPressed(true);
-                }}
-                onPointerUp={() => gpio.setPressed(false)}
-                onPointerCancel={() => gpio.setPressed(false)}
-                onLostPointerCapture={() => gpio.setPressed(false)}
-                onKeyDown={event => keyPress(event, true)}
-                onKeyUp={event => keyPress(event, false)}
-                onBlur={() => gpio.setPressed(false)}>{pinsT(locale, 'button')}</button>
+            <MachineMomentaryButton disabled={!pins.canPress} aria-pressed={pins.pressed}
+                title={pinsT(locale, 'hold')} setPressed={setPressed}>{pinsT(locale, 'button')}</MachineMomentaryButton>
             {['d5', 'd13'].map(pin => (
                 <span key={pin} data-testid={`bw-pybadge-${pin}-output`}>
                     <span aria-hidden="true" style={{color: pins[pin] ? '#ff6363' : '#8291a4'}}>● </span>
@@ -72,8 +72,7 @@ function PybadgePins({gpio}) {
 }
 
 function NrfPins({gpio, locale}) {
-    const [pins, setPins] = React.useState(null);
-    React.useEffect(() => gpio.subscribe(setPins), [gpio]);
+    const pins = usePinSnapshot(gpio);
     if (!pins) return null;
     const german = /^de/i.test(locale || '');
     const board = gpio.kind === 'calliope' ? 'Calliope mini' : 'micro:bit';
@@ -94,12 +93,12 @@ export default function MachineTerminal({session, title = session.title, isFullS
     const [transcript, setTranscript] = React.useState(null);
     const text = transcript?.session === session ? transcript.text : '';
     const [line, setLine] = React.useState('');
-    const [inputBlocked, setInputBlocked] = React.useState(false);
+    const [serialError, setSerialError] = React.useState(null);
     const composing = React.useRef(false);
     const followingOutput = React.useRef(true);
     const clearInput = () => {
         setLine('');
-        setInputBlocked(false);
+        setSerialError(null);
         composing.current = false;
     };
     const [graphicsSession, setGraphicsSession] = React.useState(null);
@@ -107,6 +106,7 @@ export default function MachineTerminal({session, title = session.title, isFullS
     const graphicsLabel = graphicsT(locale, graphicsOpen ? 'close' : 'open');
     const output = React.useRef(null);
     const fileInput = React.useRef(null);
+    const importOwner = React.useRef(null);
     const {runExport, exportBusy, exportError} = useMachineExport(session);
     React.useLayoutEffect(() => {
         setTranscript(null);
@@ -124,6 +124,7 @@ export default function MachineTerminal({session, title = session.title, isFullS
         clearInput();
         followingOutput.current = true;
         setGraphicsSession(null);
+        importOwner.current = null;
     }, [session]);
     React.useLayoutEffect(() => {
         if (output.current && followingOutput.current) output.current.scrollTop = output.current.scrollHeight;
@@ -136,7 +137,11 @@ export default function MachineTerminal({session, title = session.title, isFullS
                 isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
                 onReset={session.reset && (() => { clearInput(); session.reset(); })}
                 importFileLabel={session.importFileLabel}
-                onImportFile={session.importFile && (() => fileInput.current.click())}
+                onImportFile={session.importFile && (() => {
+                    if (!fileInput.current) return;
+                    importOwner.current = session;
+                    fileInput.current.click();
+                })}
                 exportFileName={session.exportFileName}
                 onExportFiles={session.exportFiles && (() => runExport(session.exportFiles))}
                 exportImageLabel={session.exportImageLabel}
@@ -156,8 +161,10 @@ export default function MachineTerminal({session, title = session.title, isFullS
             {session.importFile && (
                 <input hidden ref={fileInput} type="file" accept=".bas,.txt,text/plain"
                     aria-label={session.importFileLabel} onChange={event => {
-                        const [file] = event.target.files;
+                        const file = event.target.files?.[0];
                         event.target.value = '';
+                        if (importOwner.current !== session) return;
+                        importOwner.current = null;
                         if (file) runExport(async (current, signal) => {
                             await session.importFile(file, signal);
                             if (current()) clearInput();
@@ -180,33 +187,43 @@ export default function MachineTerminal({session, title = session.title, isFullS
                         }}
                         style={{flex: 1, minHeight: 0, margin: 0, padding: 8, overflow: 'auto', background: '#000',
                             font: '14px ui-monospace, Menlo, monospace', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{text}</pre>
-                    {session.send && inputBlocked && <div role="status" style={{padding: '4px 8px', color: '#f5bc63'}}>
-                        {serialT(locale, 'inputBlocked')}
+                    {session.send && serialError && <div role="status" style={{padding: '4px 8px', color: '#f5bc63'}}>
+                        {serialT(locale, serialError)}
                     </div>}
                     {session.send && (
                         <form onSubmit={event => {
                             event.preventDefault();
                             if (composing.current) return;
-                            if (session.send(line)) clearInput();
-                            else setInputBlocked(true);
+                            try {
+                                if (session.send(line)) {
+                                    clearInput();
+                                    return;
+                                }
+                            } catch { /* The disconnected guest can refuse by throwing. */ }
+                            setSerialError('inputBlocked');
                         }} style={{display: 'flex', gap: 4, padding: '4px 8px', background: '#111827', flexShrink: 0}}>
-                            <input type="text" data-testid="bw-serial-input" aria-label={session.inputLabel}
+                            <input type="text" data-testid="bw-serial-input" aria-label={session.inputLabel || serialT(locale, 'input')}
                                 value={line} autoComplete="off" spellCheck={false}
-                                onChange={event => { setLine(event.target.value); setInputBlocked(false); }}
+                                onChange={event => { setLine(event.target.value); setSerialError(null); }}
                                 onCompositionStart={() => { composing.current = true; }}
                                 onCompositionEnd={() => { composing.current = false; }}
                                 onKeyDown={event => {
                                     if (composing.current || event.nativeEvent?.isComposing || event.keyCode === 229) return;
-                                    if (event.key === 'Escape' && session.interrupt?.()) {
-                                        event.preventDefault();
-                                        event.stopPropagation();
+                                    if (event.key !== 'Escape' || !session.interrupt) return;
+                                    try {
+                                        if (!session.interrupt()) return;
+                                        if (serialError === 'interruptFailed') setSerialError(null);
+                                    } catch {
+                                        setSerialError('interruptFailed');
                                     }
+                                    event.preventDefault();
+                                    event.stopPropagation();
                                 }}
                                 style={{flex: 1, minWidth: 0, font: '12px ui-monospace, Menlo, monospace', background: '#0b1016',
                                     color: '#e5e7eb', border: '1px solid #374151', borderRadius: 4, padding: '2px 6px'}} />
                             <button type="submit" data-testid="bw-serial-send" style={{background: '#1f2937', color: '#e5e7eb',
                                 border: '1px solid #374151', borderRadius: 4, font: '600 11px system-ui, sans-serif'}}
-                                aria-label={session.inputLabel} title={session.inputLabel}>↵</button>
+                                aria-label={serialT(locale, 'send')} title={serialT(locale, 'send')}>↵</button>
                         </form>
                     )}
                 </React.Fragment>

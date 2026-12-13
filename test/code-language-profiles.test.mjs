@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
     basicEditorLanguage, basicProfileChoices, basicProfileFor, basicProfileCompatible, basicProfileName,
     codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile,
-    pybadgeTftSimulatorProfile
+    pybadgeTftSimulatorProfile, CRISPBASIC_SDL_ARCADE_ROUTE
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {CODE_DOCUMENT_LANGUAGES, createCodeDocument, readCodeDocument, resolveCodeTarget} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -88,6 +88,34 @@ test('Calliope BASIC offers a board-specific source export and a gated simulator
     assert.equal(routes[0].runnable, false);
     assert.equal(routes[1].available, false);
     assert.equal(codeLanguageRoutes('basic', 'microbit').some(route => route.id === CALLIOPE_BASIC_RUN_ACTION), false);
+});
+
+test('the SDL Arcade action is stage-only and both matrices agree on isolation', () => {
+    const row = compilerMatrix.find(route => route.id === CRISPBASIC_SDL_ARCADE_ROUTE.id);
+    assert.equal(row?.label, CRISPBASIC_SDL_ARCADE_ROUTE.label);
+    for (const isolatedSdl of [false, true]) {
+        const environment = {isolatedSdl};
+        const routes = codeLanguageRoutes('basic', null, environment);
+        assert.equal(routes.find(route => route.id === CRISPBASIC_SDL_ARCADE_ROUTE.id)?.available, isolatedSdl);
+        assert.equal(row.available(environment), isolatedSdl);
+        assert.equal(routes.find(route => route.id === 'crispbasic-sdl')?.available, true);
+    }
+    for (const device of ['pybadge', 'microbit', 'arcade']) {
+        assert.ok(!codeLanguageRoutes('basic', device, {isolatedSdl: true})
+            .some(route => route.id === CRISPBASIC_SDL_ARCADE_ROUTE.id));
+    }
+});
+
+test('the SDL Arcade gallery has twelve isolated Controller lessons', async () => {
+    const {galleryExamplesForCode} = await import('../overlay/scratch-gui/src/lib/code-example-library.js');
+    const lessons = galleryExamplesForCode.filter(example => example.runProfile === CRISPBASIC_SDL_ARCADE_ROUTE.runAction);
+    assert.equal(lessons.length, 12);
+    assert.equal(new Set(lessons.map(lesson => lesson.source)).size, 12);
+    for (const lesson of lessons) {
+        assert.equal(lesson.requires, 'isolated-sdl');
+        assert.equal(lesson.profile, CRISPBASIC_SDL_ARCADE_ROUTE.editorProfile);
+        assert.match(lesson.source, /^10 VDU 23,22,160;120;8,8,16,128/);
+    }
 });
 
 test('PyBadge lists both simulator actions and C99 export in the matrices', () => {

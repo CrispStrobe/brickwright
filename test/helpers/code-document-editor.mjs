@@ -15,7 +15,8 @@ import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext}
 import {balancedFrom} from './js-scope.mjs';
 import {
     basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable, compiledBoardBasicCanRun, ACK_BASIC_PROFILE,
-    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, codeLanguageAvailable, isSpectrumDevice
+    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, codeLanguageAvailable, isSpectrumDevice,
+    gwBasicProfile, crispBasicSdlAvailable
 } from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {isRetroProfile} from '../../overlay/scratch-gui/src/lib/retro-chips.js';
@@ -142,6 +143,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         NO_CODE_PROBLEMS: Object.freeze([]),
         isDrawingOnlyExample, exampleControllerNames, installControllerLayout, retireExampleController, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
         basicProfileChoices, basicProfileAvailable, compiledBoardBasicCanRun, ACK_BASIC_PROFILE,
+        gwBasicProfile, crispBasicSdlAvailable,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, codeLanguageAvailable, isRetroProfile,
         remoteToolchainsAllowed: () => false, RISCV_CC_ENDPOINT: null, blinkFamily, blinkSource, blinkStarter,
