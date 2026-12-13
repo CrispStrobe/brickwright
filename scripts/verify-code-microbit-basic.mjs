@@ -122,11 +122,12 @@ try {
         console.log('Code Run and green flag booted native BASIC firmware in LabWired. Controller showed serial and P0 readback across Stop and rerun.');
 
         if (runInput) {
-            await typeIntoEditor(page, 'PROCmatrixPlot(4,4,15)\nINPUT "Enter a number " Answer\n' +
-                'PRINT "RESULT=";Answer+1\nPROCmatrixClear\nEND\n');
+            await page.getByTestId('bw-code-examples-trigger').click();
+            await examples.getByRole('button', {name: 'Choose an LED from the serial console', exact: true}).click();
+            await page.locator('.cm-content').getByText(/Enter an LED number/).first().waitFor();
             await run.click();
             const consoleOutput = serial.getByTestId('bw-serial-console');
-            await consoleOutput.filter({hasText: 'Enter a number'}).waitFor({timeout: 120_000});
+            await consoleOutput.filter({hasText: 'Enter an LED number'}).waitFor({timeout: 120_000});
             await page.waitForFunction(() => {
                 const matrix = document.querySelector('[data-testid="bw-microbit-basic-matrix"]');
                 return matrix?.getContext('2d').getImageData(4, 4, 1, 1).data[0] > 170;
@@ -134,10 +135,16 @@ try {
             const input = serial.getByTestId('bw-serial-input');
             await input.fill('7');
             await input.press('Enter');
-            await consoleOutput.filter({hasText: /RESULT=\s*8/}).waitFor();
+            await consoleOutput.filter({hasText: /LED=\s*7/}).waitFor();
+            await page.waitForFunction(() => {
+                const matrix = document.querySelector('[data-testid="bw-microbit-basic-matrix"]');
+                const ctx = matrix?.getContext('2d');
+                return ctx?.getImageData(2, 1, 1, 1).data[0] > 170 &&
+                    ctx.getImageData(4, 4, 1, 1).data[0] <= 40;
+            });
             await page.getByRole('img', {name: 'Stop', exact: true}).click();
             await consoleOutput.waitFor({state: 'detached'});
-            console.log('The micro:bit displayed its INPUT prompt and returned 8 after receiving 7 from Controller.');
+            console.log('The micro:bit displayed its INPUT prompt and moved the matrix dot to cell 7 after receiving 7 from Controller.');
         }
 
         if (runMatrix) {
