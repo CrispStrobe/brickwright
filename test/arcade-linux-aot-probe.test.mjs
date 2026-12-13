@@ -108,7 +108,7 @@ for (const [label, before, after, diagnostic] of [
     ['destroying a different sprite', 'front.destroy()\n    front =', 'back.destroy()\n    front =', /immediately after destroying it/],
     ['an intervening statement', 'front.destroy()\n    front =', 'front.destroy()\n    back.x += 1\n    front =', /immediately after destroying it/],
     ['a destruction effect', 'front.destroy()', 'front.destroy(effects.fire, 300)', /call with 0 argument/],
-    ['an undeclared operation', 'front.x += 3', 'front.setImage(img`7`)', /outside the value subset/],
+    ['an undeclared operation', 'front.x += 3', 'front.setFlag(SpriteFlag.Ghost, true)', /outside the value subset/],
     ['an alias', 'front.setPosition(30, 60)\n})', 'let alias = front\n})', /outside this scope/]
 ]) {
     test(`the sprite profile refuses ${label} at an authored position`, () => {
@@ -124,3 +124,30 @@ test('the Arcade probe bounds the number of named sprite slots', () => {
     assert.match(lowerArcadeProbe(eight), /game_sprite\(7, 1, 1, pixels\);/);
     assert.throws(() => lowerArcadeProbe(eight + extra(6)), /up to eight named sprites/);
 });
+
+const collisionSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/collision-game.ts', import.meta.url), 'utf8');
+
+test('Arcade overlap queries are Boolean and image replacement keeps the same slot', () => {
+    const emitted = lowerArcadeProbe(collisionSource, 'collision-game.ts');
+    const query = emitted.match(/#line 25 "collision-game\.ts"\s+bool (value_\d+) = game_overlaps\(0, 1\);/);
+    assert.ok(query);
+    assert.ok(emitted.includes(`if (((${query[1]}) && (!(game_overlaps(0, 0)))))`));
+    assert.match(emitted, /game_image\(2, 2, 2, pixels\);/);
+    assert.match(emitted, /game_image\(1, 4, 2, pixels\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['non-sprite operand', 'player.overlapsWith(obstacle)', 'player.overlapsWith(1)', /named Arcade sprite/],
+    ['omitted operand', 'player.overlapsWith(obstacle)', 'player.overlapsWith()', /call with 1 argument/],
+    ['optional invocation', 'player.overlapsWith(obstacle)', 'player.overlapsWith?.(obstacle)', /call with 1 argument/],
+    ['Boolean overlap used as a number', 'const touching =', 'const touching: number =', /Expected an Arcade number value/],
+    ['query used as an effect', 'const touching = player.overlapsWith(obstacle)', 'player.overlapsWith(obstacle)', /outside the value subset/],
+    ['image supplied by variable', 'obstacle.setImage(img`', 'obstacle.setImage(other || img`', /literal Arcade img image/],
+    ['image wider than 16 pixels', '9 9 9 9\n        9 9 9 9', '99999999999999999', /rectangular Arcade image up to 16 × 16/]
+]) {
+    test(`the collision profile refuses ${label} at an authored position`, () => {
+        assert.ok(collisionSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(collisionSource.replace(before, after), 'collision.ts'),
+            error => /^collision\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}

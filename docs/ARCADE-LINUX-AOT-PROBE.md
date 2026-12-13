@@ -154,7 +154,31 @@ A native stress replay replaces a sprite 24 times and checks that every
 replacement leaves exactly two live sprites and that the first and last
 replacement draw the same pixels.
 
-Suspending callbacks with `pause`, adding timers at runtime, generalized
-object ownership and collision handling remain separate work. Full Arcade
-SDK coverage, a shared application host and installable platform packages
-remain roadmap work.
+## Sprite image changes and overlap
+
+The [collision fixture](../scripts/probes/arcade-linux-aot/collision-game.ts)
+uses `setImage` with literal images and the Boolean query
+`sprite.overlapsWith(otherSprite)`. Replacing a literal image preserves
+the sprite's top-left position and drawing order. The new image can have
+different dimensions within the 16 × 16 limit. The overlap query first
+compares opaque bounds at full coordinate precision and then checks image
+pixels using the truncated relative offset, as pinned MakeCode Arcade does.
+
+The overlap query compares two live named sprites. A sprite compared with
+itself, an entirely transparent sprite, or a destroyed sprite gives false.
+The query uses game coordinates, including when both sprites lie beyond the
+visible screen.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-collision collision
+```
+
+The check compares nine SDL frames with pinned PXT, including the Boolean
+result rendered as an indicator. The sequence exercises overlapping
+bounding boxes with disjoint opaque pixels, resizing, half-pixel
+separation, an empty image, and overlap outside the visible screen. It
+also verifies that an image update cannot bring a destroyed sprite back.
+
+Collision event registration, tile physics, transformed images,
+suspending callbacks with `pause`, adding timers at runtime, generalized
+object ownership and installable platform packages remain roadmap work.

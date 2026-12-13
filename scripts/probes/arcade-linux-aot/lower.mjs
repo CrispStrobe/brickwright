@@ -46,18 +46,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const globals = new Map();
     const functions = new Map();
     const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'SpriteKind', 'ControllerButtonEvent']);
-    const values = arcadeValues(ts, file, refuse, reserved);
+    const values = arcadeValues(ts, file, refuse, reserved, spriteOverlap);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
     const sprites = new Map();
-    const createSprite = (form, slot) => {
-        if (!ts.isCallExpression(form) || name(form.expression) !== 'sprites.create') {
-            refuse(form, 'Expected sprites.create with a literal player image.');
-        }
-        const [image, kind] = call(form, 2);
-        if (name(kind) !== 'SpriteKind.Player' || !ts.isTaggedTemplateExpression(image) ||
-            name(image.tag) !== 'img' || !ts.isNoSubstitutionTemplateLiteral(image.template)) {
-            refuse(form, 'Expected sprites.create with a literal player image.');
+    const imageCall = (image, slot, runtime) => {
+        if (!ts.isTaggedTemplateExpression(image) || name(image.tag) !== 'img' ||
+            !ts.isNoSubstitutionTemplateLiteral(image.template)) {
+            refuse(image, 'Expected a literal Arcade img image.');
         }
         const rows = image.template.text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, ''));
         const width = rows[0].length;
@@ -66,18 +62,38 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         }
         const pixels = Array.from(rows.join(''), pixel => pixel === '.' ? 0 : parseInt(pixel, 16));
         return body([`static const unsigned char pixels[] = {${pixels.join(', ')}};`,
-            `game_sprite(${slot}, ${width}, ${rows.length}, pixels);`]);
+            `${runtime}(${slot}, ${width}, ${rows.length}, pixels);`]);
+    };
+    const createSprite = (form, slot) => {
+        if (!ts.isCallExpression(form) || name(form.expression) !== 'sprites.create') {
+            refuse(form, 'Expected sprites.create with a literal player image.');
+        }
+        const [image, kind] = call(form, 2);
+        if (name(kind) !== 'SpriteKind.Player') refuse(kind, 'Expected SpriteKind.Player.');
+        return imageCall(image, slot, 'game_sprite');
     };
     const spriteMember = node => {
         if (!ts.isPropertyAccessExpression(node) || node.questionDotToken || !ts.isIdentifier(node.expression)) return null;
         const slot = sprites.get(node.expression.text);
         return slot === undefined ? null : {slot, member: node.name.text};
     };
+    function spriteOverlap (form) {
+        const target = spriteMember(form.expression);
+        if (target?.member !== 'overlapsWith') return null;
+        const [other] = call(form, 1);
+        const slot = ts.isIdentifier(other) ? sprites.get(other.text) : undefined;
+        if (slot === undefined) refuse(other, 'Expected a named Arcade sprite to test for overlap.');
+        return `game_overlaps(${target.slot}, ${slot})`;
+    }
     const spriteCall = form => {
         const target = spriteMember(form.expression);
         if (target?.member === 'setPosition') {
             const [x, y] = call(form, 2);
             return `game_position(${target.slot}, ${integer(x, 0, 159)}, ${integer(y, 0, 119)});`;
+        }
+        if (target?.member === 'setImage') {
+            const [image] = call(form, 1);
+            return imageCall(image, target.slot, 'game_image');
         }
         if (target?.member === 'destroy') {
             call(form, 0);
