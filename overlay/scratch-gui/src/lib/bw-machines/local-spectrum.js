@@ -28,25 +28,24 @@ export const localSpectrumMedia = [
 /** Prepare a local-only, one-shot launch whose file references stay in memory. */
 export async function readLocalSpectrum(item, selectedFiles = [], signal) {
     signal?.throwIfAborted();
+    const {title, machine, guestFiles} = item;
+    const bootSlot = guestFiles[0].slot;
     const selection = [];
-    for (const [index, input] of item.guestFiles.entries()) {
+    for (const [index, {slot, required}] of guestFiles.entries()) {
         const file = selectedFiles[index];
-        if (!file && !input.required) continue;
-        selection.push({input, file, size: spectrumFileSize(file, input.slot)});
+        if (!file && !required) continue;
+        const size = spectrumFileSize(file, slot);
+        const suffix = required ? '' : spectrumMediaSuffix(slot, file.name);
+        selection.push({slot, file, size, url: `local-media:spectrum.${slot}${suffix}`});
     }
 
     const slots = {};
     const images = new Map();
-    for (const {input, file, size} of selection) {
-        const bytes = await readSpectrumFile(file, input.slot, signal, size);
-        const suffix = input.required ? '' : spectrumMediaSuffix(input.slot, file.name);
-        const url = `local-media:spectrum.${input.slot}${suffix}`;
-        slots[input.slot] = {url};
+    for (const {slot, file, size, url} of selection) {
+        const bytes = await readSpectrumFile(file, slot, signal, size);
+        slots[slot] = {url, bytes: size};
         images.set(url, bytes);
     }
-    const config = newMachineConfig({
-        title: item.title, machine: item.machine, executionMode: 'functional', slots,
-        bootOrder: [item.guestFiles[0].slot]
-    });
+    const config = newMachineConfig({title, machine, executionMode: 'functional', slots, bootOrder: [bootSlot]});
     return {config, fetcher: spectrumFileFetcher(images)};
 }

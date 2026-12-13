@@ -198,7 +198,7 @@ test('Spectrum intake: replacement file metadata cannot silently change the sele
 
 test('Spectrum intake: a file reader cannot substitute an array length for a ROM buffer', async () => {
     await assert.rejects(readLocalSpectrum(spectrum48, [{size: rom.size, arrayBuffer: () => rom.size}]),
-        /rom file returned no binary data/);
+        /rom file did not return an ArrayBuffer/);
 });
 
 test('Spectrum intake: an unreadable volume reports the failing Spectrum file and preserves its cause', async () => {

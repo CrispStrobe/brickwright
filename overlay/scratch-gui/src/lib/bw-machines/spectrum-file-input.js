@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {parseTzx} from 'bw-board/zx-tzx.js';
+import {readGuestFileBytes} from './guest-file-bytes.js';
 
 export const SPECTRUM_ROM_BYTES = 16 * 1024;
 
@@ -17,19 +18,7 @@ export function spectrumFileSize (file, slot) {
 export async function readSpectrumFile (file, slot, signal, size) {
     signal?.throwIfAborted();
     const expectedSize = size ?? spectrumFileSize(file, slot);
-    let buffer;
-    try {
-        buffer = await file.arrayBuffer();
-    } catch (error) {
-        signal?.throwIfAborted();
-        throw new Error(`Could not read the selected Spectrum ${slot} file.`, {cause: error});
-    }
-    signal?.throwIfAborted();
-    if (Object.prototype.toString.call(buffer) !== '[object ArrayBuffer]') {
-        throw new Error(`The selected Spectrum ${slot} file returned no binary data.`);
-    }
-    if (buffer.byteLength !== expectedSize) throw new Error(`The Spectrum ${slot} file size changed while reading it.`);
-    return new Uint8Array(buffer);
+    return readGuestFileBytes(file, expectedSize, `selected Spectrum ${slot}`, signal);
 }
 
 export function spectrumFileFetcher (images) {
