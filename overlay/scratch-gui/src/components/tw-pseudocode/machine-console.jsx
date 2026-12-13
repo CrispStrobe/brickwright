@@ -13,25 +13,33 @@ import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
 const exportHelp = makeT({
     en: {paste: 'Paste plain ASCII text into the screen.', pasteAscii: 'Paste plain ASCII text for this machine.',
         pasteBlocked: 'The machine could not accept all the pasted text.',
-        keyBlocked: 'The machine could not accept that keystroke.', openCpm: 'Open disk', cpm: 'Save in CP/M, then choose Save image to download drive A. Opening a disk restarts this machine.', save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
+        keyBlocked: 'The machine could not accept that keystroke.', pointerBlocked: 'The machine could not accept mouse input.', openCpm: 'Open disk', cpm: 'Save in CP/M, then choose Save image to download drive A. Opening a disk restarts this machine.', save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
         snapshot: 'Save snapshot',
         saveMinix: 'Run shutdown -h now and wait for the boot monitor. Save image creates a disk you can open from the MINIX native C entry in Machines.',
         missing: '{name} is missing. Wait for the guest build to finish or check its output.'},
     de: {paste: 'Füge ASCII-Text auf dem Bildschirm ein.', pasteAscii: 'Füge für diesen Rechner reinen ASCII-Text ein.',
         pasteBlocked: 'Der Rechner konnte nicht den gesamten eingefügten Text annehmen.',
-        keyBlocked: 'Der Rechner konnte den Tastendruck nicht annehmen.', openCpm: 'Diskette öffnen', cpm: 'Speichere unter CP/M und lade Laufwerk A mit Abbild speichern herunter. Beim Öffnen startet der Rechner neu.', save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
+        keyBlocked: 'Der Rechner konnte den Tastendruck nicht annehmen.', pointerBlocked: 'Der Rechner konnte die Mauseingabe nicht annehmen.', openCpm: 'Diskette öffnen', cpm: 'Speichere unter CP/M und lade Laufwerk A mit Abbild speichern herunter. Beim Öffnen startet der Rechner neu.', save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
         saveMinix: 'Führe shutdown -h now aus und warte auf den Boot-Monitor. Das gespeicherte Abbild lässt sich unter Maschinen beim nativen MINIX-C-Compiler öffnen.',
         snapshot: 'Snapshot speichern',
         missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
 });
 
-function serialInputError (send, data, locale, refused) {
+function sendInput (send, data) {
     try {
-        if (send(data) !== false) return '';
+        return send?.(data) !== false;
     } catch {
         // A guest may go away while its screen still has focus.
+        return false;
     }
-    return exportHelp(locale, refused);
+}
+
+function hasPointerCapture (capture) {
+    try {
+        return capture?.node.hasPointerCapture?.(capture.id) === true;
+    } catch {
+        return false;
+    }
 }
 
 /** The screen face of a mirrored machine (Spectrum, PC benches, CP/M TMS9918,
@@ -51,7 +59,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
     const pointerOwner = React.useRef(null);
     const capture = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
-    const [serialError, setSerialError] = React.useState('');
+    const [inputError, setInputError] = React.useState('');
     const fileSession = React.useMemo(() => ({}), [captureSpectrumSnapshot, captureDisk, cpmDrive, captureFloppy]);
     const {runExport, exportBusy, exportError, fileInput, pickerKey, openFilePicker, takeFile} = useMachineExport(fileSession);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
@@ -85,6 +93,10 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
         ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
     }, [rgba, hasFrame, frame, width, height]);
 
+    const ownerDocument = () => root.current?.ownerDocument || globalThis.document;
+    const isHidden = (document = ownerDocument()) => document?.hidden || document?.visibilityState === 'hidden';
+    const reportInput = (accepted, error) => setInputError(accepted ? '' : exportHelp(locale, error));
+    const sendPointer = packet => reportInput(sendInput(mouseIn, packet), 'pointerBlocked');
     const releasePointer = () => {
         const pressed = buttons.current;
         const trackedCapture = capture.current;
@@ -92,56 +104,81 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
         point.current = null;
         pointerOwner.current = null;
         capture.current = null;
-        if (trackedCapture?.node.hasPointerCapture?.(trackedCapture.id)) {
+        if (hasPointerCapture(trackedCapture)) {
             try { trackedCapture.node.releasePointerCapture(trackedCapture.id); } catch { /* pointer ended */ }
         }
-        if (pressed) mouseIn?.({dx: 0, dy: 0, buttons: 0});
+        return !pressed || sendInput(mouseIn, {dx: 0, dy: 0, buttons: 0});
     };
     const endPointer = e => {
         const tracked = pointerOwner.current ?? point.current?.id;
         if (e?.pointerId == null || tracked == null || e.pointerId === tracked) releasePointer();
     };
     const pointerLeave = e => {
-        if (!capture.current?.node.hasPointerCapture?.(e.pointerId)) endPointer(e);
+        if (!hasPointerCapture(capture.current)) endPointer(e);
     };
     const releaseKeys = () => {
         if (keyboardSet === 'spectrum') {
-            if (spectrumHeld.current.size) keyIn?.([]);
+            const pressed = spectrumHeld.current.size;
             spectrumHeld.current.clear();
-        } else {
-            for (const code of held.current) {
-                for (const byte of pcSet1Bytes(code, false, keyboardSet === 'at-set1')) keyIn?.(byte);
-            }
+            if (pressed) sendInput(keyIn, []);
+            return;
         }
+        const pressed = [...held.current];
         held.current.clear();
+        for (const code of pressed) {
+            for (const byte of pcSet1Bytes(code, false, keyboardSet === 'at-set1')) sendInput(keyIn, byte);
+        }
     };
     const release = () => {
         releaseKeys();
         releasePointer();
     };
     React.useLayoutEffect(() => {
-        const visibilityChange = () => {
-            if (document.visibilityState === 'hidden') release();
+        const document = ownerDocument();
+        const host = document?.defaultView || globalThis.window;
+        let active = true;
+        const releaseActive = () => { if (active) release(); };
+        const visibilityChange = () => { if (isHidden(document)) releaseActive(); };
+        // WebViews can refuse pointer capture. Still release a tracked press
+        // when the same pointer ends beyond the canvas.
+        const outsideUp = event => {
+            if (active && pointerOwner.current === event.pointerId) pointerUp(event);
         };
-        window.addEventListener('blur', release);
-        window.addEventListener('pagehide', release);
-        document.addEventListener('visibilitychange', visibilityChange);
+        const outsideCancel = event => {
+            if (active && pointerOwner.current === event.pointerId) releasePointer();
+        };
+        host?.addEventListener('blur', releaseActive);
+        host?.addEventListener('pagehide', releaseActive);
+        if (mouseIn) {
+            host?.addEventListener('pointerup', outsideUp, true);
+            host?.addEventListener('pointercancel', outsideCancel, true);
+        }
+        document?.addEventListener('visibilitychange', visibilityChange);
         return () => {
-            window.removeEventListener('blur', release);
-            window.removeEventListener('pagehide', release);
-            document.removeEventListener('visibilitychange', visibilityChange);
+            active = false;
+            host?.removeEventListener('blur', releaseActive);
+            host?.removeEventListener('pagehide', releaseActive);
+            if (mouseIn) {
+                host?.removeEventListener('pointerup', outsideUp, true);
+                host?.removeEventListener('pointercancel', outsideCancel, true);
+            }
+            document?.removeEventListener('visibilitychange', visibilityChange);
         };
-    }, [keyIn, mouseIn, keyboardSet]);
+    }, [keyIn, mouseIn, keyboardSet, locale]);
     React.useLayoutEffect(() => () => releasePointer(), [mouseIn]);
-    React.useLayoutEffect(() => setSerialError(''), [serialIn]);
+    React.useLayoutEffect(() => setInputError(''), [keyIn, serialIn, mouseIn, keyboardSet, locale]);
     React.useLayoutEffect(() => {
         if (!keyIn && !serialIn) return undefined;
-        // Scratch's global keyboard listener can stop propagation before React's
-        // delegated onKeyDown reaches this component. Window capture runs first,
-        // and only when the console itself has focus.
+        const document = ownerDocument();
+        const host = document?.defaultView || globalThis.window;
+        let active = true;
+        // Scratch's global listener can intercept events before React reaches
+        // this component. Capture presses only while the console has focus.
         const onKey = (e, down) => {
-            if (!root.current || document.activeElement !== root.current) return;
-            if (down && (e.defaultPrevented || document.visibilityState === 'hidden')) return;
+            if (!active || !root.current) return;
+            const focused = document?.activeElement === root.current;
+            if (down && (!focused || e.defaultPrevented || isHidden(document) || e.metaKey ||
+                e.isComposing || e.nativeEvent?.isComposing || e.keyCode === 229)) return;
             if (serialIn) {
                 if (!down || e.key === 'Tab' || (e.ctrlKey && !e.altKey && /^v$/i.test(e.key))) return;
                 const encoded = keyToBytes(e);
@@ -149,56 +186,56 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                 e.preventDefault();
                 e.stopPropagation();
                 const byte = e.key === 'Backspace' ? 0x08 : encoded[0];
-                setSerialError(serialInputError(serialIn, byte, locale, 'keyBlocked'));
+                reportInput(sendInput(serialIn, byte), 'keyBlocked');
                 return;
             }
             if (down && e.repeat && !(keyboardSet === 'spectrum' ? spectrumHeld : held).current.has(e.code)) return;
             if (keyboardSet === 'spectrum') {
                 const names = spectrumKeyboardEvent(spectrumHeld.current, e, down);
                 if (names === null) return;
-                e.preventDefault();
-                e.stopPropagation();
-                keyIn(names);
+                if (focused) { e.preventDefault(); e.stopPropagation(); }
+                reportInput(sendInput(keyIn, names), 'keyBlocked');
                 return;
             }
-            if (down && (e.metaKey || e.isComposing || e.keyCode === 229)) return;
             const code = e.code;
             const bytes = pcSet1Bytes(code, down, keyboardSet === 'at-set1');
             if (bytes == null || (!down && !held.current.has(code))) return;
-            e.preventDefault(); e.stopPropagation();
+            if (focused) { e.preventDefault(); e.stopPropagation(); }
             if (down) {
                 if (held.current.has(code)) return;
                 held.current.add(code);
             } else {
                 held.current.delete(code);
             }
-            for (const byte of bytes) keyIn(byte);
+            reportInput(bytes.every(byte => sendInput(keyIn, byte)), 'keyBlocked');
         };
         const down = e => onKey(e, true);
         const up = e => onKey(e, false);
-        window.addEventListener('keydown', down, true);
-        window.addEventListener('keyup', up, true);
+        host?.addEventListener('keydown', down, true);
+        host?.addEventListener('keyup', up, true);
         return () => {
-            window.removeEventListener('keydown', down, true);
-            window.removeEventListener('keyup', up, true);
+            active = false;
+            host?.removeEventListener('keydown', down, true);
+            host?.removeEventListener('keyup', up, true);
             releaseKeys();
         };
     }, [keyIn, serialIn, keyboardSet, locale]);
     const pasteSerial = e => {
-        if (e.defaultPrevented || document.visibilityState === 'hidden' ||
-            e.target !== root.current || document.activeElement !== root.current) return;
+        const document = ownerDocument();
+        if (e.defaultPrevented || isHidden(document) ||
+            e.target !== root.current || document?.activeElement !== root.current) return;
         const text = e.clipboardData?.getData('text/plain');
         if (!text) return;
         e.preventDefault();
         e.stopPropagation();
         if (/[^\x20-\x7e\r\n\t]/.test(text)) {
-            setSerialError(exportHelp(locale, 'pasteAscii'));
+            setInputError(exportHelp(locale, 'pasteAscii'));
             return;
         }
-        setSerialError(serialInputError(serialIn, text.replace(/\r?\n/g, '\r'), locale, 'pasteBlocked'));
+        reportInput(sendInput(serialIn, text.replace(/\r?\n/g, '\r')), 'pasteBlocked');
     };
     const pointerMove = e => {
-        if (!mouseIn || document.visibilityState === 'hidden' ||
+        if (!mouseIn || isHidden() ||
             (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
         if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return;
         const previousButtons = buttons.current;
@@ -209,11 +246,11 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
         point.current = next;
         const dx = prev ? ps2Delta(next.x - prev.x) : 0;
         const dy = prev ? ps2Delta(next.y - prev.y) : 0;
-        if (dx || dy || buttons.current !== previousButtons) mouseIn({dx, dy, buttons: buttons.current});
+        if (dx || dy || buttons.current !== previousButtons) sendPointer({dx, dy, buttons: buttons.current});
         if (previousButtons && !buttons.current) releasePointer();
     };
     const pointerDown = e => {
-        if (e.defaultPrevented || document.visibilityState === 'hidden') return;
+        if (e.defaultPrevented || isHidden()) return;
         const bit = ps2ButtonBit(e.button);
         if (!mouseIn) {
             root.current?.focus();
@@ -232,7 +269,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
         point.current = Number.isFinite(e.clientX) && Number.isFinite(e.clientY)
             ? {id: e.pointerId, x: e.clientX, y: e.clientY} : null;
         buttons.current |= bit;
-        mouseIn({dx: 0, dy: 0, buttons: buttons.current});
+        sendPointer({dx: 0, dy: 0, buttons: buttons.current});
     };
     const pointerUp = e => {
         if (!mouseIn || (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
@@ -240,11 +277,11 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
         const remaining = buttons.current & reported;
         if (remaining === buttons.current) return;
         if (!remaining) {
-            releasePointer();
+            reportInput(releasePointer(), 'pointerBlocked');
             return;
         }
         buttons.current = remaining;
-        mouseIn({dx: 0, dy: 0, buttons: remaining});
+        sendPointer({dx: 0, dy: 0, buttons: remaining});
     };
     const toggleFull = () => {
         release();
@@ -290,7 +327,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                     if (file) runExport((isCurrent, signal) => cpmDrive.open(file, isCurrent, signal));
                 }} />}
             {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}
-            {serialIn && serialError && <div role="status" style={{padding: '4px 8px', color: '#f5bc63'}}>{serialError}</div>}
+            {inputError && <div role="status" style={{padding: '4px 8px', color: '#f5bc63'}}>{inputError}</div>}
             <div onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={pointerUp}
                 onPointerLeave={pointerLeave} onPointerCancel={endPointer} onLostPointerCapture={endPointer}
                 onContextMenu={e => { if (mouseIn) e.preventDefault(); }}

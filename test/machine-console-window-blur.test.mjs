@@ -20,7 +20,7 @@ const pasteHandler = /onPaste=\{serialIn \? (\w+) : undefined\}/.exec(source)?.[
 const componentBody = source.slice(start, end).replace('export default ', '') +
     `\nreturn {pointerDown, pointerMove, pointerUp, pointerLeave: ${leaveHandler}, paste: ${pasteHandler}, release};\n}`;
 
-function harness(props, canvas = null) {
+function harness(props, canvas = null, useOwnerDocument = false) {
     const previous = {window: globalThis.window, document: globalThis.document};
     const listeners = new Map();
     const root = {focus() { document.activeElement = root; }};
@@ -37,6 +37,11 @@ function harness(props, canvas = null) {
             if (!listeners.get(name)?.size) listeners.delete(name);
         }
     };
+    if (useOwnerDocument) {
+        root.ownerDocument = {...document, defaultView: {...window}};
+        globalThis.document = {addEventListener () {}, removeEventListener () {}};
+        globalThis.window = {addEventListener () {}, removeEventListener () {}};
+    }
     const refs = [], effects = [];
     let refIndex, effectIndex, pending, handlers;
     const stateUpdates = [];
@@ -81,7 +86,7 @@ ${componentBody}; return MachineConsole;`)(
         for (const listener of listeners.get(name) || []) listener(event);
     };
     return {
-        listeners, render, dispatch, stateUpdates,
+        listeners, render, dispatch, stateUpdates, root, owner: root.ownerDocument || document,
         paste(text, options = {}) {
             let prevented = false;
             handlers.paste?.({target: root, clipboardData: {getData: () => text},
@@ -512,5 +517,167 @@ test('a retired serial route throwing on a key does not escape the screen handle
     try {
         assert.equal(ui.key('KeyA', true, {key: 'a'}), true);
         assert.match(ui.stateUpdates.at(-1), /Tastendruck nicht annehmen/);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a WebView that refuses pointer capture still releases outside the screen', () => {
+    const packets = [];
+    const ui = harness({mouseIn: packet => packets.push(packet)});
+    try {
+        ui.down(0, {pointerId: 7, currentTarget: {setPointerCapture () { throw new Error('not supported'); }}});
+        ui.dispatch('pointerup', {pointerId: 8, button: 0, buttons: 0});
+        assert.deepEqual(packets.map(packet => packet.buttons), [1]);
+        ui.dispatch('pointerup', {pointerId: 7, button: 0, buttons: 0});
+        assert.deepEqual(packets.map(packet => packet.buttons), [1, 0]);
+        ui.up(0, {pointerId: 7, buttons: 0});
+        assert.deepEqual(packets.map(packet => packet.buttons), [1, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('cancelling an active pointer outside the console releases the guest button', () => {
+    const packets = [];
+    const ui = harness({mouseIn: packet => packets.push(packet)});
+    try {
+        ui.down(2, {pointerId: 2});
+        ui.dispatch('pointercancel', {pointerId: 1});
+        assert.deepEqual(packets.map(packet => packet.buttons), [2]);
+        ui.dispatch('pointercancel', {pointerId: 2});
+        assert.deepEqual(packets.map(packet => packet.buttons), [2, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a queued pointer release from the previous guest cannot clear the new guest’s press', () => {
+    const first = [];
+    const second = [];
+    const ui = harness({mouseIn: packet => first.push(packet.buttons)});
+    try {
+        const [lateRelease] = ui.listeners.get('pointerup');
+        ui.down();
+        ui.render({mouseIn: packet => second.push(packet.buttons)});
+        ui.down();
+        lateRelease({pointerId: 1, button: 0, buttons: 0});
+        assert.deepEqual(first, [1, 0]);
+        assert.deepEqual(second, [1]);
+        ui.dispatch('pointerup', {pointerId: 1, button: 0, buttons: 0});
+        assert.deepEqual(second, [1, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a failed mouse packet is reported and later input clears the message', () => {
+    let count = 0;
+    const ui = harness({mouseIn () {
+        if (count++ === 0) throw new Error('guest closed the mouse');
+    }});
+    try {
+        ui.down();
+        assert.match(ui.stateUpdates.at(-1), /could not accept mouse input/);
+        ui.up(0, {buttons: 0});
+        assert.equal(ui.stateUpdates.at(-1), '');
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a failed guest key release cannot block other breaks or the mouse release', () => {
+    const keys = [];
+    const packets = [];
+    const ui = harness({keyIn (byte) {
+        keys.push(byte);
+        if (byte === 0x9e) throw new Error('retired keyboard transport');
+    }, mouseIn: packet => packets.push(packet.buttons)});
+    try {
+        ui.key('KeyA');
+        ui.key('KeyB');
+        ui.down();
+        ui.dispatch('blur');
+        assert.deepEqual(keys, [0x1e, 0x30, 0x9e, 0xb0]);
+        assert.deepEqual(packets, [1, 0]);
+        ui.dispatch('blur');
+        assert.equal(keys.length, 4);
+        assert.equal(packets.length, 2);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a refused keyboard byte appears in Controller and the next accepted key clears it', () => {
+    const ui = harness({keyIn: byte => byte !== 0x1e});
+    try {
+        ui.key('KeyA');
+        assert.match(ui.stateUpdates.at(-1), /could not accept that keystroke/);
+        ui.key('KeyA', false);
+        assert.equal(ui.stateUpdates.at(-1), '');
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('Spectrum keyboard transport failure reports cleanly and blur clears the guest chord', () => {
+    const received = [];
+    const ui = harness({keyboardSet: 'spectrum', keyIn (names) {
+        received.push(names);
+        if (names.length) throw new Error('guest input refused');
+    }});
+    try {
+        ui.key('KeyA', true, {key: 'a'});
+        assert.match(ui.stateUpdates.at(-1), /could not accept that keystroke/);
+        ui.dispatch('blur');
+        assert.deepEqual(received, [['a'], []]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('key releases reach the guest even if focus has already moved outside the screen', () => {
+    const keys = [];
+    const ui = harness({keyIn: byte => keys.push(byte)});
+    try {
+        ui.key('KeyA');
+        ui.owner.activeElement = {};
+        assert.equal(ui.key('KeyA', false), false);
+        ui.key('KeyB');
+        assert.deepEqual(keys, [0x1e, 0x9e]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('keyboard and pointer listeners use the console’s own WebView document', () => {
+    const received = [];
+    const ui = harness({serialIn: byte => received.push(byte)}, null, true);
+    try {
+        assert.equal(ui.key('KeyA', true, {key: 'a'}), true);
+        ui.owner.hidden = true;
+        assert.equal(ui.key('KeyB', true, {key: 'b'}), false);
+        assert.deepEqual(received, [97]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a nested composition event does not send an unfinished PC keystroke', () => {
+    const received = [];
+    const ui = harness({keyIn: byte => received.push(byte)});
+    try {
+        assert.equal(ui.key('Enter', true, {key: 'Enter', nativeEvent: {isComposing: true}}), false);
+        assert.deepEqual(received, []);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a late native key callback does not send input after the guest is replaced', () => {
+    const first = [];
+    const second = [];
+    const ui = harness({keyIn: byte => first.push(byte)});
+    try {
+        const [lateKey] = ui.listeners.get('keydown');
+        ui.render({keyIn: byte => second.push(byte)});
+        lateKey({code: 'KeyA', preventDefault () {}, stopPropagation () {}});
+        ui.key('KeyB');
+        assert.deepEqual(first, []);
+        assert.deepEqual(second, [0x30]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a WebView that throws when checking pointer capture still clears the press', () => {
+    const packets = [];
+    const ui = harness({mouseIn: packet => packets.push(packet.buttons)});
+    try {
+        ui.down(0, {currentTarget: {
+            setPointerCapture () {},
+            hasPointerCapture () { throw new Error('capture is no longer available'); }
+        }});
+        ui.leave();
+        assert.deepEqual(packets, [1, 0]);
+        ui.down();
+        ui.dispatch('blur');
+        assert.deepEqual(packets, [1, 0, 1, 0]);
     } finally { ui.unmount(); ui.restore(); }
 });
