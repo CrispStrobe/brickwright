@@ -123,7 +123,12 @@ const stc89Profiles = [
     ['ina219', 'INA219 current and bus voltage', 'INA219 Strom und Busspannung'],
     ['mpu6050', 'MPU6050 motion sensor', 'MPU6050-Bewegungssensor'],
     ['veml7700', 'VEML7700 ambient light sensor', 'VEML7700-Umgebungslichtsensor'],
-    ['sgp30', 'SGP30 raw gas readings', 'SGP30-Gasrohwerte']
+    ['sgp30', 'SGP30 raw gas readings', 'SGP30-Gasrohwerte'],
+    ['max7219', 'MAX7219 LED matrix', 'MAX7219 LED-Matrix'],
+    ['mcp3008', 'MCP3008 ADC', 'MCP3008 ADC'],
+    ['bh1750', 'BH1750 light sensor', 'BH1750 Lichtsensor'],
+    ['as5600', 'AS5600 angle sensor', 'AS5600 Winkelsensor'],
+    ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige']
 ].map(([scenario, label, labelDe, provider = scenario]) => ({
     id: `stc89-${scenario}`, group: 'stc89', label: `STC89 · ${label}`, labelDe: `STC89 · ${labelDe}`,
     fixture: `crisplib-stc89-${scenario}/circuit.json`, args: ['build', provider], extension: 'ihx'

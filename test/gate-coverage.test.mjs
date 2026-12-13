@@ -121,6 +121,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-microbit-keypad.mjs': 'manual/local: runs a supplied micro:bit V2 keypad HEX in the wired simulator.',
     'verify-crisplib-stc89-i2c.mjs': 'manual/local: STC89 I²C wired replay of a locally built Intel HEX image.',
     'verify-crisplib-stc89-sensors.mjs': 'manual/local: STC89 sensor transactions and fault injection with supplied Intel HEX.',
+    'verify-crisplib-stc89-spi-sensors.mjs': 'manual/local: STC89 SPI and I²C devices, electrical traces and faults with supplied Intel HEX.',
     'verify-crisplib-via-i2c.mjs': "manual/local: CrispLib VIA I2C scenarios on the 6502 maps. Requires a locally built ROM. `node scripts/verify-crisplib-via-i2c.mjs eater|gpascal FIRMWARE.rom [SCENARIO ...]`.",
     'verify-crisplib-via-sensors.mjs': "manual/local: CrispLib VIA sensor scenarios on the 6502 maps. Requires a locally built ROM. `node scripts/verify-crisplib-via-sensors.mjs eater|gpascal FIRMWARE.rom [SCENARIO ...]`.",
     'verify-code-esp8266-basic.mjs': 'Manual Code Run, Green Flag and Controller UART qualification. Requires the open-runtime Xtensa compiler endpoint. See services/pybadge-crispbasic/README.md for the invocation.',

@@ -1955,3 +1955,23 @@ qualified board show that board in the picker.
 The focused Chromium check used the shipped gallery component to select
 the same sensor lesson on STC89, STM32G030, and the editable Pico route.
 It also switched the motor lesson between Nano, Pico, and Z80.
+
+## STC89C52RC native SPI and I²C devices
+
+Select **STC89** and a language on the MAX7219, MCP3008, BH1750, AS5600,
+or SSD1306 card in **Circuit → Examples**. The gallery carries a
+schematic and Intel HEX image for each board and language pairing.
+SSD1306 uses its page-output API on this chip.
+
+The 25 images passed 105 simulator cases. Each image boots twice.
+Bus-fault replays cover missing LOAD, disconnected MISO, I²C device
+NACK, and held clock and data lines. The replay verifies both displays,
+both MCP3008 modes, the light and magnetic readings, and bus timing.
+The longest measured ADC conversion took 128.942 μs. All five edited
+CrispBASIC ZIPs also built, imported, and ran on the corresponding circuits.
+
+```sh
+node scripts/verify-crisplib-stc89-spi-sensors.mjs mcp3008 overlay/scratch-gui/native-examples/crisplib-stc89-mcp3008/crispbasic.ihx
+```
+
+[Pin maps, named device APIs, and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-spi-peripherals.md)
