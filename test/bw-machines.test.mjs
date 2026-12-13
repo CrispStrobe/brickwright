@@ -446,6 +446,47 @@ test('DOSBox imgmount imports an AT disk with its explicit CHS and free BIOS', (
     assert.equal(validateMachineConfig(cfg).ok, true);
 });
 
+test('imported DOSBox programs echo quoted arguments on the real 8086 and 386 DOS benches', async () => {
+    const [{createI8086DosBench}, {createI80386DosBench}] = await Promise.all([
+        import('../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js'),
+        import('../overlay/scratch-gui/src/lib/bw-debug/i80386-dos-bench.js')
+    ]);
+    // Read the command tail at PSP:80h and print it using DOS INT 21h.
+    const program = Uint8Array.of(
+        0x31, 0xc9, 0x8a, 0x0e, 0x80, 0x00, 0xbe, 0x81, 0x00,
+        0xac, 0x88, 0xc2, 0xb4, 0x02, 0xcd, 0x21, 0xe2, 0xf7,
+        0xb8, 0x00, 0x4c, 0xcd, 0x21
+    );
+    const args = '/q "two words#here"';
+    for (const [cpu, createBench] of [['8086', createI8086DosBench], ['386', createI80386DosBench]]) {
+        const config = fromDosboxConf(`[cpu]\ncputype=${cpu}\n[autoexec]\n@call "PRINT.COM" ${args} ; comment`);
+        const boot = async detail => {
+            assert.equal(detail.slotId, 'com');
+            assert.equal(detail.kind, cpu === '386' ? 'i80386' : 'i8086');
+            if (cpu === '386') assert.equal(detail.machinePreset, 'dos-service');
+            let output = '';
+            const bench = await createBench({
+                format: detail.slotId, bytes: detail.bytes, variant: detail.dosVariant,
+                args: detail.dosArgs, onChar: char => { output += char; }
+            });
+            for (let steps = 0; steps < 1000 && !bench.terminated; steps++) bench.step();
+            assert.equal(bench.terminated, true, cpu);
+            assert.equal(bench.exitCode, 0, cpu);
+            assert.equal(output.trim(), args, cpu);
+            assert.ok(bench.target.video().rgba.length, cpu);
+        };
+        const result = await runMachineConfig(config, {
+            awaitBoot: true,
+            fetcher: ({url}) => {
+                assert.equal(url, 'PRINT.COM');
+                return {bytes: program};
+            },
+            dispatch: detail => { void boot(detail).then(() => detail.bootCompletion.resolve(), detail.bootCompletion.reject); }
+        });
+        assert.equal(result.mode, 'functional');
+    }
+});
+
 test('activate: an inline machineConfig passes straight through to createDebugRunner', async () => {
     const {fetcher} = stubFetcher();
     const cfg = newMachineConfig({
