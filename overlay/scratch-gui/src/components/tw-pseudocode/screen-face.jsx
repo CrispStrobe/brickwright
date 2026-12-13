@@ -7,6 +7,7 @@
 // outside React state.
 import React from 'react';
 import {coalesceFrames} from '../../lib/screen-session.js';
+import {createRgbaFramePainter} from '../../lib/rgba-frame.js';
 
 const key = {background: '#1f2937', color: '#e5e7eb', border: '1px solid #374151', borderRadius: 4,
     padding: '2px 8px', font: '600 11px system-ui, sans-serif', cursor: 'pointer', touchAction: 'none'};
@@ -15,31 +16,29 @@ const key = {background: '#1f2937', color: '#e5e7eb', border: '1px solid #374151
 export function FrameCanvas ({frames, label, onPointerDown}) {
     const canvas = React.useRef(null);
     const [aspect, setAspect] = React.useState(null);
-    React.useEffect(() => {
+    React.useLayoutEffect(() => {
         const node = canvas.current;
-        const context = node?.getContext('2d');
-        if (!frames || !context) return undefined;
-        context.clearRect(0, 0, node.width, node.height);
+        if (!node) return undefined;
+        const drawing = createRgbaFramePainter(node);
+        drawing.clear();
         setAspect(null);
-        let image = null;
+        if (!frames) return undefined;
+        let active = true;
         let shownAspect = null;
-        const painter = coalesceFrames(frame => {
-            if (node.width !== frame.width || node.height !== frame.height) {
-                node.width = frame.width;
-                node.height = frame.height;
-                image = null;
-            }
-            if (!image) image = context.createImageData(frame.width, frame.height);
-            image.data.set(frame.pixels);
-            context.putImageData(image, 0, 0);
-            const next = frame.aspect || frame.width / frame.height;
+        const painter = coalesceFrames(({frame}) => {
+            if (!active) return;
+            const painted = drawing.paint(frame?.width, frame?.height, frame?.pixels);
+            const next = painted ? (Number.isFinite(frame.aspect) && frame.aspect > 0 ?
+                frame.aspect : frame.width / frame.height) : null;
             if (next !== shownAspect) {
                 shownAspect = next;
                 setAspect(next);
             }
         });
-        const unsubscribe = frames.subscribe(frame => painter.push(frame));
+        // Keep explicit null frames distinct from the coalescer's empty queue.
+        const unsubscribe = frames.subscribe(frame => { if (active) painter.push({frame}); });
         return () => {
+            active = false;
             unsubscribe();
             painter.cancel();
         };

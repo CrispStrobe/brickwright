@@ -7,6 +7,8 @@ import {pcSet1Bytes} from '../overlay/scratch-gui/src/lib/bw-machines/pc-scancod
 import {spectrumKeyboardEvent} from '../overlay/scratch-gui/src/lib/bw-machines/spectrum-keyboard.js';
 import {ps2ButtonBit, ps2Delta} from '../overlay/scratch-gui/src/lib/bw-machines/ps2-pointer.js';
 
+import {createRgbaFramePainter, isRgbaFrame} from '../overlay/scratch-gui/src/lib/rgba-frame.js';
+
 // Execute the actual component hooks and handlers without React/Babel installs.
 // JSX rendering and browser event delivery are outside these focused controls.
 const source = readFileSync(new URL(
@@ -65,13 +67,13 @@ function harness(props, canvas = null, useOwnerDocument = false) {
     };
     React.useLayoutEffect = React.useEffect;
     const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport', 'ImageData',
-        'spectrumKeyboardEvent', 'keyToBytes', 'makeT', `${helpSource}
+        'spectrumKeyboardEvent', 'keyToBytes', 'makeT', 'createRgbaFramePainter', 'isRgbaFrame', `${helpSource}
 ${componentBody}; return MachineConsole;`)(
         React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {
             constructor(data, width, height) {
                 if (width <= 0 || height <= 0 || data.length !== width * height * 4) throw new RangeError('Bad frame');
             }
-        }, spectrumKeyboardEvent, keyToBytes, makeT);
+        }, spectrumKeyboardEvent, keyToBytes, makeT, createRgbaFramePainter, isRgbaFrame);
     // The controller supplies a concrete video widget, even before a frame
     // arrives. Match its AT VGA shape so the real component can read config.
     const widget = {name: 'AT VGA', type: 'simplevga', source: 'video',
@@ -175,6 +177,7 @@ test('runner replacement releases into the old runner and removes obsolete blur 
 test('the interactive machine canvas clears the previous image when the signal drops', () => {
     const operations = [];
     const canvas = {width: 2, height: 1, getContext: () => ({
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
         putImageData() { operations.push('paint'); },
         clearRect(...bounds) { operations.push(bounds); }
     })};
@@ -437,7 +440,8 @@ for (const [label, invalid] of [
     test(`a frame with ${label} blanks the canvas and the next valid frame paints`, () => {
         const operations = [];
         const canvas = {width: 2, height: 1, getContext: () => ({
-            putImageData() { operations.push('paint'); },
+            createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData() { operations.push('paint'); },
             clearRect() { operations.push('clear'); }
         })};
         const widget = {name: 'CRT', config: {width: 2, height: 1}, state: {rgba: new Uint8Array(8), signal: true}};
@@ -679,5 +683,47 @@ test('a WebView that throws when checking pointer capture still clears the press
         ui.down();
         ui.dispatch('blur');
         assert.deepEqual(packets, [1, 0, 1, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('the machine canvas recovers if a WebView rejects putImageData for one frame', () => {
+    const operations = [];
+    let unavailable = true;
+    const canvas = {width: 2, height: 1, getContext: () => ({
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData() {
+            if (unavailable) throw new RangeError('canvas backing store unavailable');
+            operations.push('paint');
+        },
+        clearRect() { operations.push('clear'); }
+    })};
+    const widget = {name: 'CRT', config: {width: 2, height: 1}, state: {rgba: new Uint8Array(8), signal: true, frame: 1}};
+    const ui = harness({widget}, canvas);
+    try {
+        unavailable = false;
+        ui.render({widget: {...widget, state: {...widget.state, frame: 2}}});
+        assert.deepEqual(operations, ['clear', 'paint']);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('the machine canvas safely reuses frame storage until the video mode changes', () => {
+    const allocations = [];
+    const colors = [];
+    const canvas = {width: 2, height: 1, getContext: () => ({
+        createImageData (width, height) {
+            allocations.push([width, height]);
+            return {data: new Uint8ClampedArray(width * height * 4)};
+        },
+        putImageData(image) { colors.push(image.data[0]); },
+        clearRect () {}
+    })};
+    const widget = {name: 'CRT', config: {width: 2, height: 1}, state: {rgba: new Uint8Array(8).fill(3), signal: true}};
+    const ui = harness({widget}, canvas);
+    try {
+        ui.render({widget: {...widget, state: {...widget.state, rgba: new Uint8Array(8).fill(7)}}});
+        ui.render({widget: {...widget, config: {width: 1, height: 2},
+            state: {...widget.state, rgba: new Uint8Array(8).fill(9)}}});
+        assert.deepEqual(allocations, [[2, 1], [1, 2]]);
+        assert.deepEqual(colors, [3, 7, 9]);
     } finally { ui.unmount(); ui.restore(); }
 });

@@ -5,6 +5,7 @@ import downloadBlob from '../../lib/download-blob.js';
 import {readDosFloppyFiles, XKIM_SHORT_NAME} from '../../lib/bw-machines/kim1-xkim-fat.js';
 import {saveDiskImage} from '../../lib/bw-machines/disk-image-download.js';
 import {makeT} from '../../lib/bw-i18n.js';
+import {createRgbaFramePainter, isRgbaFrame} from '../../lib/rgba-frame.js';
 import {keyToBytes} from '../../lib/bw-debug/terminal-keys.js';
 import {pcSet1Bytes} from '../../lib/bw-machines/pc-scancodes.js';
 import {spectrumKeyboardEvent} from '../../lib/bw-machines/spectrum-keyboard.js';
@@ -75,22 +76,13 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
     const help = [keyboardHelp, serialIn && exportHelp(locale, 'paste'), spectrumHelp, diskHelp].filter(Boolean).join(' ');
     const {width, height} = widget.config;
     const {rgba, signal, frame} = widget.state;
-    const pixels = Array.isArray(rgba) || (ArrayBuffer.isView(rgba) && rgba.BYTES_PER_ELEMENT === 1) ?
-        rgba.length : rgba instanceof ArrayBuffer ? rgba.byteLength : 0;
-    const hasFrame = signal !== false && Number.isSafeInteger(width) && width > 0 &&
-        Number.isSafeInteger(height) && height > 0 && pixels === width * height * 4;
+    const hasFrame = signal !== false && isRgbaFrame(width, height, rgba);
+    const drawing = React.useRef(null);
     React.useEffect(() => {
-        const el = canvas.current;
-        if (!el) return;
-        const ctx = el.getContext('2d');
-        if (!ctx) return;
-        if (!hasFrame) {
-            ctx.clearRect(0, 0, el.width, el.height);
-            return;
-        }
-        if (el.width !== width) el.width = width;
-        if (el.height !== height) el.height = height;
-        ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
+        const node = canvas.current;
+        if (!node) return;
+        drawing.current ??= createRgbaFramePainter(node);
+        drawing.current.paint(width, height, hasFrame ? rgba : null);
     }, [rgba, hasFrame, frame, width, height]);
 
     const ownerDocument = () => root.current?.ownerDocument || globalThis.document;

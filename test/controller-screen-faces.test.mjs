@@ -146,7 +146,7 @@ test('browser keys map to the bytes BBC BASIC reads with INKEY$ and GET', () => 
     assert.deepEqual(SCREEN_FACE_KEYS.c64[2].chord, ['Escape', 'Restore']);
 });
 
-async function loadComponent (file, t) {
+async function loadComponent (file, t, symbol = 'default') {
     const babel = require('@babel/core');
     const react = pathToFileURL(require.resolve('react')).href;
     const dir = new URL(`${gui}components/tw-pseudocode/`, import.meta.url);
@@ -167,7 +167,7 @@ async function loadComponent (file, t) {
     };
     let href;
     for (const name of file) href = await compile(name);
-    return (await import(href)).default;
+    return (await import(href))[symbol];
 }
 
 function fakeFrames (t) {
@@ -508,4 +508,150 @@ test('a queued callback cannot paint or restart the micro:bit matrix after unmou
     assert.equal(reads, 1);
     assert.equal(scheduled.length, 1);
     assert.deepEqual(cancelled, [1]);
+});
+
+async function openFrameScreen (t, contextPatch = {}, frames = createFrameChannel()) {
+    const FrameCanvas = await loadComponent(['screen-face.jsx'], t, 'FrameCanvas');
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const clock = fakeFrames(t);
+    const paints = [];
+    const clears = [];
+    const context = {
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData: image => paints.push([...image.data]),
+        clearRect: (...bounds) => clears.push(bounds),
+        ...contextPatch
+    };
+    const node = {width: 4, height: 3, getContext: () => context};
+    const screen = source => React.createElement(FrameCanvas, {label: 'CPC', frames: source});
+    let view;
+    act(() => { view = create(screen(frames), {createNodeMock: element => element.type === 'canvas' ? node : null}); });
+    t.after(() => act(() => view.unmount()));
+    return {
+        paints, clears, node, clock,
+        aspect: () => view.root.findByType('canvas').props.style.aspectRatio,
+        select: source => act(() => view.update(screen(source))),
+        push (frame) { act(() => { frames.publish(frame); clock.flush(); }); }
+    };
+}
+
+const rgba = (fill, aspect = 2) => ({width: 2, height: 1, aspect, pixels: new Uint8Array(8).fill(fill)});
+
+test('a short Controller frame clears the previous pixels and the next complete frame paints', async t => {
+    const display = await openFrameScreen(t);
+    display.push(rgba(12));
+    display.push({...rgba(23), pixels: Uint8Array.of(23)});
+    assert.deepEqual(display.paints, [Array(8).fill(12)]);
+    assert.deepEqual(display.clears.at(-1), [0, 0, 2, 1]);
+    display.push(rgba(34));
+    assert.deepEqual(display.paints.at(-1), Array(8).fill(34));
+});
+
+test('explicit null frames clear the Controller screen and reset its aspect', async t => {
+    const display = await openFrameScreen(t);
+    display.push(rgba(255, 3));
+    assert.equal(display.aspect(), '3');
+    display.push(null);
+    assert.deepEqual(display.clears.at(-1), [0, 0, 2, 1]);
+    assert.equal(display.aspect(), String(4 / 3));
+});
+
+test('removing the frame channel clears the last picture without a replacement producer', async t => {
+    const display = await openFrameScreen(t);
+    display.push(rgba(255));
+    display.select(undefined);
+    assert.deepEqual(display.clears.at(-1), [0, 0, 2, 1]);
+    assert.equal(display.aspect(), String(4 / 3));
+});
+
+test('a producer callback already queued at detach cannot repaint the Controller', async t => {
+    let deliver;
+    const old = {subscribe (callback) { deliver = callback; return () => {}; }};
+    const display = await openFrameScreen(t, {}, old);
+    display.select(createFrameChannel());
+    deliver(rgba(88));
+    assert.equal(display.clock.pending, 0);
+    assert.deepEqual(display.paints, []);
+});
+
+test('screen aspect falls back to the raster shape for invalid ratios', async t => {
+    const display = await openFrameScreen(t);
+    for (const aspect of [-1, Infinity, 'bad']) {
+        display.push(rgba(33, aspect));
+        assert.equal(display.aspect(), '2');
+    }
+});
+
+test('a refused canvas allocation clears the screen and later frames can recover', async t => {
+    let allocations = 0;
+    const display = await openFrameScreen(t, {
+        createImageData (width, height) {
+            if (++allocations === 1) throw new RangeError('canvas cannot allocate this frame');
+            return {data: new Uint8ClampedArray(width * height * 4)};
+        }
+    });
+    display.push(rgba(12));
+    assert.deepEqual(display.paints, []);
+    assert.deepEqual(display.clears.at(-1), [0, 0, 2, 1]);
+    display.push(rgba(34));
+    assert.deepEqual(display.paints.at(-1), Array(8).fill(34));
+});
+
+test('a signal without valid integer dimensions cannot resize the Controller canvas', async t => {
+    const display = await openFrameScreen(t);
+    display.push({...rgba(1), width: 0});
+    display.push({...rgba(1), height: 0.5});
+    assert.deepEqual(display.paints, []);
+    assert.deepEqual([display.node.width, display.node.height], [4, 3]);
+});
+
+test('frame channels can paint a raw ArrayBuffer without silently drawing black', async t => {
+    const display = await openFrameScreen(t);
+    display.push({...rgba(1), pixels: new Uint8Array(8).fill(145).buffer});
+    assert.deepEqual(display.paints, [Array(8).fill(145)]);
+});
+
+test('the circuit VGA widget rejects short and non-byte pixel buffers and resumes when signal is valid', async t => {
+    const React = require('react');
+    const {create, act} = require('react-test-renderer');
+    const {isRgbaFrame, createRgbaFramePainter} = await import('../overlay/scratch-gui/src/lib/rgba-frame.js');
+    const source = readFileSync(new URL(`${gui}components/tw-pseudocode/controller-panel-view.jsx`, import.meta.url), 'utf8');
+    const start = source.indexOf('function SimpleVgaWidget(');
+    const end = source.indexOf('function momentaryControlEvents(', start);
+    const {code} = require('@babel/core').transformSync('return ' + source.slice(start, end), {
+        babelrc: false, configFile: false, parserOpts: {allowReturnOutsideFunction: true},
+        presets: [require.resolve('@babel/preset-react')]
+    });
+    const SimpleVgaWidget = new Function('React', 'useRef', 'useEffect', 'isRgbaFrame', 'createRgbaFramePainter', 'ImageData',
+        code)(React, React.useRef, React.useEffect, isRgbaFrame, createRgbaFramePainter, class {
+        constructor (data, width, height) {
+            assert.equal(data.length, width * height * 4);
+            this.data = data;
+        }
+    });
+    const paints = [];
+    let clears = 0;
+    const context = {
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData: image => paints.push([...image.data]),
+        clearRect: () => { clears++; }
+    };
+    const screen = (pixels, signal = true) => React.createElement(SimpleVgaWidget,
+        {widget: {name: 'CRT', state: {rgba: pixels, signal}, config: {width: 2, height: 1}}});
+    let view;
+    act(() => { view = create(screen(new Uint8Array(8).fill(17)), {
+        createNodeMock: () => ({width: 2, height: 1, getContext: () => context})
+    }); });
+    t.after(() => act(() => view.unmount()));
+    const host = () => view.root.findByProps({'data-testid': 'bw-ctl-simplevga-CRT'});
+    assert.equal(host().props['data-video-size'], '2×1');
+    for (const pixels of [new Uint8Array(1), new Uint16Array(8)]) {
+        act(() => view.update(screen(pixels)));
+        assert.equal(host().props['data-video-size'], undefined);
+        assert.equal(view.root.findAllByType('span').some(el => el.props.children === 'NO SIGNAL'), true);
+    }
+    assert.equal(clears, 2);
+    act(() => view.update(screen(new Uint8Array(8).fill(21))));
+    assert.deepEqual(paints, [Array(8).fill(17), Array(8).fill(21)]);
 });
