@@ -119,8 +119,10 @@ const readSensors = frame => {
     for (const id of SENSOR_IDS) {
         const s = frame[id];
         if (!s || typeof s !== 'object') continue;
-        if (s.type !== 'range' && s.type !== 'enum') continue;
-        out[id] = s;
+        if (s.type === 'range' && Number.isFinite(s.min) && Number.isFinite(s.max) &&
+            Number.isFinite(s.value) && s.min <= s.max) out[id] = s;
+        else if (s.type === 'enum' && Array.isArray(s.choices) && s.choices.every(choice => typeof choice === 'string') &&
+            s.choices.includes(s.value)) out[id] = s;
     }
     return out;
 };
@@ -129,6 +131,10 @@ const SIM_URL = 'static/microbit-sim/simulator.html';
 // The line-level (settrace) debugger loads a separate page that pulls the
 // settrace-enabled debug firmware. Switching to it reloads the iframe.
 const SIM_DEBUG_URL = 'static/microbit-sim/simulator-debug.html';
+const SERIAL_CHARS = 65536;
+const isSimDevice = device => device === 'microbit' || device === 'calliopemini';
+const simulatorDevice = runtime => [runtime?.bwCodeRunRoute?.device, runtime?.bwDeviceId, runtime?.stc?.device]
+    .find(isSimDevice) || 'microbit';
 
 class MicrobitSimPane extends React.Component {
     announceCodeDebugSlot = codeDebugSlotRef();
@@ -137,12 +143,13 @@ class MicrobitSimPane extends React.Component {
         super(props);
         const runtime = props.vm?.runtime;
         this._sensorProgram = runtime?.bwMicrobitSensorSource || '';
-        this._device = runtime?.bwCodeRunRoute?.device || runtime?.bwDeviceId || runtime?.stc?.device || 'microbit';
+        this._device = simulatorDevice(runtime);
+        this._simUrl = SIM_URL;
         this.state = {
             serial: '',
             simReady: false,
             frameId: 0,
-            simUrl: SIM_URL,   // switched to SIM_DEBUG_URL for a line-level (trace) run
+            simUrl: this._simUrl,   // switched to SIM_DEBUG_URL for a line-level (trace) run
             running: false,
             // Settable sensors, keyed by id, as the SIMULATOR declares them:
             // {type, id, min, max, unit, value} for a range, {choices} for an
@@ -163,6 +170,7 @@ class MicrobitSimPane extends React.Component {
         this._pendingCode = null;
         this._pendingDebug = null;   // {positions} when the pending flash is a debug run
         this._autostart = false;
+        this._hasProgram = false;
         this._unmounted = false;
         this._ideDebug = null;
         this._onMessage = this._onMessage.bind(this);
@@ -209,6 +217,13 @@ class MicrobitSimPane extends React.Component {
             this._serialListeners = new Set();
             this._removeControllerSerial = window.bwMirrorMachineTerminal?.({
                 title: 'Serial', simulator: true,
+                send: line => {
+                    if (!this.state.running || !this._hasProgram || this._pendingCode || this._dbg.halted ||
+                        typeof line !== 'string' || /[\x00\r\n\x1e]/.test(line)) return false;
+                    // The simulator bridge writes one byte per JS code unit.
+                    const bytes = new TextEncoder().encode(line + '\r');
+                    return this._serialIn(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+                },
                 subscribe: listener => {
                     this._serialListeners.add(listener);
                     listener(this.state.serial);
@@ -237,7 +252,12 @@ class MicrobitSimPane extends React.Component {
     }
 
     componentDidUpdate (previous, previousState) {
-        if (previous.vm !== this.props.vm) this._stop();
+        if (previous.vm !== this.props.vm) {
+            const runtime = this.props.vm?.runtime;
+            this._retireFrame(simulatorDevice(runtime), SIM_URL);
+            this._showProgramSensors(runtime?.bwMicrobitSensorSource);
+            return;
+        }
         if (previousState.serial !== this.state.serial) {
             for (const listener of this._serialListeners || []) listener(this.state.serial);
         }
@@ -247,8 +267,11 @@ class MicrobitSimPane extends React.Component {
 
     _onCodeRunRouteChange ({detail}) {
         if (detail?.vm !== this.props.vm) return;
-        const owner = this._ideDebug;
-        if (owner && owner.route !== detail.vm?.runtime?.bwCodeRunRoute) this._releaseIdeDebug();
+        const runtime = detail?.vm?.runtime;
+        const device = runtime?.bwCodeRunRoute?.device;
+        if (isSimDevice(device) && device !== this._device) this._selectDevice(device);
+        else if (!this._ownsFlash(this._activeFlash)) this._retireFrame();
+        else if (this._ideDebug && this._ideDebug.route !== runtime?.bwCodeRunRoute) this._releaseIdeDebug();
     }
 
     _releaseIdeDebug () {
@@ -386,31 +409,41 @@ class MicrobitSimPane extends React.Component {
     }
 
     _onSensorSource = event => {
-        if (event.detail === this.props.vm?.runtime) {
+        if (event.detail && event.detail === this.props.vm?.runtime) {
             this._showProgramSensors(event.detail.bwMicrobitSensorSource);
         }
     };
 
     _showProgramSensors (source) {
-        if (this._sensorProgram === source) return;
-        this._sensorProgram = source;
-        this.setState({sensorsOpen: usesMicrobitSensors(source)});
+        const program = typeof source === 'string' ? source : '';
+        if (this._sensorProgram === program) return;
+        this._sensorProgram = program;
+        this.setState({sensorsOpen: usesMicrobitSensors(program)});
     }
 
-    _selectDevice (device) {
-        if (!['microbit', 'calliopemini'].includes(device) || device === this._device) return;
+    _retireFrame (device = this._device, simUrl = this._simUrl) {
         this._device = device;
+        this._simUrl = simUrl;
         this._activeFlash = null;
+        this._releaseIdeDebug();
         this._pendingCode = null;
         this._pendingDebug = null;
         this._autostart = false;
-        this._dbg.stop();
-        this._retiredFrame = this._iframeRef.current?.contentWindow;
-        this._retiredFrame?.postMessage({kind: 'stop'}, '*');
+        this._hasProgram = false;
+        const frame = this._iframeRef.current?.contentWindow;
+        if (frame && frame !== this._retiredFrame) {
+            this._retiredFrame = frame;
+            frame.postMessage({kind: 'stop'}, '*');
+        }
         this._sensorDefaults = null;
+        this._dbg.stop();
         this.setState(state => ({
-            device, simReady: false, running: false, serial: '', sensors: {}, frameId: state.frameId + 1
+            device, simUrl, simReady: false, running: false, serial: '', sensors: {}, frameId: state.frameId + 1
         }));
+    }
+
+    _selectDevice (device) {
+        if (isSimDevice(device) && device !== this._device) this._retireFrame(device);
     }
 
     _ownsFlash (detail) {
@@ -418,30 +451,19 @@ class MicrobitSimPane extends React.Component {
     }
 
     _onUnload = event => {
-        if (this._activeFlash !== event.detail) return;
-        this._activeFlash = null;
-        this._releaseIdeDebug();
-        this._pendingCode = null;
-        this._pendingDebug = null;
-        this._autostart = false;
-        this._retiredFrame = this._iframeRef.current?.contentWindow;
-        this._retiredFrame?.postMessage({kind: 'stop'}, '*');
-        this._dbg.stop();
-        this.setState(state => ({simReady: false, running: false, serial: '', frameId: state.frameId + 1}));
+        if (this._activeFlash && this._activeFlash === event.detail) this._retireFrame();
     };
+
+    _currentFrame () {
+        const frame = this._iframeRef.current?.contentWindow;
+        return !this._unmounted && frame && frame !== this._retiredFrame && this._ownsFlash(this._activeFlash) ? frame : null;
+    }
 
     _handleFlash (detail) {
         if (this._unmounted) return;
         if (window.__bwMicrobitPendingFlash === detail) delete window.__bwMicrobitPendingFlash;
         const code = detail.code;
-        if (!code || !this._ownsFlash(detail) || this._activeFlash === detail) return;
-        const previousDevice = this._device;
-        this._selectDevice(detail.codeRoute?.device);
-        this._showProgramSensors(code);
-        this._activeFlash = detail;
-        // A staged replacement may wait for a play gesture or a new firmware
-        // iframe. Its predecessor must no longer control the Code IDE.
-        this._releaseIdeDebug();
+        if (typeof code !== 'string' || !code || !this._ownsFlash(detail) || this._activeFlash === detail) return;
         const debug = detail.trace
             ? {trace: true, lineMap: detail.lineMap || {},
                 ...(typeof detail.authoredSource?.id === 'string' ? {authoredSource: detail.authoredSource.id} : {})}
@@ -451,11 +473,13 @@ class MicrobitSimPane extends React.Component {
         // A line-level (trace) run needs the settrace debug firmware — a
         // different sim page. Switching src reloads the iframe.
         const targetUrl = (debug && debug.trace) ? SIM_DEBUG_URL : SIM_URL;
-        const samePage = this.state.simUrl === targetUrl;
-        if (!samePage) {
-            this._retiredFrame = this._iframeRef.current?.contentWindow;
-            this.setState(state => ({simUrl: targetUrl, simReady: false, frameId: state.frameId + 1}));
-        }
+        const device = isSimDevice(detail.codeRoute?.device) ? detail.codeRoute.device : this._device;
+        const sameFrame = this._simUrl === targetUrl && device === this._device;
+        if (!sameFrame) this._retireFrame(device, targetUrl);
+        this._showProgramSensors(code);
+        this._activeFlash = detail;
+        // Staging a replacement retires the previous Code debugger immediately.
+        this._releaseIdeDebug();
         // Park the run; the FLASH happens on the play gesture (request_flash),
         // never on 'ready'. board.flash before a real in-iframe user gesture
         // throws "Context must be pre-created from a user event" — the sim's own
@@ -463,8 +487,7 @@ class MicrobitSimPane extends React.Component {
         this._pendingCode = code;
         this._pendingDebug = debug;
         this._autostart = Boolean(detail.autostart);
-        if (samePage && previousDevice === this._device && this._autostart && this.state.simReady &&
-            this._iframeRef.current?.contentWindow !== this._retiredFrame) this._flushPendingFlash();
+        if (sameFrame && this._autostart && this.state.simReady && this._currentFrame()) this._flushPendingFlash();
     }
 
     _flushPendingFlash () {
@@ -475,10 +498,8 @@ class MicrobitSimPane extends React.Component {
     }
 
     _onMessage (e) {
-        if (this._unmounted) return;
-        const iframe = this._iframeRef.current;
-        if (!iframe || e.source !== iframe.contentWindow || e.source === this._retiredFrame ||
-            !this._ownsFlash(this._activeFlash)) return;
+        const frame = this._currentFrame();
+        if (!frame || e.source !== frame) return;
         const {kind} = e.data || {};
         switch (kind) {
         case 'ready': {
@@ -493,7 +514,7 @@ class MicrobitSimPane extends React.Component {
                 this._sensorDefaults = Object.fromEntries(
                     Object.entries(sensors).map(([id, s]) => [id, s.value]));
             }
-            this.setState({simReady: true, sensors});
+            this.setState(() => this._currentFrame() === frame ? {simReady: true, sensors} : null);
             if (this._autostart && this._pendingCode) {
                 // A global green-flag click may have opened this pane from an
                 // unmounted state. The simulator can start with a suspended
@@ -525,7 +546,8 @@ class MicrobitSimPane extends React.Component {
                 // only the real program output. Outside a debug run it is a
                 // passthrough, so this is unconditional.
                 const text = this._dbg.feedSerial(e.data.data);
-                if (text) this.setState(s => ({serial: s.serial + text}));
+                if (text) this.setState(s => this._currentFrame() === frame ?
+                    {serial: (s.serial + text).slice(-SERIAL_CHARS)} : null);
             }
             break;
         case 'state_change': {
@@ -535,7 +557,7 @@ class MicrobitSimPane extends React.Component {
             // the only writer.
             const moved = readSensors(e.data.change);
             if (Object.keys(moved).length) {
-                this.setState(st => ({sensors: {...st.sensors, ...moved}}));
+                this.setState(st => this._currentFrame() === frame ? {sensors: {...st.sensors, ...moved}} : null);
             }
             break;
         }
@@ -543,18 +565,18 @@ class MicrobitSimPane extends React.Component {
     }
 
     _flash (code, debug) {
-        if (this._unmounted) return;
-        if (!this._ownsFlash(this._activeFlash)) return;
+        if (this._unmounted || !this._ownsFlash(this._activeFlash)) return;
         this._releaseIdeDebug();
         this._dbg.stop();
-        const iframe = this._iframeRef.current;
-        if (!iframe?.contentWindow || iframe.contentWindow === this._retiredFrame) return;
+        const frame = this._currentFrame();
+        if (!frame) return;
         if (debug && debug.trace) { this._dbg.beginTrace(debug.lineMap); this._wireConditions(); }
         else if (debug) { this._dbg.begin(debug.positions, debug.procNames); this._wireConditions(); }
         const encoder = new TextEncoder();
         const filesystem = {'main.py': encoder.encode(code)};
-        try { iframe.contentWindow.postMessage({kind: 'flash', filesystem}, '*'); }
+        try { frame.postMessage({kind: 'flash', filesystem}, '*'); }
         catch (error) { this._dbg.stop(); throw error; }
+        this._hasProgram = true;
         this._registerIdeDebug(debug, code);
         this.setState({running: true, serial: ''});
         return true;
@@ -605,20 +627,21 @@ class MicrobitSimPane extends React.Component {
      * round trip for its own thumb to move feels broken.
      */
     _setSensor (id, raw) {
+        const frame = this._currentFrame();
         const s = this.state.sensors[id];
-        if (!s) return;
+        if (!frame || !this.state.simReady || !s) return;
         let value = raw;
         if (s.type === 'range') {
+            if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) return;
             const n = Number(raw);
             if (!Number.isFinite(n)) return;
             value = Math.max(s.min, Math.min(s.max, Math.round(n)));
         } else if (!Array.isArray(s.choices) || !s.choices.includes(raw)) {
             return;
         }
-        this.setState(st => ({sensors: {...st.sensors, [id]: {...st.sensors[id], value}}}));
-        const iframe = this._iframeRef.current;
-        if (!iframe || !iframe.contentWindow) return;
-        iframe.contentWindow.postMessage({kind: 'set_value', id, value}, '*');
+        frame.postMessage({kind: 'set_value', id, value}, '*');
+        this.setState(st => this._currentFrame() === frame && st.sensors[id]?.type === s.type ?
+            {sensors: {...st.sensors, [id]: {...st.sensors[id], value}}} : null);
     }
 
     /** Return every sensor to the value the simulator started it at. */
@@ -630,10 +653,10 @@ class MicrobitSimPane extends React.Component {
 
     /** Write a string to the program's serial-IN (the debug resume bytes). */
     _serialIn (text) {
-        const iframe = this._iframeRef.current;
-        if (!iframe?.contentWindow || iframe.contentWindow === this._retiredFrame ||
-            !this._ownsFlash(this._activeFlash)) return;
-        iframe.contentWindow.postMessage({kind: 'serial_input', data: String(text)}, '*');
+        const frame = this._currentFrame();
+        if (!frame) return false;
+        frame.postMessage({kind: 'serial_input', data: String(text)}, '*');
+        return true;
     }
 
     _stop () {
@@ -654,11 +677,11 @@ class MicrobitSimPane extends React.Component {
         this._pendingCode = null;
         this._pendingDebug = null;
         this._autostart = false;
-        const iframe = this._iframeRef.current;
-        try { iframe?.contentWindow?.postMessage({kind: 'reset'}, '*'); }
+        const frame = this._currentFrame();
+        try { frame?.postMessage({kind: 'reset'}, '*'); }
         finally {
             this._dbg.stop();
-            if (!this._unmounted) this.setState({serial: '', running: Boolean(iframe?.contentWindow)});
+            if (!this._unmounted) this.setState({serial: '', running: Boolean(frame && this._hasProgram)});
         }
     }
 
