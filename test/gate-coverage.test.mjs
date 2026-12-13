@@ -38,6 +38,27 @@ const ROOT = path.resolve(import.meta.dirname, '..');
  * UI rather than tweaking a selector.
  */
 const KNOWN_UNWIRED = {
+    // The wired Circuit qualification playbook gives firmware and replay commands.
+    // These local checks share the release build and exact supplier inputs.
+    'verify-circuit-example-instruments.mjs': 'manual/local: opens authored Circuit gallery cases against a served editor and checks the installed instruments. Takes APP_URL.',
+    'verify-crisplib-avr-l293d-gallery.mjs': 'manual/local: served Uno and classic Nano L293D examples. Takes APP_URL and optional consumers.',
+    'verify-crisplib-avr-l293d.mjs': 'manual/local: installed AVR simulator with a locally compiled L293D HEX. Takes uno|nano and the HEX path.',
+    'verify-crisplib-avr-spi-sensors-gallery.mjs': 'manual/local: served AVR SPI and I²C examples, including --i2c and --snapshots cases. Takes APP_URL and optional consumers.',
+    'verify-crisplib-basic-editor-export.mjs': 'manual/local: served CrispBASIC editor exports an LCD firmware project to a given ZIP path. See docs/CRISPLIB-CIRCUIT-QUALIFICATION.md, Editable CrispBASIC firmware projects.',
+    'verify-crisplib-basic-editor-roundtrip.mjs': 'manual/local: served CrispBASIC editor exports, compiles with a supplied CLI and reloads Uno or STM32 firmware. See docs/CRISPLIB-CIRCUIT-QUALIFICATION.md, Import a local build onto the same circuit.',
+    'verify-crisplib-l293d-firmware.mjs': 'manual/local: installed simulator exercises a locally compiled Pico UF2 or STM32 BIN on a wired L293D.',
+    'verify-crisplib-lcd20-firmware.mjs': 'manual/local: installed simulator compares the 20×4 display against the expected text from a supplied Pico UF2 or STM32 BIN.',
+    'verify-crisplib-microbit-v2-gallery.mjs': 'manual/local: served micro:bit V2 Circuit examples for all five consumers. Supports GPIO/motor, --spi-sensors, --i2c-peripherals and --snapshots.',
+    'verify-crisplib-sensor-snapshots.mjs': 'manual/local: installed simulator checks the target firmware and decoded I²C sensor snapshots. Takes the target, a local image and optional sensor cases.',
+    'verify-crisplib-stc89-gallery.mjs': 'manual/local: served STC89C52RC GPIO and motor examples. Takes APP_URL and optional consumers.',
+    'verify-crisplib-stm32-gallery.mjs': 'manual/local: served STM32 Circuit examples and native firmware. Takes APP_URL and optional consumers and case switches.',
+    'verify-crisplib-stm32-i2c-peripherals.mjs': 'manual/local: installed simulator for an I²C bench. Takes a target-specific image and device, with --faults for the fault replay.',
+    'verify-crisplib-stm32-lcd20.mjs': 'manual/local: compatibility entry point for verify-crisplib-lcd20-firmware.mjs; takes the same local image, target and optional first row.',
+    'verify-crisplib-stm32-ssd1306.mjs': 'manual/local: installed STM32 simulator checks framebuffer output for a provided BIN on SSD1306 or with --sh1106.',
+    'verify-crisplib-via-l293d-gallery.mjs': 'manual/local: served W65C22 L293D examples for Eater and G-Pascal. Takes APP_URL and optional consumers.',
+    'verify-crisplib-via-l293d.mjs': 'manual/local: installed 65C02 simulator runs a supplied eater|gpascal ROM on the wired W65C22 motor bench.',
+    'verify-llvm-board-gallery.mjs': 'manual/local: served Code gallery runs LLVM board examples against their target hosts. Takes APP_URL.',
+    'verify-llvm-console-gallery.mjs': 'manual/local: served Code gallery runs LLVM console examples. Takes APP_URL and its matching LLVM toolchain assets.',
     // Listed 2026-12-09 in the main-green integration (#2609): Code, Controller,
     // Debugger and History gates the stacks added without a workflow step.
     // Wiring each into a browser group (and making it pass there) is follow-up work.
