@@ -101,11 +101,59 @@ test("SDL status is scoped to the current firmware screen epoch", () => {
     });
     const report = value => port.onmessage({data: {type: "status", value}});
     report("ready");
-    report("failed");
     report("unknown");
     source.reset();
     report("failed");
     bridge.close();
-    assert.deepEqual(statuses, ["ready", "failed"]);
+    assert.deepEqual(statuses, ["ready"]);
     assert.equal(port.onmessage, null);
+});
+
+function bridgeFixture (postMessage = () => {}) {
+    const source = createFirmwareVdu();
+    const status = [];
+    let closed = 0;
+    const port = {postMessage, close () { closed++; }};
+    const bridge = connectFirmwareVdu(source, port, {schedule: () => 1, cancel () {},
+        onStatus: value => status.push(value)});
+    return {source, port, bridge, status, closed: () => closed,
+        read: offset => port.onmessage({data: {type: "read", offset}})};
+}
+
+test("a closed bridge cannot report delayed SDL status and closes its port only once", () => {
+    const {bridge, port, status, closed} = bridgeFixture();
+    const queued = port.onmessage;
+    bridge.close();
+    bridge.close();
+    queued({data: {type: "status", value: "failed"}});
+    assert.deepEqual(status, []);
+    assert.equal(closed(), 1);
+});
+
+test("wrong offsets stop the bridge and ask the Controller to fall back", () => {
+    for (const offset of [-1, 0.5, "0", Number.NaN, Number.MAX_SAFE_INTEGER]) {
+        const {read, status, closed} = bridgeFixture();
+        read(offset);
+        assert.deepEqual(status, ["failed"]);
+        assert.equal(closed(), 1);
+    }
+});
+
+test("a broken graphics transfer reports failure without throwing into the app", () => {
+    const {source, read, status, closed} = bridgeFixture(() => { throw new Error("could not transfer bytes"); });
+    source.append(22);
+    read(0);
+    assert.deepEqual(status, ["failed"]);
+    assert.equal(closed(), 1);
+});
+
+test("an unreadable message closes the port and selects the preview once", () => {
+    const {port, status, closed} = bridgeFixture();
+    const queuedMessageError = port.onmessageerror;
+    assert.equal(typeof queuedMessageError, "function");
+    queuedMessageError();
+    queuedMessageError();
+    assert.deepEqual(status, ["failed"]);
+    assert.equal(closed(), 1);
+    assert.equal(port.onmessageerror, null);
 });

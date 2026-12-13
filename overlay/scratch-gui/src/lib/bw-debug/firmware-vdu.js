@@ -56,35 +56,56 @@ export function connectFirmwareVdu (source, port, {
     const epoch = source.epoch;
     let offset = null;
     let frame = null;
+    let active = true;
+    const close = () => {
+        if (!active) return;
+        active = false;
+        unsubscribe();
+        if (frame !== null) cancel(frame);
+        frame = null;
+        port.onmessage = null;
+        port.onmessageerror = null;
+        port.close();
+    };
+    const fail = () => {
+        if (!active || source.epoch !== epoch) return;
+        close();
+        onStatus?.('failed');
+    };
     const send = () => {
         frame = null;
-        if (offset === null || source.epoch !== epoch) return;
+        if (!active || offset === null || source.epoch !== epoch) return;
         const chunk = source.read(offset);
-        if (chunk && !chunk.bytes.length && !chunk.overflow) return;
+        if (!chunk) {
+            fail();
+            return;
+        }
+        if (!chunk.bytes.length && !chunk.overflow) return;
         offset = null;
-        if (chunk) port.postMessage(chunk, [chunk.bytes.buffer]);
+        try {
+            port.postMessage(chunk, [chunk.bytes.buffer]);
+        } catch {
+            fail();
+        }
     };
     const unsubscribe = source.subscribe(() => {
-        if (offset !== null && frame === null && source.epoch === epoch) frame = schedule(send);
+        if (active && offset !== null && frame === null && source.epoch === epoch) frame = schedule(send);
     });
+    port.onmessageerror = fail;
     port.onmessage = ({data}) => {
-        if (source.epoch !== epoch) return;
+        if (!active || source.epoch !== epoch) return;
         if (data?.type === 'status') {
-            if (data.value === 'ready' || data.value === 'failed') onStatus?.(data.value);
+            if (data.value === 'ready') onStatus?.('ready');
+            else if (data.value === 'failed') fail();
             return;
         }
         if (data?.type !== 'read') return;
+        if (!Number.isSafeInteger(data.offset) || data.offset < 0) {
+            fail();
+            return;
+        }
         offset = data.offset;
         if (frame === null) send();
     };
-    return {
-        close () {
-            unsubscribe();
-            if (frame !== null) cancel(frame);
-            frame = null;
-            offset = null;
-            port.onmessage = null;
-            port.close();
-        }
-    };
+    return {close};
 }
