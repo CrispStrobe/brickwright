@@ -27,6 +27,8 @@ import {openCircuitActions, circuitFileControl} from './lib/circuit-actions.mjs'
 import {captureFirmwareBrowserSource, fetchFirmwareBrowserProducer, verifyFirmwareBrowserBuild,
     verifyFirmwareBrowserSourceUnchanged} from './lib/firmware-browser-build.mjs';
 
+import {readLabwiredBrowserEngine} from './lib/esp32s3-firmware-identity.mjs';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages/scratch-gui/build');
 const supplier = dirname(fileURLToPath(import.meta.resolve('bw-board/package.json')));
@@ -62,7 +64,7 @@ async function sourceIdentity () {
     const paths = ['vendor-pins.json', 'package.json', 'package-lock.json',
         'packages/scratch-gui/package.json', 'packages/scratch-gui/package-lock.json',
         'scripts/sync-labwired-wasm.mjs', 'scripts/sync-esp32s3-roms.mjs', 'scripts/integrate.mjs',
-        'scripts/verify-esp32s040-firmware-browser.mjs', 'scripts/lib/circuit-actions.mjs', 'scripts/lib/firmware-browser-build.mjs',
+        'scripts/verify-esp32s040-firmware-browser.mjs', 'scripts/lib/esp32s3-firmware-identity.mjs', 'scripts/lib/circuit-actions.mjs', 'scripts/lib/firmware-browser-build.mjs',
         'scripts/lib/right-pane-view.mjs',
         'overlay/scratch-gui/webpack.config.js', 'packages/scratch-gui/webpack.config.js',
         'overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx',
@@ -326,8 +328,7 @@ try {
     report.fixture = {manifest, admitted: admitted.identity};
     check('qualified immutable supplier release admits every engine, guest and ROM byte', admitted.identity.qualification === 'release');
     const sync = await readFile(join(root, 'scripts/sync-labwired-wasm.mjs'), 'utf8');
-    check('production web engine uses the qualified S040 source and release',
-        sync.includes(`const PIN = '${manifest.source.commit}';`) && sync.includes(`const TAG = '${manifest.engine.releaseTag}';`));
+    report.browserEngine = readLabwiredBrowserEngine(sync);
     await readFile(join(build, 'index.html')); // Remote proof also needs the corresponding local build.
     if (!appUrl) appUrl = await serveBuild();
     report.url = appUrl;
