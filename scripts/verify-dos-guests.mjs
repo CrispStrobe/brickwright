@@ -20,7 +20,7 @@ import {imgEditStarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/imge
 import {grafx2StarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js';
 import {microWebIndex} from '../overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js';
 
-import {reportDosGuests} from './lib/dos-guest-report.mjs';
+import {reportMachineRoutes} from './lib/machine-route-report.mjs';
 import {mapPattern, textPattern} from './lib/microweb-glyphs.mjs';
 import {reviseAmbBook} from './prepare-machine-route-media.mjs';
 
@@ -982,4 +982,6 @@ const missing = new Map();
 if (!process.env.BW_LOGO53_ARCHIVE) {
     missing.set('logo53', 'Set BW_LOGO53_ARCHIVE to the original Berkeley Logo blogo.exe.');
 }
-process.exitCode = await reportDosGuests(guests, {argv: process.argv.slice(2), boardPin: pins['bw-board'], missing});
+process.exitCode = await reportMachineRoutes(guests, {
+    script: 'scripts/verify-dos-guests.mjs', argv: process.argv.slice(2), boardPin: pins['bw-board'], missing
+});

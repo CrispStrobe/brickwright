@@ -225,6 +225,8 @@ production Machines media handoff and debug runner from the CLI.
 node scripts/verify-8bit-machines.mjs
 node scripts/verify-8bit-machines.mjs cpm-bbc-vdp 6502-bbc-video
 node scripts/verify-8bit-machines.mjs 6502-steamboat-original 6502-steamboat-extra-bw
+node scripts/verify-8bit-machines.mjs --list --json
+node scripts/verify-8bit-machines.mjs --json cpm-bbc-vdp 6502-bbc-video
 ```
 
 - CP/M Workbench lists the mounted files, reads its guide, and runs both
@@ -242,6 +244,12 @@ node scripts/verify-8bit-machines.mjs 6502-steamboat-original 6502-steamboat-ext
 
 These checks cover the guest output and framebuffer through the production
 runner. The hosted browser suite covers Controller layout and focus.
+
+The eight-bit, 8086 ROM, 6502 firmware, Pico and Unix, MINIX native C, and DOS
+guest scripts share the same report format. Use `--list` to see route IDs
+without booting, and use `--json` to write the board pin and per-route results
+to standard output. Progress and failures go to standard error in JSON mode.
+A failed route returns exit code 1 after the remaining selected routes finish.
 
 ## Browser-free Pico BASIC and Unix guest checks
 

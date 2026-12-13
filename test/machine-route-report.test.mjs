@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {reportDosGuests} from '../scripts/lib/dos-guest-report.mjs';
+import {reportMachineRoutes} from '../scripts/lib/machine-route-report.mjs';
 
 async function run (argv, entries, missing = []) {
     const stdout = [];
     const stderr = [];
     let tick = 0;
-    const status = await reportDosGuests(new Map(entries), {
-        argv, missing: new Map(missing), boardPin: 'a'.repeat(40),
+    const status = await reportMachineRoutes(new Map(entries), {
+        script: 'scripts/verify-dos-guests.mjs', argv, missing: new Map(missing), boardPin: 'a'.repeat(40),
         log: message => stdout.push(message), diagnostic: message => stderr.push(message), now: () => (tick += 11)
     });
     return {status, stdout, stderr};
@@ -82,7 +82,7 @@ test('a typo rejects the entire selection before any guest executes', async () =
     assert.equal(result.status, 2);
     assert.deepEqual(result.stdout, []);
     assert.ok(result.stderr[0].includes('--typo, unknown'));
-    assert.match(result.stderr[2], /^Guests: xt$/);
+    assert.match(result.stderr[2], /^Routes: xt$/);
 });
 
 test('help stands alone and strict inventory is rejected before doing guest work', async () => {
@@ -107,4 +107,32 @@ test('the plain inventory tells the caller how to enable an unavailable route', 
     assert.equal(result.status, 0);
     assert.deepEqual(result.stdout, ['xt', 'logo53 — Original Logo archive required.']);
     assert.deepEqual(result.stderr, []);
+});
+
+test('only execution enters the machine harness and cleanup follows the last case', async () => {
+    const events = [];
+    const routes = new Map([
+        ['failing', () => { events.push('failing'); throw new Error('boot refused'); }],
+        ['healthy', () => { events.push('healthy'); return 'prompt'; }]
+    ]);
+    const log = line => events.push(line);
+    const options = {
+        script: 'scripts/verify-8bit-machines.mjs',
+        log, diagnostic: () => {},
+        async execute (runCases) {
+            events.push('setup');
+            try {
+                await runCases();
+            } finally {
+                events.push('cleanup');
+            }
+        }
+    };
+    assert.equal(await reportMachineRoutes(routes, {...options, argv: ['--help']}), 0);
+    assert.match(events.pop(), /Usage: node scripts\/verify-8bit-machines.mjs/);
+    assert.equal(await reportMachineRoutes(routes, {...options, argv: ['--list']}), 0);
+    assert.deepEqual(events.splice(0), ['failing', 'healthy']);
+    assert.equal(await reportMachineRoutes(routes, {...options, argv: ['--json']}), 1);
+    assert.deepEqual(events.slice(0, -1), ['setup', 'failing', 'healthy', 'cleanup']);
+    assert.deepEqual(JSON.parse(events.at(-1)).counts, {passed: 1, failed: 1, skipped: 0});
 });
