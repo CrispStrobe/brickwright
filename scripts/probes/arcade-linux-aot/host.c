@@ -16,7 +16,7 @@ static const uint32_t palette[] = {
     0x003fad, 0x87f2ff, 0x8e2ec4, 0xa4839f, 0x5c406c, 0xe5cdc4, 0x91463d, 0x000000
 };
 
-enum { MAX_SPRITES = 8, MAX_LAYERS = 4 };
+enum { MAX_SPRITES = 8, MAX_LAYERS = 4, POSITION_LIMIT = 8388600, TILEMAP_Z = -1 };
 
 static struct arcade_sprite {
     int width, height;
@@ -53,6 +53,9 @@ static struct {
     int64_t x, y, rendered_x, rendered_y;
     int follow;
 } camera = {.follow = -1};
+static const struct arcade_tilemap *tilemap;
+static uint64_t tilemap_generation;
+static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
 static int last_hz;
@@ -81,23 +84,56 @@ void game_flag(unsigned slot, enum arcade_sprite_flag flag, bool enabled) {
     else sprites[slot].flags &= ~(unsigned)flag;
 }
 
-static int64_t floor_half(int64_t twice) {
-    return twice / 2 - (twice < 0 && twice % 2 != 0);
+static int64_t floor_divide(int64_t value, int divisor) {
+    return value / divisor - (value < 0 && value % divisor != 0);
+}
+
+static int64_t smaller64(int64_t a, int64_t b) {
+    return a < b ? a : b;
+}
+
+static int64_t larger64(int64_t a, int64_t b) {
+    return a > b ? a : b;
+}
+
+static void set_camera_offset(int64_t x, int64_t y) {
+    if (tilemap) {
+        x = smaller64(larger64(x, 0), larger64(tilemap->width * tilemap->size - WIDTH, 0));
+        y = smaller64(larger64(y, 0), larger64(tilemap->height * tilemap->size - HEIGHT, 0));
+    }
+    camera.x = x;
+    camera.y = y;
 }
 
 static void update_camera(void) {
     if (camera.follow < 0) return;
     const struct arcade_sprite *sprite = &sprites[camera.follow];
     const int half_width = sprite->width / 2;
-    camera.x = floor_half(sprite->x2 - sprite->width) + half_width - WIDTH / 2;
     // Pinned Arcade uses half the followed sprite's width on both axes.
-    camera.y = floor_half(sprite->y2 - sprite->height) + half_width - HEIGHT / 2;
+    set_camera_offset(floor_divide(sprite->x2 - sprite->width, 2) + half_width - WIDTH / 2,
+        floor_divide(sprite->y2 - sprite->height, 2) + half_width - HEIGHT / 2);
 }
 
 void game_camera_at(int32_t x, int32_t y) {
     camera.follow = -1;
-    camera.x = (int64_t)x - WIDTH / 2;
-    camera.y = (int64_t)y - HEIGHT / 2;
+    set_camera_offset((int64_t)x - WIDTH / 2, (int64_t)y - HEIGHT / 2);
+}
+
+void game_set_tilemap(const struct arcade_tilemap *map) {
+    if (!tilemap_generation) tilemap_generation = ++sprite_generation;
+    tilemap = map;
+    if (map) current_tile_size = map->size;
+}
+
+void game_place_on_tile(unsigned slot, int32_t column, int32_t row) {
+    if (!tilemap_generation) return;
+    const int64_t x = (int64_t)column * current_tile_size + current_tile_size / 2;
+    const int64_t y = (int64_t)row * current_tile_size + current_tile_size / 2;
+    if (x < -POSITION_LIMIT || x > POSITION_LIMIT || y < -POSITION_LIMIT || y > POSITION_LIMIT) {
+        SDL_SetError("Arcade tile location is outside the guarded fixed-point range");
+        fail("Place Arcade sprite");
+    }
+    game_position(slot, (int)x, (int)y);
 }
 
 void game_camera_follow(int slot) {
@@ -238,7 +274,7 @@ void game_move(unsigned slot, int dx, int dy) {
     sprite->y2 += 2 * (int64_t)dy;
     // Arcade stores sprite centers in 24.8 fixed point. Refuse movements
     // outside this probe's guarded coordinate range instead of wrapping.
-    const int64_t limit = 2 * INT64_C(8388600);
+    const int64_t limit = 2 * (int64_t)POSITION_LIMIT;
     if (sprite->x2 < -limit || sprite->x2 > limit || sprite->y2 < -limit || sprite->y2 > limit) {
         SDL_SetError("Arcade coordinate is outside the guarded fixed-point range");
         fail("Move Arcade sprite");
@@ -325,6 +361,25 @@ static void draw_parallax(SDL_Renderer *renderer, const struct arcade_layer *lay
     }
 }
 
+static void draw_tilemap(SDL_Renderer *renderer) {
+    const int size = tilemap->size;
+    const int64_t first_x = larger64(floor_divide(camera.x, size), 0);
+    const int64_t first_y = larger64(floor_divide(camera.y, size), 0);
+    const int64_t last_x = smaller64(tilemap->width, floor_divide(camera.x + WIDTH, size) + 1);
+    const int64_t last_y = smaller64(tilemap->height, floor_divide(camera.y + HEIGHT, size) + 1);
+    const int residual_x = wrap_screen(camera.x, size), residual_y = wrap_screen(camera.y, size);
+    for (int64_t x = first_x; x <= last_x; x++) {
+        for (int64_t y = first_y; y <= last_y; y++) {
+            // Arcade draws tile zero when it samples the row or column just outside the map.
+            const unsigned index = x < tilemap->width && y < tilemap->height ?
+                tilemap->cells[y * tilemap->width + x] : 0;
+            const struct arcade_tile_image *image = &tilemap->images[index];
+            draw_image(renderer, image->width, image->height, image->pixels,
+                (x - first_x) * size - residual_x, (y - first_y) * size - residual_y, true);
+        }
+    }
+}
+
 static void draw(SDL_Renderer *renderer) {
     color(renderer, (unsigned)background);
     if (SDL_RenderClear(renderer) < 0) fail("Clear Arcade screen");
@@ -344,13 +399,20 @@ static void draw(SDL_Renderer *renderer) {
         }
         ordered[position] = slot;
     }
+    bool draw_map = tilemap != NULL;
     for (unsigned index = 0; index < visible; index++) {
         const struct arcade_sprite *sprite = &sprites[ordered[index]];
+        if (draw_map && (sprite->z > TILEMAP_Z ||
+            (sprite->z == TILEMAP_Z && sprite->generation > tilemap_generation))) {
+            draw_tilemap(renderer);
+            draw_map = false;
+        }
         const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
-        const int64_t x = floor_half(sprite->x2 - sprite->width) - (relative ? 0 : camera.x);
-        const int64_t y = floor_half(sprite->y2 - sprite->height) - (relative ? 0 : camera.y);
+        const int64_t x = floor_divide(sprite->x2 - sprite->width, 2) - (relative ? 0 : camera.x);
+        const int64_t y = floor_divide(sprite->y2 - sprite->height, 2) - (relative ? 0 : camera.y);
         draw_image(renderer, sprite->width, sprite->height, sprite->pixels, x, y, true);
     }
+    if (draw_map) draw_tilemap(renderer);
 }
 
 static void update(SDL_Renderer *renderer, uint64_t millis) {
