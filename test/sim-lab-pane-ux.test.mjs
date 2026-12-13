@@ -92,14 +92,14 @@ const loadGallery = (details, artwork = {}) => load('sim-lab-examples.jsx', {
 
 test('the Robot Lab gallery fallback appends when its pane grows without a window resize', async () => {
     const models = Array.from({length: 26}, (_, index) => ({id: `model-${index}`, title: {en: `Model ${index}`}}));
-    const previousObserver = globalThis.IntersectionObserver;
-    const previousResizeObserver = globalThis.ResizeObserver;
+    const previousObserver = window.IntersectionObserver;
+    const previousResizeObserver = window.ResizeObserver;
     let gallery;
     let resize;
     const observed = new Set();
     let disconnected = false;
-    globalThis.IntersectionObserver = undefined;
-    globalThis.ResizeObserver = class {
+    window.IntersectionObserver = undefined;
+    window.ResizeObserver = class {
         constructor(callback) { resize = callback; }
         observe(element) { observed.add(element); }
         disconnect() { disconnected = true; }
@@ -124,20 +124,20 @@ test('the Robot Lab gallery fallback appends when its pane grows without a windo
         assert.equal(disconnected, true);
     } finally {
         gallery?.close();
-        globalThis.IntersectionObserver = previousObserver;
-        globalThis.ResizeObserver = previousResizeObserver;
+        window.IntersectionObserver = previousObserver;
+        window.ResizeObserver = previousResizeObserver;
     }
 });
 
 test('the Robot Lab gallery fallback keeps loading when the card grid shrinks without a scroll', async () => {
     const models = Array.from({length: 26}, (_, index) => ({id: `model-${index}`, title: {en: `Model ${index}`}}));
-    const previousObserver = globalThis.IntersectionObserver;
-    const previousResizeObserver = globalThis.ResizeObserver;
+    const previousObserver = window.IntersectionObserver;
+    const previousResizeObserver = window.ResizeObserver;
     let gallery;
     let resize;
     const observed = new Set();
-    globalThis.IntersectionObserver = undefined;
-    globalThis.ResizeObserver = class {
+    window.IntersectionObserver = undefined;
+    window.ResizeObserver = class {
         constructor(callback) { resize = callback; }
         observe(element) { observed.add(element); }
         disconnect() {}
@@ -163,8 +163,8 @@ test('the Robot Lab gallery fallback keeps loading when the card grid shrinks wi
         assert.equal(scroll.scrollTop, 1700);
     } finally {
         gallery?.close();
-        globalThis.IntersectionObserver = previousObserver;
-        globalThis.ResizeObserver = previousResizeObserver;
+        window.IntersectionObserver = previousObserver;
+        window.ResizeObserver = previousResizeObserver;
     }
 });
 
@@ -179,11 +179,13 @@ for (const withObserver of [true, false]) test(`the Robot Lab gallery appends ca
     const Gallery = loadGallery(details);
     const box = document.createElement('div');
     document.body.appendChild(box);
-    const previousObserver = globalThis.IntersectionObserver;
+    const previousObserver = window.IntersectionObserver;
     let observe;
-    globalThis.IntersectionObserver = withObserver ? class {
-        constructor(callback) { observe = callback; }
-        observe() {}
+    window.IntersectionObserver = withObserver ? class {
+        constructor(callback) { this.callback = callback; }
+        observe(target) {
+            observe = entries => this.callback(entries.map(entry => ({target, ...entry})));
+        }
         disconnect() {}
     } : undefined;
     try {
@@ -252,8 +254,8 @@ for (const withObserver of [true, false]) test(`the Robot Lab gallery appends ca
     } finally {
         act(() => { ReactDOM.unmountComponentAtNode(box); });
         box.remove();
-        if (previousObserver === undefined) delete globalThis.IntersectionObserver;
-        else globalThis.IntersectionObserver = previousObserver;
+        if (previousObserver === undefined) delete window.IntersectionObserver;
+        else window.IntersectionObserver = previousObserver;
     }
 });
 const galleryFixture = async ({models, artwork, onChoose = () => {}, onLesson = () => {}, onClose = () => {}, locale = 'en'}) => {

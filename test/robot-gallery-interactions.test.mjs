@@ -33,7 +33,7 @@ const Gallery = new Function(
 )(React, gui('prop-types'), useEffect, useLayoutEffect, useMemo, useRef, useState,
     details, {}, EXAMPLE_TOPICS, filterModelExamples, visibleExampleModels, () => undefined, async () => ({}));
 
-async function gallery(t, extra = {}) {
+async function gallery(t, extra = {}, browser = {}) {
     const owner = {handlers: new Map(), activeElement: null,
         addEventListener(type, listener) { this.handlers.set(type, listener); },
         removeEventListener(type) { this.handlers.delete(type); }};
@@ -44,19 +44,50 @@ async function gallery(t, extra = {}) {
     const first = focus('first focusable');
     const last = focus('last focusable');
     const next = focus('next card action');
-    const scroll = {scrollTop: 0, querySelectorAll: () => Array.from({length: 55}, () => ({
-        querySelector: () => next
-    }))};
+    const scrollHandlers = new Map();
+    const hostHandlers = new Map();
+    const scroll = {scrollTop: 0, scrollHeight: 2400, clientHeight: 300, ownerDocument: owner,
+        addEventListener(type, listener) { scrollHandlers.set(type, listener); },
+        removeEventListener(type) { scrollHandlers.delete(type); },
+        querySelectorAll: () => Array.from({length: 55}, (_, index) => ({
+            querySelector: () => browser.noAction?.includes(index) ? null : next
+        }))};
     const observed = [];
+    const resizeObserved = [];
+    const disconnects = [];
     const Observer = class {
-        constructor (callback) { observed.push(callback); }
-        observe () {}
-        disconnect () {}
+        constructor (callback) {
+            if (browser.intersection === 'constructor-error') throw new Error('IntersectionObserver unavailable');
+            observed.push(entries => callback(entries.map(entry => ({target: this.target, ...entry}))));
+        }
+        observe (target) {
+            this.target = target;
+            if (browser.intersection === 'observe-error') throw new Error('Cannot observe the target');
+        }
+        disconnect () { disconnects.push(this); }
     };
-    if ('IntersectionObserver' in globalThis) t.mock.property(globalThis, 'IntersectionObserver', Observer);
-    else {
-        globalThis.IntersectionObserver = Observer;
-        t.after(() => { delete globalThis.IntersectionObserver; });
+    const Resize = class {
+        constructor (callback) { resizeObserved.push(callback); }
+        observe () { if (browser.resizeError) throw new Error('Cannot observe the size'); }
+        disconnect () { disconnects.push(this); }
+    };
+    const host = {
+        IntersectionObserver: browser.intersection === 'none' ? undefined : Observer,
+        ResizeObserver: Resize,
+        addEventListener(type, listener) { hostHandlers.set(type, listener); },
+        removeEventListener(type) { hostHandlers.delete(type); }
+    };
+    owner.defaultView = host;
+    for (const [name, value] of Object.entries({
+        IntersectionObserver: browser.ownerOnly ? undefined : host.IntersectionObserver,
+        ResizeObserver: Resize, window: host
+    })) {
+        const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+        Object.defineProperty(globalThis, name, {value, configurable: true});
+        t.after(() => {
+            if (previous) Object.defineProperty(globalThis, name, previous);
+            else delete globalThis[name];
+        });
     }
     const calls = [];
     const props = {models, locale: 'en', onClose: () => calls.push('close'), onLesson: () => {},
@@ -69,7 +100,7 @@ async function gallery(t, extra = {}) {
             switch (element.props['data-testid']) {
             case 'bw-sim-examples': return panel;
             case 'bw-sim-example-scroll': return scroll;
-            default: return {};
+            default: return browser.noSentinel && element.props['aria-hidden'] ? null : {};
             }
         }});
     });
@@ -90,7 +121,13 @@ async function gallery(t, extra = {}) {
         act(() => dialog().props.onKeyDown(event));
         return event;
     };
-    return {start, key, buttonByLabel, calls, focused, owner, last, observed, unmount,
+    const outsideKey = (options = {}) => {
+        const event = {key: 'Tab', target: {}, preventDefault() { this.prevented = true; }, ...options};
+        act(() => owner.handlers.get('keydown')?.(event));
+        return event;
+    };
+    return {start, key, outsideKey, buttonByLabel, calls, focused, owner, last, observed, resizeObserved, disconnects,
+        scroll, scrollHandlers, hostHandlers, unmount,
         status: () => view.root.findByProps({role: 'status'}).props.children,
         search: text => act(() => view.root.findByProps({type: 'search'}).props.onChange({target: {value: text}})),
         alerts: () => view.root.findAllByProps({role: 'alert'}),
@@ -213,4 +250,88 @@ test('externally retiring a gallery open frees the cards before its pending work
     assert.equal(view.buttonByLabel('Open model: Model 1').props.disabled, false);
     await act(async () => { completion.reject(new Error('Old failure')); await opening; });
     assert.deepEqual(view.alerts(), []);
+});
+
+test('the gallery uses the observer from the scrolling element’s WebView', async t => {
+    const view = await gallery(t, {onChoose: assert.fail}, {ownerOnly: true});
+    assert.equal(view.observed.length, 1);
+    act(() => view.observed[0]([{isIntersecting: true}]));
+    assert.equal(view.cards().length, 48);
+});
+
+for (const mode of ['constructor-error', 'observe-error']) {
+    test(`native scrolling still appends cards after an IntersectionObserver ${mode}`, async t => {
+        const view = await gallery(t, {onChoose: assert.fail}, {intersection: mode});
+        assert.equal(view.cards().length, 24);
+        view.scroll.scrollTop = 2180;
+        act(() => view.scrollHandlers.get('scroll')());
+        assert.deepEqual(view.cards().map(card => card.props['data-model']), models.map(model => model.file));
+    });
+}
+
+test('a ResizeObserver failure leaves native scroll and resize available', async t => {
+    const view = await gallery(t, {onChoose: assert.fail}, {intersection: 'none', resizeError: true});
+    assert.ok(view.scrollHandlers.has('scroll'));
+    view.scroll.scrollTop = 2140;
+    act(() => view.hostHandlers.get('resize')());
+    assert.equal(view.cards().length, 55);
+});
+
+test('native scroll still advances when an installed observer does not report', async t => {
+    const view = await gallery(t, {onChoose: assert.fail});
+    view.scroll.scrollTop = 2000;
+    act(() => view.scrollHandlers.get('scroll')());
+    assert.equal(view.cards().length, 55);
+});
+
+test('native scroll still advances if the gallery has no observer sentinel', async t => {
+    const view = await gallery(t, {onChoose: assert.fail}, {noSentinel: true});
+    assert.equal(view.observed.length, 0);
+    view.scroll.scrollTop = 2120;
+    act(() => view.scrollHandlers.get('scroll')());
+    assert.equal(view.cards().length, 55);
+});
+
+test('an intersection notification for another element cannot append gallery cards', async t => {
+    const view = await gallery(t, {onChoose: assert.fail});
+    act(() => view.observed[0]([{target: {}, isIntersecting: true}]));
+    assert.equal(view.cards().length, 24);
+});
+
+test('Tab skips a newly rendered card without a focusable action', async t => {
+    const view = await gallery(t, {onChoose: assert.fail}, {noAction: [24]});
+    view.owner.activeElement = view.last;
+    assert.equal(view.key('Tab').prevented, true);
+    assert.equal(view.cards().length, 48);
+    assert.equal(view.focused.at(-1), 'next card action');
+});
+
+test('document focus recovery ignores handled or composing keyboard events', async t => {
+    const view = await gallery(t, {onChoose: assert.fail});
+    const before = [...view.focused];
+    for (const event of [{defaultPrevented: true}, {isComposing: true}, {keyCode: 229}]) {
+        assert.equal(view.outsideKey(event).prevented, undefined);
+    }
+    assert.deepEqual(view.focused, before);
+});
+
+test('backward Tab from outside the gallery returns to its last focusable action', async t => {
+    const view = await gallery(t, {onChoose: assert.fail});
+    assert.equal(view.outsideKey({shiftKey: true}).prevented, true);
+    assert.equal(view.focused.at(-1), 'last focusable');
+});
+
+test('modifier Escape leaves the Robot Lab gallery open', async t => {
+    const view = await gallery(t, {onChoose: assert.fail});
+    assert.equal(view.key('Escape', {metaKey: true}).prevented, undefined);
+    assert.deepEqual(view.calls, []);
+});
+
+test('an unchanged filter keeps the loaded gallery cards and scroll position', async t => {
+    const view = await gallery(t, {onChoose: assert.fail});
+    act(() => view.observed.at(-1)([{isIntersecting: true}]));
+    view.scroll.scrollTop = 600;
+    view.search('');
+    assert.equal(view.cards().length, 48);
+    assert.equal(view.scroll.scrollTop, 600);
 });

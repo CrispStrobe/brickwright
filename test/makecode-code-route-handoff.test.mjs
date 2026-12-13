@@ -26,7 +26,7 @@ const methods = [
     'async downloadBoardsFirmware (source) {',
     'async runAsArcade () {',
     'async exportArcade () {',
-    'async exportPlayableGame (target) {',
+    "async exportPlayableGame (target, sourceKind = 'blocks') {",
     'async exportMakeCodeSource () {',
     'async exportBoardsMakeCode (source) {',
     'async makeCodeSubject () {',
@@ -373,6 +373,36 @@ for (const target of ['web', 'pygame']) {
         });
     }
 }
+
+test('an authored Pseudocode edit withdraws its still-pending standalone export', async () => {
+    const entered = deferred();
+    const pending = deferred();
+    const code = 'STAGE:';
+    const {editor, downloads} = editorFixture({code, target: null, modules: {
+        'pseudocode-game-source.js': {
+            buildPseudocodeGameSource: async source => {
+                assert.equal(source, code);
+                entered.resolve();
+                return pending.promise;
+            }
+        },
+        'sb3-creator-game-export.js': {
+            loadSb3: async bytes => bytes,
+            exportGame: () => assert.fail('The obsolete source must not reach the writer.')
+        },
+        'sb3-creator-game-raster.js': {},
+        'standalone-game-source.js': {}
+    }});
+    editor.codeDocumentSnapshot = () => ({lang: 'pseudocode', code, target: null, revision: 1, runtime: null});
+    editor.props.vm.saveProjectSb3 = async () => new Blob(['snapshot']);
+    const job = editor.exportPlayableGame('web', 'pseudocode');
+    await entered.promise;
+    editor.state.buffers = {pseudocode: 'New code'};
+    pending.resolve({project: {}, files: {}});
+    await job;
+    assert.deepEqual(downloads, []);
+    assert.equal(editor.state.busy, false);
+});
 
 test('recovered source ZIP labels a changed listing even before it has been built into Blocks', async () => {
     const {editor, downloads} = editorFixture({code: 'DEVICE MICROBIT\n# edited'});
