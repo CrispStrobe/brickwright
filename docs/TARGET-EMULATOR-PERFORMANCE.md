@@ -62,6 +62,16 @@ UI latency and physical 386 timing require their own measurements.
    and self-modifying-code boundaries. Adopt a core speed change only after
    correctness and paired workload timings both pass.
 
+A separate Whetstone CPU profile retired 24,021,406 instructions in 49.48
+wall seconds and spent 37.82 process CPU seconds. The profiler attributed
+about 10.2 seconds of exclusive samples to `hasHardwareTimerIrq`, followed
+by instruction dispatch at 4.4 seconds, garbage collection at 3.0 seconds
+and byte fetch at 2.6 seconds. The benchmark already programs the
+PIC and PIT. Check whether it can select the DOS shim's existing
+hardware-timer-only option for these admitted guests while preserving the
+observed timer and results. The general DOS path still needs its live wiring
+and interrupt-vector checks.
+
 See the [benchmark CLI](MACHINE-ROUTE-QUALIFICATION.md#browser-free-native-386-benchmarks)
 and [upstream 386 performance work](https://github.com/CrispStrobe/bw-board/blob/95d102ff301261c4e9ea559484f46585b528aad5/docs/I80386-10X-PERFORMANCE.md).
 
