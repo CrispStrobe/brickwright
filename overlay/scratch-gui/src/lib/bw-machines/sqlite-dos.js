@@ -76,7 +76,7 @@ export async function createSqliteMachine (floppy, signal, archive, extender, co
         hardDiskLabel: 'SQLITE LAB',
         async readHardDiskFiles () {
             const [program, [binary, notice], x87] = await Promise.all([
-                readFreedosGuestPackage(archive, release), readCwsdpmi(extender), readDjgppCoprocessor(coprocessor)
+                readFreedosGuestPackage(archive, release, signal), readCwsdpmi(extender, signal), readDjgppCoprocessor(coprocessor, signal)
             ]);
             return [...program, {...binary, name: 'CWSDPMI.EXE'}, notice, ...x87];
         },

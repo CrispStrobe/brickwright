@@ -42,7 +42,7 @@ export function createAmbMachine (floppy, signal, readerArchive, book) {
         title: reader.title,
         machine: 'i8086',
         readFiles: async () => {
-            const program = await readFreedosGuestPackage(readerArchive, reader);
+            const program = await readFreedosGuestPackage(readerArchive, reader, signal);
             return [...program, {name: 'MANUAL.AMB', bytes: await readAmbBook(book)}];
         },
         startup: ['AMB MANUAL.AMB']

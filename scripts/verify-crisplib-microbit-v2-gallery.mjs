@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {findCircuitGalleryExample, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
+import {findCircuitGalleryExample, setCircuitGalleryMode, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
 
 const [url, ...options] = process.argv.slice(2);
 assert.ok(url, 'Usage: node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL [--snapshots|--i2c-peripherals|--spi-sensors] [CONSUMER ...]');
@@ -50,7 +50,6 @@ try {
                     window.__board.getParts().some(item => item.id === part);
             }, {language, part: snapshots ? 'gas' : peripherals ? 'lcd' : mixed ? 'matrix' : part === 'button-led' ? 'button' : 'motor'});
             if (snapshots || peripherals || mixed) {
-                await page.getByRole('radio', {name: 'Sim mode', exact: true}).click({noWaitAfter: true});
                 const compact = page.getByTestId('bw-right-pane-view');
                 const expanded = page.locator('[data-right-pane] button[title="Controller"]');
                 await compact.or(expanded).filter({visible: true}).first().waitFor();
@@ -58,6 +57,8 @@ try {
                 else await expanded.click();
                 const controller = page.locator('[data-bw-stage-dock="controller"]');
                 const serial = controller.getByTestId('bw-serial-console').filter({hasText: snapshots ? /SENSOR[ -]OK/ : mixed ? /BUS[ -]OK/ : /I2C[ -]OK/}).first();
+                // Open Controller before Sim can occupy the renderer with a firmware batch.
+                await setCircuitGalleryMode(page, 'sim', {noWaitAfter: true, timeout: 180_000});
                 await serial.waitFor({state: 'visible', timeout: 180_000});
                 await page.waitForFunction(({snapshots, mixed}) => {
                     const board = window.__board;
@@ -81,7 +82,7 @@ try {
             } else if (part === 'l293d') {
                 await verifyCircuitGalleryMotorPhases(page, ['p8', 'p12', 'p16']);
             } else {
-                await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
+                await setCircuitGalleryMode(page, 'sim');
                 await page.waitForFunction(() => window.__board?.readPin('p0') === 1);
                 const button = page.locator('wokwi-pushbutton:visible').first();
                 await button.scrollIntoViewIfNeeded();
@@ -93,7 +94,7 @@ try {
                 await page.mouse.up();
                 await page.waitForFunction(() => window.__board.readPin('p0') === 1 && window.__board.ledBrightnessNow('led') === 0);
             }
-            await page.getByRole('radio', {name: 'Build mode', exact: true}).click();
+            await setCircuitGalleryMode(page, 'build');
             if (part === 'l293d') await page.waitForFunction(() => window.__board?.readPin('p8') === 0);
             console.log(name);
         }

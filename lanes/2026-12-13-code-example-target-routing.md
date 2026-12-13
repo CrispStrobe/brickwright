@@ -3,7 +3,6 @@
 - Owner: Codex
 - Status: Done
 - Base: 1d186f5fe757ee2fdfae246752215027dbdf2384
-- Worktree: /Users/christianstrobele/code/local/bw-example-routing.GkvifC/app
 - Scope: Code gallery target resolution, variant selection and dispatch in code-example-library.js, pseudocode-importer.jsx and pseudocode-importer-actions.jsx, focused tests and roadmap. Excludes example content, Circuit gallery, compiler routes and machine launch.
 
 - Evidence: 127 checks passed on the VPS against main with pinned bw-board,

@@ -36,7 +36,7 @@ const methods = [
     'cancelBasicCompilation () {',
     'async downloadPicoBasicFirmware (profile) {',
     'async runSpectrumBasic ({download = false} = {}) {',
-    'async runMicrobitBasic ({download = false} = {}) {',
+    'async runMicrobitBasic ({download = false, tft = false} = {}) {',
     'stopCodeRun () {',
     'disposeCodeRun ({retainBbcScreen = false} = {}) {',
     'async runAckConsole (route, image, signal, current) {',

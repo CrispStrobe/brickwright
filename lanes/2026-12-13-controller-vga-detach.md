@@ -3,7 +3,6 @@
 - Owner: Codex
 - Status: Done
 - Base: 1c8e2db4e9d852596289c2cc52b9e4887e6d924b
-- Worktree: /Users/christianstrobele/code/local/bw-vga-detach.LYZENS/app
 - Scope: Machine video mirror and its tracked mirror, video tests, and roadmap B3 receipt.
 
 - Verification: 103 Machine Manager and video mirror tests passed with no skips on the VPS against the pinned Board package. Two stop and switch regressions failed on the original mirror.

@@ -81,8 +81,8 @@ export async function createGrafx2Machine (floppy, signal, archive, extender, co
         readFiles: async () => [{name: tileName, bytes: savedTile ? await readTile(savedTile) : grafx2StarterBmp()}],
         async readHardDiskFiles () {
             const [program, [binary, notice], x87, [driver, mouseNotice]] = await Promise.all([
-                readFreedosGuestPackage(archive, release), readCwsdpmi(extender),
-                readDjgppCoprocessor(coprocessor), readCuteMouse(mouse)
+                readFreedosGuestPackage(archive, release, signal), readCwsdpmi(extender, signal),
+                readDjgppCoprocessor(coprocessor, signal), readCuteMouse(mouse, signal)
             ]);
             return [...program.map(file => ({name: resourcePaths[file.name] || file.name,
                 bytes: file.name === 'GFX2DEF.INI' ? useClassicSkin(file.bytes) : file.bytes})),

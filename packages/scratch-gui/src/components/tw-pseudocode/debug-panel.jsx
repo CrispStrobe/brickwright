@@ -720,8 +720,8 @@ class DebugPanel extends React.Component {
         const cpmDrive = machinePreset === 'CPM64K_TMS9918' && runner.cpmDrive;
         const diskActions = cpmDrive ? {
             capture: cpmDrive.capture,
-            open: (file, isCurrent) => reopenCpmDrive(file, {
-                read: cpmDrive.read,
+            open: (file, isCurrent, signal) => reopenCpmDrive(file, {
+                read: cpmDrive.read, signal,
                 isCurrent: () => isCurrent() && this._runnerPromise === owner && this._lastMediaDetail === e.detail,
                 boot: detail => this._bootFromMedia({detail}),
                 detail: e.detail

@@ -40,7 +40,7 @@ export function createMicroWebMachine (floppy, signal, archive, index) {
     return createFreedosGuest(floppy, {
         title: 'MicroWeb 2.1 (offline)', machine: 'i8086', floppyFormat: '120m',
         readFiles: async () => [
-            ...await readFreedosGuestPackage(archive, release),
+            ...await readFreedosGuestPackage(archive, release, signal),
             {name: 'CGA.DAT', bytes: microWebCgaPack()},
             {name: 'INDEX.HTM', bytes: await readMicroWebIndex(index)},
             {name: 'MAP.HTM', bytes: dosText(mapPage)},

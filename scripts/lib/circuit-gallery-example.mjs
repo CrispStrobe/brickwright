@@ -12,6 +12,23 @@ export async function findCircuitGalleryExample(page, id, title) {
     return page.locator(`[data-example-id=${JSON.stringify(id)}]:visible`).getByText(title, {exact: true});
 }
 
+/** Use the visible mode control in either Circuit toolbar layout. */
+export async function setCircuitGalleryMode(page, mode, clickOptions) {
+    const build = mode === 'build';
+    const radio = page.getByRole('radio', {name: build ? 'Build mode' : 'Sim mode', exact: true})
+        .filter({visible: true}).first();
+    const more = page.getByRole('button', {name: 'More circuit controls', exact: true})
+        .filter({visible: true}).first();
+    await radio.or(more).first().waitFor();
+    if (await radio.isVisible()) {
+        await radio.click(clickOptions);
+        return;
+    }
+    await more.click();
+    await page.getByRole('menuitemradio', {name: build ? 'Build mode' : 'Simulate', exact: true})
+        .click(clickOptions);
+}
+
 export async function verifyCircuitGalleryMotorPhases(page, pins) {
     await page.evaluate(([enable, input1, input2]) => {
         const board = window.__board;
@@ -28,6 +45,6 @@ export async function verifyCircuitGalleryMotorPhases(page, pins) {
         };
         board.onChange(observe);
     }, pins);
-    await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
+    await setCircuitGalleryMode(page, 'sim');
     await page.waitForFunction(() => window.__bwGalleryMotorPhase === 5, undefined, {timeout: 180000});
 }

@@ -35,6 +35,7 @@ function fixture () {
         let unsubscribeBps = null, unsubscribeDebugEvents = null, unsubscribeDebugInputs = null;
         let debugEventsTarget = null, i8086ExecutionResult = null;
         let engineNotes, serialTerminal, serialEsc, terminalOutput, terminalFrame, disposeTerminal, basicStartup;
+        let cpmConsoleInput = null;
         const i8086ExecutionLifetime = new AbortController();
         let releaseHook = () => {};
         const i8086Execution = {release() {releaseHook();}};

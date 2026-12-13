@@ -24,7 +24,7 @@ export function createSudoku86Machine (floppy, signal, gameArchive, mouseArchive
     return createFreedosGuest(floppy, {
         title: release.title,
         readFiles: async () => {
-            const files = await readFreedosGuestPackage(gameArchive, packageSpec);
+            const files = await readFreedosGuestPackage(gameArchive, packageSpec, signal);
             const mouse = await loadCuteMouse(mouseArchive, signal);
             return [...files, ...mouse];
         },

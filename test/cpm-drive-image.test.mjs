@@ -15,7 +15,7 @@ const read = input => readCpmDriveImage(input, size, system);
 
 test('a CP/M drive import rejects wrong size or system tracks before restart', async () => {
     await assert.rejects(read({size: size + 1, arrayBuffer: () => assert.fail('Reject before reading')}), /256256 bytes/);
-    await assert.rejects(read(file(drive.subarray(0, -1), size)), /256256 bytes/);
+    await assert.rejects(read(file(drive.subarray(0, -1), size)), /size changed/);
     await assert.rejects(reopenCpmDrive(file(new Uint8Array(size)), {
         read, isCurrent: () => true, boot: () => assert.fail('Invalid disk cannot replace a running guest')
     }), /different CCP\/BDOS/);
@@ -57,11 +57,11 @@ test('CP/M surfaces an I/O failure with the source error and keeps the current g
     const failure = new Error('device ejected');
     await assert.rejects(reopenCpmDrive({size, arrayBuffer: async () => { throw failure; }}, {
         read, isCurrent: () => true, boot: () => assert.fail('Failed read cannot boot')
-    }), {message: 'Could not read the selected CP/M disk image.', cause: failure});
+    }), {message: 'Could not read the CP/M disk image file.', cause: failure});
 });
 
 test('CP/M refuses byte-shaped arrays in place of a binary file read', async () => {
-    await assert.rejects(read({size, arrayBuffer: async () => [...drive]}), /returned no binary data/);
+    await assert.rejects(read({size, arrayBuffer: async () => [...drive]}), /did not return an ArrayBuffer/);
 });
 
 test('missing CP/M system tracks cannot make a same-size foreign disk pass validation', async () => {
@@ -90,4 +90,63 @@ test('a CP/M I/O error arriving after a machine switch cannot surface for the ne
     current = false;
     rejectRead(new Error('device ejected'));
     assert.equal(await result, false);
+});
+
+test('CP/M owns the checked disk bytes before returning them to the boot path', async () => {
+    const supplied = drive.slice();
+    const admitted = await read({size, arrayBuffer: async () => supplied.buffer});
+    supplied[system.length] = 0xff;
+    assert.equal(admitted[system.length], 0);
+});
+
+test('changing the system-track reference during a file read cannot admit a foreign image', async () => {
+    const reference = system.slice();
+    const foreign = drive.slice();
+    foreign[0] = 0x11;
+    await assert.rejects(readCpmDriveImage({size, async arrayBuffer () {
+        reference[0] = 0x11;
+        return foreign.buffer;
+    }}, size, reference), /different CCP\/BDOS/);
+});
+
+test('CP/M refuses an array-like file body that only claims to be an ArrayBuffer', async () => {
+    const impostor = Array.from(drive);
+    impostor.byteLength = size;
+    impostor[Symbol.toStringTag] = 'ArrayBuffer';
+    await assert.rejects(read({size, arrayBuffer: async () => impostor}), /did not return an ArrayBuffer/);
+});
+
+test('a cancelled CP/M import does not begin a file read', async () => {
+    const abort = new AbortController();
+    const reason = new Error('Controller closed');
+    abort.abort(reason);
+    let reads = 0;
+    await assert.rejects(readCpmDriveImage({size, async arrayBuffer () {
+        reads++;
+        return drive.buffer;
+    }}, size, system, abort.signal), reason);
+    assert.equal(reads, 0);
+});
+
+test('a CP/M file read preserves cancellation when a pending file operation fails', async () => {
+    const abort = new AbortController();
+    const reason = new Error('Replaced console');
+    await assert.rejects(readCpmDriveImage({size, async arrayBuffer () {
+        abort.abort(reason);
+        throw new Error('Disk read failed');
+    }}, size, system, abort.signal), reason);
+});
+
+test('CP/M reopen gives the reader its own signal and drops the boot if it is cancelled', async () => {
+    const abort = new AbortController();
+    const result = await reopenCpmDrive(file(drive), {
+        signal: abort.signal, isCurrent: () => true,
+        async read (_file, signal) {
+            assert.equal(signal, abort.signal);
+            abort.abort();
+            return drive;
+        },
+        boot: () => assert.fail('Cancelled disk session')
+    });
+    assert.equal(result, false);
 });

@@ -34,7 +34,7 @@ export function createTinyasmMachine (floppy, signal, archive, source) {
     return createFreedosGuest(floppy, {
         title: 'TinyASM (DOS)', machine: 'i8086',
         readFiles: async () => [
-            ...await readFreedosGuestPackage(archive, release),
+            ...await readFreedosGuestPackage(archive, release, signal),
             {name: 'HELLO.ASM', bytes: await readTinyasmSource(source)},
             {name: 'BUILD.BAT', bytes: dosText([
                 '@ECHO OFF',

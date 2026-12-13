@@ -407,14 +407,14 @@ test('DOS media regression: a local ZIP that changes size is rejected before has
     const bytes = Uint8Array.of(1, 2);
     const digest = t.mock.method(globalThis.crypto.subtle, 'digest', assert.fail);
     const file = {size: 2, arrayBuffer: async () => new ArrayBuffer(1)};
-    await assert.rejects(readFreedosGuestPackage(file, {name: 'Fixture', ...digestPin(bytes)}), /ZIP size changed/);
+    await assert.rejects(readFreedosGuestPackage(file, {name: 'Fixture', ...digestPin(bytes)}), /ZIP file size changed/);
     assert.equal(digest.mock.callCount(), 0);
 });
 
 test('DOS media regression: a changed floppy size is reported before checksum work', async t => {
     t.mock.method(globalThis.crypto.subtle, 'digest', assert.fail);
     const file = {size: 720 * 1024, arrayBuffer: async () => new ArrayBuffer(512)};
-    await assert.rejects(createFreedosGuest(file, {machine: 'i8086', readFiles: assert.fail}), /media size changed/);
+    await assert.rejects(createFreedosGuest(file, {machine: 'i8086', readFiles: assert.fail}), /media file size changed/);
 });
 
 test('DOS media regression: a late local ZIP read failure preserves cancellation', async () => {
