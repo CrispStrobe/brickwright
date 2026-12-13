@@ -16,14 +16,14 @@ must not need Brickwright, Node.js, Python, a BASIC installation or a compiler.
 An application directory, `.app`, APK or other platform package is a valid
 standalone result; one executable file is not a universal packaging format.
 
-Use the existing authored-source and project conversion contracts, derive a
-versioned native program representation, and qualify a C/C++ backend and
-profile-specific runtime against a small SDL host boundary. Build that output
-with the appropriate platform Clang and SDK. The first implementation decision
-must compare reuse of PXT's typed compiler representation for Arcade with
-lowering the admitted current project model; there is no existing general
-PXT-to-C backend to assume. Scratch and Arcade retain their own language and
-scheduler semantics even where they share display/input/audio services.
+Use each profile's existing source representation. Scratch Blocks and Stage
+Pseudocode already converge on the versioned `bwgame-model-v1` export model.
+Add a native backend to that model under NA-03d. MakeCode Arcade uses its
+typed source and the pinned PXT runtime as its reference under NA-02/03.
+Both compiled routes can use the low-level SDL host in NA-04. Scratch owns its
+event ordering, clone state and costume coordinates. Arcade owns its frame
+phases, sprite physics, camera and tilemaps. Each backend preserves source
+locations and builds with the appropriate platform Clang and SDK.
 
 Supported BASIC can take the existing CrispBASIC C99 route, extended by its
 [compiled application roadmap](https://github.com/CrispStrobe/CrispBASIC/blob/main/COMPILED-APP-ROADMAP.md).
@@ -264,6 +264,36 @@ the same fixture executes from native generated code, and every excluded
 operation refuses before packaging. The first released subset is documented
 without implying full Scratch, TypeScript or Arcade compatibility.
 
+#### NA-03d — Add C output to the Scratch game export model
+
+**P1 · sb3-creator compiler and runtime, Brickwright export integration · depends on NA-00/01.** The headless slice can start alongside NA-04. The graphical package also needs NA-04 and NA-05a.
+
+- [ ] Use the saved Blocks graph or the exact Stage Pseudocode revision and
+  its current media through the existing
+  [standalone source adapter](../overlay/scratch-gui/src/lib/standalone-game-source.js).
+  Use the upstream [game model and capability report](https://github.com/CrispStrobe/sb3-creator/blob/204cfc87e4f160f7c22103ee7c1c1665297bbf39/docs/GAME-EXPORT.md).
+  Extend sb3-creator's existing model and opcode lowering for a C backend.
+  Keep the editable JS and Python exports available with their current hosts.
+- [ ] Emit resumable C functions with explicit per-script state and a bounded
+  step interface. Start with one Scratch fixture covering flag, key input,
+  broadcast-and-wait, a procedure that yields, a clone-local variable,
+  costume changes and stop/restart. Carry original block IDs, authored lines
+  where available, and asset hashes into the receipt. Refuse out-of-scope
+  operations with a block ID or source location before writing an artifact.
+- [ ] Drive the same fixture and timed inputs through pinned Scratch VM,
+  standalone JS, standalone Python and generated C. Assert expected script
+  order, score, clone state and costume transitions at named checkpoints.
+  Record known runtime approximations and keep any unresolved behavior
+  outside the admitted native subset.
+
+**Done when:** one real Blocks project and one equivalent authored Stage
+Pseudocode project build from their current inputs, and the relocated Linux
+SDL package plays the fixture with visible costume changes and keyboard input.
+A stop/restart run exercises cleanup and a positioned rejection test
+exercises an unsupported opcode. Retain the source map, asset hashes, replay
+and platform receipt. The headless traces qualify semantics and the SDL run
+qualifies actual presentation and input.
+
 ### NA-04 — Provide the SDL application host
 
 **P1 · selected shared-host owner + Brickwright runtime integration · depends on NA-01/02; developed alongside NA-03.**
@@ -272,6 +302,12 @@ without implying full Scratch, TypeScript or Arcade compatibility.
   keyboard/controller/touch input, clocks, audio queues, resources, storage,
   errors and shutdown. Specify byte widths, buffer ownership and threading.
   Keep profile language/physics semantics outside this low-level host boundary.
+- [ ] Share frame upload and presentation, input events, PCM output, asset
+  access and lifecycle between the Arcade and Scratch compiled adapters.
+  Specify which side controls the clock and event pump and when frame/audio
+  buffers may be reused. Keep Arcade scene timing and Scratch script timing
+  in their respective runtimes. Use the same host contract for Linux SDL and
+  the browser adapter when qualifying NA-08.
 - [ ] Implement the selected SDL provider, with SDL3 preferred for new host
   work, and a distinct BBCSDL/SDL2 adapter where required. Identify exactly
   which PXT SDL services can be reused.
@@ -282,8 +318,10 @@ without implying full Scratch, TypeScript or Arcade compatibility.
 **Done when:** one deterministic replay exercises frame output, input, sound,
 storage and repeated start/stop without a hung window or stale callback.
 Pixel/audio tolerances, device-dependent behavior and the platform thread
-contract are explicit. A synchronous infinite C loop is not accepted as a
-portable application host.
+contract are explicit. Qualify the same host interface with one fixture per
+profile, using Arcade/PXT and Scratch VM as separate behavioral references.
+Record reproducible frame and audio results, input mapping and clean restart
+for each claimed SDL or web backend.
 
 ### NA-05 — Deliver desktop packages, one OS/CPU at a time
 
@@ -437,14 +475,39 @@ and [its tests](../test/arcade-differential.test.mjs),
 contract. Some PXT tests skip without synchronized runtime assets; receipts
 must report those skips, not count suite completion as native build evidence.
 
+## Coordination with CrispBASIC CBAPP and NCOMP
+
+| Track | Owns | Handoff |
+| --- | --- | --- |
+| [CBAPP](https://github.com/CrispStrobe/crispbasic/blob/main/COMPILED-APP-ROADMAP.md) | Compile admitted BASIC into a distributable graphical application. CBAPP-00 owns source admission and descriptor, CBAPP-01/02 the C provider and run lifecycle, CBAPP-03 resources and packaging. | NA-09 pins and consumes the supplier contract. NA-01/10 record the app and source identity, map diagnostics and expose qualified exports. |
+| NA | Brickwright authored-source export, profile-specific Scratch and Arcade lowering, shared host, package orchestration and product qualification. | NA-04 owns the shared platform-services interface. A BASIC adapter can bridge typed services once the CBAPP SDL provider and renderer teardown are qualified. BBCSDL keeps BASIC VDU decoding and readback semantics. |
+| [NCOMP](https://github.com/CrispStrobe/crispbasic/blob/main/NATIVE-COMPILER-ROADMAP.md) | Deliver the BASIC **compiler** as a native or embeddable tool. NCOMP-00–06 cover the existing compiler with a QuickJS-first native delivery path. NCOMP-07–11 cover the later JavaScript-free implementation behind the compiler ABI. | NCOMP-04 can supply an optional build provider after artifact parity. NCOMP-05/06 concern where the **compiler** runs. CBAPP and NA retain their own execution and distribution checks for what the compiler produces. |
+
+CBAPP-00a, CBAPP-01a, CBAPP-02a and CBAPP-02b.1 already provide checked C
+emission, the `direct-c-v1` callbacks, the callable entry and cooperative
+cancellation. CBAPP-01b and CBAPP-02b.2 still cover the pinned SDL provider and
+renderer teardown. Use the existing compiler route to qualify the first BASIC
+app. Once the native build provider is proposed, require an exact supplier pin
+and evidence of matching admitted input, descriptor, source map, diagnostics,
+toolchain identity and artifact receipt before making it selectable.
+
+CBAPP-04–09 qualify BASIC app packages per OS/CPU and web target. NA-05–08
+qualify the corresponding Brickwright package cells, with runnable evidence
+for each supported source profile. CBAPP-10 maps supplier diagnostics.
+CBAPP-11 and NA-09/10/11 verify adoption from authored export through execution.
+A host library, a compiler installer and a runnable game each have their own
+release evidence.
+
 ## Delivery order and maintenance
 
 Start NA-00/01 and NA-02 together, then deliver one Linux graphical AOT slice
 through NA-03/04/05a/10. Use that shared contract for macOS and Windows; start
 mobile and web lifecycle probes early, then close their package cells
-individually. CrispBASIC's supplier work can progress in parallel and converge
-through NA-09. Reuse existing JS/Python export and compiler tests where they
-verify the same semantics, without treating those artifacts as AOT evidence.
+individually. In parallel, start NA-03d with the Scratch model and one headless
+replay. Attach its C output to NA-04 once the headless behavior matches the
+admitted Scratch contract. CrispBASIC's supplier work progresses in parallel
+and converges through NA-09. Keep native compiler delivery on the independent
+NCOMP schedule.
 
 Follow the [development workflow](DEVELOPMENT.md) and
 [CI selection policy](CI-ON-DEMAND.md). Implementation claims own bounded

@@ -312,35 +312,41 @@ the exported project with CPython + pygame and later package it for a supported
 desktop OS. The exported source is independently editable; arbitrary subsequent
 Python edits do not acquire a promise of conversion back to Scratch or MakeCode.
 
-Reuse the existing MakeCode source extraction, importer, assets and supported
-Scratch/pseudocode model, but do not force every export through pretty-printed
-text. Use a validated semantic intermediate representation that preserves the
-source dialect and the game metadata needed by each backend. The current SB3
-graph with Arcade extensions and semantic metadata is the first model to reuse;
-measure and extend its fidelity before inventing a parallel compiler model.
-Add explicit source spans and provenance. Export the current edited graph and
-current assets, not stale original MakeCode files retained for reference. Reuse
-the existing original-source current/stale/unsettled/none tracking contract.
-
-Conceptual route:
+Scratch Blocks and authored Stage Pseudocode already export executable
+JavaScript with a Canvas host and Python with a pygame host. The Blocks route
+reads the saved SB3 graph directly. The Pseudocode route parses the current
+revision, keeps authored lines and stable block IDs, and binds current media
+to the export. Both use sb3-creator's validated `bwgame-model-v1` and the
+`bwgame-v1` runtime contract. The two runtimes share seeded replay fixtures
+and implement the same declared Scratch subset.
+[Authored Stage export evidence](../lanes/2026-12-13-authored-pseudocode-game-export.md)
 
 ```mermaid
 flowchart TD
-    A[MakeCode Arcade] --> B[Source-aware import]
-    S[Scratch project] --> I[Validated semantic model]
-    P[Brickwright pseudocode] --> I
-    B --> I
-    I --> V[Existing VM execution]
-    I --> Y[Python game source]
-    Y --> R[pygame runtime and assets]
-    R --> D[Desktop bundles]
-    R --> W[Separate web qualification]
+    B[Scratch Blocks and media] --> M[bwgame-model-v1]
+    P[Authored Stage Pseudocode and media] --> M
+    M --> J[Editable JS and Canvas]
+    M --> Y[Editable Python and pygame]
+    M -. planned .-> C[Compiled Scratch C]
+    A[Authored Arcade source] -. NA Arcade lowering .-> D[Compiled Arcade C]
+    C -.-> H[Shared low-level platform host]
+    D -.-> H
 ```
 
-If an Arcade feature cannot survive the import/model, either extend the model or
-report the refusal before export. Generating Python after an already lossy import
-cannot recover the missing behavior. A direct Arcade-aware backend may be needed
-for constructs outside the common Scratch subset; keep that choice explicit.
+[NA-03d](NATIVE-APP-COMPILATION-ROADMAP.md#na-03d--add-c-output-to-the-scratch-game-export-model)
+adds a C backend to the same Scratch model. Share capability admission, source
+maps, assets and replay fixtures across the outputs. The C runtime implements
+the Scratch scheduling contract independently and is checked against Scratch VM
+as well as the JS and Python traces. The existing exports stay editable and keep
+their existing dependencies.
+
+For Arcade, reuse the existing source extraction, importer and asset tracking.
+Export the current project revision. Use the Scratch exporter for converted
+projects only after admitting the resulting behavior against its supported
+subset. An Arcade-specific lowering keeps PXT frame ordering, collision,
+tilemap and camera semantics and checks them against PXT replays. Share input,
+frame presentation, audio and packaging at the platform boundary.
+[Native compilation roadmap](NATIVE-APP-COMPILATION-ROADMAP.md)
 
 ### 6.2 The runtime is the substantial work
 
@@ -899,12 +905,12 @@ silently duplicate the live editor's world during preview. Keep renderer and
 host-service adapters separate from game logic so the same generated game can
 use the in-app preview or an exported player without a second semantic model.
 
-Start the editable-JS slice with one sprite/backdrop, keyboard or touch control,
-an update loop, collision, score, one admitted sound and clean restart. Use one
-original Scratch fixture and one imported Arcade fixture. Export from the
-current edited graph/assets, honor original-source current/stale tracking, and
-report exact/approximate/unsupported features before generation. Independently
-edited JS remains editable source with declared conversion limits.
+Extend the existing editable-JS and pygame fixture set with a cross-profile
+test for each intended conversion. For an imported Arcade fixture, verify the
+current edited graph and assets, original-source tracking and a positioned
+refusal for each required behavior outside the Scratch export subset.
+Independently edited JS remains editable source with declared conversion
+limits.
 
 ### 9.5 Export deliverables and packaging choices
 
