@@ -78,6 +78,10 @@ A saved Controller VGA widget clears the departing machine's picture on Stop
 or machine switch. The widget keeps its layout and preserves a newer picture
 from another producer. A VPS guest check switched between the shipped 8086 CGA
 and VGA graphics ROMs on one saved monitor.
+Mirrored Controller monitors can now be removed from Play or Edit. Removing
+one detaches only its mirror, exits fullscreen when active, and leaves the
+layout change in the undo history. CPC and C64 screen faces use their own
+session lifecycle.
 
 **B4 — The Code profile selector must not offer a route that cannot run.**
 The profile list is static; only profiles that need a source target are hidden.

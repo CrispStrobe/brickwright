@@ -906,7 +906,9 @@ const GUIComponent = props => {
             if (mirror.widget !== existing && !(widget.layout && Number.isFinite(widget.layout.y))) {
                 placeMachineScreen(controllerPanel, mirror.widget);
             }
+            const mountedMirror = mirror;
             setMachineConsole({widget: mirror.widget, face, keyboardSet: p.keyboardSet,
+                detach: () => { if (mirror === mountedMirror) stop(); },
                 keyIn: typeof p.keyInFn === 'function' ? p.keyInFn : null,
                 serialIn: typeof p.serialInFn === 'function' ? p.serialInFn : null,
                 mouseIn: typeof p.mouseInFn === 'function' ? p.mouseInFn : null,

@@ -19,11 +19,11 @@ test('machine mirror preserves default focus and permits a live background widge
     assert.ok(anchor >= 0 && start > anchor && end > start, 'actual machine mirror start exists');
     const calls = [];
     const widget = {name: 'display', type: 'simplevga'};
-    const mirror = {widget, start() { calls.push('start'); }};
     const win = {dispatchEvent(event) { calls.push(['dock', event.detail.value]); }};
     class Event { constructor(type, options) { this.type = type; this.detail = options.detail; } }
     const activateCodeTab = () => calls.push('Code');
     const captures = [];
+    const attachments = [];
     // setCodeDisplay is the component's React state setter (2abdae1c2: a machine mirror replaces a
     // CrispBASIC Code display); recording its argument is all a setter does in this scope.
     // setScreenSession unbinds a CPC/C64 screen face; the machine screen is laid out
@@ -33,11 +33,15 @@ test('machine mirror preserves default focus and permits a live background widge
         'window', 'CustomEvent', 'activateCodeTab', 'setCodeDisplay', 'setScreenSession', 'machineScreenFace',
         'placeMachineScreen',
         `let mirror; ${gui.slice(start, end)} return start;`);
-    const run = factory(() => calls.push('stop'), ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
+    const run = factory(() => calls.push('stop'), ({videoFn}) => {
+        assert.equal(videoFn(), 'frame');
+        return {widget, start() { calls.push('start'); }};
+    },
         {setMode(mode) { calls.push(['mode', mode]); }}, state => {
             assert.equal(state.widget, widget);
             calls.push(['console', state.widget.name]);
             captures.push(state.captureDisk);
+            attachments.push(state);
         }, win, Event, activateCodeTab,
         value => calls.push(['code-display', value]), value => calls.push(['screen-session', value]),
         payload => payload.face || null, (_panel, placedWidget) => placed.push(placedWidget));
@@ -52,6 +56,10 @@ test('machine mirror preserves default focus and permits a live background widge
     assert.deepEqual(calls, ['stop', ['code-display', null], ['screen-session', null], 'start', ['console', 'display'], ['mode', 'play']],
         'the display still starts and remains available without changing the visible dock');
     assert.deepEqual(captures, [null, captureDisk]);
+    attachments[0].detach();
+    assert.equal(calls.at(-1)?.[0], 'mode', 'closing an old monitor does not stop the replacement');
+    attachments[1].detach();
+    assert.equal(calls.at(-1), 'stop');
 });
 
 test('the interactive Controller console stays on its renamed display', () => {
