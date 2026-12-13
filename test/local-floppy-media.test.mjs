@@ -17,6 +17,19 @@ const original = {title: 'Reference floppy', machine: 'i8086',
     localFloppy: {name: 'reference.img', cylinders: 40, sectors: 9, sha256: hash(floppy)}};
 const disk = (bytes = floppy, name = 'reference.img') => new File([bytes], name);
 
+for (const [name, load] of [
+    ['XT disk picker', readLocalXtFloppy],
+    ['verified floppy library', file => readLibraryFloppy(file, original)]
+]) {
+    test(`${name} owns the bytes after reading the selected file`, async () => {
+        const supplied = floppy.slice();
+        const {config, fetcher} = await load({name: 'reference.img', size: supplied.length,
+            arrayBuffer: async () => supplied.buffer});
+        supplied[0] = 0x90;
+        assert.equal((await fetcher(config.slots.floppy)).bytes[0], floppy[0]);
+    });
+}
+
 test('local floppy: media resolution forwards cancellation to companion downloads', async t => {
     const controller = new AbortController();
     const error = new Error('reader cancelled');

@@ -99,8 +99,9 @@ test('reopen admits the saved raw image only through the explicit MINIX disk pic
     assert.deepEqual(config.slots.hdd.geometry, {cylinders: 130, heads: 16, sectors: 63});
     assert.equal(config.widgets[0].config.minixNativeCc, true);
     assert.equal(config.widgets[0].config.diskImageFileName, 'minix204-session.img');
-    assert.equal(fetcher(config.slots.hdd).bytes.buffer, bytes.buffer);
+    const launched = fetcher(config.slots.hdd).bytes;
     bytes[512 + 1024 + 16] = 0;
+    assert.equal(launched[512 + 1024 + 16], 0x68);
     await assert.rejects(openMinixSavedCompilerDisk(file), /partition layout/);
     await assert.rejects(openMinixSavedCompilerDisk(file, AbortSignal.abort()), {name: 'AbortError'});
 });

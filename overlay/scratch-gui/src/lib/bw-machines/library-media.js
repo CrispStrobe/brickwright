@@ -1,4 +1,5 @@
 import {downloadGuestNativeArtifact, downloadGuestWebArtifact, freedosBootRevision, guestWebMedia} from './guest-downloads.js';
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {createGrafx2Machine, grafx2Download, grafx2License} from './grafx2-dos.js';
 import {cuteMouseDownload} from './freedos-mouse.js';
 import {createSqliteMachine, readSqliteCode, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
@@ -594,9 +595,7 @@ export async function openLibraryXv6 (item, file, signal) {
     if (!file) return {config};
     const size = manifest.slots.filesystem.bytes;
     if (file.size !== size) throw new Error(`Choose the ${size}-byte filesystem image saved from xv6.`);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    signal?.throwIfAborted();
-    if (bytes.length !== size) throw new Error('The xv6 filesystem image size changed while reading it.');
+    const bytes = await readGuestFileBytes(file, size, 'xv6 filesystem image', signal);
     const url = 'local-media:xv6-filesystem';
     config.slots = {...config.slots, filesystem: {url}};
     return {config, fetcher: (ref, opts) => ref.url === url ? {bytes} : defaultImageFetcher(ref, opts)};

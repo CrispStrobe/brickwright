@@ -14,6 +14,7 @@ import {createServer} from 'node:http';
 import {extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+import {waitForControllerOutput} from './lib/right-pane-view.mjs';
 import {llvmCxxAvailable, llvmProfile, llvmSignatureAvailable} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
 import inventory from '../overlay/scratch-gui/src/lib/runtime-package-inventory.json' with {type: 'json'};
 
@@ -108,15 +109,13 @@ try {
         await trace(`before run (${expected})`);
         await run.click();
         await trace('after run click');
-        if (process.env.LLVM_ROUTE_TRACE) {
-            for (let i = 0; i < 24 && !(await status.innerText()).includes(expected); i++) {
-                await page.waitForTimeout(5000);
-                await trace(`t+${5 * (i + 1)}s runButton=${await run.count()} lang=${await page.evaluate(() =>
-                    document.querySelector('[data-testid="bw-lang-row"] [aria-pressed="true"], [data-testid="bw-lang-row"] [aria-selected="true"]')?.textContent || '?')}`);
-            }
+        try {
+            await page.waitForFunction(text => (document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '')
+                .includes(text), expected, {timeout: 120000});
+        } catch (error) {
+            await trace(`run did not reach ${expected}`);
+            throw error;
         }
-        await page.waitForFunction(text => (document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '')
-            .includes(text), expected, {timeout: 120000});
     };
     await runFor('main() returned 42');
     const check = page.getByTestId('bw-llvm-check');
@@ -177,24 +176,6 @@ try {
         await openCodeActions(page);
         return page.getByTestId(`${id}-menu`);
     };
-    // Board output is the Controller terminal: open it from the Debug panel and
-    // show the Widgets surface (as the other board journeys do) when it is not visible.
-    const serialShows = async (text, timeout = 180000) => {
-        const deadline = Date.now() + timeout;
-        while (Date.now() < deadline) {
-            const terminal = page.getByTestId('bw-serial-console').filter({hasText: text}).first();
-            if (await terminal.isVisible().catch(() => false)) return;
-            const open = page.getByRole('button', {name: 'Controller terminal', exact: true});
-            if (await open.isVisible().catch(() => false)) await open.click();
-            const surface = page.locator('[data-bw-stage-dock="controller"]').getByRole('combobox', {name: 'Controller surface'});
-            if (await surface.isVisible().catch(() => false) && await surface.inputValue() !== 'widgets') {
-                await surface.selectOption('widgets');
-            }
-            await page.waitForTimeout(1000);
-        }
-        throw new Error(`the Controller terminal did not show "${text}" within ${timeout} ms`);
-    };
-
     // LLVM-05: only when the pinned pack declares riscv32-console.
     if ((record.targets || []).includes('riscv32-console')) {
         await page.getByTestId('bw-device-select').selectOption('riscv32');
@@ -204,7 +185,7 @@ try {
         const rvProfile = page.getByTestId('bw-c-profile');
         if (await rvProfile.isVisible()) await rvProfile.selectOption('bw-run-c-riscv');
         await page.getByTestId('bw-run-c-riscv').click();
-        await serialShows('rv32 says 42');
+        await waitForControllerOutput(page, 'rv32 says 42');
         console.log('LLVM-05 RV32 journey: PASS');
         await page.getByTestId('bw-device-select').selectOption('');
     }
@@ -220,7 +201,7 @@ try {
             'optional Clang must not hide Arduino examples on a fresh Uno selection');
         await unoProfile.selectOption('bw-run-c-llvm-avr');
         await page.getByTestId('bw-run-c-llvm-avr').click();
-        await serialShows('uno says 42');
+        await waitForControllerOutput(page, 'uno says 42');
         console.log('LLVM-07 Uno journey: PASS');
         await page.getByTestId('bw-device-select').selectOption('');
     }
@@ -247,10 +228,10 @@ int main(void) {
         const downloads = mosRequests.length;
         const launch = page.getByTestId('bw-run-c-llvm-mos');
         await launch.click();
-        await serialShows('M42');
+        await waitForControllerOutput(page, 'M42');
         await setSource(program(8));
         await launch.click();
-        await serialShows('M48');
+        await waitForControllerOutput(page, 'M48');
         assert.equal(mosRequests.length, downloads);
         // Reload the app, then remove just the MOS installation. The WASI,
         // libc++ and STM32 journeys below must still run from the general pack.
@@ -262,7 +243,7 @@ int main(void) {
         await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-mos');
         await setSource(program(9));
         await launch.click();
-        await serialShows('M54');
+        await waitForControllerOutput(page, 'M54');
         const option = page.locator('[data-testid="bw-code-primary-download-options"] option[value="bw-install-llvm-mos"]');
         assert.equal(await option.count(), 0);
         const settings = page.getByTestId('bw-settings-menu-trigger');
@@ -390,7 +371,7 @@ int main(void) {
             '  bw_putc(\'\\n\');\n  return 42;\n}\n');
         await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-stm32');
         await page.getByTestId('bw-run-c-llvm-stm32').click();
-        await serialShows('f103 says 42');
+        await waitForControllerOutput(page, 'f103 says 42');
         console.log('LLVM-06 STM32F103 journey: PASS');
     }
     assert.equal(packRequests.length, installed, 'no compiler downloads after explicit installation');

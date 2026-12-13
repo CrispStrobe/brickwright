@@ -387,9 +387,11 @@ receipts. [Hosted build](https://github.com/CrispStrobe/brickwright/actions/runs
   The source checkout and application build must match for hosted evidence.
 - [x] Refresh the CI step census from completed runs for the three new
   workflows. [Recorded observations](docs/generated/ci-step-census.json)
-- [ ] Pass the wait census by replacing unconditional sleeps with observable
-  conditions. The published LLVM navigation check passed a local Chromium
-  replay, and its GitHub job still needs a successful published transfer.
+- [x] Pass the wait census by replacing unconditional sleeps with observable
+  conditions. The local census measured 195 sleeps overall and 106 in CI
+  scripts, totaling 117,930 ms in those scripts.
+- [ ] Rerun the published LLVM navigation job with a successful asset transfer.
+  The published navigation check passed a local Chromium replay.
   [Local LLVM result](docs/LLVM-WASM-ROADMAP.md#published-navigation-replay) ·
   [GitHub download failure](https://github.com/CrispStrobe/brickwright/actions/runs/49083618738)
 - [ ] Run one combined release build, confirm the served app revision,

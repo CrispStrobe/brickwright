@@ -79,15 +79,17 @@ test('xv6 reopens an owned raw filesystem while keeping the reviewed boot refere
         filesystem: {...published.slots.filesystem, bytes: 1024}}});
     const bytes = new Uint8Array(1024).fill(42);
     const {config, fetcher} = await openLibraryXv6(item, {
-        size: bytes.length, arrayBuffer: async () => bytes.slice().buffer
+        size: bytes.length, arrayBuffer: async () => bytes.buffer
     });
+    const expected = bytes.slice();
+    bytes.fill(0);
     const stock = await openLibraryMedia(item);
     assert.deepEqual(config.slots.hdd, stock.slots.hdd);
     assert.equal(config.slots.filesystem.sha256, undefined);
     const result = await runMachineConfig(config, {
         fetcher: (ref, opts) => ref.url.startsWith('local-media:') ? fetcher(ref, opts) :
             {bytes: Uint8Array.of(1), sha256: ref.sha256},
-        dispatch: detail => assert.deepEqual(detail.i80386Media.filesystem, bytes)
+        dispatch: detail => assert.deepEqual(detail.i80386Media.filesystem, expected)
     });
     assert.equal(result.mode, 'functional');
     assert.match(stock.slots.filesystem.url, /\/media\/fs\.img$/);
