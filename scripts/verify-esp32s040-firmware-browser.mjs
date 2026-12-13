@@ -153,6 +153,8 @@ async function observe () {
 async function openApp () {
     context = await browser.newContext({viewport: {width: 1600, height: 1100}, locale: 'en-US', serviceWorkers: 'block'});
     page = await context.newPage();
+    // Probes share the renderer with the running guest and its pixel compositor.
+    page.setDefaultTimeout(timeout);
     await observe();
     await page.addInitScript(() => {
         localStorage.clear();
