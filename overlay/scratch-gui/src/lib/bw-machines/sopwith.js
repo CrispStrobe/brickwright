@@ -17,7 +17,7 @@ export function createSopwithMachine (floppy, signal, gameArchive) {
         machine: 'i8086',
         floppyFormat: '120m',
         readFiles: async () => {
-            const [program, notice] = await readFreedosGuestPackage(gameArchive, release);
+            const [program, notice] = await readFreedosGuestPackage(gameArchive, release, signal);
             return [program, {name: 'COPYING.HTM', bytes: notice.bytes}];
         },
         startup: ['SWAUTH -n -k']

@@ -43,7 +43,7 @@ export function createWdeMachine (floppy, signal, archive) {
     return createFreedosGuest(floppy, {
         title: 'WDe 1.1 (FAT12)', machine: 'i80386',
         readFiles: async () => [
-            ...await readFreedosGuestPackage(archive, release),
+            ...await readFreedosGuestPackage(archive, release, signal),
             {name: 'LAB.IMG', bytes: createWdeSampleDisk()}
         ],
         startup: ['WDE -m LAB.IMG']

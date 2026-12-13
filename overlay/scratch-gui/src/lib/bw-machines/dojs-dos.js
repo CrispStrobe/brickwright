@@ -54,12 +54,12 @@ async function coreBootScripts (bytes, reduced) {
     return boot.generateAsync({type: 'uint8array', compression: 'STORE'});
 }
 
-async function readDojsFiles (archive, runtime) {
-    const files = await readFreedosGuestPackage(archive, release);
+async function readDojsFiles (archive, runtime, signal) {
+    const files = await readFreedosGuestPackage(archive, release, signal);
     const jsboot = files.find(file => file.name === 'JSBOOT.ZIP');
     jsboot.bytes = await coreBootScripts(jsboot.bytes, archive.size === guestWebMedia.dojs.size);
     files.find(file => file.name === 'LICENSE').name = 'LICENSE.TXT';
-    files.push(...await readDjgppCoprocessor(runtime));
+    files.push(...await readDjgppCoprocessor(runtime, signal));
     return files;
 }
 
@@ -70,7 +70,7 @@ export async function createDojsMachine (floppy, signal, archive, runtime, sourc
     const media = await createFreedosGuest(floppy, {
         title: 'DOjS (DOS)',
         hardDiskLabel: 'DOJS LAB',
-        readHardDiskFiles: () => readDojsFiles(archive, runtime),
+        readHardDiskFiles: () => readDojsFiles(archive, runtime, signal),
         readFiles: () => [{name: 'SKETCH.JS', bytes: dosText(source.trimEnd().split(/\r\n?|\n/))}],
         startup: ['C:', 'SET 387=N', 'SET EMU387=C:\\EMU387.DXE', 'CWSDPMI -p -s-', 'ECHO Starting DOjS...',
             'DOJS -r -w 320 -b 8 -s -f -t -j A:\\JSLOG.TXT A:\\SKETCH.JS',

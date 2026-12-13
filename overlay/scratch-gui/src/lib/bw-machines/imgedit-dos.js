@@ -45,7 +45,7 @@ export function createImgEditMachine (floppy, signal, archive, driver) {
     return createFreedosGuest(floppy, {
         title: 'ImgEdit (DOS)',
         async readFiles () {
-            const editor = await readFreedosGuestPackage(archive, imgEdit);
+            const editor = await readFreedosGuestPackage(archive, imgEdit, signal);
             const mouse = await loadCuteMouse(driver, signal);
             return [...editor, ...mouse, {name: 'DOT.BMP', bytes: imgEditStarterBmp()}];
         },

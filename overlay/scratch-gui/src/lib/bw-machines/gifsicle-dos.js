@@ -25,8 +25,8 @@ export function createGifsicleMachine (floppy, signal, archive, extender) {
         title: 'gifsicle 1.92a (DOS)',
         async readFiles () {
             const [program, [binary, notice]] = await Promise.all([
-                readFreedosGuestPackage(archive, gifsicle),
-                readCwsdpmi(extender)
+                readFreedosGuestPackage(archive, gifsicle, signal),
+                readCwsdpmi(extender, signal)
             ]);
             return [...program, {...binary, name: 'CWSDPMI.EXE'}, notice, ...frames.map((frame, index) => ({
                 name: index ? 'TWO.GIF' : 'ONE.GIF',

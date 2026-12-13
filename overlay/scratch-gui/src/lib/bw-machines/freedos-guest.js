@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {downloadGuestWebArtifact, guestWebMedia} from './guest-downloads.js';
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {sha256Hex} from './activate.js';
 import {writeDosFloppyFiles} from './kim1-xkim-fat.js';
 import {localFloppyMedia, pcXtFloppy} from './local-floppy.js';
@@ -29,23 +30,11 @@ export async function downloadFreedosFloppy (format, signal) {
 
 export const dosText = lines => new TextEncoder().encode([...lines, ''].join('\r\n'));
 
-async function readMedia(file, label, signal) {
-    signal?.throwIfAborted();
-    const length = file.size;
-    let bytes;
-    try {
-        bytes = new Uint8Array(await file.arrayBuffer());
-    } catch (error) {
-        signal?.throwIfAborted();
-        throw new Error(`Could not read ${label}.`, {cause: error});
-    }
-    signal?.throwIfAborted();
-    if (bytes.length !== length) throw new Error(`The selected ${label} size changed while reading it.`);
-    return bytes;
-}
-
 async function hashMedia(bytes, signal) {
-    const hash = await sha256Hex(bytes);
+    const hash = await sha256Hex(bytes).catch(error => {
+        signal?.throwIfAborted();
+        throw error;
+    });
     signal?.throwIfAborted();
     return hash;
 }
@@ -60,10 +49,11 @@ async function openZip(bytes, signal) {
 
 async function readFreedosFloppy (file, {size, member, sha256, hosted, legacyHosted}, signal) {
     signal?.throwIfAborted();
-    if (file?.size !== size && file?.size !== archiveBytes) {
+    const selectedSize = file?.size;
+    if (selectedSize !== size && selectedSize !== archiveBytes) {
         throw new Error(`Choose ${member} or the official FreeDOS 1.4 Floppy Edition ZIP.`);
     }
-    let source = await readMedia(file, 'FreeDOS media', signal);
+    let source = await readGuestFileBytes(file, selectedSize, 'selected FreeDOS media', signal);
     let checksum = await hashMedia(source, signal);
     if (source.length === archiveBytes) {
         if (checksum !== archiveHash) throw new Error('The FreeDOS 1.4 ZIP checksum differs.');
@@ -83,11 +73,13 @@ async function readFreedosFloppy (file, {size, member, sha256, hosted, legacyHos
 
 export async function readFreedosGuestPackage (file, {title, name, size, sha256, directory, files, variants = []}, signal) {
     signal?.throwIfAborted();
-    const possible = [{size, sha256}, ...variants].filter(item => item.size === file?.size);
-    if (!possible.length) throw new Error(`Choose the official ${title} ZIP.`);
-    const bytes = await readMedia(file, `${name} ZIP`, signal);
+    const selectedSize = file?.size;
+    const checksums = [{size, sha256}, ...variants].filter(item => item.size === selectedSize)
+        .map(item => item.sha256?.toLowerCase()).filter(Boolean);
+    if (!checksums.length) throw new Error(`Choose the official ${title} ZIP.`);
+    const bytes = await readGuestFileBytes(file, selectedSize, `selected ${name} ZIP`, signal);
     const checksum = await hashMedia(bytes, signal);
-    if (!possible.some(item => item.size === bytes.length && item.sha256 === checksum)) {
+    if (!checksums.includes(checksum)) {
         throw new Error(`The ${name} ZIP checksum differs. Choose the official release archive.`);
     }
     const archive = await openZip(bytes, signal);

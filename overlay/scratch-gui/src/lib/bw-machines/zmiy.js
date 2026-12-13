@@ -17,7 +17,7 @@ export function createZmiyMachine (floppy, signal, gameArchive) {
     return createFreedosGuest(floppy, {
         title: release.title,
         machine: 'i8086',
-        readFiles: () => readFreedosGuestPackage(gameArchive, release),
+        readFiles: () => readFreedosGuestPackage(gameArchive, release, signal),
         startup: ['ZMIY /cga /timer=loop']
     }, signal);
 }
