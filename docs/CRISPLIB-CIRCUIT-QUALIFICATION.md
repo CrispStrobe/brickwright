@@ -1581,18 +1581,28 @@ node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --pico --l
 ### Native micro:bit V2 SPI and I²C peripherals
 
 The five Circuit cards use P13/P15/P14 for SPI and P12/P16 for the
-separate MAX7219 and MCP3008 chip selects. The MAX7219 output stage
-uses a 74HCT245 at 5 V. P0/P1 run the 3.3 V BH1750, AS5600, and
+separate MAX7219 and MCP3008 chip selects. A 74HCT245 drives the
+MAX7219 inputs at 5 V. P0/P1 run the 3.3 V BH1750, AS5600, and
 SSD1306 bus. Chromium opened each card, loaded its schematic and
 native firmware, observed `BUS OK`, and verified the matrix and OLED.
 
 Each of the five firmware variants passed two cold boots, a detached
 MISO input, held SCL, held SDA, and replay after releasing SCL. Each
 cold boot captured 24 matrix frames, seven ADC frames and 60 I²C
-frames. The longest simulated ADC conversion was 78.9 µs. Live SDA
-release remains open after an observed BH1750 read NACK.
+frames. The longest simulated ADC conversion was 78.9 µs.
 
-The replay uses LabWired `8a051879`, Board `106e7528724d8dce7a165706a10b19df2cf10d34`
+The SDA recovery replay caught a simulator defect on a bus whose
+SCL qualified for digital settling but whose SDA was wired to a
+switch. The fast clock path decoded the BH1750 ACK and left the
+electrical SDA value stale. The supplier fix settles SDA whenever
+the slave's drive changes on a net outside the fast path. The
+replay releases SCL and SDA separately and runs the rest of the
+example without analog probe reads. All five firmware variants passed
+all 35 wired replay cases with the fix.
+[Solver change and regression test](https://github.com/CrispStrobe/bw-board/commit/8318abe9663bd3fe2fafe81316e7f2903fd6a40b) ·
+[SDA recovery supplier CI](https://github.com/CrispStrobe/bw-board/actions/runs/49034505654)
+
+The initial replay used LabWired `8a051879`, Board `106e7528724d8dce7a165706a10b19df2cf10d34`
 and Circuit UI `14e9d6f58dbefdb288bfe47c0e594d951babe004`.
 [Board source](https://github.com/CrispStrobe/bw-board/commit/106e7528724d8dce7a165706a10b19df2cf10d34) ·
 [Board CI](https://github.com/CrispStrobe/bw-board/actions/runs/49028542716) ·

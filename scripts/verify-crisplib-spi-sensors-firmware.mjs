@@ -358,4 +358,5 @@ assert.deepEqual(first, second);
 const disconnectedMiso = await replay(true);
 const held = microbit ? [await replay(false, pins.scl), await replay(false, pins.sda)] : undefined;
 const restoredClock = microbit ? await replay(false, pins.scl, true) : undefined;
-console.log(JSON.stringify({coldBoots: [first, second], disconnectedMiso, held, restoredClock}, null, 2));
+const restoredData = microbit ? await replay(false, pins.sda, true) : undefined;
+console.log(JSON.stringify({coldBoots: [first, second], disconnectedMiso, held, restoredClock, restoredData}, null, 2));
