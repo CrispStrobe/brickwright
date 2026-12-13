@@ -6,6 +6,7 @@ import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
 import {createCodeDebugAdapter} from '../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js';
 import {codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
+import {PYBADGE_UART_SIM} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const gui = read('overlay/scratch-gui/src/components/gui/gui.jsx');
 const panel = read('overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx');
@@ -75,9 +76,10 @@ test('microbit mirror keeps debugger visible while other LabWired defaults remai
     assert.equal(read('packages/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'), panel);
     const body = scopeAfter(panel, 'mirrorRunnerDisplay (runner, keyboardSet) {');
     const calls = [];
-    const Panel = new Function('window', `return class { mirrorRunnerDisplay (runner, keyboardSet) ${body} };`)({
+    const Panel = new Function('window', 'PYBADGE_UART_SIM',
+        `return class { mirrorRunnerDisplay (runner, keyboardSet) ${body} };`)({
         bwMirrorMachineVideo: payload => calls.push(payload)
-    });
+    }, PYBADGE_UART_SIM);
     const p = new Panel();
     const runner = {video: () => ({width: 5, height: 5})};
     p.state = {kind: 'labwired', labwiredChip: 'board:microbit-v2'};
@@ -90,6 +92,11 @@ test('microbit mirror keeps debugger visible while other LabWired defaults remai
     p.state.labwiredChip = 'firmware:esp32-4848s040-merged-flash';
     p.mirrorRunnerDisplay({...runner, esp32S040PartId: 'panel-a'});
     assert.equal(calls.length, 2, 'a placed S040 retains its circuit face');
+    p.state.labwiredChip = PYBADGE_UART_SIM;
+    p.mirrorRunnerDisplay(runner);
+    assert.equal(calls[2].focusController, false);
+    assert.equal(calls[2].transient, true);
+    assert.equal(calls[2].widget.name, 'PyBadge TFT');
 });
 
 function firmwareFocusFixture (firstStart = null) {
@@ -132,7 +139,7 @@ function firmwareFocusFixture (firstStart = null) {
     const greenFlag = scopeAfter(panel, 'async onGreenFlag () {').replace(
         /await import\([\s\S]*?debug-runner\.js'\)/, 'await loadPolicy()');
     const Panel = new Function('window', 'ReactDOM', 'createRunner', 'loadPolicy', 'codeIdeSessionFor',
-        'createCodeDebugAdapter', `return class {
+        'createCodeDebugAdapter', 'PYBADGE_UART_SIM', `return class {
         _ownsCodeMedia(detail) ${scopeAfter(panel, '_ownsCodeMedia (detail) {')}
         _onAsmRomReady(e) ${scopeAfter(panel, '_onAsmRomReady (e) {')}
         async _runSketch(detail) ${scopeAfter(panel, '_runSketch (detail) {')}
@@ -146,7 +153,7 @@ function firmwareFocusFixture (firstStart = null) {
         mirrorRunnerDisplay(runner, keyboardSet) ${scopeAfter(panel, 'mirrorRunnerDisplay (runner, keyboardSet) {')}
     }`)(browser, {unstable_batchedUpdates: callback => callback()}, createRunner,
         async () => ({runnerCompilesProjectBlocks: () => false, selectDebugTargetKind: () => 'labwired'}),
-        codeIdeSessionFor, createCodeDebugAdapter);
+        codeIdeSessionFor, createCodeDebugAdapter, PYBADGE_UART_SIM);
     const open = () => {
         const host = new Panel();
         host.props = {vm: {runtime: {}}};

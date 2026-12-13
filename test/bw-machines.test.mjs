@@ -1208,10 +1208,11 @@ test('activation batch: the XT ROM echoes Controller keys to actual CGA memory',
     for (let i = 0; i < 3000; i++) machine.step();
 
     const panel = new ControllerPanel();
-    panel.addWidget('keys', 'keyboard');
+    const savedButton = panel.addWidget('keys', 'button');
+    const savedKeypad = panel.addWidget('keys (2)', 'keypad');
     const sched = manualScheduler();
     const steer = createKeyboardSteer({
-        panel, widgetName: 'keys', schedule: sched.schedule, cancel: sched.cancel,
+        panel, widget: {name: 'keys', type: 'keyboard'}, schedule: sched.schedule, cancel: sched.cancel,
         keyIn (scan) {
             const accepted = machine.keyIn(scan);
             // Give the guest IRQ handler time to acknowledge the hardware latch.
@@ -1221,13 +1222,19 @@ test('activation batch: the XT ROM echoes Controller keys to actual CGA memory',
     });
     steer.start();
     try {
+        const keys = panel.getWidget('keys (3)');
+        assert.equal(keys?.type, 'keyboard');
+        assert.equal(steer.widget, keys);
         assert.equal(sched.scheduled, false);
-        for (const key of [0, 104, 0, 105]) panel.pushKeyboardKey('keys', key);
+        for (const key of [0, 104, 0, 105]) panel.pushKeyboardKey(keys.name, key);
         sched.flush();
         assert.equal(steer.keysSent, 4);
         assert.equal(String.fromCharCode(machine._read(0xb8000), machine._read(0xb8002)), 'hi');
         assert.equal(sched.scheduled, false);
     } finally { steer.stop(); }
+    assert.equal(panel.getWidget('keys'), savedButton);
+    assert.equal(panel.getWidget('keys (2)'), savedKeypad);
+    assert.equal(panel.getWidget('keys (3)'), null);
 });
 
 test('a busy guest keyboard retains the rest of a shifted key and the following input', () => {
@@ -1324,6 +1331,30 @@ test('a declared or pre-existing machine keyboard stays on the Controller after 
     declared.stop();
     assert.ok(panel.getWidget('PC keyboard'));
     assert.ok(panel.getWidget('Declared keyboard'));
+});
+
+test('a guest keypad with a colliding name does not bind to an existing keyboard', () => {
+    const panel = new ControllerPanel();
+    const savedKeyboard = panel.addWidget('input', 'keyboard');
+    const sent = [];
+    const sched = manualScheduler();
+    const steer = createKeyboardSteer({panel, widget: {
+        name: 'input', type: 'keypad', config: {rows: 1, cols: 1, labels: ['7']}
+    }, keyIn: code => sent.push(code), schedule: sched.schedule, cancel: sched.cancel});
+
+    steer.start();
+    try {
+        const keypad = panel.getWidget('input (2)');
+        assert.equal(keypad?.type, 'keypad');
+        assert.equal(steer.widget, keypad);
+        panel.pushKeyboardKey('input', 97);
+        assert.equal(sched.scheduled, false);
+        panel.setKeypadInput('input (2)', 0);
+        assert.deepEqual(sent, [0x08, 0x88]);
+    } finally { steer.stop(); }
+    assert.equal(panel.getWidget('input'), savedKeyboard);
+    assert.equal(panel.readKeyboardKey('input'), 97);
+    assert.equal(panel.getWidget('input (2)'), null);
 });
 
 test('a manifest keypad sends the guest each press as XT scancodes', async () => {

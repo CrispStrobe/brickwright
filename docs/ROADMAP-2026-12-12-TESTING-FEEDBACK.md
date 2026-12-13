@@ -101,6 +101,11 @@ Done when: each pair either has a Controller screen and input path, or is not
 offered, and the audit is a checked-in table (`docs/generated/…`) whose test
 walks every pair.
 
+A saved widget occupying the guest keyboard or screen name no longer blocks
+input or overlaps the fallback display. Controller places the actual fallback
+widgets clear of the saved layout and removes them on shutdown. The shipped
+XT keyboard ROM echoes keys from a fallback widget into CGA memory.
+
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
 The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
 The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it
