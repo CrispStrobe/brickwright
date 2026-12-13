@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {ControllerPanel} from 'bw-board/controller.js';
-import {clearControllerPanel, createWidgetButtonInputs, releaseMomentaryButtons, serializeControllerPanel}
+import {clearControllerPanel, createWidgetButtonInputs, releaseMomentaryControls, serializeControllerPanel}
     from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx',
@@ -19,10 +19,10 @@ class Component {
 const noop = () => {};
 const View = new Function(
     'React', 'notifyUndoState', 'registerUndoSurface', 'codeDebugSlotRef', 'serializeControllerPanel',
-    'clearControllerPanel', 'createWidgetButtonInputs', 'releaseMomentaryButtons',
+    'clearControllerPanel', 'createWidgetButtonInputs', 'releaseMomentaryControls',
     methods + '\n}\nreturn ControllerPanelView;'
 )({Component}, noop, () => noop, noop, serializeControllerPanel,
-    clearControllerPanel, createWidgetButtonInputs, releaseMomentaryButtons);
+    clearControllerPanel, createWidgetButtonInputs, releaseMomentaryControls);
 
 function fixture(t) {
     const panel = new ControllerPanel();
@@ -156,4 +156,77 @@ test('panel and runtime replacement roll back in-flight edits, detach observers 
     assert.equal(view.state.revision, revision);
     next.addWidget('new-panel-only', 'button');
     assert.equal(view.state.revision, revision + 1);
+});
+
+const momentaryControlEvents = new Function(source.slice(source.indexOf('function momentaryControlEvents('),
+    source.indexOf('function WidgetButton(')) + '\nreturn momentaryControlEvents;')();
+
+test('D-pad pointer cancel, lost capture, and focused Space release only their own holds', t => {
+    const {panel, view} = fixture(t);
+    const pad = panel.addWidget('pad', 'dpad');
+    panel.setMode('play');
+    const right = momentaryControlEvents('pad', view._buttonInputs, 'right');
+    const up = momentaryControlEvents('pad', view._buttonInputs, 'up');
+    const captured = [];
+    const pointer = pointerId => ({pointerId, button: 0, stopPropagation() {},
+        currentTarget: {setPointerCapture: id => captured.push(id), hasPointerCapture: () => true}});
+    const space = {key: ' ', preventDefault() {}};
+    right.onPointerDown(pointer(11));
+    right.onPointerDown(pointer(12));
+    up.onPointerDown(pointer(13));
+    right.onKeyDown(space);
+    assert.deepEqual(captured, [11, 12, 13]);
+    right.onPointerLeave(pointer(11));
+    assert.equal(pad.state.right, true);
+    right.onPointerCancel(pointer(11));
+    right.onLostPointerCapture(pointer(12));
+    assert.deepEqual(pad.state, {up: true, down: false, left: false, right: true});
+    right.onBlur();
+    assert.equal(pad.state.right, false);
+    up.onPointerUp(pointer(13));
+    assert.equal(panel.isPressed('pad'), false);
+});
+
+test('stale D-pad releases after Stop and replacement leave the new hold intact', t => {
+    const {panel, runtime, view} = fixture(t);
+    panel.addWidget('pad', 'dpad');
+    panel.setMode('play');
+    const left = momentaryControlEvents('pad', view._buttonInputs, 'left');
+    const pointer = pointerId => ({pointerId, button: 0, stopPropagation() {}, currentTarget: {}});
+    left.onPointerDown(pointer(1));
+    runtime.emit('PROJECT_STOP_ALL');
+    assert.equal(panel.isPressed('pad'), false);
+    view._removeWidget('pad');
+    panel.addWidget('pad', 'dpad');
+    left.onPointerDown(pointer(2));
+    left.onLostPointerCapture(pointer(1));
+    assert.equal(panel.isPressed('pad'), true);
+    left.onPointerUp(pointer(2));
+    assert.equal(panel.isPressed('pad'), false);
+});
+
+test('analog joystick captures one pointer and centers only when that pointer ends', () => {
+    const start = source.indexOf('class JoystickWidget');
+    const methods = source.slice(start, source.indexOf('    render() {', start));
+    const Joystick = new Function('React', methods + '\n}\nreturn JoystickWidget;')({
+        Component, createRef: () => ({current: {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})}})
+    });
+    const writes = [];
+    const captures = [];
+    const joystick = new Joystick({name: 'stick', mode: 'play', onInput: (...args) => writes.push(args)});
+    // Exercise pointer routing independently of the rendered joystick geometry.
+    joystick._getRelative = event => ({x: event.clientX, y: 0});
+    const pointer = (pointerId, clientX, button = 0) => ({pointerId, clientX, button, preventDefault() {},
+        currentTarget: {setPointerCapture: id => captures.push(id)}});
+    joystick._onPointerDown(pointer(4, 20, 2));
+    joystick._onPointerDown(pointer(1, 25));
+    joystick._onPointerDown(pointer(2, 60));
+    joystick._onPointerMove(pointer(2, 70));
+    joystick._onPointerUp(pointer(2, 70));
+    joystick._onPointerMove(pointer(1, 50));
+    joystick._onPointerUp(pointer(1, 50));
+    joystick._onPointerUp(pointer(1, 50));
+    assert.deepEqual(captures, [1]);
+    assert.deepEqual(writes, [['stick', 25, 0], ['stick', 50, 0], ['stick', 0, 0]]);
+    assert.equal(joystick.state.dragging, false);
 });
