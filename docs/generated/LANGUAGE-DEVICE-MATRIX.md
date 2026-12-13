@@ -216,6 +216,7 @@ question from whether the row agrees with the code.
 | CrispBASIC | Scratch stage / In-app | WASM interpreter | Built in |
 | Run SDL in app with Arcade controls | Scratch stage / In-app | Run on a 160 × 120 Controller display with D-pad and A/B input | Cross-origin isolated preview |
 | Build Wasm and run | Scratch stage / In-app | Compile WASI and run with SDL or the VDU canvas in Controller | Configured CrispBASIC Wasm compiler and toolchain access |
+| Build Wasm and run with Arcade controls | Scratch stage / In-app | Compile WASI and run with the SDL D-pad and A/B controls in Controller | Configured CrispBASIC Wasm compiler, toolchain access and isolated preview |
 | Build Wasm and run on Arduino Uno circuit | Scratch stage / In-app | Run the compiled program against the Arduino Uno circuit | Configured CrispBASIC Wasm compiler, isolated preview and a circuit with one Arduino Uno |
 | Wasm · WASI | Scratch stage / In-app | Download the compiled Wasm program | Configured CrispBASIC Wasm compiler and toolchain access |
 | Wasm · Brickwright I/O | Scratch stage / In-app | Download the compiled Wasm program | Configured CrispBASIC Wasm compiler and toolchain access |
