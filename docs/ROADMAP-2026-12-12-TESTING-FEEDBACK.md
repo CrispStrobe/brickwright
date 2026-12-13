@@ -166,6 +166,12 @@ CHIP-8 Controller teardown and instruction traps release guest keys immediately.
 Late frame callbacks leave the stopped guest idle. The Pulse Panel verifier
 checks teardown with the pinned WebAssembly runtime and ROM.
 
+Controller file exports release temporary browser links and object URLs
+when setup or handoff fails. Cancelling Web Share ends the action, while an
+unsupported share still falls back to a normal download. A headless Chromium
+probe saved the exact disk bytes, verified object URL cleanup, and exercised
+the Share cancellation path.
+
 **B9 — The four Electron workshop shortcut test needs a realistic budget.**
 (closed 2026-12-12) `the four workshop shortcuts draw translated headings in the
 Code preview` drives eight full lesson selections — gallery mount, listing run,
