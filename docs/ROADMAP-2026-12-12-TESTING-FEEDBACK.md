@@ -110,6 +110,13 @@ input or overlaps the fallback display. Controller places the actual fallback
 widgets clear of the saved layout and removes them on shutdown. The shipped
 XT keyboard ROM echoes keys from a fallback widget into CGA memory.
 
+The Machines importer now recognizes DOSBox A-drive images and explicit boot
+drives, selects the AT for hard disks with automatic CPU settings, and picks
+the 386 DOS services route for standalone executables. It follows guest drive
+and directory changes, drops unmounted media and unsupported optical mounts,
+and forwards the command tail. Hosted Media Lab paths resolve against the
+manifest origin and legacy floppy checksums are verified on launch.
+
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
 The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
 The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it
