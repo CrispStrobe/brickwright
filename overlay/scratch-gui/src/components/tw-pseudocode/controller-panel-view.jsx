@@ -2350,7 +2350,7 @@ class ControllerPanelView extends React.Component {
                                 key={w.name}
                                 widget={w}
                                 face={w === screen}
-                                fullScreen={serialFullScreen && isSerialFace(w)}
+                                fullScreen={(serialFullScreen && isSerialFace(w)) || (chip8FullScreen && w === screen)}
                                 hidden={serialFullScreen && isMicrobitSimFace(w)}
                                 immersive={Boolean(chip8FullScreen)}
                                 fitCanvas={Boolean(chip8FullScreen) ||
