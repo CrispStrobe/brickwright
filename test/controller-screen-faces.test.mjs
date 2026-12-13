@@ -306,7 +306,7 @@ test('the program screen face shows the VDU, sends keys and offers a line only w
 
 
 test('a replaced micro:bit matrix clears the old LEDs before the new firmware draws', async t => {
-    const MicrobitMatrix = await loadComponent(['microbit-matrix.jsx'], t);
+    const MicrobitMatrix = await loadComponent(['machine-momentary-button.jsx', 'microbit-matrix.jsx'], t);
     const {create, act} = require('react-test-renderer');
     const React = require('react');
     const clock = fakeFrames(t);
@@ -340,7 +340,7 @@ test('a replaced micro:bit matrix clears the old LEDs before the new firmware dr
 });
 
 test('micro:bit buttons support simultaneous touches and release only their own inputs', async t => {
-    const MicrobitMatrix = await loadComponent(['microbit-matrix.jsx'], t);
+    const MicrobitMatrix = await loadComponent(['machine-momentary-button.jsx', 'microbit-matrix.jsx'], t);
     const {create, act} = require('react-test-renderer');
     const React = require('react');
     let view;
@@ -446,4 +446,66 @@ test('switching or attaching a trainer detaches the previous Controller surfaces
     }
     onTrainerSelected({detail: {kind: 'i8086'}});
     assert.deepEqual(calls, [], 'an unrelated extraction does not detach Controller');
+});
+
+test('micro:bit matrix paints byte-backed frames, blanks malformed frames, and resumes', async t => {
+    const MicrobitMatrix = await loadComponent(['machine-momentary-button.jsx', 'microbit-matrix.jsx'], t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const clock = fakeFrames(t);
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'ImageData');
+    Object.defineProperty(globalThis, 'ImageData', {configurable: true, value: class {
+        constructor (data, width, height) {
+            assert.ok(data instanceof Uint8ClampedArray);
+            assert.deepEqual([data.length, width, height], [100, 5, 5]);
+            this.data = data;
+        }
+    }});
+    t.after(() => original ? Object.defineProperty(globalThis, 'ImageData', original) : delete globalThis.ImageData);
+    const output = [];
+    const context = {
+        putImageData: image => output.push(image.data[0]),
+        clearRect: () => output.push('clear')
+    };
+    let frame = {width: 5, height: 5, rgba: new Uint8Array(100).fill(127)};
+    let view;
+    act(() => { view = create(React.createElement(MicrobitMatrix, {readFrame: () => frame}), {
+        createNodeMock: () => ({getContext: () => context})
+    }); });
+    try {
+        frame = {...frame, rgba: new Uint8Array(96)};
+        clock.flush();
+        frame = {...frame, rgba: new Uint16Array(100)};
+        clock.flush();
+        frame = {...frame, width: 4, rgba: new Uint8ClampedArray(100)};
+        clock.flush();
+        frame = {...frame, width: 5, rgba: Array(100).fill(42)};
+        clock.flush();
+        assert.deepEqual(output, [127, 'clear', 'clear', 'clear', 42]);
+    } finally { act(() => view.unmount()); }
+});
+
+test('a queued callback cannot paint or restart the micro:bit matrix after unmount', async t => {
+    const MicrobitMatrix = await loadComponent(['machine-momentary-button.jsx', 'microbit-matrix.jsx'], t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const scheduled = [];
+    const cancelled = [];
+    for (const [name, value] of [
+        ['requestAnimationFrame', callback => scheduled.push(callback)],
+        ['cancelAnimationFrame', request => cancelled.push(request)]
+    ]) {
+        const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+        Object.defineProperty(globalThis, name, {configurable: true, value});
+        t.after(() => previous ? Object.defineProperty(globalThis, name, previous) : delete globalThis[name]);
+    }
+    let reads = 0;
+    let view;
+    act(() => { view = create(React.createElement(MicrobitMatrix, {readFrame: () => { reads++; return null; }}),
+        {createNodeMock: () => ({getContext: () => ({clearRect () {}})})}); });
+    act(() => view.unmount());
+    scheduled[0]();
+    assert.equal(reads, 1);
+    assert.equal(scheduled.length, 1);
+    assert.deepEqual(cancelled, [1]);
 });
