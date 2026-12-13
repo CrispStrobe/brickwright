@@ -127,7 +127,8 @@ test('the STC89 gallery packages five native images and artwork for each wired b
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const part of ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad']) {
+    for (const part of ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad',
+        'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780']) {
         const prefix = `crisplib-stc89-${part}`;
         const entries = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);

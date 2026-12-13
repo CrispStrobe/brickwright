@@ -1,0 +1,169 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "P1.6",
+        "P1.7"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 320,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 455,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "rtc",
+      "kind": "ds3231",
+      "x": 650,
+      "y": 300,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {
+        "temperature": -10.25
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "MCU-P1.6-pullScl-b",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.7-pullSda-b",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "VCC-vcc-rtc-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-rtc-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.6-rtc-scl",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "MCU-P1.7-rtc-sda",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "sda"
+      }
+    }
+  ]
+}
