@@ -3948,5 +3948,185 @@
       "introDE": "crisplib-stm32g030-keypad/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 Shift registers, seven-segment digit and TMP36 · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 Schieberegister, Siebensegmentanzeige und TMP36 · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-peripherals/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 Shift registers, seven-segment digit and TMP36 · CrispBASIC",
+      "de": "CrispLib micro:bit V2 Schieberegister, Siebensegmentanzeige und TMP36 · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-peripherals/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-peripherals-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 Shift registers, seven-segment digit and TMP36 · CrispLogo",
+      "de": "CrispLib micro:bit V2 Schieberegister, Siebensegmentanzeige und TMP36 · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-peripherals/logo.hex",
+      "intro": "crisplib-microbit-v2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 Shift registers, seven-segment digit and TMP36 · Cowgol",
+      "de": "CrispLib micro:bit V2 Schieberegister, Siebensegmentanzeige und TMP36 · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-peripherals/cowgol.hex",
+      "intro": "crisplib-microbit-v2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-peripherals-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 Shift registers, seven-segment digit and TMP36 · ACK Pascal",
+      "de": "CrispLib micro:bit V2 Schieberegister, Siebensegmentanzeige und TMP36 · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-peripherals/pascal.hex",
+      "intro": "crisplib-microbit-v2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-keypad-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 4×4 keypad · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 4×4-Tastenfeld · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-keypad/circuit.json",
+      "rom": "crisplib-microbit-v2-keypad/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-keypad/intro.md",
+      "introDE": "crisplib-microbit-v2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-keypad-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 4×4 keypad · CrispBASIC",
+      "de": "CrispLib micro:bit V2 4×4-Tastenfeld · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-keypad/circuit.json",
+      "rom": "crisplib-microbit-v2-keypad/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-keypad/intro.md",
+      "introDE": "crisplib-microbit-v2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-keypad-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 4×4 keypad · CrispLogo",
+      "de": "CrispLib micro:bit V2 4×4-Tastenfeld · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-keypad/circuit.json",
+      "rom": "crisplib-microbit-v2-keypad/logo.hex",
+      "intro": "crisplib-microbit-v2-keypad/intro.md",
+      "introDE": "crisplib-microbit-v2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-keypad-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 4×4 keypad · Cowgol",
+      "de": "CrispLib micro:bit V2 4×4-Tastenfeld · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-keypad/circuit.json",
+      "rom": "crisplib-microbit-v2-keypad/cowgol.hex",
+      "intro": "crisplib-microbit-v2-keypad/intro.md",
+      "introDE": "crisplib-microbit-v2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-keypad-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 4×4 keypad · ACK Pascal",
+      "de": "CrispLib micro:bit V2 4×4-Tastenfeld · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-keypad/circuit.json",
+      "rom": "crisplib-microbit-v2-keypad/pascal.hex",
+      "intro": "crisplib-microbit-v2-keypad/intro.md",
+      "introDE": "crisplib-microbit-v2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
   }
 ]

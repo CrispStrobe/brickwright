@@ -214,6 +214,12 @@ question from whether the row agrees with the code.
 | Commodore 64 BASIC (open ROMs) | Commodore 64 | chips emulator in the code pane | Bundled open ROMs and chips WebAssembly core |
 | CrispBASIC Compact C64 (open ROMs) | Commodore 64 | chips emulator in the code pane | Bundled open ROMs and chips WebAssembly core |
 | CrispBASIC | Scratch stage / In-app | WASM interpreter | Built in |
+| Run SDL in app with Arcade controls | Scratch stage / In-app | Run on a 160 × 120 Controller display with D-pad and A/B input | Cross-origin isolated preview |
+| Build Wasm and run | Scratch stage / In-app | Compile WASI and run with SDL or the VDU canvas in Controller | Configured CrispBASIC Wasm compiler and toolchain access |
+| Build Wasm and run with Arcade controls | Scratch stage / In-app | Compile WASI and run with the SDL D-pad and A/B controls in Controller | Configured CrispBASIC Wasm compiler, toolchain access and isolated preview |
+| Build Wasm and run on Arduino Uno circuit | Scratch stage / In-app | Run the compiled program against the Arduino Uno circuit | Configured CrispBASIC Wasm compiler, isolated preview and a circuit with one Arduino Uno |
+| Wasm · WASI | Scratch stage / In-app | Download the compiled Wasm program | Configured CrispBASIC Wasm compiler and toolchain access |
+| Wasm · Brickwright I/O | Scratch stage / In-app | Download the compiled Wasm program | Configured CrispBASIC Wasm compiler and toolchain access |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
 | CrispBASIC · EM44 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
 | CrispBASIC · EM22 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
@@ -263,9 +269,12 @@ question from whether the row agrees with the code.
 | CrispBASIC | ATmega168P | Compile HEX and run on the AVR simulator with serial in Controller | Configured binary64 AVR GCC compiler service and toolchain access |
 | CrispBASIC | NodeMCU ESP8266 | Compile open-runtime firmware and run with Controller serial and circuit GPIO | Configured open-runtime Xtensa compiler service and toolchain access |
 | CrispBASIC · PyBadge simulator | Adafruit PyBadge | Compile and run on the SAMD51 simulator with serial and GPIO in Controller | Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access |
+| PyBadge · TFT and serial | Adafruit PyBadge | Compile and run on the SAMD51 simulator with its SPI TFT and serial in Controller | Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access |
 | CrispBASIC · Calliope mini 1.x | Calliope mini 1.x | Run nRF51 firmware in LabWired with serial and ring-pad GPIO in Controller | Configured Calliope compiler, toolchain access and bundled LabWired |
 | CrispBASIC → Intel HEX | micro:bit V2 | Compile and download flashable firmware | Configured PlatformIO SDK compiler and toolchain access |
 | CrispBASIC · micro:bit V2 | micro:bit V2 | Run nRF52833 firmware in LabWired with serial in Controller | Configured PlatformIO SDK compiler, toolchain access and bundled LabWired |
+| micro:bit V2 · External TFT and serial | micro:bit V2 | Run nRF52833 firmware driving a simulated SPI TFT in Controller | Configured micro:bit TFT SDK compiler and a LabWired engine with scheduled SPI chip select |
+| micro:bit V2 · Run wired TFT circuit | micro:bit V2 | Run nRF52833 firmware that drives the ST7735R through the Circuit Editor wires | Configured wired TFT SDK compiler, bundled LabWired and a circuit with one ST7735R |
 | CrispBASIC · Spectrum 48K ROM | ZX Spectrum 48K | Compile, run in Controller or download a 16 KiB ROM | Bundled CrispBASIC compiler and hosted SDCC Z80 |
 | CrispBASIC · Spectrum 128K ROM | ZX Spectrum 128K | Compile, run in Controller or download a 16 KiB ROM | Bundled CrispBASIC compiler and hosted SDCC Z80 |
 | CrispBASIC · RISC-V | RISC-V console | Compile and run on the RV32 emulator | Hosted RISC-V GCC · serial output in Debugger |
@@ -421,7 +430,7 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 
 ## Oracles the tiers rest on (bw-board census at the pinned sha)
 
-Joined from `docs/generated/bw-board-census.json` (bw-board `8318abe96`, read 2026-12-12).
+Joined from `docs/generated/bw-board-census.json` (bw-board `40cf6beb9`, read 2026-12-13).
 **standing** = bw-board's CI runs the oracle on every push (the census reports bw-board's gates only — a cell whose
 standing check lives in lite's own CI, like the labwired heavy tier, says so in its row); **recorded** = measured once
 on the box the census was read on; **absent** = not present there; a **service** row is reachability, never probed.

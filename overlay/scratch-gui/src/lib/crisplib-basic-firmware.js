@@ -6,6 +6,7 @@ const maxResultBytes = 8 * 1024 * 1024;
 const deviceFor = profile => ({
     stm32f030: profile.args[2],
     rp2040: 'pi_pico',
+    'microbit-v2': 'microbit',
     atmega328p: profile.id.startsWith('avr-nano-') ? 'arduino-nano' : 'arduino-uno',
     w65c22: 'w65c02',
     'z80-latch': 'z80'
@@ -14,6 +15,8 @@ const deviceFor = profile => ({
 function matchesBoard(profile, circuit) {
     const device = normalizeDeviceId(deviceFor(profile));
     if (!Array.isArray(circuit?.parts)) return false;
+    if (profile.group === 'microbit-v2')
+        return circuit.parts.filter(part => normalizeDeviceId(part?.kind) === 'microbit-breakout').length === 1;
     return circuit.parts.filter(part => normalizeDeviceId(
         part?.kind === 'mcu' ? part.params?.device : part?.kind) === device).length === 1;
 }
@@ -70,19 +73,27 @@ const profileLabels = (board, scenario, boardDe = board) => ({
     labelDe: `${boardDe} · ${scenarioNames.de[scenario]}`
 });
 
+const shiftAdcLabels = board => ({
+    label: `${board} · Shift registers, seven-segment digit and TMP36`,
+    labelDe: `${board} · Schieberegister, Siebensegmentanzeige und TMP36`
+});
+
 const stm32Profiles = [
     ['stm32f030', 'STM32F030', 'stm32'],
     ['stm32g030', 'STM32G030', 'stm32g030']
 ].flatMap(([board, name, fixture]) => ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad'].map(scenario => ({
     id: `${board}-${scenario}`,
-    ...(scenario === 'gpio-peripherals' ? {
-        label: `${name} · Shift registers, seven-segment digit and TMP36`,
-        labelDe: `${name} · Schieberegister, Siebensegmentanzeige und TMP36`
-    } : profileLabels(name, scenario)),
+    ...(scenario === 'gpio-peripherals' ? shiftAdcLabels(name) : profileLabels(name, scenario)),
     group: 'stm32f030',
     fixture: `crisplib-${fixture}-${scenario}/circuit.json`,
     args: [scenario, 'build', board], extension: 'bin'
 })));
+
+const microbitProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
+    id: `microbit-v2-${scenario}`, group: 'microbit-v2',
+    ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario)),
+    fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
+}));
 
 const picoProfiles = ['l293d', 'lcd20', 'gpio-peripherals'].map(scenario => ({
     id: `pico-${scenario}`, ...profileLabels('Pico RP2040', scenario), group: 'rp2040',
@@ -97,7 +108,7 @@ const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Na
     })));
 
 export const crispBasicFirmwareProfiles = Object.freeze([
-    ...stm32Profiles, ...picoProfiles, ...avrProfiles,
+    ...stm32Profiles, ...picoProfiles, ...avrProfiles, ...microbitProfiles,
     {id: 'via-l293d', ...profileLabels('Eater 6502 with W65C22', 'l293d', 'Eater 6502 mit W65C22'), group: 'w65c22',
         fixture: 'crisplib-via-l293d/circuit.json', args: ['build'], extension: 'rom'},
     {id: 'z80-l293d', ...profileLabels('Z80/CP/M', 'l293d'), group: 'z80-latch',
@@ -112,6 +123,7 @@ export function crispBasicFirmwareProfilesForCircuit(circuit) {
 const builders = {
     stm32f030: ['build-stm32f030-circuit.sh', 'Arm GNU Toolchain with newlib-nano on PATH.'],
     rp2040: ['build-pico-circuit.sh', 'Arm GNU Toolchain, CMake, Ninja, and picotool on PATH. Set PICO_SDK_PATH to your Pico SDK.'],
+    'microbit-v2': ['build-microbit-v2-circuit.sh', 'Arm GNU Toolchain with newlib-nano on PATH.'],
     atmega328p: ['build-atmega328p-circuit.sh', 'avr-gcc and avr-objcopy on PATH.'],
     w65c22: ['build-w65c22-l293d.sh', 'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable.'],
     'z80-latch': ['build-z80-l293d.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its installation if needed.']
@@ -249,8 +261,17 @@ export async function readCrispBasicFirmwareResult(file, {source, circuit, loadS
         if (!eof.test(records.at(-1)) || records.slice(0, -1).some(line => eof.test(line)) ||
             !records.some(line => /^:(?!00)[0-9a-f]{6}00/i.test(line)))
             throw new Error('Expected complete Intel HEX firmware with flash data.');
-        const {parseIntelHex} = await import('bw-board/intel-hex.js');
-        parseIntelHex(text, 32256);
+        if (profile.group === 'microbit-v2') {
+            const {labwiredFirmwareImage} = await import('./bw-debug/labwired-firmware.js');
+            const {address, image} = labwiredFirmwareImage({text}, 'microbit_v2');
+            const view = new DataView(image.buffer, image.byteOffset, image.byteLength);
+            const reset = image.length >= 8 ? view.getUint32(4, true) : 0;
+            if (address !== 0 || !(reset & 1) || reset >= image.length || view.getUint32(0, true) !== 0x20020000)
+                throw new Error('The micro:bit V2 vector table or flash range does not match this board.');
+        } else {
+            const {parseIntelHex} = await import('bw-board/intel-hex.js');
+            parseIntelHex(text, 32256);
+        }
         return {profile, device: result.board, text};
     }
     const view = new DataView(bytes.buffer);

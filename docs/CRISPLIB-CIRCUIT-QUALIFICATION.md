@@ -1817,3 +1817,27 @@ the same wired replay. Rebuilt CrispBASIC images of the existing SPI/I²C
 fixture also passed on both STM32 variants. Physical board tests are pending.
 [Replay script](../scripts/verify-crisplib-gpio-peripherals.mjs) ·
 [Pin map, five-language sources and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-gpio-peripherals.md)
+
+## Native micro:bit V2 shift registers, digit, TMP36, and keypad
+
+The two micro:bit breakout circuits each ship five native nRF52833 Intel
+HEX images, one per consumer, and a schematic preview. All ten rebuilt
+byte for byte and passed 45 instruction-level runs. The shift and ADC
+fixture checks input bit order, latch
+patterns, LED branch current and timing, the warm and cold ADC codes,
+and faults on the 165 strap and ADC MISO. The keypad fixture checks all
+four scanned rows, internal column pull-ups, released rows, rejection
+of invalid pin assignments, and held, released, and multiple-key results.
+
+Labwired batches GPIO feedback in short intervals on the keypad,
+shift-register input, and ADC fixtures. Its wiring classifier treats a
+sensor power terminal separately from its signal output, so the ADC
+chip-select pull-up cannot be mistaken for an analog connection to the
+host controller. The original micro:bit SPI/I²C fixture was rebuilt and
+replayed with the updated provider.
+
+Both CrispBASIC recipes build edited programs and load their results back
+onto the matching circuits. Physical board tests are pending.
+[Shift and ADC replay](../scripts/verify-crisplib-gpio-peripherals.mjs) ·
+[Keypad replay](../scripts/verify-crisplib-microbit-keypad.mjs) ·
+[Pin map and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-gpio-peripherals.md)
