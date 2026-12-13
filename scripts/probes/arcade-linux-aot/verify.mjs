@@ -61,6 +61,10 @@ assert.ok(uf2.length >= 512 && uf2.length % 512 === 0);
 for (let offset = 0; offset < uf2.length; offset += 512) {
     assert.equal(uf2.readUInt32LE(offset), 0x0a324655);
     assert.equal(uf2.readUInt32LE(offset + 4), 0x9e5d5157);
+    assert.ok(uf2.readUInt32LE(offset + 8) & 0x2000, 'UF2 must identify its MCU family.');
+    assert.equal(uf2.readUInt32LE(offset + 20), offset / 512);
+    assert.equal(uf2.readUInt32LE(offset + 24), uf2.length / 512);
+    assert.equal(uf2.readUInt32LE(offset + 28), 0x55114460);
     assert.equal(uf2.readUInt32LE(offset + 508), 0x0ab16f30);
 }
 await writeFile(join(work, 'samd51.uf2'), uf2);
@@ -94,7 +98,8 @@ const receipt = {
     sourceSha256: sha256(source), cSha256: sha256(c), elfSha256: sha256(await readFile(elfPath)),
     compiler: run(cc, ['--version']).split('\n')[0],
     machine: header.match(/Machine:\s*(.+)/)?.[1],
-    firmware: {variant: 'samd51', bytes: uf2.length, sha256: sha256(uf2)},
+    hostSha256: sha256(await readFile(join(directory, 'host.c'))),
+    firmware: {variant: 'samd51', uf2Family: '0x55114460', bytes: uf2.length, sha256: sha256(uf2)},
     pxtVersions: pxtTarget.versions,
     frames
 };
