@@ -35,7 +35,7 @@ try {
         ['crisplib-sgp30', 'CrispBASIC', 'SGP30 raw gas readings', 'arduino-uno', 'arduino_uno'],
         ['crisplib-pwm-stop', 'CrispBASIC', 'LED PWM', 'arduino-nano', 'arduino_nano'],
         ['crisplib-hd44780', 'ACK EM BASIC', 'TEXT$="CRISP"', 'arduino-nano', 'arduino_nano'],
-        ['crisplib-hd44780', 'CrispBASIC', 'FNcllcdtext(lcdPins%, lcdAddress%, backlight%, "CRISP")', 'pico', 'pi_pico']
+        ['crisplib-hd44780', 'CrispBASIC', 'FNCircuitLcd16Text("CRISP")', 'pico', 'pi_pico']
     ]) {
         const {title, variants} = examples.find(example => example.id === id);
         const {codeExample} = variants.find(variant => variant.label === language);
@@ -53,14 +53,29 @@ try {
         await chooser.getByLabel('Language').selectOption({label: language});
         await chooser.getByRole('button', {name: 'OK'}).click();
 
+        console.log(`Checking ${id} on ${device} with ${language}`);
         const fixture = JSON.parse(readFileSync(new URL(
             `../overlay/scratch-gui/static/code-examples/${codeExample.circuitPath}`, import.meta.url)));
-        await page.waitForFunction(({ids, kind}) => {
-            const parts = window.__circuit?.board?.getParts();
-            return parts?.some(part => part.id === 'uno' && part.kind === kind) &&
-                ids.every(id => parts.some(part => part.id === id));
-        }, {ids: fixture.parts.map(part => part.id).filter(id => id !== 'unoSupply' || !['pico', 'microbit', 'stm32f030'].includes(device)),
-            kind: partKind});
+        const expectedParts = {
+            // The netlist resolves breadboard contacts into nets before building the simulator board.
+            ids: fixture.parts.filter(({id, kind}) => kind !== 'breadboard' &&
+                (id !== 'unoSupply' || !['pico', 'microbit', 'stm32f030'].includes(device))).map(part => part.id),
+            kind: partKind
+        };
+        try {
+            await page.waitForFunction(({ids, kind}) => {
+                const parts = window.__circuit?.board?.getParts();
+                return parts?.some(part => part.id === 'uno' && part.kind === kind) &&
+                    ids.every(id => parts.some(part => part.id === id));
+            }, expectedParts);
+        } catch (error) {
+            const observedParts = await page.evaluate(() => ({
+                circuit: window.__circuit?.board?.getParts().map(({id, kind}) => ({id, kind})),
+                active: window.__board?.getParts().map(({id, kind}) => ({id, kind}))
+            }));
+            throw new Error(`${id} on ${device} (${language}) expected ${JSON.stringify(expectedParts)}; ` +
+                `observed ${JSON.stringify(observedParts)}`, {cause: error});
+        }
         await page.locator('[data-circuit-panel="examples"]').waitFor({state: 'hidden'});
         if (id === 'crisplib-pwm' || id === 'crisplib-pwm-stop') {
             const led = page.locator('wokwi-led:visible').first();
@@ -88,9 +103,21 @@ try {
                 board.onChange(observe);
             });
             await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
-            await page.waitForFunction(() => window.__galleryLcdText).catch(error => {
-                throw new Error(`${language} did not write the LCD on ${device}`, {cause: error});
-            });
+            try {
+                await page.waitForFunction(() => window.__galleryLcdText);
+            } catch (error) {
+                const state = await page.evaluate(() => {
+                    const lcd = window.__board?.getDeviceState('lcd');
+                    return {
+                        displayOn: lcd?.displayOn,
+                        rows: lcd?.text,
+                        ddram: Array.from(lcd?.ddram || []).slice(0, 64),
+                        serial: [...document.querySelectorAll('[data-testid="bw-serial-console"]')]
+                            .map(element => element.textContent.trim()).filter(Boolean)
+                    };
+                });
+                throw new Error(`${language} did not write the LCD on ${device}: ${JSON.stringify(state)}`, {cause: error});
+            }
         }
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         assert.equal(await page.getByTestId('bw-device-select').inputValue(), device);
