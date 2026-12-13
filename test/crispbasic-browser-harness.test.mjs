@@ -15,6 +15,7 @@ import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-langu
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import * as diagnosticApi from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 import * as problemsApi from '../overlay/scratch-gui/src/lib/code-problems.js';
+import * as wasmBuildApi from '../overlay/scratch-gui/src/lib/crispbasic-wasm-build.js';
 import * as compilerApi from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
@@ -153,6 +154,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
         ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
         ['/test-gui/lib/code-problems.js', problemsApi],
+        ['/test-gui/lib/crispbasic-wasm-build.js', wasmBuildApi],
         ['/test-gui/lib/code-source-document.js', documentApi],
         ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
         ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
@@ -211,10 +213,30 @@ function initialRenderBindings (editor, source = generated) {
         'the extracted output must still read the actual VDU visibility binding');
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
-    return new Function('retroCodeTarget', 'crispBasicSourceTargets', 'isRetroProfile', source.slice(body, end) +
-        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu, cpcFrame, inlineCpu};')
-        .call(editor, profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets, retroApi.isRetroProfile);
+    const names = ['retroCodeTarget', 'crispBasicSourceTargets', 'isRetroProfile', 'codeLanguageRoutes',
+        'CRISPBASIC_SDL_ARCADE_ROUTE', 'PYBADGE_BASIC_PROFILE', 'PYBADGE_BASIC_RUN_ACTION', 'PYBADGE_TFT_RUN_ACTION'];
+    const values = [profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets, retroApi.isRetroProfile,
+        profileApi.codeLanguageRoutes, profileApi.CRISPBASIC_SDL_ARCADE_ROUTE, pybadgeApi.PYBADGE_BASIC_PROFILE,
+        pybadgeApi.PYBADGE_BASIC_RUN_ACTION, pybadgeApi.PYBADGE_TFT_RUN_ACTION];
+    return new Function(...names, source.slice(body, end) +
+        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu, cpcFrame, inlineCpu,' +
+        ' sdlRoutes, pybadgeSerialRoute, pybadgeTftRoute};').call(editor, ...values);
 }
+
+test('the standalone render defines the SDL and PyBadge route bindings used by its BASIC controls', () => {
+    const editor = shell();
+    const routes = initialRenderBindings(editor);
+    assert.deepEqual(routes.sdlRoutes, []);
+    assert.equal(routes.pybadgeSerialRoute, undefined);
+    assert.equal(routes.pybadgeTftRoute, undefined);
+    const start = '        const profileEnvironment = this.codeProfileEnvironment();';
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(start, '')),
+        /CrispBASIC editor harness boundary changed: const profileEnvironment/);
+    const broken = generated.replace(/        const pybadgeSerialRoute = .*;\n/, '');
+    assert.notEqual(broken, generated);
+    assert.throws(() => initialRenderBindings(shell(broken), broken),
+        error => error instanceof ReferenceError && /pybadgeSerialRoute/.test(error.message));
+});
 
 test('the BASIC-only render keeps terminal, input and diagnostics outside the Arduboy notice', () => {
     const output = generated.slice(generated.indexOf('        return <main>'));

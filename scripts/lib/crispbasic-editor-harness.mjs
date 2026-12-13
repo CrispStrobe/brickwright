@@ -47,7 +47,8 @@ export function createCrispBasicEditorHarness(sourceText) {
         extract(sourceText, '    withRetainedDrafts (', '    restoreStandaloneBasic (') +
         extract(sourceText, '    cancelLibraryBuild () {', '    finishLibraryBuild (') +
         extract(sourceText, '    cancelLibraryProgramRun () {', '    runActiveCode = ') +
-        extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
+        extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference') +
+        extract(sourceText, '    compiledElectronAvailable () {', '    async loadPicoEdition (');
     // End at BASIC's reset control so another language's actions can move independently.
     const resetStart = "                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (";
     const resetEnd = '                        ) : null}';
@@ -66,6 +67,8 @@ export function createCrispBasicEditorHarness(sourceText) {
     const output = [terminal, diagnostic, textOutput].join('\n');
     const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
     const basicRunBindings = extract(sourceText, '        const basicRunProfile = ', '        const picoBasicHardware = ');
+    const routeBindings = extract(sourceText, '        const profileEnvironment = this.codeProfileEnvironment();',
+        '        const compiledBasicC = ');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
     const displayBindings = extract(sourceText, '        const standaloneProfile = ', '        const showBasicVdu = ');
@@ -95,8 +98,9 @@ import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable}
     from '/test-gui/lib/bw-debug/avr-basic-firmware.js';
 import {ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION, esp8266BasicRunAvailable}
     from '/test-gui/lib/bw-debug/esp8266-basic-firmware.js';
-import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
-    MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
+import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, microbitTftRunAvailable, microbitTftWiredRunAvailable,
+    MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION,
+    MICROBIT_TFT_RUN_ACTION, MICROBIT_TFT_WIRED_RUN_ACTION}
     from '/test-gui/lib/bw-debug/microbit-basic-firmware.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
@@ -107,12 +111,13 @@ import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import ElectronFiles from '/test-gui/components/tw-pseudocode/electron-files.js';
 import VduTerminal from '/terminal.js';
 import {gwBasicProfile, codeProfileMachines, isSpectrumDevice, basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts,
-    retroCodeTarget, compiledBoardBasicCanRun, COMPILED_BOARD_BASIC_RUN_ACTION, ACK_BASIC_PROFILE}
+    retroCodeTarget, codeLanguageRoutes, CRISPBASIC_SDL_ARCADE_ROUTE,
+    compiledBoardBasicCanRun, COMPILED_BOARD_BASIC_RUN_ACTION, ACK_BASIC_PROFILE}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, retainPascalExampleDrafts, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION, resolveCodeTarget}
     from '/test-gui/lib/code-source-document.js';
-import {crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable, CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_TARGETS}
+import {crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable, CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_EXPORTS}
     from '/test-gui/lib/crispbasic-wasm-build.js';
 import {validateCrispBasicPseudocode} from '/test-gui/lib/sb3-creator-crispbasic-mode.js';
 // This focused shell has no CAD pane. Its full-editor counterpart qualifies CAD.
@@ -150,6 +155,10 @@ export default class CrispBasicEditorHarness extends React.Component {
         this.props.onReady?.(this);
     }
     activeCodeMachine() { return this.codeDevice() || null; }
+    codeProfileEnvironment() {
+        return {remoteToolchains: remoteToolchainsAllowed(), remoteImages: remoteMachineImagesAllowed()};
+    }
+    activeMicrobitTftCircuit() { return null; }
     codeActionPreference() { return null; }
     leaveCardiac() {}
     leaveCp1() {}
@@ -178,6 +187,7 @@ ${basicVduVisibility}
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();
         const retroTarget = retroCodeTarget(codeDevice);
 ${basicRunBindings}
+${routeBindings}
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>
             <textarea data-testid="bw-crispbasic-source" aria-label="BASIC source"
