@@ -5,7 +5,11 @@ import {selectCodeLanguage} from './lib-code-actions.mjs';
 import arcadeLessons from '../overlay/scratch-gui/src/lib/code-example-crispbasic-arcade.js';
 
 const [url, lessonId] = process.argv.slice(2);
-const lessons = lessonId ? arcadeLessons.filter(lesson => lesson.id === lessonId) : arcadeLessons;
+const catalog = [
+    {id: 'arcade-pixel', title: {en: 'Move a pixel with the Arcade controls'}},
+    ...arcadeLessons
+];
+const lessons = lessonId ? catalog.filter(lesson => lesson.id === lessonId) : catalog;
 assert.ok(lessons.length, 'Pass a valid Arcade lesson ID.');
 assert.ok(url, 'Pass an isolated Brickwright preview URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, headless: true});
@@ -83,6 +87,12 @@ try {
             assert.ok(storedTile, 'The brush cursor should move without erasing its previous tile.');
         }
 
+        if (id === 'arcade-pixel') {
+            await page.getByTestId('bw-code-stop').click();
+            await controls.waitFor({state: 'detached'});
+            console.log(title.en + ' drew at 160×120 and handled A and Stop.');
+            continue;
+        }
         await canvas.evaluate(surface => surface.ownerDocument.defaultView.crispbasicSDL.writeInput('q'));
         await controls.waitFor({state: 'detached'});
         const result = await canvas.evaluate(surface => {
