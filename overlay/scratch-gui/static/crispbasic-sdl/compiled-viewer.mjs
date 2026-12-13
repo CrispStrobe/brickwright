@@ -29,8 +29,7 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
     const controls = arcade && mountArcadeControls(document, () => ({
         status: inputStatus,
         async writeInput (text) {
-            // Use the renderer's BBC key queue, also read by compiled GET
-            // and INKEY. The compiled worker's stdin is a different channel.
+            // Compiled GET and INKEY read the renderer's BBC key queue.
             while (!abort.signal.aborted && inputStatus === 'running' && !writeKey(text.charCodeAt(0))) {
                 await new Promise(resolve => setTimeout(resolve, 5));
             }
@@ -41,34 +40,42 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
         inputStatus = 'ended';
         if (controls) controls.dispose();
     };
+    const disposeDisplay = () => {
+        const previous = display;
+        display = null;
+        previous?.dispose().catch(() => {});
+    };
     void loadDisplayRuntime().then(runtime => {
         if (abort.signal.aborted) return;
-        start.disabled = false;
-        onReady();
         start.onclick = async () => {
+            if (start.disabled || abort.signal.aborted) return;
             start.disabled = true;
             start.hidden = true;
-            // SDL measures the canvas on window resize and reallocates its
-            // drawing buffer. This viewer has a fixed 640 × 512 mode. Keep
-            // its last frame when the Controller toolbar appears or the pane
-            // changes size. CSS scales the picture within this dedicated iframe.
-            if (!arcade) Object.assign(canvas.style, {flex: 'none', margin: 'auto',
-                width: 'min(100vw, 125vh)', height: 'min(80vw, 100vh)'});
-            window.addEventListener('resize', event => event.stopImmediatePropagation(),
-                {capture: true, signal: abort.signal});
-            canvas.focus();
-            onStatus('Starting compiled application…');
-            // A lesson can wait at GET while a learner reads the screen.
-            // Keep the shorter default and output cap for imported files.
-            const starter = Boolean(advance);
             try {
+                // SDL measures the canvas on window resize and reallocates its
+                // drawing buffer. This viewer has a fixed 640 × 512 mode. Keep
+                // its last frame when the Controller toolbar appears or the pane
+                // changes size. CSS scales the picture within this dedicated iframe.
+                if (!arcade) Object.assign(canvas.style, {flex: 'none', margin: 'auto',
+                    width: 'min(100vw, 125vh)', height: 'min(80vw, 100vh)'});
+                window.addEventListener('resize', event => event.stopImmediatePropagation(),
+                    {capture: true, signal: abort.signal});
+                canvas.focus();
+                onStatus('Starting compiled application…');
+                // A lesson can wait at GET while a learner reads the screen.
+                // Keep the shorter default and output cap for imported files.
+                const starter = Boolean(advance);
                 const createModule = arcade ? async options => {
                     const module = await runtime.createModule(options);
                     if (typeof module._crisp_sdl_write_key === 'function') writeKey = module._crisp_sdl_write_key.bind(module);
                     return module;
                 } : runtime.createModule;
-                display = await createSDLStream({...runtime, createModule, canvas, signal: abort.signal});
-                if (abort.signal.aborted) return;
+                const stream = await createSDLStream({...runtime, createModule, canvas, signal: abort.signal});
+                display = stream;
+                if (abort.signal.aborted) {
+                    disposeDisplay();
+                    return;
+                }
                 if (arcade) {
                     if (!writeKey) throw new Error('The SDL runtime does not support Arcade buttons.');
                     inputStatus = 'running';
@@ -88,8 +95,14 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
                             signal: abort.signal,
                             workspace: next.workspace,
                             maxOutputBytes: starter || arcade ? 16 * 1024 * 1024 : 1024 * 1024,
-                            onStdout: bytes => display.write(bytes),
-                            onGraphics: (operation, args, context) => display.request(operation, args, context)
+                            onStdout: bytes => {
+                                abort.signal.throwIfAborted();
+                                return stream.write(bytes);
+                            },
+                            onGraphics: (operation, args, context) => {
+                                abort.signal.throwIfAborted();
+                                return stream.request(operation, args, context);
+                            }
                         });
                     } finally {
                         await worker.dispose();
@@ -102,26 +115,34 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
                 // A short WASI application can return as soon as its bytes enter
                 // the stream ring. An ordered POINT read waits for SDL to consume
                 // the last drawing commands before signalling end-of-stream.
-                if (display.bytesWritten && display.supportsOperation(GRAPHICS_OPERATIONS.POINT)) {
-                    await display.request(GRAPHICS_OPERATIONS.POINT, [0, 0], {signal: abort.signal});
+                if (stream.bytesWritten && stream.supportsOperation(GRAPHICS_OPERATIONS.POINT)) {
+                    await stream.request(GRAPHICS_OPERATIONS.POINT, [0, 0], {signal: abort.signal});
                 }
-                await display.close();
+                if (abort.signal.aborted) return;
+                await stream.close();
                 if (!abort.signal.aborted) {
                     const detail = new TextDecoder().decode(result.stderr.subarray(0, 2048)).trim();
                     onFinish(detail || `SDL finished (exit ${result.exitCode}).`);
                 }
             } catch (error) {
+                endInput();
+                disposeDisplay();
                 if (!abort.signal.aborted) onError(error.message);
             }
         };
+        start.disabled = false;
+        onReady();
     }).catch(error => {
+        endInput();
         if (!abort.signal.aborted) onError(error.message);
     });
     return {
         dispose () {
+            if (abort.signal.aborted) return;
             abort.abort();
             endInput();
-            display?.dispose().catch(() => {});
+            start.onclick = null;
+            disposeDisplay();
             start.remove();
             canvas.remove();
         }

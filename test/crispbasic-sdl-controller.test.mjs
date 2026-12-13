@@ -137,3 +137,116 @@ test('Arcade controls enqueue BBCSDL keys and release handlers when the display 
     for (const button of buttons) button.dispatchEvent(new Event('click'));
     assert.equal(keys.length, 6);
 });
+
+function fixtureChannel (t, postMessage) {
+    const channels = [];
+    const clock = new Map();
+    const heartbeats = new Map();
+    let next = 0;
+    const globals = {
+        document: {baseURI: 'https://brickwright.example/'},
+        BroadcastChannel: class {
+            sent = [];
+            closed = 0;
+            constructor () { channels.push(this); }
+            postMessage (data) { this.sent.push(data); postMessage?.(data); }
+            close () { this.closed++; }
+            receive (data) { this.onmessage({data}); }
+        },
+        setTimeout: fn => { clock.set(++next, fn); return next; },
+        clearTimeout: id => clock.delete(id),
+        setInterval: fn => { heartbeats.set(++next, fn); return next; },
+        clearInterval: id => heartbeats.delete(id)
+    };
+    for (const [name, value] of Object.entries(globals)) {
+        const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+        Object.defineProperty(globalThis, name, {value, configurable: true});
+        t.after(() => {
+            if (previous) Object.defineProperty(globalThis, name, previous);
+            else delete globalThis[name];
+        });
+    }
+    const statuses = [];
+    let closed = 0;
+    return {
+        channels, clock, heartbeats, statuses, closed: () => closed,
+        mount: options => mountCrispBasicSdl('END', 'Test', {
+            onFinish: message => statuses.push(message),
+            mount: () => ({close () { closed++; }}),
+            ...options
+        })
+    };
+}
+
+test('an SDL mount without a widget fails immediately and releases its channel and timer', t => {
+    const fixture = fixtureChannel(t);
+    assert.throws(() => fixture.mount({mount: () => null}), /Controller display is unavailable/);
+    const [channel] = fixture.channels;
+    assert.equal(channel.closed, 1);
+    assert.equal(fixture.clock.size, 0);
+});
+
+test('an SDL startup timeout queued before Ready cannot close a running display', t => {
+    const fixture = fixtureChannel(t);
+    const session = fixture.mount();
+    t.after(() => session.dispose());
+    const [channel] = fixture.channels;
+    const [queued] = fixture.clock.values();
+    channel.receive({type: 'ready'});
+    queued();
+    assert.equal(fixture.closed(), 0);
+    assert.deepEqual(fixture.statuses, []);
+    assert.equal(channel.sent[0].type, 'start');
+});
+
+test('an SDL failure to deliver the application closes the widget and reports a disconnect', t => {
+    const fixture = fixtureChannel(t, data => { if (data.type === 'start') throw new Error('channel unavailable'); });
+    const session = fixture.mount();
+    t.after(() => session.dispose());
+    const [channel] = fixture.channels;
+    channel.receive({type: 'ready'});
+    assert.deepEqual(fixture.statuses, ['Could not communicate with the SDL display.']);
+    assert.equal(fixture.closed(), 1);
+    assert.equal(channel.closed, 1);
+    assert.equal(fixture.heartbeats.size, 0);
+});
+
+test('a lost SDL heartbeat stops the current display and a queued callback is inert afterward', t => {
+    const fixture = fixtureChannel(t, data => { if (data.type === 'ping') throw new Error('channel unavailable'); });
+    const session = fixture.mount();
+    t.after(() => session.dispose());
+    const [channel] = fixture.channels;
+    channel.receive({type: 'ready'});
+    const [tick] = fixture.heartbeats.values();
+    tick();
+    tick();
+    assert.deepEqual(channel.sent.map(message => message.type), ['start', 'ping']);
+    assert.deepEqual(fixture.statuses, ['Could not communicate with the SDL display.']);
+    assert.equal(fixture.closed(), 1);
+});
+
+test('an SDL message decode error tears down the display once', t => {
+    const fixture = fixtureChannel(t);
+    const session = fixture.mount();
+    t.after(() => session.dispose());
+    const [channel] = fixture.channels;
+    channel.receive({type: 'ready'});
+    const queuedError = channel.onmessageerror;
+    queuedError();
+    queuedError();
+    assert.deepEqual(fixture.statuses, ['Could not communicate with the SDL display.']);
+    assert.equal(fixture.closed(), 1);
+    assert.equal(channel.onmessageerror, null);
+});
+
+test('an SDL Stop still closes the widget when the viewer will not accept the command', t => {
+    const fixture = fixtureChannel(t, data => { if (data.type === 'stop') throw new Error('channel unavailable'); });
+    const session = fixture.mount();
+    t.after(() => session.dispose());
+    const [channel] = fixture.channels;
+    channel.receive({type: 'ready'});
+    session.stop();
+    assert.deepEqual(fixture.statuses, ['SDL stopped.']);
+    assert.equal(fixture.closed(), 1);
+    assert.equal(channel.closed, 1);
+});
