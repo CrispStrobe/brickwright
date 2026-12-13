@@ -1222,8 +1222,7 @@ const pseudocodeImporterActions = {
             const issues = Array.isArray(err?.lines) ? [
                 ...err.lines.map(({line, text, reason}) => `Line ${line} · ${text} · ${reason}`),
                 ...(err.warnings || [])
-            ] : failure.issues.flatMap(issue => issue.split('
-'));
+            ] : failure.issues.flatMap(issue => issue.split('\n'));
             status = this.L.gameRefused(issues[0] || failure.message);
             report = {direction: this.L.gameExportLabel, preserved: false, changed: [], unsupported: issues};
         } finally {
