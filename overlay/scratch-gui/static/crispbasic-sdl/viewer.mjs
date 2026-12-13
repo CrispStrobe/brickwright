@@ -85,6 +85,7 @@ function startSession (id) {
                 const {mountCompiledSdl} = await import('./compiled-viewer.mjs');
                 if (!active) return;
                 compiled = mountCompiledSdl(data.application, {
+                    arcade: data.arcade === true && data.starter !== true,
                     workspace: data.starter === true ? data.workspace : undefined,
                     advance: data.starter === true ? advance : null,
                     onReady: () => {

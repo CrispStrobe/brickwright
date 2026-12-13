@@ -49,7 +49,7 @@ export function mountCrispBasicSdl (program, title, {onStatus, onFinish, electro
             heartbeat = setInterval(() => channel.postMessage({type: 'ping'}), 1000);
             if (lesson) void handoff(data);
             else channel.postMessage(typeof program === 'string' ? {type: 'start', source: program, title, arcade} :
-                {type: 'start', application: program, title});
+                {type: 'start', application: program, title, arcade});
         } else if (ready && lesson && !pending && step > 0 && data?.type === 'completed' && data.step === step) {
             void handoff(data);
         } else if (ready && data?.type === 'status') {

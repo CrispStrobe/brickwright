@@ -5589,7 +5589,7 @@ ${document.code}` : document.code;
      * compiler service, then run it in Controller Widgets or download it.
      * An unchanged source reuses the artifact already built for its target.
      */
-    async buildEditorCrispBasicWasm (target, download) {
+    async buildEditorCrispBasicWasm (target, download, {arcade = false} = {}) {
         if (this._crispWasmBuild || this.state.running || this.state.busy || !crispBasicWasmBuildAvailable() ||
             this.selectedBasicProfile()?.id !== 'crispbasic-sdl') return;
         const source = this.activeCode();
@@ -5635,7 +5635,7 @@ ${document.code}` : document.code;
                 this.setState({busy: false, codeSessionRunning: false});
                 if (circuit) await this.runCrispBasicWasmCircuit(artifact, circuit);
                 else this.mountCompiledWasmApplication(artifact.bytes, {name: `crispbasic-${target}.wasm`,
-                    mode: 'graphics', source});
+                    mode: 'graphics', source, arcade});
             }
         } catch (error) {
             if (owns()) this.setState({status: this.L.stError(error.message)});
