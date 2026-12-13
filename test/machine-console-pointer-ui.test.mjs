@@ -531,3 +531,64 @@ for (const [name, exercise] of [
         } finally { await act(async () => { renderer.unmount(); }); }
     }));
 }
+
+test('CP/M disk selections stay with their original drive when the picker for the new drive opens',
+    async () => withConsole(async MachineConsole => {
+        const nodes = [];
+        const loaded = [];
+        const drive = name => ({open: file => loaded.push([name, file.name])});
+        const render = cpmDrive => React.createElement(MachineConsole, {widget, cpmDrive});
+        let view;
+        await act(async () => { view = create(render(drive('first')), {createNodeMock: element => {
+            if (element.props.type !== 'file') return null;
+            const input = {click () {}};
+            nodes.push(input);
+            return input;
+        }}); });
+        try {
+            const open = () => act(() => {
+                view.root.findAllByType('button').find(button => button.props.children === 'Open disk').props.onClick();
+            });
+            open();
+            const old = nodes.at(-1);
+            act(() => view.update(render(drive('second'))));
+            open();
+            const change = async (input, name) => {
+                input.files = [{name}];
+                input.value = name;
+                await act(async () => {
+                    view.root.findByProps({type: 'file'}).props.onChange({currentTarget: input});
+                });
+                assert.equal(input.value, '');
+            };
+            await change(old, 'first.img');
+            assert.deepEqual(loaded, []);
+            await change(nodes.at(-1), 'second.img');
+            assert.deepEqual(loaded, [['second', 'second.img']]);
+        } finally { act(() => view.unmount()); }
+    }));
+
+test('changing a CP/M drive aborts its pending open even if the snapshot callback stays the same',
+    async () => withConsole(async MachineConsole => {
+        const pending = Promise.withResolvers();
+        let node;
+        let signal;
+        const captureSpectrumSnapshot = () => Uint8Array.of(1);
+        const render = cpmDrive => React.createElement(MachineConsole, {widget, cpmDrive, captureSpectrumSnapshot});
+        let view;
+        await act(async () => { view = create(render({open (_file, _owns, requestSignal) {
+            signal = requestSignal;
+            return pending.promise;
+        }}), {createNodeMock: element => element.props.type === 'file' ? (node = {click () {}}) : null}); });
+        try {
+            act(() => {
+                view.root.findAllByType('button').find(button => button.props.children === 'Open disk').props.onClick();
+                node.files = [{name: 'disk.img'}];
+                view.root.findByProps({type: 'file'}).props.onChange({currentTarget: node});
+            });
+            act(() => view.update(render({open: assert.fail})));
+            assert.equal(signal.aborted, true);
+            await act(async () => { pending.reject(new Error('retired disk read')); });
+            assert.equal(view.root.findAllByProps({role: 'alert'}).length, 0);
+        } finally { act(() => view.unmount()); }
+    }));

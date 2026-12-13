@@ -1792,3 +1792,28 @@ The board-matched CrispBASIC recipe builds a UF2 from the edited source
 and can be reimported into the original circuit.
 [Replay script](../scripts/verify-crisplib-gpio-peripherals.mjs) ·
 [Pin map and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-peripherals.md)
+
+## Native STM32F030 and STM32G030 shift registers, digit, TMP36, and keypad
+
+Four wired circuits cover both boards. The 74HC595, 74HC165, seven-segment
+digit and MCP3008/TMP36 share the clock on the first fixture. The second
+fixture uses PA0–PA7 for the keypad. Each circuit has five language cards
+with native flash images and schematic previews.
+
+All 20 images built from the published sources and reproduced byte for
+byte. The 90 instruction-level runs cover repeatable boots with changed
+inputs, the authored gallery inputs, and faults. The shift and ADC tests
+assert the 74HC165 bit order, the latched byte and individual LED branch
+currents, two 100 ms pattern intervals, and ADC input voltages of 0.75 V and
+0.40 V at a 3.3 V reference. They also ground the high-order shift input and
+MISO separately. The keypad tests trace all four rows, verify that one row
+drives low at a time, and check key release, high-impedance idle rows, and
+rejection of a second pressed contact.
+
+The four board-matched CrispBASIC archives were built with an edited
+program. The import validator accepted each result against its original
+circuit and source. Each imported image printed the edit marker and passed
+the same wired replay. Rebuilt CrispBASIC images of the existing SPI/I²C
+fixture also passed on both STM32 variants. Physical board tests are pending.
+[Replay script](../scripts/verify-crisplib-gpio-peripherals.mjs) ·
+[Pin map, five-language sources and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-gpio-peripherals.md)
