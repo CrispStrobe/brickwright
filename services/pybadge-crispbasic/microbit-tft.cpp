@@ -88,22 +88,25 @@ void initialise() {
     pinMode(selectPin, OUTPUT);
     digitalWrite(selectPin, HIGH);
     pinMode(dataPin, OUTPUT);
+#ifdef BW_MICROBIT_TFT_GPIO_SPI
+    pinMode(clockPin, OUTPUT);
+    pinMode(mosiPin, OUTPUT);
+    // Drive the bus to a defined idle state while CS is high and before the
+    // reset delay. In the wired bridge the original latch may match an input
+    // sample, so an explicit transition also establishes the output level.
+    const unsigned busPins[] = {dataPin, clockPin, mosiPin};
+    for (const unsigned pin : busPins) {
+        digitalWrite(pin, HIGH);
+        digitalWrite(pin, LOW);
+    }
+#endif
     pinMode(resetPin, OUTPUT);
     digitalWrite(resetPin, LOW);
     crispbasic_sdk_delay(2);
     digitalWrite(resetPin, HIGH);
     crispbasic_sdk_delay(10);
 
-#ifdef BW_MICROBIT_TFT_GPIO_SPI
-    pinMode(clockPin, OUTPUT);
-    digitalWrite(clockPin, LOW);
-    pinMode(mosiPin, OUTPUT);
-    // Establish a driven idle level before the first selected transfer. The
-    // wired bridge sees both transitions while CS is still high, even when
-    // the initial low latch matches the level already sampled by the CPU.
-    digitalWrite(mosiPin, HIGH);
-    digitalWrite(mosiPin, LOW);
-#else
+#ifndef BW_MICROBIT_TFT_GPIO_SPI
     // Keep the internal sensor bus on its own shared serial instance.
     // P13 and P15 are the SDK's SCK and MOSI edge pads.
     NRF_SPIM2->PSEL.SCK = g_ADigitalPinMap[PIN_SPI_SCK];
