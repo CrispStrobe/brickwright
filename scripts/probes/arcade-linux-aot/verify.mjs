@@ -10,11 +10,17 @@ import {buildArcadeProbe, hostDirectory} from './build.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const run = (binary, args, options) => execFileSync(binary, args, {encoding: 'utf8', ...options});
-const destination = process.argv[2];
-assert.ok(destination && process.argv.length === 3, 'Pass a new output directory.');
-
-const source = await readFile(join(hostDirectory, 'game.ts'), 'utf8');
-const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination);
+const [destination, fixture = 'movement'] = process.argv.slice(2);
+assert.ok(destination && process.argv.length <= 4 && ['movement', 'values'].includes(fixture),
+    'Pass a new output directory and optionally the values fixture.');
+const withValues = fixture === 'values';
+const filename = withValues ? 'values-game.ts' : 'game.ts';
+const buttons = withValues ? ['left', 'right', 'a', 'right', 'left'] : ['right', 'a', 'left'];
+const expected = withValues ?
+    [[30, 60, 0], [22, 60, 0], [30, 60, 0], [30, 52, 1], [46, 52, 1], [30, 52, 1]] :
+    [[30, 60, 0], [38, 60, 0], [38, 52, 1], [30, 52, 1]];
+const source = await readFile(join(hostDirectory, filename), 'utf8');
+const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
 const header = run('readelf', ['-h', elfPath]);
 assert.match(header, /ELF Header/);
 assert.match(run('readelf', ['-d', elfPath]), /NEEDED.*libSDL2/);
@@ -22,12 +28,11 @@ const symbols = run('nm', ['--defined-only', elfPath]);
 for (const name of ['start', 'left', 'right', 'a']) assert.match(symbols, new RegExp(` T arcade_${name}$`, 'm'));
 assert.doesNotMatch(run('readelf', ['-d', elfPath]), /NEEDED.*(?:libnode|libpython|libwebkit|libv8)/);
 
-const native = run(elfPath, ['--probe', work], {
+const native = run(elfPath, ['--probe', work, ...buttons], {
     env: {...process.env, SDL_VIDEODRIVER: 'dummy', SDL_AUDIODRIVER: 'dummy'}
 }).trim().split('\n').map(line => JSON.parse(line));
-assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]),
-    [[30, 60, 0], [38, 60, 0], [38, 52, 1], [30, 52, 1]]);
-const tone = native[2];
+assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]), expected);
+const tone = native.find(frame => frame.tones === 1);
 assert.equal(tone.pitch, 440);
 assert.equal(tone.samples, 3840);
 assert.equal(tone.queuedBytes, 7680);
@@ -52,17 +57,21 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 }
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
-const edges = new Map([
-    [1, {button: 'right', down: true}], [2, {button: 'right', down: false}],
-    [5, {button: 'A', down: true}], [6, {button: 'A', down: false}],
-    [9, {button: 'left', down: true}], [10, {button: 'left', down: false}]
-]);
+const edges = new Map();
+const anchors = [0];
+for (const [index, name] of buttons.entries()) {
+    const button = name === 'a' ? 'A' : name;
+    const start = 1 + index * 4;
+    edges.set(start, {button, down: true});
+    edges.set(start + 1, {button, down: false});
+    anchors.push(start + 2);
+}
 let simulation;
 await recordOriginal(source, [{name: 'linux-probe', edgesAt: index => edges.has(index) ? [edges.get(index)] : []}],
-    {seconds: 1, fps: 20, files: input}, (_name, result) => { simulation = result; });
+    {seconds: (anchors.at(-1) + 2) / 20, fps: 20, files: input}, (_name, result) => { simulation = result; });
 assert.equal(simulation.status, 'ok', JSON.stringify(simulation).slice(0, 1000));
 const frames = [];
-for (const [index, sampleIndex] of [0, 3, 8, 13].entries()) {
+for (const [index, sampleIndex] of anchors.entries()) {
     const sample = simulation.samples[sampleIndex];
     const sprite = sample.sprites[0];
     assert.deepEqual([sprite.x, sprite.y], [native[index].x, native[index].y]);
@@ -78,6 +87,7 @@ for (const [index, sampleIndex] of [0, 3, 8, 13].entries()) {
 }
 const pxtTarget = JSON.parse(await readFile(join(STATIC, 'arcade', 'target.json'), 'utf8'));
 const receipt = {
+    fixture: filename,
     sourceSha256: sha256(source), cSha256: sha256(c), elfSha256: sha256(await readFile(elfPath)),
     compiler: run(cc, ['--version']).split('\n')[0],
     machine: header.match(/Machine:\s*(.+)/)?.[1],
@@ -87,4 +97,4 @@ const receipt = {
     frames
 };
 await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
-console.log(`Matched all four 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified a 440 Hz tone.`);
+console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified a 440 Hz tone.`);
