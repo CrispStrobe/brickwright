@@ -17,6 +17,54 @@ Ubuntu 24.04 runner in [run 36404517587](https://github.com/CrispStrobe/brickwri
 Run `npm run bench:board-targets` to repeat them; set `LABWIRED_WASM` and
 `LABWIRED_CORE` to add the heavy-tier rows.
 
+## Functional 386 performance
+
+Improve Brickwright's functional 386 on its existing browser and desktop
+runtime. Use QEMU as an external reference for guest behavior and throughput.
+Keep the functional CPU work separate from the circuit-bound bus model.
+
+The 2026-12-13 diagnostic ran the three pinned Benchmarks guests on the
+four-vCPU Skylake VPS with Node 24.22.1 and
+bw-board `95d102ff301261c4e9ea559484f46585b528aad5`. It timed the execution
+loop after media preparation. The board used a 6 MHz virtual clock and a
+synthetic six-clock charge for completed instructions. The configured RTx
+below divides virtual seconds by execution-loop wall seconds. Physical 386DX
+RTx requires a separate hardware baseline.
+
+| Guest | Board cycles | Virtual seconds | Wall seconds | Configured RTx |
+|---|---:|---:|---:|---:|
+| Native Sieve | 12,451,776 | 2.08 | 3.36 | 0.62× |
+| TOPBENCH | 13,933,440 | 2.32 | 6.11 | 0.38× |
+| Whetstone | 144,128,436 | 24.02 | 50.54 | 0.48× |
+
+On the same VPS, the original 375-byte Sieve binary ran in a median 2.54 s
+in Brickwright and produced its final serial line in a median 0.118 s under
+QEMU 8.2.2 TCG with its 486 CPU model. Each median used five runs after an
+excluded warmup. Brickwright timed entry through halt, and QEMU timed a
+bootstrap serial marker immediately before entry through the expected output.
+The comparison covers this bare integer workload on a shared host. DOS boot,
+UI latency and physical 386 timing require their own measurements.
+
+1. Reduce avoidable task scheduling and snapshot work in the benchmark runner.
+   The Node Whetstone diagnostic used the same output, retired instructions and
+   board cycles with both schedulers. Replacing the timer yield with an
+   immediate task moved execution from 50.54 s to 46.17 s in one pair. This
+   measures a scheduling hypothesis. Browser qualification must exercise
+   responsive Stop, visible progress and the same terminal results.
+2. Measure execution, progress/render work and media preparation separately.
+   Use interleaved runs on a quiet host, recording the engine revision, binary
+   digest, timing boundaries, retired instructions and configured board
+   cycles. Include a document-level Stop test before changing the default
+   scheduler.
+3. Profile the ordinary JavaScript CPU on the pinned DOS and protected-mode
+   workloads before changing decode, memory translation or rollback costs.
+   Require matching guest output and state, and preserve port I/O, IRQ, fault
+   and self-modifying-code boundaries. Adopt a core speed change only after
+   correctness and paired workload timings both pass.
+
+See the [benchmark CLI](MACHINE-ROUTE-QUALIFICATION.md#browser-free-native-386-benchmarks)
+and [upstream 386 performance work](https://github.com/CrispStrobe/bw-board/blob/95d102ff301261c4e9ea559484f46585b528aad5/docs/I80386-10X-PERFORMANCE.md).
+
 ## What runs now
 
 | Target | Shipped execution path | Measured RTx / status | LabWired | avr8js | Renode |
