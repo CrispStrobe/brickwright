@@ -214,6 +214,7 @@ question from whether the row agrees with the code.
 | Commodore 64 BASIC (open ROMs) | Commodore 64 | chips emulator in the code pane | Bundled open ROMs and chips WebAssembly core |
 | CrispBASIC Compact C64 (open ROMs) | Commodore 64 | chips emulator in the code pane | Bundled open ROMs and chips WebAssembly core |
 | CrispBASIC | Scratch stage / In-app | WASM interpreter | Built in |
+| Run SDL in app with Arcade controls | Scratch stage / In-app | Run on a 160 × 120 Controller display with D-pad and A/B input | Cross-origin isolated preview |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
 | CrispBASIC · EM44 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
 | CrispBASIC · EM22 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
