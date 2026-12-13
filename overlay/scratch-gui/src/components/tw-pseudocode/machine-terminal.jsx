@@ -16,6 +16,11 @@ const graphicsT = makeT({
     de: {open: 'Firmware-Grafik zeigen', close: 'Firmware-Grafik ausblenden', loading: 'Grafik wird geöffnet…'}
 });
 
+const serialT = makeT({
+    en: {inputBlocked: 'The console could not send that line. Try again.'},
+    de: {inputBlocked: 'Die Konsole konnte die Zeile nicht senden. Bitte versuche es erneut.'}
+});
+
 const pinsT = makeT({
     en: {group: 'PyBadge GPIO', hold: 'Hold to pull D5 low', button: 'D5 button'},
     de: {group: 'PyBadge-GPIO', hold: 'Gedrückt halten, um D5 auf Low zu ziehen', button: 'D5-Taster'}
@@ -89,6 +94,14 @@ export default function MachineTerminal({session, title = session.title, isFullS
     const [transcript, setTranscript] = React.useState(null);
     const text = transcript?.session === session ? transcript.text : '';
     const [line, setLine] = React.useState('');
+    const [inputBlocked, setInputBlocked] = React.useState(false);
+    const composing = React.useRef(false);
+    const followingOutput = React.useRef(true);
+    const clearInput = () => {
+        setLine('');
+        setInputBlocked(false);
+        composing.current = false;
+    };
     const [graphicsSession, setGraphicsSession] = React.useState(null);
     const graphicsOpen = graphicsSession === session;
     const graphicsLabel = graphicsT(locale, graphicsOpen ? 'close' : 'open');
@@ -108,18 +121,20 @@ export default function MachineTerminal({session, title = session.title, isFullS
         };
     }, [session]);
     React.useLayoutEffect(() => {
-        setLine('');
+        clearInput();
+        followingOutput.current = true;
         setGraphicsSession(null);
     }, [session]);
     React.useLayoutEffect(() => {
-        if (output.current) output.current.scrollTop = output.current.scrollHeight;
+        if (output.current && followingOutput.current) output.current.scrollTop = output.current.scrollHeight;
     }, [session, text]);
     return (
         <section aria-label={title} data-testid="bw-machine-terminal"
             style={{height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column',
                 background: '#0b1016', color: '#e5e7eb'}}>
             <MachineScreenHeader locale={locale} title={title} help={session.help}
-                isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen} onReset={session.reset}
+                isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
+                onReset={session.reset && (() => { clearInput(); session.reset(); })}
                 importFileLabel={session.importFileLabel}
                 onImportFile={session.importFile && (() => fileInput.current.click())}
                 exportFileName={session.exportFileName}
@@ -145,7 +160,7 @@ export default function MachineTerminal({session, title = session.title, isFullS
                         event.target.value = '';
                         if (file) runExport(async (current, signal) => {
                             await session.importFile(file, signal);
-                            if (current()) setLine('');
+                            if (current()) clearInput();
                         });
                     }} />
             )}
@@ -159,16 +174,29 @@ export default function MachineTerminal({session, title = session.title, isFullS
             ) : (
                 <React.Fragment>
                     <pre ref={output} data-testid="bw-serial-console" aria-label={title}
+                        onScroll={event => {
+                            const {scrollHeight, clientHeight, scrollTop} = event.currentTarget;
+                            followingOutput.current = scrollHeight - clientHeight - scrollTop <= 2;
+                        }}
                         style={{flex: 1, minHeight: 0, margin: 0, padding: 8, overflow: 'auto', background: '#000',
                             font: '14px ui-monospace, Menlo, monospace', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{text}</pre>
+                    {session.send && inputBlocked && <div role="status" style={{padding: '4px 8px', color: '#f5bc63'}}>
+                        {serialT(locale, 'inputBlocked')}
+                    </div>}
                     {session.send && (
                         <form onSubmit={event => {
                             event.preventDefault();
-                            if (session.send(line)) setLine('');
+                            if (composing.current) return;
+                            if (session.send(line)) clearInput();
+                            else setInputBlocked(true);
                         }} style={{display: 'flex', gap: 4, padding: '4px 8px', background: '#111827', flexShrink: 0}}>
                             <input type="text" data-testid="bw-serial-input" aria-label={session.inputLabel}
-                                value={line} onChange={event => setLine(event.target.value)} autoComplete="off" spellCheck={false}
+                                value={line} autoComplete="off" spellCheck={false}
+                                onChange={event => { setLine(event.target.value); setInputBlocked(false); }}
+                                onCompositionStart={() => { composing.current = true; }}
+                                onCompositionEnd={() => { composing.current = false; }}
                                 onKeyDown={event => {
+                                    if (composing.current || event.nativeEvent?.isComposing || event.keyCode === 229) return;
                                     if (event.key === 'Escape' && session.interrupt?.()) {
                                         event.preventDefault();
                                         event.stopPropagation();

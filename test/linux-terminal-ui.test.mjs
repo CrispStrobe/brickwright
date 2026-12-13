@@ -242,3 +242,18 @@ test('hiding the terminal does not shrink the active font or reuse a stale resiz
     } finally { view.terminal.componentWillUnmount(); }
     assert.equal(disconnects, 2);
 });
+
+test('a guest replacement during serial send clears the refusal from the departing guest', () => {
+    const next = {terminal: {send: () => true, subscribe: () => () => {}}};
+    const view = fixture(() => {
+        const previous = view.terminal.props;
+        view.terminal.props = next;
+        view.terminal.componentDidUpdate(previous);
+        return false;
+    });
+    try {
+        view.face.input('command');
+        assert.equal(view.terminal.state.phase, 'ready');
+        assert.equal(view.terminal.state.inputBlocked, false);
+    } finally { view.terminal.componentWillUnmount(); }
+});

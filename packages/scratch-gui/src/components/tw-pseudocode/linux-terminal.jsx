@@ -155,6 +155,7 @@ class LinuxTerminal extends React.Component {
         const send = bytes => {
             if (this.term !== term || !subscribed || replayWrites) return;
             const blocked = terminal.send(bytes) === false;
+            if (this.term !== term) return;
             this.setState(({inputBlocked}) => blocked === inputBlocked ? null : {inputBlocked: blocked});
         };
         term.attachCustomKeyEventHandler(ev => {

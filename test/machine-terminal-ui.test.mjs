@@ -19,7 +19,8 @@ const {code} = transformSync(source
 });
 // Isolate the serial view from the independent header, import and export controls.
 const MachineTerminal = new Function('React', 'MachineScreenHeader', 'useMachineExport', 'browserLocale', 'makeT', code)(
-    React, () => null, () => ({}), browserLocale, makeT);
+    React, ({onReset}) => React.createElement('button', {onClick: onReset, 'data-testid': 'terminal-reset'}),
+    () => ({}), browserLocale, makeT);
 
 function serialSession(title, history) {
     let deliver;
@@ -82,4 +83,91 @@ test('Escape in a Controller command input interrupts an active command', () => 
         assert.equal(prevented, 1);
         assert.equal(stopped, 1);
     } finally { act(() => {view.unmount();}); }
+});
+
+test('live serial output follows the bottom while preserving manual scrollback', () => {
+    const first = serialSession('Debug console', 'first');
+    const next = serialSession('New console', 'new transcript');
+    const box = {scrollTop: 0, scrollHeight: 200, clientHeight: 80};
+    const screen = session => React.createElement(MachineTerminal, {session});
+    let view;
+    act(() => {
+        view = create(screen(first), {createNodeMock: element =>
+            element.props['data-testid'] === 'bw-serial-console' ? box : null});
+    });
+    const output = () => view.root.findByProps({'data-testid': 'bw-serial-console'});
+    try {
+        assert.equal(box.scrollTop, 200);
+        box.scrollTop = 40;
+        output().props.onScroll({currentTarget: box});
+        box.scrollHeight = 250;
+        act(() => first.emit('first\nsecond'));
+        assert.equal(box.scrollTop, 40);
+        box.scrollTop = 170;
+        output().props.onScroll({currentTarget: box});
+        box.scrollHeight = 300;
+        act(() => first.emit('first\nsecond\nthird'));
+        assert.equal(box.scrollTop, 300);
+        box.scrollTop = 10;
+        output().props.onScroll({currentTarget: box});
+        act(() => view.update(screen(next)));
+        assert.equal(box.scrollTop, 300);
+    } finally { act(() => view.unmount()); }
+});
+
+test('a refused serial line stays editable with an explanation and clears on retry or reset', () => {
+    const first = serialSession('BASIC console');
+    const sent = [];
+    let accepting = false;
+    let resets = 0;
+    first.send = line => { sent.push(line); return accepting; };
+    first.reset = () => { resets++; };
+    let view;
+    act(() => { view = create(React.createElement(MachineTerminal, {session: first})); });
+    const input = () => view.root.findByProps({'data-testid': 'bw-serial-input'});
+    const form = () => view.root.findByType('form');
+    const submit = () => act(() => form().props.onSubmit({preventDefault () {}}));
+    const status = () => view.root.findAllByProps({role: 'status'});
+    try {
+        act(() => input().props.onChange({target: {value: 'LIST'}}));
+        submit();
+        assert.equal(input().props.value, 'LIST');
+        assert.equal(status().length, 1);
+        accepting = true;
+        submit();
+        assert.equal(input().props.value, '');
+        assert.equal(status().length, 0);
+        accepting = false;
+        act(() => input().props.onChange({target: {value: 'RUN'}}));
+        submit();
+        act(() => view.root.findByProps({'data-testid': 'terminal-reset'}).props.onClick());
+        assert.equal(resets, 1);
+        assert.equal(input().props.value, '');
+        assert.equal(status().length, 0);
+        assert.deepEqual(sent, ['LIST', 'LIST', 'RUN']);
+    } finally { act(() => view.unmount()); }
+});
+
+test('IME composition keeps Enter and Escape local until the serial line is committed', () => {
+    const session = serialSession('Serial input');
+    const sent = [];
+    session.send = line => { sent.push(line); return true; };
+    session.interrupt = assert.fail;
+    let view;
+    act(() => { view = create(React.createElement(MachineTerminal, {session})); });
+    const input = () => view.root.findByProps({'data-testid': 'bw-serial-input'});
+    const submit = () => act(() => view.root.findByType('form').props.onSubmit({preventDefault () {}}));
+    try {
+        act(() => input().props.onCompositionStart());
+        input().props.onKeyDown({key: 'Escape'});
+        submit();
+        assert.deepEqual(sent, []);
+        act(() => {
+            input().props.onCompositionEnd();
+            input().props.onChange({target: {value: '日本語'}});
+        });
+        input().props.onKeyDown({key: 'Escape', nativeEvent: {isComposing: true}});
+        submit();
+        assert.deepEqual(sent, ['日本語']);
+    } finally { act(() => view.unmount()); }
 });
