@@ -1136,11 +1136,12 @@ test('activation batch: a stale scheduled callback cannot drain a restarted keyb
         panel.pushKeyboardKey('keys', 98);
         steer.stop();
         steer.start();
+        panel.pushKeyboardKey('keys', 99);
         callbacks.shift()();
         assert.deepEqual(sent, []);
         assert.equal(callbacks.length, 1);
         callbacks.shift()();
-        assert.deepEqual(sent, [0x30, 0xb0]);
+        assert.deepEqual(sent, [0x2e, 0xae]);
         assert.equal(callbacks.length, 0);
     } finally { steer.stop(); }
 });
@@ -1424,4 +1425,80 @@ test('published 65C02 frames need a writable counter outside the framebuffer', a
     await assert.rejects(runMachineConfig(cfg, {fetcher, dispatch () {}}), /Invalid 65C02 framebuffer publication address/);
     cfg.provenance.program.framebuffer = {...framebuffer, publishAt: 0x4000};
     await assert.rejects(runMachineConfig(cfg, {fetcher, dispatch () {}}), /publication address must be in RAM/);
+});
+
+test('starting a guest with a saved Controller keyboard discards keys typed while stopped', () => {
+    const panel = new ControllerPanel();
+    const keyboard = panel.addWidget('keys', 'keyboard');
+    panel.pushKeyboardKey('keys', 65);
+    const sent = [];
+    const sched = manualScheduler();
+    const steer = createKeyboardSteer({panel, widgetName: 'keys', keyIn: code => sent.push(code),
+        schedule: sched.schedule, cancel: sched.cancel});
+    steer.start({discardQueued: true});
+    try {
+        assert.equal(steer.widget, keyboard);
+        assert.equal(sched.scheduled, false);
+        assert.equal(panel.hasKeyboardInput('keys'), false);
+        panel.pushKeyboardKey('keys', 98);
+        sched.flush();
+        assert.deepEqual(sent, [0x30, 0xb0]);
+    } finally { steer.stop(); }
+});
+
+test('Stop discards the rest of a partially accepted chord and unread bytes from that keyboard', () => {
+    const panel = new ControllerPanel();
+    const keyboard = panel.addWidget('keys', 'keyboard');
+    const other = panel.addWidget('other', 'keyboard');
+    const sched = manualScheduler();
+    const sent = [];
+    let blocked = true;
+    const steer = createKeyboardSteer({panel, widgetName: 'keys',
+        keyIn(code) {
+            if (blocked && sent.length) return false;
+            sent.push(code);
+            return true;
+        }, schedule: sched.schedule, cancel: sched.cancel
+    });
+    steer.start();
+    panel.pushKeyboardKey('keys', 65);
+    panel.pushKeyboardKey('keys', 66);
+    panel.pushKeyboardKey('other', 67);
+    sched.flush();
+    assert.deepEqual(sent, [0x2a]);
+    steer.stop();
+    assert.equal(sched.scheduled, false);
+    assert.equal(panel.getWidget('keys'), keyboard);
+    assert.equal(panel.getWidget('other'), other);
+    assert.equal(panel.readKeyboardKey('other'), 67);
+    assert.equal(panel.hasKeyboardInput('keys'), false);
+    blocked = false;
+    steer.start();
+    try {
+        panel.pushKeyboardKey('keys', 100);
+        sched.flush();
+        assert.deepEqual(sent, [0x2a, 0x20, 0xa0]);
+    } finally { steer.stop(); }
+});
+
+test('restarting a Controller keypad from inside scan delivery keeps the next guest’s first key', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('pad', 'keypad', {rows: 1, cols: 2, labels: ['A', 'b']});
+    const sched = manualScheduler();
+    const sent = [];
+    const steer = createKeyboardSteer({panel, widgetName: 'pad', keyIn(code) {
+        sent.push(code);
+        if (sent.length === 1) {
+            steer.stop();
+            steer.start();
+            panel.setKeypadInput('pad', 1);
+        }
+        return true;
+    }, schedule: sched.schedule, cancel: sched.cancel});
+    steer.start();
+    try {
+        panel.setKeypadInput('pad', 0);
+        sched.flush();
+        assert.deepEqual(sent, [0x2a, 0x30, 0xb0]);
+    } finally { steer.stop(); }
 });

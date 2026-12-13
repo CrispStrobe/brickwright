@@ -40,15 +40,12 @@ test('every wired Uno, Nano, Mega and Pico header has a physical drawing anchor'
     assert.deepEqual(missing, []);
 });
 
-test('no shipped bench wires a signal pin its part does not declare', () => {
+test('no shipped bench wires a signal or supply pin its part does not declare', () => {
     const report = auditCircuits(readCircuitTree(examples));
     assert.ok(report.files > 2000, `only ${report.files} circuit files found`);
     assert.deepEqual(report.signal, []);
+    assert.deepEqual(report.supply, {endpoints: 0, files: 0});
     assert.deepEqual(auditFailures(report), []);
-    // Ratchet: the flat exports' omitted supply declarations may only shrink.
-    // When this fails because the count fell, lower SUPPLY_BASELINE to match.
-    assert.deepEqual(report.supply, SUPPLY_BASELINE,
-        'undeclared supply count changed; lower SUPPLY_BASELINE if it fell');
 });
 
 // Each row is a confirmed regression: the pin that the generator dropped from the
@@ -104,8 +101,33 @@ test('both endpoint spellings are audited and breadboard holes are not', () => {
     assert.deepEqual(found, ['P1.4:false', 'GND:true', 'P3.7:false']);
 });
 
-test('supply debt beyond the baseline fails like a signal loss', () => {
+test('an undeclared supply fails like a signal loss', () => {
     const grown = {files: 1, signal: [], supply: {endpoints: SUPPLY_BASELINE.endpoints + 1, files: 1}};
     assert.equal(auditFailures(grown).length, 1);
     assert.deepEqual(auditFailures({files: 1, signal: [], supply: {endpoints: 0, files: 0}}), []);
+});
+
+test('the flat gallery exposes the power and ground pins of each repaired controller family', () => {
+    const variants = [
+        ['01-blink/circuit-flat.arduino-nano.json', 'arduino_nano', '5v', 'gnd'],
+        ['02-dimmer/circuit-flat.pico.json', 'pi_pico', 'vbus', 'gnd_1'],
+        ['05-counter/circuit-flat.attiny85.json', 'attiny85', 'vcc', 'gnd'],
+        ['56-logical-on-pin-level/circuit-flat.attiny88.json', 'attiny88', 'avcc', 'gnd2'],
+        ['13-sos-morse/circuit-flat.stc12c5a60s2.json', 'mcu', 'VCC', 'GND'],
+        ['14-traffic-light/circuit-flat.stc15f2k60s2.json', 'stc15_mcu', 'VCC', 'GND'],
+        ['56-logical-on-pin-level/circuit-flat.stm32f030.json', 'stm32f030', 'vcc', 'gnd']
+    ];
+    for (const [file, kind, ...pins] of variants) {
+        const original = load(file);
+        const part = original.parts.find(item => item.kind === kind);
+        assert.ok(part, `${file}: ${kind}`);
+        for (const pin of pins) {
+            assert.ok(part.terminals.includes(pin), `${file}: ${pin}`);
+        }
+        part.terminals = part.terminals.filter(pin => !pins.includes(pin));
+        const omissions = undeclaredEndpoints(original);
+        assert.deepEqual([...new Set(omissions.map(item => item.terminal))].sort(), pins.sort(), file);
+        assert.ok(omissions.every(item => item.part === part.id && item.supply), file);
+        assert.equal(auditFailures(auditCircuits([[file, original]])).length, 1, file);
+    }
 });

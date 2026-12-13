@@ -879,7 +879,8 @@ const GUIComponent = props => {
             stopKbd();
             const existing = controllerPanel.getWidget?.(widget.name);
             steer = createKeyboardSteer({panel: controllerPanel, widget, keyIn, transient: p.transient});
-            steer.start();
+            // The saved keyboard can have input left over from an earlier guest or typed while stopped.
+            steer.start({discardQueued: true});
             // A new keyboard sits clear of the machine screen and the other widgets.
             if (steer.widget !== existing) placeClear(controllerPanel, steer.widget);
         };
