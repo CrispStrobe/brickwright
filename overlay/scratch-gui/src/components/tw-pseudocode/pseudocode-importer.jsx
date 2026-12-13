@@ -342,6 +342,10 @@ const L10N = {
         arcRunTitle: 'Turn this Scratch project into a MakeCode Arcade game (sprites from their costumes, scripts as code) and run it in MakeCode\'s Arcade simulator',
         arcExport: '⬆ To MakeCode Arcade',
         arcExportTitle: 'Save this project as a MakeCode Arcade game that arcade.makecode.com opens',
+        gameExportLabel: 'Game export',
+        gamePseudocodeWeb: 'Pseudocode to web game (.zip)',
+        gamePseudocodePython: 'Pseudocode to Python + pygame game (.zip)',
+        gamePseudocodeTitle: 'Export the authored listing with artwork and sounds from matching project targets.',
         gameWeb: '⬆ Blocks to web game (.zip)',
         gameWebTitle: 'Export the current Blocks project as an editable JavaScript game. Open play.html to play.',
         gamePy: '⬆ Blocks to Python + pygame game (.zip)',
@@ -797,6 +801,10 @@ const L10N = {
         arcRunTitle: 'Dieses Scratch-Projekt in ein MakeCode-Arcade-Spiel umwandeln (Figuren aus ihren Kostümen, Skripte als Code) und im MakeCode-Arcade-Simulator ausführen',
         arcExport: '⬆ Zu MakeCode Arcade',
         arcExportTitle: 'Dieses Projekt als MakeCode-Arcade-Spiel speichern, das arcade.makecode.com öffnet',
+        gameExportLabel: 'Spielexport',
+        gamePseudocodeWeb: 'Pseudocode als Web-Spiel (.zip)',
+        gamePseudocodePython: 'Pseudocode als Python- und pygame-Spiel (.zip)',
+        gamePseudocodeTitle: 'Den Pseudocode mit Bildern und Klängen der passenden Projektfiguren exportieren.',
         gameWeb: '⬆ Blöcke als Web-Spiel (.zip)',
         gameWebTitle: 'Das aktuelle Blöcke-Projekt als bearbeitbares JavaScript-Spiel exportieren.',
         gamePy: '⬆ Blöcke als Python-+-pygame-Spiel (.zip)',
@@ -9689,6 +9697,18 @@ class PseudocodeImporter extends React.Component {
                     <button type="button" onClick={() => this.exportArcade()} data-overflow-action style={item}
                         title={this.L.arcExportTitle} disabled={this.state.busy}
                         data-testid="bw-makecode-arcade-export"><Icon name="save" />{this.L.arcExport.replace(/^⬆\s*/, '')}</button>
+                    </>}
+                    {stage && lang === 'pseudocode' && !libraryProgram &&
+                    (!this.state.codeDocument || this.state.codeDocument.lang === 'pseudocode') &&
+                    this.state.buffers.pseudocode?.trim() && <>
+                        <button type="button" onClick={() => this.exportPlayableGame('web', 'pseudocode')}
+                            data-overflow-action style={item} title={this.L.gamePseudocodeTitle}
+                            disabled={this.state.busy} data-testid="bw-game-export-pseudocode-web">
+                            <Icon name="save" />{this.L.gamePseudocodeWeb}</button>
+                        <button type="button" onClick={() => this.exportPlayableGame('pygame', 'pseudocode')}
+                            data-overflow-action style={item} title={this.L.gamePseudocodeTitle}
+                            disabled={this.state.busy} data-testid="bw-game-export-pseudocode-pygame">
+                            <Icon name="save" />{this.L.gamePseudocodePython}</button>
                     </>}
                     {stage && <>
                     <button type="button" onClick={() => this.exportPlayableGame('web')} data-overflow-action style={item}

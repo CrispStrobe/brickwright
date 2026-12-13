@@ -1158,8 +1158,14 @@ const pseudocodeImporterActions = {
     // target 'web' (JavaScript, play.html) or 'pygame' (Python). The exporter
     // (sb3-creator src/game, vendored) reads the saved .sb3 — the same bytes
     // File > Save writes — and refuses blocks its runtime cannot reproduce.
-    async exportPlayableGame (target) {
+    async exportPlayableGame (target, sourceKind = 'blocks') {
         if (this.state.busy) return;
+        const fromCode = sourceKind === 'pseudocode';
+        const authored = fromCode ? this.codeDocumentSnapshot() : null;
+        if (fromCode && (this.state.lang !== 'pseudocode' || authored.lang !== 'pseudocode' ||
+            !authored.code.trim() || authored.target || this.state.libraryProgram)) return;
+        const buffers = this.state.buffers;
+        const document = this.state.codeDocument;
         const vm = this.props.vm;
         const stage = vm.runtime.getTargetForStage?.();
         const build = this.beginCodeBuild(() => this._arcadeReportRevision || 0);
@@ -1167,10 +1173,15 @@ const pseudocodeImporterActions = {
         const projectTitle = this.props.projectTitle;
         const title = projectTitle || 'brickwright-game';
         const current = () => build.current() && vm.runtime.getTargetForStage?.() === stage &&
-            this.props.projectTitle === projectTitle;
+            this.props.projectTitle === projectTitle &&
+            (!fromCode || (this.state.buffers === buffers && this.state.codeDocument === document &&
+                this.state.lang === 'pseudocode'));
         this.setState({busy: true, status: '', conversionReport: null});
-        let status;
+        let status, report;
         try {
+            if (fromCode && (this.state.uploads?.length || this._animationImport)) {
+                throw new Error('Apply the pending artwork with To blocks before exporting.');
+            }
             const blob = await vm.saveProjectSb3();
             if (!current()) return;
             const [{exportGame, loadSb3, zipExport}, {rasterizeInPage},
@@ -1181,15 +1192,24 @@ const pseudocodeImporterActions = {
             if (!current()) return;
             // Costumes are rasterized with this page's own canvas: pixel collisions and
             // touching colour in the exported game, with no extra dependency.
-            const archive = await loadSb3(await blob.arrayBuffer());
+            let archive = await loadSb3(await blob.arrayBuffer());
             if (!current()) return;
+            if (fromCode) {
+                const {buildPseudocodeGameSource} = await import(
+                    /* webpackChunkName: "bw-pseudocode-game-source" */ '../../lib/pseudocode-game-source.js');
+                if (!current()) return;
+                archive = await buildPseudocodeGameSource(authored.code, archive);
+                if (!current()) return;
+            }
             const out = await exportGame(archive, {target, title, rasterize: rasterizeInPage});
             if (!current()) return;
             if (!out.ok) {
-                status = this.L.gameRefused(standaloneGameIssues(out).join(' | '));
+                const issues = standaloneGameIssues(out, archive.blockLines);
+                status = this.L.gameRefused(issues[0]);
+                report = {direction: this.L.gameExportLabel, preserved: false, changed: [], unsupported: issues};
                 return;
             }
-            await recordStandaloneGameSource(archive, out.files);
+            await recordStandaloneGameSource(archive, out.files, authored);
             if (!current()) return;
             const filename = `${out.name}-${target === 'pygame' ? 'pygame' : 'web'}.zip`;
             const zip = await zipExport(out.files, out.name);
@@ -1198,10 +1218,16 @@ const pseudocodeImporterActions = {
             if (!current()) return;
             status = this.L.gameDone(filename, Object.keys(out.report.approximate).length);
         } catch (err) {
-            status = this.L.mcFailed('game export', (err && err.message) || String(err));
+            const failure = conversionFailure(err);
+            const issues = Array.isArray(err?.lines) ? [
+                ...err.lines.map(({line, text, reason}) => `Line ${line} · ${text} · ${reason}`),
+                ...(err.warnings || [])
+            ] : failure.issues.flatMap(issue => issue.split('\n'));
+            status = this.L.gameRefused(issues[0] || failure.message);
+            report = {direction: this.L.gameExportLabel, preserved: false, changed: [], unsupported: issues};
         } finally {
             const accepted = current();
-            if (build.finish()) this.setState({busy: false, ...(accepted && {status})});
+            if (build.finish()) this.setState({busy: false, ...(accepted && {status, conversionReport: report || null})});
         }
     },
 
