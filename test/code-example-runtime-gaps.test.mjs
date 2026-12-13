@@ -13,6 +13,11 @@ import {cowgolCompilerAvailable, cowgolTargetForDevice} from '../overlay/scratch
 import {rejectSource} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pipeline.js';
 import {isSpike3Program} from '../overlay/scratch-gui/src/lib/spike3-python-run.js';
 import {readPython} from '../overlay/scratch-gui/src/lib/robot-lab-pseudocode.js';
+import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
+import {MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_SOURCE_PROFILE}
+    from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
+import {PYBADGE_TFT_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+
 
 const outputLines = text => text.trim().split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 
@@ -44,6 +49,25 @@ test('the run defaults keep the in-app and machine examples on their own profile
     const dos = runtimeExampleFixtures.find(row => row.id === 'cowgol-dos-stock-difference');
     assert.deepEqual(codeExampleMachines(dos), ['i8086', 'i80386']);
     assert.equal(resolveCodeExampleTarget(dos, undefined, 'i80386'), 'i80386');
+});
+
+test('each board graphics route offers twelve distinct lessons that compile with its own SDK', () => {
+    const routes = [
+        {machine: 'microbit', target: 'microbit-v2', basicProfile: MICROBIT_BASIC_SOURCE_PROFILE,
+            runProfile: MICROBIT_BASIC_RUN_ACTION},
+        {machine: 'pybadge', target: 'pybadge', basicProfile: 'source:pybadge', runProfile: PYBADGE_TFT_RUN_ACTION}
+    ];
+    for (const {target, ...scope} of routes) {
+        const lessons = examplesForCode.filter(example => example.runProfile === scope.runProfile &&
+            matchesCodeExampleScope(example, {...scope, language: 'basic', tags: ['simulator']}));
+        assert.ok(lessons.length >= 12, scope.machine);
+        assert.equal(new Set(lessons.map(lesson => lesson.source)).size, lessons.length, scope.machine);
+        for (const lesson of lessons) {
+            assert.equal(resolveCodeExampleTarget(lesson), scope.machine, lesson.id);
+            assert.match(compileSource(lesson.source, {target, filename: lesson.id + '.bas'}).c,
+                /crispbasic_sdk_init/, lesson.id);
+        }
+    }
 });
 
 const compilerBase = new URL('../packages/crisp-basic/', import.meta.url);

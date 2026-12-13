@@ -243,6 +243,12 @@ and sends SPI display commands from the firmware. **PyBadge · Serial** keeps
 the board console and GPIO without attaching the display controller. **Scan the 5 × 5 LED matrix** uses the simulated micro:bit GPIO
 multiplexer. A reverses the scan and B reduces the brightness.
 
+Each simulated graphics route has twelve BASIC lessons. For PyBadge, choose
+**PyBadge · TFT and serial** to draw frames, crosshairs, bars, pixels and
+animations with the simulated ST7735R. For micro:bit V2, the matrix lessons
+cover brightness, moving patterns, buttons and serial input. The catalog
+keeps both sets on their board-specific SDK profiles and Run actions.
+
 Native simulator probes verified PyBadge TFT colour and edge coverage, plus
 the micro:bit matrix scan, brightness, clear, buttons and two-way serial.
 The pinned LabWired engine wakes the Arduino legacy UART driver when input
@@ -287,6 +293,30 @@ Physical-board execution remains unqualified.
    the logical viewport, D-pad and A/B input reach the active program, and
    Stop clears the input handlers. Reuse the native PyBadge driver for
    firmware on that board once the display work above qualifies.
+
+### External colour TFT for micro:bit V2
+
+Add an optional **micro:bit V2 + ST7735R TFT** simulator route for
+CrispBASIC. Use the existing nRF52 SPI master and ST7735R display models.
+Start with the micro:bit YAML in `bw-board/src/labwired-catalog.js` and the
+SPI header in `bw-circuit-ui/src/parts-data/microbit_breakout.json`. The
+breakout labels P13 as SCK, P14 as MISO and P15 as MOSI. Define and document
+the CS, D/C and reset connections in the same board contract consumed by
+the firmware build and the example circuit.
+
+- Couple the selected SPI instance to the ST7735R and expose its framebuffer
+  through a named Controller widget. The onboard LED matrix retains its own
+  display route.
+- Build the display driver into the micro:bit BASIC SDK firmware. Start with
+  clear, pixel, line and filled rectangle. Require SPI writes from the
+  firmware to update Controller pixels.
+- Register the profile and examples in the Code matrix when the matching
+  compiler and simulator are available. Add a starter that draws two coloured
+  regions, echoes a byte from Controller serial and reads both onboard buttons.
+- Record an automated run from Code through compilation and firmware boot.
+  Compare pixels at the edges and centre, prove that Stop and machine switching
+  release the TFT widget, and verify that the onboard matrix and serial still
+  work after switching back. Track physical hardware validation separately.
 
 ## First slice and shared acceptance
 
