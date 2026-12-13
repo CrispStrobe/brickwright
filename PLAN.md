@@ -396,6 +396,10 @@ receipts. [Hosted build](https://github.com/CrispStrobe/brickwright/actions/runs
   [GitHub download failure](https://github.com/CrispStrobe/brickwright/actions/runs/49083618738)
 - [x] Open and run all 25 native micro:bit V2 Circuit cards on the current
   pinned engine in local Chromium. [Gallery replay and simulator results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-microbit-v2-gallery-replay)
+- [x] Replay the editable Circuit gallery and Code library in local Chromium.
+  Check the chip and language picker, schematic artwork, visible PWM and Stop,
+  both LCD lines on Nano and Pico, the Scratch stage filter, and the 8051 picker.
+  [Gallery checks](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#circuit-gallery-chip-selection)
 - [ ] Run one combined release build, confirm the served app revision,
   and open all five mixed-bus Circuit cards on that deployment. Each card
   loads its schematic and native firmware, reports `BUS OK`, and updates the
