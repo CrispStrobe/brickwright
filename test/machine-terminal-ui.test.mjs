@@ -9,18 +9,23 @@ const guiRequire = createRequire(new URL('../packages/scratch-gui/package.json',
 const React = guiRequire('react');
 const {act, create} = guiRequire('react-test-renderer');
 const {transformSync} = guiRequire('@babel/core');
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/machine-terminal.jsx',
-    import.meta.url), 'utf8');
-const {code} = transformSync(source
-    .replace(/^import .*;$/gm, '')
-    .replace('export default function MachineTerminal', 'return function MachineTerminal'), {
-    babelrc: false, configFile: false, parserOpts: {allowReturnOutsideFunction: true},
-    presets: [guiRequire.resolve('@babel/preset-react')]
+function loadComponent(name, imports) {
+    const source = readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${name}.jsx`, import.meta.url),
+        'utf8');
+    const {code} = transformSync(source.replace(/^import .*;$/gm, '').replace('export default function', 'return function'), {
+        babelrc: false, configFile: false, parserOpts: {allowReturnOutsideFunction: true},
+        presets: [guiRequire.resolve('@babel/preset-react')]
+    });
+    return new Function(...Object.keys(imports), code)(...Object.values(imports));
+}
+const MachineMomentaryButton = loadComponent('machine-momentary-button', {React});
+const MachineTerminal = loadComponent('machine-terminal', {
+    React, MachineMomentaryButton, browserLocale, makeT,
+    MachineScreenHeader: ({onReset, onImportFile}) => React.createElement(React.Fragment, null,
+        React.createElement('button', {onClick: onReset, 'data-testid': 'terminal-reset'}),
+        onImportFile && React.createElement('button', {onClick: onImportFile, 'data-testid': 'terminal-import'})),
+    useMachineExport: () => ({runExport: action => { action(() => true); }})
 });
-// Isolate the serial view from the independent header, import and export controls.
-const MachineTerminal = new Function('React', 'MachineScreenHeader', 'useMachineExport', 'browserLocale', 'makeT', code)(
-    React, ({onReset}) => React.createElement('button', {onClick: onReset, 'data-testid': 'terminal-reset'}),
-    () => ({}), browserLocale, makeT);
 
 function serialSession(title, history) {
     let deliver;
@@ -170,4 +175,221 @@ test('IME composition keeps Enter and Escape local until the serial line is comm
         submit();
         assert.deepEqual(sent, ['日本語']);
     } finally { act(() => view.unmount()); }
+});
+
+test('a throwing serial transport leaves the command editable and can be retried', t => {
+    const session = serialSession('BASIC');
+    let ready = false;
+    session.send = line => {
+        if (!ready) throw new Error('serial disconnected');
+        assert.equal(line, 'LIST');
+        return true;
+    };
+    let view;
+    act(() => { view = create(React.createElement(MachineTerminal, {session})); });
+    t.after(() => act(() => view.unmount()));
+    const input = () => view.root.findByProps({'data-testid': 'bw-serial-input'});
+    const submit = () => act(() => view.root.findByType('form').props.onSubmit({preventDefault () {}}));
+    act(() => input().props.onChange({target: {value: 'LIST'}}));
+    submit();
+    assert.equal(input().props.value, 'LIST');
+    assert.match(view.root.findByProps({role: 'status'}).props.children, /could not send/);
+    ready = true;
+    submit();
+    assert.equal(input().props.value, '');
+    assert.equal(view.root.findAllByProps({role: 'status'}).length, 0);
+});
+
+test('a failed guest interrupt is contained and a subsequent Escape can retry it', t => {
+    const session = serialSession('Monitor');
+    session.send = () => true;
+    let attempts = 0;
+    session.interrupt = () => {
+        if (++attempts === 1) throw new Error('device changed');
+        return true;
+    };
+    let view;
+    act(() => { view = create(React.createElement(MachineTerminal, {session})); });
+    t.after(() => act(() => view.unmount()));
+    let stopped = 0;
+    const escape = () => act(() => view.root.findByProps({'data-testid': 'bw-serial-input'}).props.onKeyDown({
+        key: 'Escape', preventDefault () {}, stopPropagation () { stopped++; }
+    }));
+    escape();
+    assert.match(view.root.findByProps({role: 'status'}).props.children, /could not interrupt/);
+    escape();
+    assert.equal(stopped, 2);
+    assert.equal(view.root.findAllByProps({role: 'status'}).length, 0);
+});
+
+test('serial controls have distinct accessible labels on sessions without custom labels', t => {
+    const session = serialSession('micro:bit');
+    session.send = () => true;
+    let view;
+    act(() => { view = create(React.createElement(MachineTerminal, {session, locale: 'de'})); });
+    t.after(() => act(() => view.unmount()));
+    assert.equal(view.root.findByProps({'data-testid': 'bw-serial-input'}).props['aria-label'], 'Serielle Eingabe');
+    assert.equal(view.root.findByProps({'data-testid': 'bw-serial-send'}).props['aria-label'], 'Senden');
+});
+
+test('a BASIC file chooser result cannot be imported into the machine selected while it was open', t => {
+    const loaded = [];
+    const machines = ['C64', 'CPC'].map(name => ({
+        ...serialSession(name), importFileLabel: 'Import BASIC', importFile: async file => loaded.push([name, file.name])
+    }));
+    let opened = 0;
+    const render = session => React.createElement(MachineTerminal, {session});
+    let view;
+    act(() => { view = create(render(machines[0]), {
+        createNodeMock: node => node.props.type === 'file' ? {click () { opened++; }} : null
+    }); });
+    t.after(() => act(() => view.unmount()));
+    const open = () => view.root.findByProps({'data-testid': 'terminal-import'}).props.onClick();
+    const choose = name => {
+        const input = view.root.findByProps({type: 'file'});
+        const target = {files: name ? [{name}] : null, value: name || ''};
+        act(() => { input.props.onChange({target}); });
+        assert.equal(target.value, '');
+    };
+    open();
+    act(() => view.update(render(machines[1])));
+    choose('old.bas');
+    assert.deepEqual(loaded, []);
+    open();
+    choose(null);
+    open();
+    choose('new.bas');
+    assert.deepEqual(loaded, [['CPC', 'new.bas']]);
+    assert.equal(opened, 3);
+});
+
+function gpioSource(kind, initial) {
+    let notify;
+    return {
+        kind,
+        presses: [],
+        subscribe (callback) {
+            notify = callback;
+            if (initial) callback(initial);
+            return () => {};
+        },
+        update (pins) { notify(pins); },
+        setPressed (pressed) { this.presses.push(pressed); }
+    };
+}
+
+function mountGpio(t, gpio) {
+    const host = new EventTarget();
+    const document = Object.assign(new EventTarget(), {defaultView: host, hidden: false});
+    const render = source => React.createElement(MachineTerminal, {
+        session: {...serialSession(source.kind), gpio: source}
+    });
+    let view;
+    act(() => { view = create(render(gpio), {createNodeMock: () => ({ownerDocument: document})}); });
+    t.after(() => act(() => view.unmount()));
+    const button = () => view.root.findAllByType('button').find(node => typeof node.props.onPointerDown === 'function').props;
+    return {view, button, host, document, select: source => act(() => view.update(render(source)))};
+}
+
+const pybadgeState = {d5: null, d13: false, canPress: true, pressed: false};
+const pointer = (pointerId, capture) => ({
+    button: 0, pointerId, isPrimary: true, currentTarget: {setPointerCapture: capture}
+});
+const key = (name, flags) => ({key: name, preventDefault () {}, ...flags});
+const pointerEvent = (type, pointerId) => Object.assign(new Event(type), {pointerId});
+
+test('replacing same-kind GPIO sources hides stale readings and ignores delayed notifications', t => {
+    for (const [kind, firstPins, nextPins, pin] of [
+        ['microbit', {p0: true}, {p0: null}, 'p0'],
+        ['pybadge', pybadgeState, {...pybadgeState, d13: true}, 'd13']
+    ]) {
+        const first = gpioSource(kind, firstPins);
+        const next = gpioSource(kind);
+        const {view, select} = mountGpio(t, first);
+        const outputs = () => view.root.findAllByProps({'data-testid': `bw-${kind}-${pin}-output`});
+        assert.equal(outputs().length, 1);
+        select(next);
+        assert.equal(outputs().length, 0);
+        act(() => first.update(firstPins));
+        assert.equal(outputs().length, 0);
+        act(() => next.update(nextPins));
+        assert.equal(outputs().length, 1);
+        const text = outputs()[0].props.children;
+        act(() => first.update(firstPins));
+        assert.deepEqual(outputs()[0].props.children, text);
+    }
+});
+
+test('PyBadge D5 releases outside the button when pointer capture is missing or rejected', t => {
+    const gpio = gpioSource('pybadge', pybadgeState);
+    const {button, host} = mountGpio(t, gpio);
+    act(() => {
+        button().onPointerDown(pointer(4));
+        host.dispatchEvent(pointerEvent('pointerup', 4));
+        button().onPointerDown(pointer(5, () => { throw new Error('capture rejected'); }));
+        host.dispatchEvent(pointerEvent('pointercancel', 5));
+    });
+    assert.deepEqual(gpio.presses, [true, false, true, false]);
+});
+
+test('PyBadge D5 tracks keyboard and pointer holds independently and suppresses repeat', t => {
+    const gpio = gpioSource('pybadge', pybadgeState);
+    const {button, host} = mountGpio(t, gpio);
+    act(() => {
+        button().onKeyDown(key(' '));
+        button().onKeyDown(key(' ', {repeat: true}));
+        button().onKeyDown(key('Enter'));
+        button().onPointerDown(pointer(4, () => {}));
+        button().onKeyUp(key('Enter'));
+        host.dispatchEvent(pointerEvent('pointerup', 5));
+        button().onLostPointerCapture(pointer(5));
+        button().onBlur();
+    });
+    assert.deepEqual(gpio.presses, [true]);
+    act(() => { host.dispatchEvent(pointerEvent('pointerup', 4)); });
+    assert.deepEqual(gpio.presses, [true, false]);
+});
+
+test('IME composition, shortcuts and disabled controls cannot pull D5 low', t => {
+    const gpio = gpioSource('pybadge', pybadgeState);
+    const {button} = mountGpio(t, gpio);
+    act(() => {
+        button().onKeyDown(key('Enter', {nativeEvent: {isComposing: true}}));
+        button().onKeyDown(key(' ', {ctrlKey: true}));
+        button().onPointerDown({...pointer(4, () => {}), defaultPrevented: true});
+    });
+    act(() => gpio.update({...pybadgeState, canPress: false}));
+    act(() => {
+        button().onKeyDown(key(' '));
+        button().onPointerDown(pointer(4, () => {}));
+    });
+    assert.deepEqual(gpio.presses, []);
+});
+
+test('PyBadge D5 releases on page hide, visibility loss, disable, and GPIO replacement', t => {
+    const first = gpioSource('pybadge', pybadgeState);
+    const second = gpioSource('pybadge', pybadgeState);
+    const {button, host, document, select} = mountGpio(t, first);
+    const press = () => act(() => button().onKeyDown(key(' ')));
+    press();
+    act(() => { host.dispatchEvent(new Event('pagehide')); });
+    press();
+    act(() => {
+        document.hidden = true;
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+    press();
+    assert.deepEqual(first.presses, [true, false, true, false]);
+    document.hidden = false;
+    press();
+    act(() => first.update({...pybadgeState, canPress: false}));
+    assert.deepEqual(first.presses, [true, false, true, false, true, false]);
+    act(() => first.update(pybadgeState));
+    press();
+    select(second);
+    assert.deepEqual(first.presses, [true, false, true, false, true, false, true, false]);
+    assert.deepEqual(second.presses, []);
+    press();
+    act(() => button().onKeyUp(key(' ')));
+    assert.deepEqual(second.presses, [true, false]);
 });
