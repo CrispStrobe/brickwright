@@ -6090,12 +6090,14 @@ ${document.code}` : document.code;
         return true;
     },
 
-    async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {
+    async loadCatalogExample (ex, deviceOverride, options = {}) {
+        const {useAuthoredTarget = false, stageTarget = false, request = this.beginCodeExampleSelection()} = options;
         const isCurrent = () => this.ownsCodeExampleSelection(request);
         const {signal} = request.controller;
-        let device = (deviceOverride && this._normDevice(deviceOverride)) || null;
-        if (!device && ex.kind === 'full' && ex.authored) device = this._normDevice(ex.authored);
-        if (!device && !useAuthoredTarget) device = this.currentDevice();
+        let device = resolveCodeTarget(this._normDevice(deviceOverride)) || null;
+        const authored = resolveCodeTarget(this._normDevice(ex.authored || ex.device || ex.machine));
+        if (!device && !stageTarget && ex.kind === 'full') device = authored || null;
+        if (!device && !stageTarget && !useAuthoredTarget) device = this.currentDevice();
         let readyToRun = false;
         request.busy = true;
         this.setState({showCatalog: false, busy: true, status: ''});
@@ -6104,7 +6106,9 @@ ${document.code}` : document.code;
             if (!res.ok) throw new Error(`program: HTTP ${res.status}`);
             let src = await res.text();
             if (!isCurrent()) return;
-            const exDevice = this._normDevice((src.match(/^DEVICE\s+([\w-]+)/im) || [])[1] || ex.authored);
+            const sourceDevice = codeTargetFromSource('pseudocode', src);
+            if (stageTarget && sourceDevice) throw new Error(`The example "${ex.id}" requires ${sourceDevice.toUpperCase()}.`);
+            const exDevice = sourceDevice || (!stageTarget && authored) || null;
             if (ex.files.circuit && src.split(/\r?\n/).every(line => /^\s*(?:#.*)?$/.test(line))) {
                 const outcome = await requestExampleHandoff(window, 'bw-start-journey', {
                     id: `code-example:${ex.id}`, exampleId: ex.id, mode: 'circuit-only',
@@ -6126,6 +6130,8 @@ ${document.code}` : document.code;
                 this.setState({status: ''});
                 return outcome.ok === true;
             }
+            const initialDevice = exDevice || device;
+            if (initialDevice && !sourceDevice) src = `DEVICE ${initialDevice.toUpperCase()}\n${src}`;
             let warnings = [];
             if (device && exDevice && exDevice !== device) {
                 const SB3Creator = (await this.lib()).default;
@@ -6224,20 +6230,24 @@ ${document.code}` : document.code;
         }
     },
 
-    async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {
+    async loadExample (key, options = {}) {
+        const {deviceOverride, useAuthoredTarget = false, strictTarget = false,
+            request = this.beginCodeExampleSelection()} = options;
         try {
             const loaded = key && (await this._loadBundledExamples());
             const src = loaded && loaded[key];
-            if (!src || !this.ownsCodeExampleSelection(request)) return;
-            const device = useAuthoredTarget ? null : this.currentDevice();
+            if (!this.ownsCodeExampleSelection(request)) return;
+            if (!src) throw new Error(`The example "${key}" could not be loaded.`);
+            const device = deviceOverride ?? (useAuthoredTarget ? null : this.currentDevice());
             const exampleDevice = codeTargetFromSource('pseudocode', src);
-            let source = src;
+            if (strictTarget && !device && exampleDevice) throw new Error(`The example "${key}" requires ${exampleDevice}.`);
+            let source = device && !exampleDevice ? `DEVICE ${device.toUpperCase()}\n${src}` : src;
             let status = '';
             if (device && exampleDevice && device !== exampleDevice) {
                 const SB3Creator = (await this.lib()).default;
                 if (!this.ownsCodeExampleSelection(request)) return;
                 if (!SB3Creator.RETARGET_POOLS?.[device] && !/^[ \t]*(?:PIN|PART)\s+/im.test(src)) {
-                    source = src.replace(/^DEVICE\s+[\w-]+.*$/im, `DEVICE ${device.toUpperCase()}`);
+                    source = src.replace(/^[ \t]*DEVICE[ \t]+[\w-]+.*$/im, `DEVICE ${device.toUpperCase()}`);
                 } else {
                     const result = SB3Creator.retargetPseudocode?.(src, device);
                     if (result?.ok) {
@@ -6245,6 +6255,7 @@ ${document.code}` : document.code;
                         status = (result.warnings || []).join('; ');
                     } else {
                         const reason = result?.reasons?.join('; ') || 'No compatible pin mapping is available.';
+                        if (strictTarget) throw new Error(`Cannot load "${key}" for ${device}: ${reason}`);
                         status = `Loaded for ${exampleDevice} (cannot retarget to ${device}: ${reason})`;
                     }
                 }
@@ -6273,7 +6284,11 @@ ${document.code}` : document.code;
             }
             return true;
         } catch (error) {
-            if (this.ownsCodeExampleSelection(request)) this.setState({status: this.L.stError(error.message)});
+            if (this.ownsCodeExampleSelection(request)) {
+                request.error = error;
+                this.setState({status: this.L.stError(error.message)});
+            }
+            return false;
         } finally {
             this.finishCodeExampleSelection(request);
         }
@@ -6921,9 +6936,7 @@ ${document.code}` : document.code;
             !currentMachine && selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
         const exampleMachine = standaloneExample ? currentMachine :
             library.resolveCodeExampleTarget(example, selectedMachine, currentMachine);
-        const targets = library.codeExampleMachines(example);
-        if (selectedMachine && targets.length && !exampleMachine &&
-            !(selectedMachine === 'stage' && library.codeExampleSupportsStage(example))) {
+        if (!library.codeExampleAcceptsTarget(example, selectedMachine)) {
             const message = locale === 'de' ? 'Dieses Beispiel ist für die ausgewählte Maschine nicht verfügbar.' :
                 'This example is unavailable for the selected machine.';
             if (circuitRequest || fromPicker) throw new Error(message);
@@ -6986,9 +6999,16 @@ ${document.code}` : document.code;
             }
             if (example.origin === 'bundled' || example.files?.program) {
                 if (example.origin === 'bundled') {
-                    return await this.loadExample(example.id, {useAuthoredTarget: true, request});
+                    const loaded = await this.loadExample(example.id, {
+                        deviceOverride: exampleMachine, useAuthoredTarget: !exampleMachine, strictTarget: true, request
+                    });
+                    if ((circuitRequest || fromPicker) && request.error && isCurrent()) throw request.error;
+                    return loaded;
                 }
-                const loaded = await this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine, request});
+                const loaded = await this.loadCatalogExample(example, exampleMachine, {
+                    useAuthoredTarget: !exampleMachine, stageTarget: library.codeExampleAcceptsTarget(example, 'stage') &&
+                        !exampleMachine, request
+                });
                 if ((circuitRequest || fromPicker) && request.error && isCurrent()) throw request.error;
                 return loaded;
             }

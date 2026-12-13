@@ -42,6 +42,7 @@ import runtimes from './code-example-runtime-gaps.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
 import {isDrawingOnlyExample, normalizeDeviceId, resolveExampleBench} from './example-bench.js';
+import {resolveCodeTarget} from './code-source-document-record.js';
 import {pythonCodeProfiles} from './python-code-profiles.js';
 import {isCrispBasicConsoleRunProfile} from './crispbasic-compiler.js';
 
@@ -49,7 +50,7 @@ const stringList = value => Array.isArray(value) ? value.filter(item => typeof i
 
 const galleryTarget = id => {
     const target = normalizeDeviceId(typeof id === 'string' ? id : '');
-    return ['scratch-stage', 'in-app'].includes(target) ? 'stage' : target;
+    return ['scratch-stage', 'in-app'].includes(target) ? 'stage' : resolveCodeTarget(target);
 };
 
 const declaredTargets = example => [
@@ -61,7 +62,7 @@ export const codeExampleBasicProfile = example => example.language === 'basic' ?
 
 export const codeExampleMachines = example => {
     const targets = [...new Set(declaredTargets(example))].filter(target => target !== 'stage');
-    const authored = galleryTarget(example.authored || example.device);
+    const authored = galleryTarget(example.authored || example.device || example.machine);
     const refused = Object.keys(example.transformRefused || {}).map(galleryTarget);
     return targets.filter(target => !refused.includes(target) &&
         (!authored || authored === 'stage' || !(example.files?.circuit || example.files?.program) || target === authored ||
@@ -70,9 +71,13 @@ export const codeExampleMachines = example => {
 
 const declaresStage = example => declaredTargets(example).includes('stage');
 
+const refusedTarget = (example, target) =>
+    Object.keys(example.transformRefused || {}).some(id => galleryTarget(id) === target);
+
 export const codeExampleSupportsStage = example => {
+    if (refusedTarget(example, 'stage')) return false;
     if (declaresStage(example)) return true;
-    if (codeExampleMachines(example).length) return false;
+    if (declaredTargets(example).length) return false;
     const surfaces = codeExampleSurfaces(example);
     return surfaces.includes('stage') || Boolean(example.source && !surfaces.length) ||
         Boolean(example.deviceOnly && example.files?.program && example.files?.controller && !example.files.circuit);
@@ -83,10 +88,44 @@ export const resolveCodeExampleTarget = (example, requested, current) => {
     const requestedTarget = galleryTarget(requested);
     const targets = codeExampleMachines(example);
     if (requestedTarget) return targets.includes(requestedTarget) ? requestedTarget : null;
-    if ((!galleryTarget(current) || galleryTarget(current) === 'stage') && declaresStage(example)) return null;
-    return [current, example.authored, example.machine, ...targets]
+    const currentTarget = galleryTarget(current);
+    if ((!currentTarget || currentTarget === 'stage') && codeExampleSupportsStage(example)) return null;
+    return [currentTarget, example.authored, example.machine, example.device, ...targets]
         .map(galleryTarget).find(id => targets.includes(id)) || null;
 };
+
+/** Drawings without a machine can open unfiltered. A machine filter is explicit. */
+export function codeExampleAcceptsTarget (example, target) {
+    const id = galleryTarget(target);
+    if (!id) return !declaredTargets(example).length || codeExampleSupportsStage(example) ||
+        codeExampleMachines(example).length > 0;
+    return id === 'stage' ? codeExampleSupportsStage(example) : codeExampleMachines(example).includes(id);
+}
+
+/** Resolve the interpreter and destination together when a language filter is explicit. */
+export function codeExampleForSelection (example, requested, current, language, filterLanguage = false) {
+    if (!codeExampleAcceptsTarget(example, requested) || typeof example.source !== 'string' ||
+        language === example.language) return {example, machine: requested};
+
+    const canUseLanguage = machine => codeExampleLanguagesForMachine(example, machine || 'stage').includes(language);
+    const target = resolveCodeExampleTarget(example, requested, current);
+    if (canUseLanguage(target)) return {example: {...example, language}, machine: requested};
+
+    if (!requested && filterLanguage) {
+        const compatible = codeExampleMachines(example).find(canUseLanguage);
+        if (compatible) return {example: {...example, language}, machine: compatible};
+    }
+    return {example, machine: requested};
+}
+
+/** Keep other machine variants when only part of a library entry duplicates a starter. */
+export function codeExampleDuplicatesAsmStarter (example, target, hasStarter) {
+    if (example.language !== 'asm' || example.asmStarter) return false;
+    const targets = codeExampleMachines(example);
+    const requested = galleryTarget(target);
+    const relevant = requested ? targets.filter(id => id === requested) : targets;
+    return relevant.length > 0 && relevant.every(id => hasStarter(example, id));
+}
 
 export const codeExampleSurfaces = example => [...new Set([
     ...stringList(example.surfaces),
@@ -127,9 +166,7 @@ export function matchesCodeExampleScope (example, {machine, language, tags = [],
         'ack-basic' : language;
     if (requestedLanguage && !codeExampleLanguagesForMachine(example, machine).includes(requestedLanguage)) return false;
 
-    const target = galleryTarget(machine);
-    if (target === 'stage' && !codeExampleSupportsStage(example)) return false;
-    if (target && target !== 'stage' && !codeExampleMachines(example).includes(target)) return false;
+    if (!codeExampleAcceptsTarget(example, machine)) return false;
     if (!tags.length) return true;
     const surfaces = codeExampleSurfaces(example);
     return tags.some(tag => surfaces.includes(tag));
@@ -148,6 +185,7 @@ export function codeExampleVariantKey (example) {
     return JSON.stringify([example.key || example.id, example.language, codeExampleMachines(example).sort(),
         codeExampleBasicProfile(example), example.runProfile, example.compilerTarget, example.riscvCompiler,
         example.origin, example.authored, example.device, example.connectCircuit, declaresStage(example),
+        example.sourceLocale, example.resource?.edition, example.resource?.asset,
         stringList(example.routes).sort(), codeExampleSurfaces(example).sort(), example.files?.program, example.files?.circuit, example.files?.controller]);
 }
 

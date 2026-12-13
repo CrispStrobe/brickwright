@@ -128,6 +128,12 @@ manifests can declare BIOS and VGA option ROM URLs next to the hardware,
 including paths relative to the manifest. The VPS probe booted both declared
 ROMs to VGA POST on the 386 emulator.
 
+The Code gallery and loader now agree on the selected destination. A
+bundled example uses the confirmed board, while a refused retarget leaves
+the source draft intact. Board-only Python aliases stay on their shared
+interpreter. Scratch-stage selections reject device-bound source, and the
+library preserves ASM variants and resource editions when grouping examples.
+
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
 The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
 The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it

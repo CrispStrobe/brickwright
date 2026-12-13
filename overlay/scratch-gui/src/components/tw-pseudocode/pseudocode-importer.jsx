@@ -8732,7 +8732,6 @@ class PseudocodeImporter extends React.Component {
         }
         const asmKey = (example, target) => JSON.stringify([target, example.source?.trim(), title(example)]);
         const localAsmKeys = new Set(asmStarters.map(example => asmKey(example, example.machine)));
-        const asmStarterMachines = new Set(asmStarters.map(example => example.machine));
         const available = library ? [
             ...asmStarters,
             ...library.examplesForCode.filter(example =>
@@ -8753,12 +8752,8 @@ class PseudocodeImporter extends React.Component {
         });
         const candidates = available.filter(example => {
             const targets = getMachines(example);
-            // A library copy of a starter is hidden when every listed machine
-            // it names already offers that starter (the STC labs span a family;
-            // the quick picker lists only the active machine).
-            const listed = targets.filter(target => asmStarterMachines.has(target));
-            if (example.language === 'asm' && !example.asmStarter && listed.length &&
-                listed.every(target => localAsmKeys.has(asmKey(example, target)))) return false;
+            if (library.codeExampleDuplicatesAsmStarter(example, machine,
+                (entry, target) => localAsmKeys.has(asmKey(entry, target)))) return false;
             if (!full && language === 'basic' && !quickBasic) return false;
             return inScope(example) &&
                 (!query || library.matchesCodeExampleSearch(query, [
@@ -8870,17 +8865,14 @@ class PseudocodeImporter extends React.Component {
                             if (variant.asmStarter && this.state.lang === 'asm' && activeMachine === variant.machine) {
                                 return this.loadAsmExample(variant.id);
                             }
-                            const target = library.resolveCodeExampleTarget(variant, selectedMachine, this.activeCodeMachine());
-                            const preferred = language || this.state.lang;
-                            const compatible = library.codeExampleLanguagesForMachine(variant, target);
-                            return this.chooseCodeExample(compatible.includes(preferred) && preferred !== variant.language &&
-                                typeof variant.source === 'string' ? {...variant, language: preferred} : variant,
-                            full && !getMachines(variant).length ? 'stage' : selectedMachine, undefined, true);
+                            const selection = library.codeExampleForSelection(
+                                variant, selectedMachine, this.activeCodeMachine(), language || this.state.lang, Boolean(language));
+                            return this.chooseCodeExample(selection.example, selection.machine, undefined, true);
                         });
                         const describe = variant => {
                             const targets = getMachines(variant);
                             const surfaces = library.codeExampleSurfaces(variant);
-                            const device = targets.length === 1 ? targets[0] : null;
+                            const device = machine && machine !== 'stage' ? machine : !machine && targets.length === 1 ? targets[0] : null;
                             const target = machine ? machineLabel(machine) : targets.length > 1 ?
                                 local(`${targets.length} machines`, `${targets.length} Maschinen`) :
                                 device ? machineLabel(device) : surfaces.includes('stage') ? this.L.noChips : null;
