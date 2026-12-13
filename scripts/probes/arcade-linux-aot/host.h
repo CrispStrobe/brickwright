@@ -7,9 +7,18 @@
 
 enum arcade_sprite_flag {
     ARCADE_INVISIBLE = 1u << 0,
-    ARCADE_GHOST_THROUGH_SPRITES = 1u << 1
+    ARCADE_GHOST_THROUGH_SPRITES = 1u << 1,
+    ARCADE_RELATIVE_TO_CAMERA = 1u << 2
 };
 
+enum arcade_alignment {
+    ARCADE_ALIGN_LEFT, ARCADE_ALIGN_RIGHT, ARCADE_ALIGN_TOP, ARCADE_ALIGN_BOTTOM, ARCADE_ALIGN_CENTER
+};
+
+void game_camera_at(int32_t x, int32_t y);
+void game_camera_follow(int slot);
+void game_parallax(int width, int height, const unsigned char *pixels, int32_t distance,
+    enum arcade_alignment alignment);
 void game_background(int color);
 void game_backdrop(int width, int height, const unsigned char *pixels);
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels);

@@ -234,6 +234,36 @@ The check compares seven SDL frames with pinned PXT, including equal-layer
 ties, ordered sprite properties, visibility, ghost flags, and background
 transparency, replacement and removal.
 
-Multiple overlap registrations, camera and tile physics, transformed
+## Camera and parallax
+
+The [camera fixture](../scripts/probes/arcade-linux-aot/camera-game.ts)
+uses `scene.centerCameraAt(x, y)` with integer coordinates and
+`scene.cameraFollowSprite(sprite)` with a named sprite. Centering manually
+stops following. Passing `null` to `cameraFollowSprite` keeps the
+current camera position and stops following. Replacing a followed sprite
+keeps the previous sprite's last position until another target is selected.
+
+`SpriteFlag.RelativeToCamera` keeps a sprite in screen coordinates and
+excludes it from sprite overlap checks. Regular sprites continue to use
+world coordinates for movement and contact. The frame receipt reports the
+camera's rendered left and top offsets.
+
+Register up to four `scene.addBackgroundLayer` images at startup. Each
+uses a literal image up to 160 × 120, an optional integer distance, and a
+built-in alignment. The renderer draws layers from far to near and follows
+pinned Arcade's distance rounding, wrapping, and opaque drawing rules.
+The ordinary backdrop remains fixed behind the parallax layers.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-camera camera
+```
+
+The check compares eight camera frames with pinned PXT, including
+manual centering, odd-sized follow targets, a fixed HUD, and replacing
+the followed sprite before selecting it again. A separate four-frame
+replay checks the other alignments and detaching at a fractional
+parallax offset.
+
+Multiple overlap registrations, camera shake, tile physics, transformed
 images, suspending callbacks, dynamic timer registration, generalized
 object ownership and installable platform packages remain roadmap work.

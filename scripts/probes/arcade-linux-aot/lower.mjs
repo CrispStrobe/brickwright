@@ -14,7 +14,14 @@ const SPRITE_KINDS = new Set(['SpriteKind.Player', 'SpriteKind.Enemy', 'SpriteKi
 
 const SPRITE_FLAGS = new Map([
     ['SpriteFlag.Invisible', 'ARCADE_INVISIBLE'],
-    ['SpriteFlag.GhostThroughSprites', 'ARCADE_GHOST_THROUGH_SPRITES']
+    ['SpriteFlag.GhostThroughSprites', 'ARCADE_GHOST_THROUGH_SPRITES'],
+    ['SpriteFlag.RelativeToCamera', 'ARCADE_RELATIVE_TO_CAMERA']
+]);
+
+const LAYER_ALIGNMENTS = new Map([
+    ['BackgroundAlignment.Left', 'ARCADE_ALIGN_LEFT'], ['BackgroundAlignment.Right', 'ARCADE_ALIGN_RIGHT'],
+    ['BackgroundAlignment.Top', 'ARCADE_ALIGN_TOP'], ['BackgroundAlignment.Bottom', 'ARCADE_ALIGN_BOTTOM'],
+    ['BackgroundAlignment.Center', 'ARCADE_ALIGN_CENTER']
 ]);
 
 export function lowerArcadeProbe (source, filename = 'game.ts') {
@@ -50,23 +57,24 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const start = [];
     const handlers = new Map();
     const intervals = [];
+    let layerCount = 0;
     let overlap;
     const overlapAliases = new Map();
     const globals = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
     const values = arcadeValues(ts, file, refuse, reserved, spriteOverlap);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
     const sprites = new Map();
-    const imageCall = (image, runtime, slot) => {
+    const imageCall = (image, runtime, slot, suffix = []) => {
         if (!ts.isTaggedTemplateExpression(image) || name(image.tag) !== 'img' ||
             !ts.isNoSubstitutionTemplateLiteral(image.template)) {
             refuse(image, 'Expected a literal Arcade img image.');
         }
         const rows = image.template.text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, ''));
         const width = rows[0].length;
-        const backdrop = runtime === 'game_backdrop';
+        const backdrop = runtime === 'game_backdrop' || runtime === 'game_parallax';
         const [maxWidth, maxHeight] = backdrop ? [160, 120] : [16, 16];
         if (!width || width > maxWidth || rows.length > maxHeight ||
             rows.some(row => row.length !== width || !/^[.0-9a-f]+$/i.test(row))) {
@@ -76,7 +84,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         const pixels = backdrop ? '\n    ' + rows.map(pixelValues).join(',\n    ') + '\n' : pixelValues(rows.join(''));
         const args = slot === undefined ? [width, rows.length] : [slot, width, rows.length];
         return body([`static const unsigned char pixels[] = {${pixels}};`,
-            `${runtime}(${args.join(', ')}, pixels);`]);
+            `${runtime}(${[...args, 'pixels', ...suffix].join(', ')});`]);
     };
     const spriteKind = node => {
         const kind = name(node);
@@ -121,6 +129,18 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             return image.kind === ts.SyntaxKind.NullKeyword ? 'game_backdrop(0, 0, 0);' :
                 imageCall(image, 'game_backdrop');
         }
+        if (api === 'scene.centerCameraAt') {
+            const [x, y] = call(form, 2);
+            return `game_camera_at(${integerExpression(x, scope)}, ${integerExpression(y, scope)});`;
+        }
+        if (api === 'scene.cameraFollowSprite') {
+            const [sprite] = call(form, 1);
+            const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
+                ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
+            if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite or null for camera follow.');
+            return `game_camera_follow(${slot});`;
+        }
+        if (api === 'scene.addBackgroundLayer') refuse(form, 'Register parallax background layers at startup.');
         const target = spriteMember(form.expression);
         if (target?.member === 'setPosition') {
             const [x, y] = call(form, 2);
@@ -133,7 +153,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (target?.member === 'setFlag') {
             const [flag, enabled] = call(form, 2);
             const constant = SPRITE_FLAGS.get(name(flag));
-            if (!constant) refuse(flag, 'Expected SpriteFlag.Invisible or SpriteFlag.GhostThroughSprites.');
+            if (!constant) refuse(flag, 'Expected SpriteFlag.Invisible, SpriteFlag.GhostThroughSprites or SpriteFlag.RelativeToCamera.');
             const value = values.requireType(enabled, values.expression(enabled, scope), 'boolean');
             return `game_flag(${target.slot}, ${constant}, ${value});`;
         }
@@ -194,6 +214,17 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 refuse(callback, 'Expected a synchronous overlap callback with two named sprite parameters.');
             }
             overlap = {kindNodes: [a, b], kinds, callback};
+        } else if (api === 'scene.addBackgroundLayer') {
+            if (layerCount === 4) refuse(form, 'This probe supports up to four parallax background layers.');
+            if (form.arguments.length < 1 || form.arguments.length > 3) {
+                refuse(form, 'Expected a parallax image with optional distance and alignment.');
+            }
+            const [image, distance, alignment] = call(form, form.arguments.length);
+            const amount = !distance ? 100 : Math.max(1, integer(distance, -2147483648, 2147483647) || 100);
+            const edge = alignment ? LAYER_ALIGNMENTS.get(name(alignment)) : 'ARCADE_ALIGN_BOTTOM';
+            if (!edge) refuse(alignment, 'Expected an Arcade background alignment.');
+            start.push(located(statement, imageCall(image, 'game_parallax', undefined, [amount, edge])));
+            layerCount++;
         } else if (api === 'game.onUpdateInterval') {
             const [period, callback] = call(form, 2);
             if (intervals.length === 8) refuse(form, 'This probe supports up to eight periodic callbacks.');
