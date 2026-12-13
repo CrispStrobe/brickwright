@@ -127,6 +127,11 @@ xv6 picks verify the actual read extent and retain their own bytes before
 emulation. Boot cancellation preserves its reason even if a pending file
 read later fails. The VPS xv6 check saved and reopened the live filesystem.
 
+Fourteen FreeDOS guest launchers now pass cancellation through their program
+archives and dependencies, including CWSDPMI, DJGPP and CuteMouse. A cancelled
+file read or checksum keeps the original cancellation reason. The shared local
+reader gives ZIP extraction the same owned bytes that passed verification.
+
 Machine preflight now rejects invalid modes, memory maps, ROM addresses and
 byte counts before launch. The boot selector ignores companion files and
 checks the declared sizes of downloaded and guest-mounted media. Hosted AT

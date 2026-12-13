@@ -34,8 +34,8 @@ export async function createTpasmMachine (floppy, signal, archive, runtime, sour
     const media = await createFreedosGuest(floppy, {
         title: 'TPASM (DOS)',
         readFiles: async () => [
-            ...await readFreedosGuestPackage(archive, release),
-            ...await readDjgppCoprocessor(runtime),
+            ...await readFreedosGuestPackage(archive, release, signal),
+            ...await readDjgppCoprocessor(runtime, signal),
             {name: 'PROG.ASM', bytes: sourceBytes}
         ],
         startup: ['CWSDPMI -p -s-', 'SET 387=N', 'SET EMU387=A:\\EMU387.DXE', `IF EXIST ${tpasmOutput} DEL ${tpasmOutput}`,

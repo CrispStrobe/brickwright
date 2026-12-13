@@ -20,7 +20,7 @@ export function createLdebugMachine (floppy, signal, archive) {
     return createFreedosGuest(floppy, {
         title: 'lDebug (DOS)', machine: 'i80386',
         readFiles: async () => [
-            ...await readFreedosGuestPackage(archive, release),
+            ...await readFreedosGuestPackage(archive, release, signal),
             {name: 'BRANCH.COM', bytes: ldebugBranchProgram()}
         ],
         startup: ['LDEBUGU BRANCH.COM']
