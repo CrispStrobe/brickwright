@@ -155,110 +155,192 @@ export const ToolButton = ({item, T, coarse, inMenu = false}) => {
     );
 };
 
-/**
- * A pop-up attached to a toolbar button: the More menu, the File menu, Help.
- * Closes on Escape and on a press outside it (the pane's outside-press handler,
- * which looks for [data-sim-lab-popup]).
- */
-export const Popup = ({id, open, onToggle, onClose, button, children, align = 'left', width = 260, label, closeOnPick = true, testId, role = 'group', anchorTestId, keepMounted = false, overflowMenu = false}) => {
+const popupControl = 'button, a[href], input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]';
+const popupControls = panel => Array.from(panel?.querySelectorAll(popupControl) || [])
+    .filter(item => item.tabIndex >= 0 && !item.disabled && !item.matches(':disabled') &&
+        !item.closest('[aria-disabled="true"], [inert], [hidden]') && item.getClientRects().length > 0);
+
+const popupBounds = (host, rect, panel, width, align) => {
+    const viewport = host.visualViewport;
+    const x = viewport?.offsetLeft || 0;
+    const y = viewport?.offsetTop || 0;
+    const viewWidth = viewport?.width ?? host.innerWidth;
+    const viewHeight = viewport?.height ?? host.innerHeight;
+    if (rect.right <= x || rect.left >= x + viewWidth || rect.bottom <= y || rect.top >= y + viewHeight) return null;
+    const margin = Math.min(8, viewWidth / 2);
+    const w = Math.max(0, Math.min(width, viewWidth - 2 * margin));
+    const left = Math.max(x + margin, Math.min(x + viewWidth - w - margin,
+        align === 'right' ? rect.right - w : rect.left));
+    const below = Math.max(0, y + viewHeight - rect.bottom - 12);
+    const above = Math.max(0, rect.top - y - 12);
+    const heightLimit = Math.floor(viewHeight * 0.65);
+    const desired = panel?.scrollHeight ? Math.min(heightLimit, panel.scrollHeight + 2) : heightLimit;
+    const opensBelow = below >= desired || below >= above;
+    const maxHeight = Math.min(heightLimit, opensBelow ? below : above);
+    // Anchor the far edge when opening upward so changing menu height
+    // cannot cover the trigger.
+    const vertical = opensBelow ? {top: rect.bottom + 4} : {bottom: host.innerHeight - rect.top + 4};
+    return {left, ...vertical, width: w, maxHeight};
+};
+
+/** A pop-up attached to a toolbar button, portalled above the scrolling row. */
+export const Popup = ({id, open, onToggle, onClose, button, children, align = 'left', width = 260, label,
+    closeOnPick = true, testId, role = 'group', anchorTestId, keepMounted = false, overflowMenu = false}) => {
     const anchor = React.useRef(null);
     const panel = React.useRef(null);
-    const toggle = React.useRef(onToggle);
-    toggle.current = onToggle;
+    const pendingFocus = React.useRef(null);
+    const toggle = React.useRef(null);
+    const close = React.useRef(onClose);
+    const buttonDisabled = Boolean(button.props.disabled || String(button.props['aria-disabled']) === 'true');
+    toggle.current = () => { if (!buttonDisabled) { pendingFocus.current = null; onToggle(); } };
+    close.current = onClose;
     const trigger = React.useRef(null);
     if (!trigger.current) trigger.current = createPopupTrigger(() => toggle.current());
-    const [position, setPosition] = React.useState({left: 8, top: 8});
+    const [position, setPosition] = React.useState(null);
     React.useLayoutEffect(() => {
         if (!open) return undefined;
+        if (buttonDisabled) {
+            pendingFocus.current = null;
+            close.current('disabled');
+            return undefined;
+        }
+        const element = anchor.current;
+        if (!element) return undefined;
+        const host = element.ownerDocument?.defaultView || globalThis.window;
+        if (!host) return undefined;
+        let active = true;
+        let frame = null;
         const place = () => {
-            const rect = anchor.current?.getBoundingClientRect();
-            if (!rect) return;
-            if (!rect.width && !rect.height) { onClose('hidden'); return; }
-            const w = Math.min(width, window.innerWidth - 16);
-            const left = Math.max(8, Math.min(window.innerWidth - w - 8, align === 'right' ? rect.right - w : rect.left));
-            const top = Math.min(rect.bottom + 4, Math.max(8, window.innerHeight - 220));
-            // Same spot: no state change, so no re-render and no layout for the observer to see again.
-            setPosition(prev => (prev.left === left && prev.top === top ? prev : {left, top}));
+            if (!active) return;
+            const rect = element.getBoundingClientRect();
+            const row = element.closest?.('[data-bw-scroll-row]')?.getBoundingClientRect();
+            const clipped = row && (rect.right <= row.left || rect.left >= row.right);
+            const next = rect.width && rect.height && !clipped ? popupBounds(host, rect, panel.current, width, align) : null;
+            if (!next) {
+                active = false;
+                pendingFocus.current = null;
+                setPosition(null);
+                close.current('hidden');
+                return;
+            }
+            setPosition(previous => previous && previous.left === next.left && previous.top === next.top &&
+                previous.bottom === next.bottom && previous.width === next.width && previous.maxHeight === next.maxHeight ? previous : next);
+        };
+        // Coalescing observer, viewport and scroll notifications avoids a
+        // ResizeObserver delivery loop when placement changes the panel size.
+        const schedule = () => {
+            if (!active || frame !== null) return;
+            frame = host.requestAnimationFrame(() => { frame = null; place(); });
         };
         place();
-        // The observer callback only SCHEDULES the placement for the next frame. Doing it inside
-        // the callback (a state update, and `onClose` when the anchor is hidden) re-rendered, and so
-        // re-laid-out, the very toolbar being observed within the same delivery: the shape that can end
-        // in "ResizeObserver loop completed with undelivered notifications".
-        let frame = 0;
-        const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; place(); }); };
-        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
-        if (anchor.current) observer?.observe(anchor.current);
-        window.addEventListener('resize', place);
-        window.addEventListener('scroll', place, true);
-        return () => { cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
-    }, [open, width, align]);
+        let observer;
+        try {
+            if (host.ResizeObserver) {
+                observer = new host.ResizeObserver(schedule);
+                observer.observe(element);
+                if (panel.current) observer.observe(panel.current);
+            }
+        } catch {
+            observer?.disconnect();
+            observer = null;
+        }
+        const viewport = host.visualViewport;
+        host.addEventListener('resize', schedule);
+        host.addEventListener('scroll', schedule, true);
+        viewport?.addEventListener('resize', schedule);
+        viewport?.addEventListener('scroll', schedule);
+        return () => {
+            active = false;
+            if (frame !== null) host.cancelAnimationFrame(frame);
+            observer?.disconnect();
+            host.removeEventListener('resize', schedule);
+            host.removeEventListener('scroll', schedule, true);
+            viewport?.removeEventListener('resize', schedule);
+            viewport?.removeEventListener('scroll', schedule);
+        };
+    }, [open, width, align, buttonDisabled]);
+    React.useLayoutEffect(() => {
+        if (!open || buttonDisabled || !position || !pendingFocus.current) return;
+        const items = popupControls(panel.current);
+        (pendingFocus.current === 'last' ? items.at(-1) : items[0])?.focus();
+        pendingFocus.current = null;
+    }, [open, position, buttonDisabled]);
     React.useEffect(() => {
         if (!open) return undefined;
+        const document = anchor.current?.ownerDocument;
         const outside = event => {
             if (!anchor.current?.contains(event.target) && !panel.current?.contains(event.target)) onClose('outside');
         };
-        document.addEventListener('pointerdown', outside, true);
-        return () => document.removeEventListener('pointerdown', outside, true);
+        document?.addEventListener('pointerdown', outside, true);
+        return () => document?.removeEventListener('pointerdown', outside, true);
     }, [open, onClose]);
+
+    const focusButton = () => anchor.current?.querySelector('button')?.focus({preventScroll: true});
     return <div ref={anchor} data-testid={anchorTestId} data-sim-lab-popup={id} style={{position: 'relative', flex: '0 0 auto'}}
-        onBlur={e => {
-            // Focus moved to something outside both the button and the (portalled) panel: close, as a
-            // menu does. Events from the portal bubble here through the React tree. A dialog keeps its
-            // own focus handling, and a null target (the window lost focus, a click on a non-focusable
-            // surface) is left to the outside-press handler.
-            const next = e.relatedTarget;
+        onBlur={event => {
+            const next = event.relatedTarget;
             if (!open || role === 'dialog' || !next) return;
             if (!anchor.current?.contains(next) && !panel.current?.contains(next)) onClose('blur');
         }}
-        onKeyDown={e => {
-            const trigger = anchor.current?.querySelector('button');
-            if (open && e.key === 'Escape') { e.stopPropagation(); onClose('escape'); trigger?.focus(); return; }
-            // The panel is portalled to <body>, so Tab would leave it for the end of the page: arrows move
-            // between its controls, ArrowDown on the button opens it onto the first, and Tab off either
-            // end returns to the button.
-            const items = Array.from(panel.current?.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), summary, [role="menuitem"]:not([aria-disabled="true"]), [tabindex="0"]') || [])
-                .filter(item => item.getClientRects().length > 0);
-            if (e.target === trigger && e.key === 'ArrowDown' && role !== 'dialog') {
-                e.preventDefault();
-                if (!open) onToggle();
-                requestAnimationFrame(() => (Array.from(panel.current?.querySelectorAll('button:not([disabled]), select:not([disabled]), summary, [role="menuitem"]:not([aria-disabled="true"])') || [])
-                    .find(item => item.getClientRects().length > 0))?.focus());
+        onKeyDown={event => {
+            if (buttonDisabled || event.defaultPrevented || event.isComposing || event.nativeEvent?.isComposing ||
+                event.keyCode === 229 || event.metaKey || event.ctrlKey || event.altKey) return;
+            const buttonNode = anchor.current?.querySelector('button');
+            if (open && event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                onClose('escape');
+                focusButton();
                 return;
             }
-            if (!open || !panel.current || !panel.current.contains(e.target) || !items.length) return;
-            const at = items.indexOf(e.target.closest('button, a[href], input, select, summary, [role="menuitem"], [tabindex="0"]'));
-            const field = e.target.matches && e.target.matches('input, select, textarea');
-            if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !field && role !== 'dialog') {
-                e.preventDefault();
-                items[(Math.max(at, 0) + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
-            } else if (e.key === 'Tab' && ((!e.shiftKey && at === items.length - 1) || (e.shiftKey && at === 0))) {
-                e.preventDefault();
+            const items = open ? popupControls(panel.current) : [];
+            const isArrow = event.key === 'ArrowDown' || event.key === 'ArrowUp';
+            if (event.target === buttonNode) {
+                if (isArrow && role !== 'dialog') {
+                    event.preventDefault();
+                    const last = event.key === 'ArrowUp';
+                    if (open) (last ? items.at(-1) : items[0])?.focus();
+                    else { pendingFocus.current = last ? 'last' : 'first'; onToggle(); }
+                } else if (event.key === 'Tab' && !event.shiftKey && items.length) {
+                    event.preventDefault();
+                    items[0].focus();
+                }
+                return;
+            }
+            if (!open || !panel.current?.contains(event.target) || !items.length) return;
+            const at = items.indexOf(event.target.closest(popupControl));
+            const field = event.target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])');
+            if (!field && role !== 'dialog' && (isArrow || event.key === 'Home' || event.key === 'End')) {
+                const end = event.key === 'ArrowUp' || event.key === 'End';
+                event.preventDefault();
+                if (at < 0 || !isArrow) (end ? items.at(-1) : items[0]).focus();
+                else items[(at + (end ? items.length - 1 : 1)) % items.length].focus();
+            } else if (event.key === 'Tab' && (event.shiftKey ? at === 0 : at === items.length - 1)) {
+                event.preventDefault();
                 onClose('tab');
-                trigger?.focus();
+                focusButton();
             }
         }}>
         {React.cloneElement(button, {'aria-haspopup': role === 'dialog' ? 'dialog' : 'true', 'aria-expanded': open, ...trigger.current})}
         {open || keepMounted ? createPortal(
             <div ref={panel} role={role} data-sim-lab-popup={id} data-editor-overflow={overflowMenu || undefined} aria-label={label} data-testid={testId || `bw-sim-lab-${id}-menu`}
-                onClick={e => {
-                    if (!closeOnPick || !e.target.closest) return;
-                    const pick = e.target.closest('button');
-                    // A disclosure button (aria-expanded) or one marked data-keep-open opens something INSIDE
-                    // the menu; closing would hide what it just showed.
-                    if (pick && !pick.closest('[aria-expanded], [data-keep-open]')) {
-                        if (overflowMenu && e.detail === 0 && panel.current?.contains(document.activeElement)) {
-                            anchor.current?.querySelector('button')?.focus();
+                onClick={event => {
+                    if (!closeOnPick || event.defaultPrevented || !event.target.closest) return;
+                    const pick = event.target.closest('button');
+                    if (pick && !pick.disabled && !pick.closest('[aria-expanded], [data-keep-open], [aria-disabled="true"]')) {
+                        if (event.detail === 0 && panel.current?.contains(panel.current.ownerDocument?.activeElement)) {
+                            focusButton();
                         }
                         onClose();
                     }
                 }}
-                style={{position: 'fixed', ...position, zIndex: 3000, width, maxWidth: 'calc(100vw - 16px)', maxHeight: '65vh',
-                    overflowY: 'auto', display: open ? 'flex' : 'none', flexDirection: 'column', alignItems: 'stretch', gap: 2, padding: 6, fontSize: 12,
-                    background: '#fff', border: '1px solid #94a3b8', borderRadius: 8, boxShadow: '0 6px 18px rgba(15, 23, 42, 0.25)', boxSizing: 'border-box'}}>
+                style={{position: 'fixed', ...position, zIndex: 3000, visibility: position ? undefined : 'hidden',
+                    overflowY: 'auto', display: open ? 'flex' : 'none', flexDirection: 'column', alignItems: 'stretch',
+                    gap: 2, padding: 6, fontSize: 12, background: '#fff', border: '1px solid #94a3b8', borderRadius: 8,
+                    boxShadow: '0 6px 18px rgba(15, 23, 42, 0.25)', boxSizing: 'border-box'}}>
                 {children}
             </div>
-        , document.body) : null}
+        , (anchor.current?.ownerDocument || document).body) : null}
     </div>;
 };
 
