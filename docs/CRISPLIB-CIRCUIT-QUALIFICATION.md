@@ -110,10 +110,12 @@ loader verifies 64 KiB of wired RAM and the latch at port 0x40. The
 shift/ADC and keypad recipes also require an input buffer at port 0x41.
 
 Edited programs for all eight STC89 and Z80 recipes built from their
-extracted ZIPs and passed the result importer. The five shift/ADC and
-keypad fixtures replayed the edited programs in the wired simulator,
-including live input changes and injected faults. The five default
-fixture builds reproduced all 25 gallery images byte for byte.
+extracted ZIPs, passed the result importer, and ran in the wired simulator.
+The shift/ADC and keypad replays covered live inputs and injected faults.
+The button replay checked the LED on press and release. Both motor replays
+checked forward, coast, reverse, brake, and final coast. The STC89 motor
+replay used a 20 µs GPIO polling interval. The five default fixture builds
+reproduced all 25 gallery images byte for byte.
 
 The result picker belongs to the project and draft that opened it. A
 result returned after switching projects is discarded. Stopping an
