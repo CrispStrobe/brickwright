@@ -108,8 +108,17 @@ After a fresh **A:\]** prompt, enter `VER`. Both report DOS 4.0, print
 `Detected genuine PDOS-16`, and continue executing without returning to PCOMM
 within 31 guest seconds. The matching PCOMM source requests memory-management
 statistics immediately after that message. The two profiles both reached
-code at segment `3479h` after that point. The guest or emulator cause remains
-open. The AT `COPY` and `TYPE` checks passed in a separate session.
+code at segment `3479h` after that point. The AT `COPY` and `TYPE` checks
+passed in a separate session.
+
+An independent check used QEMU 8.2.2, SeaBIOS 1.16.3, the `pc` machine with
+TCG and 16 MiB RAM, and the same 360 KiB floppy in snapshot mode. The
+publisher download and the pinned Media Lab copy had identical SHA-256
+digests. `DIR` listed `README.TXT` and returned to PCOMM. `VER` printed
+`Detected genuine PDOS-16`, then cleared VGA text memory. The CPU was still
+executing and no prompt returned within 25 seconds of host time. The
+failure therefore also occurs outside Brickwright. The precise guest or
+firmware fault is still open.
 
 GW-BASIC rebuilds an edited worksheet, checks its output file, and runs it
 after a reboot. AMB Reader opens the linked article from the original book
