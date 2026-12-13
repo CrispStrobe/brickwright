@@ -26,18 +26,21 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
     document.body.append(start, canvas);
     let display, writeKey;
     let inputStatus = 'starting';
-    const controls = arcade && mountArcadeControls(document, () => ({
-        status: inputStatus,
+    const arcadeRuntime = {
+        get status () { return inputStatus; },
         async writeInput (text) {
             // Compiled GET and INKEY read the renderer's BBC key queue.
             while (!abort.signal.aborted && inputStatus === 'running' && !writeKey(text.charCodeAt(0))) {
                 await new Promise(resolve => setTimeout(resolve, 5));
             }
         }
-    }));
+    };
+    const controls = arcade && mountArcadeControls(document, () => arcadeRuntime);
     if (arcade) canvas.classList.add('arcade-display');
     const endInput = () => {
+        if (inputStatus === 'ended') return;
         inputStatus = 'ended';
+        writeKey = null;
         if (controls) controls.dispose();
     };
     const disposeDisplay = () => {
@@ -67,7 +70,9 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
                 const starter = Boolean(advance);
                 const createModule = arcade ? async options => {
                     const module = await runtime.createModule(options);
-                    if (typeof module._crisp_sdl_write_key === 'function') writeKey = module._crisp_sdl_write_key.bind(module);
+                    if (!abort.signal.aborted && typeof module._crisp_sdl_write_key === 'function') {
+                        writeKey = module._crisp_sdl_write_key.bind(module);
+                    }
                     return module;
                 } : runtime.createModule;
                 const stream = await createSDLStream({...runtime, createModule, canvas, signal: abort.signal});

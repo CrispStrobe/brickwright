@@ -25,6 +25,14 @@ function startSession (id) {
     let lastStatus;
     let step = 0;
     let resume;
+    const currentRuntime = () => {
+        try {
+            return frame?.contentWindow?.crispbasicSDL;
+        } catch {
+            // The frame can navigate or become inaccessible after its load event.
+            return null;
+        }
+    };
     const advance = workspace => new Promise(resolve => {
         resume = resolve;
         channel.postMessage({type: 'completed', step: ++step, workspace});
@@ -39,7 +47,7 @@ function startSession (id) {
             compiled?.dispose();
             resume?.(null);
             resume = null;
-            frame?.contentWindow?.crispbasicSDL?.stop();
+            currentRuntime()?.stop?.();
             frame?.remove();
             status.hidden = false;
             status.textContent = message;
@@ -48,7 +56,7 @@ function startSession (id) {
         if (type !== 'finished') channel.close();
     };
     const timer = setInterval(() => {
-        const api = frame?.contentWindow?.crispbasicSDL;
+        const api = currentRuntime();
         controls?.setEnabled(api?.status === 'running');
         if (Date.now() - lastPing > 10000) {
             shutdown('closed', 'Brickwright disconnected.');
@@ -114,7 +122,7 @@ function startSession (id) {
                 report('status', 'Press Start in Controller Widgets.');
             };
             document.body.append(frame);
-            if (arcade) controls = mountArcadeControls(document, () => frame?.contentWindow?.crispbasicSDL);
+            if (arcade) controls = mountArcadeControls(document, currentRuntime);
         } catch (error) {
             shutdown('error', error.message);
         }
