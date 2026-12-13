@@ -9,8 +9,8 @@ const guiRequire = createRequire(new URL('../packages/scratch-gui/package.json',
 const React = guiRequire('react');
 const {act, create} = guiRequire('react-test-renderer');
 const {transformSync} = guiRequire('@babel/core');
-function loadComponent(name, imports) {
-    const source = readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${name}.jsx`, import.meta.url),
+function loadComponent(name, imports, extension = "jsx") {
+    const source = readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${name}.${extension}`, import.meta.url),
         'utf8');
     const {code} = transformSync(source.replace(/^import .*;$/gm, '').replace('export default function', 'return function'), {
         babelrc: false, configFile: false, parserOpts: {allowReturnOutsideFunction: true},
@@ -24,7 +24,7 @@ const MachineTerminal = loadComponent('machine-terminal', {
     MachineScreenHeader: ({onReset, onImportFile}) => React.createElement(React.Fragment, null,
         React.createElement('button', {onClick: onReset, 'data-testid': 'terminal-reset'}),
         onImportFile && React.createElement('button', {onClick: onImportFile, 'data-testid': 'terminal-import'})),
-    useMachineExport: () => ({runExport: action => { action(() => true); }})
+    useMachineExport: loadComponent('use-machine-export', {React}, 'js')
 });
 
 function serialSession(title, history) {
@@ -232,35 +232,84 @@ test('serial controls have distinct accessible labels on sessions without custom
     assert.equal(view.root.findByProps({'data-testid': 'bw-serial-send'}).props['aria-label'], 'Senden');
 });
 
-test('a BASIC file chooser result cannot be imported into the machine selected while it was open', t => {
+function mountBasicPicker (t, first) {
+    const nodes = [];
+    let opened = 0;
+    const render = session => React.createElement(MachineTerminal, {session});
+    let view;
+    act(() => { view = create(render(first), {createNodeMock: element => {
+        if (element.props.type !== 'file') return null;
+        const input = {click () { opened++; }};
+        nodes.push(input);
+        return input;
+    }}); });
+    t.after(() => act(() => view.unmount()));
+    const choose = (name, node = nodes.at(-1), handler = view.root.findByProps({type: 'file'}).props.onChange) => {
+        node.files = name ? [{name}] : null;
+        node.value = name || '';
+        act(() => { handler({target: node, currentTarget: node}); });
+        assert.equal(node.value, '');
+    };
+    return {view, nodes, choose, opened: () => opened,
+        open: () => act(() => { view.root.findByProps({'data-testid': 'terminal-import'}).props.onClick(); }),
+        reset: () => act(() => { view.root.findByProps({'data-testid': 'terminal-reset'}).props.onClick(); }),
+        select: session => act(() => view.update(render(session)))};
+}
+
+test('a BASIC file result stays with its original selection when the new machine opens a picker', t => {
     const loaded = [];
     const machines = ['C64', 'CPC'].map(name => ({
         ...serialSession(name), importFileLabel: 'Import BASIC', importFile: async file => loaded.push([name, file.name])
     }));
-    let opened = 0;
-    const render = session => React.createElement(MachineTerminal, {session});
-    let view;
-    act(() => { view = create(render(machines[0]), {
-        createNodeMock: node => node.props.type === 'file' ? {click () { opened++; }} : null
-    }); });
-    t.after(() => act(() => view.unmount()));
-    const open = () => view.root.findByProps({'data-testid': 'terminal-import'}).props.onClick();
-    const choose = name => {
-        const input = view.root.findByProps({type: 'file'});
-        const target = {files: name ? [{name}] : null, value: name || ''};
-        act(() => { input.props.onChange({target}); });
-        assert.equal(target.value, '');
-    };
-    open();
-    act(() => view.update(render(machines[1])));
-    choose('old.bas');
+    const app = mountBasicPicker(t, machines[0]);
+    app.open();
+    const oldInput = app.nodes.at(-1);
+    app.select(machines[1]);
+    app.open();
+    app.choose('old.bas', oldInput);
     assert.deepEqual(loaded, []);
-    open();
-    choose(null);
-    open();
-    choose('new.bas');
+    app.choose('new.bas');
     assert.deepEqual(loaded, [['CPC', 'new.bas']]);
-    assert.equal(opened, 3);
+    assert.equal(app.opened(), 2);
+});
+
+test('reset retires an open BASIC file chooser even when the same machine opens it again', async t => {
+    const loaded = [];
+    const machine = {...serialSession('CPC'), importFile: file => loaded.push(file.name), reset () {}};
+    const app = mountBasicPicker(t, machine);
+    app.open();
+    const oldInput = app.nodes.at(-1);
+    app.reset();
+    await act(async () => {});
+    app.open();
+    app.choose('old.bas', oldInput);
+    app.choose('new.bas');
+    assert.deepEqual(loaded, ['new.bas']);
+});
+
+test('reset aborts a pending BASIC import and ignores its late failure', async t => {
+    const importWork = Promise.withResolvers();
+    let signal;
+    let resets = 0;
+    const machine = {...serialSession('CPC'), importFile (_file, requestSignal) {
+        signal = requestSignal;
+        return importWork.promise;
+    }, reset () { resets++; }};
+    const app = mountBasicPicker(t, machine);
+    app.open();
+    app.choose('pending.bas');
+    app.reset();
+    assert.equal(resets, 1);
+    assert.equal(signal.aborted, true);
+    await act(async () => { importWork.reject(new Error('old import')); });
+    assert.equal(app.view.root.findAllByProps({role: 'alert'}).length, 0);
+});
+
+test('a failed machine reset reports the error in the Controller', async t => {
+    const machine = {...serialSession('CPC'), reset () { throw new Error('Reset failed'); }};
+    const app = mountBasicPicker(t, machine);
+    await act(async () => { app.view.root.findByProps({'data-testid': 'terminal-reset'}).props.onClick(); });
+    assert.equal(app.view.root.findByProps({role: 'alert'}).props.children, 'Reset failed');
 });
 
 function gpioSource(kind, initial) {
