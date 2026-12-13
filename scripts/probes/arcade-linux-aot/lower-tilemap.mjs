@@ -30,7 +30,7 @@ export function lowerArcadeTilemap (ts, form, index, {name, call, refuse, litera
     }
     const mask = literalImage(walls, 64, 64);
     if (mask[0].length !== width || mask.length !== height) refuse(walls, 'Wall mask dimensions must match the tilemap.');
-    if (mask.some(row => /[1-9a-f]/i.test(row))) refuse(walls, 'This probe supports tilemaps with an empty wall mask.');
+    if (mask.some(row => /[^.02]/.test(row))) refuse(walls, 'Expected empty cells or wall index 2 in the tilemap wall mask.');
 
     const cells = encoded.slice(8).match(/../g).map(byte => parseInt(byte, 16));
     if (cells.some(tile => tile >= images.elements.length)) refuse(data, 'A tile index exceeds the supplied tileset.');
@@ -45,6 +45,12 @@ export function lowerArcadeTilemap (ts, form, index, {name, call, refuse, litera
         return `{${rows[0].length}, ${rows.length}, ${tile}}`;
     });
     declarations.push(`static const struct arcade_tile_image ${symbol}_images[] = {\n    ${tiles.join(',\n    ')}\n};`);
-    declarations.push(`static const struct arcade_tilemap ${symbol} = {${width}, ${height}, ${size}, ${symbol}_cells, ${symbol}_images};`);
+    const solid = mask.some(row => row.includes('2'));
+    const wallData = solid ? symbol + '_walls' : '0';
+    if (solid) {
+        const flags = mask.map(row => Array.from(row, pixel => pixel === '2' ? 1 : 0).join(', '));
+        declarations.push(`static const unsigned char ${wallData}[] = {\n    ${flags.join(',\n    ')}\n};`);
+    }
+    declarations.push(`static const struct arcade_tilemap ${symbol} = {${width}, ${height}, ${size}, ${symbol}_cells, ${symbol}_images, ${wallData}};`);
     return {symbol, declarations};
 }

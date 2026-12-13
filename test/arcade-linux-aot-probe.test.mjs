@@ -200,7 +200,7 @@ test('Arcade composition lowers backdrop changes, layer values and independent f
 for (const [label, before, after, diagnostic] of [
     ['computed backdrop images', 'scene.setBackgroundImage(null)', 'scene.setBackgroundImage(image.create(8, 8))', /literal Arcade img image/],
     ['non-Boolean visibility', 'SpriteFlag.Invisible, hidden', 'SpriteFlag.Invisible, 1', /Expected an Arcade boolean value/],
-    ['the combined Ghost flag', 'SpriteFlag.GhostThroughSprites', 'SpriteFlag.Ghost', /Expected SpriteFlag.Invisible, SpriteFlag.GhostThroughSprites or SpriteFlag.RelativeToCamera/],
+    ['the combined Ghost flag', 'SpriteFlag.GhostThroughSprites', 'SpriteFlag.Ghost', /supported SpriteFlag/],
     ['Boolean z assignment', 'rear.z = layer', 'rear.z = hidden', /Expected an Arcade number value/],
     ['palette indices above 15', 'scene.setBackgroundColor(12)', 'scene.setBackgroundColor(16)', /Integer must be between 0 and 15/]
 ]) {
@@ -259,8 +259,8 @@ const oneTile = 'tiles.createTilemap(hex`0100010000`, img`.`, [img`5`], TileScal
 
 test('Arcade tilemaps lower named and inline maps, tile placement, and removal', () => {
     const emitted = lowerArcadeProbe(tilemapSource, 'tilemap-game.ts');
-    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{24, 18, 8, tilemap_0_cells, tilemap_0_images\};/);
-    assert.match(emitted, /struct arcade_tilemap tilemap_1 = \{5, 4, 16, tilemap_1_cells, tilemap_1_images\};/);
+    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{24, 18, 8, tilemap_0_cells, tilemap_0_images, 0\};/);
+    assert.match(emitted, /struct arcade_tilemap tilemap_1 = \{5, 4, 16, tilemap_1_cells, tilemap_1_images, 0\};/);
     assert.match(emitted, /game_set_tilemap\(&tilemap_1\);/);
     assert.match(emitted, /game_set_tilemap\(0\);/);
     assert.match(emitted, /game_place_on_tile\(2, 3, 2\);/);
@@ -277,7 +277,7 @@ for (const [label, before, after, diagnostic] of [
     ['extra tile bytes', '0100010000', '010001000000', /length does not match/],
     ['missing tile image', '0100010000', '0100010001', /index exceeds the supplied tileset/],
     ['incorrect wall mask dimensions', 'img`.`', 'img`..`', /mask dimensions must match/],
-    ['nonempty wall mask', 'img`.`', 'img`2`', /empty wall mask/],
+    ['invalid wall index', 'img`.`', 'img`1`', /wall index 2/],
     ['computed tileset', '[img`5`]', 'makeTiles()', /array of 1 through 64 literal/],
     ['oversized tile image', 'img`5`', 'img`555555555`', /up to 8 × 8 pixels/],
     ['unknown scale', 'TileScale.Eight', 'TileScale.Small', /Expected TileScale.Four/]
@@ -298,3 +298,29 @@ test('the Arcade probe bounds literal tilemap storage', () => {
     assert.doesNotThrow(() => lowerArcadeProbe(source + set.repeat(8)));
     assert.throws(() => lowerArcadeProbe(source + set.repeat(9)), /up to eight literal tilemaps/);
 });
+
+const wallSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/wall-game.ts', import.meta.url), 'utf8');
+
+test('Arcade wall masks and synchronous location fields lower into the native movement path', () => {
+    const emitted = lowerArcadeProbe(wallSource, 'wall-game.ts');
+    assert.match(emitted, /static const unsigned char tilemap_0_walls\[\] = \{/);
+    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{12, 10, 8, tilemap_0_cells, tilemap_0_images, tilemap_0_walls\};/);
+    assert.match(emitted, /arcade_hit_wall\(unsigned slot, int32_t wall_column, int32_t wall_row\)/);
+    assert.match(emitted, /wall_column[\s\S]*?wall_row/);
+    assert.match(emitted, /game_flag\(0, ARCADE_GHOST_THROUGH_WALLS, true\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['a duplicate registration', 'let hits = 0', 'scene.onHitWall(SpriteKind.Player, (one, two) => {})\nlet hits = 0', /one sprite wall registration/],
+    ['an absent kind', 'scene.onHitWall(SpriteKind.Player', 'scene.onHitWall(SpriteKind.Projectile', /exactly one named sprite/],
+    ['a missing location parameter', 'target: Sprite, location: tiles.Location', 'target: Sprite', /sprite and location parameters/],
+    ['an unsupported location member', 'location.column === 4', 'location.x === 4', /Use column or row/],
+    ['movement inside the synchronous handler', '    hits += 1', '    target.x += 1', /Move sprites outside the synchronous wall callback/],
+    ['wall bounce flags', 'SpriteFlag.GhostThroughWalls', 'SpriteFlag.BounceOnWall', /supported SpriteFlag/]
+]) {
+    test(`the wall profile refuses ${label} at an authored position`, () => {
+        assert.ok(wallSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(wallSource.replace(before, after), 'walls.ts'),
+            error => /^walls\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}

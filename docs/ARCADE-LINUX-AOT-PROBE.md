@@ -271,7 +271,8 @@ uses `tiles.setCurrentTilemap` with literal `tiles.createTilemap` data.
 Declare reusable maps with `const` or construct a map in the call.
 The hexadecimal buffer begins with little-endian 16-bit width and height,
 then holds one tile index for each cell in row order. The wall-mask image
-must match the map dimensions and have all pixels clear. Up to eight maps
+matches the map dimensions and uses palette index 2 for solid walls.
+Palette index zero leaves a cell open. Up to eight maps
 can be declared. Each map can have up to 64 × 64 cells and 64 literal
 tile images. The four built-in tile sizes are 4, 8, 16, and 32 pixels.
 Tile images may be smaller than their cells.
@@ -296,6 +297,33 @@ the fixed HUD, and sprite ordering around the map layer. A four-frame
 boundary replay covers the smallest and largest tile sizes, tile zero
 outside the map edge, and manual camera repositioning after a map swap.
 
-Wall physics, tile events, editing map cells at runtime, project asset
-lookup, camera shake, multiple overlap registrations and installable
-platform packages remain roadmap work.
+## Walls and hit callbacks
+
+The [wall fixture](../scripts/probes/arcade-linux-aot/wall-game.ts) moves a
+sprite with a transparent border into a wall. Movement uses the opaque
+bounds. As in pinned Arcade, authored moves that round to at most four
+pixels per axis check the leading edge for a wall. A larger position change
+checks and resolves clipping at its destination. It can cross walls
+between those positions. Map edges are solid.
+
+Set `SpriteFlag.GhostThroughWalls` to let a sprite pass walls. This flag
+is independent of sprite-to-sprite overlap. An optional top-level
+`scene.onHitWall` registration can observe a uniquely named sprite of a
+built-in kind. The synchronous callback receives the sprite and a location
+with integer `column` and `row` fields. The callback can update values and
+apply visual effects. Movement and map switches happen outside the
+callback. Touching several cells with the same tile index gives one hit
+for that tile index on the checked axis.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-walls walls
+```
+
+Ten frames compare blocked movement, hit colors, ghosting, and large jumps
+with pinned PXT. Another three frames check deduplication by tile index,
+callback order and the wall at the map edge.
+
+Velocity-driven physics, wall bounce and automatic destruction, tile
+overlap events, editing map cells at runtime, project asset lookup, camera
+shake, multiple registrations and installable platform packages remain
+roadmap work.

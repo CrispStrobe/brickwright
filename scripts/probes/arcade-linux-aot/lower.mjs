@@ -16,7 +16,8 @@ const SPRITE_KINDS = new Set(['SpriteKind.Player', 'SpriteKind.Enemy', 'SpriteKi
 const SPRITE_FLAGS = new Map([
     ['SpriteFlag.Invisible', 'ARCADE_INVISIBLE'],
     ['SpriteFlag.GhostThroughSprites', 'ARCADE_GHOST_THROUGH_SPRITES'],
-    ['SpriteFlag.RelativeToCamera', 'ARCADE_RELATIVE_TO_CAMERA']
+    ['SpriteFlag.RelativeToCamera', 'ARCADE_RELATIVE_TO_CAMERA'],
+    ['SpriteFlag.GhostThroughWalls', 'ARCADE_GHOST_THROUGH_WALLS']
 ]);
 
 const LAYER_ALIGNMENTS = new Map([
@@ -59,14 +60,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const handlers = new Map();
     const intervals = [];
     let layerCount = 0;
-    let overlap;
-    const overlapAliases = new Map();
+    let overlap, wallHandler, wallLocation;
+    const callbackSprites = new Map();
     const globals = new Map();
     const tilemaps = new Map();
     const mapDefinitions = [];
     const functions = new Map();
     const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'hex', 'tiles', 'TileScale', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
-    const values = arcadeValues(ts, file, refuse, reserved, spriteOverlap);
+    const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
     const sprites = new Map();
@@ -105,19 +106,27 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         const [image, kind] = call(form, 2);
         return {image, kind: spriteKind(kind)};
     };
-    const spriteSlot = key => overlapAliases.get(key) ?? sprites.get(key)?.slot;
+    const spriteSlot = key => callbackSprites.get(key) ?? sprites.get(key)?.slot;
     const spriteMember = node => {
         if (!ts.isPropertyAccessExpression(node) || node.questionDotToken || !ts.isIdentifier(node.expression)) return null;
         const slot = spriteSlot(node.expression.text);
         return slot === undefined ? null : {slot, member: node.name.text};
     };
-    function spriteOverlap (form) {
+    function arcadeExpression (form) {
+        if (ts.isPropertyAccessExpression(form)) {
+            if (!form.questionDotToken && wallLocation && name(form.expression) === wallLocation) {
+                if (form.name.text === 'column') return {type: 'number', code: 'wall_column'};
+                if (form.name.text === 'row') return {type: 'number', code: 'wall_row'};
+                refuse(form, 'Use column or row to read the wall hit location.');
+            }
+            return null;
+        }
         const target = spriteMember(form.expression);
         if (target?.member !== 'overlapsWith') return null;
         const [other] = call(form, 1);
         const slot = ts.isIdentifier(other) ? spriteSlot(other.text) : undefined;
         if (slot === undefined) refuse(other, 'Expected a named Arcade sprite to test for overlap.');
-        return `game_overlaps(${target.slot}, ${slot})`;
+        return {type: 'boolean', code: `game_overlaps(${target.slot}, ${slot})`};
     }
     const setLayer = (operation, scope) => {
         if (!ts.isBinaryExpression(operation) || operation.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return null;
@@ -134,6 +143,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const visualCall = (form, scope) => {
         const api = name(form.expression);
         if (api === 'tiles.setCurrentTilemap' || api === 'tiles.setTilemap') {
+            if (wallLocation) refuse(form, 'Switch the tilemap outside the synchronous wall callback.');
             const [map] = call(form, 1);
             if (map.kind === ts.SyntaxKind.NullKeyword) return 'game_set_tilemap(0);';
             const reference = ts.isIdentifier(map) ? tilemaps.get(map.text) : createTilemap(map);
@@ -142,6 +152,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             return `game_set_tilemap(&${reference.symbol});`;
         }
         if (api === 'tiles.placeOnTile') {
+            if (wallLocation) refuse(form, 'Move sprites outside the synchronous wall callback.');
             const [sprite, location] = call(form, 2);
             const slot = ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
             if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite to place on a tile.');
@@ -174,6 +185,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (api === 'scene.addBackgroundLayer') refuse(form, 'Register parallax background layers at startup.');
         const target = spriteMember(form.expression);
         if (target?.member === 'setPosition') {
+            if (wallLocation) refuse(form, 'Move sprites outside the synchronous wall callback.');
             const [x, y] = call(form, 2);
             return `game_position(${target.slot}, ${integer(x, 0, 159)}, ${integer(y, 0, 119)});`;
         }
@@ -184,7 +196,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (target?.member === 'setFlag') {
             const [flag, enabled] = call(form, 2);
             const constant = SPRITE_FLAGS.get(name(flag));
-            if (!constant) refuse(flag, 'Expected SpriteFlag.Invisible, SpriteFlag.GhostThroughSprites or SpriteFlag.RelativeToCamera.');
+            if (!constant) refuse(flag, 'Use a supported SpriteFlag such as Invisible, GhostThroughSprites, RelativeToCamera or GhostThroughWalls.');
             const value = values.requireType(enabled, values.expression(enabled, scope), 'boolean');
             return `game_flag(${target.slot}, ${constant}, ${value});`;
         }
@@ -258,6 +270,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 refuse(callback, 'Expected a synchronous overlap callback with two named sprite parameters.');
             }
             overlap = {kindNodes: [a, b], kinds, callback};
+        } else if (api === 'scene.onHitWall') {
+            if (wallHandler) refuse(form, 'This probe supports one sprite wall registration.');
+            const [kind, callback] = call(form, 2);
+            if (!syncCallback(callback, 2)) {
+                refuse(callback, 'Expected a synchronous wall callback with sprite and location parameters.');
+            }
+            wallHandler = {node: kind, kind: spriteKind(kind), callback};
         } else if (api === 'scene.addBackgroundLayer') {
             if (layerCount === 4) refuse(form, 'This probe supports up to four parallax background layers.');
             if (form.arguments.length < 1 || form.arguments.length > 3) {
@@ -320,14 +339,15 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 const operator = operation.operatorToken.kind;
                 if (operator === ts.SyntaxKind.PlusEqualsToken &&
                     (target?.member === 'x' || target?.member === 'y')) {
+                    if (wallLocation) refuse(operation, 'Move sprites outside the synchronous wall callback.');
                     const step = integerExpression(operation.right, scope);
                     const offset = target.member === 'x' ? `${step}, 0` : `0, ${step}`;
                     return located(statement, `game_move(${target.slot}, ${offset});`);
                 }
                 if (ts.isIdentifier(operation.left)) {
                     const actor = sprites.get(operation.left.text);
-                    if (overlapAliases.has(operation.left.text) || (actor && overlapAliases.size)) {
-                        refuse(operation, 'An overlap callback can change a sprite in place but cannot replace its binding.');
+                    if (callbackSprites.has(operation.left.text) || (actor && callbackSprites.size)) {
+                        refuse(operation, 'A collision callback can change a sprite in place but cannot replace its binding.');
                     }
                     if (actor) {
                         const previous = block.statements[index - 1];
@@ -357,7 +377,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 const procedure = functions.get(api);
                 if (procedure) {
                     if (!callback) refuse(operation, 'Procedure calls are available only in button or periodic callbacks.');
-                    if (overlapAliases.size) refuse(operation, 'An overlap callback must apply its effects directly.');
+                    if (callbackSprites.size) refuse(operation, 'A collision callback must apply its effects directly.');
                     const args = call(operation, procedure.parameters.length).map((argument, position) =>
                         values.requireType(argument, values.expression(argument, scope), procedure.parameters[position].type));
                     return located(statement, `${procedure.symbol}(${args.join(', ')});`);
@@ -408,15 +428,37 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 refuse(parameter, 'Give each overlap parameter a unique sprite name.');
             }
             reserved.add(id.text);
-            overlapAliases.set(id.text, slots[index]);
+            callbackSprites.set(id.text, slots[index]);
         }
         const effects = statements(overlap.callback.body, new Map(globals), true);
         observeOverlap = [`game_observe_overlap(${slots.join(', ')});`];
         event = [`if (game_overlap_ready()) ${body(effects)}`];
+        for (const key of callbackSprites.keys()) reserved.delete(key);
+        callbackSprites.clear();
+    }
+    const wall = ['(void)slot;', '(void)wall_column;', '(void)wall_row;'];
+    if (wallHandler) {
+        const actors = [...sprites.values()].filter(sprite => sprite.kind === wallHandler.kind);
+        if (actors.length !== 1) refuse(wallHandler.node, 'Declare exactly one named sprite of the registered wall kind.');
+        const [{slot}] = actors;
+        for (const [index, parameter] of wallHandler.callback.parameters.entries()) {
+            const id = parameter.name;
+            const type = index === 0 ? 'Sprite' : 'tiles.Location';
+            if (!ts.isIdentifier(id) || parameter.dotDotDotToken || parameter.questionToken ||
+                parameter.initializer || parameter.modifiers || (parameter.type && name(parameter.type) !== type) ||
+                reserved.has(id.text) || globals.has(id.text)) {
+                refuse(parameter, 'Give the wall sprite and location distinct parameter names.');
+            }
+            reserved.add(id.text);
+            if (index === 0) callbackSprites.set(id.text, slot);
+            else wallLocation = id.text;
+        }
+        wall.push(`if (slot == ${slot}) ${body(statements(wallHandler.callback.body, new Map(globals), true))}`);
     }
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...declared, ...procedures, functionCode('arcade_start', start),
         `void arcade_tick(uint64_t millis) ${body(ticks.length ? ticks : ['(void)millis;'])}`,
-        functionCode('arcade_observe_overlap', observeOverlap), functionCode('arcade_overlap', event), ...pressed
+        functionCode('arcade_observe_overlap', observeOverlap), functionCode('arcade_overlap', event),
+        `void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row) ${body(wall)}`, ...pressed
     ].join('\n\n') + '\n';
 }
