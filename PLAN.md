@@ -1,5 +1,36 @@
 # Brickwright improvement plan
 
+## Native graphical applications — 13 December 2026
+
+The [native application compilation roadmap](docs/NATIVE-APP-COMPILATION-ROADMAP.md)
+scopes actual compiled app exports for macOS, Windows, Linux, Android, iOS and
+web, with graphics, input, audio, resources and saved data. All NA tasks are
+open. Existing MCU firmware, JS/Python packages and interpreter bundles retain
+their own support claims; none alone closes this new application goal.
+
+| Tasks | Scoped delivery |
+| --- | --- |
+| NA-00/01 | Current authored-source/Blocks snapshot, strict loss diagnostics, application profiles and immutable build receipts |
+| NA-02 | Compare PXT typed-IR and project-model lowering; reuse SDL/runtime code; prove one graphical AOT app |
+| NA-03/04 | Compiled profile semantics and scheduling, sprite/game APIs, versioned SDL host |
+| NA-05a/b/c | Linux, macOS and Windows binaries/packages, qualified per CPU |
+| NA-06/07/08 | Android, iOS and graphical Wasm apps with actual lifecycle/device/browser evidence |
+| NA-09 | Adopt the [CrispBASIC compiled-app SDK](https://github.com/CrispStrobe/CrispBASIC/blob/main/COMPILED-APP-ROADMAP.md), including its C graphics host and platform packages |
+| NA-10/11 | Editor/CLI build providers returning real artifacts, source maps, corpus and release qualification |
+
+Pseudocode can own the authored document; the current block graph remains the
+shared converter representation. Derived C/BASIC/game models stay tied to that
+source revision. SDL is the platform library, and Clang plus each target SDK
+is the initial modern app toolchain; CrispLLVM graphics profiles and ACK
+targets require their own qualification. **LGPL is accepted by the owner**;
+record the actual dependency and distribution requirements rather than
+replacing a suitable component solely because of that license.
+
+Start with NA-00/01/02 and one Linux graphical AOT slice, then deliver the
+desktop cells and mobile/web hosts independently. CrispBASIC supplier work
+can proceed in parallel. Generated source projects are useful intermediate
+exports; NA-10 completes only when it returns the requested runnable package.
+
 ## Open work — [testing feedback and profile matrix, 2026-12-12](docs/ROADMAP-2026-12-12-TESTING-FEEDBACK.md)
 
 That roadmap carries the open tasks with definitions of done: the nine Controller

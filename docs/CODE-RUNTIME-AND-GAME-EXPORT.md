@@ -1,5 +1,14 @@
 # Code execution and game export (Python and JavaScript)
 
+**Scope update, 13 December 2026:** this document owns Python/JavaScript
+execution and packaging. The [native application roadmap](NATIVE-APP-COMPILATION-ROADMAP.md)
+adds separately scoped AOT game-code, SDL host and actual binary/package work
+for desktop, Android, iOS and Wasm. It reuses the authored-source contract,
+game semantics and delivery tests here. G3/G4 and J4–J6 remain useful package
+tracks; they do not imply that the program itself executes native machine code.
+The owner now accepts LGPL dependencies; the earlier pending policy decision
+for pygame is resolved, while dependency-specific packaging work remains.
+
 Status: implementation candidate, with the initial bounded evaluation, console
 sessions, scoped JavaScript tasks and authored-document integration recorded.
 Section 8.3 records the next milestone and its remaining landing dependencies. Hosted qualification and
@@ -417,13 +426,14 @@ before describing the resulting web package as self-contained.
 
 pygame-ce uses LGPL-2.1-or-later, as recorded in its
 [2.5.8 license](https://github.com/pygame-community/pygame-ce/blob/2.5.8/docs/LGPL.txt).
-The repository currently describes a
-permissive shipped dependency graph, so adding either to a shipped bundle needs
-an explicit dependency-policy decision and a license/notice/source inventory.
-Keep the initial exporter dependency optional and unbundled until that decision.
+The owner explicitly accepted LGPL dependencies on 13 December 2026, so LGPL
+alone is no longer a blocker to bundling a suitable pygame component. Record
+the exact dependency versions, link modes, notices, modifications, source and
+applicable replacement/relinking requirements for each delivered package.
 PyInstaller's bootloader exception is distinct from the licenses of everything
 inside an exported application. Track fonts, sounds and imported game assets as
-well as runtime libraries. This evaluation does not change the project's policy.
+well as runtime libraries. This decision does not approve GPL-only components
+for the production path or establish that a specific package is qualified.
 
 ## 7. Ordered delivery and acceptance
 

@@ -13,6 +13,7 @@
 | Check C or C++20 without running it | [Syntax checks, completion and signature help](CODE-IDE.md#c-with-crispllvm) use the installed v0.4.0 pack. |
 | Inspect a C or C++ symbol on a development build | [Hover, F12 and navigation history](CODE-IDE.md#clang-symbol-navigation-on-development-builds) require adapter 0.8.0 or later. |
 | Check a compiler target or add a new one | [LLVM qualification roadmap](LLVM-WASM-ROADMAP.md) |
+| Plan native graphical apps from Blocks, pseudocode or BASIC | [Native app compilation tasks](NATIVE-APP-COMPILATION-ROADMAP.md) |
 | Build and run with ACK, Cowgol, or CrispBASIC | [Compiler walkthroughs](COMPILER-WORKFLOWS.md) |
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
 | Reproduce a failing test or check a CI shard | [Testing workflows](TESTING-WORKFLOWS.md) |

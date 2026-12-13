@@ -1,5 +1,25 @@
 # Brickwright roadmap
 
+## Native graphical app programme
+
+The [native application roadmap](docs/NATIVE-APP-COMPILATION-ROADMAP.md) adds
+NA-00 through NA-11 for ahead-of-time compiled Blocks/pseudocode applications
+on macOS, Windows, Linux, Android, iOS and web. It records the current MakeCode
+Thumb firmware compiler, the reusable PXT VM/SDL host and their different
+execution models, the authored-document/current-graph boundary, and the
+[CrispBASIC supplier tasks](https://github.com/CrispStrobe/CrispBASIC/blob/main/COMPILED-APP-ROADMAP.md).
+
+First deliver current-source admission and build receipts, select the native
+backend with a graphical Linux probe, then qualify the shared host and each
+platform package. The editor/CLI must return actual runnable artifacts.
+Clang and platform SDKs are the initial build providers; future CrispLLVM
+graphical packs are separately scoped. LGPL is accepted for suitable
+dependencies, with their actual distribution requirements recorded.
+
+These are open AOT tasks. G3/G4 and J4–J6 below remain the separate
+Python/JavaScript package tracks, sharing useful semantics and delivery tests.
+An interpreter/VM or WebView package does not close a native-program AOT task.
+
 ## LLVM/WASM compiler programme
 
 See the [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md) for target-specific checks
@@ -333,7 +353,8 @@ adoption and the G0/G1 game runtime remain follow-on work.
 
 Keep pwasm as a design reference/optional host experiment unless a concrete need
 justifies its Python-hosted WASM layer. pygame requires a separate game runtime
-and dependency-policy decision; neither MicroPython nor Pyodide automatically
+and package qualification; the owner's 13 December 2026 LGPL acceptance
+resolves the former license-policy question. Neither MicroPython nor Pyodide automatically
 provides a complete pygame/SDL export stack. Shared converter changes belong
 upstream in `sb3-creator`; this documentation/evaluation lane changes no vendor pin.
 
@@ -365,10 +386,13 @@ generated Python and generated JavaScript export one identical game. Documented
 differences: one tick per frame, box collision around drawn content, simplified
 bubbles/monitors, ghost/brightness-only effects.
 
-Not yet: Brickwright adoption (vendor map + Code-tab "Playable web game" /
-"Python + pygame game" actions are prepared on `integ/code-runtime-20261127`,
-awaiting the sb3-creator pin move), Arcade source profile, desktop/mobile
-packaging (G3/G4, J4–J6).
+At that checkpoint, Brickwright adoption, the Arcade source profile and
+desktop/mobile packaging (G3/G4, J4–J6) remained open. **13 December source
+update:** current Code-tab actions now export the saved project as a
+"Playable web game" or "Python + pygame game". This establishes consumer
+wiring, not completion of all semantic or package qualification. The new
+[native app tasks](docs/NATIVE-APP-COMPILATION-ROADMAP.md) add actual AOT
+delivery without closing those existing package gates by implication.
 
 ## Examples across the workspace
 

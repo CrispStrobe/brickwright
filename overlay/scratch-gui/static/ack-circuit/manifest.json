@@ -14,8 +14,8 @@
     },
     {
       "path": "basic-firmware.json",
-      "bytes": 227512,
-      "sha256": "1451ddc8174c219cef996b51203d21eab59ee43c62736625a4c51b744aa79876"
+      "bytes": 230728,
+      "sha256": "1642a0172ff6e1f67988edd32cc078c67e33cf4620b4c0eb97ec5cf2662dce39"
     },
     {
       "path": "compiler-runtime.mjs",
@@ -104,8 +104,8 @@
     },
     {
       "path": "provider.json",
-      "bytes": 105835,
-      "sha256": "19d034b83ec7f92d8d9cf483fa6aa6388bf6fa5fb324b2fd4bba72904b59304d"
+      "bytes": 107302,
+      "sha256": "50fe6ff533f85f5204533bd6319d5a972c62708b9cd511f8016779cb58c7aef1"
     },
     {
       "path": "stage-em-circuit.mjs",
@@ -125,7 +125,7 @@
   ],
   "sources": {
     "crisplib": {
-      "revision": "85e800d15f6176122a2e710476c9666f1f372901",
+      "revision": "38de292095c1169ad7978c1b059549ea1f263f6d",
       "license": "MIT"
     },
     "ackInterpreter": {

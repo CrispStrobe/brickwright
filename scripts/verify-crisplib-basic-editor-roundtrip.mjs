@@ -177,7 +177,7 @@ try {
         const exportDialog = page.getByRole('dialog', {name: 'Choose a CrispLib firmware profile'});
         const choices = await exportDialog.getByRole('combobox').locator('option[value]').evaluateAll(options =>
             options.map(option => option.value).filter(Boolean));
-        assert.deepEqual(choices, target === 'uno' ? ['avr-uno-l293d'] :
+        assert.deepEqual(choices, target === 'uno' ? ['avr-uno-l293d', 'avr-uno-gpio-peripherals'] :
             ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725'].map(part => `stm32f030-${part}`));
         await exportDialog.getByRole('combobox').selectOption(scenario.profile);
         const downloaded = page.waitForEvent('download');
