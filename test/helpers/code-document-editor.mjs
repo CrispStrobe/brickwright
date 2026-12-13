@@ -104,7 +104,7 @@ const adapterSignatures = [
     'ownsCodeExampleSelection (request, state = this.state) {',
     'cancelCodeExampleSelection () {',
     'finishCodeExampleSelection (request) {',
-    'applyCodeExamplePatch (request, patch) {',
+    'applyCodeExamplePatch (request, patch, isCurrent = () => true) {',
     'async compileCodeExample (request, options) {',
     'finishLibraryBuild (build, isCurrent) {',
     'cancelLibraryProgramRun () {',

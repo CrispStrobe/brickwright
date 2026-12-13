@@ -7017,7 +7017,30 @@ ${document.code}` : document.code;
                 return true;
             }
             if (example.origin === 'robots') {
-                window.dispatchEvent(new CustomEvent('bw-open-robot-lab', {cancelable: true, detail: {example: example.id}}));
+                request.robotLab = true;
+                const outcome = await requestExampleHandoff(window, 'bw-open-robot-lab', {
+                    example: example.id, device: exampleMachine, signal, isCurrent,
+                    applySource: async (patch, ownsRobotScene) => {
+                        const applied = await this.applyCodeExamplePatch(request, {
+                            ...patch, codeExampleTitle: title, libraryTarget: null, libraryProgram: null,
+                            picoBasicMachine: null, basicProfileDevice: null,
+                            cp1Active: false, cardiacActive: false, kim1Active: false, microtronicActive: false
+                        }, ownsRobotScene);
+                        if (!applied || !ownsRobotScene()) return false;
+                        this.leaveCardiac();
+                        this.leaveCp1();
+                        this.disposeCodeRun();
+                        this.replaceCatalogExample();
+                        this.publishGameControls(null);
+                        delete window.__bwExampleBench;
+                        return true;
+                    }
+                }, 'onResult', 'The Robot Lab example loader is unavailable.');
+                if (!isCurrent()) return false;
+                if (outcome.error) throw new Error(outcome.error);
+                if (!outcome.ok) return false;
+                request.robotLab = false;
+                window.dispatchEvent(new CustomEvent('bw-open-robot-lab'));
                 return true;
             }
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {

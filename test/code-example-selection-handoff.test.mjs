@@ -1115,3 +1115,51 @@ test('All machines cannot open a refused authored variant as a Stage program', a
     }, null, undefined, true), /unavailable for the selected machine/);
     assert.equal(editor.state.buffers, buffers);
 });
+
+for (const outcome of ['success', 'failure', 'cancelled', 'missing loader']) {
+    test(`the Code picker ${outcome === 'success' ? 'opens Robot Lab after its receipt' : `stays put on Robot Lab ${outcome}`}`, async () => {
+        const {editor, window} = fixture();
+        editor.state.codeExampleLibrary = codeExampleLibrary;
+        editor.state.libraryTarget = 'z80';
+        const requested = deferred();
+        let navigations = 0;
+        window.dispatchEvent = event => {
+            if (event.type !== 'bw-open-robot-lab') return true;
+            if (!event.detail) {
+                navigations++;
+                return true;
+            }
+            requested.resolve(event.detail);
+            return outcome === 'missing loader';
+        };
+        const previous = editor.state.buffers;
+        const loading = editor.chooseCodeExample({
+            id: 'driving-base.ldr', origin: 'robots', language: 'pseudocode', machine: 'spike'
+        }, 'spike', undefined, true);
+        const detail = await requested.promise;
+        assert.equal(navigations, 0);
+        assert.equal(editor.state.buffers, previous);
+        if (outcome === 'missing loader') {
+            await assert.rejects(loading, /Robot Lab example loader is unavailable/);
+        } else if (outcome === 'failure') {
+            detail.onResult({ok: false, error: 'Could not load the robot program'});
+            await assert.rejects(loading, /Could not load the robot program/);
+        } else if (outcome === 'cancelled') {
+            editor.cancelCodeExampleSelection();
+            assert.equal(detail.signal.aborted, true);
+            detail.onResult({ok: true});
+            assert.equal(await loading, false);
+        } else {
+            const patch = editor.authoredCodeState('pseudocode', 'DEVICE SPIKE\nWHEN flag clicked:');
+            assert.equal(await detail.applySource(patch, () => true), true);
+            assert.equal(detail.isCurrent(), true);
+            assert.equal(editor.state.codeDocument.target, 'spike');
+            assert.equal(editor.activeCodeMachine(), 'spike');
+            assert.equal(editor.state.libraryTarget, null);
+            detail.onResult({ok: true});
+            assert.equal(await loading, true);
+        }
+        assert.equal(navigations, outcome === 'success' ? 1 : 0);
+        if (outcome !== 'success') assert.equal(editor.state.buffers, previous);
+    });
+}

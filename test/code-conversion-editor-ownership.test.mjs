@@ -480,3 +480,28 @@ test('a handoff that expires before React commits leaves the authored draft and 
     assert.equal(editor._codeArtwork, artwork);
     assert.deepEqual(calls, []);
 });
+
+test('the Robot Lab hands NQC to the selected RCX document owner without compiling Scratch Blocks', async () => {
+    const {editor, calls} = fixture();
+    const result = await handoff(editor, {
+        code: 'task main() {}', lang: 'nqc', device: 'rcx',
+        async applySource(next, current) {
+            assert.equal(current(), true);
+            assert.equal(next.codeDocument.target, 'rcx');
+            Object.assign(editor.state, next);
+            return true;
+        }
+    });
+    assert.deepEqual(result, {ok: true});
+    assert.equal(editor.state.codeDocument.target, 'rcx');
+    assert.deepEqual(calls, []);
+});
+
+test('refusing the Robot Lab source patch stops pre-compile publication', async () => {
+    const {editor, calls} = fixture();
+    const buffers = editor.state.buffers;
+    const result = await handoff(editor, {applySource: async () => false});
+    assert.equal(result.cancelled, true);
+    assert.equal(editor.state.buffers, buffers);
+    assert.deepEqual(calls, []);
+});

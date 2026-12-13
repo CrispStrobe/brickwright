@@ -317,10 +317,12 @@ export class SimSession {
     /**
      * Builds a session from LDraw text; resolves to {session, issues} or {session: null, issues}.
      * With `worker` (a PhysicsClient) the physics runs there; if the worker cannot load the
-     * scene, it runs on this thread and `session.workerError` says why.
+     * scene, it runs on this thread and `session.workerError` says why. `prepared` can reuse
+     * the same model, catalog and mat from a pure prepareModel preflight.
      */
-    static async fromText (text, {hubState, catalog, mat = null, autoPorts: importAutoPorts, worker = null, registry = hubRegistry, createHub = null}) {
-        const {model, runModel, mechanism, issues} = prepareModel(text, catalog, {mat, autoPorts: importAutoPorts});
+    static async fromText (text, {hubState, catalog, mat = null, autoPorts: importAutoPorts, worker = null,
+        registry = hubRegistry, createHub = null, prepared}) {
+        const {model, runModel, mechanism, issues} = prepared || prepareModel(text, catalog, {mat, autoPorts: importAutoPorts});
         if (!mechanism) return {session: null, issues, model, runModel};
         let workerError = null;
         const defs = sceneHubDefs(model, mechanism, catalog, {all: Boolean(createHub), registry});

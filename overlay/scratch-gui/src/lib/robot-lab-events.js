@@ -21,3 +21,34 @@ export const ROBOT_LAB_EVENTS = {
 
 /** Whether a Robot Lab session holds the hub now (its pane publishes window.__bwSimLab). */
 export const robotLabActive = () => typeof window !== 'undefined' && Boolean(window.__bwSimLab);
+
+export const robotExampleIsCurrent = detail => !detail.signal?.aborted && detail.isCurrent?.() !== false;
+
+export function takeRobotLabExample (runtime) {
+    const queued = runtime?.bwRobotLabCodeExample;
+    if (!queued) return null;
+    delete runtime.bwRobotLabCodeExample;
+    queued.detail.signal?.removeEventListener('abort', queued.cancel);
+    return queued.detail;
+}
+
+export function queueRobotLabExample (runtime, detail) {
+    if (!robotExampleIsCurrent(detail)) {
+        detail.onResult?.({ok: false, cancelled: true});
+        return false;
+    }
+    if (!runtime) {
+        detail.onResult?.({ok: false, error: 'The Robot Lab project is unavailable.'});
+        return false;
+    }
+    takeRobotLabExample(runtime)?.onResult?.({ok: false, cancelled: true});
+    const cancel = () => {
+        if (runtime.bwRobotLabCodeExample?.detail === detail) {
+            takeRobotLabExample(runtime);
+            detail.onResult?.({ok: false, cancelled: true});
+        }
+    };
+    runtime.bwRobotLabCodeExample = {detail, cancel};
+    detail.signal?.addEventListener('abort', cancel, {once: true});
+    return true;
+}

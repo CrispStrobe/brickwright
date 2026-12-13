@@ -79,7 +79,8 @@ export async function fetchExampleBench(path, {signal, fetcher = fetch} = {}) {
 }
 
 /** The receiving panel claims the event and settles it when its changes are live. */
-export function requestExampleHandoff(host, type, detail, callback = 'onResult') {
+export function requestExampleHandoff(host, type, detail, callback = 'onResult',
+    unavailableError = 'The Circuit example loader is unavailable.') {
     return new Promise(resolve => {
         const {signal} = detail;
         const operation = recordDiagnostic('examples', 'handoff requested', {
@@ -102,7 +103,7 @@ export function requestExampleHandoff(host, type, detail, callback = 'onResult')
         signal?.addEventListener('abort', cancel, {once: true});
         const event = new CustomEvent(type, {cancelable: true, detail: {...detail, [callback]: finish}});
         try {
-            if (host.dispatchEvent(event)) finish({ok: false, error: 'The Circuit example loader is unavailable.'});
+            if (host.dispatchEvent(event)) finish({ok: false, error: unavailableError});
         } catch (error) {
             finish({ok: false, error: error.message});
         }

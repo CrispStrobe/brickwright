@@ -57,5 +57,6 @@
   "code-example-route-regressions.test.mjs",
   "code-example-selection-handoff.test.mjs",
   "code-example-target-routing.test.mjs",
+  "robot-lab-example-preparation.test.mjs",
   "circuit-machine-switch.test.mjs"
 ]

@@ -2366,8 +2366,9 @@ class PseudocodeImporter extends React.Component {
             const isCurrent = () => !this._unmounted && this.props.vm === vm && this._pseudocodeHandoff === request &&
                 sourceIsCurrent();
             const lang = detail.lang === 'nqc' ? 'nqc' : 'pseudocode';
-            const next = {...this.authoredCodeState(lang, code), output: null, status: ''};
-            this.setState(() => isCurrent() ? next : null, async () => {
+            const device = lang === 'nqc' ? detail.device : undefined;
+            const next = {...this.authoredCodeState(lang, code, device), output: null, status: ''};
+            const finish = async () => {
                 if (!isCurrent() || this.state.buffers !== next.buffers || this.state.lang !== lang) { cancelled(); return; }
                 // The Robot Lab's RCX path compiles and downloads NQC itself.
                 if (lang === 'nqc') { complete?.({ok: true}); return; }
@@ -2384,7 +2385,13 @@ class PseudocodeImporter extends React.Component {
                 }
                 if (isCurrent() && receipt?.isCurrent?.()) complete?.({ok: true});
                 else cancelled();
-            });
+            };
+            if (typeof detail.applySource === 'function') {
+                detail.applySource(next, isCurrent).then(applied => applied ? finish() : cancelled(),
+                    error => complete?.({ok: false, message: error.message}));
+            } else {
+                this.setState(() => isCurrent() ? next : null, finish);
+            }
         };
         window.addEventListener('bw-load-pseudocode', this._onLoadPseudocode);
         // A browser load can land before this component mounts (the Circuit tab
@@ -2644,6 +2651,11 @@ class PseudocodeImporter extends React.Component {
             this._lastBasicEditor = this.state.lang;
         }
         this.syncCodeRunRoute();
+        const robotExample = this._codeExampleSelection;
+        if (robotExample?.robotLab && (!this.ownsCodeExampleSelection(robotExample) ||
+            (robotExample.fromPicker && prevProps.isVisible !== false && this.props.isVisible === false))) {
+            this.cancelCodeExampleSelection();
+        }
         // A line number in one BASIC draft is unrelated to the same line
         // number on another CPU. The keyed panel owns the address stops.
         if (prevState.basicProfile !== this.state.basicProfile && this.state.assemblyBreakpoints?.length) {
@@ -7998,9 +8010,9 @@ class PseudocodeImporter extends React.Component {
         }
     }
 
-    applyCodeExamplePatch (request, patch) {
+    applyCodeExamplePatch (request, patch, isCurrent = () => true) {
         return new Promise(resolve => this.setState(state => {
-            if (!this.ownsCodeExampleSelection(request, state)) return null;
+            if (!isCurrent() || !this.ownsCodeExampleSelection(request, state)) return null;
             request.next = patch;
             return patch;
         }, () => {
