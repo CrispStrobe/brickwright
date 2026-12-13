@@ -410,6 +410,19 @@ The consumer runs the emitted program under the advertised runtime offline.
 Measure the incremental sysroot and memory cost. Compiling a trivial C++
 function does not establish a complete hosted C++ environment.
 
+**Graphical application follow-on, 13 December 2026:**
+[NA-08](NATIVE-APP-COMPILATION-ROADMAP.md#na-08--deliver-graphical-wasm-applications)
+scopes a separate SDL/browser graphics profile: pinned compatible
+Emscripten/sysroot/runtime inputs, actual imports and lifecycle, resources,
+audio/input and a standalone exported Wasm application. Qualify its compiler
+payload and memory cost, original emitted artifact and consumer execution;
+the existing WASI console profile supplies no graphical-host claim.
+[NA-05 through NA-07](NATIVE-APP-COMPILATION-ROADMAP.md#platform-completion-matrix)
+initially use platform-native Clang/SDK build providers. Optional browser-hosted
+desktop/mobile packs need separately admitted ISA backends, object/link formats,
+SDK distribution, ABI/library closure and real package execution. They do not
+block native app delivery through installed or CI build providers.
+
 ### LLVM-13 — Add C/C++ language intelligence separately
 
 **P2 · CrispLLVM + Brickwright IDE-03 · depends on LLVM-04.**
