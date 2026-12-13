@@ -209,6 +209,31 @@ compares three frames when an interval replaces the overlapping sprite
 before dispatch. Both fixtures check sprite positions and exact pixels
 against pinned PXT.
 
-Multiple overlap registrations, tile physics, transformed images,
-suspending callbacks with `pause`, adding timers at runtime, generalized
+## Backdrops, layers and sprite flags
+
+The [composition fixture](../scripts/probes/arcade-linux-aot/compositor-game.ts)
+uses `scene.setBackgroundImage` with literal images up to 160 × 120.
+The image starts at the top-left and draws over `scene.setBackgroundColor`.
+Palette index zero lets the background color show through.
+`scene.setBackgroundImage(null)` removes the image. Both background
+calls are available during initialization and in callbacks.
+
+Assign a signed integer to `sprite.z` to change the sprite's drawing
+layer. Lower layers draw first and sprites in the same layer draw in
+creation order. The order used to check contact remains tied to sprite
+creation. `sprite.setFlag` accepts a Boolean expression for two flags.
+`Invisible` hides the sprite while retaining its overlap behavior.
+`GhostThroughSprites` stops overlap queries and events while the sprite
+can still render.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-compositor compositor
+```
+
+The check compares seven SDL frames with pinned PXT, including equal-layer
+ties, ordered sprite properties, visibility, ghost flags, and background
+transparency, replacement and removal.
+
+Multiple overlap registrations, camera and tile physics, transformed
+images, suspending callbacks, dynamic timer registration, generalized
 object ownership and installable platform packages remain roadmap work.

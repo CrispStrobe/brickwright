@@ -108,7 +108,7 @@ for (const [label, before, after, diagnostic] of [
     ['destroying a different sprite', 'front.destroy()\n    front =', 'back.destroy()\n    front =', /immediately after destroying it/],
     ['an intervening statement', 'front.destroy()\n    front =', 'front.destroy()\n    back.x += 1\n    front =', /immediately after destroying it/],
     ['a destruction effect', 'front.destroy()', 'front.destroy(effects.fire, 300)', /call with 0 argument/],
-    ['an undeclared operation', 'front.x += 3', 'front.setFlag(SpriteFlag.Ghost, true)', /outside the value subset/],
+    ['an undeclared operation', 'front.x += 3', 'front.setScale(2)', /outside the value subset/],
     ['an alias', 'front.setPosition(30, 60)\n})', 'let alias = front\n})', /outside this scope/]
 ]) {
     test(`the sprite profile refuses ${label} at an authored position`, () => {
@@ -184,3 +184,36 @@ for (const [label, before, after, diagnostic] of [
             error => /^overlap\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
     });
 }
+
+const compositorSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/compositor-game.ts', import.meta.url), 'utf8');
+
+test('Arcade composition lowers backdrop changes, layer values and independent flags', () => {
+    const emitted = lowerArcadeProbe(compositorSource, 'compositor-game.ts');
+    assert.match(emitted, /game_backdrop\(4, 4, pixels\);/);
+    assert.match(emitted, /game_backdrop\(2, 2, pixels\);/);
+    assert.match(emitted, /game_backdrop\(0, 0, 0\);/);
+    assert.match(emitted, /game_z\(0, value_0\);/);
+    assert.match(emitted, /game_flag\(0, ARCADE_INVISIBLE, value_1\);/);
+    assert.match(emitted, /game_flag\(0, ARCADE_GHOST_THROUGH_SPRITES, value_2\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['computed backdrop images', 'scene.setBackgroundImage(null)', 'scene.setBackgroundImage(image.create(8, 8))', /literal Arcade img image/],
+    ['non-Boolean visibility', 'SpriteFlag.Invisible, hidden', 'SpriteFlag.Invisible, 1', /Expected an Arcade boolean value/],
+    ['the combined Ghost flag', 'SpriteFlag.GhostThroughSprites', 'SpriteFlag.Ghost', /Expected SpriteFlag.Invisible or SpriteFlag.GhostThroughSprites/],
+    ['Boolean z assignment', 'rear.z = layer', 'rear.z = hidden', /Expected an Arcade number value/],
+    ['palette indices above 15', 'scene.setBackgroundColor(12)', 'scene.setBackgroundColor(16)', /Integer must be between 0 and 15/]
+]) {
+    test(`the composition profile refuses ${label} at an authored position`, () => {
+        assert.ok(compositorSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(compositorSource.replace(before, after), 'compositor.ts'),
+            error => /^compositor\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('backdrops accept a full screen and reject either dimension beyond it', () => {
+    const backdrop = (w, h) => 'scene.setBackgroundImage(img`\n' + Array(h).fill('2'.repeat(w)).join('\n') + '\n`)\n';
+    assert.match(lowerArcadeProbe(backdrop(160, 120) + source), /game_backdrop\(160, 120, pixels\);/);
+    assert.throws(() => lowerArcadeProbe(backdrop(161, 120) + source), /up to 160 × 120/);
+    assert.throws(() => lowerArcadeProbe(backdrop(160, 121) + source), /up to 160 × 120/);
+});

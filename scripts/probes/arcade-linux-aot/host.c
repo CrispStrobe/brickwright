@@ -25,10 +25,12 @@ static struct arcade_sprite {
     int64_t x2, y2;
     const unsigned char *pixels;
     uint64_t generation;
+    int32_t z;
+    unsigned flags;
     bool alive;
 } sprites[MAX_SPRITES];
 // Each live slot occurs once, ordered by when its current sprite was created.
-static unsigned draw_order[MAX_SPRITES], draw_count;
+static unsigned creation_order[MAX_SPRITES], draw_count;
 static uint64_t sprite_generation;
 static struct {
     unsigned first, second;
@@ -36,6 +38,10 @@ static struct {
     bool queued;
 } overlap_event;
 static int background = 15;
+static struct {
+    int width, height;
+    const unsigned char *pixels;
+} backdrop;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
 static int last_hz;
@@ -47,6 +53,21 @@ static void fail(const char *action) {
 
 void game_background(int color) {
     background = color;
+}
+
+void game_backdrop(int width, int height, const unsigned char *pixels) {
+    backdrop.width = width;
+    backdrop.height = height;
+    backdrop.pixels = pixels;
+}
+
+void game_z(unsigned slot, int32_t z) {
+    sprites[slot].z = z;
+}
+
+void game_flag(unsigned slot, enum arcade_sprite_flag flag, bool enabled) {
+    if (enabled) sprites[slot].flags |= (unsigned)flag;
+    else sprites[slot].flags &= ~(unsigned)flag;
 }
 
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels) {
@@ -61,16 +82,16 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
         .y2 = 2 * ((HEIGHT - height) / 2)
     };
     game_image(slot, width, height, pixels);
-    draw_order[draw_count++] = slot;
+    creation_order[draw_count++] = slot;
 }
 
 void game_destroy(unsigned slot) {
     if (!sprites[slot].alive) return;
     sprites[slot].alive = false;
     unsigned index = 0;
-    while (draw_order[index] != slot) index++;
+    while (creation_order[index] != slot) index++;
     draw_count--;
-    memmove(&draw_order[index], &draw_order[index + 1], (draw_count - index) * sizeof(*draw_order));
+    memmove(&creation_order[index], &creation_order[index + 1], (draw_count - index) * sizeof(*creation_order));
 }
 
 void game_image(unsigned slot, int width, int height, const unsigned char *pixels) {
@@ -96,9 +117,13 @@ void game_image(unsigned slot, int width, int height, const unsigned char *pixel
     }
 }
 
+static bool accepts_contact(const struct arcade_sprite *sprite) {
+    return sprite->alive && !(sprite->flags & ARCADE_GHOST_THROUGH_SPRITES);
+}
+
 bool game_overlaps(unsigned first, unsigned second) {
     const struct arcade_sprite *a = &sprites[first], *b = &sprites[second];
-    if (first == second || !a->alive || !b->alive || a->ink_right < 0 || b->ink_right < 0) return false;
+    if (first == second || !accepts_contact(a) || !accepts_contact(b) || a->ink_right < 0 || b->ink_right < 0) return false;
 
     const int64_t dx2 = (a->x2 - a->width) - (b->x2 - b->width);
     const int64_t dy2 = (a->y2 - a->height) - (b->y2 - b->height);
@@ -121,10 +146,9 @@ bool game_overlaps(unsigned first, unsigned second) {
 }
 
 static bool event_pair_overlaps(unsigned first, unsigned second) {
-    if (!sprites[first].alive || !sprites[second].alive) return false;
     // PXT calls overlapsWith on the most recently created sprite in the pair.
     for (unsigned index = draw_count; index > 0; index--) {
-        const unsigned slot = draw_order[index - 1];
+        const unsigned slot = creation_order[index - 1];
         if (slot == first) return game_overlaps(first, second);
         if (slot == second) return game_overlaps(second, first);
     }
@@ -145,8 +169,8 @@ bool game_overlap_ready(void) {
     overlap_event.queued = false;
     const struct arcade_sprite *first = &sprites[overlap_event.first];
     const struct arcade_sprite *second = &sprites[overlap_event.second];
-    return first->alive && second->alive && first->generation == overlap_event.first_generation &&
-        second->generation == overlap_event.second_generation;
+    return accepts_contact(first) && accepts_contact(second) &&
+        first->generation == overlap_event.first_generation && second->generation == overlap_event.second_generation;
 }
 
 void game_position(unsigned slot, int x, int y) {
@@ -196,23 +220,44 @@ static int64_t floor_half(int64_t twice) {
     return twice / 2 - (twice < 0 && twice % 2 != 0);
 }
 
+static void draw_image(SDL_Renderer *renderer, int width, int height, const unsigned char *pixels,
+        int64_t left, int64_t top) {
+    for (int row = 0; row < height; row++) {
+        const int64_t y = top + row;
+        if (y < 0 || y >= HEIGHT) continue;
+        for (int column = 0; column < width; column++) {
+            const unsigned ink = pixels[row * width + column];
+            const int64_t x = left + column;
+            if (ink && x >= 0 && x < WIDTH) {
+                color(renderer, ink);
+                if (SDL_RenderDrawPoint(renderer, (int)x, (int)y) < 0) fail("Draw Arcade image");
+            }
+        }
+    }
+}
+
 static void draw(SDL_Renderer *renderer) {
     color(renderer, (unsigned)background);
     if (SDL_RenderClear(renderer) < 0) fail("Clear Arcade screen");
+    if (backdrop.pixels) draw_image(renderer, backdrop.width, backdrop.height, backdrop.pixels, 0, 0);
+
+    // Keep creation order intact for contact checks. Sort the visible subset by depth.
+    unsigned ordered[MAX_SPRITES], visible = 0;
     for (unsigned index = 0; index < draw_count; index++) {
-        const struct arcade_sprite *sprite = &sprites[draw_order[index]];
-        const int64_t left = floor_half(sprite->x2 - sprite->width);
-        const int64_t top = floor_half(sprite->y2 - sprite->height);
-        for (int row = 0; row < sprite->height; row++) {
-            for (int column = 0; column < sprite->width; column++) {
-                const unsigned ink = sprite->pixels[row * sprite->width + column];
-                const int64_t x = left + column, y = top + row;
-                if (ink && x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT) {
-                    color(renderer, ink);
-                    if (SDL_RenderDrawPoint(renderer, (int)x, (int)y) < 0) fail("Draw Arcade sprite");
-                }
-            }
+        const unsigned slot = creation_order[index];
+        const struct arcade_sprite *sprite = &sprites[slot];
+        if (sprite->flags & ARCADE_INVISIBLE) continue;
+        unsigned position = visible++;
+        while (position > 0 && sprites[ordered[position - 1]].z > sprite->z) {
+            ordered[position] = ordered[position - 1];
+            position--;
         }
+        ordered[position] = slot;
+    }
+    for (unsigned index = 0; index < visible; index++) {
+        const struct arcade_sprite *sprite = &sprites[ordered[index]];
+        draw_image(renderer, sprite->width, sprite->height, sprite->pixels,
+            floor_half(sprite->x2 - sprite->width), floor_half(sprite->y2 - sprite->height));
     }
 }
 
@@ -265,10 +310,12 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
         frame, (unsigned long long)millis, sprites[0].x2 / 2.0, sprites[0].y2 / 2.0, tone_count, last_hz,
         last_samples, last_crossings, last_peak, (unsigned)SDL_GetQueuedAudioSize(audio));
     for (unsigned index = 0; index < draw_count; index++) {
-        const unsigned slot = draw_order[index];
+        const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
-        printf("%s{\"slot\":%u,\"x\":%.1f,\"y\":%.1f,\"width\":%d,\"height\":%d}",
-            index ? "," : "", slot, sprite->x2 / 2.0, sprite->y2 / 2.0, sprite->width, sprite->height);
+        printf("%s{\"slot\":%u,\"x\":%.1f,\"y\":%.1f,\"width\":%d,\"height\":%d,\"z\":%d,"
+            "\"visible\":%s,\"ghost\":%s}", index ? "," : "", slot, sprite->x2 / 2.0, sprite->y2 / 2.0,
+            sprite->width, sprite->height, sprite->z, sprite->flags & ARCADE_INVISIBLE ? "false" : "true",
+            sprite->flags & ARCADE_GHOST_THROUGH_SPRITES ? "true" : "false");
     }
     puts("]}");
 }

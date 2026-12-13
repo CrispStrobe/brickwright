@@ -12,6 +12,11 @@ const BUTTONS = new Map([
 
 const SPRITE_KINDS = new Set(['SpriteKind.Player', 'SpriteKind.Enemy', 'SpriteKind.Food', 'SpriteKind.Projectile']);
 
+const SPRITE_FLAGS = new Map([
+    ['SpriteFlag.Invisible', 'ARCADE_INVISIBLE'],
+    ['SpriteFlag.GhostThroughSprites', 'ARCADE_GHOST_THROUGH_SPRITES']
+]);
+
 export function lowerArcadeProbe (source, filename = 'game.ts') {
     const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const at = position => {
@@ -49,24 +54,29 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const overlapAliases = new Map();
     const globals = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'SpriteKind', 'ControllerButtonEvent']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent']);
     const values = arcadeValues(ts, file, refuse, reserved, spriteOverlap);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
     const sprites = new Map();
-    const imageCall = (image, slot, runtime) => {
+    const imageCall = (image, runtime, slot) => {
         if (!ts.isTaggedTemplateExpression(image) || name(image.tag) !== 'img' ||
             !ts.isNoSubstitutionTemplateLiteral(image.template)) {
             refuse(image, 'Expected a literal Arcade img image.');
         }
         const rows = image.template.text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, ''));
         const width = rows[0].length;
-        if (!width || width > 16 || rows.length > 16 || rows.some(row => row.length !== width || !/^[.0-9a-f]+$/i.test(row))) {
-            refuse(image, 'Expected a rectangular Arcade image up to 16 × 16 pixels.');
+        const backdrop = runtime === 'game_backdrop';
+        const [maxWidth, maxHeight] = backdrop ? [160, 120] : [16, 16];
+        if (!width || width > maxWidth || rows.length > maxHeight ||
+            rows.some(row => row.length !== width || !/^[.0-9a-f]+$/i.test(row))) {
+            refuse(image, `Expected a rectangular Arcade image up to ${maxWidth} × ${maxHeight} pixels.`);
         }
-        const pixels = Array.from(rows.join(''), pixel => pixel === '.' ? 0 : parseInt(pixel, 16));
-        return body([`static const unsigned char pixels[] = {${pixels.join(', ')}};`,
-            `${runtime}(${slot}, ${width}, ${rows.length}, pixels);`]);
+        const pixelValues = row => Array.from(row, pixel => pixel === '.' ? 0 : parseInt(pixel, 16)).join(', ');
+        const pixels = backdrop ? '\n    ' + rows.map(pixelValues).join(',\n    ') + '\n' : pixelValues(rows.join(''));
+        const args = slot === undefined ? [width, rows.length] : [slot, width, rows.length];
+        return body([`static const unsigned char pixels[] = {${pixels}};`,
+            `${runtime}(${args.join(', ')}, pixels);`]);
     };
     const spriteKind = node => {
         const kind = name(node);
@@ -94,7 +104,23 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (slot === undefined) refuse(other, 'Expected a named Arcade sprite to test for overlap.');
         return `game_overlaps(${target.slot}, ${slot})`;
     }
-    const spriteCall = form => {
+    const setLayer = (operation, scope) => {
+        if (!ts.isBinaryExpression(operation) || operation.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return null;
+        const target = spriteMember(operation.left);
+        if (target?.member !== 'z') return null;
+        return `game_z(${target.slot}, ${integerExpression(operation.right, scope)});`;
+    };
+    const visualCall = (form, scope) => {
+        const api = name(form.expression);
+        if (api === 'scene.setBackgroundColor') {
+            const [color] = call(form, 1);
+            return `game_background(${integer(color, 0, 15)});`;
+        }
+        if (api === 'scene.setBackgroundImage') {
+            const [image] = call(form, 1);
+            return image.kind === ts.SyntaxKind.NullKeyword ? 'game_backdrop(0, 0, 0);' :
+                imageCall(image, 'game_backdrop');
+        }
         const target = spriteMember(form.expression);
         if (target?.member === 'setPosition') {
             const [x, y] = call(form, 2);
@@ -102,7 +128,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         }
         if (target?.member === 'setImage') {
             const [image] = call(form, 1);
-            return imageCall(image, target.slot, 'game_image');
+            return imageCall(image, 'game_image', target.slot);
+        }
+        if (target?.member === 'setFlag') {
+            const [flag, enabled] = call(form, 2);
+            const constant = SPRITE_FLAGS.get(name(flag));
+            if (!constant) refuse(flag, 'Expected SpriteFlag.Invisible or SpriteFlag.GhostThroughSprites.');
+            const value = values.requireType(enabled, values.expression(enabled, scope), 'boolean');
+            return `game_flag(${target.slot}, ${constant}, ${value});`;
         }
         if (target?.member === 'destroy') {
             call(form, 0);
@@ -141,16 +174,18 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             const {image, kind} = spriteDefinition(declaration.initializer);
             sprites.set(sprite, {slot, kind});
             reserved.add(sprite);
-            start.push(located(statement, imageCall(image, slot, 'game_sprite')));
+            start.push(located(statement, imageCall(image, 'game_sprite', slot)));
             continue;
         }
         const form = expression(statement);
-        if (!ts.isCallExpression(form)) refuse(form, 'Expected a supported top-level Arcade call.');
+        const layer = setLayer(form, globals);
+        if (layer) {
+            start.push(located(statement, layer));
+            continue;
+        }
+        if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported layer assignment.');
         const api = name(form.expression);
-        if (api === 'scene.setBackgroundColor') {
-            const [color] = call(form, 1);
-            start.push(`game_background(${integer(color, 0, 15)});`);
-        } else if (api === 'sprites.onOverlap') {
+        if (api === 'sprites.onOverlap') {
             if (overlap) refuse(form, 'This probe supports one sprite overlap registration.');
             const [a, b, callback] = call(form, 3);
             const kinds = [spriteKind(a), spriteKind(b)];
@@ -173,7 +208,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             }
             handlers.set(button, handler.body);
         } else {
-            const operation = spriteCall(form);
+            const operation = visualCall(form, globals);
             if (!operation) refuse(form, `Arcade operation ${api} is outside this probe.`);
             start.push(located(statement, operation));
         }
@@ -204,6 +239,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             }
             const operation = expression(statement);
             if (ts.isBinaryExpression(operation)) {
+                const layer = setLayer(operation, scope);
+                if (layer) return located(statement, layer);
                 const target = spriteMember(operation.left);
                 const operator = operation.operatorToken.kind;
                 if (operator === ts.SyntaxKind.PlusEqualsToken &&
@@ -226,14 +263,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                         }
                         const {image, kind} = spriteDefinition(operation.right);
                         if (kind !== actor.kind) refuse(operation.right, 'A recreated sprite must keep its declared kind.');
-                        return located(statement, imageCall(image, actor.slot, 'game_sprite'));
+                        return located(statement, imageCall(image, 'game_sprite', actor.slot));
                     }
                     return located(statement, values.assignment(operation, scope));
                 }
             }
             if (ts.isCallExpression(operation)) {
-                const spriteOperation = spriteCall(operation);
-                if (spriteOperation) return located(statement, spriteOperation);
+                const visual = visualCall(operation, scope);
+                if (visual) return located(statement, visual);
                 const api = name(operation.expression);
                 if (api === 'music.playTone') {
                     if (!allowTone || index !== block.statements.length - 1) {

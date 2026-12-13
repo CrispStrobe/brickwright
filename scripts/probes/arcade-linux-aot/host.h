@@ -5,9 +5,17 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+enum arcade_sprite_flag {
+    ARCADE_INVISIBLE = 1u << 0,
+    ARCADE_GHOST_THROUGH_SPRITES = 1u << 1
+};
+
 void game_background(int color);
+void game_backdrop(int width, int height, const unsigned char *pixels);
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels);
 void game_destroy(unsigned slot);
+void game_z(unsigned slot, int32_t z);
+void game_flag(unsigned slot, enum arcade_sprite_flag flag, bool enabled);
 void game_image(unsigned slot, int width, int height, const unsigned char *pixels);
 bool game_overlaps(unsigned first, unsigned second);
 void game_observe_overlap(unsigned first, unsigned second);
