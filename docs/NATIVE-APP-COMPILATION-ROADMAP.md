@@ -273,6 +273,14 @@ in NA-03/04. A wrapped VM or native-only renderer does not pass this probe.
 
 **P1 · sb3-creator general lowering/runtime; Brickwright Arcade adapter or selected PXT backend · depends on NA-02.**
 
+**Landed probe slices:** the separate [Linux Arcade AOT probe](ARCADE-LINUX-AOT-PROBE.md)
+now records bounded integer values, control flow and procedures, periodic update
+callbacks, and sprite destruction/recreation with creation-order layering. Its
+documented fixtures compare native SDL frames with pinned PXT and exercise late
+timers and repeated replacement. These admitted subsets do not yet provide the
+general value, scheduling, ownership or graphics semantics required below; the
+shared source/build contract and installable package integration remain open.
+
 - [ ] **NA-03a, values and control:** define the derived native representation,
   numeric/string/list conversions, variables, arrays, procedures, closures and
   control flow for each admitted profile. Lower to inspectable C/C++; preserve

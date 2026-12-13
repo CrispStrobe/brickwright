@@ -2466,7 +2466,7 @@ class ControllerPanelView extends React.Component {
                                                     isFullScreen={this.props.isFullScreen} onToggleFullScreen={fullScreen} />;
                                             }
                                             return <ScreenFace title={bound?.title || title} locale={this.props.locale} mode={mode}
-                                                frames={bound?.frames} help={bound?.help}
+                                                frames={bound?.frames} help={bound?.help} inputOwner={bound}
                                                 onKey={bound?.keyDown ? (key, down) => (down ? bound.keyDown(key) : bound.keyUp(key)) : undefined}
                                                 keys={bound?.keys} joystick={bound?.joystick}
                                                 isFullScreen={this.props.isFullScreen} onToggleFullScreen={bound ? fullScreen : null}>

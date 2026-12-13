@@ -14,8 +14,8 @@
     },
     {
       "path": "basic-firmware.json",
-      "bytes": 264941,
-      "sha256": "b590366d8ec521834e3154184a8902c19db750d35f0f8de232dd1211097f0b60"
+      "bytes": 268393,
+      "sha256": "77358b3a932d2716955a32eeadab601e20941c59e44cebe3f103fd05d37ed32c"
     },
     {
       "path": "compiler-runtime.mjs",
@@ -104,8 +104,8 @@
     },
     {
       "path": "provider.json",
-      "bytes": 108757,
-      "sha256": "0cc974920bd1041ab8fdc646953482370180847ed6add276ef2b0c5b5dfb370f"
+      "bytes": 108883,
+      "sha256": "2fc0e46ba3986d7a6354a1cfa969109f57724bbc96e093dabf5eb79df10bffba"
     },
     {
       "path": "stage-em-circuit.mjs",
@@ -125,7 +125,7 @@
   ],
   "sources": {
     "crisplib": {
-      "revision": "7b454b654970e13432a48a7d3545d806f0e17d03",
+      "revision": "211e523f8c730a1ca62c4992d4faf6701d559ac0",
       "license": "MIT"
     },
     "ackInterpreter": {
@@ -147,7 +147,7 @@
       "toolchain": "Emscripten 3.1.64"
     },
     "bwBoard": {
-      "revision": "40cf6beb985b9b21677c7521092f3d3255333a49"
+      "revision": "08957c5dfd4600eaf09ee92b8d096ea5b2dbe321"
     }
   }
 }

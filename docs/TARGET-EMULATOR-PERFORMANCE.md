@@ -161,6 +161,17 @@ an owned, redistributable EPROM for the first lesson.
 [DeskPro source and provenance](https://github.com/breadboardinglabs/DeskPro386_16/blob/39537333e0ad568f704aeb2507c30037cbf56dc9/README.md)
 [Repository license](https://github.com/breadboardinglabs/DeskPro386_16/blob/39537333e0ad568f704aeb2507c30037cbf56dc9/LICENSE)
 
+The W386-00 inventory pins the public reference above at `39537333`.
+Use the recreated KiCad schematic to identify the address, latch and bus
+control groups. Treat `PALASM/` as a reference to the original Compaq
+material and `CUPL/` as derived logic and compiler outputs. The historical
+`PALASM/Logical_Devices_CUPL_v3.2b.zip` is outside the first lesson's
+toolchain. The first implementation needs no copied schematics,
+programmable-logic bitstreams, firmware or tool binaries. Its reference
+signals come from Intel's bus documentation, and its decode equations and
+test ROM can be authored for the small SRAM/POST topology.
+[Pinned DeskPro source tree](https://github.com/breadboardinglabs/DeskPro386_16/tree/39537333e0ad568f704aeb2507c30037cbf56dc9)
+
 The bus interface must be resumable between transfers and during waits.
 The initial non-pipelined pin model needs CLK2, RESET, A2–A31, D0–D31,
 BE0#–BE3#, ADS#, READY#, BS16# and the W/R#, M/IO# and D/C# status lines.

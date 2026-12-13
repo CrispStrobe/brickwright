@@ -4128,5 +4128,430 @@
     },
     "kind": "circuit",
     "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-z80-gpio-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib Z80 Shift registers, seven-segment digit and TMP36 · ACK EM BASIC",
+      "de": "CrispLib Z80 Schieberegister, Siebensegmentanzeige und TMP36 · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-peripherals/circuit.json",
+      "rom": "crisplib-z80-gpio-peripherals/ack-basic.com",
+      "intro": "crisplib-z80-gpio-peripherals/intro.md",
+      "introDE": "crisplib-z80-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib Z80 Shift registers, seven-segment digit and TMP36 · CrispBASIC",
+      "de": "CrispLib Z80 Schieberegister, Siebensegmentanzeige und TMP36 · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-peripherals/circuit.json",
+      "rom": "crisplib-z80-gpio-peripherals/crispbasic.com",
+      "intro": "crisplib-z80-gpio-peripherals/intro.md",
+      "introDE": "crisplib-z80-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-peripherals-logo",
+    "title": {
+      "en": "CrispLib Z80 Shift registers, seven-segment digit and TMP36 · CrispLogo",
+      "de": "CrispLib Z80 Schieberegister, Siebensegmentanzeige und TMP36 · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-peripherals/circuit.json",
+      "rom": "crisplib-z80-gpio-peripherals/logo.com",
+      "intro": "crisplib-z80-gpio-peripherals/intro.md",
+      "introDE": "crisplib-z80-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib Z80 Shift registers, seven-segment digit and TMP36 · Cowgol",
+      "de": "CrispLib Z80 Schieberegister, Siebensegmentanzeige und TMP36 · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-peripherals/circuit.json",
+      "rom": "crisplib-z80-gpio-peripherals/cowgol.com",
+      "intro": "crisplib-z80-gpio-peripherals/intro.md",
+      "introDE": "crisplib-z80-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-peripherals-pascal",
+    "title": {
+      "en": "CrispLib Z80 Shift registers, seven-segment digit and TMP36 · ACK Pascal",
+      "de": "CrispLib Z80 Schieberegister, Siebensegmentanzeige und TMP36 · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-peripherals/circuit.json",
+      "rom": "crisplib-z80-gpio-peripherals/pascal.com",
+      "intro": "crisplib-z80-gpio-peripherals/intro.md",
+      "introDE": "crisplib-z80-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-keypad-ack-basic",
+    "title": {
+      "en": "CrispLib Z80 4×4 keypad · ACK EM BASIC",
+      "de": "CrispLib Z80 4×4-Tastenfeld · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-keypad/circuit.json",
+      "rom": "crisplib-z80-keypad/ack-basic.com",
+      "intro": "crisplib-z80-keypad/intro.md",
+      "introDE": "crisplib-z80-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-keypad-crispbasic",
+    "title": {
+      "en": "CrispLib Z80 4×4 keypad · CrispBASIC",
+      "de": "CrispLib Z80 4×4-Tastenfeld · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-keypad/circuit.json",
+      "rom": "crisplib-z80-keypad/crispbasic.com",
+      "intro": "crisplib-z80-keypad/intro.md",
+      "introDE": "crisplib-z80-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-keypad-logo",
+    "title": {
+      "en": "CrispLib Z80 4×4 keypad · CrispLogo",
+      "de": "CrispLib Z80 4×4-Tastenfeld · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-keypad/circuit.json",
+      "rom": "crisplib-z80-keypad/logo.com",
+      "intro": "crisplib-z80-keypad/intro.md",
+      "introDE": "crisplib-z80-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-keypad-cowgol",
+    "title": {
+      "en": "CrispLib Z80 4×4 keypad · Cowgol",
+      "de": "CrispLib Z80 4×4-Tastenfeld · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-keypad/circuit.json",
+      "rom": "crisplib-z80-keypad/cowgol.com",
+      "intro": "crisplib-z80-keypad/intro.md",
+      "introDE": "crisplib-z80-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-keypad-pascal",
+    "title": {
+      "en": "CrispLib Z80 4×4 keypad · ACK Pascal",
+      "de": "CrispLib Z80 4×4-Tastenfeld · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-keypad/circuit.json",
+      "rom": "crisplib-z80-keypad/pascal.com",
+      "intro": "crisplib-z80-keypad/intro.md",
+      "introDE": "crisplib-z80-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-shift-registers-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 Shift registers and seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib STC89 Schieberegister und Siebensegmentanzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-shift-registers/circuit.json",
+      "rom": "crisplib-stc89-shift-registers/ack-basic.ihx",
+      "intro": "crisplib-stc89-shift-registers/intro.md",
+      "introDE": "crisplib-stc89-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-shift-registers-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 Shift registers and seven-segment digit · CrispBASIC",
+      "de": "CrispLib STC89 Schieberegister und Siebensegmentanzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-shift-registers/circuit.json",
+      "rom": "crisplib-stc89-shift-registers/crispbasic.ihx",
+      "intro": "crisplib-stc89-shift-registers/intro.md",
+      "introDE": "crisplib-stc89-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-shift-registers-logo",
+    "title": {
+      "en": "CrispLib STC89 Shift registers and seven-segment digit · CrispLogo",
+      "de": "CrispLib STC89 Schieberegister und Siebensegmentanzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-shift-registers/circuit.json",
+      "rom": "crisplib-stc89-shift-registers/logo.ihx",
+      "intro": "crisplib-stc89-shift-registers/intro.md",
+      "introDE": "crisplib-stc89-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-shift-registers-cowgol",
+    "title": {
+      "en": "CrispLib STC89 Shift registers and seven-segment digit · Cowgol",
+      "de": "CrispLib STC89 Schieberegister und Siebensegmentanzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-shift-registers/circuit.json",
+      "rom": "crisplib-stc89-shift-registers/cowgol.ihx",
+      "intro": "crisplib-stc89-shift-registers/intro.md",
+      "introDE": "crisplib-stc89-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-shift-registers-pascal",
+    "title": {
+      "en": "CrispLib STC89 Shift registers and seven-segment digit · ACK Pascal",
+      "de": "CrispLib STC89 Schieberegister und Siebensegmentanzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-shift-registers/circuit.json",
+      "rom": "crisplib-stc89-shift-registers/pascal.ihx",
+      "intro": "crisplib-stc89-shift-registers/intro.md",
+      "introDE": "crisplib-stc89-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tmp36-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 TMP36 temperature · ACK EM BASIC",
+      "de": "CrispLib STC89 TMP36-Temperatur · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tmp36/circuit.json",
+      "rom": "crisplib-stc89-tmp36/ack-basic.ihx",
+      "intro": "crisplib-stc89-tmp36/intro.md",
+      "introDE": "crisplib-stc89-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tmp36-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 TMP36 temperature · CrispBASIC",
+      "de": "CrispLib STC89 TMP36-Temperatur · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tmp36/circuit.json",
+      "rom": "crisplib-stc89-tmp36/crispbasic.ihx",
+      "intro": "crisplib-stc89-tmp36/intro.md",
+      "introDE": "crisplib-stc89-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tmp36-logo",
+    "title": {
+      "en": "CrispLib STC89 TMP36 temperature · CrispLogo",
+      "de": "CrispLib STC89 TMP36-Temperatur · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tmp36/circuit.json",
+      "rom": "crisplib-stc89-tmp36/logo.ihx",
+      "intro": "crisplib-stc89-tmp36/intro.md",
+      "introDE": "crisplib-stc89-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tmp36-cowgol",
+    "title": {
+      "en": "CrispLib STC89 TMP36 temperature · Cowgol",
+      "de": "CrispLib STC89 TMP36-Temperatur · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tmp36/circuit.json",
+      "rom": "crisplib-stc89-tmp36/cowgol.ihx",
+      "intro": "crisplib-stc89-tmp36/intro.md",
+      "introDE": "crisplib-stc89-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tmp36-pascal",
+    "title": {
+      "en": "CrispLib STC89 TMP36 temperature · ACK Pascal",
+      "de": "CrispLib STC89 TMP36-Temperatur · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tmp36/circuit.json",
+      "rom": "crisplib-stc89-tmp36/pascal.ihx",
+      "intro": "crisplib-stc89-tmp36/intro.md",
+      "introDE": "crisplib-stc89-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-keypad-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 4×4 keypad · ACK EM BASIC",
+      "de": "CrispLib STC89 4×4-Tastenfeld · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-keypad/circuit.json",
+      "rom": "crisplib-stc89-keypad/ack-basic.ihx",
+      "intro": "crisplib-stc89-keypad/intro.md",
+      "introDE": "crisplib-stc89-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-keypad-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 4×4 keypad · CrispBASIC",
+      "de": "CrispLib STC89 4×4-Tastenfeld · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-keypad/circuit.json",
+      "rom": "crisplib-stc89-keypad/crispbasic.ihx",
+      "intro": "crisplib-stc89-keypad/intro.md",
+      "introDE": "crisplib-stc89-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-keypad-logo",
+    "title": {
+      "en": "CrispLib STC89 4×4 keypad · CrispLogo",
+      "de": "CrispLib STC89 4×4-Tastenfeld · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-keypad/circuit.json",
+      "rom": "crisplib-stc89-keypad/logo.ihx",
+      "intro": "crisplib-stc89-keypad/intro.md",
+      "introDE": "crisplib-stc89-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-keypad-cowgol",
+    "title": {
+      "en": "CrispLib STC89 4×4 keypad · Cowgol",
+      "de": "CrispLib STC89 4×4-Tastenfeld · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-keypad/circuit.json",
+      "rom": "crisplib-stc89-keypad/cowgol.ihx",
+      "intro": "crisplib-stc89-keypad/intro.md",
+      "introDE": "crisplib-stc89-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-keypad-pascal",
+    "title": {
+      "en": "CrispLib STC89 4×4 keypad · ACK Pascal",
+      "de": "CrispLib STC89 4×4-Tastenfeld · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-keypad/circuit.json",
+      "rom": "crisplib-stc89-keypad/pascal.ihx",
+      "intro": "crisplib-stc89-keypad/intro.md",
+      "introDE": "crisplib-stc89-keypad/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

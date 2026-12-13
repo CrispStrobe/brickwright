@@ -16,11 +16,17 @@ static const uint32_t palette[] = {
     0x003fad, 0x87f2ff, 0x8e2ec4, 0xa4839f, 0x5c406c, 0xe5cdc4, 0x91463d, 0x000000
 };
 
-static struct {
+enum { MAX_SPRITES = 8 };
+
+static struct arcade_sprite {
     int width, height;
-    int64_t x, y;
+    // Twice the pixel center, so images with odd dimensions retain half pixels.
+    int64_t x2, y2;
     const unsigned char *pixels;
-} sprite = {.x = WIDTH / 2, .y = HEIGHT / 2};
+    bool alive;
+} sprites[MAX_SPRITES];
+// Each live slot occurs once, ordered by when its current sprite was created.
+static unsigned draw_order[MAX_SPRITES], draw_count;
 static int background = 15;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
@@ -35,23 +41,41 @@ void game_background(int color) {
     background = color;
 }
 
-void game_sprite(int width, int height, const unsigned char *pixels) {
-    sprite.width = width;
-    sprite.height = height;
-    sprite.pixels = pixels;
+void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels) {
+    if (slot >= MAX_SPRITES || sprites[slot].alive || draw_count == MAX_SPRITES) {
+        SDL_SetError("Arcade sprite slot cannot be reused while live");
+        fail("Create Arcade sprite");
+    }
+    sprites[slot] = (struct arcade_sprite){
+        .width = width, .height = height, .pixels = pixels, .alive = true,
+        .x2 = 2 * ((WIDTH - width) / 2) + width,
+        .y2 = 2 * ((HEIGHT - height) / 2) + height
+    };
+    draw_order[draw_count++] = slot;
 }
 
-void game_position(int x, int y) {
-    sprite.x = x;
-    sprite.y = y;
+void game_destroy(unsigned slot) {
+    if (!sprites[slot].alive) return;
+    sprites[slot].alive = false;
+    unsigned index = 0;
+    while (draw_order[index] != slot) index++;
+    draw_count--;
+    memmove(&draw_order[index], &draw_order[index + 1], (draw_count - index) * sizeof(*draw_order));
 }
 
-void game_move(int dx, int dy) {
-    sprite.x += dx;
-    sprite.y += dy;
+void game_position(unsigned slot, int x, int y) {
+    sprites[slot].x2 = 2 * (int64_t)x;
+    sprites[slot].y2 = 2 * (int64_t)y;
+}
+
+void game_move(unsigned slot, int dx, int dy) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    sprite->x2 += 2 * (int64_t)dx;
+    sprite->y2 += 2 * (int64_t)dy;
     // Arcade stores sprite centers in 24.8 fixed point. Refuse movements
     // outside this probe's guarded coordinate range instead of wrapping.
-    if (sprite.x < -8388600 || sprite.x > 8388600 || sprite.y < -8388600 || sprite.y > 8388600) {
+    const int64_t limit = 2 * INT64_C(8388600);
+    if (sprite->x2 < -limit || sprite->x2 > limit || sprite->y2 < -limit || sprite->y2 > limit) {
         SDL_SetError("Arcade coordinate is outside the guarded fixed-point range");
         fail("Move Arcade sprite");
     }
@@ -82,17 +106,25 @@ static void color(SDL_Renderer *renderer, unsigned index) {
     if (SDL_SetRenderDrawColor(renderer, (Uint8)(rgb >> 16), (Uint8)(rgb >> 8), (Uint8)rgb, 255) < 0) fail("Set draw color");
 }
 
+static int64_t floor_half(int64_t twice) {
+    return twice / 2 - (twice < 0 && twice % 2 != 0);
+}
+
 static void draw(SDL_Renderer *renderer) {
     color(renderer, (unsigned)background);
     if (SDL_RenderClear(renderer) < 0) fail("Clear Arcade screen");
-    for (int row = 0; row < sprite.height; row++) {
-        for (int column = 0; column < sprite.width; column++) {
-            const unsigned ink = sprite.pixels[row * sprite.width + column];
-            const int64_t x = sprite.x - sprite.width / 2 + column;
-            const int64_t y = sprite.y - sprite.height / 2 + row;
-            if (ink && x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT) {
-                color(renderer, ink);
-                if (SDL_RenderDrawPoint(renderer, (int)x, (int)y) < 0) fail("Draw Arcade sprite");
+    for (unsigned index = 0; index < draw_count; index++) {
+        const struct arcade_sprite *sprite = &sprites[draw_order[index]];
+        const int64_t left = floor_half(sprite->x2 - sprite->width);
+        const int64_t top = floor_half(sprite->y2 - sprite->height);
+        for (int row = 0; row < sprite->height; row++) {
+            for (int column = 0; column < sprite->width; column++) {
+                const unsigned ink = sprite->pixels[row * sprite->width + column];
+                const int64_t x = left + column, y = top + row;
+                if (ink && x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT) {
+                    color(renderer, ink);
+                    if (SDL_RenderDrawPoint(renderer, (int)x, (int)y) < 0) fail("Draw Arcade sprite");
+                }
             }
         }
     }
@@ -135,10 +167,17 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     if (!file) fail("Open Arcade frame");
     if (fwrite(rgb, 1, sizeof(rgb), file) != sizeof(rgb) || fclose(file) != 0) fail("Write Arcade frame");
     SDL_RenderPresent(renderer);
-    printf("{\"frame\":%u,\"ms\":%llu,\"x\":%lld,\"y\":%lld,\"tones\":%u,"
-        "\"pitch\":%d,\"samples\":%u,\"crossings\":%u,\"peak\":%u,\"queuedBytes\":%u}\n",
-        frame, (unsigned long long)millis, (long long)sprite.x, (long long)sprite.y, tone_count, last_hz, last_samples,
-        last_crossings, last_peak, (unsigned)SDL_GetQueuedAudioSize(audio));
+    printf("{\"frame\":%u,\"ms\":%llu,\"x\":%.1f,\"y\":%.1f,\"tones\":%u,"
+        "\"pitch\":%d,\"samples\":%u,\"crossings\":%u,\"peak\":%u,\"queuedBytes\":%u,\"sprites\":[",
+        frame, (unsigned long long)millis, sprites[0].x2 / 2.0, sprites[0].y2 / 2.0, tone_count, last_hz,
+        last_samples, last_crossings, last_peak, (unsigned)SDL_GetQueuedAudioSize(audio));
+    for (unsigned index = 0; index < draw_count; index++) {
+        const unsigned slot = draw_order[index];
+        const struct arcade_sprite *sprite = &sprites[slot];
+        printf("%s{\"slot\":%u,\"x\":%.1f,\"y\":%.1f,\"width\":%d,\"height\":%d}",
+            index ? "," : "", slot, sprite->x2 / 2.0, sprite->y2 / 2.0, sprite->width, sprite->height);
+    }
+    puts("]}");
 }
 
 int main(int argc, char **argv) {

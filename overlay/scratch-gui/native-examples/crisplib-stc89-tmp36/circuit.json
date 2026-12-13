@@ -1,0 +1,214 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "adc",
+      "kind": "mcp3008",
+      "x": 470,
+      "y": 460,
+      "terminals": [
+        "vcc",
+        "vref",
+        "gnd",
+        "clk",
+        "din",
+        "dout",
+        "csb",
+        "ch0"
+      ],
+      "params": {}
+    },
+    {
+      "id": "temp",
+      "kind": "tmp36",
+      "x": 660,
+      "y": 455,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "out"
+      ],
+      "params": {}
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "P1.2",
+        "P1.3",
+        "P1.4",
+        "P1.6"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    },
+    {
+      "id": "adcSelectPullup",
+      "kind": "resistor",
+      "x": 600,
+      "y": 435,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w54",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "temp",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w55",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "temp",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w56",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w57",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w58",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vref"
+      }
+    },
+    {
+      "id": "w59",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "w60",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.3"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "w61",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.4"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "dout"
+      }
+    },
+    {
+      "id": "w62",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    },
+    {
+      "id": "w63",
+      "from": {
+        "part": "temp",
+        "terminal": "out"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch0"
+      }
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adcSelectPullup",
+        "terminal": "a"
+      }
+    },
+    {
+      "from": {
+        "part": "adcSelectPullup",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    }
+  ]
+}

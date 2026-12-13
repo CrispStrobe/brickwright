@@ -1,7 +1,7 @@
 # Reconcile the current supplier identities required by native-app qualification
 
 - Owner: Codex native application contracts integration task.
-- Branch: `feat/native-app-contracts`; isolated checkout `/tmp/brickwright-na-work`.
+- Branch: `feat/native-app-contracts`; isolated checkout.
 - Base: `d139d5355`.
 - Status: DONE; included in PR #2759 for final hosted qualification.
 - Scope: resolve the three remaining failures in the exact-head BASIC integration job for PR #2759: two stale GPIO inventory assertions and the Electron Wasm catalogue's older compiler identity.
@@ -12,10 +12,15 @@
 
 Official sync and its check verify all 2,509 upstream files and modes. All 26
 locked compiler inputs are unchanged. The producer's board revision 95d102ff
-and the consumer's 40cf6beb share portable-gpio.js blob
+and the consumer revisions 40cf6beb and 08957c5d share portable-gpio.js blob
 da57fb0536f9687fb70bac80c16f7aab35e576bc; all eight vendor, GPIO and Circuit
 manifest/mirror checks pass without skips. The existing source and payload
 inventory remains intact.
+
+After the independent Controller lane advanced the consumer to 08957c5d, the
+same eight checks passed again against a clean installed checkout of that exact
+revision. Its two changed files are the 8051 adapter and its test; the GPIO blob
+is unchanged, and both ACK Circuit manifests preserve the new consumer pin.
 
 The official Electron packager was run with --check --rebuild against the final
 a0bc96da compiler lock and tracked catalogue, using Emscripten 3.1.64 commit

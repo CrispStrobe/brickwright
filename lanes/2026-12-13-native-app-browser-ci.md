@@ -1,7 +1,7 @@
 # Adopt the existing BASIC browser harness repair
 
 - Owner: Codex native application contracts integration task.
-- Branch: `feat/native-app-contracts`; isolated checkout `/tmp/brickwright-na-work`.
+- Branch: `feat/native-app-contracts`; isolated checkout.
 - Base: `d49582a`.
 - Status: DONE; included in PR #2759 for final hosted qualification.
 - Scope: the concrete PicoBB browser qualification failure on PR #2759, after all 70 emulator tests passed. Adopt and review the already published harness and regression repair from PR #2747 (`8d1cbf6f467376a3d15caa97ce16627536213d10`), preserving production route bindings and imports in the generated BASIC test shell. Also adopt that same branch's Pico browser audio observation-order fix: start sampling before the short note can end, retaining the existing amplitude threshold, note text and timeout.

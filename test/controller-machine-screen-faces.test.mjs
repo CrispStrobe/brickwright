@@ -162,7 +162,7 @@ async function loadFace (t) {
     const dir = new URL(`${gui}components/tw-pseudocode/`, import.meta.url);
     const compiled = [];
     let href;
-    for (const name of ['screen-face.jsx', 'code-screen-face.jsx']) {
+    for (const name of ['machine-momentary-button.jsx', 'screen-face.jsx', 'code-screen-face.jsx']) {
         const text = await readFile(new URL(name, dir), 'utf8');
         let code = babel.transformSync(text.replace(/from 'react'/g, `from '${react}'`), {
             filename: name, babelrc: false, configFile: false,
