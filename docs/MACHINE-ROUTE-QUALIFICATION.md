@@ -81,12 +81,22 @@ the actual runtime whose response and execution the verifier asserts.
 
 ## Browser-free PC/XT and 386 checks
 
-With the locked root dependencies installed, run all thirty-seven disk routes together or select individual routes.
+With the locked root dependencies installed, list the disk routes, run the available
+routes together, or select individual routes.
 
 ```sh
+node scripts/verify-dos-guests.mjs --list
 node scripts/verify-dos-guests.mjs
-node scripts/verify-dos-guests.mjs elks-basic elks-desmet svardos-at
+node scripts/verify-dos-guests.mjs --json elks-basic elks-desmet svardos-at
+node scripts/verify-dos-guests.mjs --require-all --json > dos-qualification.json
 ```
+
+The default run reports any route that lacks optional media as skipped. An
+explicit selection or `--require-all` makes missing media a failure.
+`--list --json` returns the inventory without booting guests. A JSON run
+writes one report to stdout with the board pin, counts and per-route results,
+including wall-clock milliseconds for the routes that ran. Progress goes to
+stderr. The exit code is 1 for a failed route and 2 for invalid arguments.
 
 The CLI uses the Machines archive pins and boot configuration, then runs the
 original guests on the pinned PC/XT with CGA or the 386 VGA profile with the
