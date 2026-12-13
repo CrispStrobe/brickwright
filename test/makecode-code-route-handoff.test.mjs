@@ -26,7 +26,7 @@ const methods = [
     'async downloadBoardsFirmware (source) {',
     'async runAsArcade () {',
     'async exportArcade () {',
-    'async exportPlayableGame (target) {',
+    "async exportPlayableGame (target, sourceKind = 'blocks') {",
     'async exportMakeCodeSource () {',
     'async exportBoardsMakeCode (source) {',
     'async makeCodeSubject () {',

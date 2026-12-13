@@ -58,3 +58,53 @@ test('export refusals name the missing sound and the authored unsupported block'
         'Stage · unsupported_example · custom'
     ]);
 });
+
+test('authored Stage Pseudocode is reproducible and takes named media from the saved project', async () => {
+    const {buildPseudocodeGameSource} = await import('../overlay/scratch-gui/src/lib/pseudocode-game-source.js');
+    const liveProject = structuredClone(project);
+    const stage = liveProject.targets[0];
+    stage.blocks.other = {opcode: 'unsupported_example', topLevel: true};
+    stage.costumes.push({name: 'Moon', md5ext: 'moon.svg', assetId: 'moon', dataFormat: 'svg'});
+    stage.sounds.push({name: 'Chime', md5ext: 'chime.wav', assetId: 'chime', dataFormat: 'wav'});
+    const live = {project: liveProject, files: {'moon.svg': Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48"/>'),
+        'chime.wav': Uint8Array.of(0, 130, 255)}};
+    const code = [
+        'BACKDROP Dawn #f9cc93', 'STAGE:', '  WHEN flag clicked:', '    say "Direct source"',
+        '    switch backdrop to "Moon"', '    play sound "Chime"', ''
+    ].join('\r\n');
+    const authored = {code, revision: 12, runtime: null};
+    const results = [];
+    for (const target of ['web', 'pygame']) {
+        const archive = await buildPseudocodeGameSource(code, live);
+        assert.deepEqual(archive.project.targets[0].costumes.map(costume => costume.name), ['Moon', 'Dawn']);
+        assert.deepEqual(archive.project.targets[0].sounds.map(sound => sound.name), ['Chime']);
+        assert.deepEqual(archive.files['chime.wav'], live.files['chime.wav']);
+        const lines = Object.entries(archive.project.targets[0].blocks)
+            .map(([id, block]) => [block.opcode, archive.blockLines[id]]);
+        assert.ok(lines.some(([opcode, line]) => opcode === 'looks_say' && line === 4));
+        const game = await exportGame(archive, {target});
+        assert.ok(game.ok, JSON.stringify(game.reasons));
+        await recordStandaloneGameSource(archive, game.files, authored);
+        assert.match(game.files[target === 'web' ? 'game.js' : 'game.py'], /Direct source/);
+        const receipt = JSON.parse(game.files['export-report.json']).input;
+        assert.equal(receipt.kind, 'pseudocode');
+        assert.equal(receipt.authored.sha256, sha(code));
+        assert.equal(receipt.authored.revision, authored.revision);
+        assert.equal(new TextDecoder().decode(game.files[receipt.authored.path]), code);
+        results.push(receipt);
+    }
+    assert.deepEqual(results[0], results[1]);
+    assert.ok(liveProject.targets[0].blocks.other, 'The saved Blocks graph is never modified.');
+});
+
+test('direct Pseudocode export refuses unreadable code, hardware source and missing live media', async () => {
+    const {buildPseudocodeGameSource} = await import('../overlay/scratch-gui/src/lib/pseudocode-game-source.js');
+    const live = {project: structuredClone(project), files: {}};
+    await assert.rejects(() => buildPseudocodeGameSource('STAGE:\n  WHEN flag clicked:\n    unknown directive', live),
+        error => error.lines?.[0]?.line === 3);
+    await assert.rejects(() => buildPseudocodeGameSource('DEVICE MICROBIT\nWHEN flag clicked:\n  say "Hello"', live),
+        /requires Scratch Stage/);
+    live.project.targets[0].sounds.push({name: 'Chime', md5ext: 'chime.wav'});
+    await assert.rejects(() => buildPseudocodeGameSource('STAGE:\n  WHEN flag clicked:\n    say "Hello"', live),
+        /Stage · missing sound “Chime”/);
+});

@@ -112,6 +112,42 @@ try {
     assert.deepEqual(reopened, assetEdit);
     console.log('PASS matching Blocks source receipts, unapplied Code isolation, live asset edits, and reopening');
 
+    const directCode = 'STAGE:\n  WHEN flag clicked:\n    say "Direct authored code"\n    play sound "Pop"\n';
+    await typeIntoEditor(stage, directCode);
+    const blocksBefore = await stage.evaluate(() => {
+        const {vm} = window.__brickwrightStore.getState().scratchGui;
+        return vm.runtime.getTargetForStage().blocks.toXML(1);
+    });
+    let directReceipt;
+    for (const [target, game] of [['web', 'game.js'], ['pygame', 'game.py']]) {
+        const zip = await JSZip.loadAsync(await download(stage, 'bw-game-export-pseudocode-' + target));
+        const get = path => Object.values(zip.files).find(file => !file.dir && file.name.endsWith('/' + path)).async('string');
+        const receipt = await readInputReceipt(zip);
+        assert.equal(receipt.kind, 'pseudocode');
+        assert.equal(await get('source/main.bw'), directCode);
+        assert.match(await get(game), /Direct authored code/);
+        assert.doesNotMatch(await get(game), /Arcade export proof/);
+        assert.ok(Object.values(receipt.blockLines).includes(4));
+        assert.deepEqual(receipt.entries, reopened.entries);
+        if (directReceipt) assert.deepEqual(receipt, directReceipt);
+        directReceipt = receipt;
+    }
+    assert.equal(await stage.evaluate(() => {
+        const {vm} = window.__brickwrightStore.getState().scratchGui;
+        return vm.runtime.getTargetForStage().blocks.toXML(1);
+    }), blocksBefore);
+
+    await typeIntoEditor(stage, 'STAGE:\n  WHEN flag clicked:\n    invalid directive one\n    invalid directive two');
+    let refusedDownloads = 0;
+    stage.on('download', () => refusedDownloads++);
+    await openCodeActions(stage);
+    await stage.getByTestId('bw-game-export-pseudocode-web').click();
+    await stage.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')
+        ?.getAttribute('data-code-operation-status')?.includes('Line 3'));
+    assert.equal(refusedDownloads, 0);
+    console.log('PASS direct Pseudocode downloads preserve exact text, target media, untouched live Blocks and line diagnostics');
+
+
     console.log('PASS real Blocks export to Arcade, runnable standalone HTML, and a Python/Pygame project');
     await stage.close();
 
