@@ -81,10 +81,29 @@ are pinned source inputs. An explicit compile using `hw---vm` reported
 browser simulator, SAMD51 firmware build and Brickwright's native SDL
 probe. The upstream desktop VM remains a separate compatibility path.
 
-The next lowering slice needs an admitted representation for values,
-sprite state and event timing, with maps from generated code to authored
-source. Compare that implementation against PXT for duration, input
-edges, actor lifetime, palette indices and frame order. Keep the low-level
-SDL input, display and audio interfaces shareable with other native routes.
-Full Arcade SDK coverage, a shared application host and installable
+## Integer values and conditional procedures
+
+The [values fixture](../scripts/probes/arcade-linux-aot/values-game.ts)
+uses global mutable state, lexical locals, and a typed procedure called by
+button handlers. The supported arithmetic is signed 32-bit integer addition,
+subtraction, multiplication and negation. Overflow stops the executable and
+identifies the authored file and line. Comparisons and short-circuit Boolean
+expressions can select a branch. Procedures return no value and can only be
+called from button handlers. Division, fractional numbers, and calls between
+procedures are outside this subset.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-values values
+```
+
+The check compares all six frames with pinned PXT. Left, Right, A, Right
+and Left move the sprite through (22, 60), (30, 60), (30, 52), (46, 52)
+and (30, 52) from (30, 60). The A button plays a 440 Hz tone and changes
+the distance of subsequent horizontal moves. The receipt includes the
+SAMD51 UF2 format checks and verifies that a second ELF stops at the
+authored addition when the counter starts at the integer maximum.
+
+The next slice is timed updates and actor lifetime. Compare input timing,
+sprite creation and destruction, palette indices and frame order against
+PXT. Full Arcade SDK coverage, a shared application host and installable
 platform packages remain separate roadmap work.
