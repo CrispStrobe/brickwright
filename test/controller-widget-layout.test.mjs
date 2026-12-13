@@ -205,28 +205,52 @@ test('stale D-pad releases after Stop and replacement leave the new hold intact'
     assert.equal(panel.isPressed('pad'), false);
 });
 
-test('analog joystick captures one pointer and centers only when that pointer ends', () => {
-    const start = source.indexOf('class JoystickWidget');
-    const methods = source.slice(start, source.indexOf('    render() {', start));
-    const Joystick = new Function('React', methods + '\n}\nreturn JoystickWidget;')({
-        Component, createRef: () => ({current: {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})}})
-    });
-    const writes = [];
+const joystickStart = source.indexOf('class JoystickWidget');
+const joystickMethods = source.slice(joystickStart, source.indexOf('    render() {', joystickStart));
+const Joystick = new Function('React', 'KNOB_RADIUS', joystickMethods + '\n}\nreturn JoystickWidget;')({
+    Component, createRef: () => ({current: {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})}})
+}, 10);
+const joystickPointer = (pointerId, clientX, captures, button = 0) => ({
+    pointerId, clientX, clientY: 50, button, preventDefault() {},
+    currentTarget: {setPointerCapture: id => captures.push(id)}
+});
+
+test('analog joystick captures one pointer and centers only when that pointer ends', t => {
+    const {panel, view} = fixture(t);
+    const widget = panel.addWidget('stick', 'joystick');
+    panel.setMode('play');
+    const joystick = new Joystick({widget, mode: 'play', inputs: view._buttonInputs});
     const captures = [];
-    const joystick = new Joystick({name: 'stick', mode: 'play', onInput: (...args) => writes.push(args)});
-    // Exercise pointer routing independently of the rendered joystick geometry.
-    joystick._getRelative = event => ({x: event.clientX, y: 0});
-    const pointer = (pointerId, clientX, button = 0) => ({pointerId, clientX, button, preventDefault() {},
-        currentTarget: {setPointerCapture: id => captures.push(id)}});
-    joystick._onPointerDown(pointer(4, 20, 2));
-    joystick._onPointerDown(pointer(1, 25));
-    joystick._onPointerDown(pointer(2, 60));
-    joystick._onPointerMove(pointer(2, 70));
-    joystick._onPointerUp(pointer(2, 70));
-    joystick._onPointerMove(pointer(1, 50));
-    joystick._onPointerUp(pointer(1, 50));
-    joystick._onPointerUp(pointer(1, 50));
+    joystick._onPointerDown(joystickPointer(4, 70, captures, 2));
+    joystick._onPointerDown(joystickPointer(1, 60, captures));
+    joystick._onPointerDown(joystickPointer(2, 60, captures));
+    joystick._onPointerMove(joystickPointer(2, 80, captures));
+    joystick._onPointerUp(joystickPointer(2, 80, captures));
+    assert.equal(widget.state.x, 25);
+    joystick._onPointerMove(joystickPointer(1, 70, captures));
+    assert.equal(widget.state.x, 50);
+    joystick._onPointerUp(joystickPointer(1, 70, captures));
+    joystick._onPointerUp(joystickPointer(1, 70, captures));
     assert.deepEqual(captures, [1]);
-    assert.deepEqual(writes, [['stick', 25, 0], ['stick', 50, 0], ['stick', 0, 0]]);
-    assert.equal(joystick.state.dragging, false);
+    assert.equal(widget.state.x, 0);
+    assert.equal(view._buttonInputs.isJoystickHeld(widget), false);
+});
+
+test('analog joystick releases on Stop and widget unmount while ignoring old pointer movements', t => {
+    const {panel, runtime, view} = fixture(t);
+    const widget = panel.addWidget('stick', 'joystick');
+    panel.setMode('play');
+    const joystick = new Joystick({widget, mode: 'play', inputs: view._buttonInputs});
+    const captures = [];
+    joystick._onPointerDown(joystickPointer(1, 70, captures));
+    assert.equal(widget.state.x, 50);
+    runtime.emit('PROJECT_STOP_ALL');
+    joystick._onPointerMove(joystickPointer(1, 80, captures));
+    assert.equal(widget.state.x, 0);
+    joystick._onPointerDown(joystickPointer(2, 90, captures));
+    joystick._onPointerUp(joystickPointer(1, 80, captures));
+    assert.equal(widget.state.x, 100);
+    joystick.componentWillUnmount();
+    assert.equal(widget.state.x, 0);
+    assert.equal(view._buttonInputs.isJoystickHeld(widget), false);
 });

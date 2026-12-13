@@ -319,3 +319,45 @@ test('project Stop centers a D-pad bound to a board part with Widgets closed', (
         assert.deepEqual(writes, [['pan', 0.5], ['pan', 1], ['pan', 0.5]]);
     } finally { connection.dispose(); }
 });
+
+for (const trigger of ['blur', 'hidden', 'edit', 'rename', 'dispose']) {
+    test(`analog joystick releases its board axis on ${trigger}`, () => {
+        const f = fixture();
+        const widget = f.panel.addWidget('stick', 'joystick');
+        f.panel.bindToPart('stick', 'pan', 'x');
+        try {
+            assert.equal(f.inputs.startJoystick(widget, 1), true);
+            f.inputs.moveJoystick(widget, 1, 60, -30);
+            if (trigger === 'blur') f.window.send('blur');
+            if (trigger === 'hidden') {
+                f.document.hidden = true;
+                f.document.send('visibilitychange');
+                assert.equal(f.inputs.startJoystick(widget, 2), false);
+            }
+            if (trigger === 'edit') f.panel.setMode('edit');
+            if (trigger === 'rename') f.panel.renameWidget('stick', 'renamed');
+            if (trigger === 'dispose') f.inputs.dispose();
+            assert.equal(f.inputs.isJoystickHeld(widget), false);
+            f.inputs.moveJoystick(widget, 1, 100, 100);
+            assert.deepEqual(widget.state, {x: 0, y: 0});
+            assert.deepEqual(f.writes, [['pan', 0.8], ['pan', 0.5]]);
+        } finally { f.close(); }
+    });
+}
+
+test('releasing an old analog gesture cannot center a replacement widget with the same name', () => {
+    const f = fixture();
+    const before = f.panel.addWidget('stick', 'joystick');
+    try {
+        f.inputs.startJoystick(before, 1);
+        f.inputs.moveJoystick(before, 1, 50, 0);
+        f.panel.removeWidget('stick');
+        const replacement = f.panel.addWidget('stick', 'joystick');
+        f.inputs.startJoystick(replacement, 2);
+        f.inputs.moveJoystick(replacement, 2, 90, 0);
+        f.inputs.releaseJoystick(before, 1);
+        f.inputs.moveJoystick(before, 1, -60, 0);
+        assert.equal(replacement.state.x, 90);
+        assert.equal(f.inputs.isJoystickHeld(before), false);
+    } finally { f.close(); }
+});

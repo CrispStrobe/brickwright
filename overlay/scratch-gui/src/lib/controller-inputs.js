@@ -16,6 +16,8 @@ export function releaseMomentaryControls(panel, name) {
             for (const direction of dpadDirections) {
                 if (widget.state[direction]) panel.setDpadInput(widget.name, direction, false);
             }
+        } else if (widget.type === 'joystick' && (widget.state.x || widget.state.y)) {
+            panel.setJoystickInput(widget.name, 0, 0);
         }
     }
 }
@@ -158,7 +160,26 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
     document: doc = globalThis.document} = {}) {
     const held = new Map();
     const keyboard = new Map();
+    const joystickPointers = new Map();
     let disposed = false;
+
+    const startJoystick = (widget, pointerId) => {
+        if (disposed || panel.mode !== 'play' || doc?.hidden || widget.type !== 'joystick' ||
+            panel.getWidget(widget.name) !== widget || joystickPointers.has(widget)) return false;
+        joystickPointers.set(widget, pointerId);
+        return true;
+    };
+    const isJoystickHeld = widget => joystickPointers.has(widget);
+    const moveJoystick = (widget, pointerId, x, y) => {
+        if (panel.mode === 'play' && joystickPointers.get(widget) === pointerId &&
+            panel.getWidget(widget.name) === widget) panel.setJoystickInput(widget.name, x, y);
+    };
+    const releaseJoystick = (widget, pointerId) => {
+        if (pointerId !== undefined && joystickPointers.get(widget) !== pointerId) return;
+        if (joystickPointers.delete(widget) && panel.getWidget(widget.name) === widget) {
+            panel.setJoystickInput(widget.name, 0, 0);
+        }
+    };
 
     const press = (name, source, direction = null) => {
         const widget = panel.getWidget(name);
@@ -196,6 +217,7 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
     };
     const releaseAll = () => {
         for (const name of [...held.keys()]) release(name);
+        for (const widget of joystickPointers.keys()) releaseJoystick(widget);
         keyboard.clear();
     };
     const keyDown = event => {
@@ -232,12 +254,18 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
     const changed = (kind, detail) => {
         if (panel.mode !== 'play') releaseAll();
         if (kind === 'remove') {
+            for (const widget of joystickPointers.keys()) {
+                if (widget.name === detail.name) releaseJoystick(widget);
+            }
             held.delete(detail.name);
             forgetKeyAssignments(detail.name);
         }
-        if (kind === 'rename' && held.delete(detail.oldName)) {
-            releaseMomentaryControls(panel, detail.newName);
-            forgetKeyAssignments(detail.oldName);
+        if (kind === 'rename') {
+            releaseJoystick(panel.getWidget(detail.newName));
+            if (held.delete(detail.oldName)) {
+                releaseMomentaryControls(panel, detail.newName);
+                forgetKeyAssignments(detail.oldName);
+            }
         }
         if (kind === 'config' && panel.getWidget(detail.name)?.config.inputDisabled) {
             release(detail.name);
@@ -249,7 +277,7 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
     host?.addEventListener('blur', releaseAll);
     doc?.addEventListener('visibilitychange', visibility);
     panel.addListener(changed);
-    return {press, release, releaseAll, dispose() {
+    return {press, release, releaseAll, startJoystick, isJoystickHeld, moveJoystick, releaseJoystick, dispose() {
         if (disposed) return;
         releaseAll();
         disposed = true;

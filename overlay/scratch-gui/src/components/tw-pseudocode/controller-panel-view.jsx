@@ -220,8 +220,6 @@ const PAD_RADIUS = 50;
 class JoystickWidget extends React.Component {
     constructor(props) {
         super(props);
-        this.state = { dragging: false };
-        this._pointerId = null;
         this._padRef = React.createRef();
         this._onPointerDown = this._onPointerDown.bind(this);
         this._onPointerMove = this._onPointerMove.bind(this);
@@ -235,40 +233,40 @@ class JoystickWidget extends React.Component {
         let dx = e.clientX - cx;
         let dy = e.clientY - cy;
         const maxR = rect.width / 2 - KNOB_RADIUS;
+        if (maxR <= 0) return {x: 0, y: 0};
         const dist = Math.sqrt(dx * dx + dy * dy);
         if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
         // Map to -100..100
         const x = Math.round(dx / maxR * 100);
         const y = Math.round(-dy / maxR * 100); // Y up is positive
-        return { x, y, px: dx, py: dy };
+        return {x, y};
+    }
+
+    componentWillUnmount() {
+        this.props.inputs?.releaseJoystick(this.props.widget);
     }
 
     _onPointerDown(e) {
-        if (this.props.mode !== 'play' || e.button !== 0 || this._pointerId !== null) return;
+        const {inputs, widget} = this.props;
+        if (e.button !== 0 || !inputs?.startJoystick(widget, e.pointerId)) return;
         e.preventDefault();
-        this._pointerId = e.pointerId;
         try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* pointer ended */ }
-        this.setState({ dragging: true });
-        const { x, y } = this._getRelative(e);
-        this.props.onInput(this.props.name, x, y);
+        this._onPointerMove(e);
     }
 
     _onPointerMove(e) {
-        if (this.props.mode !== 'play' || e.pointerId !== this._pointerId) return;
-        const { x, y } = this._getRelative(e);
-        this.props.onInput(this.props.name, x, y);
+        const {inputs, widget} = this.props;
+        if (!inputs?.isJoystickHeld(widget)) return;
+        const {x, y} = this._getRelative(e);
+        inputs.moveJoystick(widget, e.pointerId, x, y);
     }
 
     _onPointerUp(e) {
-        if (e.pointerId !== this._pointerId) return;
-        this._pointerId = null;
-        this.setState({ dragging: false });
-        // Spring back to center
-        this.props.onInput(this.props.name, 0, 0);
+        this.props.inputs?.releaseJoystick(this.props.widget, e.pointerId);
     }
 
     render() {
-        const { widget, mode } = this.props;
+        const {widget, mode, inputs} = this.props;
         const { x = 0, y = 0 } = widget.state;
         const maxR = PAD_RADIUS - KNOB_RADIUS;
         const knobX = x / 100 * maxR;
@@ -315,7 +313,7 @@ class JoystickWidget extends React.Component {
                     width: KNOB_RADIUS * 2,
                     height: KNOB_RADIUS * 2,
                     borderRadius: '50%',
-                    background: this.state.dragging ? '#7C3AED' : '#6366f1',
+                    background: inputs?.isJoystickHeld(widget) ? '#7C3AED' : '#6366f1',
                     border: '2px solid #4f46e5',
                     transition: this.state.dragging ? 'none' : 'left 0.15s, top 0.15s',
                     boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
@@ -1325,7 +1323,7 @@ function SerialKeyboard({name, sendLine, label, placeholder}) {
     </form>;
 }
 
-function WidgetCard({ widget, mode, panel, onInput, onRemove, onBindPart, hideBindings, buttonInputs, sendBasicLine, runtime, videoKind, locale }) {
+function WidgetCard({ widget, mode, panel, onRemove, onBindPart, hideBindings, buttonInputs, sendBasicLine, runtime, videoKind, locale }) {
     const serialRoute = useMonitorConsole(runtime, isConsoleMonitor(widget) ? widget.name : null);
     const displayLabel = {tms9918: 'TMS9918', mc6845: 'MC6845'}[videoKind] || 'VGA';
     const typeLabels = {
@@ -1379,12 +1377,7 @@ function WidgetCard({ widget, mode, panel, onInput, onRemove, onBindPart, hideBi
             )}
 
             {widget.type === 'joystick' && (
-                <JoystickWidget
-                    widget={widget}
-                    name={widget.name}
-                    mode={mode}
-                    onInput={onInput}
-                />
+                <JoystickWidget widget={widget} mode={mode} inputs={buttonInputs} />
             )}
 
             {widget.type === 'dpad' && (
@@ -1850,10 +1843,6 @@ class ControllerPanelView extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-controller-changed', {
             detail: { data: serializeControllerPanel(this._getPanel()) }
         }));
-    }
-
-    _handleJoystickInput(name, x, y) {
-        this._getPanel().setJoystickInput(name, x, y);
     }
 
     _snap(v) {
@@ -2521,7 +2510,6 @@ class ControllerPanelView extends React.Component {
                                     sendBasicLine={mode === 'play' && w.type === 'keyboard' && w.binding?.target === 'part' &&
                                         this.props.board?.parts?.some(part => part.id === w.binding.partId && part.kind === 'ps2')
                                         ? this.props.sendBasicLine : undefined}
-                                    onInput={(name, x, y) => this._handleJoystickInput(name, x, y)}
                                     onRemove={() => this._removeWidget(w.name)}
                                     hideBindings={panel.hideBindings}
                                 />}
