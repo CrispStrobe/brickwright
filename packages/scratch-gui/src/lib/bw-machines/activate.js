@@ -17,7 +17,7 @@
 import {grayFramebufferSpec} from './gray-framebuffer.js';
 import {PICOBB_FLASH, picoFlashStorageFor} from './pico-basic-flash.js';
 import {
-    normalizeMachineConfig, validateMachineConfig, usesWiredCircuit
+    normalizeMachineConfig, rawFloppyGeometry, validateMachineConfig, usesWiredCircuit
 } from './machine-config.js';
 import {remoteMachineImagesAllowed} from '../distribution-policy.js';
 import {cpmFileName} from '../bw-debug/cpm-z80.js';
@@ -311,7 +311,8 @@ export async function activateConfig(config, opts = {}) {
         bootMedia.nativeBlocks = cfg.nativeBlocks === true;
         if (media.hdd && cfg.slots.hdd.geometry) bootMedia.i80386HddGeometry = {...cfg.slots.hdd.geometry};
     }
-    if (bootRef.geometry) bootMedia.geometry = {...bootRef.geometry};
+    const geometry = bootRef.geometry || (bootSlotId === 'floppy' && rawFloppyGeometry(resolved.bytes.length));
+    if (geometry) bootMedia.geometry = {...geometry};
     // A ROM image states its own load address via the config; carry it so the
     // reset vector reads from real bytes (debug-runner's romAt path).
     if (typeof bootRef.romAt === 'number') bootMedia.romAt = bootRef.romAt;

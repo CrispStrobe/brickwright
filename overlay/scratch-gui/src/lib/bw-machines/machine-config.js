@@ -50,6 +50,19 @@ const DEFAULT_VARIANT = Object.freeze({
  *  manifest's `["floppy","hdd"]`). Only slots that are actually present survive. */
 const BOOT_PRIORITY = Object.freeze(['floppy', 'hdd', 'com', 'exe', 'disk', 'rom', 'rom0', 'kernel', 'flash']);
 
+/** Common raw PC floppy sizes, shared by local selection and fetched boot media. */
+const RAW_FLOPPY_LAYOUTS = new Map([
+    [360 * 1024, {cylinders: 40, sectors: 9}],
+    [720 * 1024, {cylinders: 80, sectors: 9}],
+    [1200 * 1024, {cylinders: 80, sectors: 15}],
+    [1440 * 1024, {cylinders: 80, sectors: 18}]
+]);
+
+export function rawFloppyGeometry(byteLength) {
+    const layout = RAW_FLOPPY_LAYOUTS.get(byteLength);
+    return layout ? {...layout, heads: 2, bytesPerSector: 512} : null;
+}
+
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const isStr = v => typeof v === 'string' && v.length > 0;
 
