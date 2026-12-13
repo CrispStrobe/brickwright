@@ -11,11 +11,14 @@ const deviceFor = profile => ({
     'z80-latch': 'z80'
 })[profile.group];
 
-function checkBoard(profile, circuit) {
+function matchesBoard(profile, circuit) {
     const device = normalizeDeviceId(deviceFor(profile));
-    const matches = circuit?.parts?.filter(part => normalizeDeviceId(
-        part.kind === 'mcu' ? part.params?.device : part.kind) === device);
-    if (matches?.length !== 1)
+    return circuit?.parts?.filter(part => normalizeDeviceId(
+        part.kind === 'mcu' ? part.params?.device : part.kind) === device).length === 1;
+}
+
+function checkBoard(profile, circuit) {
+    if (!matchesBoard(profile, circuit))
         throw new Error(`The authored circuit must contain exactly one ${deviceFor(profile)} for this profile.`);
 }
 
@@ -89,6 +92,11 @@ export const crispBasicFirmwareProfiles = Object.freeze([
         fixture: 'crisplib-z80-l293d/circuit.json', args: ['build'], extension: 'com'}
 ]);
 
+export function crispBasicFirmwareProfilesForCircuit(circuit) {
+    if (!circuit?.parts?.length) return crispBasicFirmwareProfiles;
+    return crispBasicFirmwareProfiles.filter(profile => matchesBoard(profile, circuit));
+}
+
 const builders = {
     stm32f030: ['build-stm32f030-circuit.sh', 'Arm GNU Toolchain with newlib-nano on PATH.'],
     rp2040: ['build-pico-circuit.sh', 'Arm GNU Toolchain, CMake, Ninja, and picotool on PATH. Set PICO_SDK_PATH to your Pico SDK.'],
@@ -158,8 +166,15 @@ The Code Editor's Run in Circuit action uses the hosted interpreter. This projec
 
 
 export async function readCrispBasicFirmwareResult(file, {source, circuit, loadSdk}) {
-    if (!file || file.size > maxResultBytes) throw new Error('The CrispLib firmware result exceeds 8 MiB.');
-    const result = JSON.parse(await file.text());
+    if (!file?.size) throw new Error('Choose a nonempty CrispLib firmware result file.');
+    if (file.size > maxResultBytes) throw new Error('The CrispLib firmware result exceeds 8 MiB.');
+    const contents = await file.text();
+    let result;
+    try {
+        result = JSON.parse(contents);
+    } catch (error) {
+        throw new Error('The CrispLib firmware result is not valid JSON.', {cause: error});
+    }
     const profile = crispBasicFirmwareProfiles.find(item => item.id === result?.profileId);
     if (result?.schemaVersion !== 1 || !profile || result.format !== profile.extension ||
         result.board !== deviceFor(profile) || typeof result.image !== 'string')
@@ -171,13 +186,21 @@ export async function readCrispBasicFirmwareResult(file, {source, circuit, loadS
         throw new Error('The circuit changed since export. Export and build this circuit again.');
     if (result.sdkHash !== await digest(stableJson(await loadSdk())))
         throw new Error('This firmware project uses a different installed CrispLib provider. Export it again.');
-    const bytes = Uint8Array.from(atob(result.image), char => char.charCodeAt(0));
+    let bytes;
+    try {
+        bytes = Uint8Array.from(atob(result.image), char => char.charCodeAt(0));
+    } catch (error) {
+        throw new Error('The firmware result contains invalid image encoding.', {cause: error});
+    }
     if (!bytes.length || result.imageHash !== await digest(bytes))
         throw new Error('The firmware image is empty or its checksum does not match.');
     if (profile.extension === 'hex') {
         const text = new TextDecoder().decode(bytes);
-        if (!/^:00000001FF$/i.test(text.trimEnd().split(/\r?\n/).at(-1)))
-            throw new Error('Expected complete Intel HEX firmware.');
+        const records = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        const eof = /^:00000001FF$/i;
+        if (!eof.test(records.at(-1)) || records.slice(0, -1).some(line => eof.test(line)) ||
+            !records.some(line => /^:(?!00)[0-9a-f]{6}00/i.test(line)))
+            throw new Error('Expected complete Intel HEX firmware with flash data.');
         const {parseIntelHex} = await import('bw-board/intel-hex.js');
         parseIntelHex(text, 32256);
         return {profile, device: result.board, text};
@@ -195,11 +218,21 @@ export async function readCrispBasicFirmwareResult(file, {source, circuit, loadS
         const {parseUF2, FLASH_BASE} = await import('bw-board/uf2.js');
         if (bytes.length % 512 !== 0 || bytes.length > 4 * 1024 * 1024)
             throw new Error('Invalid Pico UF2 size.');
+        const blockCount = bytes.length / 512;
+        const seen = new Set();
         for (let offset = 0; offset < bytes.length; offset += 512) {
+            const flags = view.getUint32(offset + 8, true);
             const address = view.getUint32(offset + 12, true);
             const size = view.getUint32(offset + 16, true);
-            if (address < FLASH_BASE || size > 476 || address + size > FLASH_BASE + 2 * 1024 * 1024)
+            const index = view.getUint32(offset + 20, true);
+            if (view.getUint32(offset + 508, true) !== 0x0ab16f30 ||
+                view.getUint32(offset + 24, true) !== blockCount || index >= blockCount || seen.has(index))
+                throw new Error('The Pico UF2 has missing, duplicated, or incomplete blocks.');
+            if ((flags & 0x1001) || ((flags & 0x2000) && view.getUint32(offset + 28, true) !== 0xe48bff56))
+                throw new Error('Expected a Pico RP2040 flash image.');
+            if (address < FLASH_BASE || !size || size > 476 || address + size > FLASH_BASE + 2 * 1024 * 1024)
                 throw new Error('Pico UF2 block is outside flash.');
+            seen.add(index);
         }
         if (parseUF2(bytes).base !== FLASH_BASE) throw new Error('The Pico UF2 omits the flash boot block.');
     } else if (profile.extension === 'rom') {

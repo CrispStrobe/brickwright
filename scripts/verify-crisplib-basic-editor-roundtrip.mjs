@@ -55,21 +55,71 @@ async function openPage() {
     return page;
 }
 
-async function loadAndRun(page, built) {
+async function chooseFirmwareResult(page, file) {
+    await openCodeActions(page);
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByTestId('bw-basic-load-circuit-firmware').click();
+    await (await chooser).setFiles(file);
+}
+
+async function checkStoppedImport(page, built) {
+    const asset = '**/static/ack-circuit/basic-firmware.json';
+    let intercepted;
+    const requested = new Promise(resolve => { intercepted = resolve; });
+    const pauseProvider = route => { intercepted(route); };
+    await page.route(asset, pauseProvider);
+    try {
+        const isLoading = page.waitForRequest(asset);
+        await chooseFirmwareResult(page, built);
+        await isLoading;
+        const load = await requested;
+        const stop = page.getByTestId('bw-code-stop').filter({visible: true});
+        if (!await stop.isVisible()) await openCodeActions(page);
+        await stop.or(page.getByTestId('bw-code-stop-menu').filter({visible: true})).first().click();
+        await load.continue().catch(() => {});
+        await stop.or(page.getByTestId('bw-code-stop-menu')).filter({visible: true}).first().waitFor({state: 'hidden'});
+        assert.ok(await page.evaluate(() => window.__bwPendingMedia === window.__bwRoundTripPrevious &&
+            window.__board === window.__bwRoundTripBoard));
+    } finally {
+        await page.unroute(asset, pauseProvider);
+    }
+}
+
+async function loadAndRun(page, built, forwardMs) {
     await page.evaluate(() => {
         window.__bwRoundTripPrevious = window.__bwPendingMedia;
         window.__bwRoundTripBoard = window.__board;
     });
-    await openCodeActions(page);
-    await page.getByTestId('bw-basic-load-circuit-firmware').locator('input').setInputFiles(built);
+    await chooseFirmwareResult(page, built);
     await page.waitForFunction(() => {
         const pending = window.__bwPendingMedia;
         return pending !== window.__bwRoundTripPrevious && pending?.attached &&
             pending.detail.firmware?.wiredBoard === window.__bwRoundTripBoard;
     });
     await circuitTab(page);
-    if (target === 'uno') await verifyCircuitGalleryMotorPhases(page, ['d9', 'd4', 'd5']);
-    else {
+    if (target === 'uno') {
+        await page.evaluate(() => {
+            const board = window.__board;
+            let begin;
+            window.__bwRoundTripForwardMs = null;
+            const observe = ({type}) => {
+                if (type !== 'pin' && type !== 'time') return;
+                const enabled = board.readPin('d9') === 1;
+                if (begin === undefined && enabled && board.readPin('d4') === 1 && board.readPin('d5') === 0)
+                    begin = board.getTime();
+                if (begin !== undefined && !enabled) {
+                    window.__bwRoundTripForwardMs = Number(board.getTime() - begin) / 1e6;
+                    board.offChange(observe);
+                }
+            };
+            board.onChange(observe);
+        });
+        await verifyCircuitGalleryMotorPhases(page, ['d9', 'd4', 'd5']);
+        const measured = await page.evaluate(() => window.__bwRoundTripForwardMs);
+        assert.ok(Number.isFinite(measured) && Math.abs(measured - forwardMs) < 0.5,
+            `Expected ${forwardMs} ms on the wired L293D. Measured ${measured} ms.`);
+        console.log(`Wired L293D forward drive measured ${measured.toFixed(3)} ms.`);
+    } else {
         await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
         if (target === 'lcd') {
             await page.waitForFunction(() => {
@@ -117,8 +167,7 @@ try {
         await page.keyboard.insertText(edited);
         if (built) {
             await page.evaluate(() => { window.__bwRoundTripPrevious = window.__bwPendingMedia; });
-            await openCodeActions(page);
-            await page.getByTestId('bw-basic-load-circuit-firmware').locator('input').setInputFiles(built);
+            await chooseFirmwareResult(page, built);
             await page.getByText('The BASIC source changed since this firmware was built. Build the current source again.',
                 {exact: true}).first().waitFor();
             assert.ok(await page.evaluate(() => window.__bwPendingMedia === window.__bwRoundTripPrevious));
@@ -126,13 +175,32 @@ try {
         await openCodeActions(page);
         await page.getByTestId('bw-basic-export-circuit-firmware').click();
         const exportDialog = page.getByRole('dialog', {name: 'Choose a CrispLib firmware profile'});
+        const choices = await exportDialog.getByRole('combobox').locator('option[value]').evaluateAll(options =>
+            options.map(option => option.value).filter(Boolean));
+        assert.deepEqual(choices, target === 'uno' ? ['avr-uno-l293d'] :
+            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725'].map(part => `stm32f030-${part}`));
         await exportDialog.getByRole('combobox').selectOption(scenario.profile);
         const downloaded = page.waitForEvent('download');
         await exportDialog.getByRole('button', {name: 'Continue'}).click();
         const build = await mkdtemp(path.join(work, 'build-'));
         await buildZip(await downloaded, build);
         built = path.join(build, 'build/crispbasic-result.json');
-        await loadAndRun(page, built);
+        await loadAndRun(page, built, target === 'uno' ? Number(to.slice(1, -1)) : undefined);
+        if (target === 'uno' && to === '(200)') {
+            await codeTab(page);
+            await page.evaluate(() => {
+                window.__bwRoundTripPrevious = window.__bwPendingMedia;
+                window.__bwRoundTripBoard = window.__board;
+            });
+            await chooseFirmwareResult(page, {
+                name: 'invalid-result.json', mimeType: 'application/json', buffer: Buffer.from('{')
+            });
+            await page.getByText('The CrispLib firmware result is not valid JSON.', {exact: true}).first().waitFor();
+            assert.ok(await page.evaluate(() => window.__bwPendingMedia === window.__bwRoundTripPrevious &&
+                window.__board === window.__bwRoundTripBoard));
+            await checkStoppedImport(page, built);
+            console.log('The malformed result and the stopped import preserved the firmware and circuit.');
+        }
         console.log(`${scenario.title} loaded through the Code menu and ran on the original wired board after changing the source to ${to}.`);
     }
 
@@ -151,7 +219,7 @@ try {
             part.kind === device && part.id === 'avr'), scenario.device);
         await codeTab(reopened);
         await editorFor(reopened).getByText(/CircuitDelayMs\(320\)/).waitFor();
-        await loadAndRun(reopened, built);
+        await loadAndRun(reopened, built, 320);
         console.log('The saved project reopened with the edited source and ran the same firmware result on the restored wiring.');
     }
 } finally {
