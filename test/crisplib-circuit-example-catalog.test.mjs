@@ -9,6 +9,7 @@ import {codeExampleSurfaces, groupCodeExamples} from '../overlay/scratch-gui/src
 import {circuitGalleryExample, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {circuitExamplesWithArtwork} from '../overlay/scratch-gui/src/lib/gallery-artwork.js';
+import {crispLibExampleGallery, resolveCrispLibGalleryChoice} from '../overlay/scratch-gui/src/lib/crisplib-example-gallery.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
 import {crispBasicBenchSource} from '../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
@@ -289,6 +290,61 @@ test('the Circuit gallery chip selector keeps the language and falls back to the
     assert.deepEqual(await open(example, {device: 'pico', variant: logo.id}), {ok: true});
     assert.equal(requests[1].device, 'pico');
     assert.equal(requests[1].example, logo.codeExample);
+});
+
+test('CrispLib chip and language choices preserve each qualified native circuit and firmware pair', async () => {
+    const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
+    const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
+    const native = index.filter(row => row.id.startsWith('crisplib-')).map(circuitGalleryExample);
+    const cards = crispLibExampleGallery(native, crispLibCircuitExamples());
+    const allIds = cards.map(card => card.id);
+    assert.equal(new Set(allIds).size, allIds.length);
+    assert.ok(native.every(row => !allIds.includes(row.id)), 'The generic cards replace every native board/language row');
+    const visited = new Map();
+    for (const card of cards.filter(item => item.variants.some(variant => variant.nativeByDevice))) {
+        assert.equal(card.variants.length, 5);
+        for (const device of card.targets) {
+            assert.ok(!card.transformRefused[device]);
+            for (const variant of card.variants) {
+                const expected = variant.nativeByDevice[device];
+                const choice = resolveCrispLibGalleryChoice(card, {device, variant: variant.id, bench: 'wrong.json'});
+                assert.equal(choice.error, undefined);
+                if (!expected) {
+                    assert.equal(choice.example, card);
+                    assert.ok(variant.codeExample.machines.includes(device), `${card.id} / ${device}`);
+                    continue;
+                }
+                assert.equal(choice.example, expected);
+                assert.equal(choice.options.bench, undefined);
+                assert.equal(choice.options.device, device);
+                const bench = resolveExampleBench(choice.example, device, choice.example.authored);
+                assert.ok(bench.path, `${card.id} / ${device}`);
+                const fixture = JSON.parse(await readFile(new URL(bench.path, root), 'utf8'));
+                assert.ok(fixture.parts.length);
+                assert.ok((await readFile(new URL(choice.example.files.rom, root))).length);
+                if (!visited.has(expected.id)) visited.set(expected.id, new Set());
+                visited.get(expected.id).add(device);
+            }
+        }
+        assert.ok(resolveCrispLibGalleryChoice(card, {device: 'unsupported'}).error);
+        assert.ok(resolveCrispLibGalleryChoice(card, {variant: 'unsupported'}).error);
+    }
+    for (const example of native) assert.deepEqual(visited.get(example.id), new Set(example.targets), example.id);
+
+    const cardsById = new Map(cards.map(card => [card.id, card]));
+    const motor = cardsById.get('crisplib-motor');
+    for (const chip of ['arduino-uno', 'arduino-nano', 'pico', 'microbit', 'stm32f030', 'stm32g030', 'stc89c52rc', 'z80', 'eater6502'])
+        assert.ok(motor.targets.includes(chip), chip);
+    const viaPascal = cardsById.get('crisplib-gpio-peripherals').variants
+        .find(variant => variant.label === 'ACK Pascal').nativeByDevice.eater6502;
+    assert.equal(viaPascal.machinePreset, 'ack-eater65c02');
+    const color = cardsById.get('crisplib-tcs34725');
+    const ack = color.variants.find(variant => variant.label === 'ACK EM BASIC');
+    assert.equal(ack.nativeByDevice.stc89c52rc.authored, 'stc89c52rc');
+    assert.equal(ack.nativeByDevice.stm32g030.authored, 'stm32g030');
+    assert.equal(resolveCrispLibGalleryChoice(color, {device: 'pico', variant: ack.id}).example, color);
+    assert.equal(resolveCrispLibGalleryChoice(color).options.device, color.authored);
+    assert.ok(resolveCrispLibGalleryChoice(color, {device: 'z80'}).error);
 });
 
 test('every crispLib Circuit card can use its packaged schematic', async () => {

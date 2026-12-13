@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
+import {openNativeCrispLibExample} from './lib/circuit-gallery-example.mjs';
 
 const [url = 'http://127.0.0.1:8621/', ...requested] = process.argv.slice(2);
 const languages = {
@@ -19,20 +19,7 @@ try {
         assert.ok(name, `Unknown consumer ${variant}`);
         const id = `crisplib-avr-l293d-${variant}`;
         for (const board of ['uno', 'nano']) {
-            const card = await findCircuitGalleryExample(page, id, `CrispLib AVR L293D motor control · ${name}`);
-            const artwork = page.locator(`[data-example-id="${id}"] [data-example-artwork]`);
-            await artwork.scrollIntoViewIfNeeded();
-            await page.waitForFunction(example => {
-                const img = document.querySelector(`[data-example-id="${example}"] [data-example-artwork]`);
-                return img?.complete && img.naturalWidth > 0;
-            }, id);
-            await card.click();
-            const dialog = page.getByRole('dialog');
-            const picker = dialog.getByRole('combobox', {name: 'Chip'});
-            assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(o => o.value)),
-                ['arduino-uno', 'arduino-nano']);
-            await picker.selectOption(`arduino-${board}`);
-            await dialog.getByRole('button', {name: 'OK', exact: true}).click();
+            await openNativeCrispLibExample(page, id, `arduino-${board}`);
             await page.waitForFunction(({language, profile}) => {
                 const pending = window.__bwPendingMedia;
                 const media = pending?.detail;

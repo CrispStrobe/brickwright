@@ -11,6 +11,7 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 import {circuitExamplesWithArtwork, galleryArtworkUrl} from '../overlay/scratch-gui/src/lib/gallery-artwork.js';
 import {filterModelExamples, visibleExampleModels} from
     '../overlay/scratch-gui/src/lib/bw-sim/model/example-browser.js';
+import {crispLibExampleGallery} from '../overlay/scratch-gui/src/lib/crisplib-example-gallery.js';
 import galleryIndexes from '../overlay/scratch-gui/gallery-artwork-index.cjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -210,10 +211,10 @@ test('blocked models stay out of default results even when a simulation check wa
 
 const circuitSource = readFileSync(join(root, 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx'), 'utf8');
 const circuit = (artwork, catalog, supplemental) => {
-    const implementation = new Function('loadGalleryArtwork', 'circuitExamplesWithArtwork', 'circuitGalleryExample',
+    const implementation = new Function('loadGalleryArtwork', 'circuitExamplesWithArtwork', 'circuitGalleryExample', 'crispLibExampleGallery',
         scopeAfter(circuitSource, 'loadExamplesGallery () {').slice(1, -1));
     return {
-        loadExamplesGallery () { return implementation.call(this, artwork, circuitExamplesWithArtwork, example => example); },
+        loadExamplesGallery () { return implementation.call(this, artwork, circuitExamplesWithArtwork, example => example, crispLibExampleGallery); },
         loadCrispLibCircuitExamples: supplemental,
         loadExamples: catalog,
         state: {},

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {expectedOledFrame} from './lib/crisplib-oled-frame.mjs';
-import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
+import {openNativeCrispLibExample} from './lib/circuit-gallery-example.mjs';
 
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const names = {pascal: 'ACK Pascal', 'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol'};
@@ -21,12 +21,11 @@ const pico = args.includes('--pico');
 const selection = args.filter(arg => Object.hasOwn(benches, arg));
 assert.ok(selection.length <= 1, 'Choose one MCU bench per replay');
 assert.ok(!pico || (!args.includes('--g030') && ['--l293d', '--lcd20'].includes(selection[0])), 'Choose a Pico L293D or 20×4 LCD bench');
-const [scenario, label, outcome] = benches[selection[0]] || ['spi-sensors', 'SPI and I²C', 'drew both displays'];
+const [scenario, , outcome] = benches[selection[0]] || ['spi-sensors', 'SPI and I²C', 'drew both displays'];
 const showSensorConsole = scenario === 'sensor-snapshots' || scenario === 'tcs34725';
 const g030 = args.includes('--g030');
 const targets = args.filter(arg => arg !== '--g030' && arg !== '--pico' && !Object.hasOwn(benches, arg));
 const platform = pico ? 'pico' : g030 ? 'stm32g030' : 'stm32';
-const titlePrefix = pico ? 'CrispLib Pico' : g030 ? 'CrispLib STM32G030' : 'CrispLib STM32';
 const engine = pico ? 'rp2040js' : g030 ? 'stm32g0' : 'stm32f0';
 
 async function runActuators(page) {
@@ -64,15 +63,7 @@ try {
     for (const language of targets.length ? targets : Object.keys(names)) {
         assert.ok(names[language], `Unknown consumer ${language}`);
         const id = `crisplib-${platform}-${scenario}-${language}`;
-        const title = await findCircuitGalleryExample(page, id, `${titlePrefix} ${label} · ${names[language]}`);
-        const artwork = page.locator(`[data-example-id="${id}"] [data-example-artwork]`);
-        await artwork.scrollIntoViewIfNeeded();
-        await page.waitForFunction(example => {
-            const element = document.querySelector(`[data-example-id="${example}"] [data-example-artwork]`);
-            return element?.complete && element.naturalWidth > 0;
-        }, id);
-        await title.click();
-        await page.getByRole('dialog').getByRole('button', {name: 'OK', exact: true}).click();
+        await openNativeCrispLibExample(page, id, pico ? 'pico' : g030 ? 'stm32g030' : 'stm32f030');
         await page.waitForFunction(({variant, kind, isPico}) => {
             const pending = window.__bwPendingMedia;
             const media = pending?.detail;

@@ -1937,3 +1937,21 @@ node scripts/verify-crisplib-stc89-sensors.mjs veml7700 overlay/scratch-gui/nati
 ```
 
 [Pin maps, named device APIs, and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-sensor-snapshots.md)
+
+## CrispLib chip and language choices
+
+**Circuit → Examples** groups the CrispLib entries by lesson. Choose **Chip**
+and **Language**. A native choice loads the selected board's wired fixture
+and exact firmware image. A portable choice opens editable source in
+Code, where **Run in Circuit** drives the selected board. Use **Code →
+Examples** to edit the portable source directly.
+
+The catalog checks preserve all 310 native program entries and their
+335 board and language routes. The Uno and Nano routes share the AVR
+firmware image and retain separate circuits. The 65C02 routes retain the
+original firmware variants and machine presets. Examples with a single
+qualified board show that board in the picker.
+
+The focused Chromium check used the shipped gallery component to select
+the same sensor lesson on STC89, STM32G030, and the editable Pico route.
+It also switched the motor lesson between Nano, Pico, and Z80.

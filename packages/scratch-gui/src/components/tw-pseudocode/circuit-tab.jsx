@@ -13,6 +13,7 @@ import {confirmTrainerDraftReplacement} from '../../lib/trainer-draft-replacemen
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
+import {crispLibExampleGallery, resolveCrispLibGalleryChoice} from '../../lib/crisplib-example-gallery.js';
 import {circuitGalleryExample, fetchExampleBench, isDrawingOnlyExample, isAtmega328pCircuitFirmware, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
@@ -1839,9 +1840,9 @@ class CircuitTab extends React.Component {
         const publish = () => {
             if (this.galleryArtworkRequest !== request || (!list && !supplemental.length)) return;
             const decorated = circuitExamplesWithArtwork(list || [], index);
-            const galleryExamples = [...decorated.map(circuitGalleryExample).filter(Boolean),
-                ...circuitExamplesWithArtwork(supplemental, index)];
-            this.setState(list ? {examplesWithArtwork: decorated, galleryExamples} : {galleryExamples});
+            const galleryExamples = crispLibExampleGallery(decorated.map(circuitGalleryExample).filter(Boolean),
+                circuitExamplesWithArtwork(supplemental, index));
+            this.setState({galleryExamples});
         };
         const publishError = error => {
             if (this.galleryArtworkRequest !== request) return;
@@ -2698,6 +2699,15 @@ class CircuitTab extends React.Component {
     announceMachineChange () {
         announceMachineChange();
     }
+
+    openGalleryExample = (example, options) => {
+        const choice = resolveCrispLibGalleryChoice(example, options);
+        if (choice.error) {
+            this.setState({examplesError: choice.error});
+            return {ok: false, error: choice.error};
+        }
+        return this.loadExample(choice.example, choice.options);
+    };
 
     async loadExample (ex, opts) {
         const cancelled = {ok: false, cancelled: true};
@@ -3562,11 +3572,11 @@ class CircuitTab extends React.Component {
                         onEsp32S040Input={this.state.debugState?.onEsp32S040Input || null}
                     performanceProbe={this._performanceProbe}
                     stc={stc}
-                    examples={this.state.examplesWithArtwork || this.state.examples || undefined}
+                    examples={this.state.galleryExamples || this.state.examples || undefined}
                     examplesError={this.state.examplesError}
                     curriculum={this.state.curriculum || undefined}
                     onOpenExamples={this.openInlineExamples}
-                    onLoadExample={this.loadExample}
+                    onLoadExample={this.openGalleryExample}
                     board={this.state.board || undefined}
                     debugState={this.state.debugState || undefined}
                     onEditorMenuActions={this.handleDesignerMenuActions}
@@ -3844,7 +3854,7 @@ class CircuitTab extends React.Component {
                 examples={galleryExamples}
                 examplesError={examplesError}
                 currentDevice={stc && stc.device ? String(stc.device).toLowerCase() : null}
-                onLoadExample={this.loadExample}
+                onLoadExample={this.openGalleryExample}
                 onDismissError={() => this.setState({examplesError: null})}
             />
         );
