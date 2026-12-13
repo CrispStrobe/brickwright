@@ -72,6 +72,103 @@ hardware-timer-only option for these admitted guests while preserving the
 observed timer and results. The general DOS path still needs its live wiring
 and interrupt-vector checks.
 
+### Tiny386 native backend evaluation
+
+Keep bw-board's 386 for circuit-bound machines, reset and bus observability,
+single stepping and instruction reference tests. Evaluate Tiny386 as a
+selectable backend for functional PC sessions. Its portable predecoded
+interpreter can run without a host-native JIT. Qualify native and browser-WASM
+builds separately, with [v86](https://github.com/copy/v86) as a browser
+full-PC reference and QEMU as an external reference.
+[Tiny386 documentation](https://github.com/hchunhui/tiny386/blob/master/README.md)
+
+A CPU-only probe ran the same
+[375-byte Sieve binary](https://github.com/CrispStrobe/brickwright-media-lab/blob/c8dc584d39b69b1ed9f98af69e548d9da3d5b240/projects/x86-benchmarks/native-sieve/SIEVE.BIN)
+on bw-board `95d102ff` with Node 24.22.1 and Tiny386 `157cd702` with GCC
+13.3.0 on a shared Skylake VPS. Standard and optimized dispatch used
+`-O3`. The predecoded build used `-O1`, so the probe cannot attribute the
+difference between the Tiny386 builds to predecoding alone. Each engine started in flat 32-bit
+protected mode at `0x10000` with the stack at `0x90000`, 1 MiB of RAM and
+a minimal COM1 callback. All configurations printed the exact prime count and sum. Time
+covers the execution loop after initialization, with five runs after an
+excluded warmup per configuration.
+
+| CPU-only harness | Median | Range |
+|---|---:|---:|
+| bw-board plain JavaScript | 1,756 ms | 1,154–2,613 ms |
+| Tiny386 standard interpreter | 56.8 ms | 36.6–85.2 ms |
+| Tiny386 optimized dispatch (`USE_FAST=y`) | 15.8 ms | 14.4–17.8 ms |
+| Tiny386 predecoded (`USE_FAST=pd`) | 13.4 ms | 12.4–14.7 ms |
+
+The host was busy and the sets were run sequentially. Brickwright's timer
+ended at halt and Tiny386's stopped after the batch that emitted the final
+serial line. These figures show the scale of the integer-core gap. They
+qualify neither a physical 386 clock rate nor complete PC throughput,
+browsers or mobile runtimes. Full AT performance depends on where RAM and
+device work run and what crosses the host boundary.
+
+The first integration experiment should give one backend ownership of CPU
+state, RAM and the virtual clock for the entire session. Run bounded slices
+on a worker or native thread. Keep decode, RAM accesses, interrupts and
+time-sensitive device effects on that side. The frontend submits ordered
+input and debugger commands between slices and receives display updates,
+serial output and requested debugger snapshots. Breakpoints and single-step
+requests execute on the owning side. Rendering can use dirty regions and
+does not require a CPU snapshot. Measure transfer counts, bytes copied and
+stop latency alongside throughput.
+
+Start with CPU plus RAM and use the existing device contract to qualify it.
+If moving I/O effects across that contract dominates a workload, keep its
+devices with the CPU for the functional backend before enabling the route.
+A permanent instruction-level bridge or replicated live state would retain
+the cost this design is meant to remove. Select a backend at machine start.
+Fall back for unsupported configurations before boot and qualify any future
+cross-engine restore against a versioned state format. The existing circuit
+machine remains the execution path for editable wiring and bus observation.
+At the probed Tiny386 revision, the predecoded cache is global and initialized
+for one CPU and RAM size at a time. Qualify per-session isolation or move
+that cache into instance state before admitting concurrent native machines.
+[Tiny386 cache implementation](https://github.com/hchunhui/tiny386/blob/157cd7020b14fa30c8ae24fccb2fe1be2d6c856d/fast/fast_pd.h)
+
+Advance beyond the CPU probe only after matched AT runs preserve guest
+results, comparable architectural state, IRQ and I/O order, halt and restart
+semantics, and actual Controller display and keyboard interaction. Compare
+total wall time and process CPU separately for the existing Sieve, TOPBENCH
+and Whetstone fixtures, then check boot, storage, graphics and sound on
+admitted DOS and ELKS guests. Include the packaged mobile builds and compare
+startup and download size. Higher CPU generations and broader PC guest
+support need independent qualification. Audit the selected source subset,
+particularly optional sound components and firmware, before distribution.
+[Tiny386 source license](https://github.com/hchunhui/tiny386/blob/master/LICENSE)
+
+### Wired 386DX breadboard
+
+Offer the wired 386DX beside the functional 386 PC in Machines. Use the
+Breadboarding Labs build as a learning reference for the reset and clock
+circuit, bus controller, address latches, data buffers, and POST port.
+Reference the Intel datasheet for signal behavior. Use an original circuit
+and redistributable test firmware.
+[Breadboard series](https://www.youtube.com/playlist?list=PL0HI91x0gPoGCINU_xEbs1fEjoHymO5l0)
+[Bus controller build](https://www.youtube.com/watch?v=gTiVqVcP0AU)
+[Intel386 DX datasheet](https://media.digikey.com/pdf/Data%20Sheets/Intel%20PDFs/Intel386%20DX.pdf)
+
+Start with the bw-board CPU and a circuit-driven bus interface. An instruction
+can issue multiple ordered transfers. The simulator must let attached devices
+drive data and signal readiness for each transfer, and let the debugger and
+logic analyzer observe the address, byte lanes, strobes and waits. Qualify
+first access to the reset ROM, 8/16/32-bit lane handling, programmable READY#
+waits and BS16# bus sizing before adding interrupt acknowledge and more
+devices. The first lesson should run an original ROM that writes a POST code
+and tests wired SRAM. A visibly miswired byte lane or missing READY# must
+change the result. Add UART, PIC/PIT and storage as separately qualified
+circuits.
+
+Share Code, Controller and debugger controls across both machine routes.
+Share an execution core only where its bus interface can expose every
+required transfer in order and suspend at the modeled circuit's boundaries.
+A fast backend may publish a coarse machine trace for debugging. The wired
+machine's logic analyzer needs the actual signals from its simulated nets.
+
 See the [benchmark CLI](MACHINE-ROUTE-QUALIFICATION.md#browser-free-native-386-benchmarks)
 and [upstream 386 performance work](https://github.com/CrispStrobe/bw-board/blob/95d102ff301261c4e9ea559484f46585b528aad5/docs/I80386-10X-PERFORMANCE.md).
 
