@@ -95,7 +95,7 @@ import {
     gwBasicProfile, basicProfileName, basicProfileAvailable, codeProfileLanguages, codeProfileMachines,
     codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor, directCProfile,
     javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage,
-    isSpectrumDevice
+    isSpectrumDevice, CRISPBASIC_SDL_ARCADE_ROUTE, crispBasicSdlAvailable
 } from '../../lib/bw-matrix/code-languages.js';
 import {
     lowerMachinePseudocode, machinePseudocodeProfileFor, nativeBenchBlocksDevice
@@ -6636,7 +6636,7 @@ class PseudocodeImporter extends React.Component {
         if (arcade && (this.state.running || this.state.busy || this.state.basicResetting || !code.trim() ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code))) return;
         try {
-            if (arcade && (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function')) {
+            if (arcade && !crispBasicSdlAvailable()) {
                 throw new Error('The SDL Arcade controls need a cross-origin isolated preview.');
             }
             if (!arcade && this.compiledElectronActive()) {
@@ -6657,7 +6657,7 @@ class PseudocodeImporter extends React.Component {
                 });
             }
             this.disposeCodeRun();
-            if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
+            if (!crispBasicSdlAvailable()) {
                 const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
                 if (!display) throw new Error('The Controller display is unavailable.');
                 this._crispSdlRun = {session: {
@@ -6801,6 +6801,10 @@ class PseudocodeImporter extends React.Component {
 
     exampleUnavailable (example) {
         const de = this.props.locale?.startsWith('de');
+        if (example.requires === 'isolated-sdl' && !crispBasicSdlAvailable()) {
+            return de ? 'Die SDL-Arcade-Steuerung benötigt eine isolierte Vorschau.' :
+                'SDL Arcade controls need a cross-origin isolated preview.';
+        }
         if (example.requires === 'isolated-wasm' && !this.compiledElectronAvailable()) {
             return de ? 'Wasm benötigt eine isolierte Browserumgebung.' : 'Wasm needs an isolated browser context.';
         }
@@ -8812,7 +8816,8 @@ class PseudocodeImporter extends React.Component {
                 (example.language !== 'cowgol' || !example.compilerTarget || cowgolCompilerAvailable(example.compilerTarget))),
             ...library.existing,
             ...(catalog || []).filter(example => example.files?.program || example.files?.circuit)
-        ].filter(example => example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed()) : [];
+        ].filter(example => example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed())
+            .filter(example => example.requires !== 'isolated-sdl' || crispBasicSdlAvailable()) : [];
         const machines = [...new Set([
             ...available.flatMap(getMachines), ...(full && machine && machine !== 'stage' ? [machine] : [])
         ])].sort((a, b) => machineLabel(a).localeCompare(machineLabel(b)));
@@ -9905,6 +9910,9 @@ class PseudocodeImporter extends React.Component {
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const profileEnvironment = this.codeProfileEnvironment();
+        const sdlArcadeRoute = basicRunProfile?.id === CRISPBASIC_SDL_ARCADE_ROUTE.editorProfile &&
+            codeLanguageRoutes('basic', codeDevice, profileEnvironment).find(route =>
+                route.id === CRISPBASIC_SDL_ARCADE_ROUTE.id && route.available);
         const pybadgeRoutes = basicRunProfile?.id === PYBADGE_BASIC_PROFILE ?
             codeLanguageRoutes('basic', codeDevice, profileEnvironment).filter(route => route.available &&
                 route.editorProfile === PYBADGE_BASIC_PROFILE) : [];
@@ -10343,13 +10351,12 @@ class PseudocodeImporter extends React.Component {
                                             this.L.runBasic}
                             </button>
                         ) : null}
-                        {basicRunProfile?.id === 'crispbasic-sdl' && !this.compiledElectronActive() &&
+                        {sdlArcadeRoute && !this.compiledElectronActive() &&
                             <button type="button" data-code-action="run" data-testid={menu ?
-                                'bw-basic-run-sdl-arcade-menu' : 'bw-basic-run-sdl-arcade'}
+                                sdlArcadeRoute.runAction + '-menu' : sdlArcadeRoute.runAction}
                                 onClick={() => this.runCrispBasicSdl(this.activeCode(), {arcade: true})}
-                                disabled={basicRunDisabled || !globalThis.crossOriginIsolated}
-                                style={actionBtn}>
-                                {german ? 'SDL in der App mit Arcade-Tasten' : 'Run SDL in app with Arcade controls'}
+                                disabled={basicRunDisabled} style={actionBtn}>
+                                {german ? 'SDL in der App mit Arcade-Tasten' : sdlArcadeRoute.label}
                             </button>}
                         {this.state.lang === 'pseudocode' && !codeDevice && this.activeCode().trim() &&
                             <button type="button" data-code-action="download" data-testid="bw-export-sdl-pen"

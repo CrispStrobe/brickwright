@@ -39,6 +39,18 @@ import {logoEmAvailable, logoEmLabel, logoEmProfile, logoEmTargets} from '../log
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
 
+export const crispBasicSdlAvailable = () =>
+    globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === 'function';
+
+export const CRISPBASIC_SDL_ARCADE_ROUTE = Object.freeze({
+    id: 'bw-basic-run-sdl-arcade',
+    editorProfile: 'crispbasic-sdl',
+    runAction: 'bw-basic-run-sdl-arcade',
+    label: 'Run SDL in app with Arcade controls',
+    kind: 'browser',
+    requirement: 'Cross-origin isolated preview'
+});
+
 export const pybadgeBasicSimulatorProfile = Object.freeze({
     id: 'crispbasic-pybadge-uart',
     editorProfile: PYBADGE_BASIC_PROFILE,
@@ -366,7 +378,7 @@ const compiledBoardBasicRoute = ({id, device}, remoteToolchains) => {
         {...run(id, label, 'export'), runnable: false};
 };
 
-const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHosted}) => {
+const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHosted, isolatedSdl}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .map(profile => compiledBoardBasicProfiles.has(profile.id) ? compiledBoardBasicRoute(profile, remoteToolchains) :
             profile.localRoms ? {...run(profile.id, basicProfileName(profile.id)), requires: 'local-roms'} :
@@ -418,6 +430,7 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
         rows.push(run(CRISPBASIC_CPM_PROFILE, basicProfileName(CRISPBASIC_CPM_PROFILE)));
     }
     if (compiledWasmDisplayFor('basic', device, 'crispbasic-sdl')) {
+        rows.push({...CRISPBASIC_SDL_ARCADE_ROUTE, available: isolatedSdl});
         rows.push(run('crispbasic-wasm-file', 'CrispBASIC · Wasm graphics', 'artifact'));
     }
     return [...rows, ...ackRows({language: ACK_BASIC_PROFILE, device, remoteImages}).map(route => ({
@@ -619,8 +632,9 @@ export const codeProfileMachines = Object.freeze([
 export const codeRunsInApp = lang => Boolean(definitions[lang]?.inApp);
 
 const profileContext = (language, device, {
-    remoteImages = true, riscvHosted = true, remoteToolchains = true, usbAvailable = false
-} = {}) => ({language, device, remoteImages, riscvHosted, remoteToolchains, usbAvailable});
+    remoteImages = true, riscvHosted = true, remoteToolchains = true, usbAvailable = false,
+    isolatedSdl = crispBasicSdlAvailable()
+} = {}) => ({language, device, remoteImages, riscvHosted, remoteToolchains, usbAvailable, isolatedSdl});
 
 export function codeLanguageAvailable (lang, device, options) {
     if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) {

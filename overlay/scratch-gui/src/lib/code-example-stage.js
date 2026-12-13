@@ -3,8 +3,9 @@
 import {buttonLed, dcMotor, dcMotorPwm} from './code-example-crisplib-gpio.js';
 import {circuitBudgetSource, circuitStopChecks, crispBasicBenchSource, emCircuitBenchSource, peripheralFixtures} from './code-example-crisplib-bench.js';
 import {crispLibCircuitAvailability} from './code-example-crisplib-board.js';
-import {CRISPBASIC_CIRCUIT_PROFILE} from './bw-matrix/code-languages.js';
+import {CRISPBASIC_CIRCUIT_PROFILE, CRISPBASIC_SDL_ARCADE_ROUTE} from './bw-matrix/code-languages.js';
 import starterLessons from './code-example-electron.js';
+import basicArcadeLessons from './code-example-crispbasic-arcade.js';
 import basic6502Lessons, {electronLessons, w65c02Lessons, z80Lessons} from './code-example-basic-6502.js';
 import {basicCompactLessons, basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {CRISPBASIC_CPM_PROFILE, crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
@@ -412,7 +413,14 @@ REPEAT
   IF K%=139 THEN Y%=(Y%+4) MOD 120
   IF K%=32 THEN C%=2
   IF K%=122 OR K%=90 THEN C%=4
-UNTIL FALSE`), null, 'stage', {profile: 'crispbasic-sdl', runProfile: 'bw-basic-run-sdl-arcade'}),
+UNTIL FALSE`), null, 'stage', {
+        profile: CRISPBASIC_SDL_ARCADE_ROUTE.editorProfile, runProfile: CRISPBASIC_SDL_ARCADE_ROUTE.runAction, requires: 'isolated-sdl'
+    }),
+    ...basicArcadeLessons.map(lesson => entry(lesson, 'basic',
+        numbered('VDU 23,22,160;120;8,8,16,128\n' + lesson.basic), null, 'stage', {
+            profile: CRISPBASIC_SDL_ARCADE_ROUTE.editorProfile, runProfile: CRISPBASIC_SDL_ARCADE_ROUTE.runAction,
+            requires: 'isolated-sdl'
+        })),
     entry({id: 'draw-a-box', title: {en: 'Draw a box', de: 'Ein Rechteck zeichnen'}}, 'basic',
         numbered('MODE 1\nMOVE 100,100\nDRAW 300,100,2\nDRAW 300,240\nDRAW 100,240\nDRAW 100,100\nEND'),
         'cpc6128', 'simulator', {id: 'basic-cpcbasic-draw-a-box', profile: 'cpcbasic'}),

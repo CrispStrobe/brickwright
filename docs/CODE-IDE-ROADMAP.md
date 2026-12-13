@@ -230,6 +230,10 @@ affect a replacement run. A language label never implies universal debugging.
 The isolated Scratch-stage route runs full BBCSDL in a Controller widget.
 Choose **Run SDL in app with Arcade controls** and load **Move a pixel with the
 Arcade controls** for a 160 × 120 screen with D-pad and A/B input.
+Twelve lessons use this action. Both matrices show the isolation requirement,
+and the Code Run menu and Examples list offer the Arcade route when the
+preview supports it. The regular SDL profile still offers the VDU canvas on
+a preview without isolation.
 
 PyBadge and micro:bit V2 run compiled BASIC firmware in their board simulators.
 The serial widget can show the same firmware output as a VDU display. The
