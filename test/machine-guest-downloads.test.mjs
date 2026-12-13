@@ -62,7 +62,7 @@ test('browser auto-launch requires a hosted artifact for every dependency', asyn
     const fetch = t.mock.method(globalThis, 'fetch', async url => {
         assert.equal(new URL(url).hostname, 'raw.githubusercontent.com');
         assert.match(new URL(url).pathname, /[0-9a-f]{40}\/projects\/dos-guest-media\/sqlite-dos\.zip$/);
-        return new Response(new Uint8Array(5));
+        return new Response(new Uint8Array(guestWebMedia.sqlite.size));
     });
     await assert.rejects(resolveGuestDownloads('sqlite-dos', [local], {web: true, invoke: assert.fail}), /sha256 mismatch/);
     assert.equal(fetch.mock.callCount(), 1);
@@ -162,14 +162,17 @@ test('DOjS Run fetches the reviewed VGA profile from its own Media Lab project',
     t.mock.method(globalThis, 'fetch', async url => {
         assert.equal(new URL(url).hostname, 'raw.githubusercontent.com');
         assert.match(new URL(url).pathname, /[0-9a-f]{40}\/projects\/dojs-dos\/dojs-vga\.zip$/);
-        return new Response(new Uint8Array(9));
+        return new Response(new Uint8Array(guestWebMedia.dojs.size));
     });
     await assert.rejects(resolveGuestDownloads('dojs-dos', [new Blob(['boot override'])], {web: true}), /sha256 mismatch/);
 });
 
 test('WDe, lDebug and gifsicle use the same reviewed archive in the browser and desktop', async t => {
     const local = new Blob(['boot override']);
-    const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array(9)));
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        const media = ['wde', 'ldebug', 'gifsicle'].map(id => artifacts[id]).find(spec => spec.url === url);
+        return new Response(new Uint8Array(media.size));
+    });
     for (const id of ['wde', 'ldebug', 'gifsicle']) {
         assert.equal(canDownloadGuestOnWeb(`${id}-dos`), true);
         assert.deepEqual(guestWebMedia[id], artifacts[id]);
@@ -182,7 +185,8 @@ test('WDe, lDebug and gifsicle use the same reviewed archive in the browser and 
 test('hosted guest boot picks the correct XT or AT image and verifies the pinned digest', async t => {
     const fetch = t.mock.method(globalThis, 'fetch', async url => {
         assert.equal(new URL(url).hostname, 'raw.githubusercontent.com');
-        return new Response(new Uint8Array(8));
+        const media = url === guestWebMedia.freedos720.url ? guestWebMedia.freedos720 : guestWebMedia.freedos14;
+        return new Response(new Uint8Array(media.size));
     });
     assert.equal(freedosGuestFormat('i8086'), '720k');
     assert.equal(freedosGuestFormat('i80386'), '120m');

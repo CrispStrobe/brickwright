@@ -71,38 +71,101 @@ export async function sha256Hex(bytes) {
     return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+class ImageExtentError extends Error {
+    constructor(url, expected, actual, overflow = false) {
+        super(`${url}: expected ${expected} bytes, got ${overflow ? 'at least ' : ''}${actual}`);
+    }
+}
+
+async function readImageBody(response, url, expected, signal) {
+    if (!response.body?.getReader || (expected == null && !signal)) {
+        const buffer = await response.arrayBuffer();
+        if (!(buffer instanceof ArrayBuffer)) throw new TypeError('Expected a binary response.');
+        return new Uint8Array(buffer);
+    }
+    const reader = response.body.getReader();
+    const chunks = [];
+    let length = 0;
+    let complete = false;
+    let cancelled = false;
+    const cancel = () => {
+        if (cancelled) return;
+        cancelled = true;
+        reader.cancel().catch(() => {});
+    };
+    signal?.addEventListener('abort', cancel, {once: true});
+    try {
+        signal?.throwIfAborted();
+        while (!complete) {
+            const {done, value} = await reader.read();
+            signal?.throwIfAborted();
+            complete = done;
+            if (done) break;
+            if (!(value instanceof Uint8Array)) throw new TypeError('Expected a binary chunk.');
+            length += value.length;
+            if (expected != null && length > expected) throw new ImageExtentError(url, expected, length, true);
+            chunks.push(value);
+        }
+    } finally {
+        signal?.removeEventListener('abort', cancel);
+        if (!complete) cancel();
+        reader.releaseLock();
+    }
+    if (expected != null && length !== expected) throw new ImageExtentError(url, expected, length);
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.length;
+    }
+    return bytes;
+}
+
 /**
- * The production image fetcher: fetch the url, verify the sha256, return bytes.
- * Injectable so tests never touch the network (design §5). A fetcher receives
- * the slot reference `{url, sha256, geometry}` and returns `{bytes, sha256}`.
+ * Fetch and verify a machine image. The pin and byte extent belong to the
+ * request, and the length refers to decoded bytes, independent of HTTP encoding.
  */
 export async function defaultImageFetcher(ref, {signal} = {}) {
     signal?.throwIfAborted();
     if (!hasUrl(ref?.url)) throw new Error('image reference has no url');
-    if (!remoteMachineImagesAllowed() && /^https?:/i.test(ref.url)) {
+    const url = ref.url.trim();
+    const {sha256, bytes: expectedBytes} = ref;
+    if (sha256 != null && (typeof sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(sha256))) {
+        throw new Error(`${url}: invalid sha256 pin`);
+    }
+    if (expectedBytes != null && (!Number.isSafeInteger(expectedBytes) || expectedBytes < 0)) {
+        throw new Error(`${url}: byte count must be a nonnegative integer`);
+    }
+    if (!remoteMachineImagesAllowed() && /^https?:/i.test(url)) {
         throw new Error('this restricted build does not download executable machine images; import a local image instead');
     }
-    let res;
+    let response;
     try {
-        res = await globalThis.fetch(ref.url, signal ? {signal} : undefined);
+        response = await globalThis.fetch(url, signal ? {signal} : undefined);
     } catch (error) {
         signal?.throwIfAborted();
-        throw new Error(`Could not download ${ref.url}. Check your connection and whether the server permits browser downloads.`,
+        throw new Error(`Could not download ${url}. Check your connection and whether the server permits browser downloads.`,
             {cause: error});
     }
-    if (!res.ok) throw new Error(`failed to fetch ${ref.url}: HTTP ${res.status}`);
+    if (!response.ok || signal?.aborted) {
+        response.body?.cancel().catch(() => {});
+        signal?.throwIfAborted();
+        throw new Error(`failed to fetch ${url}: HTTP ${response.status}`);
+    }
     let bytes;
     try {
-        bytes = new Uint8Array(await res.arrayBuffer());
+        bytes = await readImageBody(response, url, expectedBytes, signal);
     } catch (error) {
         signal?.throwIfAborted();
-        throw new Error(`Could not read the downloaded image ${ref.url}. Try downloading it again.`, {cause: error});
+        if (error instanceof ImageExtentError) throw error;
+        throw new Error(`Could not read the downloaded image ${url}. Try downloading it again.`, {cause: error});
     }
     signal?.throwIfAborted();
+    if (expectedBytes != null && bytes.length !== expectedBytes) throw new ImageExtentError(url, expectedBytes, bytes.length);
     const hash = await sha256Hex(bytes);
     signal?.throwIfAborted();
-    if (isStr(ref.sha256) && ref.sha256.toLowerCase() !== hash) {
-        throw new Error(`sha256 mismatch for ${ref.url}: expected ${ref.sha256}, got ${hash}`);
+    if (sha256 != null && sha256.toLowerCase() !== hash) {
+        throw new Error(`sha256 mismatch for ${url}: expected ${sha256}, got ${hash}`);
     }
     return {bytes, sha256: hash};
 }

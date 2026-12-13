@@ -140,6 +140,13 @@ the source draft intact. Board-only Python aliases stay on their shared
 interpreter. Scratch-stage selections reject device-bound source, and the
 library preserves ASM variants and resource editions when grouping examples.
 
+Hosted boot images and downloadable DOS guest archives enforce their
+declared decoded byte count during transfer. An oversized stream is
+cancelled, a truncated image reports its actual size, and cancelling a
+launch releases its open response. A live HTTP check booted gzip-compressed
+AT and VGA ROMs to 386 VGA POST and confirmed early connection closure for
+an oversized response.
+
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
 The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
 The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it
