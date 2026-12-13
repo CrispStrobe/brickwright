@@ -6,8 +6,10 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const [url, ...options] = process.argv.slice(2);
 assert.ok(url, 'Pass a configured Brickwright preview URL.');
-const boards = options.filter(option => option !== '--sdl');
+const boards = options.filter(option => !option.startsWith('--'));
 const sdl = options.includes('--sdl');
+const recoverSdl = options.includes('--recover-sdl');
+assert.ok(!recoverSdl || sdl, 'Use --recover-sdl with --sdl.');
 const targets = {microbit: ['source:microbit-v2', 'bw-basic-run-microbit'],
     pybadge: ['source:pybadge', 'bw-basic-run-pybadge']};
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -16,10 +18,10 @@ VDU 19,1,16,255,0,0
 VDU 19,2,16,0,255,0
 GCOL 0,1
 MOVE 100,200
-DRAW 1100,200
+PLOT 101,1100,280
 GCOL 0,2
 MOVE 100,600
-DRAW 1100,600
+PLOT 101,1100,680
 PRINT "FIRMWARE VDU READY"
 REPEAT
 PROCdelay(50)
@@ -76,8 +78,17 @@ try {
             await page.getByTestId(action).click();
             const terminal = page.getByTestId('bw-machine-terminal');
             await terminal.getByTestId('bw-serial-console').filter({hasText: 'FIRMWARE VDU READY'}).waitFor({timeout: 150_000});
+            const rendererModule = '**/static/crispbasic/src/sdl-stream.mjs';
+            if (recoverSdl) await page.route(rendererModule, route => route.abort());
             await terminal.getByTestId('bw-firmware-vdu-toggle').click();
             const display = terminal.getByTestId('bw-firmware-vdu');
+            if (recoverSdl) {
+                await display.getByText('SDL graphics are unavailable. Showing the canvas preview.').waitFor();
+                await display.locator('canvas').waitFor();
+                assert.match(await terminal.getByTestId('bw-serial-console').innerText(), /FIRMWARE VDU READY/);
+                await page.unroute(rendererModule);
+                await display.getByRole('button', {name: 'Try SDL graphics'}).click();
+            }
             const frame = display.frameLocator('iframe');
             if (sdl) await frame.getByRole('button', {name: 'Start graphics'}).click();
             const canvas = sdl ? frame.locator('canvas') : display.locator('canvas');
@@ -88,6 +99,12 @@ try {
                 if (sample.red > 10 && sample.green > 10) break;
             } while (Date.now() < until);
             assert.ok(sample.red > 10 && sample.green > 10, JSON.stringify(sample));
+            if (recoverSdl) {
+                await display.getByRole('button', {name: 'Use canvas preview'}).click();
+                const preview = await colors(display.locator('canvas'));
+                assert.ok(preview.red > 10 && preview.green > 10, JSON.stringify(preview));
+                assert.equal(await display.locator('iframe').count(), 0);
+            }
             assert.match(await terminal.getByTestId('bw-serial-console').innerText(), /FIRMWARE VDU READY/);
             await page.getByRole('img', {name: 'Stop', exact: true}).click();
             await display.waitFor({state: 'detached'});

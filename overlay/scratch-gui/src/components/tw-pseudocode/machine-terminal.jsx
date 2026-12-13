@@ -12,8 +12,8 @@ const FirmwareVduDisplay = React.lazy(() =>
     import(/* webpackChunkName: "bw-firmware-vdu" */ './firmware-vdu-display.jsx')
 );
 const graphicsT = makeT({
-    en: {open: 'Show firmware graphics', close: 'Hide firmware graphics'},
-    de: {open: 'Firmware-Grafik zeigen', close: 'Firmware-Grafik ausblenden'}
+    en: {open: 'Show firmware graphics', close: 'Hide firmware graphics', loading: 'Opening graphics…'},
+    de: {open: 'Firmware-Grafik zeigen', close: 'Firmware-Grafik ausblenden', loading: 'Grafik wird geöffnet…'}
 });
 
 const pinsT = makeT({
@@ -131,7 +131,7 @@ export default function MachineTerminal({session, title = session.title, isFullS
                     aria-label={graphicsLabel} title={graphicsLabel}
                     style={{background: 'transparent', border: 0, color: 'inherit', cursor: 'pointer'}}>▣</button>}
             </MachineScreenHeader>
-            {session.vdu && graphicsOpen && <React.Suspense fallback={null}>
+            {session.vdu && graphicsOpen && <React.Suspense fallback={<div role="status">{graphicsT(locale, 'loading')}</div>}>
                 <FirmwareVduDisplay source={session.vdu} locale={locale} />
             </React.Suspense>}
             {session.microbitMatrix && <MicrobitMatrix readFrame={session.microbitMatrix}

@@ -233,7 +233,10 @@ Arcade controls** for a 160 × 120 screen with D-pad and A/B input.
 
 PyBadge and micro:bit V2 run compiled BASIC firmware in their board simulators.
 The serial widget can show the same firmware output as a VDU display. The
-isolated preview uses BBCSDL. The ordinary preview uses the partial VDU canvas.
+isolated preview offers BBCSDL and a canvas preview. If BBCSDL fails to prepare,
+Controller replays the captured bytes in the canvas. Switch between renderers
+or retry SDL while the firmware and its text console keep running. The ordinary
+preview uses the partial VDU canvas.
 The physical display models are independent of this serial display. **Draw a
 line and rectangle on the PyBadge TFT** selects **PyBadge · TFT and serial**
 and sends SPI display commands from the firmware. **PyBadge · Serial** keeps

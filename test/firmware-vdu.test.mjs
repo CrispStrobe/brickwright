@@ -89,3 +89,23 @@ test("an idle display bridge waits for bytes, batches writes and discards a pend
     assert.equal(port.onmessage, null);
     assert.equal(closed, true);
 });
+
+test("SDL status is scoped to the current firmware screen epoch", () => {
+    const source = createFirmwareVdu();
+    const statuses = [];
+    const port = {close() {}, postMessage() {}};
+    const bridge = connectFirmwareVdu(source, port, {
+        schedule: () => assert.fail("status messages do not schedule graphics delivery"),
+        cancel: () => {},
+        onStatus: status => statuses.push(status)
+    });
+    const report = value => port.onmessage({data: {type: "status", value}});
+    report("ready");
+    report("failed");
+    report("unknown");
+    source.reset();
+    report("failed");
+    bridge.close();
+    assert.deepEqual(statuses, ["ready", "failed"]);
+    assert.equal(port.onmessage, null);
+});

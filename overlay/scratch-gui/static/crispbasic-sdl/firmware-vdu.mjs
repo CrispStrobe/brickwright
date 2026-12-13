@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {createSDLStream} from '../crispbasic/src/sdl-stream.mjs';
-import {loadDisplayRuntime} from './display-runtime.mjs';
-
 const start = document.querySelector('button');
 const status = document.querySelector('[role=status]');
 const canvas = document.querySelector('canvas');
@@ -12,8 +9,11 @@ if (german) {
     start.textContent = 'Grafik starten';
     canvas.setAttribute('aria-label', 'Firmware-Grafikbildschirm');
 }
-let display, port, offset = 0, runtime;
-const enable = () => { start.disabled = !port || !runtime; };
+let display, port, offset = 0, runtime, createSDLStream, failed = false;
+const enable = () => {
+    start.disabled = failed || !port || !runtime;
+    if (failed || !start.disabled) port?.postMessage({type: 'status', value: failed ? 'failed' : 'ready'});
+};
 
 addEventListener('message', event => {
     if (port || event.source !== parent || event.origin !== location.origin ||
@@ -22,12 +22,18 @@ addEventListener('message', event => {
     enable();
 }, {signal: abort.signal});
 
-const fail = error => {
+const fail = () => {
     if (abort.signal.aborted) return;
-    status.textContent = error.message;
+    failed = true;
+    enable();
     display?.dispose().catch(() => {});
 };
-void loadDisplayRuntime().then(value => {
+void Promise.all([
+    import('../crispbasic/src/sdl-stream.mjs'),
+    import('./display-runtime.mjs').then(module => module.loadDisplayRuntime())
+]).then(([module, value]) => {
+    if (abort.signal.aborted) return;
+    createSDLStream = module.createSDLStream;
     runtime = value;
     enable();
 }).catch(fail);
@@ -36,6 +42,7 @@ const read = () => {
     if (!abort.signal.aborted) port.postMessage({type: 'read', offset});
 };
 start.onclick = async () => {
+    if (start.disabled || start.hidden) return;
     start.hidden = true;
     const getContext = canvas.getContext.bind(canvas);
     canvas.getContext = (type, options) => getContext(type, /^webgl2?$/.test(type) ?
@@ -57,13 +64,13 @@ start.onclick = async () => {
                     status.textContent = german ? 'Grafikaufzeichnung ist voll.' : 'The graphics capture is full.';
                     await display.close();
                 } else read();
-            } catch (error) {
-                fail(error);
+            } catch {
+                fail();
             }
         };
         read();
-    } catch (error) {
-        fail(error);
+    } catch {
+        fail();
     }
 };
 addEventListener('pagehide', () => {
