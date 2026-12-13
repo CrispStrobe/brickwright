@@ -155,8 +155,11 @@ export async function runNativeBenchmark (assets, {signal, onProgress} = {}) {
     const bridge = adaptNativeDosService(machine, dos);
     dos.loadExe(program, {at: 0x0800, args: manifest.program.args || ''});
     bridge.syncSegments();
+    const cpu = machine.cpu;
+    // The AT supplies timer IRQs. The DOS shim only handles its trap page.
+    const step = () => cpu.cs === dos.trapSeg ? dos.step() : machine.step();
     const progress = await runSlices(machine, {signal, max: project === 'whetstone' ? 30000000 : 20000000,
-        terminated: () => dos.terminated, step: () => dos.step(),
+        terminated: () => dos.terminated, step,
         snapshot: () => ({stdout: dos.stdout, screen: dos.screenText()}), onProgress});
     const report = dos.report();
     const output = collectBenchmarkOutput(manifest, dos.stdout, dos.screenText());
