@@ -4,7 +4,10 @@ import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import arcadeLessons from '../overlay/scratch-gui/src/lib/code-example-crispbasic-arcade.js';
 
-const [url, lessonId] = process.argv.slice(2);
+const arguments_ = process.argv.slice(2);
+const compiled = arguments_.includes('--compiled');
+const [url, lessonId] = arguments_.filter(argument => argument !== '--compiled');
+const action = compiled ? 'bw-crispbasic-wasm-arcade' : 'bw-basic-run-sdl-arcade';
 const catalog = [
     {id: 'arcade-pixel', title: {en: 'Move a pixel with the Arcade controls'}},
     ...arcadeLessons
@@ -32,10 +35,11 @@ try {
         await picker.locator('input').fill(title.en);
         await picker.getByRole('button', {name: title.en, exact: true}).click();
         await picker.waitFor({state: 'hidden'});
-        await page.getByTestId('bw-basic-run-sdl-arcade').click();
+        if (compiled) await page.getByTestId('bw-code-primary-run-options').selectOption(action);
+        await page.getByTestId(action).click();
 
         const outer = page.frameLocator('[data-testid="bw-controller-code-display"]');
-        const nested = outer.frameLocator('iframe[title="CrispBASIC SDL display"]');
+        const nested = compiled ? outer : outer.frameLocator('iframe[title="CrispBASIC SDL display"]');
         await nested.getByRole('button', {name: 'Start', exact: true}).click();
         const canvas = nested.locator('canvas');
         const controls = outer.getByRole('group', {name: 'Arcade controls'});
@@ -93,8 +97,15 @@ try {
             console.log(title.en + ' drew at 160×120 and handled A and Stop.');
             continue;
         }
-        await canvas.evaluate(surface => surface.ownerDocument.defaultView.crispbasicSDL.writeInput('q'));
+        if (compiled) await canvas.press('q');
+        else await canvas.evaluate(surface => surface.ownerDocument.defaultView.crispbasicSDL.writeInput('q'));
         await controls.waitFor({state: 'detached'});
+        if (compiled) {
+            await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')
+                ?.getAttribute('data-code-operation-status') === 'SDL finished (exit 0).');
+            console.log(title.en + ' compiled, drew at 160×120 and handled A and Q.');
+            continue;
+        }
         const result = await canvas.evaluate(surface => {
             const {status, exitCode, errors: guestErrors} = surface.ownerDocument.defaultView.crispbasicSDL;
             return {status, exitCode, guestErrors};

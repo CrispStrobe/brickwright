@@ -247,8 +247,17 @@ Uno circuit** requires isolation and a drawing with one Arduino Uno. It drives
 the simulated circuit through the Brickwright I/O ABI. Use
 `scripts/verify-code-crispbasic-wasm-builder.mjs ISOLATED_URL ORDINARY_URL COMPILE_URL`
 to check actual pixels, artifact reuse, both downloads, the missing-circuit
-message and a wired LED transition. The compiled display still needs the Arcade
-control preset and a qualification run with keyboard, D-pad and A/B input.
+message and a wired LED transition.
+
+On the isolated preview, **Build Wasm and run with Arcade controls** compiles
+the same editor listing to WASI and opens the D-pad and A/B widget in Controller.
+The buttons feed the BBCSDL key queue used by compiled `GET` and `INKEY`.
+The toolbar can reuse a WASI artifact built from the same listing. Select the
+Arcade action after loading a gallery lesson to run its compiled version. The
+ordinary preview offers the WASI canvas without Arcade controls. Use the same
+two Arcade verification scripts with `--compiled` to check the compiled route,
+including keyboard input, normal exit, retained pixels, rerun and Stop during
+a blocking input read.
 
 PyBadge and micro:bit V2 run compiled BASIC firmware in their board simulators.
 The serial widget can show the same firmware output as a VDU display. The

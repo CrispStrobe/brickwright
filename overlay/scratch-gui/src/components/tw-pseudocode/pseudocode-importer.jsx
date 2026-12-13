@@ -6599,7 +6599,7 @@ class PseudocodeImporter extends React.Component {
 
     openCompiledWasmApplication (...args) { return importerAction(this, 'openCompiledWasmApplication', args); }
 
-    mountCompiledWasmApplication (application, {name, mode, source, electron}) {
+    mountCompiledWasmApplication (application, {name, mode, source, electron, arcade}) {
         this.disposeCodeRun();
         const run = {active: true, source};
         const ownsDisplay = () => !this._unmounted && this._crispSdlRun === run;
@@ -6610,7 +6610,7 @@ class PseudocodeImporter extends React.Component {
         const vdu = mode === 'graphics';
         const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
         const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
-        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish, electron}) :
+        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish, electron, arcade}) :
             mountCompiledWasiDisplay(application, {vdu, cowgol: mode === 'console', onStatus, onFinish});
         this._crispSdlRun = run;
         this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
@@ -10368,7 +10368,7 @@ class PseudocodeImporter extends React.Component {
                                 {CRISPBASIC_WASM_RUNS.filter(route => sdlActionAvailable(route.id)).map(route => (
                                     <button key={route.id} type="button" data-code-action="run" data-code-explicit-run
                                         data-testid={route.id} style={actionBtn} disabled={this.state.busy || this.state.running}
-                                        onClick={() => this.buildEditorCrispBasicWasm(route.target, false)}>
+                                        onClick={() => this.buildEditorCrispBasicWasm(route.target, false, {arcade: route.arcade})}>
                                         {german ? route.german : route.label}
                                     </button>
                                 ))}
