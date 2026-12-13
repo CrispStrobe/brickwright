@@ -21,8 +21,8 @@ import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-a
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION} from '../bw-debug/pybadge-compile.js';
 import {calliopeBasicRunAvailable, CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION}
     from '../bw-debug/calliope-basic-firmware.js';
-import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, microbitTftRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
-    MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_TFT_RUN_ACTION}
+import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, microbitTftRunAvailable, microbitTftWiredRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
+    MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_TFT_RUN_ACTION, MICROBIT_TFT_WIRED_RUN_ACTION}
     from '../bw-debug/microbit-basic-firmware.js';
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
@@ -327,7 +327,7 @@ export const compiledBoardBasicCanRun = (profileId, device, {remoteToolchains = 
 
 export const basicProfileName = (id, {device, remoteToolchains = true} = {}) => {
     if (device && id === MICROBIT_BASIC_SOURCE_PROFILE && !microbitBasicRunAvailable(device, remoteToolchains) &&
-        !microbitTftRunAvailable(device, remoteToolchains)) {
+        !microbitTftRunAvailable(device, remoteToolchains) && !microbitTftWiredRunAvailable(device, remoteToolchains)) {
         return 'CrispBASIC · micro:bit V2 (C99 source)';
     }
     if (device && compiledBoardBasicProfiles.has(id) && !compiledBoardBasicCanRun(id, device, {remoteToolchains})) {
@@ -397,6 +397,8 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
             microbitBasicRunAvailable(device, remoteToolchains)));
         rows.push(basicSimulatorRoute(MICROBIT_TFT_RUN_ACTION, MICROBIT_BASIC_SOURCE_PROFILE,
             'micro:bit V2 · External TFT and serial', microbitTftRunAvailable(device, remoteToolchains)));
+        rows.push(basicSimulatorRoute(MICROBIT_TFT_WIRED_RUN_ACTION, MICROBIT_BASIC_SOURCE_PROFILE,
+            'micro:bit V2 · Run wired TFT circuit', microbitTftWiredRunAvailable(device, remoteToolchains)));
         rows.push({...run(MICROBIT_BASIC_FIRMWARE_ACTION, 'Build and download micro:bit V2 HEX', 'build',
             microbitBasicFirmwareAvailable(device, remoteToolchains)), runnable: false});
     }

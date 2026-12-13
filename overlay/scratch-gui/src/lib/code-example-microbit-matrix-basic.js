@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {microbitTftRunAvailable, MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_TFT_RUN_ACTION} from './bw-debug/microbit-basic-firmware.js';
+import {microbitTftRunAvailable, microbitTftWiredRunAvailable, MICROBIT_TFT_WIRED_RUN_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_TFT_RUN_ACTION} from './bw-debug/microbit-basic-firmware.js';
 
 const lesson = (id, en, de, source) => ({
     id: `basic-microbit-v2-matrix-${id}`, title: {en, de}, source: source.trim() + '\n',
@@ -151,14 +151,7 @@ END
 `)
 ];
 
-export const microbitTftLessons = microbitTftRunAvailable('microbit') ? [{
-    id: 'basic-microbit-v2-external-tft',
-    title: {en: 'Draw two colours on the external micro:bit TFT', de: 'Zwei Farben auf dem externen micro:bit-TFT zeichnen'},
-    description: {en: 'Draw on the SPI screen, type a number in Controller, then press the onboard A and B buttons.',
-        de: 'Zeichne auf dem SPI-Display, gib im Controller eine Zahl ein und drücke dann die Tasten A und B.'},
-    language: 'basic', machine: 'microbit', profile: MICROBIT_BASIC_SOURCE_PROFILE,
-    kind: 'simulator', runProfile: MICROBIT_TFT_RUN_ACTION,
-    source: `MODE 1
+const drawOnMicrobitTft = `MODE 1
 PROCmatrixPlot(4,4,15)
 GCOL 0,1
 MOVE 0,0
@@ -166,7 +159,16 @@ DRAW 1279,0
 GCOL 0,2
 RECTANGLE FILL 100,400,200,100
 PRINT "TFT READY"
-INPUT "NUMBER? " N
+`;
+
+export const microbitTftLessons = microbitTftRunAvailable('microbit') ? [{
+    id: 'basic-microbit-v2-external-tft',
+    title: {en: 'Draw two colours on the external micro:bit TFT', de: 'Zwei Farben auf dem externen micro:bit-TFT zeichnen'},
+    description: {en: 'Draw on the SPI screen, type a number in Controller, then press the onboard A and B buttons.',
+        de: 'Zeichne auf dem SPI-Display, gib im Controller eine Zahl ein und drücke dann die Tasten A und B.'},
+    language: 'basic', machine: 'microbit', profile: MICROBIT_BASIC_SOURCE_PROFILE,
+    kind: 'simulator', runProfile: MICROBIT_TFT_RUN_ACTION,
+    source: `${drawOnMicrobitTft}INPUT "NUMBER? " N
 PRINT ;"RESULT=";N+1
 PROCpinMode(5,"input-pullup")
 PROCpinMode(11,"input-pullup")
@@ -182,5 +184,16 @@ UNTIL FNdigitalRead(11)=0
 PROCmatrixPlot(4,0,15)
 PRINT "B PRESSED"
 END
+`
+}] : [];
+
+export const microbitTftWiredLessons = microbitTftWiredRunAvailable('microbit') ? [{
+    id: 'basic-microbit-v2-wired-tft',
+    title: {en: 'Draw two colours on a wired micro:bit TFT', de: 'Zwei Farben auf einem verdrahteten micro:bit-TFT zeichnen'},
+    description: {en: 'Run the firmware, then disconnect the SPI clock and run again to see what the wire carries.',
+        de: 'Starte die Firmware und unterbrich danach die SPI-Taktleitung, um ihre Funktion zu sehen.'},
+    language: 'basic', machine: 'microbit', profile: MICROBIT_BASIC_SOURCE_PROFILE,
+    kind: 'circuit', runProfile: MICROBIT_TFT_WIRED_RUN_ACTION, circuitPath: 'microbit-tft-wired.json',
+    source: `${drawOnMicrobitTft}END
 `
 }] : [];

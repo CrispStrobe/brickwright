@@ -2602,7 +2602,26 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             ...(refusals || []).map(r => `${r.subject}: ${r.reason}`)
         ];
 
-        return finishLabwiredAttach(lwTarget, lwAdapter, program.length, stc?.pins || [], createDebugSession);
+        const tftPart = chipKind === 'microbit_v2' && wiredBoard && userFirmware?.tftPart;
+        if (!tftPart) return finishLabwiredAttach(lwTarget, lwAdapter, program.length, stc?.pins || [], createDebugSession);
+        const [{st7735rFrame}, {readMicrobitV2Matrix}] = await Promise.all([
+            import(/* webpackChunkName: "labwired-catalog" */ 'bw-board/devices/st7735r.js'),
+            import(/* webpackChunkName: "labwired-catalog" */ './microbit-tft-board.js')
+        ]);
+        if (!checkMediaLaunch()) {
+            lwTarget.destroy();
+            lwAdapter.sim.free();
+            return null;
+        }
+        runner.microbitTft = true;
+        runner.microbitGpio = {
+            snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)}),
+            matrix: () => readMicrobitV2Matrix(lwAdapter.sim)
+        };
+        const attached = finishLabwiredAttach(lwTarget, lwAdapter, program.length, [], createDebugSession,
+            true, {wallBudgetMs: 6, maxQuantumNs: 62_500}, built);
+        runner.video = () => st7735rFrame(wiredBoard.getDeviceState(tftPart));
+        return attached;
     }
 
 
@@ -5035,7 +5054,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return {hex: null, image: parsed.image, symbols: null, c: null,
                 bytes: parsed.image.length, f_cpu: fw.fCpu || null, format: parsed.format,
                 firmwareAddress: parsed.address, omittedFirmwareBytes: parsed.omitted,
-                extraSegments: parsed.extraSegments};
+                extraSegments: parsed.extraSegments,
+                ...(fw.tftPart && {debugInfo: fw.debugInfo, sourceBreakpoints: fw.sourceBreakpoints, debugImageText: fw.debugImageText})};
         }
         throw new Error(`arbitrary firmware is not wired for the '${kind}' engine yet`);
     }

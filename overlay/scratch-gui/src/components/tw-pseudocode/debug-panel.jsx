@@ -1683,7 +1683,7 @@ class DebugPanel extends React.Component {
         // Do not replace that view with the generic controller mirror.
         if (runner?.esp32S040PartId) return;
         const selected = String(this.state.labwiredChip || '');
-        if (!keyboardSet && !(selected.startsWith('board:') ||
+        if (!keyboardSet && !(runner?.microbitTft || selected.startsWith('board:') ||
             selected === 'firmware:esp32-4848s040-merged-flash' ||
             selected === 'software:samd51-no-asf-simulation' || selected === PYBADGE_UART_SIM)) return;
         if (typeof runner.video !== 'function' || typeof window === 'undefined' ||

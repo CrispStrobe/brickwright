@@ -10,7 +10,28 @@ constexpr int width = 128;
 constexpr int height = 160;
 #include "microbit-tft-pins.h"
 alignas(4) uint8_t transmit[128];
+#ifdef BW_MICROBIT_TFT_GPIO_SPI
+bool hasDrawing;
+#endif
 
+#ifdef BW_MICROBIT_TFT_GPIO_SPI
+// The wired bench consumes GPIO edges. Keep the two transports separate so
+// the built-in Controller display can still use the native EasyDMA model.
+void transfer(size_t count) {
+    const uint32_t clockMask = 1u << g_ADigitalPinMap[clockPin];
+    const uint32_t mosiMask = 1u << g_ADigitalPinMap[mosiPin];
+    for (size_t i = 0; i < count; ++i) {
+        for (unsigned bit = 0x80; bit; bit >>= 1) {
+            if (transmit[i] & bit) NRF_P0->OUTSET = mosiMask;
+            else NRF_P0->OUTCLR = mosiMask;
+            __NOP(); __NOP(); __NOP(); __NOP();
+            NRF_P0->OUTSET = clockMask;
+            __NOP(); __NOP(); __NOP(); __NOP();
+            NRF_P0->OUTCLR = clockMask;
+        }
+    }
+}
+#else
 void transfer(size_t count) {
     NRF_SPIM2->TXD.PTR = reinterpret_cast<uint32_t>(transmit);
     NRF_SPIM2->TXD.MAXCNT = count;
@@ -18,6 +39,7 @@ void transfer(size_t count) {
     NRF_SPIM2->TASKS_START = 1;
     while (!NRF_SPIM2->EVENTS_END) {}
 }
+#endif
 
 void command(uint8_t opcode, const uint8_t *bytes = nullptr, size_t count = 0) {
     digitalWrite(selectPin, LOW);
@@ -33,6 +55,13 @@ void command(uint8_t opcode, const uint8_t *bytes = nullptr, size_t count = 0) {
 }
 
 void fill(int left, int top, int right, int bottom, uint16_t color) {
+#ifdef BW_MICROBIT_TFT_GPIO_SPI
+    // The circuit module starts with black GRAM after reset. Avoid sending
+    // thousands of identical black pixels through the electrical solver.
+    if (!color && !hasDrawing) return;
+    if (color) hasDrawing = true;
+    else if (left == 0 && top == 0 && right == width - 1 && bottom == height - 1) hasDrawing = false;
+#endif
     const uint8_t columns[] = {0, uint8_t(left), 0, uint8_t(right)};
     const uint8_t rows[] = {0, uint8_t(top + 2), 0, uint8_t(bottom + 2)};
     command(0x2a, columns, sizeof columns);
@@ -65,6 +94,11 @@ void initialise() {
     digitalWrite(resetPin, HIGH);
     crispbasic_sdk_delay(10);
 
+#ifdef BW_MICROBIT_TFT_GPIO_SPI
+    pinMode(clockPin, OUTPUT);
+    digitalWrite(clockPin, LOW);
+    pinMode(mosiPin, OUTPUT);
+#else
     // Keep the internal sensor bus on its own shared serial instance.
     // P13 and P15 are the SDK's SCK and MOSI edge pads.
     NRF_SPIM2->PSEL.SCK = g_ADigitalPinMap[PIN_SPI_SCK];
@@ -72,6 +106,7 @@ void initialise() {
     NRF_SPIM2->PSEL.MISO = 0xffffffffu;
     NRF_SPIM2->FREQUENCY = SPIM_FREQUENCY_FREQUENCY_M8;
     NRF_SPIM2->ENABLE = SPIM_ENABLE_ENABLE_Enabled;
+#endif
 
     command(0x11);
     const uint8_t rgb565 = 5;
@@ -83,7 +118,9 @@ void initialise() {
     for (unsigned i = 0; i < 64; ++i) lookup[32 + i] = i;
     command(0x2d, lookup, sizeof lookup);
     command(0x29);
+#ifndef BW_MICROBIT_TFT_GPIO_SPI
     fill(0, 0, width - 1, height - 1, 0);
+#endif
 }
 
 #include "st7735-basic-vdu.h"

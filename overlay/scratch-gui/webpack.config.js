@@ -369,6 +369,8 @@ const baseConfig = new ScratchWebpackConfigBuilder(
             null : process.env.BW_CRISPBASIC_KIM1_ENDPOINT || null),
         'process.env.BW_CRISPBASIC_MICROBIT_TFT_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
             null : process.env.BW_CRISPBASIC_MICROBIT_TFT_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_MICROBIT_TFT_WIRED_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_MICROBIT_TFT_WIRED_ENDPOINT || null),
         'process.env.BW_MICROBIT_BASIC_SIMULATOR': JSON.stringify(['labwired_wasm.js', 'labwired_wasm_bg.wasm']
             .every(asset => existsSync(path.join(__dirname, 'static/labwired', asset)))),
         'process.env.BW_ACK_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_ACK_COMPILE_ENDPOINT || null),
