@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {clearControllerPanel, createWidgetButtonInputs, releaseMomentaryControls, serializeControllerPanel}
     from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {createMachineVideoMirror} from '../overlay/scratch-gui/src/lib/bw-machines/video-mirror.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx',
     import.meta.url), 'utf8');
@@ -108,6 +109,49 @@ test('closing an unchanged inspector, editing unchanged config and removing a st
     view._removeWidget('missing');
     assert.equal(saves.length, 0);
     assert.equal(view._undoStack.length, 0);
+});
+
+for (const mode of ['play', 'edit']) {
+    test(`removing an active monitor in ${mode} detaches that screen and keeps undo history`, t => {
+        const {panel, widget, view, saves} = fixture(t);
+        const monitor = panel.addWidget('PC screen', 'simplevga', {}, {x: 25, y: 80});
+        panel.setMode(mode);
+        let detached = 0;
+        let exited = 0;
+        const frames = new Set();
+        const mirror = createMachineVideoMirror({panel, name: monitor.name, videoFn: () => null,
+            schedule: callback => { frames.add(callback); return callback; },
+            cancel: callback => frames.delete(callback)});
+        mirror.start();
+        assert.equal(frames.size, 1);
+        view.props = {...view.props, machineConsole: {widget: monitor, detach: () => {
+            detached++;
+            mirror.stop();
+        }},
+            isFullScreen: mode === 'play', onExitFullScreen: () => { exited++; }};
+        view._removeWidget(monitor.name, monitor);
+        assert.equal(panel.getWidget('PC screen'), null);
+        assert.equal(panel.getWidget('first'), widget);
+        assert.equal(detached, 1);
+        assert.equal(mirror.running, false);
+        assert.equal(frames.size, 0);
+        assert.equal(exited, mode === 'play' ? 1 : 0);
+        assert.equal(saves.length, 1);
+        view._undo();
+        assert.equal(panel.getWidget('PC screen').layout.y, 80);
+        assert.equal(detached, 1);
+    });
+}
+
+test('a late remove action cannot delete a replacement monitor with the same name', t => {
+    const {panel, view, saves} = fixture(t);
+    const old = panel.addWidget('PC screen', 'simplevga');
+    panel.removeWidget(old.name);
+    const replacement = panel.addWidget('PC screen', 'simplevga');
+    view.props = {...view.props, machineConsole: {widget: replacement, detach: assert.fail}};
+    view._removeWidget(old.name, old);
+    assert.equal(panel.getWidget(old.name), replacement);
+    assert.equal(saves.length, 0);
 });
 
 test('asset loads follow the renamed widget, but stale requests and replacement widgets are ignored', async t => {

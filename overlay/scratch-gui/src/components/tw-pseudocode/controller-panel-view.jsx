@@ -1288,17 +1288,19 @@ function WidgetButton({widget, mode, inputs}) {
     </button>;
 }
 
-function RemoveWidgetButton({name, onRemove}) {
+function RemoveWidgetButton({name, onRemove, inline = false}) {
     // Keep pointer capture on the draggable widget from swallowing the click.
     return (
         <button
+            type="button"
             onClick={onRemove}
             onPointerDown={e => e.stopPropagation()}
             data-testid={'bw-ctl-remove-' + name}
             title={t('remove')}
             aria-label={t('remove')}
             style={{
-                position: 'absolute', top: 2, right: 2, zIndex: 20,
+                ...(!inline && {position: 'absolute', top: 2, right: 2, zIndex: 20}),
+                flexShrink: 0,
                 width: 18, height: 18, lineHeight: '16px', padding: 0,
                 background: '#fee2e2', color: '#dc2626',
                 border: '1px solid #fca5a5', borderRadius: 4,
@@ -1827,13 +1829,20 @@ class ControllerPanelView extends React.Component {
         this._recordUndo(before, 'Add widget');
     }
 
-    _removeWidget(name) {
-        if (!this._getPanel().getWidget(name)) return;
+    _removeWidget(name, expected) {
+        const panel = this._getPanel();
+        const widget = panel.getWidget(name);
+        if (!widget || (expected && widget !== expected)) return;
+        const monitor = this.props.machineConsole;
         this._finishLayout(true);
         const before = this._snapshot();
         this._buttonInputs?.release(name);
-        releaseMomentaryControls(this._getPanel(), name);
-        this._getPanel().removeWidget(name);
+        releaseMomentaryControls(panel, name);
+        panel.removeWidget(name);
+        if (monitor?.widget === widget) {
+            monitor.detach?.();
+            if (this.props.isFullScreen) this.props.onExitFullScreen?.();
+        }
         this._persist();
         this._recordUndo(before, 'Remove widget');
     }
@@ -2382,6 +2391,8 @@ class ControllerPanelView extends React.Component {
                                         style={{border: '1px solid #c5d5d8', borderRadius: 8, height: '100%', display: 'flex',
                                             flexDirection: 'column', overflow: 'hidden', position: 'relative', background: '#0b1016'}}>
                                         <MachineConsole widget={w} locale={this.props.locale}
+                                            headerActions={<RemoveWidgetButton name={w.name} inline
+                                                onRemove={() => this._removeWidget(w.name, w)} />}
                                             title={w.layout.label || (this.props.machineConsole.face ?
                                                 machineScreenFaceLabel(this.props.machineConsole.face, this.props.locale) : w.name)}
                                             displayAspect={machineScreenAspect(w, this.props.machineConsole.face)}
