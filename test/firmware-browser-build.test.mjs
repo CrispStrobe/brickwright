@@ -273,6 +273,51 @@ async function addWorker (f, options = {}) {
     return {file, code, carrier, blob};
 }
 
+const namedWorkerFactory = `function _node_modules_workerLoader_dist_workers_InlineWorkerJs(module, exports, __webpack_require__) {
+      "use strict";
+
+      // http://stackoverflow.com/questions/10343913/how-to-create-a-web-worker-from-a-string
+      var URL = window.URL || window.webkitURL;
+      module.exports = function (content, url) {
+        try {
+          try {
+            var blob;
+            try {
+              // BlobBuilder = Deprecated, but widely implemented
+              var BlobBuilder = window.BlobBuilder || window.WebKitBlobBuilder || window.MozBlobBuilder || window.MSBlobBuilder;
+              blob = new BlobBuilder();
+              blob.append(content);
+              blob = blob.getBlob();
+            } catch (e) {
+              // The proposed API
+              blob = new Blob([content]);
+            }
+            return new Worker(URL.createObjectURL(blob));
+          } catch (e) {
+            return new Worker('data:application/javascript,' + encodeURIComponent(content));
+          }
+        } catch (e) {
+          if (!url) {
+            throw Error('Inline worker is not supported');
+          }
+          return new Worker(url);
+        }
+      };
+
+      /***/
+    }`;
+
+test('the exact unminified Webpack factory also binds the observed worker', async t => {
+    const f = await fixture(t);
+    await addWorker(f, {factory: namedWorkerFactory});
+    const result = await verifyFirmwareBrowserBuild(f);
+    assert.equal(result.responses.at(-1).derivedFrom[0].factorySha256, sha256(namedWorkerFactory));
+
+    const changed = await fixture(t);
+    await addWorker(changed, {factory: namedWorkerFactory.replace('blob.append(content)', 'blob.append(url)')});
+    await assert.rejects(verifyFirmwareBrowserBuild(changed), /reviewed generator/);
+});
+
 test('an executable blob binds its complete decoded worker bytes to an observed build generator', async t => {
     const f = await fixture(t), worker = await addWorker(f);
     const result = await verifyFirmwareBrowserBuild(f), response = result.responses.at(-1);
