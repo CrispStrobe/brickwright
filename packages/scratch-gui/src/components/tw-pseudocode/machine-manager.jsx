@@ -12,6 +12,7 @@
 
 import React from 'react';
 import {readLocalXtFloppy} from '../../lib/bw-machines/local-floppy.js';
+import {readGuestFileBytes} from '../../lib/bw-machines/guest-file-bytes.js';
 import {readLocalSpectrum} from '../../lib/bw-machines/local-spectrum.js';
 import {PDP11_DEVICE, PDP11_LABEL, PDP11_LICENSE, downloadPdp11Disk, readPdp11Disk} from '../../lib/bw-lang/ack-pdp11.js';
 import {createPdp11Terminal} from '../../lib/bw-machines/pdp11-terminal.js';
@@ -465,11 +466,13 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         if (localConfStatus || !localDisk || !onRun) return;
         try {
             const confText = DOSBOX_PROFILE_HEADER.test(text) ? text : '';
+            const size = localDisk.size;
             const cfg = localDosboxMachine({confText,
-                fileName: localDisk.name, byteLength: localDisk.size,
+                fileName: localDisk.name, byteLength: size,
                 nativeBlocks: localNativeBlocks});
             await run(cfg, {fetcher: async (ref, options) => ref.url === 'local-media:disk'
-                ? {bytes: new Uint8Array(await localDisk.arrayBuffer())} : defaultImageFetcher(ref, options)}, {localMediaKind: 'raw-hdd'});
+                ? {bytes: await readGuestFileBytes(localDisk, size, 'hard disk image', options?.signal)}
+                : defaultImageFetcher(ref, options)}, {localMediaKind: 'raw-hdd'});
         } catch (e) { setStatus(e.message); }
     };
     const selectDosPackage = file => {
@@ -516,10 +519,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const runBios = async () => {
         try {
             const cfg = localAtBiosMachine(freeMedia);
+            const firmware = new Map([
+                ['local-media:bios', {file: freeMedia.bios, size: freeMedia.bios?.size, label: 'AT BIOS ROM'}],
+                ['local-media:vga-rom', {file: freeMedia.vgaRom, size: freeMedia.vgaRom?.size, label: 'VGA option ROM'}]
+            ]);
             await run(cfg, {fetcher: async (ref, options) => {
-                const file = ref.url === 'local-media:bios' ? freeMedia.bios :
-                    ref.url === 'local-media:vga-rom' ? freeMedia.vgaRom : null;
-                return file ? {bytes: new Uint8Array(await file.arrayBuffer())} : defaultImageFetcher(ref, options);
+                const entry = firmware.get(ref.url);
+                return entry?.file
+                    ? {bytes: await readGuestFileBytes(entry.file, entry.size, entry.label, options?.signal)}
+                    : defaultImageFetcher(ref, options);
             }}, {localMediaKind: 'at-bios'});
         } catch (error) { setStatus(error.message); }
     };
@@ -539,11 +547,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             signal.throwIfAborted();
             const cfg = localFreedosVgaMachine({...media, nativeBlocks: freeNativeBlocks});
             const files = {};
-            for (const slot of ['hdd', 'floppy', 'bios', 'vgaRom']) {
-                if (!media[slot]) continue;
-                const bytes = await media[slot].arrayBuffer();
-                signal.throwIfAborted();
-                files[slot === 'vgaRom' ? 'vga-rom' : slot] = new Uint8Array(bytes);
+            const selected = [
+                ['hdd', media.hdd, 'hard disk image'],
+                ['floppy', media.floppy, 'FreeDOS floppy'],
+                ['bios', media.bios, 'AT BIOS ROM'],
+                ['vga-rom', media.vgaRom, 'VGA option ROM']
+            ].filter(([, file]) => file).map(([slot, file, label]) => ({slot, file, label, size: file.size}));
+            for (const {slot, file, label, size} of selected) {
+                files[slot] = await readGuestFileBytes(file, size, label, signal);
             }
             const result = await onRun(cfg, {signal, fetcher: ref => {
                 const slot = ref.url.slice('local-media:'.length);
@@ -658,10 +669,11 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const m68kDemoTitle = /^de/i.test(locale) ? 'Serielles Echo' : 'Serial echo';
     const m68kImportTitle = /^de/i.test(locale) ? '68000-ROM laden' : 'Load 68000 ROM';
     const runM68k = file => launchWithMedia(M68K_SERIAL_MACHINE, async signal => {
-        if (file && (file.size < 8 || file.size > M68K_ROM_MAX_BYTES)) {
+        const size = file?.size;
+        if (file && (!Number.isSafeInteger(size) || size < 8 || size > M68K_ROM_MAX_BYTES)) {
             throw new RangeError('68000 ROM must contain reset vectors and fit in 64 KiB.');
         }
-        const rom = file ? new Uint8Array(await file.arrayBuffer()) : m68kSerialDemo();
+        const rom = file ? await readGuestFileBytes(file, size, '68000 ROM', signal) : m68kSerialDemo();
         signal.throwIfAborted();
         const session = await createM68kTerminal(rom, {locale, signal});
         if (signal.aborted) {

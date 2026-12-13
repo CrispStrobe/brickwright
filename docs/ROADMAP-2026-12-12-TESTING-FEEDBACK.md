@@ -116,6 +116,10 @@ the 386 DOS services route for standalone executables. It follows guest drive
 and directory changes, drops unmounted media and unsupported optical mounts,
 and forwards the command tail. Hosted Media Lab paths resolve against the
 manifest origin and legacy floppy checksums are verified on launch.
+Local HDD, AT firmware, FreeDOS, 68000, XT/floppy library, ELKS, MINIX and
+xv6 picks verify the actual read extent and retain their own bytes before
+emulation. Boot cancellation preserves its reason even if a pending file
+read later fails. The VPS xv6 check saved and reopened the live filesystem.
 
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
 The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
