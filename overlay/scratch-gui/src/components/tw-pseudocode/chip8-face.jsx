@@ -8,38 +8,63 @@ const activateKey = event => event.key === 'Enter' || event.key === ' ';
 export default function Chip8Face ({session, locale}) {
     const canvas = React.useRef(null);
     const face = React.useRef(null);
-    const [failure, setFailure] = React.useState(null);
+    const heldKeys = React.useRef(new Set());
+    const [trap, setTrap] = React.useState(null);
+    const failure = trap?.session === session ? trap.message : null;
     const german = /^de/i.test(locale || '');
+    const releaseKeys = React.useCallback(() => {
+        heldKeys.current.clear();
+        session.releaseKeys();
+    }, [session]);
     React.useEffect(() => {
         const context = canvas.current?.getContext('2d');
-        if (failure || !context) return undefined;
-        const frame = context.createImageData(chip8Width, chip8Height);
-        return startChip8Clock(session, pixels => {
-            for (let index = 0; index < pixels.length; index++) {
-                const offset = index * 4;
-                const lit = pixels[index] !== 0;
-                frame.data[offset] = lit ? 219 : 12;
-                frame.data[offset + 1] = lit ? 247 : 31;
-                frame.data[offset + 2] = lit ? 224 : 25;
-                frame.data[offset + 3] = 255;
-            }
-            context.putImageData(frame, 0, 0);
-        }, error => setFailure(error.message));
-    }, [session, failure]);
+        const host = face.current?.ownerDocument?.defaultView || globalThis.window;
+        let stop = releaseKeys;
+        if (!failure && context) {
+            const frame = context.createImageData(chip8Width, chip8Height);
+            stop = startChip8Clock(session, pixels => {
+                for (let index = 0; index < pixels.length; index++) {
+                    const offset = index * 4;
+                    const lit = pixels[index] !== 0;
+                    frame.data[offset] = lit ? 219 : 12;
+                    frame.data[offset + 1] = lit ? 247 : 31;
+                    frame.data[offset + 2] = lit ? 224 : 25;
+                    frame.data[offset + 3] = 255;
+                }
+                context.putImageData(frame, 0, 0);
+            }, error => setTrap({session, message: error.message}));
+        }
+        host?.addEventListener('blur', releaseKeys);
+        return () => {
+            host?.removeEventListener('blur', releaseKeys);
+            heldKeys.current.clear();
+            stop();
+        };
+    }, [session, failure, releaseKeys]);
     const key = (event, pressed) => {
         const name = event.key.toLowerCase();
-        if (!keyboard.has(name) || (pressed && (event.ctrlKey || event.metaKey || event.altKey))) return;
+        const code = event.nativeEvent?.code || event.code;
+        const source = `key-${code && code !== 'Unidentified' ? code : name}`;
+        if (!pressed) {
+            if (!heldKeys.current.delete(source)) return;
+            event.preventDefault();
+            session.release(source);
+            return;
+        }
+        if (failure || !keyboard.has(name) || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
         event.preventDefault();
-        if (pressed) session.press(name, keyboard.get(name));
-        else session.release(name);
+        if (event.repeat || heldKeys.current.has(source)) return;
+        heldKeys.current.add(source);
+        session.press(source, keyboard.get(name));
     };
     const reset = () => {
+        heldKeys.current.clear();
         session.reset();
-        setFailure(null);
+        setTrap(null);
     };
     return <div ref={face} data-testid="bw-chip8-face" tabIndex={0} aria-label="CHIP-8"
         onKeyDown={event => key(event, true)} onKeyUp={event => key(event, false)}
-        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) session.releaseKeys(); }}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) releaseKeys(); }}
         style={{flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, padding: 8}}>
         <div style={{flex: '1 1 0', minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
             background: '#0c1f19', borderRadius: 4}}>
@@ -53,22 +78,29 @@ export default function Chip8Face ({session, locale}) {
             <div aria-label={german ? 'CHIP-8-Tastenfeld' : 'CHIP-8 keypad'}
                 style={{display: 'grid', gridTemplateColumns: 'repeat(4, minmax(28px, 1fr))', gap: 3}}>
                 {keypad.map(value => {
-                    const source = `pad-${value}`;
-                    return <button key={value} type="button" style={{touchAction: 'none'}}
+                    const pointerSource = event => `pad-${value}-pointer-${event.pointerId}`;
+                    const keySource = name => `pad-${value}-key-${name}`;
+                    const releasePointer = event => session.release(pointerSource(event));
+                    return <button key={value} type="button" style={{touchAction: 'none'}} disabled={Boolean(failure)}
                         onPointerDown={event => {
-                            event.currentTarget.setPointerCapture(event.pointerId);
-                            session.press(source, value);
+                            if (failure || event.button !== 0) return;
+                            try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* not an active pointer */ }
+                            session.press(pointerSource(event), value);
                         }}
-                        onLostPointerCapture={() => session.release(source)}
+                        onPointerUp={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
                         onKeyDown={event => {
-                            if (!activateKey(event)) return;
+                            if (!activateKey(event) || failure) return;
                             event.preventDefault();
-                            session.press(source, value);
+                            if (!event.repeat) session.press(keySource(event.key), value);
                         }}
                         onKeyUp={event => {
                             if (!activateKey(event)) return;
                             event.preventDefault();
-                            session.release(source);
+                            session.release(keySource(event.key));
+                        }}
+                        onBlur={() => {
+                            session.release(keySource('Enter'));
+                            session.release(keySource(' '));
                         }}>{value.toString(16).toUpperCase()}</button>;
                 })}
             </div>

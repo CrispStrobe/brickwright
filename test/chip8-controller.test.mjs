@@ -150,13 +150,13 @@ test('the rendered CHIP-8 face paints pixels, handles controls and releases inpu
         root.props.onKeyDown(keyboardEvent);
         root.props.onKeyUp(keyboardEvent);
         const button = renderer.root.findAllByType('button').find(node => node.props.children === '9');
-        button.props.onPointerDown({currentTarget: {setPointerCapture () {}}, pointerId: 1});
-        button.props.onLostPointerCapture();
+        button.props.onPointerDown({button: 0, currentTarget: {setPointerCapture () {}}, pointerId: 1});
+        button.props.onLostPointerCapture({pointerId: 1});
         renderer.root.findAllByType('button').find(node => node.props.children === 'Reset').props.onClick();
     } finally {
         act(() => renderer.unmount());
     }
-    assert.deepEqual(inputs, [['press', 'arrowright', 9], ['release', 'arrowright'],
-        ['press', 'pad-9', 9], ['release', 'pad-9'], ['reset'], ['release all']]);
+    assert.deepEqual(inputs, [['press', 'key-arrowright', 9], ['release', 'key-arrowright'],
+        ['press', 'pad-9-pointer-1', 9], ['release', 'pad-9-pointer-1'], ['reset'], ['release all']]);
     assert.equal(clock.pending, 0);
 });
