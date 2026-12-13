@@ -143,31 +143,70 @@ particularly optional sound components and firmware, before distribution.
 
 ### Wired 386DX breadboard
 
-Offer the wired 386DX beside the functional 386 PC in Machines. Use the
-Breadboarding Labs build as a learning reference for the reset and clock
-circuit, bus controller, address latches, data buffers, and POST port.
-Reference the Intel datasheet for signal behavior. Use an original circuit
-and redistributable test firmware.
+Offer the wired 386DX beside the functional 386 PC in Machines. Start with
+bw-board's 386 instruction engine and reuse the Harris 286 bus/test
+contracts where they apply. The Harris proof already exercises an
+authoritative wired memory path, READY-stalled odd transfers, mixed
+single stepping and disconnected RAM pins. Its qualified memory fixture
+provides a reference for how to test the interface.
+[Harris hybrid implementation](https://github.com/CrispStrobe/bw-board/blob/40cf6beb985b9b21677c7521092f3d3255333a49/docs/HARRIS-HYBRID-CPU-IMPLEMENTATION.md)
+
+Use the Breadboarding Labs series as the reference for incremental lessons.
+Its `DeskPro386_16` repository declares MIT and contains KiCad, CUPL and
+PALASM files. Its README identifies material transcribed from Compaq's
+design documents and mentions a legacy tool archive. Audit provenance by
+file before redistributing any of those items. Use an original circuit and
+an owned, redistributable EPROM for the first lesson.
 [Breadboard series](https://www.youtube.com/playlist?list=PL0HI91x0gPoGCINU_xEbs1fEjoHymO5l0)
-[Bus controller build](https://www.youtube.com/watch?v=gTiVqVcP0AU)
+[DeskPro source and provenance](https://github.com/breadboardinglabs/DeskPro386_16/blob/39537333e0ad568f704aeb2507c30037cbf56dc9/README.md)
+[Repository license](https://github.com/breadboardinglabs/DeskPro386_16/blob/39537333e0ad568f704aeb2507c30037cbf56dc9/LICENSE)
+
+The bus interface must be resumable between transfers and during waits.
+The initial non-pipelined pin model needs CLK2, RESET, A2–A31, D0–D31,
+BE0#–BE3#, ADS#, READY#, BS16# and the W/R#, M/IO# and D/C# status lines.
+The circuit drives read data and transfer completion. Subsequent admission
+covers INTR/NMI and interrupt acknowledge, HOLD/HLDA, LOCK#, NA# address
+pipelining and prefetch behavior. An instruction can have several transfers
+with earlier effects already visible when a later transfer stalls or
+faults. The interface must preserve that ordering.
 [Intel386 DX datasheet](https://media.digikey.com/pdf/Data%20Sheets/Intel%20PDFs/Intel386%20DX.pdf)
 
-Start with the bw-board CPU and a circuit-driven bus interface. An instruction
-can issue multiple ordered transfers. The simulator must let attached devices
-drive data and signal readiness for each transfer, and let the debugger and
-logic analyzer observe the address, byte lanes, strobes and waits. Qualify
-first access to the reset ROM, 8/16/32-bit lane handling, programmable READY#
-waits and BS16# bus sizing before adding interrupt acknowledge and more
-devices. The first lesson should run an original ROM that writes a POST code
-and tests wired SRAM. A visibly miswired byte lane or missing READY# must
-change the result. Add UART, PIC/PIT and storage as separately qualified
-circuits.
+| Milestone | Acceptance |
+|---|---|
+| W386-00 | Map the DeskPro and breadboard references to an original lesson circuit and record the provenance of each reused file. |
+| W386-01–02 | Add the PGA CPU component and non-pipelined bus state machine. Verify reset and the first visible ROM fetch. |
+| W386-03–04 | Connect the bw-board CPU and execute an owned reset ROM that emits a POST byte through the wired decoder. |
+| W386-05–07 | Wire four byte-wide SRAM banks, 8/16/32-bit lane selection, READY# waits and BS16# transfers. Exercise latches, buffers and decode logic. Disconnect a data lane and hold READY# inactive in independent negative checks. |
+| W386-08–09 | Add wired UART, PIC, PIT and ISA, followed by interrupt acknowledgement, DMA arbitration, locked transfers and address pipelining. Check ordered traces across bus ownership changes. |
+| W386-10–11 | Boot a redistributable DOS image through actual wired I/O. Run a protected-mode program on the same board. |
+| W386-12 | Compile the wired region to WASM and compare architecture state, RAM, ordered transfers, wait periods and failure behavior with the clock-stepped reference. Measure throughput and Stop latency. |
+| W386-13–14 | Investigate Tiny386 as a replaceable instruction engine and ao486 as an independent RTL-based 486 target. Keep both evaluations outside the first wired 386DX proof. |
 
-Share Code, Controller and debugger controls across both machine routes.
-Share an execution core only where its bus interface can expose every
-required transfer in order and suspend at the modeled circuit's boundaries.
-A fast backend may publish a coarse machine trace for debugging. The wired
-machine's logic analyzer needs the actual signals from its simulated nets.
+Use the same wired circuit model for **Clock-stepped** and **Wired,
+accelerated** modes. Clock-stepped resolves each modeled clock period and
+feeds the logic analyzer from the simulated nets. Accelerated mode can batch
+settled work inside the owning backend while respecting observable signal,
+device, debugger and input boundaries. Use the same qualification fixtures
+in both modes. The **Functional PC** route owns its CPU, RAM and devices in
+one backend and publishes UI updates at slice boundaries. Share Code,
+Controller and debugger controls across the routes.
+
+Tiny386 can execute the functional PC with direct RAM accesses. A wired
+adapter needs to bring every external fetch, load, store and string
+transfer through the modeled bus, including any access currently serviced
+by a RAM shortcut. Prove disconnected wires and wait states before sharing
+the core between routes.
+[Tiny386 CPU interface](https://github.com/hchunhui/tiny386/blob/157cd7020b14fa30c8ae24fccb2fe1be2d6c856d/i386.h)
+[Tiny386 predecoded engine](https://github.com/hchunhui/tiny386/blob/157cd7020b14fa30c8ae24fccb2fe1be2d6c856d/fast/fast_pd.h)
+
+ao486 exposes Avalon memory and I/O interfaces and its own pipeline and
+caches. It is suitable for investigating a separate RTL-based 486 lesson.
+The upstream license covers `rtl`, `ao486_tool` and `sim` under BSD-2-Clause
+terms and identifies separate Bochs-derived and guest assets. Review
+ao486-sim and any firmware separately before reuse.
+[ao486 architecture](https://github.com/alfikpl/ao486#features)
+[ao486 license](https://github.com/alfikpl/ao486/blob/master/LICENSE)
+[ao486-sim](https://github.com/nand2mario/ao486-sim)
 
 See the [benchmark CLI](MACHINE-ROUTE-QUALIFICATION.md#browser-free-native-386-benchmarks)
 and [upstream 386 performance work](https://github.com/CrispStrobe/bw-board/blob/95d102ff301261c4e9ea559484f46585b528aad5/docs/I80386-10X-PERFORMANCE.md).
