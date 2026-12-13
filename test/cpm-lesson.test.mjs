@@ -344,3 +344,30 @@ test('a VDP CP/M drive saved by the guest reopens and runs a file from its resto
     const vdp = second.machine.chips.vdp1;
     assert.match(Buffer.from(vdp.vram.subarray(vdp.nameBase, vdp.nameBase + 960)).toString('ascii'), /RESTORED DISK/);
 });
+
+test('BBC BASIC receives consecutive pasted program lines through the paced CP/M VDP console', async () => {
+    const {createCpmConsoleInput} = await import('../overlay/scratch-gui/src/lib/bw-debug/cpm-console-input.js');
+    const config = {...CPM64K, ports: [...CPM64K.ports, {kind: 'vdp', name: 'vdp1', at: 0x98}]};
+    const bios = shippedRom('cpm-bios-vdp.bin');
+    const system = createCpmSystem({ccpBdos: shippedRom('cpm22-64k.bin'), bios,
+        files: {'BBCBASIC.COM': shippedRom('bbcbasic.com')}, Z80Machine, CPM64K: config});
+    const vdp = system.machine.chips.vdp1;
+    const screen = () => Buffer.from(vdp.vram.subarray(vdp.nameBase, vdp.nameBase + 960)).toString('ascii');
+    const conin = bios[10] | bios[11] << 8;
+    stepUntil(system, () => system.cpu.pc === conin && system.consoleIdle(), 'CP/M command prompt');
+    const input = createCpmConsoleInput(system.machine.chips.acia1, system.sendKey);
+    const wait = (ready, description) => {
+        for (let frame = 0; frame < 110; frame++) {
+            for (let step = 0; step < 10000; step++) system.step();
+            if (ready()) return;
+            input.flush();
+        }
+        assert.fail(`${description}: ${screen()}`);
+    };
+    assert.equal(input.send('BBCBASIC\r'), true);
+    wait(() => /BBC BASIC[\s\S]*>/i.test(screen()), 'BBC BASIC prompt');
+    assert.equal(input.send('10 PRINT 6*7\r20 END\rRUN\r'), true);
+    wait(() => /42/.test(screen()), 'result of the pasted listing');
+    assert.match(screen(), />20 END/);
+    assert.match(screen(), />RUN/);
+});

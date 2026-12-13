@@ -57,6 +57,7 @@ import {picoBasicAtPrompt, picoBasicConsoleSpec} from '../bw-machines/pico-basic
 import {mountPicoFlashStorage} from '../bw-machines/pico-basic-flash.js';
 import {createEngineeringInputRoute} from './engineering-input-route.js';
 import {cpmFileName} from './cpm-z80.js';
+import {createCpmConsoleInput} from './cpm-console-input.js';
 import { canRecordDebugInput } from 'bw-board/debug-replay-contract.js';
 import { createTrace, IO_SFRS, TIMER_SFRS } from './trace.js';
 import {createDebugFoundation, subscribeDebugTargetEvents} from './debug-foundation.js';
@@ -3887,13 +3888,19 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 (bootMedia.romDebugInfo.producer === 'ack-hol0' ? z80Source.createAckCpmSourceMachine
                     : z80Source.createZ80SourceMachine)(target));
         }
+        if (isCpmSystem && bootMedia.machinePreset === 'CPM64K_TMS9918') {
+            const acia = result.adapter.machine.chips.acia1;
+            const input = createCpmConsoleInput(acia, runner.sendSerial);
+            runner.sendSerial = guardGuestInput(input.send);
+            terminalFrame = input.flush;
+        }
         if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {
             const drive = {
                 capture: () => {
                     if (destroyed || runner.cpmDrive !== drive) throw new Error('The CP/M session changed');
                     return result.adapter.captureCpmDisk();
                 },
-                read: file => readCpmDriveImage(file, cpmDiskSize, cpmSystemBytes)
+                read: (file, signal) => readCpmDriveImage(file, cpmDiskSize, cpmSystemBytes, signal)
             };
             runner.cpmDrive = drive;
         }
