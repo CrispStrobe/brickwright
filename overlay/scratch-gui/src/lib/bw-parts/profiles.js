@@ -316,7 +316,7 @@ export const REFUSED = Object.freeze({
         'hx711', 'nrf24l01', 'hc05', 'dfplayer_mini', 'ze08_ch2o', 'max232',
         'rf433_tx', 'rf433_rx', 'ds1302', 'ds3231', 'bmp280', 'tcs34725',
         'bh1750', 'ina219', 'vl53l0x', 'sgp30', 'veml7700', 'as5600',
-        'mpu6050', 'eeprom'
+        'mpu6050', 'eeprom', 'sh1106'
     ]
 });
 

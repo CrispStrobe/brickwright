@@ -313,6 +313,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         let board = null, target = null, session = null, symbols = null, destroyed = false;
         const speed = 1;
         let releaseEsp32S040Target = null, sourceDebug = null, espSerialInput = null;
+        let releaseAvrFirmwarePins;
         let engineNotes = [], serialLines = [], variableTable = [], pinTable = [], status = {};
         let sessionOperationOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
         let imageProvenance, boardBaseNs, reverseCursor, blockOf, yieldOf;
