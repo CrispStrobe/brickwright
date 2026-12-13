@@ -1636,10 +1636,11 @@ node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL --snapshots
 node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL --spi-sensors
 ```
 
-A repeat using LabWired `2edfa4d6` in the same GUI bundle passed
-all ten mixed SPI and 5 V I²C cards. The standalone wired replays of the
-shipped HEX images also passed all 35 mixed-bus scenarios and all 30 I²C
-snapshot scenarios with that engine and Board `8318abe`.
+All 25 cards passed again with LabWired `2edfa4d6` in the same
+Brickwright `94f2dc3c` GUI bundle and its installed Board `8318abe`
+and Circuit UI `cc1ff08`. The standalone wired replays of the shipped
+HEX images also passed all 35 mixed-bus scenarios and all 30 I²C
+snapshot scenarios with the new engine and the same Board revision.
 [Verified engine assets](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-2edfa4d6)
 
 The hosted deployment replay is still open.
