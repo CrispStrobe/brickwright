@@ -10,7 +10,10 @@ export const circuitOperation = (name, args) => ({...byName.get(name), values: a
 export function namedCircuitOperation (device, service, input) {
     const key = {pwm: 'led-pwm', motor: 'l293d', 'bus-held': 'pcf8574'}[device] || device;
     const local = CRISP_CIRCUIT_API[key] || [];
-    const candidates = [...local, ...CRISP_CIRCUIT_API.gpio];
+    const dependencies = key === 'tmp36' ? CRISP_CIRCUIT_API.mcp3008 : [];
+    const candidates = [...local, ...dependencies, ...CRISP_CIRCUIT_API.gpio]
+        .sort((a, b) => b.args.filter(arg => typeof arg === 'number').length -
+            a.args.filter(arg => typeof arg === 'number').length);
     for (const fn of candidates) {
         if (fn.service !== service) continue;
         const values = {};

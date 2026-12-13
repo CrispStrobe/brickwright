@@ -28,6 +28,11 @@ export const peripheralFixtures = Object.freeze({
     ssd1306: 'crisplib-i2c-sensors-bench.json',
     bmp280: 'crisplib-i2c-sensors-bench.json',
     servo: 'crisplib-servo-bench.json',
+    '74hc595': 'crisplib-74hc595-bench.json',
+    '74hc165': 'crisplib-74hc165-bench.json',
+    'seven-segment': 'crisplib-seven-segment-bench.json',
+    'keypad-4x4': 'crisplib-keypad-4x4-bench.json',
+    tmp36: 'crisplib-tmp36-bench.json',
     ...i2cSensorFixtures
 });
 
@@ -49,6 +54,26 @@ const sensorChecks = (kind, address, words) => [
 ];
 
 const suites = [
+    {id: '74hc595', comment: '74HC595 output shift register', checks: [
+        [48, [11, 13, 11, 165], -1, 'check'], setup(48, 11, 13, 10, 165), setup(4, 600),
+        setup(48, 11, 13, 10, 90), setup(4, 600)
+    ]},
+    {id: '74hc165', comment: '74HC165 input shift register', checks: [
+        [49, [12, 12, 10], -1, 'check'], [49, [12, 13, 10], 165, 'sample']
+    ]},
+    {id: 'seven-segment', comment: 'Hexadecimal digit through a 74HC595', checks: [
+        setup(50, 11, 13, 10, 10), setup(4, 600),
+        ...(Array.from({length: 16}, (_, digit) => [setup(50, 11, 13, 10, digit), setup(4, 1)]).flat()),
+        [50, [11, 13, 10, 17], -1, 'check'],
+        setup(50, 11, 13, 10, 16), setup(4, 600), setup(50, 11, 13, 10, 10), setup(4, 600)
+    ]},
+    {id: 'keypad-4x4', comment: 'Matrix keypad', checks: [
+        [51, [2, 4], -1, 'check'], [51, [2, 6], 10, 'sample'], setup(4, 10), [51, [2, 6], 0, 'check']
+    ]},
+    {id: 'tmp36', comment: 'TMP36 sensor voltage in millivolts', checks: [
+        setup(22, 13, 11, 10, 12), [52, [0, 0], -1, 'check'], [52, [0, 5000], 747, 'sample'],
+        setup(4, 10), [52, [0, 5000], 400, 'check']
+    ]},
     {id: 'tcs34725', comment: 'TCS34725 color sensor', checks: sensorChecks(1, 0x29, [50000, 256, 30219, 65535])},
     {id: 'ina219', comment: 'INA219 shunt and bus voltage', checks: sensorChecks(2, 0x40, [-1250, 9602])},
     {id: 'mpu6050', comment: 'MPU6050 motion sample', checks: [
@@ -154,7 +179,7 @@ const basic = {
     lines: (args, expected, sample, named) => {
         if (named) {
             const refs = named.params.map(param =>
-                (param === 'input1' ? 'IN1' : param === 'input2' ? 'IN2' : param.replaceAll('_', '').toUpperCase()) + '%');
+                ({input1: 'IN1', input2: 'IN2', load_pin: 'PLPIN'}[param] || param.replaceAll('_', '').toUpperCase()) + '%');
             return [
                 ...(refs.length ? [refs.map((ref, index) => `${ref}=${named.values[index]}`).join(': ')] : []),
                 `CALL clb${named.name.toLowerCase()}(${[...refs, 'RESULT%'].join(', ')})`,
@@ -206,9 +231,13 @@ const cowgol = {
 // The Designer paints at 10 Hz and averages LED current over 20 ms.
 // Keep the 20 ms waveform in qualification, and give the gallery demo
 // enough time in each phase for the on and off states to be seen.
-const presentationChecks = (bench, checks, verify, repeat) =>
-    bench === 'pwm' && !verify ? [setup(1, 13, 1),
-        repeat ? setup(6, 13, 25, 800, 1) : setup(6, 13, 25, 3200, 3)] : checks;
+const presentationChecks = (bench, checks, verify, repeat) => {
+    if (verify) return checks;
+    if (bench === 'pwm') return [setup(1, 13, 1),
+        repeat ? setup(6, 13, 25, 800, 1) : setup(6, 13, 25, 3200, 3)];
+    if (bench === 'keypad-4x4') return [[51, [2, 6], 10, 'sample'], setup(4, 100)];
+    return checks;
+};
 
 const stopLoop = {
     'ack-basic': {open: ['FOR I%=1 TO 60'], close: ['NEXT I%']},
@@ -276,7 +305,7 @@ export function emCircuitBenchSource (language, bench, verify = false, repeat = 
             const named = namedCircuitOperation(bench, service, input.slice(1));
             if (language === 'pascal') declarations.add(named ? pascalDeclaration(named) :
                 'function clcircuit(service, a, b, c, d: integer): integer; extern;');
-            lines.push(...format.lines(input, expected, mode === 'sample' && !verify, named));
+            lines.push(...format.lines(input, expected, mode === 'sample' && (!verify || bench === 'tmp36'), named));
         }
     }
     if (repeat) lines.push(...stopLoop[language].close);
@@ -352,7 +381,9 @@ ENDPROC
 `;
     }
     const library = {'pwm': 'led-pwm', 'motor': 'l293d', 'bus-held': 'pcf8574'}[bench] || bench;
-    const lines = [`REM USE CRISPLIB ${library === 'gpio' ? '' : 'gpio, '}${library}`];
+    const dependencies = library === 'gpio' ? [] : ['gpio'];
+    if (library === 'tmp36') dependencies.push('mcp3008');
+    const lines = [`REM USE CRISPLIB ${[...dependencies, library].join(', ')}`];
     // Keep the display or servo state visible until the learner stops.
     const holdForStop = repeat && (bench === 'ssd1306' || bench === 'servo');
     if (repeat && !holdForStop) lines.push('FOR repeatCount%=1 TO 60');
@@ -370,7 +401,7 @@ ENDPROC
                 basicOperation(service, values, expected);
             lines.push(operation);
             if (!hasResult) continue;
-            lines.push(mode === 'sample' && !verify ? 'PRINT ;result%' :
+            lines.push(mode === 'sample' && (!verify || bench === 'tmp36') ? 'PRINT ;result%' :
                 `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
         }
     }

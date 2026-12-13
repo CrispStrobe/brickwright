@@ -22,19 +22,29 @@ const boards = {
 };
 const fiveVoltI2cBenches = new Set(['pcf8574', 'hd44780']);
 
-export function crispLibCircuitAvailability () {
-    const targets = Object.keys(boards);
+const keypadPins = {
+    'arduino-uno': 2, 'arduino-nano': 2, 'arduino-mega': 2, pico: 2, stm32f030: 0, stc89c52rc: 8
+};
+
+export function crispLibCircuitAvailability (bench) {
     const transformRefused = {z80: 'Z80 uses a separate native port fixture'};
-    return {devices: [...targets, 'z80'], targets, transformRefused};
+    const targets = bench === 'keypad-4x4' ? Object.keys(keypadPins) : Object.keys(boards);
+    if (bench === 'keypad-4x4') {
+        transformRefused.microbit = 'The breakout has no two groups of four consecutive GPIO pins';
+        transformRefused.esp8266 = 'The available GPIO pins cannot form two groups of four';
+    }
+    return {devices: [...targets, ...Object.keys(transformRefused)], targets, transformRefused};
 }
 
 const pinCount = {
     1: 1, 2: 1, 3: 1, 6: 1, 7: 3, 8: 2, 9: 2, 10: 2, 14: 2, 16: 2, 17: 2, 18: 2, 19: 2,
-    22: 4, 26: 2, 27: 2, 29: 2, 30: 2, 32: 2, 33: 2, 35: 1
+    22: 4, 26: 2, 27: 2, 29: 2, 30: 2, 32: 2, 33: 2, 35: 1, 48: 3, 49: 3, 50: 3
 };
 const packedBus = new Set([20, 21, 31, 36, 37]);
 
 export function remapCrispLibArguments (device, service, args) {
+    if (service === 51) return args.map(pin => pin - 2 + keypadPins[device]);
+    if (service === 52 && args[1] === 5000) return [args[0], Math.round(boards[device].voltage * 1000)];
     const map = boards[device].pin;
     const pin = value => map[value] ?? value;
     if (packedBus.has(service))
@@ -95,7 +105,9 @@ function shiftI2c (data, controller, rail, pins) {
 // wired by the example, since a breakout can reuse pads between examples.
 export function reseatCrispLibCircuit (data, bench, device) {
     if (device === 'arduino-uno') return data;
-    const refusal = crispLibCircuitAvailability().transformRefused[device];
+    const availability = crispLibCircuitAvailability(bench);
+    const refusal = availability.transformRefused[device];
+    if (!availability.targets.includes(device)) throw new Error(refusal || 'No qualified wiring for this device');
     if (refusal || !Object.hasOwn(boards, device)) throw new Error(refusal || `Unsupported Circuit board: ${device}`);
     const board = boards[device];
     const controller = data.parts.find(part => part.id === 'uno' && part.kind === 'arduino_uno');
@@ -104,6 +116,9 @@ export function reseatCrispLibCircuit (data, bench, device) {
         ['gnd', board.ground], ['gnd2', board.ground], ['5v', board.power],
         ...identity.map(pin => [arduinoPad(pin), board.pad(board.pin[pin])])
     ]);
+    if (bench === 'keypad-4x4') {
+        for (let i = 0; i < 8; i++) translated.set(`d${i + 2}`, board.pad(keypadPins[device] + i));
+    }
     const used = new Set();
     const lowVoltage = board.voltage === 3.3;
     const keepFive = lowVoltage && (['motor', 'servo', 'max7219'].includes(bench) || fiveVoltI2cBenches.has(bench));

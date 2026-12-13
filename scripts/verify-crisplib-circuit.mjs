@@ -10,6 +10,7 @@ import test, {before, after} from 'node:test';
 import {createCrispBasicBrowserServer} from './lib/crispbasic-browser-server.mjs';
 import {CRISPBASIC_DESTINATION, packageCrispBasic} from './package-crispbasic.mjs';
 
+import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {circuitStopChecks} from '../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
 import {crispLibCircuitAvailability} from '../overlay/scratch-gui/src/lib/code-example-crisplib-board.js';
 import {basicProfileFor, CRISPBASIC_CIRCUIT_PROFILE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -20,8 +21,18 @@ const basicRequire = createRequire(resolve(root, 'packages/crisp-basic/package.j
 const gui = resolve(root, 'overlay/scratch-gui');
 const libraries = ['gpio', 'pwm', 'motor', 'pcf8574', 'hd44780',
     'ds3231', 'mcp4725', 'at24c02', 'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo',
-    'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30'];
+    'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30', '74hc595', '74hc165', 'seven-segment', 'keypad-4x4', 'tmp36'];
 const languages = ['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal'];
+const checkTmp36 = result => {
+    const [input, reference] = result.adcVoltages;
+    assert.ok(Math.abs(input - 0.75) < 0.001);
+    assert.ok([3.3, 5].some(rail => Math.abs(reference - rail) < 0.001));
+    const [warm, cold] = result.adcCodes;
+    assert.ok(Math.abs(warm - input / reference * 1023) <= 0.51);
+    assert.ok(Math.abs(cold - 0.4 / reference * 1023) <= 0.51);
+    const printed = result.text.split(/\r?\n/).map(line => line.trim()).find(line => /^\d+$/.test(line));
+    assert.equal(Number(printed), Math.round(warm * Math.round(reference * 1000) / 1024));
+};
 let server, browser, context, origin, page;
 const outbound = [];
 const failures = [];
@@ -176,6 +187,25 @@ for (const language of languages) {
                     intensity: 7, scanLimit: 7, decodeMode: 0, shutdown: false, displayTest: false});
                 assert.equal(result.displayTest, true);
                 break;
+            case '74hc595':
+                assert.deepEqual(result.outputPatterns.filter(([value]) => value), [[165, 165], [90, 90]]);
+                break;
+            case '74hc165':
+                // The bench program checks the exact byte and rejects a repeated GPIO assignment.
+                break;
+            case 'seven-segment': {
+                const expected = [0x77, 0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f,
+                    0x6f, 0x77, 0x7c, 0x39, 0x5e, 0x79, 0x71, 0x00, 0x77];
+                const first = result.outputPatterns.findIndex(([value]) => value === 0x77);
+                assert.deepEqual(result.outputPatterns.slice(first), expected.map(value => [value, value]));
+                break;
+            }
+            case 'keypad-4x4':
+                assert.equal(result.keypadReleased, true);
+                break;
+            case 'tmp36':
+                checkTmp36(result);
+                break;
             case 'mcp3008':
                 assert.deepEqual(result.adcCodes, [512, 0, 1023, 767, 1023, 512, 0]);
                 const expected = [2.5, 0, 5, 3.75, 5];
@@ -235,11 +265,16 @@ test('A computing ACK guest reaches its instruction limit and releases the Circu
 });
 
 if (process.env.CRISPLIB_CHECK_EXAMPLE_SOURCE) {
+    const cards = new Map(crispLibCircuitExamples().map(card => [card.id, card]));
     for (const language of languages) {
         for (const device of libraries) {
             test(`${language} runs the ${device} Code Examples source`, {timeout: 90000}, async () => {
-                const result = await page.evaluate(([lang, id]) => window.bench.runBench(lang, id, false),
-                    [language, device]);
+                const card = cards.get('crisplib-' + device);
+                const variant = card.variants.find(({codeExample}) =>
+                    codeExample.language === (language === 'crispbasic' ? 'basic' : language));
+                assert.ok(variant, 'Missing language example');
+                const result = await page.evaluate(([lang, id, source]) => window.bench.runBench(lang, id, false, source),
+                    [language, device, variant.codeExample.source]);
                 assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
                 assert.match(result.text, /CIRCUIT[- ]OK/);
                 assert.doesNotMatch(result.text, /FAILED/);
@@ -259,7 +294,8 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
         gpio: 0, pwm: 0, motor: 0, pcf8574: 254, hd44780: 0, ds3231: 0,
         mcp4725: 2048, at24c02: 91, max7219: 0, mcp3008: 512, bh1750: 156,
         as5600: 32, ssd1306: 0, bmp280: 9876, servo: 0, tcs34725: 195,
-        ina219: 251, mpu6050: 16, veml7700: 156, sgp30: 38
+        ina219: 251, mpu6050: 16, veml7700: 156, sgp30: 38,
+        '74hc595': 0, '74hc165': 165, 'seven-segment': 0, 'keypad-4x4': 10, tmp36: 747
     };
     const fence = String.fromCharCode(96).repeat(3);
     for (const language of languages) {
@@ -314,7 +350,7 @@ if (process.env.CRISPLIB_RESEAT) {
     const devices = process.env.CRISPLIB_RESEAT.split(',');
     for (const target of devices) {
         for (const bench of [...libraries, 'bus-held']) {
-            if (!crispLibCircuitAvailability().targets.includes(target)) continue;
+            if (!crispLibCircuitAvailability(bench).targets.includes(target)) continue;
             for (const language of languages) {
                 test(`reseated ${target} ${language} exercises ${bench}`, {timeout: 90000}, async () => {
                     const expectedController = language === 'crispbasic' ?
@@ -327,6 +363,10 @@ if (process.env.CRISPLIB_RESEAT) {
                     assert.doesNotMatch(result.text, /FAILED/);
                     assert.equal(result.powered, false);
                     assert.equal(result.released, true);
+                    if (bench === '74hc595') assert.deepEqual(result.outputPatterns.filter(([value]) => value), [[165, 165], [90, 90]]);
+                    if (bench === 'seven-segment') assert.deepEqual(result.outputPatterns.at(-1), [0x77, 0x77]);
+                    if (bench === 'keypad-4x4') assert.equal(result.keypadReleased, true);
+                    if (bench === 'tmp36') checkTmp36(result);
                     if (bench === 'pcf8574') {
                         assert.equal(result.expander, 0xfb);
                         assert.ok(result.expelledLed > 0.0005);

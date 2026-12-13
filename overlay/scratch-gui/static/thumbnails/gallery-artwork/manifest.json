@@ -2306,6 +2306,20 @@
       "artwork": "abe96f3a47192da70ab29eca283304083066599d08aa2cd0c0eecef772abdb1a.svg",
       "bytes": 8040
     },
+    "crisplib-74hc165": {
+      "source": "static/code-examples/crisplib-74hc165-bench.json",
+      "input": "1dc76b7a9cf5365f737443438c367e9add11f27f42a7567d2b0472d443da6cfb",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "8c7e4a397d5f5c3f1cb434d833962c492bd51315121243e5d81838c0be510e0d.svg",
+      "bytes": 8543
+    },
+    "crisplib-74hc595": {
+      "source": "static/code-examples/crisplib-74hc595-bench.json",
+      "input": "d5bcee4457e4b3ac118e0c764a408e5a7b66e4c30b4a696d15cb39dfd391f12a",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3037dad554441999164985db104e05249a2d95d21357d5630429c8385a39537d.svg",
+      "bytes": 22289
+    },
     "crisplib-as5600": {
       "source": "static/code-examples/crisplib-i2c-sensors-bench.json",
       "input": "86ec637c80095e79d364fa1d385520691b185e62dc3dec8f30ca04a77476fc55",
@@ -2543,6 +2557,13 @@
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
       "artwork": "49838c2fe14142d63e18768e5695910cb575934010136c695464cfd54e7ef7a1.svg",
       "bytes": 4509
+    },
+    "crisplib-keypad-4x4": {
+      "source": "static/code-examples/crisplib-keypad-4x4-bench.json",
+      "input": "7c72ed2d855f6adb360a3cd4e87af4340387e0d7691f7820404261d505de23bd",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "48decb1aa256a4bceb0ab51eb75e8b6646f704730fd36afd2b8aa34ae9ca97bd.svg",
+      "bytes": 7253
     },
     "crisplib-max7219": {
       "source": "static/code-examples/crisplib-max7219-bench.json",
@@ -2872,6 +2893,13 @@
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
       "artwork": "2edc037607c85418d20730f68bf562bd6b641e554fd08c4ab5ef4a7160af9b84.svg",
       "bytes": 3650
+    },
+    "crisplib-seven-segment": {
+      "source": "static/code-examples/crisplib-seven-segment-bench.json",
+      "input": "f7f30628b0c06a3fb5c7a4243c62382c332ad0fbad03ba588b98fef98bde5541",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3179f2d6d17951913d038a4a3a581b6f0ea46604e79cb9070f73ae0a99c43c55.svg",
+      "bytes": 20283
     },
     "crisplib-sgp30": {
       "source": "static/code-examples/crisplib-sensor-snapshots-bench.json",
@@ -3600,6 +3628,13 @@
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
       "artwork": "c693c14b4d5b9ba7df5040a4049d67b30c06fccacd6601eef41581b910963b2a.svg",
       "bytes": 14158
+    },
+    "crisplib-tmp36": {
+      "source": "static/code-examples/crisplib-tmp36-bench.json",
+      "input": "6dbc3b63b4e6db2c3c1269f218ce5a66a8eba06db05626eddc5b46d374eb8a70",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "b3ac5ab895c5e57b02ab5a1e18c9286c33ad43ab0d8e5b1967c4a5382d33f666.svg",
+      "bytes": 7594
     },
     "crisplib-veml7700": {
       "source": "static/code-examples/crisplib-sensor-snapshots-bench.json",

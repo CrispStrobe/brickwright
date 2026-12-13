@@ -305,7 +305,12 @@ const crispLibLessons = [
     {id: 'ina219', title: {en: 'CrispLib INA219 shunt and bus voltage', de: 'CrispLib-INA219-Shunt- und Busspannung'}},
     {id: 'mpu6050', title: {en: 'CrispLib MPU6050 motion sensor', de: 'CrispLib-MPU6050-Bewegungssensor'}},
     {id: 'veml7700', title: {en: 'CrispLib VEML7700 light sensor', de: 'CrispLib-VEML7700-Lichtsensor'}},
-    {id: 'sgp30', title: {en: 'CrispLib SGP30 raw gas readings', de: 'CrispLib-SGP30-Gasrohwerte'}}
+    {id: 'sgp30', title: {en: 'CrispLib SGP30 raw gas readings', de: 'CrispLib-SGP30-Gasrohwerte'}},
+    {id: '74hc595', title: {en: 'CrispLib 74HC595 output shift register', de: 'CrispLib 74HC595 Ausgangsschieberegister'}},
+    {id: '74hc165', title: {en: 'CrispLib 74HC165 input shift register', de: 'CrispLib 74HC165 Eingangsschieberegister'}},
+    {id: 'seven-segment', title: {en: 'CrispLib seven-segment digit', de: 'CrispLib Siebensegmentziffer'}},
+    {id: 'keypad-4x4', title: {en: 'CrispLib 4×4 keypad', de: 'CrispLib 4×4-Tastenfeld'}},
+    {id: 'tmp36', title: {en: 'CrispLib TMP36 temperature', de: 'CrispLib TMP36-Temperatur'}}
 ];
 
 const circuitLanguages = ['basic', 'ack-basic', 'logo', 'cowgol', 'pascal'];
@@ -319,7 +324,7 @@ const circuitExample = (lesson, language, bench = lesson.id, repeat = false, pro
         crispLibCircuitBench: bench,
         crispLibCircuitRepeat: repeat,
         crispLibCircuitCustom: Boolean(program),
-        machines: crispLibCircuitAvailability().targets,
+        machines: crispLibCircuitAvailability(bench).targets,
         ...(basic ? {profile: CRISPBASIC_CIRCUIT_PROFILE, connectCircuit: true} : {})
     });
 };
@@ -430,7 +435,8 @@ UNTIL FALSE`), null, 'stage', {
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
     ...[buttonLed, dcMotor, dcMotorPwm].map(example => entry(example, 'basic', example.source, example.machine, 'circuit',
         {profile: CRISPBASIC_CIRCUIT_PROFILE, connectCircuit: true})),
-    ...crispLibLessons.flatMap(lesson => circuitLanguages.map(language => circuitExample(lesson, language))),
+    ...crispLibLessons.flatMap(lesson => circuitLanguages.map(language =>
+        circuitExample(lesson, language, lesson.id, lesson.id === 'keypad-4x4'))),
     ...circuitDiagnostics,
     ...circuit.flatMap(example => [
         entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),
@@ -450,7 +456,7 @@ export const crispLibCircuitExamples = () => {
         const id = `crisplib-${variant.crispLibCircuitLesson}`;
         if (!examples.has(id)) examples.set(id, {
             id, title: variant.title, category: 'CrispLib', kind: 'program',
-            authored: variant.machine, ...crispLibCircuitAvailability(),
+            authored: variant.machine, ...crispLibCircuitAvailability(variant.crispLibCircuitBench),
             artworkSource: `static/code-examples/${variant.circuitPath}`,
             desc: variant.description || {
                 en: 'Choose a chip and language. In the Code editor, select Run in Circuit to control the circuit.',

@@ -1,0 +1,577 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "uno",
+      "kind": "arduino_uno",
+      "x": 205,
+      "y": 105,
+      "terminals": [
+        "d10",
+        "d11",
+        "d13",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "shift",
+      "kind": "74hc595",
+      "x": 460,
+      "y": 150,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "ser",
+        "srclk",
+        "rclk",
+        "srclr",
+        "oe",
+        "qa",
+        "qb",
+        "qc",
+        "qd",
+        "qe",
+        "qf",
+        "qg",
+        "qh"
+      ],
+      "params": {}
+    },
+    {
+      "id": "r0",
+      "kind": "resistor",
+      "x": 700,
+      "y": 80,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led0",
+      "kind": "led",
+      "x": 770,
+      "y": 80,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r1",
+      "kind": "resistor",
+      "x": 780,
+      "y": 150,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led1",
+      "kind": "led",
+      "x": 850,
+      "y": 150,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r2",
+      "kind": "resistor",
+      "x": 780,
+      "y": 300,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led2",
+      "kind": "led",
+      "x": 850,
+      "y": 300,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r3",
+      "kind": "resistor",
+      "x": 700,
+      "y": 370,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led3",
+      "kind": "led",
+      "x": 770,
+      "y": 370,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r4",
+      "kind": "resistor",
+      "x": 620,
+      "y": 300,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led4",
+      "kind": "led",
+      "x": 690,
+      "y": 300,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r5",
+      "kind": "resistor",
+      "x": 620,
+      "y": 150,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led5",
+      "kind": "led",
+      "x": 690,
+      "y": 150,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r6",
+      "kind": "resistor",
+      "x": 700,
+      "y": 225,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led6",
+      "kind": "led",
+      "x": 770,
+      "y": 225,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      }
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "uno",
+        "terminal": "d11"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "ser"
+      }
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "uno",
+        "terminal": "d13"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "srclk"
+      }
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "uno",
+        "terminal": "d10"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "rclk"
+      }
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "srclr"
+      }
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "oe"
+      }
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "shift",
+        "terminal": "qa"
+      },
+      "to": {
+        "part": "r0",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "r0",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led0",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "led0",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "shift",
+        "terminal": "qb"
+      },
+      "to": {
+        "part": "r1",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "r1",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led1",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "led1",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "shift",
+        "terminal": "qc"
+      },
+      "to": {
+        "part": "r2",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "r2",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led2",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "led2",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "shift",
+        "terminal": "qd"
+      },
+      "to": {
+        "part": "r3",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "r3",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led3",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "led3",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "shift",
+        "terminal": "qe"
+      },
+      "to": {
+        "part": "r4",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "r4",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led4",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w24",
+      "from": {
+        "part": "led4",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "shift",
+        "terminal": "qf"
+      },
+      "to": {
+        "part": "r5",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "r5",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led5",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "led5",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "shift",
+        "terminal": "qg"
+      },
+      "to": {
+        "part": "r6",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w29",
+      "from": {
+        "part": "r6",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led6",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w30",
+      "from": {
+        "part": "led6",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    }
+  ]
+}

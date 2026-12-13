@@ -157,6 +157,9 @@ export async function createCrispBasicCircuitSession ({runtime, eventTarget = gl
     const abort = () => { rejectWait?.(stopped()); release(); };
     const boardChanged = event => {
         if (host?.state === 'disposed') return;
+        // The Designer represents momentary keypad input as a part parameter.
+        if (event.type === 'param' && event.detail?.param === 'pressed' &&
+            board.getParts?.().some(part => part.id === event.detail.partId && part.kind === 'keypad_4x4')) return;
         if (['netlist', 'reset', 'restore', 'param'].includes(event.type)) invalidate('The Circuit changed; BASIC stopped');
         else if (event.type === 'power' && event.detail?.on === false) invalidate('Circuit power was switched off; BASIC stopped');
     };
