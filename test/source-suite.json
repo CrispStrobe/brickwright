@@ -9,6 +9,7 @@
   "code-ide-session.test.mjs",
   "connection-modal-attribution.test.mjs",
   "cp1-controller-widget.test.mjs",
+  "crisplib-circuit-package.test.mjs",
   "gearmotor-slug-closeout.test.mjs",
   "i8086-absent-hardware.test.mjs",
   "i8086-pseudocode-examples.test.mjs",
