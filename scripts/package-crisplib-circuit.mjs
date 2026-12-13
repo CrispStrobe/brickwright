@@ -81,6 +81,8 @@ if (sdkPath) {
     const platforms = Object.fromEntries(await Promise.all(Object.entries({
         stm32f030: ['build-stm32f030-circuit', 'stm32f030/main.c', 'stm32f030/flash.ld'],
         rp2040: ['build-pico-circuit', 'pico-i2c/CMakeLists.txt', 'pico-i2c/main.c', 'pico-i2c/lcd-stdio.c'],
+        'microbit-v2': ['build-microbit-v2-circuit', 'microbit-v2/startup.c', 'microbit-v2/sensor-main.c',
+            'microbit-v2/sensor-console.h', 'microbit-v2/flash.ld'],
         atmega328p: ['build-atmega328p-circuit', 'atmega328p/main.c'],
         w65c22: ['build-w65c22-l293d', 'via-main.c', 'via-llvm-mos-console.c'],
         'z80-latch': ['build-z80-l293d', 'z80-spi/cpm-example-stack.s']

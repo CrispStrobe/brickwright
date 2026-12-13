@@ -94,6 +94,11 @@ test('all rebuilt firmware profiles match their source and exact authored circui
             await assert.rejects(readCrispBasicFirmwareResult(withImage(Buffer.from(':00000001FF\n')), options),
                 /Intel HEX firmware with flash data/);
         }
+        if (profile.id === 'microbit-v2-keypad') {
+            const avrImage = await readFile(new URL('native-examples/crisplib-avr-l293d/crispbasic.hex', overlay));
+            await assert.rejects(readCrispBasicFirmwareResult(withImage(avrImage), options),
+                /micro:bit V2 vector table or flash range/);
+        }
         if (profile.id === 'pico-lcd20') {
             await assert.rejects(readCrispBasicFirmwareResult(withImage(image.subarray(0, -512)), options),
                 /missing, duplicated, or incomplete blocks/);
@@ -106,6 +111,8 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     const options = parts => crispBasicFirmwareProfilesForCircuit({parts}).map(profile => profile.id);
     assert.deepEqual(options([{kind: 'arduino_uno'}]), ['avr-uno-l293d', 'avr-uno-gpio-peripherals']);
     assert.deepEqual(options([{kind: 'arduino_nano'}]), ['avr-nano-l293d', 'avr-nano-gpio-peripherals']);
+    assert.deepEqual(options([{kind: 'microbit_breakout'}]),
+        ['microbit-v2-gpio-peripherals', 'microbit-v2-keypad']);
     assert.deepEqual(options([{kind: 'pi_pico'}]), ['pico-l293d', 'pico-lcd20', 'pico-gpio-peripherals']);
     for (const board of ['stm32f030', 'stm32g030']) {
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
@@ -161,4 +168,22 @@ test('the rebuilt firmware picker and pending read belong to the originating pro
     await pending;
     assert.equal(editor.state.busy, false);
     assert.equal(editor._libraryBuild, null);
+
+    let delivered;
+    let selectedProfile;
+    editor.deliverAssembly = detail => { delivered = detail; };
+    editor.rememberCrispLibFirmwareProfile = id => { selectedProfile = id; };
+    editor.openCrispBasicFirmwarePicker();
+    const loaded = editor.loadCrispBasicFirmwareResult(selection());
+    const profile = crispBasicFirmwareProfiles.find(item => item.id === 'microbit-v2-keypad');
+    const text = ':00000001FF\\n';
+    completeRead({profile, device: 'microbit', text});
+    await loaded;
+    assert.equal(delivered.kind, 'labwired');
+    assert.equal(delivered.labwiredChip, '');
+    assert.equal(delivered.startPaused, true);
+    assert.equal(delivered.firmware.wiredBoard, board);
+    assert.equal(delivered.firmware.wiredCircuitCurrent(), true);
+    assert.equal(new TextDecoder().decode(delivered.firmware.bytes), text);
+    assert.equal(selectedProfile, profile.id);
 });
