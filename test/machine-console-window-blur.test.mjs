@@ -12,15 +12,17 @@ const source = readFileSync(new URL(
 const start = source.indexOf('export default function MachineConsole(');
 const end = source.lastIndexOf('\n    return (\n');
 assert.ok(start >= 0 && end > start, 'component body and JSX boundary exist');
+const leaveHandler = /onPointerLeave=\{(\w+)\}/.exec(source)[1];
 const componentBody = source.slice(start, end).replace('export default ', '') +
-    '\nreturn {pointerDown, pointerMove, pointerUp, release};\n}';
+    `\nreturn {pointerDown, pointerMove, pointerUp, pointerLeave: ${leaveHandler}, release};\n}`;
 
 function harness(props, canvas = null) {
     const previous = {window: globalThis.window, document: globalThis.document};
     const listeners = new Map();
     const root = {focus() { document.activeElement = root; }};
     globalThis.document = {activeElement: root, fullscreenElement: null,
-        addEventListener() {}, removeEventListener() {}};
+        addEventListener(name, fn) { listeners.set('document:' + name, new Set([fn])); },
+        removeEventListener(name) { listeners.delete('document:' + name); }};
     globalThis.window = {
         addEventListener(name, fn) {
             if (!listeners.has(name)) listeners.set(name, new Set());
@@ -50,9 +52,14 @@ function harness(props, canvas = null) {
             }
         }
     };
+    React.useLayoutEffect = React.useEffect;
     const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport', 'ImageData',
         'spectrumKeyboardEvent', `${componentBody}; return MachineConsole;`)(
-        React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {}, spectrumKeyboardEvent);
+        React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {
+            constructor(data, width, height) {
+                if (width <= 0 || height <= 0 || data.length !== width * height * 4) throw new RangeError('Bad frame');
+            }
+        }, spectrumKeyboardEvent);
     // The controller supplies a concrete video widget, even before a frame
     // arrives. Match its AT VGA shape so the real component can read config.
     const widget = {name: 'AT VGA', type: 'simplevga', source: 'video',
@@ -75,11 +82,13 @@ function harness(props, canvas = null) {
             });
             return prevented;
         },
-        down(button = 0) {
+        down(button = 0, options = {}) {
             handlers.pointerDown({clientX: 10, clientY: 20, button, pointerId: 1,
-                preventDefault() {}, currentTarget: {setPointerCapture() {}}});
+                preventDefault() {}, currentTarget: {setPointerCapture() {}}, ...options});
         },
-        move(x, y) { handlers.pointerMove({clientX: x, clientY: y}); },
+        up(button, options = {}) { handlers.pointerUp({button, pointerId: 1, ...options}); },
+        leave(options = {}) { handlers.pointerLeave({pointerId: 1, ...options}); },
+        move(x, y, options = {}) { handlers.pointerMove({clientX: x, clientY: y, ...options}); },
         unmount() { for (const effect of effects) effect?.cleanup?.(); },
         restore() {
             for (const name of ['window', 'document']) {
@@ -282,3 +291,144 @@ test('Controller host punctuation and layout-aware keys work in live OpenSE BASI
         target.destroy?.();
     }
 });
+
+test('replacing the mouse route preserves keys still held by the same keyboard', () => {
+    const keys = [], previousMouse = [];
+    const keyIn = b => keys.push(b);
+    const ui = harness({keyIn, mouseIn: packet => previousMouse.push(packet)});
+    try {
+        ui.key('KeyA');
+        ui.down();
+        ui.render({keyIn, mouseIn() {}});
+        assert.deepEqual(keys, [0x1e]);
+        assert.equal(previousMouse.at(-1).buttons, 0);
+        ui.key('KeyA', false);
+        assert.deepEqual(keys, [0x1e, 0x9e]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('replacing the keyboard route preserves a drag on the same guest mouse', () => {
+    const keys = [], mouse = [];
+    const mouseIn = p => mouse.push(p);
+    const ui = harness({keyIn: b => keys.push(b), mouseIn});
+    try {
+        ui.key('KeyA');
+        ui.down();
+        ui.render({keyIn() {}, mouseIn});
+        assert.deepEqual(keys, [0x1e, 0x9e]);
+        assert.deepEqual(mouse.map(p => p.buttons), [1]);
+        ui.up(0);
+        assert.deepEqual(mouse.map(p => p.buttons), [1, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+for (const event of ['pagehide', 'document:visibilitychange']) {
+    test(`the console releases held input on ${event}`, () => {
+        const keys = [], mouse = [];
+        const ui = harness({keyIn: b => keys.push(b), mouseIn: p => mouse.push(p)});
+        try {
+            ui.key('KeyA');
+            ui.down();
+            document.visibilityState = 'hidden';
+            ui.dispatch(event);
+            assert.deepEqual(keys, [0x1e, 0x9e]);
+            assert.deepEqual(mouse.map(p => p.buttons), [1, 0]);
+        } finally { ui.unmount(); ui.restore(); }
+    });
+}
+
+test('a background console does not start a new guest key or mouse press', () => {
+    const keys = [], mouse = [];
+    const ui = harness({keyIn: b => keys.push(b), mouseIn: p => mouse.push(p)});
+    try {
+        document.visibilityState = 'hidden';
+        assert.equal(ui.key('KeyA'), false);
+        ui.down();
+        assert.deepEqual(keys, []);
+        assert.deepEqual(mouse, []);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a host auto-repeat arriving after blur cannot re-press a released physical key', () => {
+    const keys = [];
+    const ui = harness({keyIn: b => keys.push(b)});
+    try {
+        ui.key('KeyA');
+        ui.dispatch('blur');
+        assert.equal(ui.key('KeyA', true, {repeat: true}), false);
+        ui.key('KeyA', false);
+        assert.deepEqual(keys, [0x1e, 0x9e]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a prevented keydown belongs to the host but a prevented keyup can still release the guest', () => {
+    const keys = [];
+    const ui = harness({keyIn: b => keys.push(b)});
+    try {
+        assert.equal(ui.key('KeyA', true, {defaultPrevented: true}), false);
+        ui.key('KeyB');
+        ui.key('KeyB', false, {defaultPrevented: true});
+        assert.deepEqual(keys, [0x30, 0xb0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('duplicate pointer press reports do not send a second button make', () => {
+    const mouse = [];
+    const ui = harness({mouseIn: p => mouse.push(p)});
+    try {
+        ui.down();
+        ui.down();
+        assert.deepEqual(mouse.map(p => p.buttons), [1]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a final pointerup clears the whole chord when the browser reports no remaining buttons', () => {
+    const mouse = [];
+    const ui = harness({mouseIn: p => mouse.push(p)});
+    try {
+        ui.down(0);
+        ui.down(2);
+        ui.up(0, {buttons: 0});
+        assert.deepEqual(mouse.map(p => p.buttons), [1, 3, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('leaving the screen during capture keeps the drag until blur and then releases host capture', () => {
+    const mouse = [];
+    let captured = false;
+    const surface = {
+        setPointerCapture() { captured = true; },
+        hasPointerCapture() { return captured; },
+        releasePointerCapture() { captured = false; }
+    };
+    const ui = harness({mouseIn: p => mouse.push(p)});
+    try {
+        ui.down(0, {currentTarget: surface});
+        ui.leave({currentTarget: surface});
+        assert.deepEqual(mouse.map(p => p.buttons), [1]);
+        ui.dispatch('blur');
+        assert.equal(captured, false);
+        assert.deepEqual(mouse.map(p => p.buttons), [1, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+for (const [label, invalid] of [
+    ['zero width', {config: {width: 0, height: 1}, rgba: new Uint8Array(8)}],
+    ['short RGBA', {config: {width: 2, height: 1}, rgba: new Uint8Array(4)}]
+]) {
+    test(`a frame with ${label} blanks the canvas and the next valid frame paints`, () => {
+        const operations = [];
+        const canvas = {width: 2, height: 1, getContext: () => ({
+            putImageData() { operations.push('paint'); },
+            clearRect() { operations.push('clear'); }
+        })};
+        const widget = {name: 'CRT', config: {width: 2, height: 1}, state: {rgba: new Uint8Array(8), signal: true}};
+        const ui = harness({widget}, canvas);
+        try {
+            assert.doesNotThrow(() => ui.render({widget: {...widget, config: invalid.config,
+                state: {rgba: invalid.rgba, signal: true}}}));
+            ui.render({widget});
+            assert.deepEqual(operations, ['paint', 'clear', 'paint']);
+        } finally { ui.unmount(); ui.restore(); }
+    });
+}

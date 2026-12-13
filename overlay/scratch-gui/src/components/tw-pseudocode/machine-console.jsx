@@ -37,6 +37,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
     const buttons = React.useRef(0);
     const point = React.useRef(null);
     const pointerOwner = React.useRef(null);
+    const capture = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
     const {runExport, exportBusy, exportError} = useMachineExport(captureSpectrumSnapshot || captureDisk || cpmDrive || captureFloppy);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
@@ -50,33 +51,46 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
     const diskHelp = captureDisk ? exportHelp(locale, 'saveMinix') : cpmDrive ? exportHelp(locale, 'cpm') :
         captureFloppy && exportHelp(locale, 'save');
     const help = [keyboardHelp, spectrumHelp, diskHelp].filter(Boolean).join(' ');
+    const {width, height} = widget.config;
+    const {rgba, signal, frame} = widget.state;
+    const pixels = Array.isArray(rgba) || (ArrayBuffer.isView(rgba) && rgba.BYTES_PER_ELEMENT === 1) ?
+        rgba.length : rgba instanceof ArrayBuffer ? rgba.byteLength : 0;
+    const hasFrame = signal !== false && Number.isSafeInteger(width) && width > 0 &&
+        Number.isSafeInteger(height) && height > 0 && pixels === width * height * 4;
     React.useEffect(() => {
         const el = canvas.current;
-        const rgba = widget?.state?.rgba;
         if (!el) return;
         const ctx = el.getContext('2d');
         if (!ctx) return;
-        if (!rgba || widget.state.signal === false) {
+        if (!hasFrame) {
             ctx.clearRect(0, 0, el.width, el.height);
             return;
         }
-        const width = widget.config.width;
-        const height = widget.config.height;
         if (el.width !== width) el.width = width;
         if (el.height !== height) el.height = height;
         ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
-    }, [widget?.state?.rgba, widget?.state?.signal, widget?.state?.frame, widget?.config?.width, widget?.config?.height]);
+    }, [rgba, hasFrame, frame, width, height]);
+
     const releasePointer = () => {
-        if (buttons.current) mouseIn?.({dx: 0, dy: 0, buttons: 0});
+        const pressed = buttons.current;
+        const trackedCapture = capture.current;
         buttons.current = 0;
         point.current = null;
         pointerOwner.current = null;
+        capture.current = null;
+        if (trackedCapture?.node.hasPointerCapture?.(trackedCapture.id)) {
+            try { trackedCapture.node.releasePointerCapture(trackedCapture.id); } catch { /* pointer ended */ }
+        }
+        if (pressed) mouseIn?.({dx: 0, dy: 0, buttons: 0});
     };
     const endPointer = e => {
         const tracked = pointerOwner.current ?? point.current?.id;
         if (e?.pointerId == null || tracked == null || e.pointerId === tracked) releasePointer();
     };
-    const release = () => {
+    const pointerLeave = e => {
+        if (!capture.current?.node.hasPointerCapture?.(e.pointerId)) endPointer(e);
+    };
+    const releaseKeys = () => {
         if (keyboardSet === 'spectrum') {
             if (spectrumHeld.current.size) keyIn?.([]);
             spectrumHeld.current.clear();
@@ -86,25 +100,33 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
             }
         }
         held.current.clear();
+    };
+    const release = () => {
+        releaseKeys();
         releasePointer();
     };
-    React.useEffect(() => {
-        // Window deactivation can leave the console as document.activeElement,
-        // so element blur alone does not release guest input.
+    React.useLayoutEffect(() => {
+        const visibilityChange = () => {
+            if (document.visibilityState === 'hidden') release();
+        };
         window.addEventListener('blur', release);
+        window.addEventListener('pagehide', release);
+        document.addEventListener('visibilitychange', visibilityChange);
         return () => {
             window.removeEventListener('blur', release);
-            // Release into the old runner on replacement or unmount.
-            release();
+            window.removeEventListener('pagehide', release);
+            document.removeEventListener('visibilitychange', visibilityChange);
         };
     }, [keyIn, mouseIn, keyboardSet]);
-    React.useEffect(() => {
+    React.useLayoutEffect(() => () => releasePointer(), [mouseIn]);
+    React.useLayoutEffect(() => {
         if (!keyIn && !serialIn) return undefined;
         // Scratch's global keyboard listener can stop propagation before React's
         // delegated onKeyDown reaches this component. Window capture runs first,
         // and only when the console itself has focus.
         const onKey = (e, down) => {
-            if (document.activeElement !== root.current) return;
+            if (!root.current || document.activeElement !== root.current) return;
+            if (down && (e.defaultPrevented || document.visibilityState === 'hidden')) return;
             if (serialIn) {
                 if (!down || e.key === 'Tab') return;
                 const encoded = keyToBytes(e);
@@ -114,6 +136,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                 serialIn(e.key === 'Backspace' ? 0x08 : encoded[0]);
                 return;
             }
+            if (down && e.repeat && !(keyboardSet === 'spectrum' ? spectrumHeld : held).current.has(e.code)) return;
             if (keyboardSet === 'spectrum') {
                 const names = spectrumKeyboardEvent(spectrumHeld.current, e, down);
                 if (names === null) return;
@@ -142,32 +165,40 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
         return () => {
             window.removeEventListener('keydown', down, true);
             window.removeEventListener('keyup', up, true);
+            releaseKeys();
         };
     }, [keyIn, serialIn, keyboardSet]);
     const pointerMove = e => {
-        if (!mouseIn || (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
+        if (!mouseIn || document.visibilityState === 'hidden' ||
+            (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
         if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return;
         const previousButtons = buttons.current;
         // Chord changes arrive on pointermove after the first press.
-        if (pointerOwner.current != null && typeof e.buttons === 'number') buttons.current = e.buttons & 7;
+        if (pointerOwner.current != null && Number.isInteger(e.buttons) && e.buttons >= 0) buttons.current = e.buttons & 7;
         const next = {id: e.pointerId, x: e.clientX, y: e.clientY};
         const prev = point.current?.id === next.id ? point.current : null;
         point.current = next;
         const dx = prev ? ps2Delta(next.x - prev.x) : 0;
         const dy = prev ? ps2Delta(next.y - prev.y) : 0;
         if (dx || dy || buttons.current !== previousButtons) mouseIn({dx, dy, buttons: buttons.current});
-        if (!buttons.current) pointerOwner.current = null;
+        if (previousButtons && !buttons.current) releasePointer();
     };
     const pointerDown = e => {
+        if (e.defaultPrevented || document.visibilityState === 'hidden') return;
         const bit = ps2ButtonBit(e.button);
         if (!mouseIn) {
             root.current?.focus();
             return;
         }
-        if (!bit || (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
+        if (!bit || (buttons.current & bit) || (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
         root.current?.focus();
         e.preventDefault();
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+        if (!capture.current) {
+            try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                capture.current = {node: e.currentTarget, id: e.pointerId};
+            } catch { /* synthetic pointer */ }
+        }
         pointerOwner.current = e.pointerId;
         point.current = Number.isFinite(e.clientX) && Number.isFinite(e.clientY)
             ? {id: e.pointerId, x: e.clientX, y: e.clientY} : null;
@@ -176,10 +207,14 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
     };
     const pointerUp = e => {
         if (!mouseIn || (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
-        const remaining = buttons.current & ~ps2ButtonBit(e.button);
+        const reported = Number.isInteger(e.buttons) && e.buttons >= 0 ? e.buttons : ~ps2ButtonBit(e.button);
+        const remaining = buttons.current & reported;
         if (remaining === buttons.current) return;
+        if (!remaining) {
+            releasePointer();
+            return;
+        }
         buttons.current = remaining;
-        if (!remaining) pointerOwner.current = null;
         mouseIn({dx: 0, dy: 0, buttons: remaining});
     };
     const toggleFull = () => {
@@ -227,7 +262,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                 }} />}
             {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}
             <div onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={pointerUp}
-                onPointerLeave={endPointer} onPointerCancel={endPointer} onLostPointerCapture={endPointer}
+                onPointerLeave={pointerLeave} onPointerCancel={endPointer} onLostPointerCapture={endPointer}
                 onContextMenu={e => { if (mouseIn) e.preventDefault(); }}
                 style={{flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                     position: 'relative', overflow: 'hidden', containerType: hasDisplayAspect ? 'size' : undefined}}>
@@ -236,7 +271,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                         width: hasDisplayAspect ? `min(100cqw, ${100 * aspect}cqh)` : '100%',
                         height: hasDisplayAspect ? `min(100cqh, ${100 / aspect}cqw)` : '100%',
                         objectFit: hasDisplayAspect ? 'fill' : 'contain'}} />
-                {!widget.state.signal && <span style={{position: 'absolute', color: '#4ade80'}}>NO SIGNAL</span>}
+                {!hasFrame && <span style={{position: 'absolute', color: '#4ade80'}}>NO SIGNAL</span>}
             </div>
         </div>
     );

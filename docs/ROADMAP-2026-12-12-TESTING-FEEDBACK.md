@@ -83,6 +83,12 @@ one detaches only its mirror, exits fullscreen when active, and leaves the
 layout change in the undo history. CPC and C64 screen faces use their own
 session lifecycle.
 
+The Controller machine screen releases keys and pointer capture when its
+page is hidden. Replacing either input route releases that route's state
+and preserves any gesture owned by the other route. The screen clears an
+invalid frame and paints the next complete frame. Chromium verified all
+three behaviours, and the OpenSE BASIC guest still receives keyboard input.
+
 **B4 — The Code profile selector must not offer a route that cannot run.**
 The profile list is static; only profiles that need a source target are hidden.
 A board therefore offers "BBC BASIC (compiled C99)" with no Run button because
