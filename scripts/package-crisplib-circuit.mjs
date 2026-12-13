@@ -90,7 +90,8 @@ if (sdkPath) {
     }).map(async ([port, [toolPaths, ...examples]]) => [port, await readFiles([
         ...toolPaths.map(name => `tools/${name}`), ...examples.map(name => `examples/circuit/${name}`),
         ...await sourcesIn(`c/ports/${port}`),
-        ...(port === 'rp2040' ? ['c/core/lcd_circuit.c'] : [])
+        ...(port === 'rp2040' ? ['c/core/lcd_circuit.c'] : []),
+        ...(port === 'stc89' ? ['c/ports/stc89/veml7700-i2c.S'] : [])
     ])])));
     const outputs = new Map([
         [join(bundle, 'basic-firmware.json'), json({schemaVersion: 1, common, platforms})],

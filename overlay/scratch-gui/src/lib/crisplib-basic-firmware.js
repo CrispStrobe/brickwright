@@ -118,7 +118,12 @@ const stc89Profiles = [
     ['mcp4725', 'MCP4725 DAC', 'MCP4725-DAC'],
     ['at24c02', 'AT24C02 EEPROM', 'AT24C02-EEPROM'],
     ['ds3231', 'DS3231 clock', 'DS3231-Uhr'],
-    ['hd44780', 'HD44780 16×2 display', 'HD44780-16×2-Anzeige']
+    ['hd44780', 'HD44780 16×2 display', 'HD44780-16×2-Anzeige'],
+    ['tcs34725', 'TCS34725 color sensor', 'TCS34725-Farbsensor'],
+    ['ina219', 'INA219 current and bus voltage', 'INA219 Strom und Busspannung'],
+    ['mpu6050', 'MPU6050 motion sensor', 'MPU6050-Bewegungssensor'],
+    ['veml7700', 'VEML7700 ambient light sensor', 'VEML7700-Umgebungslichtsensor'],
+    ['sgp30', 'SGP30 raw gas readings', 'SGP30-Gasrohwerte']
 ].map(([scenario, label, labelDe, provider = scenario]) => ({
     id: `stc89-${scenario}`, group: 'stc89', label: `STC89 · ${label}`, labelDe: `STC89 · ${labelDe}`,
     fixture: `crisplib-stc89-${scenario}/circuit.json`, args: ['build', provider], extension: 'ihx'
@@ -175,7 +180,7 @@ const builders = {
     w65c22: ['build-w65c22-l293d.sh', 'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable.'],
     'w65c22-gpio-peripherals': ['build-w65c22-gpio-peripherals.sh',
         'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable. Use the reference W65C22 and ROM map.'],
-    stc89: ['build-stc89-circuit.sh', 'SDCC and Python 3 on PATH. The firmware uses a 22.1184 MHz oscillator.'],
+    stc89: ['build-stc89-circuit.sh', 'SDCC and Python 3 on PATH. The VEML7700 recipe also requires sdas8051 and a C preprocessor. The firmware uses a 22.1184 MHz oscillator.'],
     'z80-latch': ['build-z80-l293d.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its installation if needed.'],
     'z80-circuit': ['build-z80-circuit.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its staged installation. Use the reference port map with the latch at 0x40 and the input buffer at 0x41.']
 };

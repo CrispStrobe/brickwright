@@ -1916,3 +1916,24 @@ node scripts/verify-crisplib-stc89-i2c.mjs pcf8574 /path/to/firmware.ihx
 ```
 
 [Pin maps, named APIs, source and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-i2c-peripherals.md)
+
+## STC89C52RC native I²C sensors
+
+In **Circuit → Examples**, search for **CrispLib STC89** and TCS34725,
+INA219, MPU6050, VEML7700, or SGP30. Each device has a schematic
+preview and native Intel HEX firmware for ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal.
+
+The 25 images passed 100 wired simulator cases. Each image boots twice
+and runs once with an address NACK. The TCS34725 and MPU6050 also run with
+a wrong chip ID. The TCS34725 checks conversion readiness and the SGP30
+rejects corruption of either CRC. The replay verifies the wire bytes,
+measured bus edges, and sensor-side supply voltage. The longest VEML7700
+clock period was 45.8 μs. All five edited CrispBASIC ZIPs also built,
+imported, and replayed on their original circuits.
+
+```sh
+node scripts/verify-crisplib-stc89-sensors.mjs veml7700 overlay/scratch-gui/native-examples/crisplib-stc89-veml7700/crispbasic.ihx
+```
+
+[Pin maps, named device APIs, and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-sensor-snapshots.md)
