@@ -385,10 +385,13 @@ receipts. [Hosted build](https://github.com/CrispStrobe/brickwright/actions/runs
   checks on the pinned browser engine. Record the retained fixture and
   browser engine identities and the hashes of the assets Chrome loaded.
   The source checkout and application build must match for hosted evidence.
-- [ ] Run the step census and wait census against the publication candidate.
-  Verify the published LLVM navigation step and record its actual CI run.
-  Replace unconditional sleeps with observable conditions where the wait
-  census exceeds its limit.
+- [x] Refresh the CI step census from completed runs for the three new
+  workflows. [Recorded observations](docs/generated/ci-step-census.json)
+- [ ] Pass the wait census by replacing unconditional sleeps with observable
+  conditions. The published LLVM navigation check passed a local Chromium
+  replay, and its GitHub job still needs a successful published transfer.
+  [Local LLVM result](docs/LLVM-WASM-ROADMAP.md#published-navigation-replay) ·
+  [GitHub download failure](https://github.com/CrispStrobe/brickwright/actions/runs/49083618738)
 - [ ] Run one combined release build, confirm the served app revision,
   and open all five mixed-bus Circuit cards on that deployment. Each card
   loads its schematic and native firmware, reports `BUS OK`, and updates the
