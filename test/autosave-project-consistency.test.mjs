@@ -3,6 +3,7 @@
 // persistence boundaries expose deterministic pauses; no sleeps select races.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {webcrypto} from 'node:crypto';
 import JSZip from 'jszip';
@@ -47,11 +48,11 @@ const readSnapshot = async record => {
 // remain the application implementations under test.
 const persistence = () => {
     const stores = new Map();
-    const controls = {written: deferred(), holdWrite: null, writeError: null};
+    const controls = {written: deferred(), holdWrite: null, writeError: null, read: deferred(), holdRead: null};
     let nextId = 1;
     const db = {objectStoreNames: {contains: name => stores.has(name)},
         createObjectStore: name => stores.set(name, new Map()),
-        transaction(name) {
+        transaction(name, mode) {
             const transaction = {};
             const values = stores.get(name);
             let wrote = false;
@@ -67,9 +68,14 @@ const persistence = () => {
                 },
                 get: key => ({result: values.get(key)}),
                 getAll: () => ({result: [...values.values()]}),
-                delete: key => ({result: values.delete(key)})
+                delete: key => ({result: values.delete(key)}),
+                put: (value, key) => ({result: values.set(key, value)})
             });
             queueMicrotask(async () => {
+                if (mode === 'readonly' && name === 'versions' && controls.holdRead) {
+                    controls.read.resolve();
+                    await controls.holdRead.promise;
+                }
                 if (wrote && controls.holdWrite) await controls.holdWrite.promise;
                 if (wrote && controls.writeError) {
                     values.delete(writtenId);
@@ -81,7 +87,7 @@ const persistence = () => {
             });
             return transaction;
         }};
-    return {controls, records: () => [...(stores.get('versions')?.values() || [])],
+    return {db, controls, records: () => [...(stores.get('versions')?.values() || [])],
         indexedDB: {open() {
             const request = {};
             queueMicrotask(() => {
@@ -94,10 +100,11 @@ const persistence = () => {
 };
 
 let nextFixture = 0;
-async function fixture(t) {
+async function fixture(t, {uncleanAt} = {}) {
     const previous = Object.fromEntries(['localStorage', 'indexedDB', 'window', 'document'].map(key =>
         [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     const values = new Map([['bw-autosave-settings', JSON.stringify({enabled: false})]]);
+    if (uncleanAt) values.set('bw-autosave-unclean', String(uncleanAt));
     const storage = {get length() { return values.size; }, key: i => [...values.keys()][i] ?? null,
         getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)),
         removeItem: key => values.delete(key)};
@@ -112,7 +119,7 @@ async function fixture(t) {
     const f = {storage, disk, autosave, state, current: project('old'), saveCalls: 0, loadCalls: 0,
         saveEntered: deferred(), loadEntered: deferred(), holdSave: null, holdLoad: null,
         saveError: null, loadError: null};
-    const runtime = {targets: [], getTargetForStage() { return this.targets[0]; }};
+    const runtime = Object.assign(new EventEmitter(), {targets: [], getTargetForStage() { return this.targets[0]; }});
     const installTargets = () => {
         runtime.targets = f.current.targets.map(target => ({...target, isOriginal: true,
             sprite: {name: target.name, costumes: [], sounds: []}}));
@@ -640,4 +647,184 @@ test('a project guard runs inside the VM queue and can refuse before touching Sc
     assert.equal(JSON.parse(f.storage.getItem('bw-circuit-autosave')).parts[0].id, 'old');
     await f.load(incoming);
     assert.equal(f.current.targets[0].variables.marker[1], 'new', 'refusing the guarded load leaves the queue usable');
+});
+
+test('restore protects edits made while the old version bytes are still being read', async t => {
+    const f = await fixture(t);
+    await f.autosave.saveNow();
+    await f.load(await archive('live'), 'live');
+    f.disk.controls.holdRead = deferred();
+    const restoring = f.autosave.restoreVersion(1);
+    const rejected = assert.rejects(restoring, /current project changed/);
+    await f.disk.controls.read.promise;
+    f.current.targets[0].variables.marker[1] = 'edit during read';
+    f.setChanged(true);
+    f.disk.controls.holdRead.resolve();
+    await rejected;
+    assert.equal(f.current.targets[0].variables.marker[1], 'edit during read');
+    assert.equal(f.loadCalls, 1);
+    assert.equal(f.disk.records().length, 1, 'a stale request cannot create a redundant backup');
+});
+
+test('restore checks again inside the VM queue, including Scratch edits while the Redux dirty flag stays true', async t => {
+    const f = await fixture(t);
+    await f.autosave.saveNow();
+    await f.load(await archive('live'), 'live');
+    f.setChanged(true);
+    const writingFolder = deferred(), folderDone = deferred(), releaseQueue = deferred();
+    globalThis.window.__TAURI__ = {core: {invoke: async method => {
+        if (method === 'autosave_folder') return '/Autosave';
+        if (method === 'write_autosave') { writingFolder.resolve(); await folderDone.promise; }
+    }}};
+    const restoring = f.autosave.restoreVersion(1);
+    const rejected = assert.rejects(restoring, /current project changed/);
+    await writingFolder.promise;
+    const blocking = runProjectOperation(f.vm, () => releaseQueue.promise);
+    folderDone.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    f.current.targets[0].variables.marker[1] = 'edit after backup';
+    f.vm.runtime.emit('PROJECT_CHANGED');
+    releaseQueue.resolve();
+    await blocking;
+    await rejected;
+    assert.equal(f.current.targets[0].variables.marker[1], 'edit after backup');
+    assert.equal(f.loadCalls, 1);
+    assert.equal((await f.saved()).at(-1).scratch, 'live', 'the saved backup remains usable');
+});
+
+test('recovery skips a before-restore backup to offer the last ordinary autosave of the same project', async t => {
+    const f = await fixture(t, {uncleanAt: Date.now()});
+    await f.autosave.saveNow();
+    await f.load(await archive('live'), 'another project');
+    await f.autosave.saveNow();
+    await f.load(await archive('later'), 'old');
+    f.loadError = new Error('test load failure');
+    await assert.rejects(f.autosave.restoreVersion(1), /test load failure/);
+    assert.equal((await f.autosave.listVersions())[0].reason, 'before-restore');
+    assert.equal((await f.autosave.recoveryCandidate())?.id, 1);
+});
+
+test('a closed IndexedDB connection is released so a later save can reopen it', async t => {
+    const f = await fixture(t);
+    let opens = 0, closed = 0;
+    const open = f.disk.indexedDB.open;
+    f.disk.indexedDB.open = (...args) => { opens++; return open(...args); };
+    f.disk.db.close = () => { closed++; };
+    await f.autosave.saveNow();
+    f.disk.db.onversionchange?.();
+    await f.autosave.saveNow();
+    assert.equal(closed, 1);
+    assert.equal(opens, 1);
+    assert.equal(f.disk.records().length, 2);
+});
+
+test('a blocked IndexedDB open reports a retryable failure and closes a late connection', async t => {
+    const f = await fixture(t);
+    // Drain the fixture's initial folder lookup before substituting the next open.
+    await new Promise(resolve => setImmediate(resolve));
+    f.disk.db.close = () => {};
+    assert.equal(typeof f.disk.db.onversionchange, 'function');
+    f.disk.db.onversionchange();
+    const previousOpen = f.disk.indexedDB.open;
+    const opening = deferred();
+    let request, closed = 0;
+    f.disk.indexedDB.open = () => {
+        request = {};
+        opening.resolve();
+        queueMicrotask(() => request.onblocked?.());
+        return request;
+    };
+    const pending = f.autosave.saveNow();
+    await opening.promise;
+    const result = await Promise.race([pending, new Promise(resolve => setImmediate(() => resolve('blocked forever')))]);
+    assert.equal(result, false);
+    request.result = {close () { closed++; }};
+    request.onsuccess();
+    assert.equal(closed, 1);
+    f.disk.indexedDB.open = previousOpen;
+    assert.equal(await f.autosave.saveNow(), true);
+});
+
+function browserFolder ({entries = [], write} = {}) {
+    const files = new Map(entries);
+    const calls = [];
+    const folder = {
+        name: 'Autosave',
+        queryPermission: async () => 'granted',
+        async getFileHandle (name) {
+            return {createWritable: async () => ({
+                async write (blob) { calls.push('write'); await write?.(blob); },
+                async close () { files.set(name, {kind: 'file'}); calls.push('close'); },
+                async abort () { calls.push('abort'); }
+            })};
+        },
+        entries: async function * () { yield * files.entries(); },
+        async removeEntry (name) { calls.push(name); files.delete(name); }
+    };
+    return {folder, files, calls};
+}
+
+test('browser retention prunes generated versions but preserves similarly named project files and directories', async t => {
+    const f = await fixture(t);
+    const manual = ['old autosave 2020 review.sb3', 'old autosave 2020-01-02T03-04-05_notes.sb3',
+        'another autosave 2020-01-02T03-04-05.sb3'];
+    const first = 'old autosave 2020-01-01T04-05-06.sb3';
+    const second = 'old autosave 2020-01-02T03-04-05_001_000000000002.sb3';
+    const directory = 'old autosave 2020-01-02T03-04-05.sb3';
+    const {folder, calls, files} = browserFolder({entries: [
+        ...[first, second, ...manual].map(name => [name, {kind: 'file'}]), [directory, {kind: 'directory'}]
+    ]});
+    globalThis.window.showDirectoryPicker = async () => folder;
+    await f.autosave.chooseFolder();
+    f.autosave.writeSettings({keep: 1});
+    await f.autosave.saveNow();
+    assert.deepEqual(calls, ['write', 'close', second, first]);
+    assert.ok([...manual, directory].every(name => files.has(name)));
+});
+
+test('forgetting a folder during a browser write aborts the optional copy and preserves the in-app version', async t => {
+    const f = await fixture(t);
+    const started = deferred(), resume = deferred();
+    const {folder, calls} = browserFolder({write: () => { started.resolve(); return resume.promise; }});
+    globalThis.window.showDirectoryPicker = async () => folder;
+    await f.autosave.chooseFolder();
+    const saving = f.autosave.saveNow();
+    await started.promise;
+    await f.autosave.clearFolder();
+    resume.resolve();
+    assert.equal(await saving, true);
+    assert.equal(f.disk.records().length, 1);
+    assert.deepEqual(calls, ['write', 'abort']);
+});
+
+test('a browser picker result cannot reselect a folder after a more recent clear', async t => {
+    const f = await fixture(t);
+    const answer = deferred();
+    const {folder, calls} = browserFolder();
+    globalThis.window.showDirectoryPicker = () => answer.promise;
+    const choosing = f.autosave.chooseFolder();
+    await f.autosave.clearFolder();
+    answer.resolve(folder);
+    assert.equal(await choosing, null);
+    await f.autosave.saveNow();
+    assert.deepEqual(calls, []);
+});
+
+test('native folder changes preserve the last requested setting even when the chooser is slow', async t => {
+    const f = await fixture(t);
+    const calls = [], answer = deferred(), picking = deferred();
+    let folder = null;
+    globalThis.window.__TAURI__ = {core: {invoke: async method => {
+        if (method === 'autosave_folder') return folder;
+        calls.push(method);
+        if (method === 'choose_autosave_folder') { picking.resolve(); folder = await answer.promise; return folder; }
+        if (method === 'clear_autosave_folder') folder = null;
+    }}};
+    const choosing = f.autosave.chooseFolder();
+    await picking.promise;
+    const clearing = f.autosave.clearFolder();
+    answer.resolve('/Chosen');
+    await Promise.all([choosing, clearing]);
+    assert.deepEqual(calls, ['choose_autosave_folder', 'clear_autosave_folder']);
+    assert.equal(folder, null);
 });

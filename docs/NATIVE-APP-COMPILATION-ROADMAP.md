@@ -1,7 +1,7 @@
 # Native graphical application compilation
 
-Status: scoped, open work, requested on 13 December 2026. This document does
-not mark a new compiler, runtime or platform as implemented. It extends the
+Status: full platform cells remain open; bounded deliveries are recorded below.
+Requested on 13 December 2026. This document extends the
 [project plan](../PLAN.md), the [JavaScript/Python export plan](CODE-RUNTIME-AND-GAME-EXPORT.md)
 and the [LLVM roadmap](LLVM-WASM-ROADMAP.md) without replacing their recorded
 qualification or pending work.
@@ -13,15 +13,21 @@ implements a bounded NA-00/01 foundation and the preparatory NA-10 CLI path:
 immutable Blocks/authored snapshots, source/asset-bound projection validation,
 aggregate structural refusals, versioned descriptors, provider/toolchain/SDK
 locks, output/dependency/source-map receipts and actual binary format/CPU checks.
-The CLI exposes `app snapshot`, `app describe`, `app inspect` and `app verify`.
+The CLI exposes `app snapshot`, `app describe`, `app inspect` and `app verify`,
+plus the explicit experimental `app build` provider below.
 Focused source, receipt, artifact and CLI tests run in the default PR source suite.
 
 The existing Code export adapters remain separate consumers. A separate
 [bounded Linux Arcade AOT probe](ARCADE-LINUX-AOT-PROBE.md) has also landed;
 its observed frame/input/audio behavior does not close general Arcade support.
-Connecting that probe to these contracts, production source-profile admission,
-portable SDL lifecycle and platform qualification remain open. No new platform
-cell is qualified by the contract itself.
+The [Linux CLI provider](NATIVE-APP-LINUX-PROVIDER.md) now connects an explicitly
+admitted authored JavaScript/Arcade document to the probe and shared contracts.
+It returns an ELF application directory and archive, exact source/statement
+maps, build locks and verified receipts. Build/link/package are separate from
+execution/signing, and cancellation preserves existing destinations.
+Blocks/pseudocode/BASIC adapters, ordinary editor document options, production
+source-profile admission, portable SDL lifecycle and platform qualification
+remain open. No new platform cell is qualified by the contract itself.
 
 ## Goal and architectural decision
 
@@ -435,6 +441,16 @@ correctly labeled and cannot satisfy an AOT acceptance check.
 ### NA-10 — Connect editor and CLI exports to actual build providers
 
 **P1 · Brickwright editor/CLI/build integration · depends on NA-00/01 and one working platform backend.**
+
+**Bounded CLI delivery:** `app build` now offers
+`arcade-linux-x86_64-experimental` for an explicitly authored JavaScript
+document targeting Arcade. Its Linux x86-64 directory contains the actual ELF,
+relocatable archive, immutable source/descriptor, statement map and common
+receipt. The [provider guide](NATIVE-APP-LINUX-PROVIDER.md) defines strict
+admission, observed build locks, progress/cancellation and qualification.
+This closes the initial shared-contract-to-native-provider connection only;
+the three parent tasks below remain open for the full requested source and
+editor coverage.
 
 The CLI input/descriptor/receipt boundary is implemented as `brickwright app`.
 It exposes no successful build command until a working provider returns the

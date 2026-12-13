@@ -5,11 +5,12 @@ and result contract. The CLI can freeze a source snapshot, describe a requested
 application and verify the bytes returned by a provider. The same browser-safe
 modules are available to later editor adapters.
 
-These commands perform contract validation. The native graphical compiler and
-SDL host remain open work in the [application roadmap](NATIVE-APP-COMPILATION-ROADMAP.md).
-A valid descriptor requests a profile; it does not qualify that profile or
-declare its compiler available. No `app build` command is offered until a
-provider can return the requested runnable artifact.
+The explicit [experimental Linux Arcade provider](NATIVE-APP-LINUX-PROVIDER.md)
+connects `app build` to a runnable ELF directory for its admitted authored
+document subset. The other commands perform contract validation. A valid
+descriptor requests a profile; it does not by itself qualify that profile or
+declare its compiler available. The broader compiler, host and platform work
+remains in the [application roadmap](NATIVE-APP-COMPILATION-ROADMAP.md).
 
 ## Freeze the source
 
@@ -210,5 +211,8 @@ node --test test/native-app-source.test.mjs test/native-app-contract.test.mjs \
 These four files also belong to the default PR source suite. They establish
 the contract and inspection behavior. The separately landed
 [NA-02 Linux probe](ARCADE-LINUX-AOT-PROBE.md) supplies a bounded graphical
-compiler experiment. Connecting it to these shared contracts and qualifying
-the admitted compiler/runtime profile are the next provider steps.
+compiler experiment. The [Linux build provider](NATIVE-APP-LINUX-PROVIDER.md)
+now connects an explicitly admitted authored Arcade document to that compiler
+and these shared receipts. Its native tests run in the selected Linux package
+workflow. Blocks/pseudocode adapters, editor integration and full platform
+qualification remain separate steps.

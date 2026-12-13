@@ -31,7 +31,7 @@ const help = `Brickwright CLI
   brickwright cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE [--target em22|cpm|pc86|msdos86|stc89c52rc|em44|linux386]
                         [--native-ack FILE]
   brickwright crispbasic build PROGRAM.bas --target em44|em22|pc86|msdos86|cpm --out FILE
-  brickwright app snapshot|describe|inspect|verify ...
+  brickwright app snapshot|describe|build|inspect|verify ...
   brickwright read PROGRAM.bas --crispbasic [--out PORTABLE.bw]
   brickwright spike probe [--port USB_DEVICE]
   brickwright spike run PROGRAM.bw [--port USB_DEVICE]

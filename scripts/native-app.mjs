@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: BSD-3-Clause
-// Provider-neutral application inputs and receipts. These commands do not build
-// or execute programs; the platform providers must satisfy this same contract.
+// Provider-neutral application inputs and receipts, with explicit experimental
+// builders. A build does not execute the returned user application.
 import {readFile, writeFile, rename, rm, readdir, stat, realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -11,11 +11,12 @@ import {createApplicationDescriptor, validateApplicationDescriptor, validateBuil
     from '../overlay/scratch-gui/src/lib/bw-app/contract.js';
 import {inspectApplicationArtifact} from '../overlay/scratch-gui/src/lib/bw-app/artifact.js';
 
-const HELP = `Brickwright application contracts
+const HELP = `Brickwright application contracts and builds
 
   brickwright app snapshot PROJECT.sb3|PROJECT.json --kind blocks [--assets DIRECTORY] [--out SOURCE.json]
   brickwright app snapshot CODE-DOCUMENT.json --kind authored [--assets DIRECTORY] [--out SOURCE.json]
   brickwright app describe SOURCE.json --config PROFILE.json [--out DESCRIPTOR.json]
+  brickwright app build SOURCE.json --descriptor DESCRIPTOR.json --provider arcade-linux-x86_64-experimental --out APP-DIRECTORY
   brickwright app inspect PROGRAM [--out INSPECTION.json]
   brickwright app verify RECEIPT.json --descriptor DESCRIPTOR.json --snapshot SOURCE.json --root APP-DIRECTORY
 
@@ -23,6 +24,11 @@ All results and refusals are JSON. A refusal exits with status 2.
 The authored input is a saved versioned Code document, preserving its exact text.
 Snapshot does not convert or admit a language. Describe records a requested
 profile; it does not advertise an implemented compiler or platform.
+Build explicitly selects the experimental authored Arcade Linux x86-64 provider.
+It returns a new application directory with an ELF, archive and bound receipts.
+Progress is JSON on stderr; the final result or refusal is JSON on stdout.
+The provider admits a bounded authored JavaScript/Arcade document, not Blocks,
+pseudocode or a general JavaScript application. It does not execute the result.
 Verify checks source identities, provider declarations, artifact formats and
 bytes. It does not execute programs or independently qualify a provider's
 execution, signing or platform claims.
@@ -127,10 +133,11 @@ function parseArguments (argv) {
     const allowed = {
         snapshot: ['kind', 'assets', 'out'],
         describe: ['config', 'out'],
+        build: ['descriptor', 'provider', 'out'],
         inspect: ['out'],
         verify: ['descriptor', 'snapshot', 'root']
     };
-    if (!Object.hasOwn(allowed, command || '')) throw problem('app-usage', 'Choose snapshot, describe, inspect or verify.');
+    if (!Object.hasOwn(allowed, command || '')) throw problem('app-usage', 'Choose snapshot, describe, build, inspect or verify.');
     const options = Object.create(null);
     const positional = [];
     for (let index = 0; index < rest.length; index++) {
@@ -234,6 +241,29 @@ export async function nativeAppCli (argv) {
             }
             const descriptor = await createApplicationDescriptor({...config, snapshot});
             await emit(descriptor, options.out, [input, options.config]);
+        } else if (command === 'build') {
+            if (!options.descriptor || !options.provider || !options.out) {
+                throw problem('app-usage', 'build requires --descriptor, --provider and a new --out directory.');
+            }
+            const {buildLinuxArcadeApplication, LINUX_ARCADE_PROVIDER} = await import('./native-app-linux.mjs');
+            if (options.provider !== LINUX_ARCADE_PROVIDER.id) {
+                throw problem('app-provider-unknown', `Unknown build provider ${options.provider}. Select ${LINUX_ARCADE_PROVIDER.id}.`);
+            }
+            const [snapshot, descriptor] = await Promise.all([readJson(input), readJson(options.descriptor)]);
+            const controller = new AbortController();
+            const cancel = () => controller.abort();
+            process.on('SIGINT', cancel);
+            process.on('SIGTERM', cancel);
+            try {
+                const result = await buildLinuxArcadeApplication({snapshot, descriptor, output: options.out,
+                    signal: controller.signal, onProgress: event => process.stderr.write(JSON.stringify({
+                        type: 'application-build-progress', ...event
+                    }) + '\n')});
+                process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+            } finally {
+                process.removeListener('SIGINT', cancel);
+                process.removeListener('SIGTERM', cancel);
+            }
         } else if (command === 'inspect') {
             await emit(inspectApplicationArtifact(await boundedRead(input, ARTIFACT_LIMIT)), options.out, [input]);
         } else {

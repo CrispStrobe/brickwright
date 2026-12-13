@@ -30,10 +30,11 @@ const jsonFile = async (directory, name, data) => {
     return filename;
 };
 
-test('public app command exposes contract tools and refuses a nonexistent builder', () => {
+test('public app command exposes contract tools and requires explicit build inputs', () => {
     const help = invoke('--help');
     assert.equal(help.status, 0, help.stderr);
     assert.match(help.stdout, /snapshot.*PROJECT/);
+    assert.match(help.stdout, /build.*SOURCE.*--provider arcade-linux-x86_64-experimental/);
     assert.match(help.stdout, /does not execute|does not.*execute|It does not execute/);
     const build = invoke('build', 'demo.sb3');
     assert.equal(build.status, 2);

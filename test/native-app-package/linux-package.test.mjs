@@ -300,17 +300,23 @@ test('a long-lived builder refuses changed compiler modules instead of misattrib
     await copyFile(join(root, 'LICENSE'), join(isolated, 'LICENSE'));
     const script = `
         import assert from 'node:assert/strict';
-        import {appendFile, lstat} from 'node:fs/promises';
+        import {appendFile, lstat, readFile, writeFile} from 'node:fs/promises';
         import {join} from 'node:path';
         import {pathToFileURL} from 'node:url';
         const [probe, output] = process.argv.slice(1);
         const {packageArcadeProbe} = await import(pathToFileURL(join(probe, 'package.mjs')));
         const input = join(probe, 'game.ts');
         await packageArcadeProbe({input, output: join(output, 'before-module-edit.tar.gz')});
-        await appendFile(join(probe, 'lower.mjs'), '\\n// Changed compiler revision.\\n');
-        const rejected = join(output, 'stale-compiler-must-not-publish.tar.gz');
-        await assert.rejects(packageArcadeProbe({input, output: rejected}), /changed.*(?:loading|process)|compiler.*changed/i);
-        await assert.rejects(lstat(rejected), {code: 'ENOENT'});
+        for (const module of ['lower.mjs', 'lower-tilemap.mjs']) {
+            const filename = join(probe, module);
+            const original = await readFile(filename);
+            await appendFile(filename, '\\n// Changed compiler revision.\\n');
+            const rejected = join(output, 'stale-' + module + '-must-not-publish.tar.gz');
+            await assert.rejects(packageArcadeProbe({input, output: rejected}), /changed.*(?:loading|process)|compiler.*changed/i,
+                'Every executed lowering module must be bound to the recorded compiler revision: ' + module);
+            await assert.rejects(lstat(rejected), {code: 'ENOENT'});
+            await writeFile(filename, original);
+        }
     `;
     run(process.execPath, ['--input-type=module', '-e', script, probe, work]);
 });

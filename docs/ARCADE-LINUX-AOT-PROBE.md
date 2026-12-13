@@ -234,6 +234,68 @@ The check compares seven SDL frames with pinned PXT, including equal-layer
 ties, ordered sprite properties, visibility, ghost flags, and background
 transparency, replacement and removal.
 
-Multiple overlap registrations, camera and tile physics, transformed
-images, suspending callbacks, dynamic timer registration, generalized
-object ownership and installable platform packages remain roadmap work.
+## Camera and parallax
+
+The [camera fixture](../scripts/probes/arcade-linux-aot/camera-game.ts)
+uses `scene.centerCameraAt(x, y)` with integer coordinates and
+`scene.cameraFollowSprite(sprite)` with a named sprite. Centering manually
+stops following. Passing `null` to `cameraFollowSprite` keeps the
+current camera position and stops following. Replacing a followed sprite
+keeps the previous sprite's last position until another target is selected.
+
+`SpriteFlag.RelativeToCamera` keeps a sprite in screen coordinates and
+excludes it from sprite overlap checks. Regular sprites continue to use
+world coordinates for movement and contact. The frame receipt reports the
+camera's rendered left and top offsets.
+
+Register up to four `scene.addBackgroundLayer` images at startup. Each
+uses a literal image up to 160 × 120, an optional integer distance, and a
+built-in alignment. The renderer draws layers from far to near and follows
+pinned Arcade's distance rounding, wrapping, and opaque drawing rules.
+The ordinary backdrop remains fixed behind the parallax layers.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-camera camera
+```
+
+The check compares eight camera frames with pinned PXT, including
+manual centering, odd-sized follow targets, a fixed HUD, and replacing
+the followed sprite before selecting it again. A separate four-frame
+replay checks the other alignments and detaching at a fractional
+parallax offset.
+
+## Literal tilemaps
+
+The [tilemap fixture](../scripts/probes/arcade-linux-aot/tilemap-game.ts)
+uses `tiles.setCurrentTilemap` with literal `tiles.createTilemap` data.
+Declare reusable maps with `const` or construct a map in the call.
+The hexadecimal buffer begins with little-endian 16-bit width and height,
+then holds one tile index for each cell in row order. The wall-mask image
+must match the map dimensions and have all pixels clear. Up to eight maps
+can be declared. Each map can have up to 64 × 64 cells and 64 literal
+tile images. The four built-in tile sizes are 4, 8, 16, and 32 pixels.
+Tile images may be smaller than their cells.
+
+The map draws over the background and beneath sprites on layers above
+`-1`. Sprites on layer `-1` draw in creation order relative to the
+tilemap renderer. Tile pixel zero is transparent. Camera centering and
+sprite following clamp to the current map. Replacing a map keeps a
+manually parked camera at its current position until the next camera
+command. To place a sprite, pass a named sprite and a
+`tiles.getTileLocation(column, row)` call to `tiles.placeOnTile`.
+Arcade centers the sprite at that location using the current tile size.
+Pass `null` to `tiles.setCurrentTilemap` to remove the map.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tilemap tilemap
+```
+
+The check compares six SDL frames with pinned PXT through a map swap,
+removal, and return to the original map. It also checks camera limits,
+the fixed HUD, and sprite ordering around the map layer. A four-frame
+boundary replay covers the smallest and largest tile sizes, tile zero
+outside the map edge, and manual camera repositioning after a map swap.
+
+Wall physics, tile events, editing map cells at runtime, project asset
+lookup, camera shake, multiple overlap registrations and installable
+platform packages remain roadmap work.

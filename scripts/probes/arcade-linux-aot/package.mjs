@@ -17,7 +17,7 @@ const schema = 'brickwright-arcade-linux-package/1';
 const profile = 'arcade-typescript-probe';
 const expectedPaths = ['LICENSE', 'README.md', 'arcade-probe', 'generated/game.c',
     'runtime/host.c', 'runtime/host.h', 'runtime/values.h', 'source/game.ts'].sort();
-const compilerPaths = ['build.mjs', 'host.c', 'host.h', 'lower.mjs', 'lower-values.mjs',
+const compilerPaths = ['build.mjs', 'host.c', 'host.h', 'lower.mjs', 'lower-tilemap.mjs', 'lower-values.mjs',
     'package.mjs', 'package-support.mjs', 'values.h'].sort();
 // Node caches imported compiler modules. Bind their identities when this entry
 // module loads so a later build cannot attest new file bytes while executing

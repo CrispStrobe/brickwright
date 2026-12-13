@@ -1897,3 +1897,22 @@ order, ADC codes and reference voltage, and keypad row release.
 The edited CrispBASIC exports also built from their exported ZIPs,
 passed result import, and ran on the original wired fixtures.
 [Pin maps, named APIs, source, and replay commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-gpio-peripherals.md)
+
+## STC89C52RC native I²C peripherals
+
+In **Circuit → Examples**, search for **CrispLib STC89** to find the
+PCF8574 expander, HD44780 16×2 display, DS3231 clock, MCP4725 DAC,
+and AT24C02 EEPROM. Each fixture includes Intel HEX for ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol, and ACK Pascal.
+
+The wired replay runs each firmware through two cold boots, held SCL,
+and held SDA. It decodes I²C frames, checks clock timing and released
+bus lines, and measures the LED or DAC output, display rows, clock
+registers, or EEPROM data. The five edited CrispBASIC exports also
+build from their ZIPs, import, and run on their original circuits.
+
+```sh
+node scripts/verify-crisplib-stc89-i2c.mjs pcf8574 /path/to/firmware.ihx
+```
+
+[Pin maps, named APIs, source and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-i2c-peripherals.md)

@@ -200,7 +200,7 @@ test('Arcade composition lowers backdrop changes, layer values and independent f
 for (const [label, before, after, diagnostic] of [
     ['computed backdrop images', 'scene.setBackgroundImage(null)', 'scene.setBackgroundImage(image.create(8, 8))', /literal Arcade img image/],
     ['non-Boolean visibility', 'SpriteFlag.Invisible, hidden', 'SpriteFlag.Invisible, 1', /Expected an Arcade boolean value/],
-    ['the combined Ghost flag', 'SpriteFlag.GhostThroughSprites', 'SpriteFlag.Ghost', /Expected SpriteFlag.Invisible or SpriteFlag.GhostThroughSprites/],
+    ['the combined Ghost flag', 'SpriteFlag.GhostThroughSprites', 'SpriteFlag.Ghost', /Expected SpriteFlag.Invisible, SpriteFlag.GhostThroughSprites or SpriteFlag.RelativeToCamera/],
     ['Boolean z assignment', 'rear.z = layer', 'rear.z = hidden', /Expected an Arcade number value/],
     ['palette indices above 15', 'scene.setBackgroundColor(12)', 'scene.setBackgroundColor(16)', /Integer must be between 0 and 15/]
 ]) {
@@ -216,4 +216,85 @@ test('backdrops accept a full screen and reject either dimension beyond it', () 
     assert.match(lowerArcadeProbe(backdrop(160, 120) + source), /game_backdrop\(160, 120, pixels\);/);
     assert.throws(() => lowerArcadeProbe(backdrop(161, 120) + source), /up to 160 × 120/);
     assert.throws(() => lowerArcadeProbe(backdrop(160, 121) + source), /up to 160 × 120/);
+});
+
+const cameraSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/camera-game.ts', import.meta.url), 'utf8');
+
+test('Arcade camera operations and literal backgrounds lower with named targets and distinct alignments', () => {
+    const emitted = lowerArcadeProbe(cameraSource, 'camera-game.ts');
+    assert.match(emitted, /game_parallax\(8, 4, pixels, 2, ARCADE_ALIGN_BOTTOM\);/);
+    assert.match(emitted, /game_parallax\(3, 3, pixels, 5, ARCADE_ALIGN_LEFT\);/);
+    assert.match(emitted, /game_flag\(2, ARCADE_RELATIVE_TO_CAMERA, true\);/);
+    assert.match(emitted, /game_camera_follow\(0\);/);
+    assert.match(emitted, /game_camera_at\(value_\d+, value_\d+\);/);
+    assert.match(lowerArcadeProbe(cameraSource.replace('scene.cameraFollowSprite(hero)', 'scene.cameraFollowSprite(null)')),
+        /game_camera_follow\(-1\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['Boolean camera coordinates', 'manualX, manualY', 'true, manualY', /Expected an Arcade number value/],
+    ['non-sprite camera targets', 'scene.cameraFollowSprite(hero)', 'scene.cameraFollowSprite(0)', /named Arcade sprite or null/],
+    ['an unknown background alignment', 'BackgroundAlignment.Left', 'BackgroundAlignment.North', /Expected an Arcade background alignment/],
+    ['a computed layer distance', ', 2, BackgroundAlignment.Bottom', ', manualX, BackgroundAlignment.Bottom', /Expected an integer literal/],
+    ['a fourth layer argument', ', 2, BackgroundAlignment.Bottom', ', 2, BackgroundAlignment.Bottom, 0', /optional distance and alignment/],
+    ['layer registration inside a callback', '    hero.x += 14', '    scene.addBackgroundLayer(img`9`)', /parallax background layers at startup/]
+]) {
+    test(`the camera profile refuses ${label} at an authored position`, () => {
+        assert.ok(cameraSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(cameraSource.replace(before, after), 'camera.ts'),
+            error => /^camera\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('Arcade parallax bounds startup layer count and implements distance defaults', () => {
+    const add = '\nscene.addBackgroundLayer(img`6`)';
+    const four = cameraSource + add + '\nscene.addBackgroundLayer(img`6`, -1)';
+    assert.match(lowerArcadeProbe(four), /game_parallax\(1, 1, pixels, 100, ARCADE_ALIGN_BOTTOM\);/);
+    assert.match(lowerArcadeProbe(four), /game_parallax\(1, 1, pixels, 1, ARCADE_ALIGN_BOTTOM\);/);
+    assert.throws(() => lowerArcadeProbe(four + add), /up to four parallax background layers/);
+});
+
+const tilemapSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/tilemap-game.ts', import.meta.url), 'utf8');
+const oneTile = 'tiles.createTilemap(hex`0100010000`, img`.`, [img`5`], TileScale.Eight)';
+
+test('Arcade tilemaps lower named and inline maps, tile placement, and removal', () => {
+    const emitted = lowerArcadeProbe(tilemapSource, 'tilemap-game.ts');
+    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{24, 18, 8, tilemap_0_cells, tilemap_0_images\};/);
+    assert.match(emitted, /struct arcade_tilemap tilemap_1 = \{5, 4, 16, tilemap_1_cells, tilemap_1_images\};/);
+    assert.match(emitted, /game_set_tilemap\(&tilemap_1\);/);
+    assert.match(emitted, /game_set_tilemap\(0\);/);
+    assert.match(emitted, /game_place_on_tile\(2, 3, 2\);/);
+    assert.match(emitted, /game_place_on_tile\(2, value_\d+, value_\d+\);/);
+    assert.match(lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n`+source), /game_set_tilemap\(&tilemap_0\);/);
+    assert.doesNotMatch(lowerArcadeProbe(`const unused = ${oneTile}\n`+source), /struct arcade_tilemap tilemap_0/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['non-hex data', '0100010000', '010001000g', /hexadecimal tile bytes/],
+    ['zero width', '0100010000', '0000010000', /dimensions from 1 through 64/],
+    ['excess map width', '0100010000', '4100010000', /dimensions from 1 through 64/],
+    ['missing tile bytes', '0100010000', '01000100', /length does not match/],
+    ['extra tile bytes', '0100010000', '010001000000', /length does not match/],
+    ['missing tile image', '0100010000', '0100010001', /index exceeds the supplied tileset/],
+    ['incorrect wall mask dimensions', 'img`.`', 'img`..`', /mask dimensions must match/],
+    ['nonempty wall mask', 'img`.`', 'img`2`', /empty wall mask/],
+    ['computed tileset', '[img`5`]', 'makeTiles()', /array of 1 through 64 literal/],
+    ['oversized tile image', 'img`5`', 'img`555555555`', /up to 8 × 8 pixels/],
+    ['unknown scale', 'TileScale.Eight', 'TileScale.Small', /Expected TileScale.Four/]
+]) {
+    test(`the tilemap profile refuses ${label} at an authored position`, () => {
+        assert.throws(() => lowerArcadeProbe(`const invalid = ${oneTile.replace(before, after)}\n` + source, 'tilemap.ts'),
+            error => /^tilemap\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('Arcade tile placement refuses a number used as a tile location', () => {
+    assert.throws(() => lowerArcadeProbe(source + '\ntiles.placeOnTile(cursor, 1)', 'tilemap.ts'),
+        /tilemap\.ts:\d+:\d+ Expected tiles.getTileLocation/);
+});
+
+test('the Arcade probe bounds literal tilemap storage', () => {
+    const set = `\ntiles.setCurrentTilemap(${oneTile})\n`;
+    assert.doesNotThrow(() => lowerArcadeProbe(source + set.repeat(8)));
+    assert.throws(() => lowerArcadeProbe(source + set.repeat(9)), /up to eight literal tilemaps/);
 });

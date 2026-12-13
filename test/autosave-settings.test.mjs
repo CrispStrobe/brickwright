@@ -99,3 +99,20 @@ test('dismissing the browser folder picker leaves its settings alone, while real
     globalThis.window.showDirectoryPicker = async () => { throw new DOMException('Blocked', 'SecurityError'); };
     await assert.rejects(chooseFolder(), {name: 'SecurityError'});
 });
+
+test('a session can disable autosave even when localStorage refuses setting changes', t => {
+    store.clear();
+    const original = globalThis.localStorage.setItem;
+    t.after(() => {
+        globalThis.localStorage.setItem = original;
+        writeSettings({enabled: true, intervalSec: 60, keep: 30});
+    });
+    writeSettings({enabled: true, intervalSec: 30});
+    globalThis.localStorage.setItem = () => { throw new DOMException('Denied', 'QuotaExceededError'); };
+    assert.deepEqual(writeSettings({enabled: false}), {enabled: false, intervalSec: 30, keep: 30});
+    assert.equal(readSettings().enabled, false);
+    assert.equal(writeSettings({keep: 10}).enabled, false, 'a second edit uses the accepted session settings');
+    globalThis.localStorage.setItem = original;
+    writeSettings({intervalSec: 120});
+    assert.deepEqual(JSON.parse(store.get('bw-autosave-settings')), {enabled: false, intervalSec: 120, keep: 10});
+});

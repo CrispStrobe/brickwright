@@ -113,7 +113,12 @@ const stc89Profiles = [
     ['l293d', 'L293D motor', 'L293D-Motor', 'gpio-motor'],
     ['shift-registers', 'Shift registers and seven-segment digit', 'Schieberegister und Siebensegmentanzeige'],
     ['tmp36', 'TMP36 temperature', 'TMP36-Temperatur'],
-    ['keypad', '4×4 keypad', '4×4-Tastenfeld']
+    ['keypad', '4×4 keypad', '4×4-Tastenfeld'],
+    ['pcf8574', 'PCF8574 expander', 'PCF8574-Portexpander'],
+    ['mcp4725', 'MCP4725 DAC', 'MCP4725-DAC'],
+    ['at24c02', 'AT24C02 EEPROM', 'AT24C02-EEPROM'],
+    ['ds3231', 'DS3231 clock', 'DS3231-Uhr'],
+    ['hd44780', 'HD44780 16×2 display', 'HD44780-16×2-Anzeige']
 ].map(([scenario, label, labelDe, provider = scenario]) => ({
     id: `stc89-${scenario}`, group: 'stc89', label: `STC89 · ${label}`, labelDe: `STC89 · ${labelDe}`,
     fixture: `crisplib-stc89-${scenario}/circuit.json`, args: ['build', provider], extension: 'ihx'

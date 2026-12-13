@@ -22,7 +22,7 @@ const t = makeT({en: {
     regrant: 'Allow folder access again', folderUnsupported: 'This browser can only keep autosaves inside the browser. Use the desktop app or Chrome/Edge to also save into a folder.',
     androidStorage: 'Autosaves stay inside this app. Download a saved version below to keep a file.',
     saveNow: 'Save version now', saving: 'Saving…', last: 'Last saved {time}', never: 'Not saved yet',
-    list: 'Saved versions', empty: 'No versions yet.', restore: 'Restore', confirm: 'Replace current project?',
+    list: 'Saved versions', loadingVersions: 'Loading versions…', empty: 'No versions yet.', restore: 'Restore', confirm: 'Replace current project?',
     download: 'Download', remove: 'Delete', missingVersion: 'That saved version is no longer available.', restored: 'Version restored. The project before it was saved as a version.',
     reasons_auto: 'auto', reasons_manual: 'manual', reasons_hidden: 'on leave', 'reasons_before-restore': 'before restore',
     sec: '{n} s', min: '{n} min'
@@ -37,7 +37,7 @@ const t = makeT({en: {
     regrant: 'Ordnerzugriff erneut erlauben', folderUnsupported: 'Dieser Browser kann Autospeicherungen nur im Browser ablegen. Mit der Desktop-App oder Chrome/Edge auch in einem Ordner.',
     androidStorage: 'Autospeicherungen bleiben in dieser App. Lade unten eine gespeicherte Version herunter, um eine Datei zu behalten.',
     saveNow: 'Version jetzt speichern', saving: 'Speichert…', last: 'Zuletzt gespeichert {time}', never: 'Noch nicht gespeichert',
-    list: 'Gespeicherte Versionen', empty: 'Noch keine Versionen.', restore: 'Wiederherstellen', confirm: 'Aktuelles Projekt ersetzen?',
+    list: 'Gespeicherte Versionen', loadingVersions: 'Versionen werden geladen…', empty: 'Noch keine Versionen.', restore: 'Wiederherstellen', confirm: 'Aktuelles Projekt ersetzen?',
     download: 'Herunterladen', remove: 'Löschen', missingVersion: 'Diese gespeicherte Version ist nicht mehr verfügbar.', restored: 'Version wiederhergestellt. Der vorherige Stand wurde als Version gesichert.',
     reasons_auto: 'automatisch', reasons_manual: 'manuell', reasons_hidden: 'beim Verlassen', 'reasons_before-restore': 'vor Wiederherstellen',
     sec: '{n} s', min: '{n} min'
@@ -80,7 +80,7 @@ class HistoryPanel extends React.Component {
     constructor (props) {
         super(props);
         this.state = {view: props.view, undo: null, timeline: null, autosave: null, versions: [], confirm: null,
-            message: '', busy: false, position: anchor()};
+            versionsLoading: true, versionsError: '', message: '', busy: false, position: anchor()};
         this.root = React.createRef();
         this.opener = document.activeElement;
         this.running = false;
@@ -94,15 +94,18 @@ class HistoryPanel extends React.Component {
         };
         this.list = React.createRef();
         this.handleKey = event => {
-            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+                event.altKey || event.ctrlKey || event.metaKey ||
+                (event.target !== document.body && !this.root.current?.contains(event.target))) return;
             event.preventDefault();
             if (this.state.confirm && !this.running) this.cancelConfirmation();
             else this.close();
-
         };
         // Arrow keys walk the steps, Home/End jump to the newest/oldest; Enter
         // and Space press the focused step like any button.
         this.handleListKey = event => {
+            if (event.defaultPrevented || event.isComposing || event.nativeEvent?.isComposing ||
+                event.altKey || event.ctrlKey || event.metaKey || !this.list.current) return;
             const steps = Array.from(this.list.current.querySelectorAll('button:not([disabled])'));
             const at = steps.indexOf(document.activeElement);
             const next = {ArrowDown: at + 1, ArrowUp: at < 0 ? steps.length - 1 : at - 1,
@@ -116,10 +119,11 @@ class HistoryPanel extends React.Component {
         this.unsubscribeUndo = subscribeUndoState(undo => this.setState({undo, timeline: timeline('workspace')}));
         document.addEventListener('pointerdown', this.handleOutside, true);
         this.unsubscribeAutosave = subscribeAutosave(autosave => {
-            const savedId = this.lastSavedId;
-            this.lastSavedId = autosave.lastSavedId ?? null;
+            const revision = autosave.versionsRevision ?? autosave.lastSavedId ?? 0;
+            const changed = revision !== this.versionsRevision;
+            this.versionsRevision = revision;
             this.setState({autosave});
-            if (this.lastSavedId !== savedId) this.refreshVersions();
+            if (changed) this.refreshVersions();
         });
         document.addEventListener('keydown', this.handleKey);
         window.addEventListener('resize', this.handleResize);
@@ -180,11 +184,22 @@ class HistoryPanel extends React.Component {
 
     async refreshVersions () {
         const request = ++this.versionRequest;
+        if (!this.state.versions.length) this.setState({versionsLoading: true, versionsError: ''});
         try {
             const versions = await listVersions();
-            if (request === this.versionRequest) this.setState({versions});
+            if (request !== this.versionRequest) return;
+            const {confirm} = this.state;
+            const expired = confirm && !versions.some(version => version.id === confirm.id);
+            const focusLost = expired && document.activeElement?.closest?.('[data-version-id]')?.dataset.versionId ===
+                String(confirm.id);
+            if (expired) this.confirmTrigger = null;
+            this.setState({versions, versionsLoading: false, versionsError: '', ...(expired ? {confirm: null} : {})}, () => {
+                if (focusLost && document.activeElement === document.body) this.focusPanel();
+            });
         } catch (error) {
-            if (request === this.versionRequest) this.setState({message: error.message});
+            if (request === this.versionRequest) {
+                this.setState({versionsLoading: false, versionsError: String(error?.message || error)});
+            }
         }
     }
 
@@ -238,9 +253,10 @@ class HistoryPanel extends React.Component {
     }
 
     renderAutosave (L) {
-        const {autosave, versions, confirm, busy} = this.state;
+        const {autosave, versions, confirm, busy, versionsLoading, versionsError} = this.state;
         if (!autosave) return null;
         const {settings, folder} = autosave;
+        const lastSavedAt = versions[0]?.at || ((versionsLoading || versionsError) ? autosave.lastSavedAt : 0);
         const label = s => (s < 60 ? t(L, 'sec', {n: s}) : t(L, 'min', {n: s / 60}));
         return <div style={{display: 'grid', gap: 10, fontSize: 12}}>
             <label style={row}><input type="checkbox" checked={settings.enabled} data-testid="bw-autosave-enabled"
@@ -267,7 +283,7 @@ class HistoryPanel extends React.Component {
                         {folder ? <button type="button" style={button} disabled={busy}
                             onClick={() => this.run(() => clearFolder().then(() => ''))}>{t(L, 'forget')}</button> : null}
                         {folder && folder.kind === 'browser' && autosave.folderError ? <button type="button" style={button}
-                            onClick={() => this.run(() => regrantFolder().then(() => ''))}>{t(L, 'regrant')}</button> : null}
+                            disabled={busy} onClick={() => this.run(() => regrantFolder().then(() => ''))}>{t(L, 'regrant')}</button> : null}
                     </div>
                 </> : <span>{t(L, isAndroidApp() ? 'androidStorage' : 'folderUnsupported')}</span>}
                 {autosave.folderError ? <span role="alert" style={{color: '#b91c1c'}}>{autosave.folderError}</span> : null}
@@ -276,10 +292,12 @@ class HistoryPanel extends React.Component {
                 <button type="button" style={button} disabled={busy || autosave.saving} data-testid="bw-autosave-save-now"
                     onClick={() => this.run(() => saveNow('manual').then(() => ''))}>
                     {autosave.saving ? t(L, 'saving') : t(L, 'saveNow')}</button>
-                <span>{autosave.lastSavedAt ? t(L, 'last', {time: new Date(autosave.lastSavedAt).toLocaleTimeString()}) : t(L, 'never')}</span>
+                <span>{lastSavedAt ? t(L, 'last', {time: new Date(lastSavedAt).toLocaleTimeString()}) :
+                    (!versionsLoading && !versionsError && t(L, 'never'))}</span>
             </div>
             {autosave.lastError ? <span role="alert" style={{color: '#b91c1c'}}>{autosave.lastError}</span> : null}
             <strong>{t(L, 'list')}</strong>
+            {versionsError ? <span role="alert" style={{color: '#b91c1c'}}>{versionsError}</span> : null}
             {versions.length ? <div style={{display: 'grid', gap: 4, maxHeight: 260, overflow: 'auto'}} data-testid="bw-autosave-versions">
                 {versions.map(version => <div key={version.id} data-version-id={version.id} style={{...row, justifyContent: 'space-between',
                     borderBottom: '1px solid #e2e8f0', paddingBottom: 4}}>
@@ -295,9 +313,8 @@ class HistoryPanel extends React.Component {
                                 disabled={busy} data-testid="bw-autosave-confirm-restore"
                                 onClick={() => this.run(async () => {
                                     await restoreVersion(version.id);
-                                    if (this.root.current) {
+                                    if (this.root.current && this.state.confirm) {
                                         this.setState({confirm: null}, () => this.focusPanel());
-                                        await this.refreshVersions();
                                     }
                                     return t(L, 'restored');
                                 })}>{t(L, 'restore')}</button> :
@@ -305,9 +322,8 @@ class HistoryPanel extends React.Component {
                                     data-testid="bw-autosave-confirm-delete"
                                     onClick={() => this.run(async () => {
                                         await deleteVersion(version.id);
-                                        if (this.root.current) {
+                                        if (this.root.current && this.state.confirm) {
                                             this.setState({confirm: null}, () => this.focusPanel());
-                                            await this.refreshVersions();
                                         }
                                     })}>{t(L, 'remove')}</button>}
                         </> : <>
@@ -326,7 +342,7 @@ class HistoryPanel extends React.Component {
                         </>}
                     </span>
                 </div>)}
-            </div> : <span>{t(L, 'empty')}</span>}
+            </div> : !versionsError && <span role="status">{t(L, versionsLoading ? 'loadingVersions' : 'empty')}</span>}
         </div>;
     }
     render () {
@@ -363,15 +379,24 @@ HistoryPanel.propTypes = {
 };
 
 let opened = 0;
-let shownView = null;
-// The History button toggles the dropdown; Settings > Autosave opens it on that view.
+const panels = new WeakMap();
+
+// The toolbar toggles History. Settings always opens the saved-version view.
 export const renderHistoryPanel = (host, view) => {
     const wanted = view === 'autosave' ? 'autosave' : 'history';
+    const panel = panels.get(host);
     const close = () => {
-        shownView = null;
+        panels.delete(host);
         ReactDOM.unmountComponentAtNode(host);
     };
-    if (shownView === wanted) return close();
-    shownView = wanted;
-    ReactDOM.render(<HistoryPanel opened={++opened} view={wanted} onClose={close} />, host);
+    if (panel?.state.view === wanted) {
+        if (wanted === 'history') panel.close();
+        else {
+            panel.focusPanel();
+            if (panel.state.versionsError) panel.refreshVersions();
+        }
+        return;
+    }
+    const mounted = ReactDOM.render(<HistoryPanel opened={++opened} view={wanted} onClose={close} />, host);
+    panels.set(host, mounted);
 };

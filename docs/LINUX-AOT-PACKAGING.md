@@ -146,9 +146,11 @@ it does not rebuild or install the entire editor.
 
 This command accepts literal Arcade TypeScript. It does not relabel that input
 as a versioned Code document or claim that a generated source is independently
-authoritative. The common NA-00/01 source and build contracts should later bind
-a current Blocks or authored pseudocode snapshot through Arcade conversion to
-this build provider, with composed source maps and strict admission.
+authoritative. The [experimental app build provider](NATIVE-APP-LINUX-PROVIDER.md)
+now binds an explicitly admitted authored JavaScript/Arcade snapshot to this
+builder, with shared descriptor/receipt verification and C statement maps.
+Binding current Blocks or authored pseudocode through Arcade conversion remains
+open, including composed block/source maps and strict conversion admission.
 
 NA-05a remains open for its complete distribution contract, including the
 declared OS floor, desktop integration, independently qualified display/audio

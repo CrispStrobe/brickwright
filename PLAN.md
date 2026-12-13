@@ -39,9 +39,12 @@ The [experimental Linux package command](docs/LINUX-AOT-PACKAGING.md) now
 delivers a relocatable x86-64 ELF archive for the admitted Arcade TypeScript
 subset, with source/runtime hashes and declared system SDL2 dependencies.
 Its focused qualification executes the extracted binary without the original
-build tree or development tools on PATH. The general authored-source/Blocks
-export, qualified platform floor, desktop integration and other OS/CPU cells
-remain open under NA-05/10.
+build tree or development tools on PATH. The [experimental NA-10 CLI
+provider](docs/NATIVE-APP-LINUX-PROVIDER.md) now connects an explicitly admitted
+authored JavaScript/Arcade snapshot to this builder through `brickwright app
+build`, with shared receipts, statement maps, progress and cancellation. The
+general Blocks/pseudocode/BASIC and editor export, qualified platform floor,
+desktop integration and other OS/CPU cells remain open under NA-05/10.
 
 ## 386DX on a breadboard and functional PC
 

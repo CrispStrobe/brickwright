@@ -34,7 +34,8 @@ const MAX_INTERVAL = Math.floor(0x7fffffff / 1000);
 const MAX_KEEP = 200;
 
 const listeners = new Set();
-let status = {lastSavedAt: 0, lastError: '', saving: false, folder: null, folderError: ''};
+let status = {lastSavedAt: 0, lastError: '', saving: false, folder: null, folderError: '', versionsRevision: 0};
+let sessionSettings = null;
 let dirty = false;
 let dirtyRevision = 0;
 let timer = null;
@@ -68,6 +69,7 @@ const normalizeSettings = saved => ({
 });
 
 export const readSettings = () => {
+    if (sessionSettings) return {...sessionSettings};
     try {
         return normalizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
     } catch {
@@ -94,7 +96,10 @@ export const writeSettings = changes => {
     const next = normalizeSettings({...readSettings(), ...changes});
     try {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
-    } catch (e) { /* private mode: the defaults keep working */ }
+        sessionSettings = null;
+    } catch {
+        sessionSettings = {...next};
+    }
     schedule();
     emit();
     return next;
@@ -104,22 +109,38 @@ export const writeSettings = changes => {
 let dbPromise = null;
 const openDb = () => {
     if (!dbPromise) {
-        dbPromise = new Promise((resolve, reject) => {
+        const opening = new Promise((resolve, reject) => {
             if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB is unavailable'));
             const request = indexedDB.open(DB_NAME, 1);
+            let refused = false;
+            const fail = error => {
+                refused = true;
+                reject(error);
+            };
+            request.onblocked = () => fail(new Error('Autosave storage is busy in another window'));
             request.onupgradeneeded = () => {
+                if (refused) {
+                    request.transaction?.abort();
+                    return;
+                }
                 const db = request.result;
                 if (!db.objectStoreNames.contains('versions')) {
                     db.createObjectStore('versions', {keyPath: 'id', autoIncrement: true});
                 }
                 if (!db.objectStoreNames.contains('handles')) db.createObjectStore('handles');
             };
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                const db = request.result;
+                if (refused) { db.close(); return; }
+                db.onclose = release;
+                db.onversionchange = () => { db.close(); release(); };
+                resolve(db);
+            };
+            request.onerror = () => fail(request.error);
         });
-        dbPromise.catch(() => {
-            dbPromise = null;
-        });
+        const release = () => { if (dbPromise === opening) dbPromise = null; };
+        dbPromise = opening;
+        opening.catch(release);
     }
     return dbPromise;
 };
@@ -151,6 +172,29 @@ const prune = async (keep, preserveId) => {
 };
 
 // ---- folder targets ----
+let folderRevision = 0;
+let folderChanging = null;
+let nativeFolderChange = Promise.resolve();
+
+const changeFolder = async work => {
+    const revision = ++folderRevision;
+    folderChanging = revision;
+    try {
+        return await work(revision);
+    } finally {
+        if (folderChanging === revision) folderChanging = null;
+    }
+};
+
+// The native picker writes its selection before it replies. Keep native
+// choose and clear requests ordered even if the earlier dialog is still open.
+const changeNativeFolder = work => {
+    const changing = nativeFolderChange.then(work);
+    nativeFolderChange = changing.catch(() => {});
+    return changing;
+};
+
+
 const folderLabel = async () => {
     // An older Android build may have enabled an app-private folder. Keep the
     // accessible in-app versions, but stop writing that invisible extra copy.
@@ -179,15 +223,17 @@ export const fixedFolder = () => !isAndroidApp() && !!nativeInvoke() && typeof n
  * Choose the autosave folder (native dialog in the app, directory picker in Chromium).
  * @returns {Promise<?string>} the folder's name, or null when cancelled
  */
-export const chooseFolder = async () => {
+export const chooseFolder = () => changeFolder(async revision => {
     if (isAndroidApp()) throw new Error('Android autosaves stay inside the app; download a saved version to keep a file.');
     const invoke = nativeInvoke();
     if (invoke) {
-        const folder = await invoke('choose_autosave_folder');
-        await refreshFolder();
-        return folder || null;
+        const folder = await changeNativeFolder(() => revision === folderRevision && invoke('choose_autosave_folder'));
+        await refreshFolder(revision);
+        return revision === folderRevision ? folder || null : null;
     }
-    if (typeof window.showDirectoryPicker !== 'function') throw new Error('This browser cannot save into a folder');
+    if (typeof window === 'undefined' || typeof window.showDirectoryPicker !== 'function') {
+        throw new Error('This browser cannot save into a folder');
+    }
     let handle;
     try {
         handle = await window.showDirectoryPicker({id: 'bw-autosave', mode: 'readwrite'});
@@ -195,20 +241,22 @@ export const chooseFolder = async () => {
         if (error?.name === 'AbortError') return null;
         throw error;
     }
+    if (revision !== folderRevision) return null;
     await tx('handles', 'readwrite', store => store.put(handle, 'folder'));
-    await refreshFolder();
-    return handle.name;
-};
+    await refreshFolder(revision);
+    return revision === folderRevision ? handle.name : null;
+});
 
-export const clearFolder = async () => {
+export const clearFolder = () => changeFolder(async revision => {
     const invoke = nativeInvoke();
-    if (invoke) await invoke('clear_autosave_folder');
+    if (invoke) await changeNativeFolder(() => revision === folderRevision && invoke('clear_autosave_folder'));
     else await tx('handles', 'readwrite', store => store.delete('folder'));
-    await refreshFolder();
-};
+    await refreshFolder(revision);
+});
 
-const refreshFolder = async () => {
+const refreshFolder = async (revision = folderRevision) => {
     const folder = await folderLabel().catch(() => null);
+    if (revision !== folderRevision) return null;
     status = {...status, folder: folder ? {kind: folder.kind, name: folder.name} : null, folderError: ''};
     emit();
     return folder;
@@ -228,25 +276,38 @@ const safeName = title => {
     return name.trim() || 'Project';
 };
 
-const writeFolder = async (blob, title, keep, at, id) => {
+// Match the old second-resolution format and the current millisecond and
+// version-ID suffix. A project's handwritten backup can share its title.
+const autosaveSuffix = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:_\d{3}_\d{12,16})?\.sb3$/;
+
+const writeFolder = async (blob, title, keep, at, id, revision) => {
+    const current = () => revision === folderRevision && folderChanging === null;
+    if (!current()) return;
     const folder = await folderLabel();
-    if (!folder) return;
+    if (!folder || !current()) return;
     const prefix = `${safeName(title)} autosave `;
     const stamp = new Date(at).toISOString().replace(/:/g, '-').replace('.', '_').replace(/Z$/, '');
     const filename = `${prefix}${stamp}_${String(id).padStart(12, '0')}.sb3`;
     if (folder.kind === 'native') {
         const bytes = Array.from(new Uint8Array(await blob.arrayBuffer()));
-        await nativeInvoke()('write_autosave', {filename, bytes, keep});
+        if (current()) await nativeInvoke()('write_autosave', {filename, bytes, keep});
         return;
     }
     const handle = folder.handle;
-    if (handle.queryPermission && (await handle.queryPermission({mode: 'readwrite'})) !== 'granted') {
+    const permission = handle.queryPermission ? await handle.queryPermission({mode: 'readwrite'}) : 'granted';
+    if (!current()) return;
+    if (permission !== 'granted') {
         throw new Error(`Allow access to the folder "${handle.name}" again in Settings > Autosave & history`);
     }
     const file = await handle.getFileHandle(filename, {create: true});
+    if (!current()) return;
     const writable = await file.createWritable();
     try {
-        await writable.write(blob);
+        if (current()) await writable.write(blob);
+        if (!current()) {
+            await writable.abort();
+            return;
+        }
         await writable.close();
     } catch (error) {
         await writable.abort().catch(() => {});
@@ -254,22 +315,33 @@ const writeFolder = async (blob, title, keep, at, id) => {
     }
     const names = [];
     for await (const [name, entry] of handle.entries()) {
-        if (entry.kind === 'file' && name.startsWith(prefix) && name.endsWith('.sb3')) names.push(name);
+        if (!current()) return;
+        if (entry.kind === 'file' && name.startsWith(prefix) && autosaveSuffix.test(name.slice(prefix.length))) {
+            names.push(name);
+        }
     }
     names.sort().reverse();
-    for (const name of names.slice(keep)) await handle.removeEntry(name).catch(() => {});
+    for (const name of names.slice(keep)) {
+        if (!current()) return;
+        try {
+            await handle.removeEntry(name);
+        } catch (error) {
+            if (error?.name !== 'NotFoundError') throw error;
+        }
+    }
 };
 
 /** Ask the browser again for a remembered folder (needs a click). */
-export const regrantFolder = async () => {
+export const regrantFolder = () => changeFolder(async revision => {
     const folder = await folderLabel();
-    if (folder && folder.handle && folder.handle.requestPermission) {
-        if (await folder.handle.requestPermission({mode: 'readwrite'}) !== 'granted') {
-            throw new Error(`Access to the folder "${folder.name}" was not granted`);
-        }
+    if (revision !== folderRevision) return null;
+    if (folder?.handle?.requestPermission &&
+        (await folder.handle.requestPermission({mode: 'readwrite'})) !== 'granted') {
+        if (revision !== folderRevision) return null;
+        throw new Error(`Access to the folder "${folder.name}" was not granted`);
     }
-    return refreshFolder();
-};
+    return refreshFolder(revision);
+});
 
 // ---- saving ----
 const digestOf = async blob => {
@@ -344,10 +416,13 @@ const saveSnapshot = async (reason, preserveId) => {
             lastError = String(error?.message || error);
         }
         let folderError = '';
+        const revision = folderRevision;
+        status = {...status, versionsRevision: status.versionsRevision + 1};
+        emit();
         try {
-            await writeFolder(blob, title, settings.keep, at, id);
+            await writeFolder(blob, title, settings.keep, at, id, revision);
         } catch (error) {
-            folderError = String(error && error.message || error);
+            if (revision === folderRevision) folderError = String(error?.message || error);
         }
         status = {...status, saving: false, lastSavedAt: at, lastSavedId: id, lastError, folderError};
         emit();
@@ -368,6 +443,14 @@ const saveSnapshot = async (reason, preserveId) => {
 export const restoreVersion = async id => {
     if (!vmRef) throw new Error('The project editor is still starting');
     if (restoring) throw new Error('A project version is already being restored');
+    const vm = vmRef;
+    const project = vm.runtime?.getTargetForStage?.();
+    const revision = dirtyRevision;
+    const checkCurrent = () => {
+        if (vm !== vmRef || project !== vm.runtime?.getTargetForStage?.() || revision !== dirtyRevision) {
+            throw new Error('The current project changed during backup or before the restore could start. Try restoring again.');
+        }
+    };
     restoring = true;
     try {
         const record = await tx('versions', 'readonly', store => store.get(id));
@@ -376,19 +459,18 @@ export const restoreVersion = async id => {
             import('./bw-project-load.js'), record.blob.arrayBuffer()
         ]);
         if (pendingSave) await pendingSave;
-        const revision = dirtyRevision;
-        const project = vmRef.runtime?.getTargetForStage?.();
+        checkCurrent();
         if (project || dirty || storeRef?.getState().scratchGui.projectChanged) {
             const backedUp = await saveVersion('before-restore', id);
             if (!backedUp) throw new Error(status.lastError || 'Could not save the current project before restoring');
-            if (revision !== dirtyRevision || project !== vmRef.runtime?.getTargetForStage?.()) {
-                throw new Error('The current project changed during backup. Try restoring again.');
-            }
+            checkCurrent();
         }
-        await loadProjectFile(vmRef, bytes, `${safeName(record.title)}.sb3`);
+        await loadProjectFile(vm, bytes, `${safeName(record.title)}.sb3`, {beforeCommit: checkCurrent});
         lastDigest = '';
         try {
             await prune(readSettings().keep);
+            status = {...status, versionsRevision: status.versionsRevision + 1};
+            emit();
         } catch (error) {
             status = {...status, lastError: String(error?.message || error)};
             emit();
@@ -407,7 +489,11 @@ export const readVersion = async id => {
     return record ? {blob: record.blob, title: record.title, at: record.at} : null;
 };
 
-export const deleteVersion = id => tx('versions', 'readwrite', store => store.delete(id)).then(emit);
+export const deleteVersion = async id => {
+    await tx('versions', 'readwrite', store => store.delete(id));
+    status = {...status, versionsRevision: status.versionsRevision + 1};
+    emit();
+};
 
 function schedule () {
     if (timer) clearTimeout(timer);
@@ -432,6 +518,8 @@ export const startAutosave = (vm, store) => {
     if (vmRef) return;
     vmRef = vm;
     storeRef = store;
+    // Redux's dirty flag stays true across consecutive Scratch edits.
+    vm.runtime?.on?.('PROJECT_CHANGED', markDirty);
     try {
         previousUnclean = Number(localStorage.getItem(UNCLEAN_KEY)) || null;
         localStorage.removeItem(UNCLEAN_KEY);
@@ -476,7 +564,12 @@ export const startAutosave = (vm, store) => {
  */
 export const recoveryCandidate = async () => {
     if (!previousUnclean) return null;
-    const [latest] = await listVersions().catch(() => []);
-    if (!latest || latest.reason === 'before-restore' || Math.abs(latest.at - previousUnclean) > RECOVERY_WINDOW_MS) return null;
-    return {id: latest.id, at: latest.at, title: latest.title};
+    const [newest, ...older] = await listVersions().catch(() => []);
+    const recent = version => Math.abs(version.at - previousUnclean) <= RECOVERY_WINDOW_MS;
+    if (!newest || !recent(newest)) return null;
+    // A restore backup is a safety copy, so only fall back to an ordinary
+    // save of the same named project within the recovery window.
+    const candidate = newest.reason === 'before-restore' ?
+        older.find(version => version.title === newest.title && version.reason !== 'before-restore' && recent(version)) : newest;
+    return candidate ? {id: candidate.id, at: candidate.at, title: candidate.title} : null;
 };

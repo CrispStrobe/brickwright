@@ -46,6 +46,14 @@ const fixtures = {
     compositor: {
         filename: 'compositor-game.ts',
         commands: ['right', 'right', 'left', 'a', 'left', 'a']
+    },
+    camera: {
+        filename: 'camera-game.ts',
+        commands: ['right', 'left', 'right', 'a', 'a', 'right', 'a']
+    },
+    tilemap: {
+        filename: 'tilemap-game.ts',
+        commands: ['right', 'left', 'a', 'a', 'a']
     }
 };
 const [destination, fixture = 'movement'] = process.argv.slice(2);
@@ -58,6 +66,8 @@ const collision = fixture === 'collision';
 const events = fixture === 'events';
 const phase = fixture === 'phase';
 const compositor = fixture === 'compositor';
+const camera = fixture === 'camera';
+const tilemap = fixture === 'tilemap';
 const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -116,6 +126,22 @@ if (lifetime) {
         [-1, true, false], [0, true, false], [1, true, false], [1, false, false],
         [1, false, true], [1, true, true], [1, true, false]
     ]);
+} else if (camera) {
+    const marker = [1, 91, 60, 3, 3], hud = [2, 12, 12, 2, 2];
+    assert.deepEqual(native.map(positions), [
+        [[0, 80, 60, 3, 5], marker, hud], [[0, 94, 65, 3, 5], marker, hud],
+        [[0, 94, 65, 3, 5], marker, hud], [[0, 108, 70, 3, 5], marker, hud],
+        [[0, 108, 70, 3, 5], marker, hud], [marker, hud, [0, 100, 70, 5, 3]],
+        [marker, hud, [0, 114, 75, 5, 3]], [marker, hud, [0, 114, 75, 5, 3]]
+    ]);
+    assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
+        [[-1, -2], [13, 3], [-10, -6], [-10, -6], [27, 8], [30, 7], [30, 7], [33, 15]]);
+} else if (tilemap) {
+    const under = [0, 12, 12, 4, 4], above = [1, 20, 12, 4, 4], hud = [3, 8, 8, 2, 2];
+    const hero = [[28, 20], [188, 140], [188, 140], [72, 56], [104, 88], [28, 20]];
+    assert.deepEqual(native.map(positions), hero.map(([x, y]) => [under, above, [2, x, y, 4, 4], hud]));
+    assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
+        [[0, 0], [32, 24], [0, 0], [0, 0], [24, 28], [0, 0]]);
 } else {
     assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]), expected);
 }
@@ -150,7 +176,7 @@ if (lifetime) {
         assert.equal(rejected.status, 1, rejected.error?.message || rejected.stderr);
         assert.match(rejected.stderr, /Expected a wait of 1 to 60000 milliseconds/);
     }
-} else if (!collision && !events && !phase && !compositor) {
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -262,6 +288,18 @@ for (const [index, sampleIndex] of anchors.entries()) {
         const pixels = [[0,0], [1,0], [1,1], [2,2], [13,4]].map(([x, y]) => colorAt(actual, x, y));
         assert.deepEqual(pixels, palette[index], `Arcade composition colors for frame ${index}`);
     }
+    if (camera) {
+        assert.deepEqual(native[index].sprites.map(({relative}) => relative),
+            sample.sprites.map(({flags}) => !!(flags & (1 << 9))));
+        assert.equal(colorAt(actual, 11, 11), 'ff93c4', `HUD remains at its screen position in frame ${index}`);
+    }
+    if (tilemap) {
+        assert.equal(colorAt(actual, 7, 7), 'ff93c4', `HUD remains fixed in tilemap frame ${index}`);
+        if ([0, 2, 5].includes(index)) {
+            const colors = [[0, 0], [10, 10], [18, 10]].map(([x, y]) => colorAt(actual, x, y));
+            assert.deepEqual(colors, ['003fad', '78dc52', '87f2ff']);
+        }
+    }
     const nativeHash = sha256(actual);
     const referenceHash = sha256(rgb);
     assert.equal(nativeHash, referenceHash, `Arcade frame ${index} pixels differ.`);
@@ -284,5 +322,7 @@ const receipt = {
 await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
 const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'periodic callbacks',
     lifetime: 'sprite lifetime', collision: 'sprite overlap and image changes', events: 'sprite overlap events',
-    phase: 'sprite replacement during a queued overlap', compositor: 'backdrops, layers and sprite flags'};
+    phase: 'sprite replacement during a queued overlap', compositor: 'backdrops, layers and sprite flags',
+    camera: 'camera follow, parallax and screen-relative sprites',
+    tilemap: 'tilemaps, sprite placement and camera bounds'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);
