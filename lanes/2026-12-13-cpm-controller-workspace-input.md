@@ -3,7 +3,6 @@
 - Owner: Codex
 - Status: Done
 - Base: aec08d67924e6cf60edf5aeea2a489c39ba696e1
-- Worktree: /Users/christianstrobele/code/local/bw-cpm-controller.SENtCZ/app
 - Scope: ASCII paste on mirrored serial screens and CP/M Controller disk import ownership in MachineConsole, cpm-drive-image.js, and the CP/M call sites in debug-panel and debug-runner, their tracked mirrors, focused tests and roadmap. Other guest routes, shared file readers, and machine launch are outside this scope.
 
 - Evidence: Ten focused regressions failed on the previous code. All 83 VPS tests passed without skips. The exact
