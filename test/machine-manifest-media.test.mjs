@@ -43,12 +43,17 @@ test('object href aliases resolve and retain hashes and geometry', () => {
     });
 });
 
-test('absolute media references stay absolute for both supported slot shapes', () => {
-    for (const url of ['https://other.test/disk.img', '//other.test/disk.img', '/media/disk.img',
-        'data:application/octet-stream;base64,AA==', 'blob:https://example.test/disk']) {
+test('hosted media resolves root and network paths and preserves fully qualified references', () => {
+    for (const [url, expected] of [
+        ['https://other.test/disk.img', 'https://other.test/disk.img'],
+        ['//other.test/disk.img', 'https://other.test/disk.img'],
+        ['/media/disk.img', 'https://example.test/media/disk.img'],
+        ['data:application/octet-stream;base64,AA==', 'data:application/octet-stream;base64,AA=='],
+        ['blob:https://example.test/disk', 'blob:https://example.test/disk']
+    ]) {
         for (const ref of [url, {url}, {href: url}]) {
             assert.equal(fromMediaManifest(manifest({hdd: ref}),
-                {baseUrl: 'https://example.test/project'}).slots.hdd.url, url);
+                {baseUrl: 'https://example.test/project'}).slots.hdd.url, expected);
         }
     }
 });

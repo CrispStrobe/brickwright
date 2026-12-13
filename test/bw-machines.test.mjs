@@ -118,16 +118,10 @@ test('validate accepts a functional OS config', () => {
 });
 
 test('validate rejects an unknown executionMode', () => {
-    const {ok, errors} = validateMachineConfig(
-        normalizeMachineConfig({machine: 'i8086', slots: {floppy: 'a.img'}, executionMode: 'turbo'}));
-    // normalize would coerce 'turbo' to functional, so assert on the raw object:
-    const raw = {...elksConfig(), executionMode: 'turbo'};
-    const res = validateMachineConfig(raw);
-    assert.equal(res.ok, false);
-    assert.ok(res.errors.some(e => /executionMode/.test(e)));
-    // sanity: the normalized fallback is a valid mode
-    assert.ok(EXECUTION_MODES.includes(normalizeMachineConfig(raw).executionMode));
-    void ok; void errors;
+    const config = normalizeMachineConfig({...elksConfig(), executionMode: 'turbo'});
+    const {ok, errors} = validateMachineConfig(config);
+    assert.equal(ok, false);
+    assert.ok(errors.some(e => /executionMode/.test(e)));
 });
 
 test('executionMode gating: a wired config without a circuit ref is rejected', () => {

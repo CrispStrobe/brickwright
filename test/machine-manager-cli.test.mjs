@@ -150,6 +150,6 @@ test('cli single imports refuse to emit configurations without bootable media', 
         const io = harness({'bad': contents});
         assert.equal(await run([command, 'bad'], io), 1);
         assert.equal(io.out, '');
-        assert.match(io.err, /requires at least one slot with a url/);
+        assert.match(io.err, /requires a bootable slot with a url/);
     }
 });

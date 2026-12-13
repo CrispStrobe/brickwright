@@ -17,7 +17,7 @@
 import {grayFramebufferSpec} from './gray-framebuffer.js';
 import {PICOBB_FLASH, picoFlashStorageFor} from './pico-basic-flash.js';
 import {
-    normalizeMachineConfig, rawFloppyGeometry, validateMachineConfig, usesWiredCircuit
+    firstBootSlot, normalizeMachineConfig, rawFloppyGeometry, validateMachineConfig, usesWiredCircuit
 } from './machine-config.js';
 import {remoteMachineImagesAllowed} from '../distribution-policy.js';
 import {cpmFileName} from '../bw-debug/cpm-z80.js';
@@ -113,6 +113,10 @@ export async function defaultImageFetcher(ref, {signal} = {}) {
 async function resolveSlot(ref, fetcher, slotId, signal, allowEmpty = false) {
     signal?.throwIfAborted();
     if (!hasUrl(ref?.url)) throw new Error(`${slotId}: image reference has no url`);
+    const expectedBytes = ref.bytes;
+    if (expectedBytes != null && (!Number.isSafeInteger(expectedBytes) || expectedBytes < 0)) {
+        throw new Error(`${slotId}: byte count must be a nonnegative integer`);
+    }
     let resolved;
     try {
         resolved = await fetcher(ref, {signal});
@@ -124,6 +128,9 @@ async function resolveSlot(ref, fetcher, slotId, signal, allowEmpty = false) {
     signal?.throwIfAborted();
     if (!(resolved?.bytes instanceof Uint8Array)) {
         throw new Error(`${slotId}: fetcher for ${ref.url} returned no bytes`);
+    }
+    if (expectedBytes != null && resolved.bytes.length !== expectedBytes) {
+        throw new Error(`${slotId}: expected ${expectedBytes} bytes, got ${resolved.bytes.length}`);
     }
     if (!allowEmpty && !resolved.bytes.length) throw new Error(`${slotId}: image is empty`);
     if (isStr(ref.sha256) && isStr(resolved.sha256) &&
@@ -207,7 +214,7 @@ export async function activateConfig(config, opts = {}) {
         const missing = spectrumRoms.find(id => !cfg.slots[id]);
         if (missing) throw new Error(`Spectrum requires the ${missing} slot`);
     }
-    const bootSlotId = spectrumRoms?.[0] ?? (cfg.bootOrder.find(id => cfg.slots[id]) || Object.keys(cfg.slots)[0]);
+    const bootSlotId = spectrumRoms?.[0] ?? firstBootSlot(cfg);
     if (!bootSlotId) throw new Error('functional config has no boot slot to activate');
     const bootRef = cfg.slots[bootSlotId];
 
