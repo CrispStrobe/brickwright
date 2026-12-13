@@ -1,24 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {defaultImageFetcher, sha256Hex} from './activate.js';
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {localFreedosVgaMachine} from './local-freedos-vga.js';
 import {newMachineConfig, rawFloppyGeometry} from './machine-config.js';
 
 const xtFloppyGeometry = (cylinders, sectors = 9) => ({cylinders, heads: 2, sectors, bytesPerSector: 512});
-
-async function readFloppyBytes(file, signal) {
-    signal?.throwIfAborted();
-    const expectedSize = file.size;
-    let bytes;
-    try {
-        bytes = new Uint8Array(await file.arrayBuffer());
-    } catch (error) {
-        signal?.throwIfAborted();
-        throw new Error('Could not read the selected floppy file.', {cause: error});
-    }
-    signal?.throwIfAborted();
-    if (bytes.length !== expectedSize) throw new Error('The floppy file size changed while reading it.');
-    return bytes;
-}
 
 async function floppyHash(bytes, signal) {
     const hash = await sha256Hex(bytes);
@@ -51,9 +37,10 @@ export function pcXtFloppy ({title, bytes, cylinders, sectors, provenance}) {
 
 export async function readLocalXtFloppy (file, signal) {
     signal?.throwIfAborted();
-    const geometry = rawFloppyGeometry(file?.size);
+    const size = file?.size;
+    const geometry = rawFloppyGeometry(size);
     if (!geometry) throw new Error('Choose a raw 360 KiB, 720 KiB, 1.2 MB or 1.44 MB floppy image.');
-    const bytes = await readFloppyBytes(file, signal);
+    const bytes = await readGuestFileBytes(file, size, 'selected floppy', signal);
     return pcXtFloppy({title: file.name, bytes, ...geometry, provenance: {source: 'local-floppy'}});
 }
 
@@ -62,12 +49,13 @@ export async function readLibraryFloppy (file, {title, machine, localFloppy}, si
     signal?.throwIfAborted();
     const geometry = xtFloppyGeometry(cylinders, sectors);
     const size = geometry.cylinders * geometry.heads * geometry.sectors * geometry.bytesPerSector;
-    const rawSize = file?.size === size;
-    const zipSize = archive && file?.size === archive.size;
+    const selectedSize = file?.size;
+    const rawSize = selectedSize === size;
+    const zipSize = archive && selectedSize === archive.size;
     if (!rawSize && !zipSize) {
         throw new Error(`Choose the original ${name} (${size / 1024} KiB)${archive ? ' or release ZIP' : ''}.`);
     }
-    let bytes = await readFloppyBytes(file, signal);
+    let bytes = await readGuestFileBytes(file, selectedSize, 'selected floppy', signal);
     let hash = await floppyHash(bytes, signal);
     // A publisher ZIP can have exactly the same extent as the raw image.
     // In that case check the archive identity, filename and ZIP signatures.

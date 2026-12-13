@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {defaultImageFetcher, sha256Hex} from './activate.js';
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {localDosboxMachine} from './local-dosbox.js';
 
 export const minixCompilerArchive = {
@@ -51,12 +52,12 @@ async function verify (bytes, {size, sha256}, label) {
 
 export async function openMinixCompilerDisk (file, signal) {
     signal?.throwIfAborted();
-    if (file?.size !== minixCompilerArchive.size && file?.size !== minixCompilerDisk.size) {
+    const size = file?.size;
+    if (size !== minixCompilerArchive.size && size !== minixCompilerDisk.size) {
         throw new Error('Choose the original MINIX hd-64MB.img.gz or the prepared minix204.img.');
     }
-    let bytes = new Uint8Array(await file.arrayBuffer());
-    signal?.throwIfAborted();
-    if (file.size === minixCompilerArchive.size) {
+    let bytes = await readGuestFileBytes(file, size, 'MINIX release image', signal);
+    if (size === minixCompilerArchive.size) {
         await verify(bytes, minixCompilerArchive, 'archive');
         signal?.throwIfAborted();
         if (typeof DecompressionStream !== 'function') {
@@ -80,8 +81,7 @@ export async function openMinixSavedCompilerDisk (file, signal) {
     if (file?.size !== minixCompilerDisk.size) {
         throw new Error('Choose a saved MINIX native C disk from Controller.');
     }
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    signal?.throwIfAborted();
+    const bytes = await readGuestFileBytes(file, minixCompilerDisk.size, 'saved MINIX disk', signal);
     checkSavedDisk(bytes);
     return launcher(bytes);
 }

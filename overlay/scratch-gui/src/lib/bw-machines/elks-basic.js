@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {elksBasicProfile} from '../bw-matrix/code-languages.js';
 import {defaultImageFetcher} from './activate.js';
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {readDosFloppyFiles, writeDosFloppyFiles} from './kim1-xkim-fat.js';
 import {localFloppyMedia} from './local-floppy.js';
 
@@ -34,7 +35,8 @@ export async function prepareElksBasic (config, file, signal, fetcher = defaultI
     const {cylinders, heads, sectors, bytesPerSector} = ref.geometry;
     const size = cylinders * heads * sectors * bytesPerSector;
     if (file && file.size !== size) throw new Error('Choose a 1.44 MB ELKS BASIC lesson floppy.');
-    const {bytes} = file ? {bytes: new Uint8Array(await file.arrayBuffer())} : await fetcher(ref, {signal});
+    const bytes = file ? await readGuestFileBytes(file, size, 'ELKS BASIC floppy', signal)
+        : (await fetcher(ref, {signal})).bytes;
     signal?.throwIfAborted();
     if (bytes.length !== size || decoder.decode(bytes.subarray(3, 11)) !== 'ELKSFAT1') {
         throw new Error('Choose a 1.44 MB ELKS BASIC lesson floppy.');
