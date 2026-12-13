@@ -149,13 +149,21 @@ export const createVirtualEv3dev = (getHub, {user = null, password = null, onCom
         if (request.path === '/' && request.method === 'GET') return {json: {status: 'ev3_bridge_active'}};
         if (request.path === '/' && request.method === 'POST') {
             let payload;
-            try { payload = request.json() || {}; } catch { return fail(400, 'the body is not JSON'); }
+            try { payload = request.json(); } catch { return fail(400, 'the body is not JSON'); }
+            if (!payload || Array.isArray(payload) || typeof payload.cmd !== 'string' || !payload.cmd.trim()) {
+                return fail(400, 'a command name is required');
+            }
             const {cmd, ...params} = payload;
-            const reply = command(hub, String(cmd), params);
-            if (onCommand) onCommand(String(cmd), params, reply);
+            const reply = command(hub, cmd, params);
+            if (onCommand) onCommand(cmd, params, reply);
             return reply;
         }
-        if (request.method === 'GET') return read(hub, request.path.split('/').filter(Boolean).map(decodeURIComponent));
+        if (request.method === 'GET') {
+            let parts;
+            try { parts = request.path.split('/').filter(Boolean).map(decodeURIComponent); }
+            catch { return fail(400, 'invalid path encoding'); }
+            return read(hub, parts);
+        }
         return fail(405, `${request.method} ${request.path}`);
     };
 };

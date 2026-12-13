@@ -32,7 +32,7 @@ const fixture = JSON.parse(await readFile(new URL(
 const program = await readFile(path);
 const image = avr ? parseIntelHex(program.toString('utf8')) :
     microbit ? labwiredFirmwareImage({bytes: program}, 'microbit_v2').image : pico ? parseUF2(program).image : program;
-const [sclPin, sdaPin, servoPin] = avr ? ['a5', 'a4', 'd9'] : microbit ? ['p0', 'p1', 'p8'] : pico ? ['gp5', 'gp4', 'gp9'] : ['pa0', 'pa1', 'pa6'];
+const [sclPin, sdaPin, servoPin] = avr ? ['a5', 'a4', 'd9'] : microbit ? ['p0', 'p1', 'p8'] : pico ? ['gp5', 'gp4', 'gp9'] : ['pa0', 'pa1', 'pa3'];
 const servo = part === 'servo', bmp = part === 'bmp280', lcd = part === 'lcd20';
 const sh1106 = part === 'sh1106-text';
 const cases = ['cold-boot-1', 'cold-boot-2', ...(servo ?

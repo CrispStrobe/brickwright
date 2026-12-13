@@ -9,23 +9,23 @@ const examples = new URL('../overlay/scratch-gui/native-examples/', import.meta.
 const verifier = fileURLToPath(new URL('./verify-crisplib-display-sensor-servo.mjs', import.meta.url));
 const index = JSON.parse(await readFile(new URL('index.json', examples), 'utf8'));
 const parts = ['bmp280', 'servo', 'lcd20', 'oled-text', 'sh1106-text'];
-const profiles = {
-    uno: ['avr', parts],
-    nano: ['avr', parts],
-    'microbit-v2': ['microbit-v2', parts],
-    stm32f030: ['stm32', ['bmp280']],
-    stm32g030: ['stm32g030', ['bmp280']],
-    pico: ['pico', ['oled-text', 'sh1106-text']]
+const platforms = {
+    uno: 'avr',
+    nano: 'avr',
+    'microbit-v2': 'microbit-v2',
+    stm32f030: 'stm32',
+    stm32g030: 'stm32g030',
+    pico: 'pico'
 };
 const selected = process.argv.slice(2);
-assert.ok(selected.every(profile => Object.hasOwn(profiles, profile)),
-    `Usage: node ${process.argv[1]} [${Object.keys(profiles).join('|')} ...]`);
+assert.ok(selected.every(profile => Object.hasOwn(platforms, profile)),
+    `Usage: node ${process.argv[1]} [${Object.keys(platforms).join('|')} ...]`);
 let routes = 0;
 let cases = 0;
 let failures = 0;
-for (const profile of new Set(selected.length ? selected : Object.keys(profiles))) {
-    const [platform, devices] = profiles[profile];
-    for (const device of devices) {
+for (const profile of new Set(selected.length ? selected : Object.keys(platforms))) {
+    const platform = platforms[profile];
+    for (const device of parts) {
         const name = `crisplib-${platform}-${device}`;
         const entries = index.filter(entry => entry.id.startsWith(`${name}-`) && entry.files?.rom);
         assert.equal(entries.length, 5, name);
