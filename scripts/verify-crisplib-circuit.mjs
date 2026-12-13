@@ -254,6 +254,13 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
     const headings = {'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC',
         logo: 'CrispLogo', cowgol: 'Cowgol', pascal: 'ACK Pascal'};
     const pages = {pwm: 'led-pwm', motor: 'l293d'};
+    // Each number is the quick start's last printed value on the authored Uno fixture.
+    const expectedConsole = {
+        gpio: 0, pwm: 0, motor: 0, pcf8574: 254, hd44780: 0, ds3231: 0,
+        mcp4725: 2048, at24c02: 91, max7219: 0, mcp3008: 512, bh1750: 156,
+        as5600: 32, ssd1306: 0, bmp280: 9876, servo: 0, tcs34725: 195,
+        ina219: 251, mpu6050: 16, veml7700: 156, sgp30: 38
+    };
     const fence = String.fromCharCode(96).repeat(3);
     for (const language of languages) {
         for (const device of libraries) {
@@ -268,7 +275,30 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
                     window.bench.runBench(lang, id, false, source), [language, device, code]);
                 assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
                 assert.equal(result.released, true);
-                assert.doesNotMatch(result.text, /FAILED|ERROR/);
+                assert.equal(result.powered, false);
+                const output = result.text.trim();
+                assert.match(output, /^-?\d+$/, result.text);
+                assert.equal(Number(output), expectedConsole[device], result.text);
+                if (device === 'gpio') {
+                    assert.deepEqual(result.edges.filter(([, high]) => high), [[0, true]]);
+                    assert.deepEqual(result.edges.at(-1), [50, false]);
+                }
+                if (device === 'pwm') {
+                    assert.deepEqual(result.edges.filter(([, high]) => high), [[0, true], [400, true], [800, true]]);
+                    assert.equal(result.elapsedMs, 1200);
+                }
+                if (device === 'mcp4725') {
+                    const [code, volts] = result.dacReadings.at(-1);
+                    assert.equal(code, 2048);
+                    assert.ok(Math.abs(volts - 2.5) < 0.01, JSON.stringify(result.dacReadings));
+                }
+                if (device === 'at24c02') assert.equal(result.eeprom[0], 91);
+                if (device === 'max7219') assert.equal(result.matrix.digits[0], 129);
+                if (device === 'ssd1306') assert.equal(result.firstOledByte, 255);
+                if (device === 'servo') {
+                    const highs = result.edges.flatMap(([time, high], index) => high ? [result.edges[index + 1][0] - time] : []);
+                    assert.deepEqual(highs, [...Array(20).fill(1), ...Array(20).fill(2)]);
+                }
                 if (device === 'hd44780') assert.deepEqual(result.display, {row1: 'CRISP', row2: 'OK', on: true});
                 if (device === 'motor') {
                     assert.ok(result.maxVelocity > 1, JSON.stringify(result));

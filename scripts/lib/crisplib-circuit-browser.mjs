@@ -40,7 +40,7 @@ export async function runBench(language, bench, verify = true, source, target = 
         entry.pin === remapCrispLibArguments(target, 1, [pin])[0])?.terminal;
     const led = [], edges = [], contact = [];
     const isI2cBatch = ['ds3231', 'mcp4725', 'at24c02', 'as5600', 'bmp280'].includes(bench);
-    let device;
+    let device, firstOledByte;
     const dacReadings = [], adcCodes = [], rtcTimes = [];
     let adcVoltages;
     let eeprom, matrix, displayTest = false, sampledAdc = false;
@@ -135,6 +135,7 @@ export async function runBench(language, bench, verify = true, source, target = 
         }
         if (bench === 'ssd1306') {
             const state = board.getDeviceState('oled');
+            firstOledByte = state.fb[0];
             device = {on: state.displayOn, mode: state.addrMode, pump: state.chargePump,
                 bytes: Array.from(state.fb.slice(380, 384)), final: state.fb[1023]};
         }
@@ -171,7 +172,7 @@ export async function runBench(language, bench, verify = true, source, target = 
         clearInterval(presentationTimer);
     }
     return {status, text, led, visibleLed, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
-        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, displayTest, adcCodes, adcVoltages, device,
+        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, displayTest, adcCodes, adcVoltages, device, firstOledByte,
         elapsedMs: Number(board.getTime()) / 1e6, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};
 }
