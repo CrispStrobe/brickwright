@@ -115,7 +115,7 @@ static bool dispatch(void) {
     return true;
 }
 
-static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, SDL_Keycode key) {
+static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, uint64_t millis, SDL_Keycode key) {
     if (key != SDLK_UNKNOWN) {
         SDL_Event edge = {.type = SDL_KEYDOWN};
         edge.key.keysym.sym = key;
@@ -124,6 +124,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
         if (SDL_PushEvent(&edge) != 1) fail("Queue probe key release");
     }
     if (!dispatch()) fail("Probe window closed");
+    arcade_tick(millis);
     draw(renderer);
     unsigned char rgb[WIDTH * HEIGHT * 3];
     if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB24, rgb, WIDTH * 3) < 0) fail("Read Arcade frame");
@@ -134,16 +135,16 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     if (!file) fail("Open Arcade frame");
     if (fwrite(rgb, 1, sizeof(rgb), file) != sizeof(rgb) || fclose(file) != 0) fail("Write Arcade frame");
     SDL_RenderPresent(renderer);
-    printf("{\"frame\":%u,\"x\":%lld,\"y\":%lld,\"tones\":%u,"
+    printf("{\"frame\":%u,\"ms\":%llu,\"x\":%lld,\"y\":%lld,\"tones\":%u,"
         "\"pitch\":%d,\"samples\":%u,\"crossings\":%u,\"peak\":%u,\"queuedBytes\":%u}\n",
-        frame, (long long)sprite.x, (long long)sprite.y, tone_count, last_hz, last_samples,
+        frame, (unsigned long long)millis, (long long)sprite.x, (long long)sprite.y, tone_count, last_hz, last_samples,
         last_crossings, last_peak, (unsigned)SDL_GetQueuedAudioSize(audio));
 }
 
 int main(int argc, char **argv) {
     const bool probe = argc >= 3 && strcmp(argv[1], "--probe") == 0;
     if (argc != 1 && !probe) {
-        fprintf(stderr, "Usage: %s [--probe output-directory [left|right|a ...]]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [--probe output-directory [left|right|a|wait=MILLISECONDS ...]]\n", argv[0]);
         return EXIT_FAILURE;
     }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) fail("Initialize SDL");
@@ -161,10 +162,11 @@ int main(int argc, char **argv) {
 
     arcade_start();
     if (probe) {
-        probe_frame(renderer, argv[2], 0, SDLK_UNKNOWN);
+        uint64_t millis = 0;
+        probe_frame(renderer, argv[2], 0, millis, SDLK_UNKNOWN);
         const SDL_Keycode defaults[] = {SDLK_RIGHT, SDLK_SPACE, SDLK_LEFT};
         if (argc == 3) {
-            for (unsigned index = 0; index < 3; index++) probe_frame(renderer, argv[2], index + 1, defaults[index]);
+            for (unsigned index = 0; index < 3; index++) probe_frame(renderer, argv[2], index + 1, millis, defaults[index]);
         }
         for (int index = 3; index < argc; index++) {
             const char *button = argv[index];
@@ -172,14 +174,25 @@ int main(int argc, char **argv) {
             if (strcmp(button, "left") == 0) key = SDLK_LEFT;
             else if (strcmp(button, "right") == 0) key = SDLK_RIGHT;
             else if (strcmp(button, "a") == 0) key = SDLK_SPACE;
-            else {
-                SDL_SetError("Expected left, right or a; received %s", button);
+            else if (strncmp(button, "wait=", 5) == 0) {
+                const char *wait = button + 5;
+                const size_t digits = strspn(wait, "0123456789");
+                const unsigned long duration = digits > 0 && digits <= 5 && !wait[digits] ? strtoul(wait, NULL, 10) : 0;
+                if (!duration || duration > 60000) {
+                    SDL_SetError("Expected a wait of 1 to 60000 milliseconds; received %s", button);
+                    fail("Read Arcade probe input");
+                }
+                millis += duration;
+            } else {
+                SDL_SetError("Expected left, right, a or wait=MILLISECONDS; received %s", button);
                 fail("Read Arcade probe input");
             }
-            probe_frame(renderer, argv[2], (unsigned)(index - 2), key);
+            probe_frame(renderer, argv[2], (unsigned)(index - 2), millis, key);
         }
     } else {
+        const uint64_t start = SDL_GetTicks64();
         while (dispatch()) {
+            arcade_tick(SDL_GetTicks64() - start);
             draw(renderer);
             SDL_RenderPresent(renderer);
             SDL_Delay(16);

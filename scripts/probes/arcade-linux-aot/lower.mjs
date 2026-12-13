@@ -42,9 +42,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const name = node => node.getText(file);
     const start = [];
     const handlers = new Map();
+    const intervals = [];
     const globals = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'SpriteKind', 'ControllerButtonEvent']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'SpriteKind', 'ControllerButtonEvent']);
     const values = arcadeValues(ts, file, refuse, reserved);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
@@ -99,12 +100,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         } else if (sprite && api === `${sprite}.setPosition`) {
             const [x, y] = call(form, 2);
             start.push(`game_position(${integer(x, 0, 159)}, ${integer(y, 0, 119)});`);
+        } else if (api === 'game.onUpdateInterval') {
+            const [period, callback] = call(form, 2);
+            if (intervals.length === 8) refuse(form, 'This probe supports up to eight periodic callbacks.');
+            if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless periodic callback.');
+            intervals.push({period: integer(period, 1, 60000), block: callback.body});
         } else if (sprite && BUTTONS.has(api)) {
             const button = BUTTONS.get(api);
             const [event, handler] = call(form, 2);
             if (handlers.has(button) || name(event) !== 'ControllerButtonEvent.Pressed' ||
-                !ts.isFunctionExpression(handler) || handler.name || handler.parameters.length ||
-                handler.modifiers || handler.asteriskToken || handler.typeParameters || handler.type) {
+                !syncCallback(handler)) {
                 refuse(form, 'Add one synchronous Pressed callback per supported button.');
             }
             handlers.set(button, handler.body);
@@ -116,7 +121,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         procedure.parameters = procedure.definition.parameters.map(node => values.parameter(node, procedure.scope));
     }
 
-    function statements (block, scope, handler = false, allowTone = handler) {
+    function syncCallback (node) {
+        return (ts.isFunctionExpression(node) || ts.isArrowFunction(node)) &&
+            !node.name && !node.parameters.length && !node.modifiers && !node.asteriskToken &&
+            !node.typeParameters && !node.type && ts.isBlock(node.body);
+    }
+
+    function statements (block, scope, callback = false, allowTone = false) {
         return block.statements.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
                 const value = values.declaration(statement, scope);
@@ -124,8 +135,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             }
             if (ts.isIfStatement(statement)) {
                 const condition = values.requireType(statement.expression, values.expression(statement.expression, scope), 'boolean');
-                const then = braced(statement.thenStatement, scope, handler);
-                const otherwise = statement.elseStatement ? ' else ' + braced(statement.elseStatement, scope, handler) : '';
+                const then = braced(statement.thenStatement, scope, callback);
+                const otherwise = statement.elseStatement ? ' else ' + braced(statement.elseStatement, scope, callback) : '';
                 return located(statement, `if (${condition}) ${then}${otherwise}`);
             }
             const operation = expression(statement);
@@ -140,13 +151,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             }
             if (ts.isCallExpression(operation)) {
                 const api = name(operation.expression);
-                if (api === 'music.playTone' && allowTone && index === block.statements.length - 1) {
+                if (api === 'music.playTone') {
+                    if (!allowTone || index !== block.statements.length - 1) {
+                        refuse(operation, 'A tone is supported only as the final statement of a button callback.');
+                    }
                     const [pitch, duration] = call(operation, 2);
                     return located(statement, `game_tone(${integer(pitch, 100, 4000)}, ${integer(duration, 1, 200)});`);
                 }
                 const procedure = functions.get(api);
                 if (procedure) {
-                    if (!handler) refuse(operation, 'Procedure calls are available only in button handlers.');
+                    if (!callback) refuse(operation, 'Procedure calls are available only in button or periodic callbacks.');
                     const args = call(operation, procedure.parameters.length).map((argument, position) =>
                         values.requireType(argument, values.expression(argument, scope), procedure.parameters[position].type));
                     return located(statement, `${procedure.symbol}(${args.join(', ')});`);
@@ -156,9 +170,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         });
     }
 
-    function braced (block, scope, handler) {
+    function braced (block, scope, callback) {
         if (!ts.isBlock(block)) refuse(block, 'Use braces for Arcade conditional branches.');
-        return body(statements(block, new Map(scope), handler, false));
+        return body(statements(block, new Map(scope), callback));
     }
 
     const body = lines => `{\n${lines.map(line => '    ' + line).join('\n')}\n}`;
@@ -169,8 +183,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         ...procedure.parameters.map(value => `(void)${value.symbol};`),
         ...statements(procedure.definition.body, procedure.scope)
     ], procedure.parameters));
+    const ticks = intervals.flatMap(({period, block}, index) => {
+        const deadline = 'next_interval_' + index;
+        return [`static uint64_t ${deadline};`, `if (millis >= ${deadline}) ${body([
+            `${deadline} = millis + ${period};`,
+            ...statements(block, new Map(globals), true)
+        ])}`];
+    });
     return ['#include "host.h"\n#include "values.h"', ...declared, ...procedures, functionCode('arcade_start', start),
+        `void arcade_tick(uint64_t millis) ${body(ticks.length ? ticks : ['(void)millis;'])}`,
         ...Array.from(BUTTONS.values(), button => functionCode('arcade_' + button,
-            handlers.has(button) ? statements(handlers.get(button), new Map(globals), true) : []))
+            handlers.has(button) ? statements(handlers.get(button), new Map(globals), true, true) : []))
     ].join('\n\n') + '\n';
 }
