@@ -42,17 +42,22 @@ const fixtures = {
     phase: {
         filename: 'overlap-phase-game.ts',
         commands: ['wait=20', 'wait=20']
+    },
+    compositor: {
+        filename: 'compositor-game.ts',
+        commands: ['right', 'right', 'left', 'a', 'left', 'a']
     }
 };
 const [destination, fixture = 'movement'] = process.argv.slice(2);
 assert.ok(destination && process.argv.length <= 4 && Object.hasOwn(fixtures, fixture),
-    'Pass a new output directory and optionally the values, timed, lifetime, collision, events or phase fixture.');
+    'Pass a new output directory and optionally a fixture name instead of movement.');
 const withValues = fixture === 'values';
 const timed = fixture === 'timed';
 const lifetime = fixture === 'lifetime';
 const collision = fixture === 'collision';
 const events = fixture === 'events';
 const phase = fixture === 'phase';
+const compositor = fixture === 'compositor';
 const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -101,6 +106,16 @@ if (lifetime) {
     const hero = [0, 30, 60, 4, 4], separated = [0, 22, 60, 4, 4], enemy = [1, 30, 60, 4, 4];
     assert.deepEqual(native.map(positions), [[hero, enemy], [separated, enemy], [separated, enemy]]);
     assert.ok(native.every(frame => frame.tones === 0));
+} else if (compositor) {
+    const scene = [[0, 3, 3, 4, 4], [1, 3, 3, 4, 4], [2, 14, 5, 2, 2]];
+    assert.deepEqual(native.map(positions), Array.from({length: commands.length + 1}, () => scene));
+    assert.deepEqual(native.map(frame => {
+        const {z, visible, ghost} = frame.sprites[0];
+        return [z, visible, ghost];
+    }), [
+        [-1, true, false], [0, true, false], [1, true, false], [1, false, false],
+        [1, false, true], [1, true, true], [1, true, false]
+    ]);
 } else {
     assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]), expected);
 }
@@ -135,7 +150,7 @@ if (lifetime) {
         assert.equal(rejected.status, 1, rejected.error?.message || rejected.stderr);
         assert.match(rejected.stderr, /Expected a wait of 1 to 60000 milliseconds/);
     }
-} else if (!collision && !events && !phase) {
+} else if (!collision && !events && !phase && !compositor) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -232,6 +247,21 @@ for (const [index, sampleIndex] of anchors.entries()) {
         const color = ['fff609', 'fff609', '87f2ff'][index];
         assert.equal(colorAt(actual, 29, 59), color, `Queued contact in phase frame ${index}`);
     }
+    if (compositor) {
+        const properties = native[index].sprites.map(({z, visible, ghost}) => [z, visible, ghost]);
+        assert.deepEqual(properties, sample.sprites.map(({z, visible, flags}) => [z, visible, !!(flags & (1 << 12))]));
+        const palette = [
+            ['ff2121', '003fad', '78dc52', '87f2ff', 'fff609'],
+            ['ff2121', '003fad', '78dc52', '87f2ff', 'fff609'],
+            ['ff2121', '003fad', '78dc52', '78dc52', 'fff609'],
+            ['ff2121', '003fad', 'ff2121', '87f2ff', 'fff609'],
+            ['249ca3', '5c406c', '249ca3', '87f2ff', 'ff2121'],
+            ['249ca3', '5c406c', '78dc52', '78dc52', 'ff2121'],
+            ['5c406c', '5c406c', '78dc52', '78dc52', 'fff609']
+        ];
+        const pixels = [[0,0], [1,0], [1,1], [2,2], [13,4]].map(([x, y]) => colorAt(actual, x, y));
+        assert.deepEqual(pixels, palette[index], `Arcade composition colors for frame ${index}`);
+    }
     const nativeHash = sha256(actual);
     const referenceHash = sha256(rgb);
     assert.equal(nativeHash, referenceHash, `Arcade frame ${index} pixels differ.`);
@@ -254,5 +284,5 @@ const receipt = {
 await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
 const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'periodic callbacks',
     lifetime: 'sprite lifetime', collision: 'sprite overlap and image changes', events: 'sprite overlap events',
-    phase: 'sprite replacement during a queued overlap'};
+    phase: 'sprite replacement during a queued overlap', compositor: 'backdrops, layers and sprite flags'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);
