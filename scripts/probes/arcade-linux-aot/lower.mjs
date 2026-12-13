@@ -9,11 +9,11 @@ const BUTTONS = new Map([
     ['controller.A.onEvent', 'a']
 ]);
 
-export function lowerArcadeProbe (source) {
-    const file = ts.createSourceFile('game.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+export function lowerArcadeProbe (source, filename = 'game.ts') {
+    const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const at = position => {
         const {line, character} = file.getLineAndCharacterOfPosition(position);
-        return `game.ts:${line + 1}:${character + 1}`;
+        return `${filename}:${line + 1}:${character + 1}`;
     };
     const refuse = (node, message) => { throw new Error(`${at(node.getStart(file))} ${message}`); };
     if (file.parseDiagnostics.length) {

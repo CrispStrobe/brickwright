@@ -2,36 +2,19 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
-import {dirname, join, resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {readFile, writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {compile, STATIC} from '../../lib/pxt-node.mjs';
 import {recordOriginal} from '../../lib/arcade-differential/pxt-side.mjs';
-import {lowerArcadeProbe} from './lower.mjs';
+import {buildArcadeProbe, hostDirectory} from './build.mjs';
 
-const directory = dirname(fileURLToPath(import.meta.url));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const run = (binary, args, options) => execFileSync(binary, args, {encoding: 'utf8', ...options});
 const destination = process.argv[2];
 assert.ok(destination && process.argv.length === 3, 'Pass a new output directory.');
 
-const work = resolve(destination);
-await mkdir(work);
-const source = await readFile(join(directory, 'game.ts'), 'utf8');
-const c = lowerArcadeProbe(source);
-const cPath = join(work, 'game.c');
-const elfPath = join(work, 'arcade-probe');
-await writeFile(cPath, c);
-
-const cc = process.env.BW_ARCADE_PROBE_CC || 'cc';
-const prefix = process.env.BW_ARCADE_PROBE_SDL_PREFIX;
-const sdlArgs = prefix ? [
-    '-I' + join(prefix, 'usr/include/SDL2'),
-    '-I' + join(prefix, 'usr/include', run(cc, ['-dumpmachine']).trim()),
-    '-l:libSDL2-2.0.so.0'
-] : run('pkg-config', ['--cflags', '--libs', 'sdl2']).trim().split(/\s+/);
-run(cc, ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I' + directory,
-    cPath, join(directory, 'host.c'), ...sdlArgs, '-lm', '-o', elfPath]);
+const source = await readFile(join(hostDirectory, 'game.ts'), 'utf8');
+const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination);
 const header = run('readelf', ['-h', elfPath]);
 assert.match(header, /ELF Header/);
 assert.match(run('readelf', ['-d', elfPath]), /NEEDED.*libSDL2/);
@@ -98,7 +81,7 @@ const receipt = {
     sourceSha256: sha256(source), cSha256: sha256(c), elfSha256: sha256(await readFile(elfPath)),
     compiler: run(cc, ['--version']).split('\n')[0],
     machine: header.match(/Machine:\s*(.+)/)?.[1],
-    hostSha256: sha256(await readFile(join(directory, 'host.c'))),
+    hostSha256: sha256(await readFile(join(hostDirectory, 'host.c'))),
     firmware: {variant: 'samd51', uf2Family: '0x55114460', bytes: uf2.length, sha256: sha256(uf2)},
     pxtVersions: pxtTarget.versions,
     frames
