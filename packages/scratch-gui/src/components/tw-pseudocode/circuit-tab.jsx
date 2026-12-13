@@ -1789,13 +1789,23 @@ class CircuitTab extends React.Component {
     async loadExamples () {
         if (this.state.examples) return this.state.examples;
         if (this.examplesLoadingPromise) return this.examplesLoadingPromise;
-        this.examplesLoadingPromise = (async () => {
+        this.examplesLoadingPromise = Promise.resolve().then(async () => {
             try {
                 const res = await fetch('examples/index.json');
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                const list = Array.isArray(data) ? data : data?.examples;
-                if (!Array.isArray(list)) throw new Error('Invalid example catalog');
+                const entries = Array.isArray(data) ? data : data?.examples;
+                if (!Array.isArray(entries)) throw new Error('Invalid example catalog');
+                const ids = new Set();
+                const list = entries.filter(entry => {
+                    const id = entry?.id;
+                    if (typeof id !== 'string' || !id.trim() || ids.has(id) ||
+                        (entry.devices != null && !Array.isArray(entry.devices))) return false;
+                    ids.add(id);
+                    return true;
+                });
+                if (entries.length && !list.length) throw new Error('Invalid example catalog');
+                if (this._menuMounted === false) return null;
                 this._markReactUpdate('host:examples');
                 const previousError = this.examplesLoadError;
                 this.examplesLoadError = null;
@@ -1805,34 +1815,56 @@ class CircuitTab extends React.Component {
             } catch (e) {
                 const message = pt(this.props.locale, 'examples.notVendored', {message: e.message});
                 this.examplesLoadError = message;
-                this.setState({examplesError: message});
+                if (this._menuMounted !== false) this.setState({examplesError: message});
                 return null;
             } finally {
                 this.examplesLoadingPromise = null;
             }
-        })();
+        });
         return this.examplesLoadingPromise;
+    }
+
+    loadCrispLibCircuitExamples () {
+        return import(/* webpackChunkName: "code-example-stage" */ '../../lib/code-example-stage.js')
+            .then(({crispLibCircuitExamples}) => crispLibCircuitExamples());
     }
 
     loadExamplesGallery () {
         const artwork = loadGalleryArtwork('circuits');
-        if (this.galleryArtworkRequest === artwork) return;
-        this.galleryArtworkRequest = artwork;
-        const code = import(/* webpackChunkName: "code-example-stage" */ '../../lib/code-example-stage.js');
-        Promise.all([this.loadExamples(), artwork, code]).then(([list, index, {crispLibCircuitExamples}]) => {
-            if (this.galleryArtworkRequest !== artwork) return;
-            if (!list) {
-                this.galleryArtworkRequest = null;
-                return;
-            }
-            const decorated = circuitExamplesWithArtwork(list, index);
+        if (this.galleryArtworkRequest?.artwork === artwork && !this.galleryArtworkRequest.retryCatalog) return;
+        const request = {artwork, retryCatalog: false};
+        this.galleryArtworkRequest = request;
+        let list, index;
+        let supplemental = [];
+        const publish = () => {
+            if (this.galleryArtworkRequest !== request || (!list && !supplemental.length)) return;
+            const decorated = circuitExamplesWithArtwork(list || [], index);
             const galleryExamples = [...decorated.map(circuitGalleryExample).filter(Boolean),
-                ...circuitExamplesWithArtwork(crispLibCircuitExamples(), index)];
-            this.setState({examples: decorated, galleryExamples});
-        }).catch(error => {
-            this.galleryArtworkRequest = null;
-            this.setState({examplesError: error.message});
+                ...circuitExamplesWithArtwork(supplemental, index)];
+            this.setState(list ? {examplesWithArtwork: decorated, galleryExamples} : {galleryExamples});
+        };
+        const publishError = error => {
+            if (this.galleryArtworkRequest !== request) return;
+            request.retryCatalog = true;
+            this.setState({examplesError: error?.message || String(error)});
+        };
+        const examples = this.loadExamples().then(loaded => {
+            list = loaded;
+            publish();
+            return Boolean(list);
         });
+        const builtins = this.loadCrispLibCircuitExamples().then(loaded => {
+            supplemental = loaded;
+            publish();
+            return true;
+        }, () => false);
+        artwork.then(records => {
+            index = records;
+            publish();
+        }).catch(publishError);
+        return Promise.all([examples, builtins]).then(results => {
+            if (results.includes(false)) request.retryCatalog = true;
+        }).catch(publishError);
     }
 
     openInlineExamples () {
@@ -3530,7 +3562,7 @@ class CircuitTab extends React.Component {
                         onEsp32S040Input={this.state.debugState?.onEsp32S040Input || null}
                     performanceProbe={this._performanceProbe}
                     stc={stc}
-                    examples={this.state.examples || undefined}
+                    examples={this.state.examplesWithArtwork || this.state.examples || undefined}
                     examplesError={this.state.examplesError}
                     curriculum={this.state.curriculum || undefined}
                     onOpenExamples={this.openInlineExamples}
