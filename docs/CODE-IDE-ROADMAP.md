@@ -240,13 +240,15 @@ and sends SPI display commands from the firmware. **PyBadge · Serial** keeps
 the board console and GPIO without attaching the display controller. **Scan the 5 × 5 LED matrix** uses the simulated micro:bit GPIO
 multiplexer. A reverses the scan and B reduces the brightness.
 
-Native simulator probes verified PyBadge TFT colour and edge coverage, and the
-micro:bit matrix scan, brightness, clear, buttons and transmitted serial.
-Physical-board execution remains unqualified. The micro:bit receive probe
-found that LabWired queues bytes without waking the legacy UART receive
-interrupt used by the Arduino driver. Close that gap in the pinned LabWired
-engine and repeat a native BASIC `INPUT` round trip. The acceptance check sends
-`7\r` with the matrix animation active and observes the guest echo the value.
+Native simulator probes verified PyBadge TFT colour and edge coverage, plus
+the micro:bit matrix scan, brightness, clear, buttons and two-way serial.
+The pinned LabWired engine wakes the Arduino legacy UART driver when input
+arrives. **Choose an LED from the serial console** prompts while the matrix
+is visible, shows the chosen position and prints its index. The engine
+qualification sends `7\r` and expects `8` from a separate BASIC calculation,
+then checks all 25 matrix positions and both buttons.
+Physical-board execution remains unqualified.
+[LabWired WASM build and release](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-71be0f25).
 
 1. **Render firmware VDU in Controller.** Add a byte-preserving subscription at
    the LabWired serial boundary in
