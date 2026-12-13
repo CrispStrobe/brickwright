@@ -62,6 +62,12 @@ before(async () => {
     dynamic.set('/test-gui/lib/bw-asm/assemble-route.js', (await transform(assembleRoute, {
         format: 'esm', target: 'es2020', define: {'process.env.BW_RISCV_CC_ENDPOINT': 'null'}
     })).code);
+    // The gallery is a separate ES module. Apply the same CAD setting as the
+    // focused editor shell before the browser evaluates its example list.
+    const gallery = await readFile(resolve(gui, 'lib/code-example-library.js'), 'utf8');
+    dynamic.set('/test-gui/lib/code-example-library.js', (await transform(gallery, {
+        format: 'esm', target: 'es2020', define: {'process.env.BW_ENABLE_CAD': 'false'}
+    })).code);
     const distributionPolicy = await readFile(resolve(gui, 'lib/distribution-policy.js'), 'utf8');
     dynamic.set('/test-gui/lib/distribution-policy.js', (await transform(distributionPolicy, {
         format: 'esm', target: 'es2020', define: {
@@ -176,6 +182,21 @@ async function runSource (page, source) {
         raw: crispBasicEditor.state.basicRawOutput, status: crispBasicEditor.state.status,
         diagnostic: crispBasicEditor.state.basicDiagnostic, runId: crispBasicEditor.state.basicOutputRunId}));
 }
+
+test('the BASIC shell loads the gallery without a Node global or CAD examples', {timeout: 15000}, async t => {
+    const {page} = await pageFor(t);
+    const result = await page.evaluate(async () => {
+        const {examplesForCode, resolveCodeExampleTarget} = await import('/test-gui/lib/code-example-library.js');
+        const pico = examplesForCode.find(example => example.profile === 'pico-bbcbasic');
+        return {
+            processType: typeof globalThis.process,
+            hasCad: examplesForCode.some(example => example.origin === 'cad'),
+            sameResolver: crispBasicEditor.state.codeExampleLibrary.resolveCodeExampleTarget === resolveCodeExampleTarget,
+            target: pico && resolveCodeExampleTarget(pico, 'pico')
+        };
+    });
+    assert.deepEqual(result, {processType: 'undefined', hasCad: false, sameResolver: true, target: 'pico'});
+});
 
 test('browser loads the engine on Run and executes actual generated BBC BASIC below a URL prefix', {timeout: 15000}, async t => {
     const {page, requests} = await pageFor(t);
