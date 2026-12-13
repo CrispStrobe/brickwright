@@ -1,0 +1,158 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 100,
+      "y": 300,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "mcu",
+      "kind": "microbit_breakout",
+      "x": 260,
+      "y": 195,
+      "terminals": [
+        "p2",
+        "p12",
+        "p13",
+        "p15",
+        "p16",
+        "3v_l",
+        "gnd_l"
+      ],
+      "params": {}
+    },
+    {
+      "id": "tft",
+      "kind": "st7735r",
+      "x": 500,
+      "y": 205,
+      "terminals": [
+        "rst",
+        "cs",
+        "sck",
+        "mosi",
+        "dc",
+        "vcc",
+        "gnd"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "rst",
+      "from": {
+        "part": "mcu",
+        "terminal": "p2"
+      },
+      "to": {
+        "part": "tft",
+        "terminal": "rst"
+      }
+    },
+    {
+      "id": "cs",
+      "from": {
+        "part": "mcu",
+        "terminal": "p12"
+      },
+      "to": {
+        "part": "tft",
+        "terminal": "cs"
+      }
+    },
+    {
+      "id": "sck",
+      "from": {
+        "part": "mcu",
+        "terminal": "p13"
+      },
+      "to": {
+        "part": "tft",
+        "terminal": "sck"
+      }
+    },
+    {
+      "id": "mosi",
+      "from": {
+        "part": "mcu",
+        "terminal": "p15"
+      },
+      "to": {
+        "part": "tft",
+        "terminal": "mosi"
+      }
+    },
+    {
+      "id": "dc",
+      "from": {
+        "part": "mcu",
+        "terminal": "p16"
+      },
+      "to": {
+        "part": "tft",
+        "terminal": "dc"
+      }
+    },
+    {
+      "id": "vcc",
+      "from": {
+        "part": "mcu",
+        "terminal": "3v_l"
+      },
+      "to": {
+        "part": "tft",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "gnd",
+      "from": {
+        "part": "mcu",
+        "terminal": "gnd_l"
+      },
+      "to": {
+        "part": "tft",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "power-edge",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "3v_l"
+      }
+    },
+    {
+      "id": "ground-edge",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "gnd_l"
+      }
+    }
+  ]
+}

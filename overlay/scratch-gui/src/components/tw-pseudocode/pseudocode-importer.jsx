@@ -68,8 +68,8 @@ import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBA
 import {buildCalliopeBasicFirmware, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
     CALLIOPE_BASIC_RUN_ACTION} from '../../lib/bw-debug/calliope-basic-firmware.js';
 import {buildMicrobitBasicFirmware, microbitV2HexToElf, microbitBasicFirmwareAvailable, microbitBasicRunAvailable,
-    microbitTftRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION,
-    MICROBIT_TFT_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
+    microbitTftRunAvailable, microbitTftWiredRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION,
+    MICROBIT_TFT_RUN_ACTION, MICROBIT_TFT_WIRED_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
 import {crispBasicFirmwareProfiles, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
@@ -7322,12 +7322,27 @@ class PseudocodeImporter extends React.Component {
 
     runKim1Basic (...args) { return importerAction(this, 'runKim1Basic', args); }
 
+    activeMicrobitTftCircuit () {
+        const circuit = this.captureWiredCodeCircuit('microbit_breakout');
+        if (!circuit || circuit.model.netlistError) return null;
+        const displays = circuit.board.getParts().filter(part => part.kind === 'st7735r');
+        return displays.length === 1 ? {...circuit, tftPart: displays[0].id} : null;
+    }
+
     async runMicrobitBasic ({download = false, tft = false} = {}) {
         const source = this.activeCode();
-        const available = download ? microbitBasicFirmwareAvailable : tft ? microbitTftRunAvailable : microbitBasicRunAvailable;
+        const wired = tft === 'wired';
+        const available = download ? microbitBasicFirmwareAvailable : wired ? microbitTftWiredRunAvailable :
+            tft ? microbitTftRunAvailable : microbitBasicRunAvailable;
         if (download && tft || this.state.lang !== 'basic' || this.selectedBasicProfile()?.id !== MICROBIT_BASIC_SOURCE_PROFILE ||
             !available(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
             this.basicGenerationPlaceholder(source)) return;
+        const circuit = wired && this.activeMicrobitTftCircuit();
+        if (wired && !circuit) {
+            const message = 'Open a micro:bit V2 circuit with one ST7735R TFT first.';
+            this.setState({status: message, basicDiagnostic: {message, line: null}});
+            return;
+        }
         const build = this.beginCodeBuild(() => this.activeCode());
         if (!build) return;
         this._codeBuild.stopOnCodeStop = true;
@@ -7342,7 +7357,8 @@ class PseudocodeImporter extends React.Component {
                 await this.saveBlob(hex, 'microbit-v2-basic.hex', 'text/plain',
                     {allowBrowserShare: false, isCurrent: build.current});
             } else {
-                const bytes = await microbitV2HexToElf(hex);
+                const bytes = wired ? new TextEncoder().encode(hex) : await microbitV2HexToElf(hex);
+                if (circuit) circuit.check();
                 if (!build.current()) { build.finish(); return; }
                 // The ELF is converted from this HEX: the map is checked against the HEX text.
                 let sourceDebug = {};
@@ -7355,12 +7371,16 @@ class PseudocodeImporter extends React.Component {
                         console.warn('No source map for this micro:bit image:', error.message);
                     }
                 }
-                showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                if (wired) setCircuitView({fullWidth: true, dock: 'off'});
+                else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                     window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
                 this.deliverAssembly({format: 'firmware', target: 'microbit', kind: 'labwired',
-                    labwiredChip: MICROBIT_V2_LABWIRED_BOARD,
-                    firmware: {name: tft ? 'microbit-v2-tft-basic.elf' : 'microbit-v2-basic.elf', bytes, device: 'microbit',
-                        focusController: true, firmwareVdu: true, ...(tft && {microbitTft: true, clearOnStop: true}),
+                    labwiredChip: wired ? '' : MICROBIT_V2_LABWIRED_BOARD,
+                    ...(wired && {keepCircuitView: true}),
+                    firmware: {name: wired ? 'microbit-v2-tft-wired.hex' : tft ? 'microbit-v2-tft-basic.elf' : 'microbit-v2-basic.elf',
+                        bytes, device: 'microbit', focusController: !wired, firmwareVdu: true,
+                        ...(tft && {microbitTft: true, clearOnStop: true}),
+                        ...(wired && {wiredBoard: circuit.board, wiredCircuitCurrent: circuit.isCurrent, tftPart: circuit.tftPart}),
                         ...sourceDebug}},
                 null, '');
             }
@@ -7632,9 +7652,12 @@ class PseudocodeImporter extends React.Component {
             tft: this.codeActionPreference('run:basic:pybadge') === PYBADGE_TFT_RUN_ACTION
         });
         if (selection?.id === CALLIOPE_BASIC_PROFILE) return this.runCalliopeBasic();
-        if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) return this.runMicrobitBasic({
-            tft: microbitTftRunAvailable(this.codeDevice()) && this.codeActionPreference('run:basic:microbit') === MICROBIT_TFT_RUN_ACTION
-        });
+        if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) {
+            const preference = this.codeActionPreference('run:basic:microbit');
+            const tft = preference === MICROBIT_TFT_WIRED_RUN_ACTION && microbitTftWiredRunAvailable(this.codeDevice()) ?
+                'wired' : microbitTftRunAvailable(this.codeDevice()) && preference === MICROBIT_TFT_RUN_ACTION;
+            return this.runMicrobitBasic({tft});
+        }
         if (selection?.id === crispBasicSpectrumProfile(this.codeDevice())) return this.runSpectrumBasic();
         if (selection?.id === CRISPBASIC_RISCV_PROFILE) {
             if (!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed() || this.state.basicGenerationFailed ||
@@ -10356,6 +10379,13 @@ class PseudocodeImporter extends React.Component {
                                 data-testid={menu ? `${MICROBIT_TFT_RUN_ACTION}-menu` : MICROBIT_TFT_RUN_ACTION}
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runMicrobitBasic({tft: true})}>
                                 {german ? '▶ micro:bit V2 · Externes TFT und seriell' : '▶ micro:bit V2 · External TFT and serial'}
+                            </button>}
+                        {basicRunProfile?.id === MICROBIT_BASIC_SOURCE_PROFILE && microbitTftWiredRunAvailable(codeDevice) &&
+                            this.activeMicrobitTftCircuit() &&
+                            <button type="button" data-code-action="run"
+                                data-testid={menu ? `${MICROBIT_TFT_WIRED_RUN_ACTION}-menu` : MICROBIT_TFT_WIRED_RUN_ACTION}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runMicrobitBasic({tft: 'wired'})}>
+                                {german ? '▶ micro:bit V2 · TFT-Schaltung ausführen' : '▶ micro:bit V2 · Run wired TFT circuit'}
                             </button>}
                         {basicRunProfile?.id === crispBasicSpectrumProfile(codeDevice) && remoteToolchainsAllowed() &&
                             <>

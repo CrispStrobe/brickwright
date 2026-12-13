@@ -11,7 +11,7 @@ import {crispBasicAvrEndpoint, CRISPBASIC_RISCV_PROFILE} from '../overlay/scratc
 import {localToolchainEnabled} from '../overlay/scratch-gui/src/lib/sdcc-wasm/toolchain-source.js';
 import {remoteToolchainsAllowed} from '../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
-import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_TFT_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
+import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_TFT_RUN_ACTION, MICROBIT_TFT_WIRED_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {
     collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction
 } from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
@@ -59,12 +59,16 @@ test('micro:bit BASIC offers SDK source export and Python runs in its simulator'
     assert.deepEqual(basicRoutes.map(({id, kind}) => [id, kind]),
         [['source:microbit-v2', 'export'], ['crispbasic-circuit', 'simulator'],
             [MICROBIT_BASIC_RUN_ACTION, 'simulator'], [MICROBIT_TFT_RUN_ACTION, 'simulator'],
+            [MICROBIT_TFT_WIRED_RUN_ACTION, 'simulator'],
             [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]);
     const simulator = basicRoutes.find(route => route.id === MICROBIT_BASIC_RUN_ACTION);
     assert.equal(simulator.available, false, 'the Node fixture has no bundled LabWired browser runtime');
     const tft = basicRoutes.find(route => route.id === MICROBIT_TFT_RUN_ACTION);
     assert.equal(tft.available, false);
     assert.equal(tft.editorProfile, 'source:microbit-v2');
+    const wired = basicRoutes.find(route => route.id === MICROBIT_TFT_WIRED_RUN_ACTION);
+    assert.equal(wired.available, false);
+    assert.equal(wired.editorProfile, 'source:microbit-v2');
     assert.equal(compilerMatrix.find(route => route.id === MICROBIT_TFT_RUN_ACTION).available({remoteToolchains: false}), false);
     const firmware = basicRoutes.find(route => route.id === MICROBIT_BASIC_FIRMWARE_ACTION);
     assert.equal(firmware.runnable, false);

@@ -5,6 +5,7 @@ export const MICROBIT_BASIC_SOURCE_PROFILE = 'source:microbit-v2';
 export const MICROBIT_BASIC_FIRMWARE_ACTION = 'bw-basic-microbit-hex';
 export const MICROBIT_BASIC_RUN_ACTION = 'bw-basic-run-microbit';
 export const MICROBIT_TFT_RUN_ACTION = 'bw-basic-run-microbit-tft';
+export const MICROBIT_TFT_WIRED_RUN_ACTION = 'bw-basic-run-microbit-tft-wired';
 export const MICROBIT_V2_LABWIRED_BOARD = 'board:microbit-v2';
 
 export function readMicrobitP0Output (sim) {
@@ -18,10 +19,12 @@ export function readMicrobitP0Output (sim) {
 let endpoint = null;
 let bundledSimulator = false;
 let tftEndpoint = null;
+let tftWiredEndpoint = null;
 try {
     endpoint = process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT || null;
     bundledSimulator = process.env.BW_MICROBIT_BASIC_SIMULATOR === true;
     tftEndpoint = process.env.BW_CRISPBASIC_MICROBIT_TFT_ENDPOINT || null;
+    tftWiredEndpoint = process.env.BW_CRISPBASIC_MICROBIT_TFT_WIRED_ENDPOINT || null;
 } catch { /* Unbundled browser. */ }
 
 export const microbitBasicFirmwareAvailable = (device, toolchains = remoteToolchainsAllowed()) =>
@@ -32,6 +35,9 @@ export const microbitBasicRunAvailable = (device, toolchains) =>
 
 export const microbitTftRunAvailable = (device, toolchains = remoteToolchainsAllowed()) =>
     device === 'microbit' && bundledSimulator && Boolean(tftEndpoint) && toolchains;
+
+export const microbitTftWiredRunAvailable = (device, toolchains = remoteToolchainsAllowed()) =>
+    device === 'microbit' && bundledSimulator && Boolean(tftWiredEndpoint) && toolchains;
 
 export async function microbitV2HexToElf (hex) {
     const [{hexToSegments}, {binToElf}] = await Promise.all([
@@ -98,7 +104,7 @@ export function basicFirmwareLineSites (lines, {flashStart, flashEnd}) {
  * too; a service from before that option refuses the extra key (HTTP 400),
  * and the build is then repeated without it, so Run never depends on it.
  */
-export async function buildMicrobitBasicFirmware (source, signal, {lines = false, tft = false, url = tft ? tftEndpoint : endpoint,
+export async function buildMicrobitBasicFirmware (source, signal, {lines = false, tft = false, url = tft === 'wired' ? tftWiredEndpoint : tft ? tftEndpoint : endpoint,
     fetcher = (...args) => fetch(...args)} = {}) {
     signal.throwIfAborted();
     const controller = new AbortController();
@@ -116,7 +122,8 @@ export async function buildMicrobitBasicFirmware (source, signal, {lines = false
         if (lines && response.status === 400) ({response, result} = await request(false));
         if (!response.ok) throw Object.assign(new Error(result.error || `micro:bit compiler HTTP ${response.status}`),
             {line: result.line, column: result.column});
-        if (result.contract !== 1 || result.target !== (tft ? 'microbit-v2-tft' : 'microbit-v2')) throw new Error('The compiler returned the wrong firmware target.');
+        const target = tft === 'wired' ? 'microbit-v2-tft-wired' : tft ? 'microbit-v2-tft' : 'microbit-v2';
+        if (result.contract !== 1 || result.target !== target) throw new Error('The compiler returned the wrong firmware target.');
         return {hex: validateMicrobitBasicHex(result.hex),
             lines: lines ? basicFirmwareLineSites(result.lines, {flashStart: 0, flashEnd: 0x80000}) : null};
     } finally {

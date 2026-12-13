@@ -326,8 +326,23 @@ The Code action is **micro:bit V2 · External TFT and serial**. The starter
 rectangle, lights the onboard matrix, accepts a number over serial and
 lights separate matrix LEDs in response to A and B. Use
 `scripts/verify-code-microbit-tft.mjs` to qualify the assembled web build
-and compiler endpoint headlessly. Circuit Editor attachment and physical
-hardware remain separate qualification items.
+and compiler endpoint headlessly.
+
+The Circuit Editor uses the **ST7735R TFT 128×160** part and the
+**Draw two colours on a wired micro:bit TFT** example. The example uses
+the same edge pads listed above. Its firmware emits SPI on GPIO so the
+circuit solver receives the actual wire transitions. The compile service
+enables this transport at `/compile/microbit-v2-tft-wired` with
+`BW_ENABLE_MICROBIT_BASIC_TFT_WIRED=1`. Build the editor with
+`BW_CRISPBASIC_MICROBIT_TFT_WIRED_ENDPOINT` to offer **Run wired TFT circuit**.
+
+The wired SDK replay confirmed 128 magenta and 357 green pixels.
+Removing the clock wire or display power left the module black while
+the program still printed its serial marker. Repeat this check with
+`scripts/verify-crispbasic-microbit-wired-tft.mjs`, and exercise Code,
+firmware compilation and the installed Circuit Editor with
+`scripts/verify-code-microbit-wired-tft.mjs`. Physical hardware
+qualification remains open.
 
 - Couple the selected SPI instance to the ST7735R and expose its framebuffer
   through a named Controller widget. The onboard LED matrix retains its own

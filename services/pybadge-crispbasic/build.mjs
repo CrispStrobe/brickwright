@@ -146,6 +146,7 @@ export async function buildMicrobitFirmware ({source, work, signal, lines = fals
             host.replace(put, put + ' bw_microbit_tft_vdu(byte);'));
         await stageTftDriver(project, 'microbit-tft.cpp');
         await writeFile(join(project, 'src/microbit-tft-pins.h'),
+            (tft === 'wired' ? '#define BW_MICROBIT_TFT_GPIO_SPI 1\n' : '') +
             Object.entries(MICROBIT_TFT_PINS).map(([name, {edge}]) => `constexpr unsigned ${name} = ${edge};\n`).join(''));
         await runCompilerProcess(platformio, ['run', '--project-dir', project, '-j', '2'], 'micro:bit TFT SDK build', signal, env);
         const image = join(project, '.pio/build/crispbasic/firmware');

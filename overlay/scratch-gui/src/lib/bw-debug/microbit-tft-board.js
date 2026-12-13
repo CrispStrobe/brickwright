@@ -6,7 +6,9 @@ import {decodeDisplay} from 'bw-board/display-decode.js';
 export const MICROBIT_TFT_PINS = Object.freeze({
     selectPin: Object.freeze({edge: 12, gpio: 'P0.12'}),
     dataPin: Object.freeze({edge: 16, gpio: 'P1.02'}),
-    resetPin: Object.freeze({edge: 2, gpio: 'P0.04'})
+    resetPin: Object.freeze({edge: 2, gpio: 'P0.04'}),
+    clockPin: Object.freeze({edge: 13, gpio: 'P0.17'}),
+    mosiPin: Object.freeze({edge: 15, gpio: 'P0.13'})
 });
 export const MICROBIT_TFT_DISPLAY = 'microbit_external_tft';
 

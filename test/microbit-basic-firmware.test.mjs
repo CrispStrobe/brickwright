@@ -155,3 +155,23 @@ test('the external TFT route is independently enabled and returns a distinct fir
     await assert.rejects(buildMicrobitBasicFirmware('PRINT 42', signal, {url: url(on), fetcher}), /wrong firmware target/);
     await assert.rejects(buildMicrobitBasicFirmware('PRINT 42', signal, {tft: true, url: url(off), fetcher}), /Unknown compiler route/);
 });
+
+test('the wired micro:bit TFT firmware is independently enabled and cannot be substituted with SPI2 firmware', async t => {
+    const origin = 'http://127.0.0.1:4197';
+    const server = createPybadgeCompilerServer({origins: [origin],
+        buildMicrobitTftWired: async ({source}) => {
+            assert.equal(source, 'PRINT 42');
+            return valid;
+        }}).listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const url = `http://127.0.0.1:${server.address().port}/compile/microbit-v2-tft`;
+    const fetcher = (endpoint, request) => fetch(endpoint, {...request, headers: {...request.headers, origin}});
+    const signal = new AbortController().signal;
+    assert.deepEqual(await buildMicrobitBasicFirmware('PRINT 42', signal, {tft: 'wired', url: url + '-wired', fetcher}),
+        {hex: valid, lines: null});
+    await assert.rejects(buildMicrobitBasicFirmware('PRINT 42', signal, {tft: true, url: url + '-wired', fetcher}),
+        /wrong firmware target/);
+    await assert.rejects(buildMicrobitBasicFirmware('PRINT 42', signal, {tft: true, url, fetcher}),
+        /Unknown compiler route/);
+});
