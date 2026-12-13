@@ -1,0 +1,484 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "backpack",
+      "kind": "pcf8574",
+      "x": 420,
+      "y": 730,
+      "terminals": [
+        "sda",
+        "scl",
+        "vcc",
+        "gnd",
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "int",
+        "a0",
+        "a1",
+        "a2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "lcd",
+      "kind": "hd44780",
+      "x": 765,
+      "y": 732,
+      "terminals": [
+        "vss",
+        "vdd",
+        "v0",
+        "rs",
+        "rw",
+        "e",
+        "d0",
+        "d1",
+        "d2",
+        "d3",
+        "d4",
+        "d5",
+        "d6",
+        "d7",
+        "a",
+        "k"
+      ],
+      "params": {
+        "cols": 20,
+        "rows": 4
+      }
+    },
+    {
+      "id": "lcdLedR",
+      "kind": "resistor",
+      "x": 590,
+      "y": 841,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 220
+      }
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_uno",
+      "x": 120,
+      "y": 240,
+      "terminals": [
+        "5v",
+        "gnd2",
+        "a5",
+        "a4"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 370,
+      "y": 60,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 480,
+      "y": 60,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w7",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "a0"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "a1"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "a2"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "vdd"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "lcdLedR",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "vss"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "v0"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "k"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w29",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d0"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w30",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d1"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w31",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d3"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w50",
+      "from": {
+        "part": "backpack",
+        "terminal": "p0"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "rs"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w51",
+      "from": {
+        "part": "backpack",
+        "terminal": "p1"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "rw"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w52",
+      "from": {
+        "part": "backpack",
+        "terminal": "p2"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "e"
+      },
+      "color": "orange"
+    },
+    {
+      "id": "w53",
+      "from": {
+        "part": "backpack",
+        "terminal": "p4"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d4"
+      },
+      "color": "yellow"
+    },
+    {
+      "id": "w54",
+      "from": {
+        "part": "backpack",
+        "terminal": "p5"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d5"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w55",
+      "from": {
+        "part": "backpack",
+        "terminal": "p6"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d6"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "w56",
+      "from": {
+        "part": "backpack",
+        "terminal": "p7"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d7"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w57",
+      "from": {
+        "part": "lcdLedR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "a"
+      },
+      "color": "black"
+    },
+    {
+      "id": "VCC-vcc-avr-5v",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "5v"
+      }
+    },
+    {
+      "id": "GND-gnd-avr-gnd2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "gnd2"
+      }
+    },
+    {
+      "id": "avr-a5-backpack-scl",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "avr-a4-backpack-sda",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullScl-b-avr-a5",
+      "from": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "a5"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullSda-b-avr-a4",
+      "from": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "a4"
+      }
+    }
+  ]
+}

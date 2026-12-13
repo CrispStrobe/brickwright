@@ -1,0 +1,275 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_nano",
+      "x": 120,
+      "y": 240,
+      "terminals": [
+        "5v",
+        "gnd2",
+        "a5",
+        "a4"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 290,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 410,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "oled",
+      "kind": "ssd1306",
+      "x": 660,
+      "y": 240,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {}
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 455,
+      "y": 215,
+      "params": {}
+    },
+    {
+      "id": "supply",
+      "kind": "battery",
+      "x": 625,
+      "y": 63,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 3.3
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-level-hv",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "GND-gnd-level-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-level-lv",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "supply-neg-GND-gnd",
+      "from": {
+        "part": "supply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-oled-vcc",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-oled-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "avr-P1.6-level-hv1",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv1"
+      }
+    },
+    {
+      "id": "level-lv1-oled-scl",
+      "from": {
+        "part": "level",
+        "terminal": "lv1"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullScl-b-avr-P1.6",
+      "from": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "a5"
+      }
+    },
+    {
+      "id": "avr-P1.7-level-hv2",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv2"
+      }
+    },
+    {
+      "id": "level-lv2-oled-sda",
+      "from": {
+        "part": "level",
+        "terminal": "lv2"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullSda-b-avr-P1.7",
+      "from": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "a4"
+      }
+    },
+    {
+      "id": "VCC-vcc-avr-5v",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "5v"
+      }
+    },
+    {
+      "id": "GND-gnd-avr-gnd2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "gnd2"
+      }
+    }
+  ]
+}

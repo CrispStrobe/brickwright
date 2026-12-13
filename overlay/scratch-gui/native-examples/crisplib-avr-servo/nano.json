@@ -1,0 +1,144 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 65,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 165,
+      "y": 225,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_nano",
+      "x": 120,
+      "y": 240,
+      "terminals": [
+        "5v",
+        "gnd2",
+        "d9"
+      ],
+      "params": {}
+    },
+    {
+      "id": "servo",
+      "kind": "servo",
+      "x": 460,
+      "y": 180,
+      "terminals": [
+        "signal",
+        "vcc",
+        "gnd"
+      ],
+      "params": {
+        "minPulseUs": 1000,
+        "maxPulseUs": 2000
+      }
+    },
+    {
+      "id": "signalPull",
+      "kind": "resistor",
+      "x": 330,
+      "y": 230,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-servo-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-servo-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "avr-d9-servo-signal",
+      "from": {
+        "part": "avr",
+        "terminal": "d9"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "signal"
+      }
+    },
+    {
+      "id": "avr-d9-signalPull-a",
+      "from": {
+        "part": "avr",
+        "terminal": "d9"
+      },
+      "to": {
+        "part": "signalPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "signalPull-b-GND-gnd",
+      "from": {
+        "part": "signalPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "GND-gnd-avr-gnd2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "gnd2"
+      }
+    },
+    {
+      "id": "VCC-vcc-avr-5v",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "5v"
+      }
+    }
+  ]
+}

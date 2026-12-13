@@ -55,6 +55,8 @@ const scenarioNames = {
         'gpio-peripherals': 'Shift registers, keypad and TMP36',
         'keypad': '4×4 keypad',
         lcd20: 'HD44780 20×4 LCD',
+        bmp280: 'BMP280 temperature and pressure',
+        servo: 'RC servo',
         'oled-text': 'SSD1306 OLED',
         'sh1106-text': 'SH1106 OLED',
         tcs34725: 'TCS34725 color sensor'
@@ -64,6 +66,8 @@ const scenarioNames = {
         'gpio-peripherals': 'Schieberegister, Tastenfeld und TMP36',
         'keypad': '4×4-Tastenfeld',
         lcd20: 'HD44780 20×4 LCD',
+        bmp280: 'BMP280 Temperatur und Druck',
+        servo: 'RC-Servo',
         'oled-text': 'SSD1306 OLED',
         'sh1106-text': 'SH1106 OLED',
         tcs34725: 'TCS34725-Farbsensor'
@@ -82,7 +86,7 @@ const shiftAdcLabels = board => ({
 const stm32Profiles = [
     ['stm32f030', 'STM32F030', 'stm32'],
     ['stm32g030', 'STM32G030', 'stm32g030']
-].flatMap(([board, name, fixture]) => ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad'].map(scenario => ({
+].flatMap(([board, name, fixture]) => ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280'].map(scenario => ({
     id: `${board}-${scenario}`,
     ...(scenario === 'gpio-peripherals' ? shiftAdcLabels(name) : profileLabels(name, scenario)),
     group: 'stm32f030',
@@ -90,19 +94,21 @@ const stm32Profiles = [
     args: [scenario, 'build', board], extension: 'bin'
 })));
 
-const microbitProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
+const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
+
+const microbitProfiles = ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => ({
     id: `microbit-v2-${scenario}`, group: 'microbit-v2',
     ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario)),
     fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
 }));
 
-const picoProfiles = ['l293d', 'lcd20', 'gpio-peripherals'].map(scenario => ({
+const picoProfiles = ['l293d', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text'].map(scenario => ({
     id: `pico-${scenario}`, ...profileLabels('Pico RP2040', scenario), group: 'rp2040',
     fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
 }));
 
 const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']]
-    .flatMap(([board, name, nameDe]) => ['l293d', 'gpio-peripherals'].map(scenario => ({
+    .flatMap(([board, name, nameDe]) => ['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => ({
         id: `avr-${board}-${scenario}`, group: 'atmega328p',
         ...profileLabels(name, scenario, nameDe),
         fixture: `crisplib-avr-${scenario}/${board}.json`, args: ['build', scenario], extension: 'hex'
