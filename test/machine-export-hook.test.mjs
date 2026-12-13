@@ -61,3 +61,97 @@ test('a rejected export with a null reason leaves the console available for retr
         assert.equal(view.exported.exportError, '');
     } finally { view.close(); }
 });
+
+test('a file action saved by the old view cannot run after a session change', async () => {
+    const view = fixture();
+    try {
+        const {runExport} = view.exported;
+        view.replace();
+        await act(async () => { await runExport(() => assert.fail('obsolete action ran')); });
+        assert.equal(view.exported.exportError, '');
+    } finally { view.close(); }
+});
+
+test('a saved file action cannot start after the Controller closes', async () => {
+    const view = fixture();
+    const {runExport} = view.exported;
+    view.close();
+    let starts = 0;
+    await runExport(() => { starts++; });
+    assert.equal(starts, 0);
+});
+
+test('cancelling an export clears its busy state and permits a new action before it settles', async () => {
+    const view = fixture();
+    const original = Promise.withResolvers();
+    let pending;
+    let signal;
+    let current;
+    try {
+        act(() => {
+            pending = view.exported.runExport((ownsAction, requestSignal) => {
+                current = ownsAction;
+                signal = requestSignal;
+                return original.promise;
+            });
+        });
+        act(() => { view.exported.cancelExport(); });
+        assert.equal(view.exported.exportBusy, false);
+        assert.equal(signal.aborted, true);
+        assert.equal(current(), false);
+        await act(async () => {
+            await view.exported.runExport(() => Promise.reject(new Error('current failure')));
+            original.reject(new Error('obsolete failure'));
+            await pending;
+        });
+        assert.equal(view.exported.exportError, 'current failure');
+    } finally { view.close(); }
+});
+
+test('a rejected native picker launch leaves the file action available for retry', () => {
+    const view = fixture();
+    let attempts = 0;
+    try {
+        view.exported.fileInput.current = {click () {
+            if (++attempts === 1) throw new Error('Picker unavailable');
+        }};
+        act(() => { view.exported.openFilePicker(); });
+        assert.equal(view.exported.exportError, 'Picker unavailable');
+        act(() => { view.exported.openFilePicker(); });
+        assert.equal(view.exported.exportError, '');
+        assert.equal(attempts, 2);
+    } finally { view.close(); }
+});
+
+test('an aborted picker result cannot be replayed as a new selection', () => {
+    const view = fixture();
+    const input = {click () {}, files: [{name: 'program.bas'}], value: 'program.bas'};
+    try {
+        view.exported.fileInput.current = input;
+        assert.equal(view.exported.takeFile(input), null);
+        act(() => { view.exported.openFilePicker(); });
+        assert.equal(view.exported.takeFile(input).name, 'program.bas');
+        assert.equal(view.exported.takeFile(input), null);
+        assert.equal(input.value, '');
+    } finally { view.close(); }
+});
+
+test('an abort listener cannot start a second operation during cancellation', async () => {
+    const view = fixture();
+    const completion = Promise.withResolvers();
+    let pending;
+    let nested = 0;
+    try {
+        act(() => {
+            const {runExport} = view.exported;
+            pending = runExport((_current, signal) => {
+                signal.addEventListener('abort', () => { void runExport(() => { nested++; }); });
+                return completion.promise;
+            });
+        });
+        act(() => { view.exported.cancelExport(); });
+        assert.equal(nested, 0);
+        assert.equal(view.exported.exportBusy, false);
+        await act(async () => { completion.resolve(); await pending; });
+    } finally { view.close(); }
+});

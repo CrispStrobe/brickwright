@@ -42,7 +42,6 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
     captureDisk, cpmDrive, captureSpectrumSnapshot, isFullScreen, onToggleFullScreen, headerActions, locale}) {
     const root = React.useRef(null);
     const canvas = React.useRef(null);
-    const diskInput = React.useRef(null);
     const aspect = displayAspect ?? widget.config.displayAspect;
     const hasDisplayAspect = Number.isFinite(aspect) && aspect > 0;
     const held = React.useRef(new Set());
@@ -53,7 +52,8 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
     const capture = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
     const [serialError, setSerialError] = React.useState('');
-    const {runExport, exportBusy, exportError} = useMachineExport(captureSpectrumSnapshot || captureDisk || cpmDrive || captureFloppy);
+    const fileSession = React.useMemo(() => ({}), [captureSpectrumSnapshot, captureDisk, cpmDrive, captureFloppy]);
+    const {runExport, exportBusy, exportError, fileInput, pickerKey, openFilePicker, takeFile} = useMachineExport(fileSession);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
         : 'Click the screen to type into the machine.');
     const spectrumHelp = keyboardSet === 'spectrum' && keyIn && (/^de/i.test(locale)
@@ -260,7 +260,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                 outlineOffset: -2}}>
             <MachineScreenHeader locale={locale} title={title || widget.name}
                 help={help} isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen && toggleFull}
-                onImportFile={cpmDrive && (() => diskInput.current?.click())}
+                onImportFile={cpmDrive && openFilePicker}
                 importFileLabel={exportHelp(locale, 'openCpm')}
                 exportFileName={output}
                 onExportFiles={output && (() => runExport(async isCurrent => {
@@ -284,10 +284,9 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                 }))} exportBusy={exportBusy}>
                 {headerActions}
             </MachineScreenHeader>
-            {cpmDrive && <input hidden ref={diskInput} type="file" accept=".img,.dsk,application/octet-stream"
+            {cpmDrive && <input hidden key={pickerKey} ref={fileInput} type="file" accept=".img,.dsk,application/octet-stream"
                 aria-label={exportHelp(locale, 'openCpm')} onChange={event => {
-                    const file = event.currentTarget.files?.[0];
-                    event.currentTarget.value = '';
+                    const file = takeFile(event.currentTarget);
                     if (file) runExport((isCurrent, signal) => cpmDrive.open(file, isCurrent, signal));
                 }} />}
             {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}

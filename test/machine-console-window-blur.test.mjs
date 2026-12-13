@@ -46,6 +46,7 @@ function harness(props, canvas = null) {
             return refs[index] ||= {current: index === 0 ? root : index === 1 ? canvas : value};
         },
         useState: value => [value, next => { stateUpdates.push(next); }],
+        useMemo: createValue => createValue(),
         useEffect(fn, deps) {
             const index = effectIndex++;
             const old = effects[index];

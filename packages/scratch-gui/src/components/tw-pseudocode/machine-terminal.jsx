@@ -105,9 +105,8 @@ export default function MachineTerminal({session, title = session.title, isFullS
     const graphicsOpen = graphicsSession === session;
     const graphicsLabel = graphicsT(locale, graphicsOpen ? 'close' : 'open');
     const output = React.useRef(null);
-    const fileInput = React.useRef(null);
-    const importOwner = React.useRef(null);
-    const {runExport, exportBusy, exportError} = useMachineExport(session);
+    const {runExport, cancelExport, exportBusy, exportError, fileInput, pickerKey, openFilePicker, takeFile} =
+        useMachineExport(session);
     React.useLayoutEffect(() => {
         setTranscript(null);
         if (session.raw) return;
@@ -124,7 +123,6 @@ export default function MachineTerminal({session, title = session.title, isFullS
         clearInput();
         followingOutput.current = true;
         setGraphicsSession(null);
-        importOwner.current = null;
     }, [session]);
     React.useLayoutEffect(() => {
         if (output.current && followingOutput.current) output.current.scrollTop = output.current.scrollHeight;
@@ -135,13 +133,13 @@ export default function MachineTerminal({session, title = session.title, isFullS
                 background: '#0b1016', color: '#e5e7eb'}}>
             <MachineScreenHeader locale={locale} title={title} help={session.help}
                 isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
-                onReset={session.reset && (() => { clearInput(); session.reset(); })}
-                importFileLabel={session.importFileLabel}
-                onImportFile={session.importFile && (() => {
-                    if (!fileInput.current) return;
-                    importOwner.current = session;
-                    fileInput.current.click();
+                onReset={session.reset && (() => {
+                    if (!cancelExport()) return;
+                    clearInput();
+                    void runExport(() => session.reset());
                 })}
+                importFileLabel={session.importFileLabel}
+                onImportFile={session.importFile && openFilePicker}
                 exportFileName={session.exportFileName}
                 onExportFiles={session.exportFiles && (() => runExport(session.exportFiles))}
                 exportImageLabel={session.exportImageLabel}
@@ -159,12 +157,9 @@ export default function MachineTerminal({session, title = session.title, isFullS
             {session.gpio && (session.gpio.kind === 'pybadge' ? <PybadgePins gpio={session.gpio} /> :
                 <NrfPins gpio={session.gpio} locale={locale} />)}
             {session.importFile && (
-                <input hidden ref={fileInput} type="file" accept=".bas,.txt,text/plain"
+                <input hidden key={pickerKey} ref={fileInput} type="file" accept=".bas,.txt,text/plain"
                     aria-label={session.importFileLabel} onChange={event => {
-                        const file = event.target.files?.[0];
-                        event.target.value = '';
-                        if (importOwner.current !== session) return;
-                        importOwner.current = null;
+                        const file = takeFile(event.currentTarget);
                         if (file) runExport(async (current, signal) => {
                             await session.importFile(file, signal);
                             if (current()) clearInput();
