@@ -4,10 +4,13 @@ import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {captureControllerVdu, waitForControllerVdu} from './lib/controller-vdu-output.mjs';
-const [url, ordinaryUrl] = process.argv.slice(2);
+const arguments_ = process.argv.slice(2);
+const compiled = arguments_.includes('--compiled');
+const [url, ordinaryUrl] = arguments_.filter(argument => argument !== '--compiled');
 assert.ok(url, 'Pass an isolated Brickwright preview URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, headless: true});
-const arcadeAction = 'bw-basic-run-sdl-arcade';
+const interpreterAction = 'bw-basic-run-sdl-arcade';
+const arcadeAction = compiled ? 'bw-crispbasic-wasm-arcade' : interpreterAction;
 const arcadeLesson = 'Move a pixel with the Arcade controls';
 const openBasic = async (page, address) => {
     await page.goto(address, {waitUntil: 'domcontentloaded'});
@@ -68,9 +71,9 @@ try {
     await picker.getByRole('button', {name: arcadeLesson, exact: true}).click();
     await picker.waitFor({state: 'hidden'});
     const runOptions = page.getByTestId('bw-code-primary-run-options');
-    assert.equal(await runOptions.inputValue(), 'bw-basic-run-sdl-arcade');
+    assert.equal(await runOptions.inputValue(), interpreterAction);
     // Start near both boundaries to verify wrapping with one press at each edge.
-    await typeIntoEditor(page, [
+    const program = [
         'VDU 23,22,160;120;8,8,16,128',
         'VDU 19,1,16,255,0,0',
         'VDU 19,2,16,0,255,0',
@@ -83,13 +86,14 @@ try {
         'IF K%=139 THEN Y%=(Y%+4) MOD 120',
         'IF K%=32 THEN C%=2',
         'IF K%=122 THEN C%=4',
-        'UNTIL FALSE'
-    ].join('\n'));
-    const action = page.getByTestId('bw-basic-run-sdl-arcade');
-    await runOptions.selectOption('bw-basic-run-sdl-arcade');
+        'UNTIL K%=113', 'END'
+    ].join('\n');
+    await typeIntoEditor(page, program);
+    const action = page.getByTestId(arcadeAction);
+    await runOptions.selectOption(arcadeAction);
     await action.click();
     const outer = page.frameLocator('[data-testid="bw-controller-code-display"]');
-    const nested = outer.frameLocator('iframe[title="CrispBASIC SDL display"]');
+    const nested = compiled ? outer : outer.frameLocator('iframe[title="CrispBASIC SDL display"]');
     await nested.getByRole('button',{name: 'Start', exact: true}).click();
     const canvas = nested.locator('canvas');
     const group = outer.getByRole('group',{name: 'Arcade controls'});
@@ -124,10 +128,24 @@ try {
         if (label) await group.getByRole('button',{name: label, exact: true}).click();
         await pixel(x, y, color);
     }
+    if (compiled) {
+        await canvas.press('Space');
+        await pixel(1, 117, '0,255,0,255');
+        await canvas.press('q');
+        await group.waitFor({state: 'detached'});
+        await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')
+            ?.getAttribute('data-code-operation-status') === 'SDL finished (exit 0).');
+        await pixel(1, 117, '0,255,0,255');
+        await action.click();
+        await nested.getByRole('button', {name: 'Start', exact: true}).click();
+        await pixel(1, 117, '255,0,0,255');
+    }
     await page.getByTestId('bw-code-stop').click();
     await group.waitFor({state: 'detached'});
     assert.deepEqual(errors, []);
-    console.log('SDL Arcade Controller verified on all four edges, A/B and Stop');
+    console.log(compiled ?
+        'Compiled SDL Arcade verified D-pad, A/B, keyboard, retained frame, rerun and Stop during GET.' :
+        'SDL Arcade Controller verified on all four edges, A/B and Stop.');
 } finally {
     await browser.close();
 }
