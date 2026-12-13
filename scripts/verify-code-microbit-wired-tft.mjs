@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {selectRightPaneView} from './lib/right-pane-view.mjs';
 
 const [url, endpoint] = process.argv.slice(2);
 assert.ok(url && endpoint, 'Pass the Brickwright URL and the wired micro:bit TFT compiler URL.');
@@ -50,8 +51,22 @@ try {
         return [...pixels.getImageData(127, 159, 1, 1).data].join() === '255,0,255,255' &&
             [...pixels.getImageData(20, 86, 1, 1).data].join() === '0,255,0,255';
     });
+    const closedPane = page.locator('[data-right-pane-toggle][aria-pressed="false"]');
+    if (await closedPane.isVisible()) await closedPane.click();
+    await selectRightPaneView(page, 'Controller');
+    const serial = page.getByTestId('bw-serial-console').filter({hasText: 'TFT READY'});
+    await serial.waitFor();
+    const mirror = page.getByTestId('bw-ctl-widget-micro:bit External TFT');
+    await mirror.waitFor();
+    await page.waitForFunction(() => {
+        const canvas = document.querySelector('[data-testid="bw-ctl-widget-micro:bit External TFT"] canvas');
+        return canvas?.width === 128 && canvas.height === 160 &&
+            [...canvas.getContext('2d').getImageData(127, 159, 1, 1).data].join() === '255,0,255,255';
+    });
+    await page.getByRole('img', {name: 'Stop', exact: true}).click();
+    await mirror.waitFor({state: 'detached'});
     assert.deepEqual(errors, []);
-    console.log('Code Run used the wired firmware receipt and drew the expected colours on the installed Circuit Editor display.');
+    console.log('Code Run drew the wired TFT in Circuit Editor and Controller. Stop removed its Controller widget.');
 } finally {
     await browser.close();
 }
