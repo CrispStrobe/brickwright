@@ -2775,6 +2775,91 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-pico-gpio-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib Pico shift registers, keypad and TMP36 · ACK EM BASIC",
+      "de": "CrispLib Pico Schieberegister, Tastenfeld und TMP36 · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico-gpio-peripherals/ack-basic.uf2",
+      "intro": "crisplib-pico-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-gpio-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib Pico shift registers, keypad and TMP36 · CrispBASIC",
+      "de": "CrispLib Pico Schieberegister, Tastenfeld und TMP36 · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico-gpio-peripherals/crispbasic.uf2",
+      "intro": "crisplib-pico-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-gpio-peripherals-logo",
+    "title": {
+      "en": "CrispLib Pico shift registers, keypad and TMP36 · CrispLogo",
+      "de": "CrispLib Pico Schieberegister, Tastenfeld und TMP36 · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico-gpio-peripherals/logo.uf2",
+      "intro": "crisplib-pico-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-gpio-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib Pico shift registers, keypad and TMP36 · Cowgol",
+      "de": "CrispLib Pico Schieberegister, Tastenfeld und TMP36 · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico-gpio-peripherals/cowgol.uf2",
+      "intro": "crisplib-pico-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-gpio-peripherals-pascal",
+    "title": {
+      "en": "CrispLib Pico shift registers, keypad and TMP36 · ACK Pascal",
+      "de": "CrispLib Pico Schieberegister, Tastenfeld und TMP36 · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico-gpio-peripherals/pascal.uf2",
+      "intro": "crisplib-pico-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-pico-lcd20-ack-basic",
     "title": {
       "en": "CrispLib Pico 20×4 LCD text · ACK EM BASIC",

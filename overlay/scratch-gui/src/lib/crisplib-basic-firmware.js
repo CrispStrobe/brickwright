@@ -47,6 +47,7 @@ writeFileSync('build/crispbasic-result.json', JSON.stringify(result) + '\\n');
 const scenarioNames = {
     en: {
         l293d: 'L293D motor',
+        'gpio-peripherals': 'Shift registers, keypad and TMP36',
         lcd20: 'HD44780 20×4 LCD',
         'oled-text': 'SSD1306 OLED',
         'sh1106-text': 'SH1106 OLED',
@@ -54,6 +55,7 @@ const scenarioNames = {
     },
     de: {
         l293d: 'L293D-Motor',
+        'gpio-peripherals': 'Schieberegister, Tastenfeld und TMP36',
         lcd20: 'HD44780 20×4 LCD',
         'oled-text': 'SSD1306 OLED',
         'sh1106-text': 'SH1106 OLED',
@@ -68,13 +70,13 @@ const profileLabels = (board, scenario, boardDe = board) => ({
 const stm32Profiles = [
     ['stm32f030', 'STM32F030', 'stm32'],
     ['stm32g030', 'STM32G030', 'stm32g030']
-].flatMap(([board, name, fixture]) => Object.keys(scenarioNames.en).map(scenario => ({
+].flatMap(([board, name, fixture]) => ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725'].map(scenario => ({
     id: `${board}-${scenario}`, ...profileLabels(name, scenario), group: 'stm32f030',
     fixture: `crisplib-${fixture}-${scenario}/circuit.json`,
     args: [scenario, 'build', board], extension: 'bin'
 })));
 
-const picoProfiles = ['l293d', 'lcd20'].map(scenario => ({
+const picoProfiles = ['l293d', 'lcd20', 'gpio-peripherals'].map(scenario => ({
     id: `pico-${scenario}`, ...profileLabels('Pico RP2040', scenario), group: 'rp2040',
     fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
 }));
@@ -82,10 +84,7 @@ const picoProfiles = ['l293d', 'lcd20'].map(scenario => ({
 const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']]
     .flatMap(([board, name, nameDe]) => ['l293d', 'gpio-peripherals'].map(scenario => ({
         id: `avr-${board}-${scenario}`, group: 'atmega328p',
-        ...(scenario === 'l293d' ? profileLabels(name, scenario, nameDe) : {
-            label: `${name} · Shift registers, keypad and TMP36`,
-            labelDe: `${nameDe || name} · Schieberegister, Tastenfeld und TMP36`
-        }),
+        ...profileLabels(name, scenario, nameDe),
         fixture: `crisplib-avr-${scenario}/${board}.json`, args: ['build', scenario], extension: 'hex'
     })));
 
