@@ -1160,37 +1160,48 @@ const pseudocodeImporterActions = {
     // File > Save writes — and refuses blocks its runtime cannot reproduce.
     async exportPlayableGame (target) {
         if (this.state.busy) return;
+        const vm = this.props.vm;
+        const stage = vm.runtime.getTargetForStage?.();
         const build = this.beginCodeBuild(() => this._arcadeReportRevision || 0);
         if (!build) return;
-        const title = this.props.projectTitle || 'brickwright-game';
+        const projectTitle = this.props.projectTitle;
+        const title = projectTitle || 'brickwright-game';
+        const current = () => build.current() && vm.runtime.getTargetForStage?.() === stage &&
+            this.props.projectTitle === projectTitle;
         this.setState({busy: true, status: '', conversionReport: null});
         let status;
         try {
-            const blob = await this.props.vm.saveProjectSb3();
-            if (!build.current()) return;
-            const [{exportGame, loadSb3, zipExport}, {rasterizeInPage}] = await Promise.all([
+            const blob = await vm.saveProjectSb3();
+            if (!current()) return;
+            const [{exportGame, loadSb3, zipExport}, {rasterizeInPage},
+                {recordStandaloneGameSource, standaloneGameIssues}] = await Promise.all([
                 import(/* webpackChunkName: "bw-game-export" */ '../../lib/sb3-creator-game-export.js'),
-                import(/* webpackChunkName: "bw-game-export" */ '../../lib/sb3-creator-game-raster.js')]);
-            if (!build.current()) return;
+                import(/* webpackChunkName: "bw-game-export" */ '../../lib/sb3-creator-game-raster.js'),
+                import(/* webpackChunkName: "bw-game-export" */ '../../lib/standalone-game-source.js')]);
+            if (!current()) return;
             // Costumes are rasterized with this page's own canvas: pixel collisions and
             // touching colour in the exported game, with no extra dependency.
-            const project = await loadSb3(await blob.arrayBuffer());
-            if (!build.current()) return;
-            const out = await exportGame(project, {target, title, rasterize: rasterizeInPage});
-            if (!build.current()) return;
+            const archive = await loadSb3(await blob.arrayBuffer());
+            if (!current()) return;
+            const out = await exportGame(archive, {target, title, rasterize: rasterizeInPage});
+            if (!current()) return;
             if (!out.ok) {
-                status = this.L.gameRefused(out.reasons.join('; '));
+                status = this.L.gameRefused(standaloneGameIssues(out).join(' | '));
                 return;
             }
+            await recordStandaloneGameSource(archive, out.files);
+            if (!current()) return;
             const filename = `${out.name}-${target === 'pygame' ? 'pygame' : 'web'}.zip`;
             const zip = await zipExport(out.files, out.name);
-            if (!build.current()) return;
-            await downloadBlob(filename, new Blob([zip], {type: 'application/zip'}), {isCurrent: build.current});
+            if (!current()) return;
+            await downloadBlob(filename, new Blob([zip], {type: 'application/zip'}), {isCurrent: current});
+            if (!current()) return;
             status = this.L.gameDone(filename, Object.keys(out.report.approximate).length);
         } catch (err) {
             status = this.L.mcFailed('game export', (err && err.message) || String(err));
         } finally {
-            if (build.finish()) this.setState({busy: false, status});
+            const accepted = current();
+            if (build.finish()) this.setState({busy: false, ...(accepted && {status})});
         }
     },
 
