@@ -828,7 +828,8 @@ node scripts/verify-crisplib-avr-l293d-gallery.mjs http://127.0.0.1:8621/
 
 ### Native micro:bit V2 GPIO and motor control
 
-Search for **CrispLib micro:bit V2** in **Circuit → Examples**. Both the
+Open **CrispLib button and GPIO** or **CrispLib L293D motor** in
+**Circuit → Examples** and choose **micro:bit**. Both the
 button and LED and the L293D bench use the same nRF52833 adapter at 64 MHz.
 Each bench has one firmware image for each of the five consumers. The
 Circuit board owns the wiring while LabWired drives its pads. The fixture
@@ -912,7 +913,7 @@ node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs http://127.0.0.1:8621/
 
 ### Native ATmega328P 5 V I²C peripherals
 
-The five **CrispLib AVR I²C peripherals** cards offer Uno R3 and classic
+The **CrispLib I²C peripherals** card offers Uno R3 and classic
 Nano in the Chip picker and share one HEX image per language. The two
 benches expose the PCF8574 GPIO expander, HD44780 16×2 display, DS3231 RTC,
 MCP4725 DAC, and AT24C02 EEPROM. The simulator connects A5 and A4 to the
@@ -957,7 +958,7 @@ shared GPIO provider. These are native simulator results.
 
 ### Native ATmega328P I²C sensor snapshots
 
-The five **CrispLib AVR I²C sensor snapshots** cards offer Uno R3 and
+The **CrispLib I²C sensor snapshots** card offers Uno R3 and
 classic Nano. Both wire TCS34725, INA219, MPU6050, VEML7700, and SGP30 on
 A5 and A4, with 4.7 kΩ pull-ups to the 3.3 V sensor rail and common ground
 to the 5 V controller. The same 16 MHz image runs on either board.
@@ -1000,7 +1001,7 @@ node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL --snapshots
 
 ### Native micro:bit V2 5 V I²C peripherals
 
-The five **CrispLib micro:bit V2 5 V I²C peripherals** cards connect
+Choose **micro:bit** on **CrispLib I²C peripherals**. The circuit connects
 P0 and P1 to the 3.3 V side of a bidirectional shifter. The LCD
 backpack, GPIO expander, clock, DAC and EEPROMs use its 5 V side.
 Select **Sim mode** and open the Controller serial console to see
@@ -1041,7 +1042,7 @@ node scripts/verify-crisplib-microbit-v2-gallery.mjs http://localhost:8617/ --i2
 
 ### Native micro:bit V2 I²C sensor snapshots
 
-The five **CrispLib micro:bit V2 I²C sensor snapshots** cards wire TCS34725,
+Choose **micro:bit** on **CrispLib I²C sensor snapshots**. The circuit wires TCS34725,
 INA219, MPU6050, VEML7700, and SGP30 on P0/SCL and P1/SDA. Both bus lines
 have 4.7 kΩ pull-ups to the 3.3 V rail. The 64 MHz nRF52833 uses TIMER1
 at 1 MHz and reports through the Controller UART console.
@@ -1121,7 +1122,8 @@ the language choices inside the example card, and the alternate STC15 bench.
 
 ### Native Z80 SPI and I²C fixture
 
-In **Circuit → Examples**, search for **CrispLib Z80** and choose a language.
+In **Circuit → Examples**, open **CrispLib SPI and I²C peripherals**
+and choose **Z80** and a language.
 The gallery loads the corresponding `.COM` image into the debugger. Select
 **Sim mode** (▶) to run it on the displayed circuit and **Build mode** to stop. The Z80 extractor reads the
 address decoder in the [authored schematic](../overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/circuit.json).
@@ -1150,8 +1152,8 @@ node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/
 
 ## Z80/CP/M 5 V I²C peripherals
 
-Open **Circuit → Examples** and search for **CrispLib Z80 I²C
-peripherals**. Choose a language and start **Sim mode**. The first LCD
+Open **Circuit → Examples** and search for **CrispLib I²C
+peripherals**. Choose **Z80** and a language, then start **Sim mode**. The first LCD
 row reads `CRISP` and the second reads `OK` at column 2. The GPIO
 expander LED lights, and the Controller serial console reports
 `I2C OK` after the program checks the clock, DAC and both EEPROMs.
@@ -1182,8 +1184,8 @@ node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/ --i2c-periph
 
 ## Z80/CP/M I²C sensor snapshots
 
-Open **Circuit → Examples** and search for **CrispLib Z80 I²C sensor
-snapshots**. Select a language, switch to **Sim mode**, and open the
+Open **Circuit → Examples** and search for **CrispLib I²C sensor
+snapshots**. Select **Z80** and a language, switch to **Sim mode**, and open the
 Controller’s serial console. Each native CP/M program prints `SENSOR OK`
 after verifying readings from the TCS34725, INA219, MPU6050, VEML7700, and
 SGP30 on the displayed circuit.
@@ -1859,9 +1861,8 @@ onto the matching circuits. Physical board tests are pending.
 
 ## STC89 and Z80/CP/M shift registers, digit, TMP36, and keypad
 
-In **Circuit → Examples**, search for **CrispLib STC89** or **CrispLib
-Z80**. Open a card for ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, or ACK
-Pascal and switch to **Sim mode**. The cards include a schematic preview
+In **Circuit → Examples**, search for the part or lesson name. Choose
+**STC89** or **Z80** and a language, then switch to **Sim mode**. The cards include a schematic preview
 and firmware for the board shown. STC89 has three fixtures to fit its
 8 KiB flash. Z80 has a combined shift/ADC fixture and a separate keypad.
 
@@ -1882,9 +1883,9 @@ with `shift-registers`, `tmp36`, or `keypad` for STC89 and
 
 ## 65C02/W65C22 shift registers, digit, TMP36, and keypad
 
-In **Circuit → Examples**, search for **CrispLib 65C02**. The two
-fixtures each have cards for ACK EM BASIC, CrispBASIC, CrispLogo,
-Cowgol, and ACK Pascal. They use a 1 MHz W65C02 and the same wired
+In **Circuit → Examples**, choose **CrispLib Shift registers, display,
+and analog input** or **CrispLib 4×4 keypad**. Choose **6502 Breadboard**
+and a language. They use a 1 MHz W65C02 and the same wired
 VIA address decode. The shift-register fixture drives an seven-segment
 common-cathode digit and its decimal point. The keypad fixture
 uses VIA direction changes to release rows and external column pull-ups.
@@ -1900,9 +1901,8 @@ passed result import, and ran on the original wired fixtures.
 
 ## STC89C52RC native I²C peripherals
 
-In **Circuit → Examples**, search for **CrispLib STC89** to find the
-PCF8574 expander, HD44780 16×2 display, DS3231 clock, MCP4725 DAC,
-and AT24C02 EEPROM. Each fixture includes Intel HEX for ACK EM BASIC,
+In **Circuit → Examples**, search for PCF8574, HD44780, DS3231, MCP4725,
+or AT24C02. Choose **STC89** and a language. Each fixture includes Intel HEX for ACK EM BASIC,
 CrispBASIC, CrispLogo, Cowgol, and ACK Pascal.
 
 The wired replay runs each firmware through two cold boots, held SCL,
@@ -1919,8 +1919,8 @@ node scripts/verify-crisplib-stc89-i2c.mjs pcf8574 /path/to/firmware.ihx
 
 ## STC89C52RC native I²C sensors
 
-In **Circuit → Examples**, search for **CrispLib STC89** and TCS34725,
-INA219, MPU6050, VEML7700, or SGP30. Each device has a schematic
+In **Circuit → Examples**, search for TCS34725, INA219, MPU6050,
+VEML7700, or SGP30 and choose **STC89**. Each device has a schematic
 preview and native Intel HEX firmware for ACK EM BASIC, CrispBASIC,
 CrispLogo, Cowgol, and ACK Pascal.
 
