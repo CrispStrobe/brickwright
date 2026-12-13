@@ -69,8 +69,8 @@ test('authored Stage Pseudocode is reproducible and takes named media from the s
     const live = {project: liveProject, files: {'moon.svg': Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48"/>'),
         'chime.wav': Uint8Array.of(0, 130, 255)}};
     const code = [
-        'BACKDROP Dawn #f9cc93', 'STAGE:', '  WHEN flag clicked:', '    say "Direct source"',
-        '    switch backdrop to "Moon"', '    play sound "Chime"', ''
+        'BACKDROP "Moon"', 'BACKDROP Dawn #f9cc93', 'SOUND "Chime"', 'STAGE:', '  WHEN flag clicked:',
+        '    say "Direct source"', '    switch backdrop to "Moon"', '    play sound "Chime"', ''
     ].join('\r\n');
     const authored = {code, revision: 12, runtime: null};
     const results = [];
@@ -79,9 +79,10 @@ test('authored Stage Pseudocode is reproducible and takes named media from the s
         assert.deepEqual(archive.project.targets[0].costumes.map(costume => costume.name), ['Moon', 'Dawn']);
         assert.deepEqual(archive.project.targets[0].sounds.map(sound => sound.name), ['Chime']);
         assert.deepEqual(archive.files['chime.wav'], live.files['chime.wav']);
+        assert.deepEqual(archive.files['moon.svg'], live.files['moon.svg']);
         const lines = Object.entries(archive.project.targets[0].blocks)
             .map(([id, block]) => [block.opcode, archive.blockLines[id]]);
-        assert.ok(lines.some(([opcode, line]) => opcode === 'looks_say' && line === 4));
+        assert.ok(lines.some(([opcode, line]) => opcode === 'looks_say' && line === 6));
         const game = await exportGame(archive, {target});
         assert.ok(game.ok, JSON.stringify(game.reasons));
         await recordStandaloneGameSource(archive, game.files, authored);
@@ -95,6 +96,10 @@ test('authored Stage Pseudocode is reproducible and takes named media from the s
     }
     assert.deepEqual(results[0], results[1]);
     assert.ok(liveProject.targets[0].blocks.other, 'The saved Blocks graph is never modified.');
+    const explicit = await buildPseudocodeGameSource(
+        code.replace('BACKDROP "Moon"', 'BACKDROP "Moon" #003399').replace('SOUND "Chime"', 'SOUND "Chime" 660'), live);
+    assert.notEqual(explicit.project.targets[0].costumes[0].md5ext, 'moon.svg');
+    assert.notEqual(explicit.project.targets[0].sounds[0].md5ext, 'chime.wav');
 });
 
 test('direct Pseudocode export refuses unreadable code, hardware source and missing live media', async () => {

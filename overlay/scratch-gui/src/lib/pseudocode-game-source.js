@@ -4,6 +4,7 @@ import {loadSb3} from './sb3-creator-game-export.js';
 
 class GameSourceCreator extends SB3Creator {
     blockLines = {};
+    assetLines = {};
 
     generateId () {
         const id = 'source-' + this.usedIds.size;
@@ -15,6 +16,7 @@ class GameSourceCreator extends SB3Creator {
     generateAssetId () {
         const id = this.usedIds.size.toString(16).padStart(32, '0');
         this.usedIds.add(id);
+        this.assetLines[id] = this._lineIndex;
         return id;
     }
 
@@ -30,7 +32,7 @@ class GameSourceCreator extends SB3Creator {
 const mediaEntry = (descriptor, entries) => ({descriptor, entries});
 const targetKey = target => target.isStage ? '\0stage' : target.name;
 
-function applyMedia (generated, live, key, files, liveFiles, label) {
+function applyMedia (generated, live, key, files, liveFiles, hasRecipe) {
     const authored = generated[key] || [];
     const retained = (live?.[key] || []).map(descriptor => mediaEntry(descriptor, liveFiles));
     if (!retained.length) return authored.map(descriptor => mediaEntry(descriptor, files));
@@ -43,11 +45,11 @@ function applyMedia (generated, live, key, files, liveFiles, label) {
     for (const descriptor of declared) {
         const matches = retained.flatMap((entry, index) => entry.descriptor.name === descriptor.name ? [index] : []);
         if (names.has(descriptor.name) || matches.length > 1) {
-            throw new Error(`Ambiguous ${key === 'costumes' ? 'costume' : 'sound'} “${descriptor.name}” on ${label}.`);
+            throw new Error(`Ambiguous ${key === 'costumes' ? 'costume' : 'sound'} “${descriptor.name}” on ${generated.name}.`);
         }
         names.add(descriptor.name);
-        if (matches.length) retained[matches[0]] = mediaEntry(descriptor, files);
-        else retained.push(mediaEntry(descriptor, files));
+        if (!matches.length) retained.push(mediaEntry(descriptor, files));
+        else if (hasRecipe(descriptor)) retained[matches[0]] = mediaEntry(descriptor, files);
     }
     return retained;
 }
@@ -55,6 +57,7 @@ function applyMedia (generated, live, key, files, liveFiles, label) {
 export async function buildPseudocodeGameSource (code, live) {
     const creator = new GameSourceCreator();
     const project = creator.parse(code);
+    const lines = code.split(/\r\n?|\n/);
     if (project.stc?.device || project.boards?.length || project.crispbasicSource) {
         throw new Error('This game export requires Scratch Stage Pseudocode.');
     }
@@ -72,7 +75,11 @@ export async function buildPseudocodeGameSource (code, live) {
         const previous = liveTargets.get(targetKey(target));
         if (previous === null) throw new Error(`Several current targets are named “${target.name}”. Rename them before exporting.`);
         for (const key of ['costumes', 'sounds']) {
-            const media = applyMedia(target, previous, key, generated.files, live.files, target.name);
+            const hasRecipe = key === 'costumes' ?
+                descriptor => creator.tokenizeCostumeSpec(descriptor._spec || '').length > 1 :
+                descriptor => /^\s*SOUND\s+.+?\s+\d+\s*$/i.test(
+                    creator.stripComment(lines[creator.assetLines[descriptor.assetId]] || ''));
+            const media = applyMedia(target, previous, key, generated.files, live.files, hasRecipe);
             target[key] = media.map(({descriptor, entries}) => {
                 const path = descriptor.md5ext || `${descriptor.assetId}.${descriptor.dataFormat}`;
                 const bytes = entries[path];
