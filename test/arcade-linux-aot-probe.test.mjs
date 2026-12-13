@@ -23,7 +23,7 @@ test('the Arcade probe refuses unsupported operations at the authored location',
     assert.throws(() => lowerArcadeProbe(source.replace('cursor.x += 8', 'pause(100)')),
         /game\.ts:12:5 A callback can move the sprite/);
     assert.throws(() => lowerArcadeProbe(source.replace('ControllerButtonEvent.Pressed', 'ControllerButtonEvent.Repeated')),
-        /game\.ts:11:1 Add one synchronous Pressed callback/);
+        /game\.ts:11:26 Use a Pressed or Released controller event/);
     assert.throws(() => lowerArcadeProbe(source.replace('30, 60', 'player.x, 60')), /Expected an integer literal/);
     assert.throws(() => lowerArcadeProbe(source.replace('2 5 5 2', '2 5 2')), /Expected a rectangular Arcade image/);
 });
@@ -324,3 +324,16 @@ for (const [label, before, after, diagnostic] of [
             error => /^walls\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
     });
 }
+
+test('controller events retain their edge and held-state queries in generated C', async () => {
+    const controllerSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/controller-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(controllerSource, 'controller-game.ts');
+    assert.match(result, /void arcade_up_released\(void\)[\s\S]*?game_move/);
+    assert.match(result, /game_button_pressed\(ARCADE_BUTTON_UP\)/);
+    assert.match(result, /game_button_pressed\(ARCADE_BUTTON_B\)/);
+    assert.throws(() => lowerArcadeProbe(controllerSource +
+        '\ncontroller.B.onEvent(ControllerButtonEvent.Released, function () {})', 'controller-game.ts'),
+    /controller-game\.ts:\d+:1 Add one synchronous Released callback/);
+    assert.throws(() => lowerArcadeProbe(controllerSource.replace('controller.up.isPressed()', 'controller.up.isPressed(1)'),
+        'controller-game.ts'), /controller-game\.ts:\d+:\d+ Expected an Arcade call with 0 argument/);
+});

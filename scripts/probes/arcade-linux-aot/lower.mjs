@@ -6,10 +6,9 @@ import {lowerArcadeTilemap, paletteIndex} from './lower-tilemap.mjs';
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
 const ts = requireGui('typescript');
 
-const BUTTONS = new Map([
-    ['controller.left.onEvent', 'left'], ['controller.right.onEvent', 'right'],
-    ['controller.A.onEvent', 'a']
-]);
+const BUTTONS = new Map(
+    ['left', 'right', 'A', 'up', 'down', 'B'].map(button => ['controller.' + button, button.toLowerCase()])
+);
 
 const SPRITE_KINDS = new Set(['SpriteKind.Player', 'SpriteKind.Enemy', 'SpriteKind.Food', 'SpriteKind.Projectile']);
 
@@ -120,6 +119,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 refuse(form, 'Use column or row to read the wall hit location.');
             }
             return null;
+        }
+        const api = name(form.expression);
+        const button = api.endsWith('.isPressed') ? BUTTONS.get(api.slice(0, -'.isPressed'.length)) : undefined;
+        if (button) {
+            call(form, 0);
+            return {type: 'boolean', code: `game_button_pressed(ARCADE_BUTTON_${button.toUpperCase()})`};
         }
         const target = spriteMember(form.expression);
         if (target?.member !== 'overlapsWith') return null;
@@ -293,14 +298,18 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             if (intervals.length === 8) refuse(form, 'This probe supports up to eight periodic callbacks.');
             if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless periodic callback.');
             intervals.push({period: integer(period, 1, 60000), block: callback.body});
-        } else if (BUTTONS.has(api)) {
-            const button = BUTTONS.get(api);
+        } else if (api.endsWith('.onEvent') && BUTTONS.has(api.slice(0, -'.onEvent'.length))) {
+            const button = BUTTONS.get(api.slice(0, -'.onEvent'.length));
             const [event, handler] = call(form, 2);
-            if (handlers.has(button) || name(event) !== 'ControllerButtonEvent.Pressed' ||
-                !syncCallback(handler)) {
-                refuse(form, 'Add one synchronous Pressed callback per supported button.');
+            const type = name(event);
+            if (type !== 'ControllerButtonEvent.Pressed' && type !== 'ControllerButtonEvent.Released') {
+                refuse(event, 'Use a Pressed or Released controller event.');
             }
-            handlers.set(button, handler.body);
+            const registration = type === 'ControllerButtonEvent.Pressed' ? button : button + '_released';
+            if (handlers.has(registration) || !syncCallback(handler)) {
+                refuse(form, `Add one synchronous ${type.split('.').at(-1)} callback per supported button.`);
+            }
+            handlers.set(registration, handler.body);
         } else {
             const operation = visualCall(form, globals);
             if (!operation) refuse(form, `Arcade operation ${api} is outside this probe.`);
@@ -409,8 +418,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             ...statements(block, new Map(globals), true)
         ])}`];
     });
-    const pressed = Array.from(BUTTONS.values(), button => functionCode('arcade_' + button,
-        handlers.has(button) ? statements(handlers.get(button), new Map(globals), true, true) : []));
+    const controllerHandlers = [...BUTTONS.values()].flatMap(button => [button, button + '_released'])
+        .map(event => functionCode('arcade_' + event,
+            handlers.has(event) ? statements(handlers.get(event), new Map(globals), true, true) : []));
     let observeOverlap = [], event = [];
     if (overlap) {
         const slots = overlap.kinds.map((kind, index) => {
@@ -459,6 +469,6 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         ...declared, ...procedures, functionCode('arcade_start', start),
         `void arcade_tick(uint64_t millis) ${body(ticks.length ? ticks : ['(void)millis;'])}`,
         functionCode('arcade_observe_overlap', observeOverlap), functionCode('arcade_overlap', event),
-        `void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row) ${body(wall)}`, ...pressed
+        `void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row) ${body(wall)}`, ...controllerHandlers
     ].join('\n\n') + '\n';
 }

@@ -41,6 +41,12 @@ the ELF on Linux, open `arcade-probe` and use Left, Right and Space. Escape
 closes it. The normal SDL window also rendered and accepted X11 keyboard
 input under Xvfb.
 
+The Linux host maps the arrow keys to direction buttons, Space to A and X
+to B. Authored code can use one synchronous `Pressed` and one synchronous
+`Released` callback per button, and query `isPressed()` while a button is held.
+The probe accepts a named button for a tap and `+BUTTON` or `-BUTTON` for an
+individual edge.
+
 To compile an edited listing in the admitted subset, run:
 
 ```sh
@@ -327,3 +333,21 @@ Velocity-driven physics, wall bounce and automatic destruction, tile
 overlap events, editing map cells at runtime, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.
+
+
+## Controller edges and held state
+
+The [controller fixture](../scripts/probes/arcade-linux-aot/controller-game.ts)
+uses all six buttons. Up and B register release callbacks, and B moves the
+sprite a different distance when Up is held. The fixture checks released
+state from the B release handler. Idle time, a repeated down edge and an
+unmatched up edge leave the sprite in place.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-controller controller
+```
+
+The verifier compares Linux SDL frames and sprite poses with pinned PXT and
+checks the expected positions from the authored handlers. Unsupported
+controller events, duplicate registrations and invalid replay buttons produce
+diagnostics. The standalone host clears held keyboard state on focus loss.

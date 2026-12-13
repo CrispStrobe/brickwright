@@ -55,6 +55,12 @@ const fixtures = {
         filename: 'tilemap-game.ts',
         commands: ['right', 'left', 'a', 'a', 'a']
     },
+    controller: {
+        filename: 'controller-game.ts',
+        commands: ['+up', '+b', 'wait=50', '-b', '-up', 'down', 'a', 'left', 'right', 'b'],
+        expected: [[30, 60, 0], [30, 53, 0], [40, 53, 0], [40, 53, 0], [40, 55, 0],
+            [40, 58, 0], [40, 67, 0], [42, 67, 0], [38, 67, 0], [46, 67, 0], [51, 69, 0]]
+    },
     walls: {
         filename: 'wall-game.ts',
         commands: ['right', 'right', 'a', 'right', 'right', 'a', 'a', 'left', 'a']
@@ -73,6 +79,7 @@ const compositor = fixture === 'compositor';
 const camera = fixture === 'camera';
 const tilemap = fixture === 'tilemap';
 const walls = fixture === 'walls';
+const controller = fixture === 'controller';
 const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -185,6 +192,16 @@ if (lifetime) {
         assert.equal(rejected.status, 1, rejected.error?.message || rejected.stderr);
         assert.match(rejected.stderr, /Expected a wait of 1 to 60000 milliseconds/);
     }
+} else if (controller) {
+    const duplicateDir = join(work, 'duplicate-input');
+    await mkdir(duplicateDir);
+    const duplicate = probe(duplicateDir, ['-up', '+up', '+up', 'wait=2000', '-up', '-up']);
+    assert.deepEqual(duplicate.map(({x, y}) => [x, y]),
+        [[30, 60], [30, 60], [30, 53], [30, 53], [30, 53], [30, 56], [30, 56]]);
+    const unknown = spawnSync(elfPath, ['--probe', duplicateDir, '+menu'],
+        {encoding: 'utf8', env: headlessEnv, timeout: 20000});
+    assert.equal(unknown.status, 1, unknown.error?.message || unknown.stderr);
+    assert.match(unknown.stderr, /Expected an Arcade button/);
 } else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
@@ -241,11 +258,14 @@ if (events) {
     edges.set(7, {button: 'right', down: false});
 } else if (!phase) {
     for (const [index, name] of commands.entries()) {
-        const button = name === 'a' ? 'A' : name;
         const start = 1 + index * 4;
-        edges.set(start, {button, down: true});
-        edges.set(start + 1, {button, down: false});
         anchors.push(start + 2);
+        if (name.startsWith('wait=')) continue;
+        const down = name.startsWith('+'), up = name.startsWith('-');
+        const key = down || up ? name.slice(1) : name;
+        const button = key === 'a' || key === 'b' ? key.toUpperCase() : key;
+        if (!up) edges.set(start, {button, down: true});
+        if (!down) edges.set(start + 1, {button, down: false});
     }
 }
 let simulation;
@@ -339,5 +359,5 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     phase: 'sprite replacement during a queued overlap', compositor: 'backdrops, layers and sprite flags',
     camera: 'camera follow, parallax and screen-relative sprites',
     tilemap: 'tilemaps, sprite placement and camera bounds',
-    walls: 'wall masks, movement and hit callbacks'};
+    walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);

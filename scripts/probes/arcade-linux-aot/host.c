@@ -545,31 +545,54 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     arcade_overlap();
 }
 
+static const struct controller_button {
+    const char *name;
+    SDL_Keycode key;
+    void (*pressed)(void);
+    void (*released)(void);
+} buttons[ARCADE_BUTTON_COUNT] = {
+    [ARCADE_BUTTON_LEFT] = {"left", SDLK_LEFT, arcade_left, arcade_left_released},
+    [ARCADE_BUTTON_RIGHT] = {"right", SDLK_RIGHT, arcade_right, arcade_right_released},
+    [ARCADE_BUTTON_A] = {"a", SDLK_SPACE, arcade_a, arcade_a_released},
+    [ARCADE_BUTTON_UP] = {"up", SDLK_UP, arcade_up, arcade_up_released},
+    [ARCADE_BUTTON_DOWN] = {"down", SDLK_DOWN, arcade_down, arcade_down_released},
+    [ARCADE_BUTTON_B] = {"b", SDLK_x, arcade_b, arcade_b_released}
+};
+static bool held[ARCADE_BUTTON_COUNT];
+
+bool game_button_pressed(enum arcade_button button) {
+    return held[button];
+}
+
 static bool dispatch(void) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) return false;
-        if (event.type == SDL_KEYDOWN && !event.key.repeat) {
-            switch (event.key.keysym.sym) {
-                case SDLK_ESCAPE: return false;
-                case SDLK_LEFT: arcade_left(); break;
-                case SDLK_RIGHT: arcade_right(); break;
-                case SDLK_SPACE: arcade_a(); break;
-                default: break;
-            }
+        if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+            memset(held, 0, sizeof(held));
+        }
+        if (event.type != SDL_KEYDOWN && event.type != SDL_KEYUP) continue;
+        const bool down = event.type == SDL_KEYDOWN;
+        if (down && event.key.keysym.sym == SDLK_ESCAPE) return false;
+        for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
+            const struct controller_button *button = &buttons[index];
+            if (event.key.keysym.sym != button->key || held[index] == down || event.key.repeat) continue;
+            held[index] = down;
+            if (down) button->pressed();
+            else button->released();
+            break;
         }
     }
     return true;
 }
 
-static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, uint64_t millis, SDL_Keycode key) {
-    if (key != SDLK_UNKNOWN) {
-        SDL_Event edge = {.type = SDL_KEYDOWN};
-        edge.key.keysym.sym = key;
-        if (SDL_PushEvent(&edge) != 1) fail("Queue probe key press");
-        edge.type = SDL_KEYUP;
-        if (SDL_PushEvent(&edge) != 1) fail("Queue probe key release");
-    }
+static void queue_probe_key(SDL_Keycode key, bool down) {
+    SDL_Event edge = {.type = down ? SDL_KEYDOWN : SDL_KEYUP};
+    edge.key.keysym.sym = key;
+    if (SDL_PushEvent(&edge) != 1) fail("Queue probe key edge");
+}
+
+static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, uint64_t millis) {
     if (!dispatch()) fail("Probe window closed");
     update(renderer, millis);
     unsigned char rgb[WIDTH * HEIGHT * 3];
@@ -602,7 +625,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
 int main(int argc, char **argv) {
     const bool probe = argc >= 3 && strcmp(argv[1], "--probe") == 0;
     if (argc != 1 && !probe) {
-        fprintf(stderr, "Usage: %s [--probe output-directory [left|right|a|wait=MILLISECONDS ...]]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [--probe output-directory [BUTTON|+BUTTON|-BUTTON|wait=MILLISECONDS ...]]\n", argv[0]);
         return EXIT_FAILURE;
     }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) fail("Initialize SDL");
@@ -621,32 +644,42 @@ int main(int argc, char **argv) {
     arcade_start();
     if (probe) {
         uint64_t millis = 0;
-        probe_frame(renderer, argv[2], 0, millis, SDLK_UNKNOWN);
+        probe_frame(renderer, argv[2], 0, millis);
         const SDL_Keycode defaults[] = {SDLK_RIGHT, SDLK_SPACE, SDLK_LEFT};
         if (argc == 3) {
-            for (unsigned index = 0; index < 3; index++) probe_frame(renderer, argv[2], index + 1, millis, defaults[index]);
+            for (unsigned index = 0; index < 3; index++) {
+                queue_probe_key(defaults[index], true);
+                queue_probe_key(defaults[index], false);
+                probe_frame(renderer, argv[2], index + 1, millis);
+            }
         }
         for (int index = 3; index < argc; index++) {
-            const char *button = argv[index];
-            SDL_Keycode key = SDLK_UNKNOWN;
-            if (strcmp(button, "left") == 0) key = SDLK_LEFT;
-            else if (strcmp(button, "right") == 0) key = SDLK_RIGHT;
-            else if (strcmp(button, "a") == 0) key = SDLK_SPACE;
-            else if (strncmp(button, "wait=", 5) == 0) {
-                const char *wait = button + 5;
+            const char *command = argv[index];
+            if (strncmp(command, "wait=", 5) == 0) {
+                const char *wait = command + 5;
                 const size_t digits = strspn(wait, "0123456789");
                 const unsigned long duration = digits > 0 && digits <= 5 && !wait[digits] ? strtoul(wait, NULL, 10) : 0;
                 if (!duration || duration > 60000) {
-                    SDL_SetError("Expected a wait of 1 to 60000 milliseconds; received %s", button);
+                    SDL_SetError("Expected a wait of 1 to 60000 milliseconds; received %s", command);
                     fail("Read Arcade probe input");
                 }
                 millis += duration;
             } else {
-                SDL_SetError("Expected left, right, a or wait=MILLISECONDS; received %s", button);
-                fail("Read Arcade probe input");
+                const bool down = command[0] == '+';
+                const bool up = command[0] == '-';
+                const char *name = command + (down || up);
+                unsigned button = 0;
+                while (button < ARCADE_BUTTON_COUNT && strcmp(name, buttons[button].name) != 0) button++;
+                if (button == ARCADE_BUTTON_COUNT) {
+                    SDL_SetError("Expected an Arcade button or wait=MILLISECONDS; received %s", command);
+                    fail("Read Arcade probe input");
+                }
+                if (!up) queue_probe_key(buttons[button].key, true);
+                if (!down) queue_probe_key(buttons[button].key, false);
             }
-            probe_frame(renderer, argv[2], (unsigned)(index - 2), millis, key);
+            probe_frame(renderer, argv[2], (unsigned)(index - 2), millis);
         }
+
     } else {
         const uint64_t start = SDL_GetTicks64();
         while (dispatch()) {

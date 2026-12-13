@@ -53,8 +53,24 @@ void arcade_tick(uint64_t millis);
 void arcade_observe_overlap(void);
 void arcade_overlap(void);
 void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row);
+enum arcade_button {
+    ARCADE_BUTTON_LEFT, ARCADE_BUTTON_RIGHT, ARCADE_BUTTON_A,
+    ARCADE_BUTTON_UP, ARCADE_BUTTON_DOWN, ARCADE_BUTTON_B, ARCADE_BUTTON_COUNT
+};
+
+bool game_button_pressed(enum arcade_button button);
+
 void arcade_left(void);
+void arcade_left_released(void);
 void arcade_right(void);
+void arcade_right_released(void);
 void arcade_a(void);
+void arcade_a_released(void);
+void arcade_up(void);
+void arcade_up_released(void);
+void arcade_down(void);
+void arcade_down_released(void);
+void arcade_b(void);
+void arcade_b_released(void);
 
 #endif
