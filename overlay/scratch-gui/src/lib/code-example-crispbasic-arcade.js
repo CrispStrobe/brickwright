@@ -5,19 +5,36 @@ export default [
         id: 'arcade-tile-brush',
         title: {en: 'Paint with a tile brush', de: 'Mit einem Kachelpinsel malen'},
         basic: `REM Move with the D-pad. A paints, B erases all, Q quits.
-X%=80:Y%=60
+DIM T%(19,14)
+X%=10:Y%=7
+VDU 19,3,16,255,255,0
+VDU 19,7,16,255,255,255
 REPEAT
+  CLG
   GCOL 0,3
-  RECTANGLE FILL 2*X%,2*Y%,12,12
+  FOR I%=0 TO 19
+    FOR J%=0 TO 14
+      IF T%(I%,J%) THEN RECTANGLE FILL 16*I%+2,16*J%+2,10,10
+    NEXT
+  NEXT
+  GCOL 0,7
+  RECTANGLE 16*X%,16*Y%,14,14
   K%=GET
-  IF K%<>32 THEN GCOL 0,0
-  RECTANGLE FILL 2*X%,2*Y%,12,12
-  IF K%=136 THEN X%=(X%+152) MOD 160
-  IF K%=137 THEN X%=(X%+8) MOD 160
-  IF K%=138 THEN Y%=(Y%+112) MOD 120
-  IF K%=139 THEN Y%=(Y%+8) MOD 120
-  IF K%=122 THEN CLG
-UNTIL K%=81 OR K%=113`
+  IF K%=32 THEN T%(X%,Y%)=1
+  IF K%=122 THEN PROCerase
+  IF K%=136 THEN X%=(X%+19) MOD 20
+  IF K%=137 THEN X%=(X%+1) MOD 20
+  IF K%=138 THEN Y%=(Y%+14) MOD 15
+  IF K%=139 THEN Y%=(Y%+1) MOD 15
+UNTIL K%=81 OR K%=113
+END
+DEF PROCerase
+FOR I%=0 TO 19
+  FOR J%=0 TO 14
+    T%(I%,J%)=0
+  NEXT
+NEXT
+ENDPROC`
     },
     {
         id: 'arcade-bounce-step',
