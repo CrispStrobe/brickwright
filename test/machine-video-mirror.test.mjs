@@ -142,6 +142,60 @@ test('shutdown removes only a transient display created by this mirror', () => {
     assert.ok(panel.getWidget('Declared screen'));
 });
 
+test('shutdown blanks the outgoing picture on a saved, renamed VGA widget', () => {
+    const panel = new ControllerPanel();
+    const screen = panel.addWidget('vga', 'simplevga', {}, {x: 40, y: 80});
+    const {mirror, step} = fixture(panel, () => ({
+        width: 2, height: 1, rgba: Uint8Array.of(255, 0, 0, 255, 0, 255, 0, 255), source: 'CGA'
+    }));
+    mirror.start();
+    step();
+    assert.equal(screen.state.signal, true);
+    panel.renameWidget('vga', 'Saved monitor');
+    mirror.stop();
+
+    assert.equal(panel.getWidget('Saved monitor'), screen);
+    assert.equal(screen.state.signal, false);
+    assert.equal(screen.state.rgba, null);
+    assert.equal(screen.state.source, null);
+    assert.equal(screen.config.width, 2);
+    assert.equal(screen.layout.x, 40);
+    assert.equal(screen.layout.y, 80);
+});
+
+test('switching machines blanks the saved VGA widget until the new machine has video', () => {
+    const panel = new ControllerPanel();
+    const screen = panel.addWidget('vga', 'simplevga');
+    const outgoing = fixture(panel);
+    outgoing.mirror.start();
+    outgoing.step();
+    outgoing.mirror.stop();
+
+    let frame = null;
+    const incoming = fixture(panel, () => frame);
+    incoming.mirror.start();
+    incoming.step();
+    assert.equal(screen.state.rgba, null);
+    frame = {width: 1, height: 1, frame: 7, rgba: Uint8Array.of(15, 20, 35, 255)};
+    incoming.step();
+    assert.deepEqual([...screen.state.rgba], [...frame.rgba]);
+    incoming.mirror.stop();
+});
+
+test('shutdown leaves a newer picture written by another producer to the same VGA widget', () => {
+    const panel = new ControllerPanel();
+    const screen = panel.addWidget('vga', 'simplevga');
+    const {mirror, step} = fixture(panel);
+    mirror.start();
+    step();
+    const rgba = Uint8Array.of(15, 20, 35, 255);
+    panel.setVgaFrame('vga', {width: 1, height: 1, frame: 7, rgba});
+    mirror.stop();
+
+    assert.equal(screen.state.signal, true);
+    assert.deepEqual([...screen.state.rgba], [...rgba]);
+});
+
 test('the installed-package mirror matches the overlay', () => {
     assert.equal(readFileSync(new URL('../packages/scratch-gui/src/lib/bw-machines/video-mirror.js', import.meta.url), 'utf8'), source);
 });
