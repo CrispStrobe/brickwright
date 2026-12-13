@@ -1,0 +1,188 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "keypad",
+      "kind": "keypad_4x4",
+      "x": 520,
+      "y": 158,
+      "terminals": [
+        "r0",
+        "r1",
+        "r2",
+        "r3",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "params": {
+        "pressed": 9
+      }
+    },
+    {
+      "id": "stm32",
+      "kind": "stm32f030",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "vcc2",
+        "gnd",
+        "pa0",
+        "pa1",
+        "pa2",
+        "pa3",
+        "pa4",
+        "pa5",
+        "pa6",
+        "pa7",
+        "pa9"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r0"
+      }
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r1"
+      }
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa2"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r2"
+      }
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa3"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r3"
+      }
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa4"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c0"
+      }
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa5"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c1"
+      }
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa6"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c2"
+      }
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa7"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c3"
+      }
+    },
+    {
+      "id": "vdda",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc2"
+      }
+    }
+  ]
+}

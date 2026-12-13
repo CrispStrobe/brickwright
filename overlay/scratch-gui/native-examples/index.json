@@ -3608,5 +3608,345 @@
       "introDE": "crisplib-microbit-v2-spi-sensors/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 Shift registers, seven-segment digit and TMP36 · ACK EM BASIC",
+      "de": "CrispLib STM32F030 Schieberegister, Siebensegmentanzeige und TMP36 · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32-gpio-peripherals/ack-basic.bin",
+      "intro": "crisplib-stm32-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 Shift registers, seven-segment digit and TMP36 · CrispBASIC",
+      "de": "CrispLib STM32F030 Schieberegister, Siebensegmentanzeige und TMP36 · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32-gpio-peripherals/crispbasic.bin",
+      "intro": "crisplib-stm32-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-peripherals-logo",
+    "title": {
+      "en": "CrispLib STM32F030 Shift registers, seven-segment digit and TMP36 · CrispLogo",
+      "de": "CrispLib STM32F030 Schieberegister, Siebensegmentanzeige und TMP36 · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32-gpio-peripherals/logo.bin",
+      "intro": "crisplib-stm32-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 Shift registers, seven-segment digit and TMP36 · Cowgol",
+      "de": "CrispLib STM32F030 Schieberegister, Siebensegmentanzeige und TMP36 · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32-gpio-peripherals/cowgol.bin",
+      "intro": "crisplib-stm32-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-peripherals-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 Shift registers, seven-segment digit and TMP36 · ACK Pascal",
+      "de": "CrispLib STM32F030 Schieberegister, Siebensegmentanzeige und TMP36 · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32-gpio-peripherals/pascal.bin",
+      "intro": "crisplib-stm32-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-keypad-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 4×4 keypad · ACK EM BASIC",
+      "de": "CrispLib STM32F030 4×4-Tastenfeld · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-keypad/circuit.json",
+      "rom": "crisplib-stm32-keypad/ack-basic.bin",
+      "intro": "crisplib-stm32-keypad/intro.md",
+      "introDE": "crisplib-stm32-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-keypad-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 4×4 keypad · CrispBASIC",
+      "de": "CrispLib STM32F030 4×4-Tastenfeld · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-keypad/circuit.json",
+      "rom": "crisplib-stm32-keypad/crispbasic.bin",
+      "intro": "crisplib-stm32-keypad/intro.md",
+      "introDE": "crisplib-stm32-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-keypad-logo",
+    "title": {
+      "en": "CrispLib STM32F030 4×4 keypad · CrispLogo",
+      "de": "CrispLib STM32F030 4×4-Tastenfeld · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-keypad/circuit.json",
+      "rom": "crisplib-stm32-keypad/logo.bin",
+      "intro": "crisplib-stm32-keypad/intro.md",
+      "introDE": "crisplib-stm32-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-keypad-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 4×4 keypad · Cowgol",
+      "de": "CrispLib STM32F030 4×4-Tastenfeld · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-keypad/circuit.json",
+      "rom": "crisplib-stm32-keypad/cowgol.bin",
+      "intro": "crisplib-stm32-keypad/intro.md",
+      "introDE": "crisplib-stm32-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-keypad-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 4×4 keypad · ACK Pascal",
+      "de": "CrispLib STM32F030 4×4-Tastenfeld · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-keypad/circuit.json",
+      "rom": "crisplib-stm32-keypad/pascal.bin",
+      "intro": "crisplib-stm32-keypad/intro.md",
+      "introDE": "crisplib-stm32-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 Shift registers, seven-segment digit and TMP36 · ACK EM BASIC",
+      "de": "CrispLib STM32G030 Schieberegister, Siebensegmentanzeige und TMP36 · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-peripherals/ack-basic.bin",
+      "intro": "crisplib-stm32g030-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 Shift registers, seven-segment digit and TMP36 · CrispBASIC",
+      "de": "CrispLib STM32G030 Schieberegister, Siebensegmentanzeige und TMP36 · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-peripherals/crispbasic.bin",
+      "intro": "crisplib-stm32g030-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-peripherals-logo",
+    "title": {
+      "en": "CrispLib STM32G030 Shift registers, seven-segment digit and TMP36 · CrispLogo",
+      "de": "CrispLib STM32G030 Schieberegister, Siebensegmentanzeige und TMP36 · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-peripherals/logo.bin",
+      "intro": "crisplib-stm32g030-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 Shift registers, seven-segment digit and TMP36 · Cowgol",
+      "de": "CrispLib STM32G030 Schieberegister, Siebensegmentanzeige und TMP36 · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-peripherals/cowgol.bin",
+      "intro": "crisplib-stm32g030-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-peripherals-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 Shift registers, seven-segment digit and TMP36 · ACK Pascal",
+      "de": "CrispLib STM32G030 Schieberegister, Siebensegmentanzeige und TMP36 · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-peripherals/pascal.bin",
+      "intro": "crisplib-stm32g030-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-keypad-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 4×4 keypad · ACK EM BASIC",
+      "de": "CrispLib STM32G030 4×4-Tastenfeld · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-keypad/circuit.json",
+      "rom": "crisplib-stm32g030-keypad/ack-basic.bin",
+      "intro": "crisplib-stm32g030-keypad/intro.md",
+      "introDE": "crisplib-stm32g030-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-keypad-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 4×4 keypad · CrispBASIC",
+      "de": "CrispLib STM32G030 4×4-Tastenfeld · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-keypad/circuit.json",
+      "rom": "crisplib-stm32g030-keypad/crispbasic.bin",
+      "intro": "crisplib-stm32g030-keypad/intro.md",
+      "introDE": "crisplib-stm32g030-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-keypad-logo",
+    "title": {
+      "en": "CrispLib STM32G030 4×4 keypad · CrispLogo",
+      "de": "CrispLib STM32G030 4×4-Tastenfeld · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-keypad/circuit.json",
+      "rom": "crisplib-stm32g030-keypad/logo.bin",
+      "intro": "crisplib-stm32g030-keypad/intro.md",
+      "introDE": "crisplib-stm32g030-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-keypad-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 4×4 keypad · Cowgol",
+      "de": "CrispLib STM32G030 4×4-Tastenfeld · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-keypad/circuit.json",
+      "rom": "crisplib-stm32g030-keypad/cowgol.bin",
+      "intro": "crisplib-stm32g030-keypad/intro.md",
+      "introDE": "crisplib-stm32g030-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-keypad-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 4×4 keypad · ACK Pascal",
+      "de": "CrispLib STM32G030 4×4-Tastenfeld · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-keypad/circuit.json",
+      "rom": "crisplib-stm32g030-keypad/pascal.bin",
+      "intro": "crisplib-stm32g030-keypad/intro.md",
+      "introDE": "crisplib-stm32g030-keypad/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

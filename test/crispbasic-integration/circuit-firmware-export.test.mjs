@@ -107,7 +107,11 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     assert.deepEqual(options([{kind: 'arduino_uno'}]), ['avr-uno-l293d', 'avr-uno-gpio-peripherals']);
     assert.deepEqual(options([{kind: 'arduino_nano'}]), ['avr-nano-l293d', 'avr-nano-gpio-peripherals']);
     assert.deepEqual(options([{kind: 'pi_pico'}]), ['pico-l293d', 'pico-lcd20', 'pico-gpio-peripherals']);
-    assert.equal(options([{kind: 'mcu', params: {device: 'stm32g030'}}]).length, 5);
+    for (const board of ['stm32f030', 'stm32g030']) {
+        assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
+            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad']
+                .map(scenario => `${board}-${scenario}`));
+    }
     assert.deepEqual(options([{kind: 'arduino_uno'}, {kind: 'arduino_uno'}]), []);
     assert.deepEqual(options([{kind: 'resistor'}]), []);
     assert.equal(crispBasicFirmwareProfilesForCircuit(undefined), crispBasicFirmwareProfiles);

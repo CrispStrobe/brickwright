@@ -49,6 +49,7 @@ const scenarioNames = {
     en: {
         l293d: 'L293D motor',
         'gpio-peripherals': 'Shift registers, keypad and TMP36',
+        'keypad': '4×4 keypad',
         lcd20: 'HD44780 20×4 LCD',
         'oled-text': 'SSD1306 OLED',
         'sh1106-text': 'SH1106 OLED',
@@ -57,6 +58,7 @@ const scenarioNames = {
     de: {
         l293d: 'L293D-Motor',
         'gpio-peripherals': 'Schieberegister, Tastenfeld und TMP36',
+        'keypad': '4×4-Tastenfeld',
         lcd20: 'HD44780 20×4 LCD',
         'oled-text': 'SSD1306 OLED',
         'sh1106-text': 'SH1106 OLED',
@@ -71,8 +73,13 @@ const profileLabels = (board, scenario, boardDe = board) => ({
 const stm32Profiles = [
     ['stm32f030', 'STM32F030', 'stm32'],
     ['stm32g030', 'STM32G030', 'stm32g030']
-].flatMap(([board, name, fixture]) => ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725'].map(scenario => ({
-    id: `${board}-${scenario}`, ...profileLabels(name, scenario), group: 'stm32f030',
+].flatMap(([board, name, fixture]) => ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad'].map(scenario => ({
+    id: `${board}-${scenario}`,
+    ...(scenario === 'gpio-peripherals' ? {
+        label: `${name} · Shift registers, seven-segment digit and TMP36`,
+        labelDe: `${name} · Schieberegister, Siebensegmentanzeige und TMP36`
+    } : profileLabels(name, scenario)),
+    group: 'stm32f030',
     fixture: `crisplib-${fixture}-${scenario}/circuit.json`,
     args: [scenario, 'build', board], extension: 'bin'
 })));
