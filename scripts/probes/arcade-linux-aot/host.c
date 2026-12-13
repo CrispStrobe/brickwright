@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "host.h"
+
+#include <SDL.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = 48000 };
+
+static const uint32_t palette[] = {
+    0x000000, 0xffffff, 0xff2121, 0xff93c4, 0xff8135, 0xfff609, 0x249ca3, 0x78dc52,
+    0x003fad, 0x87f2ff, 0x8e2ec4, 0xa4839f, 0x5c406c, 0xe5cdc4, 0x91463d, 0x000000
+};
+
+static struct {
+    int width, height;
+    int64_t x, y;
+    const unsigned char *pixels;
+} sprite = {.x = WIDTH / 2, .y = HEIGHT / 2};
+static int background = 15;
+static SDL_AudioDeviceID audio;
+static unsigned tone_count, last_samples, last_crossings, last_peak;
+static int last_hz;
+
+static void fail(const char *action) {
+    fprintf(stderr, "%s: %s\n", action, SDL_GetError());
+    exit(EXIT_FAILURE);
+}
+
+void game_background(int color) {
+    background = color;
+}
+
+void game_sprite(int width, int height, const unsigned char *pixels) {
+    sprite.width = width;
+    sprite.height = height;
+    sprite.pixels = pixels;
+}
+
+void game_position(int x, int y) {
+    sprite.x = x;
+    sprite.y = y;
+}
+
+void game_move(int dx, int dy) {
+    sprite.x += dx;
+    sprite.y += dy;
+}
+
+void game_tone(int hz, int milliseconds) {
+    const unsigned samples = (unsigned)milliseconds * AUDIO_RATE / 1000;
+    int16_t pcm[AUDIO_RATE / 5];
+    unsigned crossings = 0, peak = 0;
+    for (unsigned index = 0; index < samples; index++) {
+        const double phase = 2.0 * 3.14159265358979323846 * hz * index / AUDIO_RATE;
+        pcm[index] = (int16_t)lround(sin(phase) * 4096.0);
+        const unsigned magnitude = (unsigned)abs(pcm[index]);
+        if (magnitude > peak) peak = magnitude;
+        if (index && pcm[index] > 0 && pcm[index - 1] <= 0) crossings++;
+    }
+    SDL_ClearQueuedAudio(audio);
+    if (SDL_QueueAudio(audio, pcm, samples * sizeof(*pcm)) < 0) fail("Queue tone");
+    tone_count++;
+    last_samples = samples;
+    last_crossings = crossings;
+    last_peak = peak;
+    last_hz = hz;
+}
+
+static void color(SDL_Renderer *renderer, unsigned index) {
+    const uint32_t rgb = palette[index];
+    if (SDL_SetRenderDrawColor(renderer, (Uint8)(rgb >> 16), (Uint8)(rgb >> 8), (Uint8)rgb, 255) < 0) fail("Set draw color");
+}
+
+static void draw(SDL_Renderer *renderer) {
+    color(renderer, (unsigned)background);
+    if (SDL_RenderClear(renderer) < 0) fail("Clear Arcade screen");
+    for (int row = 0; row < sprite.height; row++) {
+        for (int column = 0; column < sprite.width; column++) {
+            const unsigned ink = sprite.pixels[row * sprite.width + column];
+            const int64_t x = sprite.x - sprite.width / 2 + column;
+            const int64_t y = sprite.y - sprite.height / 2 + row;
+            if (ink && x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT) {
+                color(renderer, ink);
+                if (SDL_RenderDrawPoint(renderer, (int)x, (int)y) < 0) fail("Draw Arcade sprite");
+            }
+        }
+    }
+}
+
+static bool dispatch(void) {
+    SDL_Event event;
+    while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_QUIT) return false;
+        if (event.type == SDL_KEYDOWN && !event.key.repeat) {
+            switch (event.key.keysym.sym) {
+                case SDLK_ESCAPE: return false;
+                case SDLK_LEFT: arcade_left(); break;
+                case SDLK_RIGHT: arcade_right(); break;
+                case SDLK_SPACE: arcade_a(); break;
+                default: break;
+            }
+        }
+    }
+    return true;
+}
+
+static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, SDL_Keycode key) {
+    if (key != SDLK_UNKNOWN) {
+        SDL_Event edge = {.type = SDL_KEYDOWN};
+        edge.key.keysym.sym = key;
+        if (SDL_PushEvent(&edge) != 1) fail("Queue probe key press");
+        edge.type = SDL_KEYUP;
+        if (SDL_PushEvent(&edge) != 1) fail("Queue probe key release");
+    }
+    if (!dispatch()) fail("Probe window closed");
+    draw(renderer);
+    unsigned char rgb[WIDTH * HEIGHT * 3];
+    if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB24, rgb, WIDTH * 3) < 0) fail("Read Arcade frame");
+    char path[4096];
+    const int length = snprintf(path, sizeof(path), "%s/frame-%u.rgb", directory, frame);
+    if (length < 0 || (size_t)length >= sizeof(path)) fail("Frame path is too long");
+    FILE *file = fopen(path, "wb");
+    if (!file) fail("Open Arcade frame");
+    if (fwrite(rgb, 1, sizeof(rgb), file) != sizeof(rgb) || fclose(file) != 0) fail("Write Arcade frame");
+    SDL_RenderPresent(renderer);
+    printf("{\"frame\":%u,\"x\":%lld,\"y\":%lld,\"tones\":%u,"
+        "\"pitch\":%d,\"samples\":%u,\"crossings\":%u,\"peak\":%u,\"queuedBytes\":%u}\n",
+        frame, (long long)sprite.x, (long long)sprite.y, tone_count, last_hz, last_samples,
+        last_crossings, last_peak, (unsigned)SDL_GetQueuedAudioSize(audio));
+}
+
+int main(int argc, char **argv) {
+    const bool probe = argc == 3 && strcmp(argv[1], "--probe") == 0;
+    if (argc != 1 && !probe) {
+        fprintf(stderr, "Usage: %s [--probe output-directory]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) fail("Initialize SDL");
+    atexit(SDL_Quit);
+    SDL_Window *window = SDL_CreateWindow("Arcade AOT probe", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+        probe ? WIDTH : WIDTH * 4, probe ? HEIGHT : HEIGHT * 4, probe ? SDL_WINDOW_HIDDEN : SDL_WINDOW_RESIZABLE);
+    if (!window) fail("Open SDL window");
+    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
+    if (!renderer) fail("Open SDL renderer");
+    if (SDL_RenderSetLogicalSize(renderer, WIDTH, HEIGHT) < 0) fail("Set Arcade logical size");
+    SDL_AudioSpec format = {.freq = AUDIO_RATE, .format = AUDIO_S16SYS, .channels = 1, .samples = 512};
+    audio = SDL_OpenAudioDevice(NULL, 0, &format, NULL, 0);
+    if (!audio) fail("Open SDL audio");
+    if (!probe) SDL_PauseAudioDevice(audio, 0);
+
+    arcade_start();
+    if (probe) {
+        probe_frame(renderer, argv[2], 0, SDLK_UNKNOWN);
+        probe_frame(renderer, argv[2], 1, SDLK_RIGHT);
+        probe_frame(renderer, argv[2], 2, SDLK_SPACE);
+        probe_frame(renderer, argv[2], 3, SDLK_LEFT);
+    } else {
+        while (dispatch()) {
+            draw(renderer);
+            SDL_RenderPresent(renderer);
+            SDL_Delay(16);
+        }
+    }
+
+    SDL_CloseAudioDevice(audio);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    return EXIT_SUCCESS;
+}
