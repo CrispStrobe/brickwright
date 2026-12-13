@@ -127,12 +127,12 @@ test('Circuit Designer keeps simulation and debugger controls in the instruments
     }
     assert.match(source, /onDebugDockChange\('top'\)/);
     assert.match(source, /onDebugDockChange\('right'\)/);
-    // Owner, 2026-12-08: a loaded example HIDES the instruments; only the
-    // debugger docked into that column opens them (a booted bench no longer does).
+    // Ordinary examples open on the canvas. A docked debugger or an explicit
+    // example preference can open the instruments after the load succeeds.
     assert.match(source, /useState\(!!debuggerOn\)/,
-        'fresh workspaces preserve bench space; only a docked debugger opens instruments');
-    assert.match(source, /if \(!loaded\) return;[\s\S]{0,200}setRightOpen\(false\)/,
-        'loading an example hides the instruments');
+        'fresh workspaces preserve bench space unless a debugger is docked');
+    assert.match(source, /if \(!loaded\) return;\s*(?:\/\/[^\n]*\n\s*)*setRightOpen\(debuggerOnRef\.current \|\| circuitData\.openInstruments === true\)/,
+        'accepted examples only open the instruments for a docked debugger or an explicit preference');
     // SAME BLOCK, not the same LINE. The old assertion pinned the exact
     // one-line spelling, so inserting any statement into the block -- which the
     // React update-source work does routinely -- split the line and turned this

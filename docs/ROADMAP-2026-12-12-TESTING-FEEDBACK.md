@@ -74,6 +74,10 @@ Controller screen faces release a physical key through the input route that
 received its press. Entering edit mode, switching the input owner, or handing
 focus to the Code input form releases held inputs. A Chromium component check
 covers Shift, joystick toggling, and mode and session changes.
+A saved Controller VGA widget clears the departing machine's picture on Stop
+or machine switch. The widget keeps its layout and preserves a newer picture
+from another producer. A VPS guest check switched between the shipped 8086 CGA
+and VGA graphics ROMs on one saved monitor.
 
 **B4 — The Code profile selector must not offer a route that cannot run.**
 The profile list is static; only profiles that need a source target are hidden.
@@ -131,6 +135,9 @@ memory, and return to idle. The packaged-app CPU check remains open.
 The machine speaker allocates each oscillator when its voice first sounds.
 Stop and session replacement invalidate pending polls. A headless Chromium
 probe verifies that a Web Audio tone goes silent on Stop and polling ends.
+CHIP-8 Controller teardown and instruction traps release guest keys immediately.
+Late frame callbacks leave the stopped guest idle. The Pulse Panel verifier
+checks teardown with the pinned WebAssembly runtime and ROM.
 
 **B9 — The four Electron workshop shortcut test needs a realistic budget.**
 (closed 2026-12-12) `the four workshop shortcuts draw translated headings in the

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {ControllerExtension} from 'bw-board/controller-extension.js';
 import {bindPanelToBoard} from 'bw-board/controller-binding.js';
-import {clearControllerPanel,connectControllerBoard,createWidgetButtonInputs,releaseMomentaryButtons,
+import {clearControllerPanel,connectControllerBoard,createWidgetButtonInputs,releaseMomentaryControls,
  exampleControllerNames, installControllerLayout, retireExampleController, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 class Events {
  listeners=new Map(); hidden=false;
@@ -138,7 +138,7 @@ test('clearing a faceplate releases a real part before deleting its binding',()=
 test('program Stop can release software-held momentary keys without resetting tuning or toggle settings',()=>{
  const f=fixture();try{
   f.panel.addWidget('trim1','slider',{min:0,max:1,value:.3,step:.001});f.panel.setSliderInput('trim1',.7);
-  f.panel.setButtonInput('key1',true);releaseMomentaryButtons(f.panel);
+  f.panel.setButtonInput('key1',true);releaseMomentaryControls(f.panel);
   assert.equal(f.panel.isPressed('key1'),false);assert.equal(f.panel.getValue('trim1'),.7);
   assert.deepEqual(f.writes.at(-1),['switch1',0]);
  }finally{f.close();}
@@ -278,4 +278,44 @@ test('every shipped gallery Controller layout validates and installs in Play', (
         assert.equal(panel.mode, 'play', path);
         assert.deepEqual(panel.getWidgetNames(), layout.widgets.map(widget => widget.name), path);
     }
+});
+
+test('Controller global shortcuts release by physical key after the typed character changes', () => {
+    const f = fixture();
+    try {
+        f.panel.setWidgetConfig('key1', {key: '!'});
+        f.window.send('keydown', {code: 'Digit1', key: '!', shiftKey: true});
+        assert.equal(f.panel.isPressed('key1'), true);
+        f.window.send('keyup', {code: 'Digit1', key: '1'});
+        assert.deepEqual(f.writes, [['switch1', 1], ['switch1', 0]]);
+    } finally { f.close(); }
+});
+
+test('two physical keys with the same shortcut remain independent', () => {
+    const f = fixture();
+    try {
+        f.panel.setWidgetConfig('key1', {key: '1'});
+        f.window.send('keydown', {code: 'Digit1', key: '1'});
+        f.window.send('keydown', {code: 'Numpad1', key: '1'});
+        f.window.send('keyup', {code: 'Digit1', key: '1'});
+        assert.equal(f.panel.isPressed('key1'), true);
+        f.window.send('keyup', {code: 'Numpad1', key: '1'});
+        assert.deepEqual(f.writes, [['switch1', 1], ['switch1', 0]]);
+    } finally { f.close(); }
+});
+
+test('project Stop centers a D-pad bound to a board part with Widgets closed', () => {
+    const panel = new ControllerPanel();
+    const runtime = new EventEmitter();
+    const writes = [];
+    panel.addWidget('pad', 'dpad');
+    panel.bindToPart('pad', 'pan', 'x');
+    panel.setMode('play');
+    const connection = connectControllerBoard(panel, {setControl: (...args) => writes.push(args)}, runtime);
+    try {
+        panel.setDpadInput('pad', 'right', true);
+        runtime.emit('PROJECT_STOP_ALL');
+        assert.equal(panel.isPressed('pad'), false);
+        assert.deepEqual(writes, [['pan', 0.5], ['pan', 1], ['pan', 0.5]]);
+    } finally { connection.dispose(); }
 });

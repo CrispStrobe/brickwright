@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {scopeAfter} from './helpers/js-scope.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(here, '../overlay/scratch-gui/src/lib/labwired-engine.js');
@@ -77,21 +78,21 @@ describe('the labwired attach path', () => {
 
     test('it passes NO pin map, so the factory derives one from the board', () => {
         const src = readFileSync(RUNNER, 'utf8');
-        const call = src.match(/createDebugTarget\('labwired'[\s\S]{0,400}?\}\)/);
-        assert.ok(call, 'the labwired createDebugTarget call is gone — re-read this test');
+        const attach = scopeAfter(src, 'async function attachLabwiredTarget ');
+        const call = scopeAfter(attach, "await createDebugTarget('labwired', {");
         // THE documented mistake (bw-board LABWIRED-BRIDGE.md §0). Handing the
         // factory a header map means two descriptions of one bench with nothing
         // checking they agree, and — because the factory derives all four only
         // when they are ABSENT — it silently skips the derivation, so the
         // refusal ledger comes back empty on every bench and a pad the heavy
         // tier cannot drive looks carried.
-        assert.doesNotMatch(call[0], /\bpins\s*:/,
+        assert.doesNotMatch(call, /\bpins\s*:/,
             'the attach hands createDebugTarget a pin map again. The factory derives pins, '
             + 'chipYaml, clockHz AND the refusal ledger from the board — but only when they '
             + 'are absent, so passing one turns the ledger off.');
-        assert.doesNotMatch(call[0], /\bchipYaml\s*:/,
+        assert.doesNotMatch(call, /\bchipYaml\s*:/,
             'same: a chipYaml passed here skips the derivation.');
-        assert.match(call[0], /\bchipKind(?:\s*:|\s*[,}])/,
+        assert.match(call, /\bchipKind(?:\s*:|\s*[,}])/,
             'chipKind is the one thing that must still be passed — the canonical loader '
             + 'rewrites every controller to `mcu`, so the netlist cannot say which silicon.');
     });

@@ -118,7 +118,7 @@ async function keyboardFixture (t, host = new EventTarget()) {
     const keys = [], sticks = [];
     const faceNode = {focus () {}, contains: () => false, ownerDocument: {defaultView: host}};
     let props = {
-        title: 'C64', mode: 'play', inputOwner: {},
+        title: 'C64', mode: 'play', inputOwner: {}, keys: SCREEN_FACE_KEYS.c64,
         onKey: (key, down) => keys.push([key, down]),
         joystick: {ports: [2, 1], set: (port, mask) => sticks.push([port, mask])}
     };
@@ -138,6 +138,7 @@ async function keyboardFixture (t, host = new EventTarget()) {
         },
         toggle () { act(() => button('bw-joystick-toggle').props.onClick()); },
         pad (direction) { return button(`bw-joystick-${direction}`).props; },
+        tap (label) { renderer.root.findAllByType('button').find(node => node.props.children === label).props.onClick(); },
         key (key, code, down, extra = {}) {
             const handler = down ? 'onKeyDown' : 'onKeyUp';
             button('bw-screen-face').props[handler]({key, nativeEvent: {code}, target: faceNode, preventDefault () {}, ...extra});
@@ -235,4 +236,18 @@ test('joystick pad buttons accept keyboard activation and keep pointer holds ind
     fire.onKeyDown({key: 'Enter', preventDefault () {}});
     fire.onKeyUp({key: 'Enter', preventDefault () {}});
     assert.deepEqual(face.sticks.slice(-2), [[2, 16], [2, 0]]);
+});
+
+test('the C64 virtual chord leaves physically held RUN/STOP and RESTORE keys alone', async t => {
+    const face = await keyboardFixture(t);
+    face.key('Escape', 'Escape', true);
+    face.tap('RUN/STOP+RESTORE');
+    assert.deepEqual(face.keys, [['Escape', true], ['Restore', true], ['Restore', false]]);
+    face.key('PageUp', 'PageUp', true);
+    face.tap('RUN/STOP+RESTORE');
+    assert.deepEqual(face.keys.at(-1), ['PageUp', true]);
+    assert.equal(face.keys.length, 4, 'both parts of the chord are already held');
+    face.key('Escape', 'Escape', false);
+    face.key('PageUp', 'PageUp', false);
+    assert.deepEqual(face.keys.slice(-2), [['Escape', false], ['PageUp', false]]);
 });

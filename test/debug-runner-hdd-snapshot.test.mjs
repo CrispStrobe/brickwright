@@ -26,6 +26,7 @@ function fixture () {
     vm.runInContext(`
         ${declarations}
         let destroyed = false, activeRunTo = null;
+        let releaseAvrFirmwarePins;
         const vm = {runtime: {}};
         const runBoardOwners = new WeakMap();
         const ownership = createRunnerOwnership(), claim = ownership.claim();

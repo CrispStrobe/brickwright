@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
+const screenMessage = {
+    en: {label: 'Print on the CPC screen'},
+    de: {label: 'Text auf dem CPC-Bildschirm'}
+};
+
 export const CPC_SCREEN_MESSAGE = {
     id: 'cpc-screen-message',
-    label: 'Print on the CPC screen',
-    labelDe: 'Text auf dem CPC-Bildschirm',
+    label: screenMessage.en.label,
+    labelDe: screenMessage.de.label,
     source: ` ORG &8000
  ; The CPC firmware prints the character in A.
  LD A,72

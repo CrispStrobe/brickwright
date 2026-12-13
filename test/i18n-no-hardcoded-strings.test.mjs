@@ -188,7 +188,7 @@ const PROPER_NOUN_LABELS = {
     // Admit only these label values; instructions and other fields stay visible.
     'lib/bw-asm/editor-profiles.js': new Set(['RISC-V · RV32IM', 'Ben Eater 6502 · ca65',
         'Z80 · sdasz80', 'ZX Spectrum 48K · sdasz80', 'ZX Spectrum 128K · sdasz80', 'ATmega328P · AVR8js',
-        'STC12C5A60S2 · sdas8051'])
+        'STC12C5A60S2 · sdas8051', 'Amstrad CPC 6128 · Z80'])
 };
 
 // Software/release identities in the checked guest-package descriptors and

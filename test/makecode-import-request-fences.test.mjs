@@ -10,7 +10,7 @@ const later=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve
 function fixture() {
  const readers=[],effects=[],requests=[],waits=new Map();let stage={},answer='share';
  class Reader{constructor(){this.result=new Uint8Array([1]).buffer;readers.push(this);}readAsArrayBuffer(file){this.file=file;}}
- const names=['currentMakeCodeRequest','openArtefactFile','openMakeCodeShare','applyMakeCodeImport','componentWillUnmount','setMaximizedChrome','disposeCodeRun'];
+ const names=['currentMakeCodeRequest','openArtefactFile','openMakeCodeShare','applyMakeCodeImport','componentWillUnmount','setMaximizedChrome','disposeCodeRun','closeBbcZ80Screen'];
  // LANG_LABEL spreads the ACK source languages' labels: give it the production table.
  const labels=new Function('ACK_SOURCE_LANGUAGES',source.match(/^const LANG_LABEL = .*;$/m)[0]+'\nreturn LANG_LABEL;')(ACK_SOURCE_LANGUAGES);
  // Evaluate only these OWN source methods over authored IO/UI stubs. No JSX,

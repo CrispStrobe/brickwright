@@ -9,12 +9,12 @@ import {ControllerPanel} from 'bw-board/controller.js';
 import {startChip8Clock} from '../overlay/scratch-gui/src/lib/bw-machines/chip8.js';
 import {addChip8Face, isChip8Face} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 
-function fakeClock () {
+function fakeClock ({honorCancel = true} = {}) {
     let next = 0;
     const queue = new Map();
     return {
         requestAnimationFrame (callback) { queue.set(++next, callback); return next; },
-        cancelAnimationFrame (id) { queue.delete(id); },
+        cancelAnimationFrame (id) { if (honorCancel) queue.delete(id); },
         advance (time) {
             assert.equal(queue.size, 1, 'one scheduled frame');
             const [id, callback] = queue.entries().next().value;
@@ -66,13 +66,40 @@ test('the CHIP-8 clock keeps 60 Hz on a fast display and drops missed background
 test('a guest instruction failure stops the frame loop and reaches the widget', () => {
     const clock = fakeClock();
     let failure;
+    let releases = 0;
     const trap = new Error('test instruction error');
-    const session = {step () { throw trap; }, releaseKeys () {}};
-    const stop = startChip8Clock(session, assert.fail, error => { failure = error; }, clock);
+    const session = {step () { throw trap; }, releaseKeys () { releases++; }};
+    const stop = startChip8Clock(session, assert.fail, error => {
+        assert.equal(releases, 1, 'release guest keys before reporting the trap');
+        failure = error;
+    }, clock);
     clock.advance(0);
     assert.equal(failure, trap);
     assert.equal(clock.pending, 0);
     stop();
+    assert.equal(releases, 1);
+});
+
+test('a CHIP-8 frame delivered after cleanup cannot step, paint or restart the guest', () => {
+    const clock = fakeClock({honorCancel: false});
+    let releases = 0;
+    const session = {step: assert.fail, pixels: assert.fail, releaseKeys () { releases++; }};
+    const stop = startChip8Clock(session, assert.fail, assert.fail, clock);
+    stop();
+    clock.advance(0);
+    stop();
+    assert.equal(releases, 1);
+    assert.equal(clock.pending, 0);
+});
+
+test('stopping a CHIP-8 session while painting prevents another frame', () => {
+    const clock = fakeClock();
+    let releases = 0;
+    const session = {step () {}, pixels () {}, releaseKeys () { releases++; }};
+    const stop = startChip8Clock(session, () => stop(), assert.fail, clock);
+    clock.advance(0);
+    assert.equal(clock.pending, 0);
+    assert.equal(releases, 1);
 });
 
 test('the rendered CHIP-8 face paints pixels, handles controls and releases input on unmount', async t => {
@@ -123,13 +150,13 @@ test('the rendered CHIP-8 face paints pixels, handles controls and releases inpu
         root.props.onKeyDown(keyboardEvent);
         root.props.onKeyUp(keyboardEvent);
         const button = renderer.root.findAllByType('button').find(node => node.props.children === '9');
-        button.props.onPointerDown({currentTarget: {setPointerCapture () {}}, pointerId: 1});
-        button.props.onLostPointerCapture();
+        button.props.onPointerDown({button: 0, currentTarget: {setPointerCapture () {}}, pointerId: 1});
+        button.props.onLostPointerCapture({pointerId: 1});
         renderer.root.findAllByType('button').find(node => node.props.children === 'Reset').props.onClick();
     } finally {
         act(() => renderer.unmount());
     }
-    assert.deepEqual(inputs, [['press', 'arrowright', 9], ['release', 'arrowright'],
-        ['press', 'pad-9', 9], ['release', 'pad-9'], ['reset'], ['release all']]);
+    assert.deepEqual(inputs, [['press', 'key-arrowright', 9], ['release', 'key-arrowright'],
+        ['press', 'pad-9-pointer-1', 9], ['release', 'pad-9-pointer-1'], ['reset'], ['release all']]);
     assert.equal(clock.pending, 0);
 });

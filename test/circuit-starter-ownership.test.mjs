@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {setImmediate as nextTurn} from 'node:timers/promises';
 import {createMachineLaunchControl} from '../overlay/scratch-gui/src/lib/bw-machines/machine-launch-control.js';
-import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryExample, isAtmega328pCircuitFirmware, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {balancedFrom} from './helpers/js-scope.mjs';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');
@@ -29,9 +29,9 @@ methods.push(source.slice(readyStart, readyBody) + balancedFrom(source, readyBod
 function fixture (options = {}) {
     const events = [];
     const window = {dispatchEvent: event => events.push(event)};
-    const host = new Function('window', 'fetch', 'confirmAsync', 'navigator', 'circuitGalleryExample', 'normalizeDeviceId',
+    const host = new Function('window', 'fetch', 'confirmAsync', 'navigator', 'circuitGalleryExample', 'isAtmega328pCircuitFirmware', 'normalizeDeviceId',
         'createMachineLaunchControl', `return new class {${methods.join('\n')}};`)(window, options.fetch || responses, options.confirm || (() => true),
-        {language: 'en'}, circuitGalleryExample, normalizeDeviceId, createMachineLaunchControl);
+        {language: 'en'}, circuitGalleryExample, isAtmega328pCircuitFirmware, normalizeDeviceId, createMachineLaunchControl);
     host.state = {};
     host.load = options.load || (async () => {});
     host.loadExamples = options.catalog || (async () => [wired, lego]);

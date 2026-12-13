@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {parse} from '@babel/parser';
 import electronCatalogue from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.json' with {type: 'json'};
 import {createElectronSession} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm-session.js';
 import picoSources from '../overlay/scratch-gui/src/lib/bw-basic/electron-pico.json' with {type: 'json'};
@@ -20,10 +21,10 @@ import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-er
 import {EventEmitter} from 'node:events';
 import {VduDecoder} from 'bw-board/vdu-decoder.js';
 import {validateCrispBasicPseudocode, crispBasicModeError} from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
-import {extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
+import {createCrispBasicEditorHarness, extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
 import {crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
-import {CRISPBASIC_CIRCUIT_PROFILE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {compiledBoardBasicCanRun, CRISPBASIC_CIRCUIT_PROFILE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {KIM1_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
@@ -42,6 +43,18 @@ test('optional PyBadge compiler imports when the browser has no process global',
 });
 
 const editorSource = readPseudocodeImporterSource();
+test('the Electron browser shell imports the bindings used by the production BASIC Run controls', () => {
+    const {program} = parse(createCrispBasicEditorHarness(editorSource), {sourceType: 'module', plugins: ['jsx']});
+    const imports = new Map(program.body.filter(node => node.type === 'ImportDeclaration')
+        .flatMap(node => node.specifiers.map(specifier => [specifier.local.name, node.source.value])));
+    const routes = '/test-gui/lib/bw-matrix/code-languages.js';
+    const pybadge = '/test-gui/lib/bw-debug/pybadge-compile.js';
+    for (const [name, module] of [
+        ['compiledBoardBasicCanRun', routes], ['COMPILED_BOARD_BASIC_RUN_ACTION', routes],
+        ['PYBADGE_BASIC_RUN_ACTION', pybadge], ['PYBADGE_TFT_RUN_ACTION', pybadge]
+    ]) assert.equal(imports.get(name), module, name);
+});
+
 function between(source, start, end) {
     const a = source.indexOf(start);
     const b = source.indexOf(end, a);
@@ -346,12 +359,14 @@ test('the selected machine resolves a stale BBC preference before Run and portab
 
     f.editor.state.libraryTarget = 'arduino-uno';
     const compiled = [];
-    f.editor.compileCrispBasic = () => compiled.push(f.editor.activeCode());
+    f.editor.compileCrispBasic = options => compiled.push({options, source: f.editor.activeCode()});
     assert.equal(f.editor.selectedBasicProfile().id, 'bbc-c99');
     assert.equal(f.editor.selectedBasicProfile().compiled, true);
     assert.deepEqual(f.editor.basicGenerationOptions(), {profile: 'bbc', lineNumbers: false});
+    const unoCanRun = compiledBoardBasicCanRun('bbc-c99', 'arduino-uno');
     await f.editor.runBasic();
-    assert.deepEqual(compiled, [f.editor.state.buffers.basic], 'Uno dispatches to its qualified C99 route');
+    assert.deepEqual(compiled, unoCanRun ? [{options: {runOnBoard: true}, source: f.editor.state.buffers.basic}] : [],
+        'Uno dispatches a firmware run only with a configured C99 compiler');
     assert.equal(f.created, 0, 'Uno must not create the browser interpreter');
     assert.equal(routed.length, 1, 'Uno must not reuse the stale 8086 route');
 
@@ -361,7 +376,7 @@ test('the selected machine resolves a stale BBC preference before Run and portab
     assert.equal(f.created, 0);
     assert.equal(f.editor.state.libraryTarget, 'attiny85');
     assert.equal(routed.length, 1);
-    assert.equal(compiled.length, 1, 'an unsupported machine must not reuse the Uno compiler route');
+    assert.equal(compiled.length, Number(unoCanRun), 'an unsupported machine must not reuse the Uno compiler route');
 });
 
 for (const device of ['arduino-uno', 'pico']) {

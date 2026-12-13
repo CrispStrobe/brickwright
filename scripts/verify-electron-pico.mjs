@@ -83,7 +83,10 @@ try {
             return draw.call(this, text, ...args);
         };
     });
-    await page.goto(base);
+    await Promise.race([
+        page.goto(base).then(() => page.getByTestId('bw-crispbasic-source').waitFor()),
+        page.waitForEvent('pageerror').then(error => { throw error; })
+    ]);
     const keys = page.getByTestId('bw-crispbasic-direct-keys');
     const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
     const see = async label => {
@@ -100,7 +103,6 @@ try {
         await page.evaluate(() => { window.painted = ''; });
         for (const key of names) await page.keyboard.press(key);
     };
-    await page.getByTestId('bw-crispbasic-source').waitFor();
     await chooseLesson(page, 'en-intro');
     await page.getByTestId('bw-electron-pico').waitFor();
     await page.getByTestId('bw-basic-run').click();

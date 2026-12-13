@@ -1,7 +1,7 @@
 import React, {useEffect, useRef} from 'react';
 import { ControllerPanel, WIDGET_TYPES, WIDGET_DEFAULTS } from 'bw-board/controller.js';
 import { bindPanelToBoard } from 'bw-board/controller-binding.js';
-import {clearControllerPanel, createWidgetButtonInputs, releaseMomentaryButtons,
+import {clearControllerPanel, createWidgetButtonInputs, releaseMomentaryControls,
     serializeControllerPanel} from '../../lib/controller-inputs.js';
 import EditorHelp from '../gui/editor-help.jsx';
 import MachineConsole from './machine-console.jsx';
@@ -221,6 +221,7 @@ class JoystickWidget extends React.Component {
     constructor(props) {
         super(props);
         this.state = { dragging: false };
+        this._pointerId = null;
         this._padRef = React.createRef();
         this._onPointerDown = this._onPointerDown.bind(this);
         this._onPointerMove = this._onPointerMove.bind(this);
@@ -243,22 +244,24 @@ class JoystickWidget extends React.Component {
     }
 
     _onPointerDown(e) {
-        if (this.props.mode !== 'play') return;
+        if (this.props.mode !== 'play' || e.button !== 0 || this._pointerId !== null) return;
         e.preventDefault();
-        e.target.setPointerCapture(e.pointerId);
+        this._pointerId = e.pointerId;
+        try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* pointer ended */ }
         this.setState({ dragging: true });
         const { x, y } = this._getRelative(e);
         this.props.onInput(this.props.name, x, y);
     }
 
     _onPointerMove(e) {
-        if (!this.state.dragging) return;
+        if (this.props.mode !== 'play' || e.pointerId !== this._pointerId) return;
         const { x, y } = this._getRelative(e);
         this.props.onInput(this.props.name, x, y);
     }
 
     _onPointerUp(e) {
-        if (!this.state.dragging) return;
+        if (e.pointerId !== this._pointerId) return;
+        this._pointerId = null;
         this.setState({ dragging: false });
         // Spring back to center
         this.props.onInput(this.props.name, 0, 0);
@@ -289,6 +292,11 @@ class JoystickWidget extends React.Component {
                 onPointerDown={this._onPointerDown}
                 onPointerMove={this._onPointerMove}
                 onPointerUp={this._onPointerUp}
+                onPointerCancel={this._onPointerUp}
+                onLostPointerCapture={this._onPointerUp}
+                onPointerLeave={event => {
+                    if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) this._onPointerUp(event);
+                }}
             >
                 {/* Crosshair */}
                 <div style={{
@@ -331,7 +339,8 @@ class JoystickWidget extends React.Component {
 const DPAD_SIZE = 120;
 const DPAD_BTN = 36;
 
-function DpadWidget({ widget, name, mode, panel }) {
+function DpadWidget({ widget, name, mode, inputs }) {
+    React.useEffect(() => () => inputs?.release(name), [inputs, name]);
     const playable = mode === 'play';
     const { up = false, down = false, left = false, right = false } = widget.state;
     const dirs = [
@@ -364,9 +373,9 @@ function DpadWidget({ widget, name, mode, panel }) {
                 <button
                     key={d.key}
                     disabled={!playable}
-                    onPointerDown={() => panel.setDpadInput(name, d.key, true)}
-                    onPointerUp={() => panel.setDpadInput(name, d.key, false)}
-                    onPointerLeave={() => { if (pressed[d.key]) panel.setDpadInput(name, d.key, false); }}
+                    aria-label={`${name}: ${d.key}`}
+                    aria-pressed={pressed[d.key]}
+                    {...momentaryControlEvents(name, inputs, d.key)}
                     style={{
                         position: 'absolute', left: d.x, top: d.y,
                         width: DPAD_BTN, height: DPAD_BTN,
@@ -375,6 +384,7 @@ function DpadWidget({ widget, name, mode, panel }) {
                         color: pressed[d.key] ? '#fff' : '#334155',
                         fontSize: 16, fontWeight: 700,
                         cursor: playable ? 'pointer' : 'default',
+                        touchAction: 'none',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         transition: 'background 0.1s',
                     }}
@@ -1229,37 +1239,49 @@ function SimpleVgaWidget({widget, route, interactive, locale}) {
 
 // ─── Widget card (edit mode wrapper) ──────────────────────────────────────
 
+function momentaryControlEvents(name, inputs, direction = null) {
+    const pointerSource = event => `pointer:${event.pointerId}`;
+    const focusSource = keyName => `focus:${direction || 'button'}:${keyName}`;
+    const releasePointer = event => inputs?.release(name, pointerSource(event));
+    return {
+        onPointerDown: event => {
+            if (event.button !== 0) return;
+            event.stopPropagation();
+            inputs?.press(name, pointerSource(event), direction);
+            try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* pointer ended */ }
+        },
+        onPointerUp: releasePointer,
+        onPointerCancel: releasePointer,
+        onLostPointerCapture: releasePointer,
+        onPointerLeave: event => {
+            if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) releasePointer(event);
+        },
+        onKeyDown: event => {
+            if (![' ', 'Enter'].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+            event.preventDefault();
+            if (!event.repeat) inputs?.press(name, focusSource(event.key), direction);
+        },
+        onKeyUp: event => {
+            if (![' ', 'Enter'].includes(event.key)) return;
+            event.preventDefault();
+            inputs?.release(name, focusSource(event.key));
+        },
+        onBlur: () => {
+            inputs?.release(name, focusSource(' '));
+            inputs?.release(name, focusSource('Enter'));
+        }
+    };
+}
+
 function WidgetButton({widget, mode, inputs}) {
     const name = widget.name;
     const disabled = mode !== 'play' || !!widget.config.inputDisabled;
     React.useEffect(() => () => inputs?.release(name), [inputs, name]);
-    const releasePointer = event => inputs?.release(name, `pointer:${event.pointerId}`);
     return <button disabled={disabled} data-testid={`bw-ctl-button-${name}`}
         aria-label={`${name}: ${widget.config.label || 'Button'}`}
         aria-pressed={!!widget.state.pressed}
         title={widget.config.key ? `${t('keyboardKey')}: ${widget.config.key}` : undefined}
-        onPointerDown={event => {
-            if (event.button !== 0) return;
-            event.stopPropagation();
-            inputs?.press(name, `pointer:${event.pointerId}`);
-            event.currentTarget.setPointerCapture?.(event.pointerId);
-        }}
-        onPointerUp={releasePointer} onPointerCancel={releasePointer}
-        onLostPointerCapture={releasePointer}
-        onPointerLeave={event => {
-            if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) releasePointer(event);
-        }}
-        onKeyDown={event => {
-            if (![' ', 'Enter'].includes(event.key)) return;
-            event.preventDefault();
-            if (!event.repeat) inputs?.press(name, `focus:${event.key}`);
-        }}
-        onKeyUp={event => {
-            if (![' ', 'Enter'].includes(event.key)) return;
-            event.preventDefault();
-            inputs?.release(name, `focus:${event.key}`);
-        }}
-        onBlur={() => { inputs?.release(name, 'focus: '); inputs?.release(name, 'focus:Enter'); }}
+        {...momentaryControlEvents(name, inputs)}
         style={{width: 56, height: 56, borderRadius: '50%', touchAction: 'none',
             border: '2px solid #4f46e5', background: widget.state.pressed ? '#7C3AED' : '#e2e8f0',
             color: widget.state.pressed ? '#fff' : '#334155', fontWeight: 700, fontSize: 14,
@@ -1370,7 +1392,7 @@ function WidgetCard({ widget, mode, panel, onInput, onRemove, onBindPart, hideBi
                     widget={widget}
                     name={widget.name}
                     mode={mode}
-                    panel={panel}
+                    inputs={buttonInputs}
                 />
             )}
 
@@ -1611,7 +1633,7 @@ class ControllerPanelView extends React.Component {
         this._buttonInputs = inputs;
         this._onProgramStop = () => {
             inputs.releaseAll();
-            releaseMomentaryButtons(panel);
+            releaseMomentaryControls(panel);
         };
         runtime?.on?.('PROJECT_STOP_ALL', this._onProgramStop);
         this._exposeOnRuntime(panel);
@@ -1624,7 +1646,7 @@ class ControllerPanelView extends React.Component {
         this._finishLayout(true);
         this._buttonInputs?.dispose();
         // Keep program-held inputs when a host-owned panel merely closes.
-        if (this._ownsBinding) releaseMomentaryButtons(panel);
+        if (this._ownsBinding) releaseMomentaryControls(panel);
         this._observedRuntime?.removeListener?.('PROJECT_STOP_ALL', this._onProgramStop);
         this._unbind();
         this._imageRequest = null;
@@ -1666,7 +1688,7 @@ class ControllerPanelView extends React.Component {
         if (prevProps.board !== this.props.board) {
             const panel = this._getPanel();
             this._buttonInputs?.releaseAll();
-            releaseMomentaryButtons(panel);
+            releaseMomentaryControls(panel);
             this._unbind();
             if (panel.mode === 'play' && this.props.board) {
                 this._bindToBoard(panel);
@@ -1702,7 +1724,7 @@ class ControllerPanelView extends React.Component {
             if (panel.mode === 'play') this._bindToBoard(panel);
             else {
                 this._buttonInputs?.releaseAll();
-                releaseMomentaryButtons(panel);
+                releaseMomentaryControls(panel);
                 this._unbind();
             }
         }
@@ -1781,7 +1803,7 @@ class ControllerPanelView extends React.Component {
     _setMode(mode) {
         const panel = this._getPanel();
         this._buttonInputs?.releaseAll();
-        releaseMomentaryButtons(panel);
+        releaseMomentaryControls(panel);
         panel.setMode(mode);
     }
 
@@ -1817,7 +1839,7 @@ class ControllerPanelView extends React.Component {
         this._finishLayout(true);
         const before = this._snapshot();
         this._buttonInputs?.release(name);
-        releaseMomentaryButtons(this._getPanel(), name);
+        releaseMomentaryControls(this._getPanel(), name);
         this._getPanel().removeWidget(name);
         this._persist();
         this._recordUndo(before, 'Remove widget');
@@ -2350,7 +2372,7 @@ class ControllerPanelView extends React.Component {
                                 key={w.name}
                                 widget={w}
                                 face={w === screen}
-                                fullScreen={serialFullScreen && isSerialFace(w)}
+                                fullScreen={(serialFullScreen && isSerialFace(w)) || (chip8FullScreen && w === screen)}
                                 hidden={serialFullScreen && isMicrobitSimFace(w)}
                                 immersive={Boolean(chip8FullScreen)}
                                 fitCanvas={Boolean(chip8FullScreen) ||
