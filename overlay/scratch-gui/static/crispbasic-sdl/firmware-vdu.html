@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bw-firmware-vdu>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,13 +9,14 @@ html,body{height:100%;margin:0;background:#101820;color:#eaf1f6;font:12px system
 body{display:flex;flex-direction:column;align-items:center}
 button,p{margin:4px}
 p:empty{display:none}
-canvas{display:block;flex:none;margin:auto;width:min(100vw,125vh);height:min(80vw,100vh);background:black}
+main{flex:1;min-height:0;width:100%;display:grid;place-items:center;container-type:size}
+canvas{display:block;width:min(100cqw,125cqh);height:auto;max-height:100cqh;background:black;image-rendering:pixelated}
 </style>
 <script type="module" src="./firmware-vdu.mjs"></script>
 </head>
 <body>
 <button type="button" disabled>Start graphics</button>
 <p role="status"></p>
-<canvas width="640" height="512" aria-label="Firmware graphics display"></canvas>
+<main><canvas width="640" height="512" aria-label="Firmware graphics display"></canvas></main>
 </body>
 </html>

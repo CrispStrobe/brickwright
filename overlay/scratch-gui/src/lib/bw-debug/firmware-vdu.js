@@ -50,7 +50,9 @@ export function createFirmwareVdu (limit = FIRMWARE_VDU_LIMIT) {
 
 // Keep an empty read pending until new data arrives. The iframe can stay idle
 // after Stop, and a burst of UART bytes only schedules one delivery.
-export function connectFirmwareVdu (source, port, {schedule = requestAnimationFrame, cancel = cancelAnimationFrame} = {}) {
+export function connectFirmwareVdu (source, port, {
+    schedule = requestAnimationFrame, cancel = cancelAnimationFrame, onStatus
+} = {}) {
     const epoch = source.epoch;
     let offset = null;
     let frame = null;
@@ -66,7 +68,12 @@ export function connectFirmwareVdu (source, port, {schedule = requestAnimationFr
         if (offset !== null && frame === null && source.epoch === epoch) frame = schedule(send);
     });
     port.onmessage = ({data}) => {
-        if (data?.type !== 'read' || source.epoch !== epoch) return;
+        if (source.epoch !== epoch) return;
+        if (data?.type === 'status') {
+            if (data.value === 'ready' || data.value === 'failed') onStatus?.(data.value);
+            return;
+        }
+        if (data?.type !== 'read') return;
         offset = data.offset;
         if (frame === null) send();
     };
