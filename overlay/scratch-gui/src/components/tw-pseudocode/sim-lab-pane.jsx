@@ -59,6 +59,7 @@ import SimLabMotorMixer, {MIXER_OPEN_KEY} from './sim-lab-motor-mixer.jsx';
 import {setMixerMotorPower, setMixerMotorJog, manualDriveAllowed} from './sim-lab-motor-control.js';
 import {createManualPolicyResolver} from './sim-lab-manual-policy.js';
 import {fetchBuildLDraw} from '../../lib/bw-sim/ldraw/build-pack.js';
+import downloadBlob from '../../lib/download-blob.js';
 import manualPolicyIndex from './sim-lab-manual-policy.js?reference-index';
 import PaneDivider from '../gui/pane-divider.jsx';
 import {Icon, Popup, Separator, ToolButton, splitToolbar, toolStyles, tooltipOf} from './sim-lab-toolbar.jsx';
@@ -111,6 +112,9 @@ const TEXT = {
         noProgramHub: 'No program for this hub is loaded yet. Add its blocks ({extensions}) or write pup, boost or wedo words in the Code tab, press ⇦ To blocks, then press Run.',
         exampleFailed: 'Could not load the example program: {error}',
         exampleFailedUnknown: 'No error details were provided.',
+        exampleEmpty: 'The program file is empty.',
+        exampleInvalidBlocks: 'The Blocks program file is invalid.',
+        exampleSpriteChanged: 'The selected sprite changed while the example was loading.',
         mat: 'Mat', drive: 'Drive', forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', stop: 'Stop', speed: 'Speed',
         driveHelp: 'Hold an arrow or use the arrow keys to drive the selected motor pair.', readout: 'Hub', air: 'Air',
         drawingPreview: 'Live drawing', issues: 'Notes about this model', time: 'Simulated time: {s} s', canvasLabel: '3D view of the simulated model',
@@ -239,6 +243,9 @@ const TEXT = {
         noProgramHub: 'Für diesen Hub ist noch kein Programm geladen. Füge seine Blöcke hinzu ({extensions}) oder schreibe pup-, boost- oder wedo-Wörter im Code-Tab, drücke ⇦ Zu Blöcken und dann Start.',
         exampleFailed: 'Das Beispielprogramm konnte nicht geladen werden: {error}',
         exampleFailedUnknown: 'Es wurden keine Fehlerdetails gemeldet.',
+        exampleEmpty: 'Die Programmdatei ist leer.',
+        exampleInvalidBlocks: 'Die Blockprogrammdatei ist ungültig.',
+        exampleSpriteChanged: 'Die ausgewählte Figur wurde während des Ladens gewechselt.',
         mat: 'Matte', drive: 'Fahren', forward: 'Vorwärts', back: 'Rückwärts', left: 'Links', right: 'Rechts', stop: 'Stopp', speed: 'Tempo',
         driveHelp: 'Halte einen Pfeil gedrückt oder nutze die Pfeiltasten, um das ausgewählte Motorpaar zu steuern.', readout: 'Hub', air: 'Luft',
         drawingPreview: 'Live-Zeichnung', issues: 'Hinweise zu diesem Modell', time: 'Simulierte Zeit: {s} s', canvasLabel: '3D-Ansicht des simulierten Modells',
@@ -1504,22 +1511,19 @@ class SimLabPane extends React.Component {
         const request = this.modelSaveRequest = {};
         const {editor, session, loadToken} = this;
         const vm = this.props?.vm;
+        const current = () => !this.disposed && this.modelSaveRequest === request && this.props?.vm === vm &&
+            this.editor === editor && this.session === session && this.loadToken === loadToken;
         const name = isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
         // The model's own author line (an imported model's stays: Brickwright would make it one of ours).
         const author = model.attribution?.author ||
             /^[ \t]*0[ \t]+Author:[ \t]*([^\r\n]+)$/im.exec(this.opened?.text || '')?.[1]?.trim();
         try {
             const {data, filename, mime} = await this.lib.saveModelFile(model, format, {name, title: MODEL_TITLE, ...(author ? {author} : {})});
-            if (this.disposed) return;
-            const url = URL.createObjectURL(new Blob([data], {type: mime}));
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            a.click();
+            if (current()) {
+                await downloadBlob(filename, new Blob([data], {type: mime}), {allowBrowserShare: false, isCurrent: current});
+            }
         } catch (error) {
-            if (!this.disposed && this.modelSaveRequest === request && this.props?.vm === vm &&
-                this.editor === editor && this.session === session && this.loadToken === loadToken) {
+            if (current()) {
                 this.setState({message: this.t('saveModelFailed', {error: error?.message || String(error)})});
             }
         }
@@ -1596,19 +1600,45 @@ class SimLabPane extends React.Component {
         const ownsScene = () => !this.disposed && !signal.aborted && this.shippedRequest === request;
         const current = () => ownsScene() && this.props?.vm === vm && handoff?.isCurrent() !== false;
         let text;
+        let preparedProgram;
+        const blocksExample = includeProgram && entry.example?.endsWith('.blocks.json');
+        const target = blocksExample ? vm?.editingTarget : null;
         try {
             const response = await fetch(`${this.lib.MODELS_BASE}${file}`, {signal});
             if (!current()) return;
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             text = await response.text();
+            if (!current()) return;
+            if (includeProgram && entry.example) {
+                const program = await fetch(`${this.lib.PROGRAMS_BASE}${entry.example}`, {signal});
+                if (!current()) return;
+                if (!program.ok) throw new Error(`${entry.example}: HTTP ${program.status}`);
+                const code = await program.text();
+                if (!current()) return;
+                if (!code.trim()) throw new Error(this.text.exampleEmpty);
+                let blocks;
+                if (blocksExample) {
+                    try {
+                        blocks = JSON.parse(code);
+                    } catch (error) {
+                        throw new Error(this.text.exampleInvalidBlocks, {cause: error});
+                    }
+                    const entries = blocks?.blocks && typeof blocks.blocks === 'object' ? Object.values(blocks.blocks) : [];
+                    if (!entries.length || entries.some(block => typeof block?.opcode !== 'string' || !block.opcode) ||
+                        (blocks.extensions != null && (!Array.isArray(blocks.extensions) ||
+                            blocks.extensions.some(id => typeof id !== 'string' || !id)))) {
+                        throw new Error(this.text.exampleInvalidBlocks);
+                    }
+                    if (!target || vm.editingTarget !== target) throw new Error(this.text.exampleSpriteChanged);
+                }
+                preparedProgram = {code, blocks, target};
+            }
         } catch (error) {
             if (!current()) return;
             const message = this.t('failed', {error: error?.message || String(error)});
             this.setState(this.editor || this.session ? {message} : {status: 'failed', message});
             return false;
         }
-        if (!current()) return;
-        if (!handoff && (this.state.status === 'running' || (includeProgram && this.session))) this.pause();
         if (!current()) return;
         // A dropdown selection loads its program automatically, just like the
         // gallery. Prepare its mat first, so importing Blocks cannot trigger a
@@ -1635,7 +1665,7 @@ class SimLabPane extends React.Component {
         }
         if (includeProgram && entry.example) {
             if (!current()) { this.setState({programLoading: false}); return false; }
-            const loading = this.loadExample(handoff ? {handoff} : undefined);
+            const loading = this.loadExample({handoff, preparedProgram});
             const program = this.programRequest;
             const cancelProgram = () => {
                 if (!program || this.programRequest !== program) return;
@@ -1748,7 +1778,7 @@ class SimLabPane extends React.Component {
      * Code tab, built into blocks as the arena's reference solutions are; the robot goes
      * onto the mat the program is written for.
      */
-    async loadExample ({onlyIfEmpty = false, onReady, handoff} = {}) {
+    async loadExample ({onlyIfEmpty = false, onReady, handoff, preparedProgram} = {}) {
         this.programRequest?.abort();
         const request = this.programRequest = new AbortController();
         const entry = this.shippedModel();
@@ -1768,23 +1798,32 @@ class SimLabPane extends React.Component {
             return false;
         };
         const blocksExample = entry.example.endsWith('.blocks.json');
-        const target = blocksExample ? vm?.editingTarget : null;
+        const target = blocksExample ? preparedProgram?.target ?? vm?.editingTarget : null;
+        signal.addEventListener('abort', () => {
+            if (!this.disposed && this.programRequest === request && this.props?.vm === vm) {
+                this.setState({programLoading: false});
+            }
+        }, {once: true});
         this.setState({programLoading: true});
-        let code;
+        let code = preparedProgram?.code;
         try {
-            const response = await fetch(`${this.lib.PROGRAMS_BASE}${entry.example}`, {signal});
-            if (!current()) return false;
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            code = await response.text();
+            if (code === undefined) {
+                const response = await fetch(`${this.lib.PROGRAMS_BASE}${entry.example}`, {signal});
+                if (!current()) return false;
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                code = await response.text();
+            }
         } catch (error) {
             return fail(error);
         }
         if (!current()) return false;
+        if (!code.trim()) return fail(this.text.exampleEmpty);
         if (onlyIfEmpty && !this.blankProgramWorkspace()) {
             this.setState({programLoading: false, runNeedsProgram: true});
             return false;
         }
         if (this.state.status === 'running') this.pause();
+        if (!current()) return false;
         const publishSource = async lang => {
             let cancel;
             try {
@@ -1805,7 +1844,7 @@ class SimLabPane extends React.Component {
         };
         try {
             let loaded;
-            if (blocksExample) loaded = await this.loadBlocksExample(code, current, target);
+            if (blocksExample) loaded = await this.loadBlocksExample(code, current, target, preparedProgram?.blocks);
             else if (entry.example.endsWith('.nqc')) {
                 loaded = await this.loadRcxExample(code, current, handoff && (() => publishSource('nqc')));
             } else loaded = await publishSource();
@@ -1817,12 +1856,25 @@ class SimLabPane extends React.Component {
             return fail(error);
         }
         if (!current()) return false;
-        await new Promise(resolve => this.setState({programLoading: false}, resolve));
-        if (!current()) return false;
-        if (entry.mat && this.state.mat !== entry.mat && !await this.setMat(entry.mat, {programRequest: request})) return false;
+        if (entry.mat && this.state.mat !== entry.mat) {
+            try {
+                if (!await this.setMat(entry.mat, {programRequest: request})) {
+                    if (matchesEntry()) this.setState({programLoading: false});
+                    return false;
+                }
+            } catch (error) {
+                if (matchesEntry()) this.setState({programLoading: false, message: this.t('failed', {
+                    error: error?.message || String(error)
+                })});
+                return false;
+            }
+        }
         if (!matchesEntry()) return false;
         const {session, loadToken: readyToken, shippedRequest: readyModel} = this;
-        this.setState({info: this.text.exampleGoal[entry.example] || this.withIntro(this.text.exampleLoaded)});
+        await new Promise(resolve => this.setState({programLoading: false,
+            info: this.text.exampleGoal[entry.example] || this.withIntro(this.text.exampleLoaded)}, resolve));
+        if (!matchesEntry() || this.session !== session || this.loadToken !== readyToken ||
+            this.shippedRequest !== readyModel) return false;
         onReady?.({session, loadToken: readyToken, shippedRequest: readyModel, programRequest: request});
         return true;
     }
@@ -1900,13 +1952,19 @@ class SimLabPane extends React.Component {
         if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
         const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
         const token = this.loadToken = {};
-        let sceneCommitted = !handoff;
+        const vm = this.props?.vm;
+        const prepareBeforeReplacing = route !== 'firmware' &&
+            Boolean(handoff || (shippedRequest && (this.session || this.editor)));
+        let sceneCommitted = false;
         const current = () => !this.disposed && this.loadToken === token && this.shippedRequest === shippedRequest &&
-            (sceneCommitted || (!shippedRequest?.signal.aborted && handoff.isCurrent()));
+            this.props?.vm === vm && (sceneCommitted ||
+                (!shippedRequest?.signal.aborted && handoff?.isCurrent() !== false));
         // A reset or mat change rebuilds the same brick. A new model starts without its predecessor's program.
         const rcxImage = preserveRcxProgram ? this.rcxHub()?.image : null;
-        const prepareBeforeReplacing = Boolean(handoff && route !== 'firmware');
         const replaceScene = () => {
+            if (shippedRequest && this.session && (programLoading || this.state.status === 'running')) this.pause();
+            if (!current()) return false;
+            sceneCommitted = true;
             this.measurementContext = null;
             this.measurementPreview = null; this.measurementPreviewReader = null; this.measurementReader = null;
             this.measurementRows = []; this.measurementSampleTime = null; this.measurementRowsTime = null;
@@ -1915,8 +1973,9 @@ class SimLabPane extends React.Component {
             this.firmware = null;
             this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading,
                 runNeedsProgram: false, message: '', issues: [], blockers: [], simMs: 0, rtf: null, view3d: 'loading'});
+            return true;
         };
-        if (!prepareBeforeReplacing) replaceScene();
+        if (!prepareBeforeReplacing && !replaceScene()) return false;
         const {SimSession, fetchModelDrawing, createSimRenderer, createSimView3D, CATALOG} = this.lib;
         // The SPIKE firmware route (desktop): the emulated hub starts first; the scene then runs
         // in lockstep with it (lib/bw-sim/routes/renode-lockstep).
@@ -1959,10 +2018,7 @@ class SimLabPane extends React.Component {
                     })});
                     return false;
                 }
-                if (!current()) return false;
-                sceneCommitted = true;
-                if (this.session && (programLoading || this.state.status === 'running')) this.pause();
-                replaceScene();
+                if (!current() || !replaceScene()) return false;
             }
             result = await SimSession.fromText(text, {hubState: this.hub, catalog: CATALOG, mat, prepared,
                 worker: this.physicsClient(), ...(firmware ? {createHub: firmware.createHub} : {})});
@@ -2663,12 +2719,12 @@ class SimLabPane extends React.Component {
     }
 
     /** A blocks example (`.blocks.json`: an extension's blocks for a sprite): the extension in, the script onto the editing sprite. */
-    async loadBlocksExample (code, current, target) {
+    async loadBlocksExample (code, current, target, prepared) {
         const vm = this.props.vm;
         const canImport = () => current() && vm.editingTarget === target;
         if (!vm || !target || !canImport()) return false;
         try {
-            const example = JSON.parse(code);
+            const example = prepared ?? JSON.parse(code);
             for (const id of example.extensions || []) {
                 if (!vm.extensionManager.isExtensionLoaded(id)) await vm.extensionManager.loadExtensionURL(id);
                 if (!canImport()) return false;
@@ -2832,7 +2888,7 @@ class SimLabPane extends React.Component {
             (programRequest && (this.programRequest !== programRequest || programRequest.signal.aborted))) return false;
         // A bundled example owns its mat rebuild and still has to report readiness afterward.
         const opening = this.openText(text, modelFile, shipped, {mat: nextMat, preserveRcxProgram: true,
-            ...(programRequest && {programRequest}), ...(challengeRequest && {challengeRequest})});
+            ...(programRequest && {programRequest, programLoading: true}), ...(challengeRequest && {challengeRequest})});
         const {loadToken: rebuildToken, shippedRequest: rebuildRequest} = this;
         const admitted = await opening;
         return admitted !== false && !this.disposed && this.matRequest === request &&

@@ -14,8 +14,8 @@ const openShipped=new Function('fetch','modelKey',`return ({${method}}).openShip
 const make=(mat=null)=>{
  const builds=[],events=[],busy=[],entry={file:'example.ldr',mat:'wall',example:'example.bw',title:{en:'Example'}};
  const p={lib:{MODELS:[entry]},state:{mat,status:'ready'},session:{worker:true},locale:'en',props:{onSetProjectTitle:t=>events.push(t)},pause(){events.push('pause');},setState(next,done){Object.assign(this.state,next);queueMicrotask(()=>done?.());},
-  async openText(_text,_name,_key,options){if(options?.mat!==undefined)this.state.mat=options.mat;busy.push(Boolean(options?.programLoading));builds.push(this.state.mat);this.session={worker:true};this.state.status='ready';},
-  async loadExample(){events.push('program');if(this.state.mat!==entry.mat){this.state.mat=entry.mat;await this.openText();}return true;},text:{exampleOffer:'offer'},withIntro:x=>x,shippedModel:()=>entry,spikeLoaded:()=>true};
+  async openText(_text,_name,_key,options){if(options?.shippedRequest && this.session && (options.programLoading || this.state.status === 'running')) this.pause();if(options?.mat!==undefined)this.state.mat=options.mat;busy.push(Boolean(options?.programLoading));builds.push(this.state.mat);this.session={worker:true};this.state.status='ready';},
+  async loadExample(){events.push('program');if(this.state.mat!==entry.mat){this.state.mat=entry.mat;await this.openText();}return true;},text:{exampleOffer:'offer',exampleEmpty:'The program file is empty.',exampleInvalidBlocks:'The Blocks program file is invalid.',exampleSpriteChanged:'The selected sprite changed.'},withIntro:x=>x,shippedModel:()=>entry,spikeLoaded:()=>true};
  return{p,builds,events,busy};
 };
 test('dropdown prepares the example mat before one model build and program import',async()=>{
@@ -65,7 +65,7 @@ test('a Robot Lab model-plus-program open can be retried after its sprite change
     const blocksStart = source.indexOf('    async loadBlocksExample (');
     const loadBlocksExample = source.slice(blocksStart, source.indexOf('\n    spikeLoaded', blocksStart));
     const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${loadExample}, ${loadBlocksExample}});`)(
-        async path => ({ok: true, text: async () => path.endsWith('.ldr') ? 'model text' : '{"extensions":["legonxt"],"blocks":[]}'}),
+        async path => ({ok: true, text: async () => path.endsWith('.ldr') ? 'model text' : '{"extensions":["legonxt"],"blocks":{"flag":{"opcode":"event_whenflagclicked"}}}'}),
         entry => entry.file);
     const {p, events} = make();
     p.lib.MODELS[0].example = 'example.blocks.json';
@@ -154,7 +154,7 @@ test('a refused gallery model leaves the existing program and title alone', asyn
     });
 
     await assert.rejects(p.openGalleryExample('example.ldr', true), new RegExp(reason));
-    assert.deepEqual(events, ['pause']);
+    assert.deepEqual(events, []);
     assert.equal(p.session, previousSession);
     assert.equal(p.state.mat, 'line-oval', 'the original scene still owns the original mat');
 });
@@ -713,8 +713,7 @@ test('Robot Lab export keeps the author of the current model', async () => {
     let options;
     const save = paneMethod('async saveAs (format)', '\n    /**', {
         isStorableName: () => true, MODEL_TITLE: 'Robot Lab',
-        URL: {createObjectURL: () => 'blob:test', revokeObjectURL() {}},
-        document: {createElement: () => ({click() {}})}, setTimeout: callback => callback()
+        downloadBlob: () => {}
     });
     const pane = {
         state: {modelFile: 'current.ldr'}, session: {model: {}}, setState: applyState,
@@ -1063,7 +1062,7 @@ test('a shipped Robot Lab model cannot import its program into a replacement VM'
     building.resolve();
     assert.equal(await opening, false);
     assert.equal(p.state.programLoading, false);
-    assert.deepEqual(events, ['pause']);
+    assert.deepEqual(events, []);
 });
 
 const requestedExampleStart = source.indexOf('    openRequestedCodeExample =');
@@ -1264,7 +1263,7 @@ test('closing a lesson during scene preparation prevents its program from starti
     building.resolve();
     await opening;
     assert.equal(p.state.programLoading, false);
-    assert.deepEqual(events, ['pause']);
+    assert.deepEqual(events, []);
 });
 
 for (const selection of ['missing', 'blocked', 'aborted']) {
@@ -1483,8 +1482,7 @@ test('leaving Build keeps the model filename and reports a serialization failure
 test('exporting from Build uses the original filename and the edited model’s author', async () => {
     const save = paneMethod('async saveAs (format)', '\n    /**', {
         isStorableName: Boolean, MODEL_TITLE: 'Robot Lab',
-        URL: {createObjectURL: () => 'blob:test', revokeObjectURL () {}},
-        document: {createElement: () => ({click () {}})}, setTimeout: callback => callback()
+        downloadBlob: () => {}
     });
     const pane = {
         state: {modelFile: 'my-robot.ldr'}, editor: {model: {attribution: {author: 'Model Author'}}},
@@ -1817,4 +1815,209 @@ test('Code recipes choose their shipped Blocks route instead of inheriting a pre
     assert.equal(await p.openGalleryExample('example.ldr', true, new AbortController(), {
         closeGallery: false, handoff: {isCurrent: () => true}
     }), true);
+});
+
+for (const [label, filename, response, expected] of [
+    ['unavailable program', 'example.bw', async () => ({ok: false, status: 404}), /example.bw: HTTP 404/],
+    ['interrupted program body', 'example.nqc', async () => ({ok: true, text: async () => { throw new Error('Connection interrupted'); }}),
+        /Connection interrupted/],
+    ['blank program', 'example.bw', async () => ({ok: true, text: async () => '  \r\n'}), /program file is empty/],
+    ['invalid Blocks JSON', 'example.blocks.json', async () => ({ok: true, text: async () => '{'}), /Blocks program file is invalid/],
+    ['malformed Blocks extensions', 'example.blocks.json',
+        async () => ({ok: true, text: async () => '{"blocks":{"flag":{"opcode":"event_whenflagclicked"}},"extensions":17}'}),
+        /Blocks program file is invalid/],
+    ['empty Blocks project', 'example.blocks.json', async () => ({ok: true, text: async () => '{"blocks":{}}'}),
+        /Blocks program file is invalid/]
+]) {
+    test(`opening an example with an ${label} preserves the running scene`, async () => {
+        const {p, events, builds} = make('plain');
+        const original = p.session;
+        p.state.status = 'running';
+        p.props.vm = {editingTarget: {id: 'sprite'}};
+        p.lib.MODELS[0].example = filename;
+        p.lib.MODELS_BASE = 'models/';
+        p.lib.PROGRAMS_BASE = 'programs/';
+        p.t = (_key, {error}) => error;
+        const requested = [];
+        const loader = new Function('fetch', 'modelKey', `return ({${method}}).openShipped;`)(
+            url => {
+                requested.push(url);
+                return url.startsWith('models/') ? {ok: true, text: async () => 'replacement model'} : response();
+            }, entry => entry.file);
+        assert.equal(await loader.call(p, 'example.ldr', {includeProgram: true, updateTitle: true}), false);
+        assert.deepEqual(requested, ['models/example.ldr', 'programs/' + filename]);
+        assert.equal(p.session, original);
+        assert.equal(p.state.status, 'running');
+        assert.equal(p.state.mat, 'plain');
+        assert.deepEqual(builds, []);
+        assert.deepEqual(events, []);
+        assert.match(p.state.message, expected);
+    });
+}
+
+test('a Blocks example downloaded for one sprite cannot replace its model after the sprite changes', async () => {
+    const {p, builds} = make('plain');
+    const original = p.session;
+    const body = gate();
+    const reading = gate();
+    p.props.vm = {editingTarget: {id: 'original'}};
+    p.lib.MODELS[0].example = 'example.blocks.json';
+    p.lib.MODELS_BASE = 'models/';
+    p.lib.PROGRAMS_BASE = 'programs/';
+    p.t = (_key, {error}) => error;
+    const loader = new Function('fetch', 'modelKey', `return ({${method}}).openShipped;`)(
+        url => url.startsWith('models/') ? {ok: true, text: async () => 'replacement model'} :
+            {ok: true, text: () => { reading.resolve(); return body.promise; }}, entry => entry.file);
+    const opening = loader.call(p, 'example.ldr', {includeProgram: true});
+    assert.equal(await Promise.race([reading.promise.then(() => 'reading'), opening]), 'reading');
+    p.props.vm.editingTarget = {id: 'current'};
+    body.resolve('{"blocks":{"flag":{"opcode":"event_whenflagclicked"}}}');
+    assert.equal(await opening, false);
+    assert.deepEqual(builds, []);
+    assert.equal(p.session, original);
+    assert.match(p.state.message, /selected sprite changed/);
+});
+
+for (const refusal of ['missing parts catalogue', 'invalid geometry', 'cancelled during preparation']) {
+    test(`a regular model open preserves the previous scene after ${refusal}`, async () => {
+        const original = {model: 'original'};
+        const catalog = gate();
+        const started = gate();
+        const request = new AbortController();
+        const pane = {
+            props: {vm: {}}, shippedRequest: request, session: original, measurementModels: new Map(),
+            state: {status: 'running', route: 'scratch', mat: 'plain'},
+            lib: {
+                catalogFor () { started.resolve(); return catalog.promise; },
+                prepareModel () { return {issues: [{message: 'Invalid model'}]}; },
+                SimSession: {fromText () { assert.fail('invalid or cancelled model reached the worker'); }}
+            },
+            rememberMeasurementHistory () {}, clearReplay () {}, teardown () { this.session = null; },
+            setState: applyState, t: (_key, {error}) => error, pause () { this.state.status = 'paused'; }
+        };
+        const open = paneMethod('async openText (', '\n    /**');
+        const opening = open.call(pane, 'replacement', 'new.ldr', 'new.ldr', {shippedRequest: request});
+        await started.promise;
+        try {
+            assert.equal(pane.session, original);
+            assert.equal(pane.state.status, 'running');
+        } finally {
+            if (refusal === 'missing parts catalogue') catalog.reject(new Error('Parts catalogue unavailable'));
+            else {
+                if (refusal === 'cancelled during preparation') request.abort();
+                catalog.resolve();
+            }
+        }
+        assert.equal(Boolean(await opening), false);
+        assert.equal(pane.session, original);
+        assert.equal(pane.state.status, 'running');
+        if (refusal === 'missing parts catalogue') assert.match(pane.state.message, /catalogue unavailable/);
+        if (refusal === 'invalid geometry') assert.match(pane.state.message, /Invalid model/);
+    });
+}
+
+for (const reason of ['replacement scene', 'replacement project', 'replacement editor', 'newer save']) {
+    test(`a model export from a ${reason} cannot publish stale bytes`, async () => {
+        const first = gate();
+        const saves = [];
+        const archive = {data: 'old bytes', filename: 'old.io', mime: 'application/zip'};
+        let legacyBlob;
+        const save = paneMethod('async saveAs (format)', '\n    /**', {
+            isStorableName: Boolean, MODEL_TITLE: 'Robot Lab',
+            URL: {createObjectURL: blob => { legacyBlob = blob; return 'blob:legacy'; }, revokeObjectURL () {}},
+            document: {createElement: () => ({click () { saves.push([this.download, legacyBlob.size]); }})},
+            setTimeout: () => {},
+            downloadBlob: async (name, blob, {isCurrent}) => {
+                assert.equal(isCurrent(), true);
+                saves.push([name, await blob.text()]);
+            }
+        });
+        const unexpected = [];
+        const pane = {
+            state: {modelFile: 'old.ldr'}, session: {model: {}}, props: {vm: {}}, loadToken: {},
+            lib: {saveModelFile: () => first.promise}, setState: applyState,
+            t: (_key, {error}) => { unexpected.push(error); return error; }
+        };
+        const opening = save.call(pane, 'io');
+        if (reason === 'replacement scene') pane.session = {model: {}};
+        if (reason === 'replacement project') pane.props.vm = {};
+        if (reason === 'replacement editor') pane.editor = {model: {}};
+        if (reason === 'newer save') {
+            pane.lib.saveModelFile = async () => ({...archive, filename: 'new.io', data: 'new bytes'});
+            await save.call(pane, 'io');
+        }
+        first.resolve(archive);
+        await opening;
+        assert.deepEqual(saves, reason === 'newer save' ? [['new.io', 'new bytes']] : []);
+        assert.deepEqual(unexpected, []);
+    });
+}
+
+test('the Robot Lab example stays busy through mat preparation and reports a late build failure', async () => {
+    const rebuilding = gate();
+    const ready = gate();
+    const start = paneMethod('async loadExample (', '\n    /**', {
+        fetch: async () => ({ok: true, text: async () => '{}'})
+    });
+    const pane = {
+        props: {vm: {editingTarget: {}}}, state: {mat: 'plain'}, lib: {PROGRAMS_BASE: ''},
+        text: {exampleGoal: {}}, shippedModel: () => model,
+        loadBlocksExample: async () => true,
+        setMat () { ready.resolve(this.state.programLoading); return rebuilding.promise; },
+        setState (update, done) { applyState.call(this, update); done?.(); },
+        t: (_key, {error}) => error
+    };
+    const model = {example: 'bot.blocks.json', mat: 'wall'};
+    const loading = start.call(pane, {onReady: () => assert.fail('failed mat reported ready')});
+    const busy = await ready.promise;
+    rebuilding.reject(new Error('Worker could not open the mat'));
+    const result = await loading.catch(error => error);
+    assert.equal(busy, true);
+    assert.equal(result, false);
+    assert.equal(pane.state.programLoading, false);
+    assert.match(pane.state.message, /could not open the mat/);
+});
+
+test('a scene retired by a pause listener leaves the working simulation in place', async () => {
+    const request = new AbortController();
+    const previous = {model: 'original'};
+    const pane = {
+        props: {vm: {}}, shippedRequest: request, session: previous, measurementModels: new Map(),
+        state: {status: 'running', route: 'scratch'},
+        lib: {catalogFor: async () => {}, prepareModel: () => ({mechanism: {}}),
+            SimSession: {fromText () { assert.fail('superseded scene reached the worker'); }}},
+        rememberMeasurementHistory () {}, clearReplay () {}, teardown () { this.session = null; },
+        pause () { request.abort(); }, setState: applyState
+    };
+    const open = paneMethod('async openText (', '\n    /**');
+    assert.equal(await open.call(pane, 'replacement', 'new.ldr', 'new.ldr', {shippedRequest: request}), false);
+    assert.equal(pane.session, previous);
+});
+
+test('Meridian model and source are fetched once and passed intact to scene and program admission', async () => {
+    const {p, events} = make();
+    const base = new URL('../overlay/scratch-gui/static/sim-lab/', import.meta.url);
+    const model = 'models/meridian-linkage.mpd';
+    const program = 'programs/meridian-linkage.bw';
+    const modelText = readFileSync(new URL(model, base), 'utf8');
+    const sourceText = readFileSync(new URL(program, base), 'utf8');
+    p.lib.MODELS[0].file = 'meridian-linkage.mpd';
+    p.lib.MODELS[0].example = 'meridian-linkage.bw';
+    p.lib.MODELS_BASE = 'models/';
+    p.lib.PROGRAMS_BASE = 'programs/';
+    const open = p.openText.bind(p);
+    p.openText = async (text, ...args) => {
+        assert.equal(text, modelText);
+        assert.deepEqual(events, [model, program]);
+        return open(text, ...args);
+    };
+    p.loadExample = async ({preparedProgram}) => {
+        assert.equal(preparedProgram.code, sourceText);
+        return true;
+    };
+    const loader = new Function('fetch', 'modelKey', `return ({${method}}).openShipped;`)(
+        url => { events.push(url); return {ok: true, text: async () => readFileSync(new URL(url, base), 'utf8')}; },
+        entry => entry.file);
+    assert.notEqual(await loader.call(p, 'meridian-linkage.mpd', {includeProgram: true, updateTitle: true}), false);
+    assert.deepEqual(events, [model, program, 'pause', 'Example']);
 });

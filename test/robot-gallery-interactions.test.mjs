@@ -92,6 +92,7 @@ async function gallery(t, extra = {}) {
     };
     return {start, key, buttonByLabel, calls, focused, owner, last, observed, unmount,
         status: () => view.root.findByProps({role: 'status'}).props.children,
+        search: text => act(() => view.root.findByProps({type: 'search'}).props.onChange({target: {value: text}})),
         alerts: () => view.root.findAllByProps({role: 'alert'}),
         cards: () => view.root.findAllByProps({'data-testid': 'bw-sim-example-card'}),
         update: patch => act(() => view.update(render(patch)))};
@@ -187,4 +188,29 @@ test('regional German locales get localized actions and the singular result coun
     const view = await gallery(t, {models: models.slice(0, 1), locale: 'de-DE', onChoose: assert.fail});
     assert.equal(view.status(), '1 Modell');
     assert.equal(view.buttonByLabel('Modell + Programm öffnen: Modell 0').props.children, 'Modell + Programm öffnen');
+});
+
+test('filtering out a pending example cancels the open and preserves the new results', async t => {
+    const completion = Promise.withResolvers();
+    let request;
+    const view = await gallery(t, {onChoose(_key, _program, pending) { request = pending; return completion.promise; }});
+    const opening = view.start();
+    view.search('Model 54');
+    assert.equal(request.signal.aborted, true);
+    assert.deepEqual(view.cards().map(card => card.props['data-model']), ['model-54.ldr']);
+    assert.equal(view.status(), '1 model');
+    await act(async () => { completion.resolve(true); await opening; });
+    assert.deepEqual(view.calls, []);
+});
+
+test('externally retiring a gallery open frees the cards before its pending work settles', async t => {
+    const completion = Promise.withResolvers();
+    let request;
+    const view = await gallery(t, {onChoose(_key, _program, pending) { request = pending; return completion.promise; }});
+    const opening = view.start();
+    act(() => request.abort());
+    assert.match(view.status(), /55 models/);
+    assert.equal(view.buttonByLabel('Open model: Model 1').props.disabled, false);
+    await act(async () => { completion.reject(new Error('Old failure')); await opening; });
+    assert.deepEqual(view.alerts(), []);
 });

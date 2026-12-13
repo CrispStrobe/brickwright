@@ -71,6 +71,12 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
         const current = () => mounted.current && opening.current === request && !request.signal.aborted;
         trigger.focus({preventScroll: true});
         opening.current = request;
+        const release = () => {
+            if (opening.current !== request) return;
+            opening.current = null;
+            if (mounted.current) setPending(null);
+        };
+        request.signal.addEventListener('abort', release, {once: true});
         setPending(key);
         setError('');
         let opened = false;
@@ -82,10 +88,8 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                 setError(message || T.failed);
             }
         } finally {
-            if (opening.current === request) {
-                opening.current = null;
-                if (mounted.current) setPending(null);
-            }
+            request.signal.removeEventListener('abort', release);
+            release();
         }
         if (opened && mounted.current && !request.signal.aborted) onClose();
     };
@@ -197,6 +201,8 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     }, [canObserve, hasMore, nextLimit, filtered, hidden]);
 
     const changeFilter = (setter, value) => {
+        cancelOpening();
+        setPending(null);
         keyboardNextCard.current = null;
         setError('');
         setLimit(EXAMPLES_BATCH_SIZE);

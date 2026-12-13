@@ -349,9 +349,9 @@ test('a gallery open is single-flight, keeps its trigger focus and permits retry
             Simulate.click(first);
             Simulate.click(second);
             Simulate.click(lesson);
-            Simulate.keyDown(first, {key: 'Escape'});
         });
-        assert.deepEqual(calls, [['first', false]]);
+        assert.deepEqual(calls.map(args => args.slice(0, 2)), [['first', false]]);
+        assert.ok(calls[0][2] instanceof AbortController);
         assert.equal(first.disabled, false);
         assert.equal(first.getAttribute('aria-disabled'), 'true');
         assert.equal(second.disabled, true);
@@ -362,10 +362,10 @@ test('a gallery open is single-flight, keeps its trigger focus and permits retry
         assert.equal(first.hasAttribute('aria-disabled'), false);
         assert.equal(document.activeElement, first);
         act(() => { Simulate.click(first); });
-        assert.deepEqual(calls, [['first', false], ['first', false]]);
+        assert.deepEqual(calls.map(args => args.slice(0, 2)), [['first', false], ['first', false]]);
         await act(async () => { complete(false); });
         act(() => { Simulate.click(second); });
-        assert.deepEqual(calls.at(-1), ['second', true]);
+        assert.deepEqual(calls.at(-1).slice(0, 2), ['second', true]);
         await act(async () => { complete(false); });
     } finally { v.close(); }
 });
@@ -542,7 +542,8 @@ test('activating a gallery model moves focus to the loading button without a poi
         close.focus();
         assert.equal(document.activeElement, close);
         act(() => { Simulate.click(button); });
-        assert.equal(close.disabled, true);
+        assert.equal(close.disabled, false);
+        assert.equal(close.getAttribute('aria-label'), 'Cancel opening and close examples');
         assert.equal(document.activeElement, button);
         await act(async () => { pending.resolve(false); });
     } finally { gallery.close(); }
