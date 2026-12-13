@@ -43,13 +43,13 @@ import {fetchRetry} from './lib-pin.mjs';
 
 /** The SOURCE commit of CrispStrobe/labwired-core the artifact was built from.
  *  Full 40 hex: an abbreviation is not a name anything can fetch by. */
-const PIN = '71be0f2583c7952ff47daaf300cb8e8c0dd78abe';
+const PIN = '2edfa4d6b225128c3e1865e1fa814ce88247353e';
 /** The release that carries the built artifact. */
 // BW owns the producer recipe and release; the owned LabWired fork supplies
 // the qualified source. Two independent hosted builds agreed on the asset
 // bytes. Their retained outputs were independently audited before publication;
 // the locked release and hashes below preserve that exact source/byte identity.
-const TAG = 'labwired-wasm-71be0f25';
+const TAG = 'labwired-wasm-2edfa4d6';
 const REPO = 'CrispStrobe/bw-board';
 // The WEB glue, not the nodejs one. The published release carries both: the
 // nodejs glue require()s and reads the module off disk, which cannot survive a
@@ -57,8 +57,8 @@ const REPO = 'CrispStrobe/bw-board';
 // one flat namespace.
 const EXPECT = {
     'web-labwired_wasm.js': 'f837bd86eb9c09abd119733a9201aebd584d11742f5ed459b1ad03027f395d3a',
-    'web-labwired_wasm_bg.wasm': '0975588a1c529c7b3fcdb7d1e714637d75e4585ed76c0028e8c3e96a44fb5c46',
-    'samd-no-asf-profile.json': 'fe206995d744a179da0abb30843e7cfdb497d8722e6f466a88bc3e96a16e3aa9'
+    'web-labwired_wasm_bg.wasm': 'd8f4ffb060a50730edb1fb1eabc20d445688c7c9ea5dac2cb479f4fa3b85b6fa',
+    'samd-no-asf-profile.json': 'd1abdb8eddf99065fdb3e6b0dedf291e7602e09b1964242d32f80c64124b231c'
 };
 /** What each asset is called once it is ours. */
 const LOCAL = {
