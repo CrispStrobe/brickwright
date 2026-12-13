@@ -26,8 +26,8 @@ test('the device field is preferred over the order of alternate devices', () => 
 
 test('Python editor aliases follow the selected interpreter, including the host', () => {
     const example = {language: 'python', machines: ['stage', 'microbit'], source: 'print(42)'};
-    assert.equal(library.codeExampleForSelection(example, 'stage', 'microbit', 'micropython'), example);
-    assert.equal(library.codeExampleForSelection(example, 'microbit', null, 'micropython').language, 'micropython');
+    assert.equal(library.codeExampleForSelection(example, 'stage', 'microbit', 'micropython').example, example);
+    assert.equal(library.codeExampleForSelection(example, 'microbit', null, 'micropython').example.language, 'micropython');
 });
 
 test('the library retains an ASM recipe with an unduplicated destination', () => {
@@ -44,4 +44,33 @@ test('catalog grouping keeps separate source editions even when they share an ID
     const translated = {...example, sourceLocale: 'de'};
     assert.deepEqual(library.groupCodeExamples([example, other, translated, {...example}], () => 'Demo')[0].variants,
         [example, other, translated]);
+});
+
+for (const [language, alternative, current] of [
+    ['python', 'micropython', null],
+    ['python', 'micropython', 'stage'],
+    ['micropython', 'python', 'stage']
+]) {
+    test(`an explicit ${alternative} filter routes a dual-target example from ${current || 'no machine'} to its shared interpreter`, () => {
+        const example = {language, machines: ['stage', 'microbit'], source: 'print(42)'};
+        assert.equal(library.matchesCodeExampleScope(example, {language: alternative}), true);
+        assert.deepEqual(library.codeExampleForSelection(example, null, current, alternative, true),
+            {example: {...example, language: alternative}, machine: 'microbit'});
+        assert.deepEqual(library.codeExampleForSelection(example, null, current, alternative),
+            {example, machine: null});
+    });
+}
+
+test('All machines hides recipes whose only declared destination refused the retarget', () => {
+    const example = {machine: 'pico', language: 'python', source: 'import machine', transformRefused: {Pico: 'Unsupported'}};
+    assert.equal(library.matchesCodeExampleScope(example, {}), false);
+    assert.equal(library.matchesCodeExampleScope({...example, machines: ['microbit']}, {}), true);
+    assert.equal(library.matchesCodeExampleScope({origin: 'cad', language: 'pseudocode'}, {}), true);
+});
+
+test('legacy x86 machine aliases share the canonical target in filtering and routing', () => {
+    const example = {authored: '8088', machines: ['i8086', '8086'], files: {program: 'demo.bw'}};
+    assert.deepEqual(library.codeExampleMachines(example), ['i8086']);
+    assert.equal(library.matchesCodeExampleScope(example, {machine: 'i8086'}), true);
+    assert.equal(library.resolveCodeExampleTarget(example, '8086', 'z80'), 'i8086');
 });

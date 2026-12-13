@@ -1055,3 +1055,63 @@ test('the loader refuses a stage-only source sent to a concrete machine', async 
     }, 'pico', undefined, true), /unavailable for the selected machine/);
     assert.equal(editor.state.buffers, buffers);
 });
+
+for (const [format, metadata, machine] of [
+    ['bundled', {machine: 'pico'}, 'pico'],
+    ['catalog', {machine: 'z80'}, 'z80'],
+    ['catalog', {device: 'pico'}, 'pico'],
+    ['catalog', {authored: 'arduino-uno'}, 'arduino-uno'],
+    ['catalog', {devices: ['i8086']}, 'i8086']
+]) {
+    test(`a ${format} program without DEVICE keeps its selected ${machine} destination`, async () => {
+        const source = 'print "Hello"';
+        const {editor} = fixture({fetch: async () => ({ok: true, text: async () => source})});
+        editor.state.codeExampleLibrary = codeExampleLibrary;
+        editor._loadBundledExamples = async () => ({demo: source});
+        const entry = format === 'bundled' ? {origin: 'bundled'} : {files: {program: 'demo.bw'}};
+        assert.equal(await editor.chooseCodeExample({
+            id: 'demo', language: 'pseudocode', ...metadata, ...entry
+        }, machine, undefined, true), true);
+        const document = editor.state.codeDocument;
+        assert.equal(document.target, machine);
+        assert.equal(document.code, `DEVICE ${machine.toUpperCase()}\n${source}`);
+    });
+}
+
+for (const [source, machine] of [
+    ['  device pico\n', 'pico'],
+    ['\tDEVICE Uno:\r\n', 'arduino-uno'],
+    ['\tDEVICE 8088\n', 'i8086'],
+    ['# Board\n DEVICE RISC-V\n', 'riscv32']
+]) {
+    test(`catalog source preserves the ${machine} spelling without retargeting the same board`, async () => {
+        const {editor} = fixture({fetch: async () => ({ok: true, text: async () => source})});
+        editor.state.codeExampleLibrary = codeExampleLibrary;
+        editor.lib = async () => assert.fail('same board was sent through retargeting');
+        assert.equal(await editor.chooseCodeExample({
+            id: 'demo', machine, files: {program: 'demo.bw'}
+        }, machine, undefined, true), true);
+        assert.equal(editor.state.codeDocument.target, machine);
+        assert.equal(editor.state.codeDocument.code, source);
+    });
+}
+
+test('a Scratch-stage selection rejects an indented hardware header before preparing the document', async () => {
+    const {editor} = fixture({fetch: async () => ({ok: true, text: async () => '  DEVICE PICO\r\n'})});
+    editor.state.codeExampleLibrary = codeExampleLibrary;
+    const buffers = editor.state.buffers;
+    await assert.rejects(editor.chooseCodeExample({
+        id: 'wrong-board', kind: 'stage', files: {program: 'demo.bw'}
+    }, 'stage', undefined, true), /requires PICO/);
+    assert.equal(editor.state.buffers, buffers);
+});
+
+test('All machines cannot open a refused authored variant as a Stage program', async () => {
+    const {editor} = fixture({fetch: async () => assert.fail('refused example was downloaded')});
+    editor.state.codeExampleLibrary = codeExampleLibrary;
+    const buffers = editor.state.buffers;
+    await assert.rejects(editor.chooseCodeExample({
+        id: 'blocked', authored: 'pico', transformRefused: {pico: 'Unsupported'}, files: {program: 'demo.bw'}
+    }, null, undefined, true), /unavailable for the selected machine/);
+    assert.equal(editor.state.buffers, buffers);
+});

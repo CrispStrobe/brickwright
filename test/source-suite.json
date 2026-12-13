@@ -54,5 +54,7 @@
   "pico-logo-package.test.mjs",
   "machine-library-circuit-programs.test.mjs",
   "code-example-route-regressions.test.mjs",
+  "code-example-selection-handoff.test.mjs",
+  "code-example-target-routing.test.mjs",
   "circuit-machine-switch.test.mjs"
 ]

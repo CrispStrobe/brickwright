@@ -42,6 +42,7 @@ import runtimes from './code-example-runtime-gaps.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
 import {isDrawingOnlyExample, normalizeDeviceId, resolveExampleBench} from './example-bench.js';
+import {resolveCodeTarget} from './code-source-document-record.js';
 import {pythonCodeProfiles} from './python-code-profiles.js';
 import {isCrispBasicConsoleRunProfile} from './crispbasic-compiler.js';
 
@@ -49,7 +50,7 @@ const stringList = value => Array.isArray(value) ? value.filter(item => typeof i
 
 const galleryTarget = id => {
     const target = normalizeDeviceId(typeof id === 'string' ? id : '');
-    return ['scratch-stage', 'in-app'].includes(target) ? 'stage' : target;
+    return ['scratch-stage', 'in-app'].includes(target) ? 'stage' : resolveCodeTarget(target);
 };
 
 const declaredTargets = example => [
@@ -96,19 +97,25 @@ export const resolveCodeExampleTarget = (example, requested, current) => {
 /** Drawings without a machine can open unfiltered. A machine filter is explicit. */
 export function codeExampleAcceptsTarget (example, target) {
     const id = galleryTarget(target);
-    if (!id) return true;
+    if (!id) return !declaredTargets(example).length || codeExampleSupportsStage(example) ||
+        codeExampleMachines(example).length > 0;
     return id === 'stage' ? codeExampleSupportsStage(example) : codeExampleMachines(example).includes(id);
 }
 
-/** Alias a source tab only for the interpreter on the actual destination. */
-export function codeExampleForSelection (example, requested, current, language) {
-    if (!codeExampleAcceptsTarget(example, requested)) return example;
+/** Resolve the interpreter and destination together when a language filter is explicit. */
+export function codeExampleForSelection (example, requested, current, language, filterLanguage = false) {
+    if (!codeExampleAcceptsTarget(example, requested) || typeof example.source !== 'string' ||
+        language === example.language) return {example, machine: requested};
+
+    const canUseLanguage = machine => codeExampleLanguagesForMachine(example, machine || 'stage').includes(language);
     const target = resolveCodeExampleTarget(example, requested, current);
-    if (typeof example.source === 'string' && language !== example.language &&
-        codeExampleLanguagesForMachine(example, target || 'stage').includes(language)) {
-        return {...example, language};
+    if (canUseLanguage(target)) return {example: {...example, language}, machine: requested};
+
+    if (!requested && filterLanguage) {
+        const compatible = codeExampleMachines(example).find(canUseLanguage);
+        if (compatible) return {example: {...example, language}, machine: compatible};
     }
-    return example;
+    return {example, machine: requested};
 }
 
 /** Keep other machine variants when only part of a library entry duplicates a starter. */

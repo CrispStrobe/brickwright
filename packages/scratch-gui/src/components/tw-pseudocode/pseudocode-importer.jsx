@@ -8860,8 +8860,8 @@ class PseudocodeImporter extends React.Component {
                                 return this.loadAsmExample(variant.id);
                             }
                             const selection = library.codeExampleForSelection(
-                                variant, selectedMachine, this.activeCodeMachine(), language || this.state.lang);
-                            return this.chooseCodeExample(selection, selectedMachine, undefined, true);
+                                variant, selectedMachine, this.activeCodeMachine(), language || this.state.lang, Boolean(language));
+                            return this.chooseCodeExample(selection.example, selection.machine, undefined, true);
                         });
                         const describe = variant => {
                             const targets = getMachines(variant);

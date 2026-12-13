@@ -6094,8 +6094,9 @@ ${document.code}` : document.code;
         const {useAuthoredTarget = false, stageTarget = false, request = this.beginCodeExampleSelection()} = options;
         const isCurrent = () => this.ownsCodeExampleSelection(request);
         const {signal} = request.controller;
-        let device = (deviceOverride && this._normDevice(deviceOverride)) || null;
-        if (!device && !stageTarget && ex.kind === 'full' && ex.authored) device = this._normDevice(ex.authored);
+        let device = resolveCodeTarget(this._normDevice(deviceOverride)) || null;
+        const authored = resolveCodeTarget(this._normDevice(ex.authored || ex.device || ex.machine));
+        if (!device && !stageTarget && ex.kind === 'full') device = authored || null;
         if (!device && !stageTarget && !useAuthoredTarget) device = this.currentDevice();
         let readyToRun = false;
         request.busy = true;
@@ -6105,9 +6106,9 @@ ${document.code}` : document.code;
             if (!res.ok) throw new Error(`program: HTTP ${res.status}`);
             let src = await res.text();
             if (!isCurrent()) return;
-            const sourceDevice = (src.match(/^DEVICE\s+([\w-]+)/im) || [])[1];
-            if (stageTarget && sourceDevice) throw new Error(`The example "${ex.id}" requires ${sourceDevice}.`);
-            const exDevice = this._normDevice(sourceDevice || (stageTarget ? undefined : ex.authored));
+            const sourceDevice = codeTargetFromSource('pseudocode', src);
+            if (stageTarget && sourceDevice) throw new Error(`The example "${ex.id}" requires ${sourceDevice.toUpperCase()}.`);
+            const exDevice = sourceDevice || (!stageTarget && authored) || null;
             if (ex.files.circuit && src.split(/\r?\n/).every(line => /^\s*(?:#.*)?$/.test(line))) {
                 const outcome = await requestExampleHandoff(window, 'bw-start-journey', {
                     id: `code-example:${ex.id}`, exampleId: ex.id, mode: 'circuit-only',
@@ -6129,6 +6130,8 @@ ${document.code}` : document.code;
                 this.setState({status: ''});
                 return outcome.ok === true;
             }
+            const initialDevice = exDevice || device;
+            if (initialDevice && !sourceDevice) src = `DEVICE ${initialDevice.toUpperCase()}\n${src}`;
             let warnings = [];
             if (device && exDevice && exDevice !== device) {
                 const SB3Creator = (await this.lib()).default;
@@ -6238,13 +6241,13 @@ ${document.code}` : document.code;
             const device = deviceOverride ?? (useAuthoredTarget ? null : this.currentDevice());
             const exampleDevice = codeTargetFromSource('pseudocode', src);
             if (strictTarget && !device && exampleDevice) throw new Error(`The example "${key}" requires ${exampleDevice}.`);
-            let source = src;
+            let source = device && !exampleDevice ? `DEVICE ${device.toUpperCase()}\n${src}` : src;
             let status = '';
             if (device && exampleDevice && device !== exampleDevice) {
                 const SB3Creator = (await this.lib()).default;
                 if (!this.ownsCodeExampleSelection(request)) return;
                 if (!SB3Creator.RETARGET_POOLS?.[device] && !/^[ \t]*(?:PIN|PART)\s+/im.test(src)) {
-                    source = src.replace(/^DEVICE\s+[\w-]+.*$/im, `DEVICE ${device.toUpperCase()}`);
+                    source = src.replace(/^[ \t]*DEVICE[ \t]+[\w-]+.*$/im, `DEVICE ${device.toUpperCase()}`);
                 } else {
                     const result = SB3Creator.retargetPseudocode?.(src, device);
                     if (result?.ok) {
@@ -6933,7 +6936,7 @@ ${document.code}` : document.code;
             !currentMachine && selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
         const exampleMachine = standaloneExample ? currentMachine :
             library.resolveCodeExampleTarget(example, selectedMachine, currentMachine);
-        if (selectedMachine && !library.codeExampleAcceptsTarget(example, selectedMachine)) {
+        if (!library.codeExampleAcceptsTarget(example, selectedMachine)) {
             const message = locale === 'de' ? 'Dieses Beispiel ist für die ausgewählte Maschine nicht verfügbar.' :
                 'This example is unavailable for the selected machine.';
             if (circuitRequest || fromPicker) throw new Error(message);
