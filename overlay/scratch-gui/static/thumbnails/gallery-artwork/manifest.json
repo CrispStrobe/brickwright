@@ -2663,6 +2663,41 @@
       "artwork": "c31dc21eca86eaa77857f012593d67afbfd54988b08b300d5d7b067cce8dfc61.svg",
       "bytes": 3899
     },
+    "crisplib-microbit-v2-gpio-peripherals-ack-basic": {
+      "source": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "input": "c6d3cc6ca028f7e563cdfa0e773087ba2d5b1c21f955680d67d865c9d0c76032",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "b6a2dc471f27fc44c6f6c3d1d3c8e6eb720dd91628d847d16e243e5e4669beb0.svg",
+      "bytes": 35024
+    },
+    "crisplib-microbit-v2-gpio-peripherals-cowgol": {
+      "source": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "input": "c6d3cc6ca028f7e563cdfa0e773087ba2d5b1c21f955680d67d865c9d0c76032",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "b6a2dc471f27fc44c6f6c3d1d3c8e6eb720dd91628d847d16e243e5e4669beb0.svg",
+      "bytes": 35024
+    },
+    "crisplib-microbit-v2-gpio-peripherals-crispbasic": {
+      "source": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "input": "c6d3cc6ca028f7e563cdfa0e773087ba2d5b1c21f955680d67d865c9d0c76032",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "b6a2dc471f27fc44c6f6c3d1d3c8e6eb720dd91628d847d16e243e5e4669beb0.svg",
+      "bytes": 35024
+    },
+    "crisplib-microbit-v2-gpio-peripherals-logo": {
+      "source": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "input": "c6d3cc6ca028f7e563cdfa0e773087ba2d5b1c21f955680d67d865c9d0c76032",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "b6a2dc471f27fc44c6f6c3d1d3c8e6eb720dd91628d847d16e243e5e4669beb0.svg",
+      "bytes": 35024
+    },
+    "crisplib-microbit-v2-gpio-peripherals-pascal": {
+      "source": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
+      "input": "c6d3cc6ca028f7e563cdfa0e773087ba2d5b1c21f955680d67d865c9d0c76032",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "b6a2dc471f27fc44c6f6c3d1d3c8e6eb720dd91628d847d16e243e5e4669beb0.svg",
+      "bytes": 35024
+    },
     "crisplib-microbit-v2-i2c-peripherals-ack-basic": {
       "source": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
       "input": "f97e8bf4f4fbc4b99c8b51fb7e1c3bce8c26f4c1c670710a344cb985d5d717ee",
@@ -2697,6 +2732,41 @@
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
       "artwork": "03883a66ff1a47bae7486526cc261477191218883e9e5b3d61539a2250df86aa.svg",
       "bytes": 44045
+    },
+    "crisplib-microbit-v2-keypad-ack-basic": {
+      "source": "crisplib-microbit-v2-keypad/circuit.json",
+      "input": "d70fcde9348a67291dd05a156d018c1b13d78b590d13ad1f740d02fcecf32fda",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "04f3c10e57cee350d0c6246c2ea85e67dff08ae66f66134923202b89d5324256.svg",
+      "bytes": 5967
+    },
+    "crisplib-microbit-v2-keypad-cowgol": {
+      "source": "crisplib-microbit-v2-keypad/circuit.json",
+      "input": "d70fcde9348a67291dd05a156d018c1b13d78b590d13ad1f740d02fcecf32fda",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "04f3c10e57cee350d0c6246c2ea85e67dff08ae66f66134923202b89d5324256.svg",
+      "bytes": 5967
+    },
+    "crisplib-microbit-v2-keypad-crispbasic": {
+      "source": "crisplib-microbit-v2-keypad/circuit.json",
+      "input": "d70fcde9348a67291dd05a156d018c1b13d78b590d13ad1f740d02fcecf32fda",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "04f3c10e57cee350d0c6246c2ea85e67dff08ae66f66134923202b89d5324256.svg",
+      "bytes": 5967
+    },
+    "crisplib-microbit-v2-keypad-logo": {
+      "source": "crisplib-microbit-v2-keypad/circuit.json",
+      "input": "d70fcde9348a67291dd05a156d018c1b13d78b590d13ad1f740d02fcecf32fda",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "04f3c10e57cee350d0c6246c2ea85e67dff08ae66f66134923202b89d5324256.svg",
+      "bytes": 5967
+    },
+    "crisplib-microbit-v2-keypad-pascal": {
+      "source": "crisplib-microbit-v2-keypad/circuit.json",
+      "input": "d70fcde9348a67291dd05a156d018c1b13d78b590d13ad1f740d02fcecf32fda",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "04f3c10e57cee350d0c6246c2ea85e67dff08ae66f66134923202b89d5324256.svg",
+      "bytes": 5967
     },
     "crisplib-microbit-v2-l293d-ack-basic": {
       "source": "crisplib-microbit-v2-l293d/circuit.json",

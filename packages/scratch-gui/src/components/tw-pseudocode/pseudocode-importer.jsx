@@ -6561,10 +6561,12 @@ class PseudocodeImporter extends React.Component {
                 this.setState({status});
             } else {
                 const avr = profile.group === 'atmega328p';
+                const microbit = profile.group === 'microbit-v2';
                 this.deliverAssembly({format: avr ? 'avr-sketch' : 'firmware', keepCircuitView: true, startPaused: true,
-                    kind: avr ? 'avr8js' : device === 'stm32g030' ? 'stm32g0' : 'stm32f0',
+                    kind: avr ? 'avr8js' : microbit ? 'labwired' : device === 'stm32g030' ? 'stm32g0' : 'stm32f0',
+                    ...(microbit && {target: 'microbit', labwiredChip: ''}),
                     firmware: {name, device, wiredBoard: board, wiredCircuitCurrent: matchesCircuit,
-                        ...(avr ? {text, clockHz: 16000000} : {bytes})}}, null, status);
+                        ...(avr ? {text, clockHz: 16000000} : microbit ? {bytes: new TextEncoder().encode(text)} : {bytes})}}, null, status);
             }
             if (current()) this.rememberCrispLibFirmwareProfile(profile.id, matchesSource);
         } catch (error) {

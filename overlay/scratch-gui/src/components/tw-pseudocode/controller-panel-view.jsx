@@ -5,6 +5,7 @@ import {clearControllerPanel, createWidgetButtonInputs, releaseMomentaryControls
     serializeControllerPanel} from '../../lib/controller-inputs.js';
 import EditorHelp from '../gui/editor-help.jsx';
 import MachineConsole from './machine-console.jsx';
+import {createRgbaFramePainter, isRgbaFrame} from '../../lib/rgba-frame.js';
 import 'bw-circuit-ui/components/kim1-panel.css';
 import MachineScreenHeader from './machine-screen-header.jsx';
 import Chip8Face from './chip8-face.jsx';
@@ -1206,30 +1207,24 @@ function useMonitorConsole(runtime, name) {
 
 function SimpleVgaWidget({widget, route, interactive, locale}) {
     const ref = useRef(null);
+    const drawing = useRef(null);
+    const {rgba, signal, frame} = widget.state;
+    const {width, height} = widget.config;
+    const hasFrame = signal !== false && isRgbaFrame(width, height, rgba);
     useEffect(() => {
         const canvas = ref.current;
-        const rgba = widget.state.rgba;
         if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        if (!rgba || widget.state.signal === false) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            return;
-        }
-        const width = widget.config.width;
-        const height = widget.config.height;
-        canvas.width = width;
-        canvas.height = height;
-        ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
-    }, [widget.state.rgba, widget.state.signal, widget.state.frame, widget.config.width, widget.config.height]);
+        drawing.current ??= createRgbaFramePainter(canvas);
+        drawing.current.paint(width, height, hasFrame ? rgba : null);
+    }, [rgba, hasFrame, frame, width, height]);
     return (
         <div data-testid={'bw-ctl-simplevga-' + widget.name}
-            data-video-size={widget.state.signal ? `${widget.config.width}×${widget.config.height}` : undefined}
+            data-video-size={hasFrame ? `${widget.config.width}×${widget.config.height}` : undefined}
             style={{position: 'relative', background: '#000', borderRadius: 2, overflow: 'hidden'}}>
             <canvas ref={ref} style={{display: 'block', width: '100%', height: '100%', objectFit: 'contain',
-                aspectRatio: `${widget.config.width} / ${widget.config.height}`, imageRendering: 'pixelated'}} />
+                aspectRatio: `${width} / ${height}`, imageRendering: 'pixelated'}} />
             {route ? <MonitorConsole route={route} interactive={interactive} locale={locale} /> :
-                !widget.state.signal && <span style={{position: 'absolute', inset: 0, display: 'grid',
+                !hasFrame && <span style={{position: 'absolute', inset: 0, display: 'grid',
                 placeItems: 'center', color: '#0f0', fontSize: 10, fontFamily: 'monospace'}}>NO SIGNAL</span>}
         </div>
     );

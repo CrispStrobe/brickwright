@@ -49,6 +49,12 @@ void game_position(int x, int y) {
 void game_move(int dx, int dy) {
     sprite.x += dx;
     sprite.y += dy;
+    // Arcade stores sprite centers in 24.8 fixed point. Refuse movements
+    // outside this probe's guarded coordinate range instead of wrapping.
+    if (sprite.x < -8388600 || sprite.x > 8388600 || sprite.y < -8388600 || sprite.y > 8388600) {
+        SDL_SetError("Arcade coordinate is outside the guarded fixed-point range");
+        fail("Move Arcade sprite");
+    }
 }
 
 void game_tone(int hz, int milliseconds) {
@@ -135,9 +141,9 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
 }
 
 int main(int argc, char **argv) {
-    const bool probe = argc == 3 && strcmp(argv[1], "--probe") == 0;
+    const bool probe = argc >= 3 && strcmp(argv[1], "--probe") == 0;
     if (argc != 1 && !probe) {
-        fprintf(stderr, "Usage: %s [--probe output-directory]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [--probe output-directory [left|right|a ...]]\n", argv[0]);
         return EXIT_FAILURE;
     }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) fail("Initialize SDL");
@@ -156,9 +162,22 @@ int main(int argc, char **argv) {
     arcade_start();
     if (probe) {
         probe_frame(renderer, argv[2], 0, SDLK_UNKNOWN);
-        probe_frame(renderer, argv[2], 1, SDLK_RIGHT);
-        probe_frame(renderer, argv[2], 2, SDLK_SPACE);
-        probe_frame(renderer, argv[2], 3, SDLK_LEFT);
+        const SDL_Keycode defaults[] = {SDLK_RIGHT, SDLK_SPACE, SDLK_LEFT};
+        if (argc == 3) {
+            for (unsigned index = 0; index < 3; index++) probe_frame(renderer, argv[2], index + 1, defaults[index]);
+        }
+        for (int index = 3; index < argc; index++) {
+            const char *button = argv[index];
+            SDL_Keycode key = SDLK_UNKNOWN;
+            if (strcmp(button, "left") == 0) key = SDLK_LEFT;
+            else if (strcmp(button, "right") == 0) key = SDLK_RIGHT;
+            else if (strcmp(button, "a") == 0) key = SDLK_SPACE;
+            else {
+                SDL_SetError("Expected left, right or a; received %s", button);
+                fail("Read Arcade probe input");
+            }
+            probe_frame(renderer, argv[2], (unsigned)(index - 2), key);
+        }
     } else {
         while (dispatch()) {
             draw(renderer);
