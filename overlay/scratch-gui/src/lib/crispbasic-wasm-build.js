@@ -14,10 +14,20 @@ const RUN_LABELS = {
 };
 export const CRISPBASIC_WASM_RUNS = Object.freeze([
     {target: 'wasm32-wasi', id: 'bw-crispbasic-wasm-build-run', label: RUN_LABELS.en.run,
-        german: RUN_LABELS.de.run, isolated: false},
+        german: RUN_LABELS.de.run, kind: 'browser', isolated: false,
+        execution: 'Compile WASI and run with SDL or the VDU canvas in Controller',
+        requirement: 'Configured CrispBASIC Wasm compiler and toolchain access'},
     {target: 'wasm32-brickwright', id: 'bw-crispbasic-wasm-circuit', label: RUN_LABELS.en.circuit,
-        german: RUN_LABELS.de.circuit, isolated: true}
+        german: RUN_LABELS.de.circuit, kind: 'simulator', isolated: true,
+        execution: 'Run the compiled program against the Arduino Uno circuit',
+        requirement: 'Configured CrispBASIC Wasm compiler, isolated preview and a circuit with one Arduino Uno'}
 ]);
+export const CRISPBASIC_WASM_EXPORTS = Object.freeze(CRISPBASIC_WASM_TARGETS.map(target => ({
+    target, id: 'bw-crispbasic-build-' + target, kind: 'build', runnable: false,
+    label: target === 'wasm32-wasi' ? 'Wasm · WASI' : 'Wasm · Brickwright I/O',
+    execution: 'Download the compiled Wasm program',
+    requirement: 'Configured CrispBASIC Wasm compiler and toolchain access'
+})));
 const MAX_ARTIFACT_BYTES = 2 * 1024 * 1024;
 const MAX_SOURCE_BYTES = 128 * 1024;
 let endpoint;
@@ -33,8 +43,8 @@ function compilerURL (value) {
     return url.href;
 }
 
-export function crispBasicWasmBuildAvailable () {
-    try { return remoteToolchainsAllowed() && Boolean(compilerURL(endpoint)); }
+export function crispBasicWasmBuildAvailable (toolchains = remoteToolchainsAllowed()) {
+    try { return toolchains && Boolean(compilerURL(endpoint)); }
     catch { return false; }
 }
 
@@ -206,5 +216,6 @@ export async function buildCrispBasicWasm (source, target, {signal, endpointURL 
     return {bytes, target, sha256: digest};
 }
 
-export const crispBasicWasmRunAvailable = (route = CRISPBASIC_WASM_RUNS[0]) => crispBasicWasmBuildAvailable() &&
-    (!route.isolated || (globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === 'function'));
+export const crispBasicWasmRunAvailable = (route = CRISPBASIC_WASM_RUNS[0], {remoteToolchains,
+    isolatedSdl = globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === 'function'} = {}) =>
+    crispBasicWasmBuildAvailable(remoteToolchains) && (!route.isolated || isolatedSdl);
