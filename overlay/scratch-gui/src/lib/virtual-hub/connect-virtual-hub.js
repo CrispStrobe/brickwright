@@ -21,6 +21,8 @@
 // another virtual hub. Disconnecting first also prevents reuse of a peripheral session the
 // extension held before (a real hub, or a hub of the previous scene).
 
+const virtualChoosers = new WeakMap();
+
 /**
  * @param {object} options
  * @param {object} [options.host] the window (globalThis)
@@ -44,8 +46,17 @@ export async function connectVirtualHub ({host = globalThis, extensionId = 'the 
     }
     if (!hubState) throw new Error(`The virtual hub for ${extensionId} is unavailable.`);
     const previous = host.__brickwrightChooseVirtualBluetooth;
+    const superseded = virtualChoosers.get(previous);
+    if (superseded) superseded.retired = true;
+    const lease = {previous, retired: false};
     let selected = false;
+    const assertCurrent = () => {
+        if (lease.retired || host.__brickwrightChooseVirtualBluetooth !== chooser) {
+            throw new DOMException('The virtual hub connection was superseded.', 'AbortError');
+        }
+    };
     const chooser = candidates => {
+        assertCurrent();
         const candidate = candidates.find(item => item.hubState === hubState);
         if (!candidate) throw new Error(`The virtual hub for ${extensionId} is not among the offered devices.`);
         selected = true;
@@ -53,18 +64,30 @@ export async function connectVirtualHub ({host = globalThis, extensionId = 'the 
         return candidate;
     };
     chooser.virtualOnly = true;
+    chooser.offers = peripheral => peripheral.hubState === hubState;
+    virtualChoosers.set(chooser, lease);
     host.__brickwrightChooseVirtualBluetooth = chooser;
     try {
         if (connected()) {
             await disconnect();
+            assertCurrent();
             if (connected()) throw new Error(`Could not disconnect the previous ${extensionId} connection.`);
         }
         await connect();
+        assertCurrent();
         const started = Date.now();
-        while (!connected() && Date.now() - started < timeoutMs) await wait(50);
+        while (!connected() && Date.now() - started < timeoutMs) {
+            await wait(50);
+            assertCurrent();
+        }
         if (!selected || !connected()) throw new Error(`No connection from ${extensionId} to its virtual hub.`);
     } finally {
-        host.__brickwrightChooseVirtualBluetooth = previous;
+        lease.retired = true;
+        if (host.__brickwrightChooseVirtualBluetooth === chooser) {
+            let restore = previous;
+            while (virtualChoosers.get(restore)?.retired) restore = virtualChoosers.get(restore).previous;
+            host.__brickwrightChooseVirtualBluetooth = restore;
+        }
     }
 }
 

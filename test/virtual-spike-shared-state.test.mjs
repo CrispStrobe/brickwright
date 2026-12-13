@@ -64,3 +64,42 @@ test('BLE dispose is idempotent and releases state subscriptions', () => {
     assert.equal(state.listeners.size, 0);
     assert.equal(state.transports.size, 0);
 });
+
+test('disposing an unselected BLE offer does not stop the live SPIKE session', () => {
+    const state = new HubState();
+    state.setSimulationEnabled(true);
+    const active = new VirtualSpikePrimePeripheral({hubState: state});
+    const unused = new VirtualSpikePrimePeripheral({hubState: state});
+    active.connect();
+    state.setMotorSpeed('A', 80);
+    state.stepMotors(1000);
+    assert.throws(() => unused.connect(), {name: 'NetworkError'});
+    unused.dispose();
+    assert.equal(state.data.motors[0].speed, 80);
+    assert.equal(state.data.connected, true);
+    active.disconnect();
+});
+
+test('disabling a simulated SPIKE hub closes its selected BLE transport', () => {
+    const state = new HubState();
+    state.setSimulationEnabled(true);
+    const peripheral = new VirtualSpikePrimePeripheral({hubState: state});
+    let closed = 0;
+    peripheral.connect();
+    peripheral.setTransportClose(() => closed++);
+    state.setSimulationEnabled(false);
+    assert.equal(closed, 1);
+    assert.equal(state.data.connected, false);
+    assert.equal(state.listeners.size, 0);
+    peripheral.dispose();
+    assert.equal(closed, 1);
+});
+
+test('an already disposed SPIKE offer cannot reconnect even while simulation is enabled', () => {
+    const state = new HubState();
+    state.setSimulationEnabled(true);
+    const peripheral = new VirtualSpikePrimePeripheral({hubState: state});
+    peripheral.dispose();
+    assert.throws(() => peripheral.connect(), /not enabled/);
+    assert.equal(state.transports.size, 0);
+});

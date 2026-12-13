@@ -80,6 +80,8 @@ const writeInt32 = (target, offset, value) =>
     new DataView(target.buffer, target.byteOffset, target.byteLength)
         .setInt32(offset, clampInt(value, -2147483648, 2147483647), true);
 
+const connectedPeripherals = new WeakMap();
+
 export class VirtualSpikePrimePeripheral {
     constructor ({id = 'brickwright-virtual-spike-prime', name = 'Brickwright Virtual SPIKE Prime',
         hubState = new VirtualSpikeHubState()} = {}) {
@@ -101,24 +103,47 @@ export class VirtualSpikePrimePeripheral {
         this._sink = null;
     }
 
+    isAvailable () {
+        return !this._disposed && this.state.simulationEnabled && this.state.firmwareTarget !== 'legacy-v2';
+    }
+
     connect () {
-        if (!this.state.simulationEnabled || this.state.firmwareTarget === 'legacy-v2') {
-            throw new Error('virtual SPIKE BLE is not enabled for this firmware profile');
-        }
+        if (!this.isAvailable()) throw new Error('virtual SPIKE BLE is not enabled for this firmware profile');
+        const owner = connectedPeripherals.get(this.hubState);
+        if (owner === this) return;
+        if (owner) throw new DOMException('The virtual SPIKE hub already has a BLE connection.', 'NetworkError');
+        connectedPeripherals.set(this.hubState, this);
         this.state.connected = true;
-        this._unsubscribe ||= this.hubState.subscribe(() => this.emitDeviceNotification());
-        this._unregisterTransport ||= this.hubState.registerTransport('ble', () => this.disconnect(false));
+        this._unsubscribe = this.hubState.subscribe(() => this.emitDeviceNotification());
+        this._unregisterTransport = this.hubState.registerTransport('ble', () => this._retire(false));
     }
 
     disconnect (stop = true) {
+        if (connectedPeripherals.get(this.hubState) !== this) return;
+        connectedPeripherals.delete(this.hubState);
         if (this._unsubscribe) { this._unsubscribe(); this._unsubscribe = null; }
         if (this._unregisterTransport) { this._unregisterTransport(); this._unregisterTransport = null; }
         this.state.connected = false;
-        if (stop) this.hubState.stopAll();
         this._frame = [];
+        if (stop) this.hubState.stopAll();
     }
 
-    dispose () { this.disconnect(); this._sink = null; }
+    setTransportClose (close) { this._closeTransport = close; }
+
+    _retire (stop) {
+        const close = this._closeTransport;
+        this._closeTransport = null;
+        this._sink = null;
+        try { this.disconnect(stop); }
+        finally { close?.(); }
+    }
+
+    dispose () {
+        if (this._disposed) return;
+        this._disposed = true;
+        try { this._retire(true); }
+        finally { this.onDispose?.(); }
+    }
 
     setNotificationSink (sink) {
         this._sink = sink;
@@ -302,8 +327,13 @@ export const registerVirtualSpikePrime = options => {
     const removeFactory = registerVirtualPeripheral(() => {
         if (!hubState.data.simulationEnabled || hubState.data.firmwareTarget === 'legacy-v2') return null;
         lastPeripheral = new VirtualSpikePrimePeripheral({...options, hubState});
-        peripherals.add(lastPeripheral);
-        return lastPeripheral;
+        const peripheral = lastPeripheral;
+        peripheral.onDispose = () => {
+            peripherals.delete(peripheral);
+            if (lastPeripheral === peripheral) lastPeripheral = null;
+        };
+        peripherals.add(peripheral);
+        return peripheral;
     });
     const unregister = () => {
         removeFactory();
