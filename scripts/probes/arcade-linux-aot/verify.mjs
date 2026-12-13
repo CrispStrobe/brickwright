@@ -27,7 +27,7 @@ const cc = process.env.BW_ARCADE_PROBE_CC || 'cc';
 const prefix = process.env.BW_ARCADE_PROBE_SDL_PREFIX;
 const sdlArgs = prefix ? [
     '-I' + join(prefix, 'usr/include/SDL2'),
-    '-I' + join(prefix, 'usr/include', run(cc, ['-dumpmachine']).trim(), 'SDL2'),
+    '-I' + join(prefix, 'usr/include', run(cc, ['-dumpmachine']).trim()),
     '-l:libSDL2-2.0.so.0'
 ] : run('pkg-config', ['--cflags', '--libs', 'sdl2']).trim().split(/\s+/);
 run(cc, ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I' + directory,
