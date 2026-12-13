@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {CRISPBASIC_CPM_PROFILE, crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {circuitGalleryExample, isAtmega328pCircuitFirmware, fetchExampleBench, requestExampleHandoff} from '../overlay/scratch-gui/src/lib/example-bench.js';
-import {codeExampleMachines, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import * as codeExampleLibrary from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {codeExampleStage, crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import retroExamples, {compactLogoExamples} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
 import {logoEmTargets} from '../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
@@ -21,6 +21,7 @@ import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-s
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
 const importer = readPseudocodeImporterSource();
+const {codeExampleMachines, resolveCodeExampleTarget} = codeExampleLibrary;
 const methods = [
     'activeCode () {',
     'loadCatalog () {',
@@ -31,10 +32,10 @@ const methods = [
     'allowsCodeLanguage (lang) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false, idle = null) {',
-    'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
+    'async loadCatalogExample (ex, deviceOverride, options = {}) {',
     'async applyCodeExampleController (example, request) {',
     'restoreCodeExampleController (runtime, layout) {',
-    'async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
+    'async loadExample (key, options = {}) {',
     'async restoreMachineSnapshot (snapshot, vm) {',
     'syncCodeRunRoute () {',
     'setCodeActionPreference (key, selected) {',
@@ -76,7 +77,7 @@ function fixture (bindings = {}) {
     const editor = new Editor();
     editor.props = {vm: {runtime: {}}, dispatch: action => titles.push(action.title), isVisible: false};
     editor.state = {lang: 'pseudocode', buffers: {pseudocode: 'DEVICE Z80'},
-        codeExampleLibrary: {codeExampleBasicProfile: () => null, codeExampleMachines: () => [],
+        codeExampleLibrary: {codeExampleAcceptsTarget: codeExampleLibrary.codeExampleAcceptsTarget, codeExampleBasicProfile: () => null, codeExampleMachines: () => [],
             resolveCodeExampleTarget: example => example.machine}};
     editor.L = {noChips: 'Stage', stError: String};
     editor.publishGameControls = game => controls.push(game);
@@ -951,7 +952,7 @@ test('a passive catalog selection opens the right Circuit pane without touching 
     isolated.editor.state.codeExampleLibrary.resolveCodeExampleTarget = resolveCodeExampleTarget;
     assert.equal(await isolated.editor.chooseCodeExample({
         id: 'passive', kind: 'circuit', files: {program: 'notes.bw', circuit: 'bench.json'}
-    }, 'stage'), true);
+    }, null, undefined, true), true);
     assert.equal(target.mode, 'circuit-only');
     assert.equal(isolated.editor.state.buffers.pseudocode, source);
     assert.deepEqual(isolated.events.at(-1), {type: 'circuit-view', detail: {fullWidth: true, dock: 'off'}});
@@ -1000,4 +1001,57 @@ test('closing the examples picker cancels a pick only before its source is appli
     editor.finishCodeExampleSelection(request);
     assert.equal(editor.state.busy, false);
     assert.deepEqual(runs, ['bw-run-active-code']);
+});
+
+test('the picker retargets a bundled example to the board named in the confirmation', async () => {
+    const {editor} = fixture();
+    editor.state.codeExampleLibrary = codeExampleLibrary;
+    editor._loadBundledExamples = async () => ({sample: 'DEVICE Z80'});
+    editor.lib = async () => ({default: {}});
+    const result = await editor.chooseCodeExample({
+        id: 'sample', origin: 'bundled', language: 'pseudocode', machine: 'z80', machines: ['pico']
+    }, 'pico', undefined, true);
+    assert.equal(result, true);
+    assert.match(editor.state.codeDocument.code, /^DEVICE PICO/i);
+});
+
+test('a bundled retarget refusal leaves the current document intact and reaches the picker', async () => {
+    const {editor} = fixture();
+    editor.state.codeExampleLibrary = codeExampleLibrary;
+    editor._loadBundledExamples = async () => ({sample: 'DEVICE Z80\nPIN led = P0 OUTPUT'});
+    editor.lib = async () => ({default: {retargetPseudocode: () => ({ok: false, reasons: ['pin mapping refused']})}});
+    const buffers = editor.state.buffers;
+    await assert.rejects(editor.chooseCodeExample({
+        id: 'sample', origin: 'bundled', language: 'pseudocode', machine: 'z80', machines: ['pico']
+    }, 'pico', undefined, true), /pin mapping refused/);
+    assert.equal(editor.state.buffers, buffers);
+});
+
+test('a missing bundled program reports a picker error instead of doing nothing', async () => {
+    const {editor} = fixture();
+    editor.state.codeExampleLibrary = codeExampleLibrary;
+    editor._loadBundledExamples = async () => ({});
+    await assert.rejects(editor.chooseCodeExample({
+        id: 'missing', origin: 'bundled', language: 'pseudocode', kind: 'stage'
+    }, 'stage', undefined, true), /could not be loaded/);
+});
+
+test('a catalog program with a DEVICE cannot be opened as a Scratch-stage example', async () => {
+    const {editor} = fixture({fetch: async () => ({ok: true, text: async () => 'DEVICE PICO'})});
+    editor.state.codeExampleLibrary = codeExampleLibrary;
+    const buffers = editor.state.buffers;
+    await assert.rejects(editor.chooseCodeExample({
+        id: 'mislabelled', kind: 'stage', files: {program: 'demo.bw'}
+    }, 'scratch-stage', undefined, true), /requires PICO/);
+    assert.equal(editor.state.buffers, buffers);
+});
+
+test('the loader refuses a stage-only source sent to a concrete machine', async () => {
+    const {editor} = fixture();
+    editor.state.codeExampleLibrary = codeExampleLibrary;
+    const buffers = editor.state.buffers;
+    await assert.rejects(editor.chooseCodeExample({
+        id: 'console', kind: 'stage', language: 'python', source: 'print(42)'
+    }, 'pico', undefined, true), /unavailable for the selected machine/);
+    assert.equal(editor.state.buffers, buffers);
 });
