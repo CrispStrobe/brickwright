@@ -7375,7 +7375,8 @@ class PseudocodeImporter extends React.Component {
                 else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                     window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
                 this.deliverAssembly({format: 'firmware', target: 'microbit', kind: 'labwired',
-                    ...(wired ? {keepCircuitView: true} : {labwiredChip: MICROBIT_V2_LABWIRED_BOARD}),
+                    labwiredChip: wired ? '' : MICROBIT_V2_LABWIRED_BOARD,
+                    ...(wired && {keepCircuitView: true}),
                     firmware: {name: wired ? 'microbit-v2-tft-wired.hex' : tft ? 'microbit-v2-tft-basic.elf' : 'microbit-v2-basic.elf',
                         bytes, device: 'microbit', focusController: !wired, firmwareVdu: true,
                         ...(tft && {microbitTft: true, clearOnStop: true}),
