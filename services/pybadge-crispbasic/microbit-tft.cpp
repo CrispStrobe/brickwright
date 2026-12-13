@@ -98,6 +98,11 @@ void initialise() {
     pinMode(clockPin, OUTPUT);
     digitalWrite(clockPin, LOW);
     pinMode(mosiPin, OUTPUT);
+    // Establish a driven idle level before the first selected transfer. The
+    // wired bridge sees both transitions while CS is still high, even when
+    // the initial low latch matches the level already sampled by the CPU.
+    digitalWrite(mosiPin, HIGH);
+    digitalWrite(mosiPin, LOW);
 #else
     // Keep the internal sensor bus on its own shared serial instance.
     // P13 and P15 are the SDK's SCK and MOSI edge pads.

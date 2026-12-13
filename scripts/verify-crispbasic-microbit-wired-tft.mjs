@@ -55,6 +55,8 @@ for (const missing of [null, 'sck', 'power-edge']) {
         assert.deepEqual(colors, missing ? {magenta: 0, green: 0} : {magenta: 128, green: 357});
         if (!missing) {
             assert.equal(state.displayOn, true);
+            assert.equal(state.sleeping, false);
+            assert.equal(state.gram[86 * 128 + 20], 0x07e0);
             assert.equal(state.gram[159 * 128], 0xf81f);
             assert.equal(state.gram[160 * 128 - 1], 0xf81f);
         } else assert.equal(state.writes, 0);
