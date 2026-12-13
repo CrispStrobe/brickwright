@@ -15,6 +15,15 @@ LCD, ADC, and motion-sensor calls after reseating onto Pico, micro:bit,
 and STM32F030. The native SH1106 text facade was checked separately
 with complete frames and NACK injection on STM32F030 and STM32G030.
 
+The Uno R3 quick-start replay with CrispLib `3d34725`, Board `8318abe`,
+and Circuit UI `cc1ff08` checked the exact result printed by every program
+and verified drive release after exit. It also checked the GPIO and PWM
+edges, both LCD rows, motor rotation and coast, DAC voltage, EEPROM
+contents, matrix row, OLED framebuffer, and servo pulse widths on their
+authored benches. The ten shipped SH1106 images passed separately on
+the STM32F030 and STM32G030 native wired replayers.
+[Device-by-device results](https://github.com/CrispStrobe/CrispLib/blob/3d34725fb844653a5cad05e8ad4b132e0ce7e569/docs/circuit-api/README.md#tested-quick-starts)
+
 ```sh
 CRISPLIB_SDK_DIR=/path/to/CrispLib CRISPLIB_CHECK_API_DOCS=1 \
   CRISPLIB_CHECK_EXAMPLE_SOURCE=1 npm run test:crisplib-circuit
