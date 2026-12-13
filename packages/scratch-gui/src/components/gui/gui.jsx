@@ -304,11 +304,11 @@ const GUIComponent = props => {
         };
         const result = event => {
             const detail = event.detail || {};
-            setStarterBusy(false);
             if (String(detail.journeyId || '').startsWith('lesson:')) {
                 window.dispatchEvent(new CustomEvent('bw-lesson-project-result', {detail}));
                 return;
             }
+            setStarterBusy(false);
             if (detail.ok) {
                 try {
                     localStorage.setItem(STARTER_COMPLETE_KEY, '1');
@@ -443,21 +443,25 @@ const GUIComponent = props => {
     React.useEffect(() => {
         const openLessonProject = event => {
             const lesson = event.detail || {};
+            if (lesson.signal?.aborted) return;
+            event.preventDefault?.();
+            const journeyId = lesson.journeyId || `lesson:${lesson.id}`;
             if (lesson.loadMode === 'logikus') {
                 // The Logikus bench is app-owned and opens beside the current
                 // project; it does not load a vendored gallery example.
                 window.dispatchEvent(new CustomEvent('bw-logikus-open', {detail: {
                     presetId: lesson.presetId,
-                    journeyId: `lesson:${lesson.id}`
+                    journeyId
                 }}));
                 return;
             }
             const editorTab = lesson.loadMode === 'program-only' ? 3 : 4;
             props.onActivateTab(editorTab);
             window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                id: `lesson:${lesson.id}`,
+                id: journeyId,
                 exampleId: lesson.exampleId,
-                mode: lesson.loadMode
+                mode: lesson.loadMode,
+                ...(lesson.signal ? {signal: lesson.signal} : {})
             }}));
         };
         window.addEventListener('bw-open-lesson-project', openLessonProject);

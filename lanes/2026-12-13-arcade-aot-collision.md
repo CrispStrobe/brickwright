@@ -1,7 +1,7 @@
 # Qualify sprite image changes and overlap in the Linux Arcade AOT probe
 
 - Owner: Codex.
-- Worktree: /mnt/volume1/brickwright-microbit-uart-integration.
+- Worktree: isolated checkout.
 - Base: b9a36055.
 - Status: Done.
 - Scope: NA-03c literal sprite image changes and Boolean `overlapsWith` for the existing named sprite subset. Owns probe source, docs and focused tests. Excludes product wiring, general sprite event registration, tile physics and transformed images.
