@@ -209,12 +209,15 @@ same verified assets and native engine as the Benchmarks panel.
 ```sh
 node scripts/verify-native-benchmarks-cli.mjs
 node scripts/verify-native-benchmarks-cli.mjs native-sieve
+node scripts/verify-native-benchmarks-cli.mjs --list --json
+node scripts/verify-native-benchmarks-cli.mjs --json
 ```
 
 The Sieve checks Stop during native execution and checks the exact count
 and sum from a fresh run. TOPBENCH verifies the screen score and CGA query
 contract. Whetstone verifies its double-precision module results. The
-checks report guest completion and output.
+checks report guest completion and output. The JSON report gives elapsed host
+time per check, including media preparation and any cancellation probe.
 
 ## Browser-free Z80 and 6502 machine checks
 
@@ -245,10 +248,11 @@ node scripts/verify-8bit-machines.mjs --json cpm-bbc-vdp 6502-bbc-video
 These checks cover the guest output and framebuffer through the production
 runner. The hosted browser suite covers Controller layout and focus.
 
-The eight-bit, 8086 ROM, 6502 firmware, Pico and Unix, MINIX native C, and DOS
-guest scripts share the same report format. Use `--list` to see route IDs
-without booting, and use `--json` to write the board pin and per-route results
-to standard output. Progress and failures go to standard error in JSON mode.
+The eight-bit, 8086 ROM, 6502 firmware, Pico and Unix, MINIX native C, DOS
+guest, and native 386 benchmark scripts share the same report format. Use
+`--list` to see route IDs without booting, and use `--json` to write the board
+pin and per-route results to standard output. Progress and failures go to
+standard error in JSON mode.
 A failed route returns exit code 1 after the remaining selected routes finish.
 
 ## Browser-free Pico BASIC and Unix guest checks
