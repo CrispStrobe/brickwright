@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {defaultImageFetcher} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
+import {activateConfig, defaultImageFetcher} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {downloadGuestWebArtifact} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 
 const url = 'https://media.example/boot.img';
@@ -142,4 +142,33 @@ test('a complete chunked image hashes the decoded bytes and ignores wire Content
     const image = await defaultImageFetcher({url, bytes: 3, sha256: expected.toUpperCase()});
     assert.deepEqual(image, {bytes: Uint8Array.of(1, 2, 3), sha256: expected});
     assert.equal(body.locked, false);
+});
+
+test('a failed companion closes another image stream before the machine launch reports the failure', async t => {
+    const bootUrl = '/boot.img';
+    const biosUrl = '/bios.rom';
+    let bodyCancelled = false;
+    let source;
+    let biosResponse;
+    let reading;
+    const pulled = new Promise(resolve => { reading = resolve; });
+    const body = new ReadableStream({
+        start (controller) { source = controller; },
+        pull () { reading(); },
+        cancel () { bodyCancelled = true; }
+    }, {highWaterMark: 0});
+    t.mock.method(globalThis, 'fetch', requested => requested === bootUrl ?
+        new Response(body) : new Promise(resolve => { biosResponse = resolve; }));
+    const launch = activateConfig({machine: 'i80386', slots: {hdd: bootUrl, bios: biosUrl}});
+    await pulled;
+    try {
+        biosResponse(new Response(null, {status: 404}));
+        let failure;
+        launch.catch(error => { failure = error; });
+        // Wait for the default fetcher to reject and abort the sibling stream.
+        await new Promise(resolve => setImmediate(resolve));
+        assert.match(failure?.message || '', /bios: .*HTTP 404/);
+        assert.equal(bodyCancelled, true);
+        assert.equal(body.locked, false);
+    } finally { if (!bodyCancelled) source.close(); }
 });

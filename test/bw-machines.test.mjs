@@ -792,7 +792,7 @@ test('cancelling a machine launch aborts its boot and companion downloads', asyn
     const {signal} = controller;
     const requests = [];
     t.mock.method(globalThis, 'fetch', (url, opts) => {
-        requests.push({url, cancellable: opts?.signal === signal});
+        requests.push({url, signal: opts?.signal});
         if (!opts?.signal) return Promise.resolve(new Response(Uint8Array.of(0)));
         return new Promise((resolve, reject) => {
             opts.signal.addEventListener('abort', () => reject(opts.signal.reason), {once: true});
@@ -801,8 +801,11 @@ test('cancelling a machine launch aborts its boot and companion downloads', asyn
     const run = runMachineConfig(config, {signal, dispatch: () => assert.fail('cancelled launch dispatched')});
     controller.abort();
     assert.equal((await run).mode, 'cancelled');
-    assert.deepEqual(requests, ['/freedos-hd.img', '/bochs-bios.bin', '/seavgabios.bin']
-        .map(url => ({url, cancellable: true})));
+    assert.deepEqual(requests.map(request => request.url), ['/freedos-hd.img', '/bochs-bios.bin', '/seavgabios.bin']);
+    const transferSignal = requests[0].signal;
+    assert.notEqual(transferSignal, signal, 'the transfer group can stop without retiring the launch owner');
+    for (const request of requests) assert.equal(request.signal, transferSignal);
+    assert.equal(transferSignal.reason, signal.reason);
 });
 
 test('a compiled CP/M program forwards its launch owner to the machine media', async t => {

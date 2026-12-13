@@ -591,7 +591,7 @@ test('MS-DOS 4.00 downloads the correct floppy and dispatches it for each machin
     }
 });
 
-test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to ASCII LF', async () => {
+test('MikeOS BASIC is offered on the 386 and normalizes its source to ASCII LF', async () => {
     const {mikeosBasicSource, mikeosBasicSample} = await import('../overlay/scratch-gui/src/lib/bw-machines/mikeos-basic.js');
     const {basicProfilesFor, standaloneBasicDrafts} = await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
     const desktop = libraryMedia.find(item => item.id === 'mikeos-4.7');
@@ -599,7 +599,10 @@ test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to 
     assert.equal(lesson.machine, 'i80386');
     assert.equal(lesson.localFloppy, desktop.localFloppy);
     assert.equal(desktop.codeFromFloppy, undefined);
-    assert.ok(!basicProfilesFor('i80386').some(profile => profile.id === 'mikeos-basic'));
+    const profile = basicProfilesFor('i80386').find(candidate => candidate.id === lesson.id);
+    assert.equal(profile?.guestLibrary, lesson.id);
+    assert.equal(profile?.standalone, true);
+    assert.equal(basicProfilesFor('i8086').some(candidate => candidate.id === lesson.id), false);
     assert.deepEqual(standaloneBasicDrafts({'mikeos-basic': mikeosBasicSample}), {'mikeos-basic': mikeosBasicSample});
     assert.equal(new TextDecoder().decode(mikeosBasicSource('PRINT 42\r\nEND\r\n\n')), 'PRINT 42\nEND\n');
     assert.throws(() => mikeosBasicSource('END '.repeat(2049)), /8 KiB/);
@@ -1044,7 +1047,7 @@ test('the CHIP-8 offline player verifies its exact bytes before reaching native 
     await assert.rejects(saveLibraryPlayer(sample), /sha256 mismatch/);
     responseBytes = bytes;
     await assert.rejects(saveLibraryPlayer({...sample, offlinePlayer: {...offlinePlayer, size: bytes.length + 1}}),
-        /Download size differs/);
+        new RegExp(`expected ${bytes.length + 1} bytes, got ${bytes.length}`));
     await assert.rejects(saveLibraryPlayer(sample, AbortSignal.abort()), {name: 'AbortError'});
     assert.equal(fetch.mock.callCount(), 3);
     assert.equal(saves.length, 1);

@@ -203,6 +203,34 @@ async function resolveSlot(ref, fetcher, slotId, signal, allowEmpty = false) {
     return resolved;
 }
 
+/** Required media share an attempt. A failed transfer releases its siblings. */
+async function resolveMediaGroup(items, signal, read) {
+    signal?.throwIfAborted();
+    if (!items.length) return [];
+    const group = items.length > 1 ? new AbortController() : null;
+    const readSignal = group?.signal ?? signal;
+    let onAbort;
+    try {
+        const aborted = signal && new Promise((resolve, reject) => {
+            onAbort = () => {
+                reject(signal.reason);
+                group?.abort(signal.reason);
+            };
+            signal.addEventListener('abort', onAbort, {once: true});
+        });
+        const reads = Promise.all(items.map(item => read(item, readSignal)));
+        const results = await (aborted ? Promise.race([reads, aborted]) : reads);
+        signal?.throwIfAborted();
+        return results;
+    } catch (error) {
+        group?.abort(error);
+        signal?.throwIfAborted();
+        throw error;
+    } finally {
+        if (onAbort) signal.removeEventListener('abort', onAbort);
+    }
+}
+
 function mountEntries(mounts, system) {
     if (mounts == null) return [];
     if (!isObj(mounts)) throw new Error(`${system} mounts must be a filename-to-image map`);
@@ -218,8 +246,8 @@ function mountEntries(mounts, system) {
 }
 
 async function resolveMounts(entries, system, fetcher, signal, primaryName, primaryBytes) {
-    const loaded = await Promise.all(entries.map(async ([name, ref]) =>
-        [name, (await resolveSlot(ref, fetcher, name, signal, true)).bytes]));
+    const loaded = await resolveMediaGroup(entries, signal, async ([name, ref], readSignal) =>
+        [name, (await resolveSlot(ref, fetcher, name, readSignal, true)).bytes]);
     const files = new Map();
     for (const [name, bytes] of loaded) {
         const previous = name === primaryName ? primaryBytes : files.get(name);
@@ -329,22 +357,32 @@ export async function activateConfig(config, opts = {}) {
         throw new Error('Invalid CP/M program filename');
     }
 
-    // ALL AT ONCE. The boot image and every companion are fetched in parallel:
-    // one after the other, the Linux lesson's three files (9.5 MB) cost the sum
-    // of three round trips before the first instruction. They are started in
-    // declaration order and judged in that order, so the first failing slot is
-    // the one reported (by name), and no rejection is left unhandled.
-    const fetches = [bootSlotId, ...extraSlots].map(id =>
-        resolveSlot(cfg.slots[id], fetcher, id, signal, Boolean(spectrumRoms && id === 'tape')));
-    const settled = await Promise.allSettled(fetches);
-    const failed = settled.find(r => r.status === 'rejected');
-    if (failed) throw failed.reason;
-    const resolved = settled[0].value;
-    const media = {};
-    extraSlots.forEach((id, i) => { media[id] = settled[i + 1].value; });
-    if (externalXtBios && media.bios.bytes.length !== 8192) {
-        throw new Error('The XT firmware profile requires an 8 KiB BIOS.');
-    }
+    // Validate each image as it arrives so an invalid companion can stop
+    // downloads even while the boot image is still in flight.
+    let snapshotFormat;
+    const [resolved, ...loaded] = await resolveMediaGroup([bootSlotId, ...extraSlots], signal, async (id, readSignal) => {
+        const ref = cfg.slots[id];
+        const image = await resolveSlot(ref, fetcher, id, readSignal, Boolean(spectrumRoms && id === 'tape'));
+        if (id === 'bios' && externalXtBios && image.bytes.length !== 8192) {
+            throw new Error('The XT firmware profile requires an 8 KiB BIOS.');
+        }
+        if (spectrumRoms?.includes(id) && image.bytes.length !== 16384) {
+            throw new Error(`Spectrum ${id} must contain 16384 bytes`);
+        }
+        if (spectrumRoms && (id === 'tape' || id === 'snapshot')) {
+            const {spectrumMediaSuffix, validateSpectrumTape, validateSpectrumSnapshot} =
+                await import('./spectrum-file-input.js');
+            readSignal?.throwIfAborted();
+            const suffix = spectrumMediaSuffix(id, ref.url, true);
+            if (id === 'tape') validateSpectrumTape(image.bytes, suffix);
+            else {
+                snapshotFormat = suffix.slice(1) || undefined;
+                await validateSpectrumSnapshot(image.bytes, snapshotFormat, cfg.machine, readSignal);
+            }
+        }
+        return image;
+    });
+    const media = Object.fromEntries(extraSlots.map((id, i) => [id, loaded[i]]));
 
     const bootMedia = {
         slot: bootSlotId,
@@ -368,20 +406,6 @@ export async function activateConfig(config, opts = {}) {
     if (spectrumRoms) {
         const entries = Object.fromEntries([...spectrumRoms, 'tape', 'snapshot']
             .filter(id => cfg.slots[id]).map(id => [id, id === bootSlotId ? resolved.bytes : media[id].bytes]));
-        for (const id of spectrumRoms) {
-            if (entries[id].length !== 16384) throw new Error(`Spectrum ${id} must contain 16384 bytes`);
-        }
-        let snapshotFormat;
-        if (entries.tape || entries.snapshot) {
-            const {spectrumMediaSuffix, validateSpectrumTape, validateSpectrumSnapshot} =
-                await import('./spectrum-file-input.js');
-            signal?.throwIfAborted();
-            if (entries.tape) validateSpectrumTape(entries.tape, spectrumMediaSuffix('tape', cfg.slots.tape.url, true));
-            if (entries.snapshot) {
-                snapshotFormat = spectrumMediaSuffix('snapshot', cfg.slots.snapshot.url, true).slice(1) || undefined;
-                await validateSpectrumSnapshot(entries.snapshot, snapshotFormat, cfg.machine, signal);
-            }
-        }
         bootMedia.spectrum = {kind: cfg.machine, entries, ...(snapshotFormat && {snapshotFormat})};
     }
     if (cfg.machine === 'gpascal') bootMedia.profile = 'gpascal';

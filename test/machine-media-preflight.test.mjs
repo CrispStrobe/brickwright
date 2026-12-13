@@ -205,3 +205,91 @@ test('named AT profiles skip a BIOS POST slot they cannot boot independently', a
     assert.equal(bootMedia.slot, 'hdd');
     assert.deepEqual(bootMedia.i80386Media, {bios: Uint8Array.of(2)});
 });
+
+async function withoutStalledTransfer(activation) {
+    let watchdog;
+    try {
+        return await Promise.race([activation, new Promise((resolve, reject) => {
+            watchdog = setTimeout(() => reject(new Error('Activation kept waiting for a stalled transfer')), 1500);
+        })]);
+    } finally { clearTimeout(watchdog); }
+}
+
+const linuxGroup = {machine: 'riscv32', slots: {kernel: 'kernel', initrd: 'initrd', snapshot: 'snapshot'}};
+const xtGroup = {machine: 'i8086', machineConfig: 'PCXT8086_FIRMWARE',
+    slots: {floppy: 'boot.img', bios: {url: 'xt.bin', sha256: 'a'.repeat(64)}}};
+const spectrumGroup = {machine: 'zx128', slots: {rom0: 'rom0', rom1: 'rom1'}};
+const dosGroup = {machine: 'i8086', slots: {com: 'program.com'},
+    provenance: {dosMount: {'ONE.DAT': 'one.dat', 'TWO.DAT': 'two.dat'}}};
+const cpmGroup = {machine: 'z80', slots: {cpmsys: 'program.com'},
+    provenance: {cpmLaunch: 'PROG.COM', cpmMount: {'ONE.DAT': 'one.dat', 'TWO.DAT': 'two.dat'}}};
+
+for (const [label, config, failing, result, message] of [
+    ['Linux kernel HTTP failure', linuxGroup, 'kernel', () => { throw new Error('HTTP 503'); }, /kernel: HTTP 503/],
+    ['Linux initramfs is empty', linuxGroup, 'initrd', () => ({bytes: new Uint8Array()}), /initrd: image is empty/],
+    ['Linux snapshot has invalid bytes', linuxGroup, 'snapshot', () => ({bytes: null}), /snapshot: fetcher .* returned no bytes/],
+    ['XT BIOS is the wrong size', xtGroup, 'xt.bin', () => ({bytes: Uint8Array.of(1)}), /XT firmware profile requires an 8 KiB BIOS/],
+    ['Spectrum second ROM is short', spectrumGroup, 'rom1', () => ({bytes: Uint8Array.of(1)}), /Spectrum rom1 must contain 16384/],
+    ['Spectrum tape is truncated', {machine: 'zx48', slots: {rom: 'rom', tape: 'program.tap'}},
+        'program.tap', () => ({bytes: Uint8Array.of(3, 0, 0)}), /Spectrum TAP block 1 is truncated/],
+    ['Spectrum snapshot is invalid', {machine: 'zx48', slots: {rom: 'rom', snapshot: 'state.z80'}},
+        'state.z80', () => ({bytes: Uint8Array.of(1)}), /Spectrum snapshot:/],
+    ['DOS mounted file is unavailable', dosGroup, 'two.dat', () => { throw new Error('missing'); }, /TWO.DAT: missing/],
+    ['CP/M mounted file is unavailable', cpmGroup, 'two.dat', () => { throw new Error('missing'); }, /TWO.DAT: missing/]
+]) {
+    test(`${label} aborts stalled sibling transfers and keeps the failing image diagnostic`, async () => {
+        const owner = new AbortController();
+        const stalled = new Map();
+        await assert.rejects(withoutStalledTransfer(activateConfig(config, {signal: owner.signal, fetcher: ({url}, {signal}) => {
+            if (url === failing) return result();
+            if (url === 'program.com') return {bytes: Uint8Array.of(0xc9)};
+            stalled.set(url, signal);
+            return new Promise(() => {});
+        }})), message);
+        assert.equal(stalled.size, config === linuxGroup ? 2 : 1);
+        for (const signal of stalled.values()) {
+            assert.equal(signal.aborted, true);
+            assert.match(signal.reason.message, message);
+        }
+        assert.equal(owner.signal.aborted, false, 'the owner remains available for a retry');
+    });
+}
+
+for (const [label, config, count] of [['group', linuxGroup, 3], ['single image', {machine: 'z80', slots: {rom: 'z80.bin'}}, 1]]) {
+    test(`cancelling a ${label} finishes even when the fetcher ignores its signal`, async () => {
+        const owner = new AbortController();
+        const reason = new Error('The active machine changed');
+        const late = [];
+        const activation = activateConfig(config, {signal: owner.signal,
+            fetcher: (_ref, {signal}) => new Promise((resolve, reject) => late.push({signal, reject}))});
+        assert.equal(late.length, count);
+        owner.abort(reason);
+        await assert.rejects(withoutStalledTransfer(activation), error => error === reason);
+        for (const {signal, reject} of late) {
+            assert.equal(signal.reason, reason);
+            reject(new Error('obsolete transport failure'));
+        }
+    });
+}
+
+test('a failed media attempt can be retried under the same launch owner with fresh transfers', async () => {
+    const owner = new AbortController();
+    const images = Uint8Array.of(1);
+    const started = [];
+    let prior;
+    await assert.rejects(activateConfig(linuxGroup, {signal: owner.signal, fetcher: ({url}, {signal}) => {
+        prior = signal;
+        if (url === 'kernel') throw new Error('unavailable');
+        return {bytes: images};
+    }}), /kernel: unavailable/);
+    const recovered = await activateConfig(linuxGroup, {signal: owner.signal, fetcher: async ({url}, {signal}) => {
+        started.push(url);
+        assert.equal(signal.aborted, false);
+        assert.notEqual(signal, prior);
+        return {bytes: Uint8Array.of(url.length)};
+    }});
+    assert.equal(prior.aborted, true);
+    assert.deepEqual(started, ['kernel', 'initrd', 'snapshot']);
+    assert.deepEqual(Object.keys(recovered.media), ['initrd', 'snapshot']);
+    assert.deepEqual(recovered.bootMedia.linuxSnapshot, Uint8Array.of(8));
+});
