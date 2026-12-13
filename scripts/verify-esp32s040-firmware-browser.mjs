@@ -218,10 +218,10 @@ async function run () {
 
 async function stop ({held = false} = {}) {
     const button = panel.getByRole('button', {name: 'Stop', exact: true});
-    // Enter stops while the physical mouse button remains held; clicking would
-    // first release pointer capture and would miss the host teardown case.
-    if (held) { await button.focus(); await button.press('Enter'); }
-    else await button.click();
+    // Use the focused Stop control even while the guest owns a touch pointer.
+    // Enter leaves the pointer state intact until teardown has released it.
+    await button.focus();
+    await button.press('Enter');
     await page.waitForFunction(() => document.querySelector('[data-debug-panel]')?.dataset.debugPhase === 'idle');
     await page.waitForFunction(() => !document.querySelector('[data-esp32-s040-owner]:not([data-esp32-s040-owner=""])'));
     check('Stop removes the selected face owner and disables all touch surfaces',
