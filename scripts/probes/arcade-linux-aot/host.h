@@ -8,7 +8,8 @@
 enum arcade_sprite_flag {
     ARCADE_INVISIBLE = 1u << 0,
     ARCADE_GHOST_THROUGH_SPRITES = 1u << 1,
-    ARCADE_RELATIVE_TO_CAMERA = 1u << 2
+    ARCADE_RELATIVE_TO_CAMERA = 1u << 2,
+    ARCADE_GHOST_THROUGH_WALLS = 1u << 3
 };
 
 enum arcade_alignment {
@@ -24,6 +25,7 @@ struct arcade_tilemap {
     int width, height, size;
     const unsigned char *cells;
     const struct arcade_tile_image *images;
+    const unsigned char *walls;
 };
 
 void game_set_tilemap(const struct arcade_tilemap *map);
@@ -50,6 +52,7 @@ void arcade_start(void);
 void arcade_tick(uint64_t millis);
 void arcade_observe_overlap(void);
 void arcade_overlap(void);
+void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row);
 void arcade_left(void);
 void arcade_right(void);
 void arcade_a(void);
