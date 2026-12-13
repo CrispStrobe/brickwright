@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+import {waitForControllerOutput} from './lib/right-pane-view.mjs';
 import {examplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 
 const url = process.argv[2];
@@ -62,20 +63,6 @@ async function load (id) {
     assert.equal(await editor.evaluate(node => node.cmTile.root.view.state.doc.toString()), example.source);
 }
 
-async function waitForSerial (line) {
-    const terminal = page.getByTestId('bw-serial-console').filter({hasText: line}).first();
-    const open = page.getByRole('button', {name: 'Controller terminal', exact: true});
-    const surface = page.locator('[data-bw-stage-dock=controller]').getByRole('combobox', {name: 'Controller surface'});
-    const deadline = Date.now() + 180000;
-    while (Date.now() < deadline) {
-        if (await terminal.isVisible()) return;
-        if (await open.isVisible()) await open.click();
-        if (await surface.isVisible() && await surface.inputValue() !== 'widgets') await surface.selectOption('widgets');
-        await page.waitForTimeout(500);
-    }
-    throw new Error(`The Controller terminal never showed ${line}`);
-}
-
 try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -118,7 +105,7 @@ try {
                 await waitForStatus('exited with code 0');
                 assert.equal((await page.getByTestId('bw-code-output').innerText()).split('\n', 1)[0].trim(), line, id);
             } else if (output === 'serial') {
-                await waitForSerial(line);
+                await waitForControllerOutput(page, line);
             } else {
                 await page.waitForFunction(text => {
                     const bytes = window.__benchTarget?.readMem('mem', 0xb8000, 4000);

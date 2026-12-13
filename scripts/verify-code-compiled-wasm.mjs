@@ -114,7 +114,7 @@ try {
             }, png.toString('base64'));
             if (sample.pixel === expected && (expected !== '255,0,0,255' ||
                 (sample.green === '0,255,0,255' && sample.blue === '0,0,255,255'))) return;
-            await page.waitForTimeout(75);
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
         } while (Date.now() < until);
         assert.fail('The displayed Controller pixel should be ' + expected + ', saw ' + JSON.stringify(sample));
     };

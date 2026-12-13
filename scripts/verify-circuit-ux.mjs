@@ -144,7 +144,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(done => server.listen(port, done));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1024, height: 768}});
 page.on('requestfailed', request => console.log(`request failed ${request.url()} — ${request.failure()?.errorText || 'unknown'}`));
 page.on('console', message => { if (message.type() === 'error') console.log(`browser error ${message.text()}`); });
@@ -257,12 +257,12 @@ try {
     check('stage-view buttons are present', await stageButton.count() === 1 && await circuitButton.count() === 1 && await debuggerButton.count() === 1);
     check('Scratch Stage is selected on a fresh editor', await stageButton.getAttribute('aria-pressed') === 'true');
     await circuitButton.click();
-    await page.waitForTimeout(900);
+    await page.waitForFunction(() => localStorage.getItem('bw-stage-circuit') === '1');
     check('Circuit Designer button changes persisted view', await page.evaluate(() => localStorage.getItem('bw-stage-circuit')) === '1');
-    check('Circuit Designer button remains selected', await page.evaluate(() => localStorage.getItem('bw-stage-circuit')) === '1');
+    check('Circuit Designer button remains selected', await circuitButton.getAttribute('aria-pressed') === 'true');
     check('Circuit view keeps the stage controls available in Code mode', await page.locator('button').filter({has: page.locator('img')}).count() >= 3, await page.locator('body').innerText().catch(() => ''));
     await debuggerButton.click({force: true});
-    await page.waitForTimeout(900);
+    await page.locator('[data-debugger-solo-pane] [data-debug-no-image]:visible').waitFor();
     // The redesigned Debugger mode (owner spec 2026-08-14): a STANDALONE
     // full-debugger pane (dock 'solo'), not the old designer-with-strip.
     // Owner spec 2026-08-17: the button docks RIGHT — the full panel in
@@ -280,10 +280,11 @@ try {
         await page.locator('[data-debugger-solo-pane] [data-debug-no-image]:visible').count() === 1);
     await stageButton.click({force: true});
     check('Scratch Stage becomes selected again', await stageButton.getAttribute('aria-pressed') === 'true');
-    await stageButton.click({force: true});
-    await page.waitForTimeout(200);
     await circuitButton.click({force: true});
-    await page.waitForTimeout(700);
+    await page.waitForFunction(() => {
+        const targets = document.querySelector('div[class*="stage-and-target-wrapper"] > [class*="target-wrapper"]');
+        return targets && getComputedStyle(targets).display === 'none';
+    });
     const stageChildren = await page.locator('div[class*="stage-and-target-wrapper"] > *').evaluateAll(nodes => nodes.map(node => ({className: node.className, display: getComputedStyle(node).display, host: node.hasAttribute('data-bw-circuit-stage-host')})));
     check('full-width circuit view hides the Scratch target beside it', stageChildren.some(child => child.className.includes('target-wrapper') && child.display === 'none'), JSON.stringify(stageChildren));
 

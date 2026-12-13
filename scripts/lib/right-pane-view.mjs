@@ -61,3 +61,32 @@ export async function readControllerSerial (page, {predicate = null, arg, timeou
     }
     return text;
 }
+
+/** Follow either Controller layout until a guest prints the expected text. */
+export async function waitForControllerOutput (page, text, {timeout = 180000} = {}) {
+    const output = page.locator('[data-testid="bw-serial-console"]:visible').filter({hasText: text});
+    const open = page.getByRole('button', {name: 'Controller terminal', exact: true}).filter({visible: true});
+    const surface = page.locator('[data-bw-stage-dock="controller"] ' +
+        'select[aria-label="Controller surface"]:has(option:checked:not([value="widgets"])):visible');
+    const deadline = Date.now() + timeout;
+    const remaining = () => {
+        const ms = deadline - Date.now();
+        if (ms <= 0) throw new Error(`The Controller terminal did not show "${text}" within ${timeout} ms`);
+        return {timeout: ms};
+    };
+
+    let pending = [open, surface];
+    while (pending.length) {
+        const available = pending.reduce((choices, control) => choices.or(control), output);
+        await available.first().waitFor(remaining());
+        if (await output.first().isVisible()) return;
+        for (const control of pending) {
+            if (!(await control.first().isVisible())) continue;
+            if (control === open) await open.first().click(remaining());
+            else await surface.first().selectOption('widgets', remaining());
+            pending = pending.filter(option => option !== control);
+            break;
+        }
+    }
+    await output.first().waitFor(remaining());
+}

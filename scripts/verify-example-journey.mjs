@@ -91,12 +91,12 @@ const recordRequestFailure = request => {
     diagnostics.push(`requestfailed: ${request.method()} ${request.url()} ${reason}`);
 };
 
-const dialogMessages = [];
 try {
     if (!url) ({server, url} = await serveBuild());
-    browser = await chromium.launch({headless: true});
+    browser = await chromium.launch({headless: true,
+        executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
     page = await browser.newPage({viewport: {width: 1600, height: 1050}});
-    page.on('dialog', dialog => { dialogMessages.push(dialog.message()); return dialog.accept(); });
+    page.on('dialog', dialog => dialog.accept());
     page.on('pageerror', error => diagnostics.push(`pageerror: ${error.stack || error.message}`));
     page.on('console', message => {
         if (message.type() === 'error') diagnostics.push(`console.error: ${message.text()}`);
@@ -284,17 +284,16 @@ try {
     // STC89C52RC?" (openCleanTarget), after the controller-removal consent; an
     // older build set it as the Code status. Either way it must name the device.
     const refusalPattern = /(cannot retarget|not available|cannot)[^]*stc89c52rc|stc89c52rc[^]*(cannot|not available)/i;
-    const dialogsBefore = dialogMessages.length;
+    const refusal = Promise.any([
+        page.waitForEvent('dialog', {predicate: dialog => refusalPattern.test(dialog.message()), timeout: 20000})
+            .then(dialog => dialog.message()),
+        page.waitForFunction(pattern => {
+            const text = document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '';
+            return new RegExp(pattern, 'i').test(text) ? text : false;
+        }, refusalPattern.source, {timeout: 20000}).then(handle => handle.jsonValue())
+    ]).catch(() => '');
     await device.selectOption('stc89c52rc');
-    let status = '';
-    for (const deadline = Date.now() + 20000; !status && Date.now() < deadline;) {
-        status = dialogMessages.slice(dialogsBefore).find(text => refusalPattern.test(text)) ||
-            await page.evaluate(pattern => {
-                const text = document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '';
-                return new RegExp(pattern, 'i').test(text) ? text : '';
-            }, refusalPattern.source);
-        if (!status) await page.waitForTimeout(250);
-    }
+    const status = await refusal;
     check('choosing a device the example has no circuit for is REFUSED by name',
         refusalPattern.test(status), JSON.stringify(status.slice(0, 200)));
     await snap('device-refusal');

@@ -383,8 +383,12 @@ async function chooseMachine (page, machine) {
     if (!await option.count()) return {ok: false, missing: true, why: `machine ${machine} is not in the machine list`};
     if (await option.first().isDisabled()) {
         await picker.selectOption('__all_machines__');
-        await page.waitForTimeout(300);
-        if (await option.first().isDisabled()) return {ok: false, why: `machine ${machine} stays disabled`};
+        try {
+            await picker.locator(`option[value="${id}"]:enabled`).first().waitFor({state: 'attached', timeout: 3000});
+        } catch (error) {
+            if (error.name !== 'TimeoutError') throw error;
+            return {ok: false, why: `machine ${machine} stays disabled`};
+        }
     }
     const before = await lastDiagnosticId(page);
     await picker.selectOption(id);
