@@ -151,3 +151,36 @@ for (const [label, before, after, diagnostic] of [
             error => /^collision\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
     });
 }
+
+const overlapSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/overlap-game.ts', import.meta.url), 'utf8');
+
+test('Arcade overlap event parameters bind by requested kind, independently of slot order', () => {
+    const emitted = lowerArcadeProbe(overlapSource, 'overlap-game.ts');
+    assert.match(emitted, /arcade_observe_overlap\(void\) \{\s+game_observe_overlap\(1, 0\);/);
+    const handler = emitted.split('void arcade_overlap(void)')[1].split('void arcade_left')[0];
+    assert.match(handler, /if \(game_overlap_ready\(\)\)/);
+    assert.match(handler, /game_image\(1, 4, 4, pixels\);/);
+    assert.match(handler, /game_move\(0, 0, 1\);/);
+    assert.match(handler, /game_destroy\(1\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['equal kinds', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Enemy, SpriteKind.Enemy', /two distinct sprite kinds/],
+    ['a missing kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Enemy, SpriteKind.Projectile', /exactly one named sprite/],
+    ['a custom kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Custom, SpriteKind.Player', /built-in Arcade sprite kind/],
+    ['multiple sprites of the selected kind', 'let hits = 0', 'let more = sprites.create(img`7`, SpriteKind.Player)\nlet hits = 0', /exactly one named sprite/],
+    ['multiple registrations', 'let hits = 0', 'sprites.onOverlap(SpriteKind.Enemy, SpriteKind.Player, (one, two) => {})\nlet hits = 0', /one sprite overlap registration/],
+    ['a missing parameter', 'target: Sprite, player: Sprite', 'target: Sprite', /two named sprite parameters/],
+    ['duplicate parameter names', 'target: Sprite, player: Sprite', 'target: Sprite, target: Sprite', /unique sprite name/],
+    ['a parameter shadowing a sprite', 'target: Sprite, player: Sprite', 'hero: Sprite, player: Sprite', /unique sprite name/],
+    ['asynchronous callback syntax', 'function (target:', 'async function (target:', /synchronous overlap callback/],
+    ['rebinding an event parameter', 'player.y += 1', 'player = hero', /cannot replace its binding/],
+    ['changing kind on recreation', '    `, SpriteKind.Enemy)\n    enemy.setPosition', '    `, SpriteKind.Food)\n    enemy.setPosition', /keep its declared kind/],
+    ['suspension', 'player.y += 1', 'pause(100)', /outside the value subset/]
+]) {
+    test(`the event profile refuses ${label} at an authored position`, () => {
+        assert.ok(overlapSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(overlapSource.replace(before, after), 'overlap.ts'),
+            error => /^overlap\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}

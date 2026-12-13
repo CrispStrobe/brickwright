@@ -24,10 +24,17 @@ static struct arcade_sprite {
     // Twice the pixel center, so images with odd dimensions retain half pixels.
     int64_t x2, y2;
     const unsigned char *pixels;
+    uint64_t generation;
     bool alive;
 } sprites[MAX_SPRITES];
 // Each live slot occurs once, ordered by when its current sprite was created.
 static unsigned draw_order[MAX_SPRITES], draw_count;
+static uint64_t sprite_generation;
+static struct {
+    unsigned first, second;
+    uint64_t first_generation, second_generation;
+    bool queued;
+} overlap_event;
 static int background = 15;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
@@ -49,6 +56,7 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
     }
     sprites[slot] = (struct arcade_sprite){
         .alive = true,
+        .generation = ++sprite_generation,
         .x2 = 2 * ((WIDTH - width) / 2),
         .y2 = 2 * ((HEIGHT - height) / 2)
     };
@@ -110,6 +118,35 @@ bool game_overlaps(unsigned first, unsigned second) {
         }
     }
     return false;
+}
+
+static bool event_pair_overlaps(unsigned first, unsigned second) {
+    if (!sprites[first].alive || !sprites[second].alive) return false;
+    // PXT calls overlapsWith on the most recently created sprite in the pair.
+    for (unsigned index = draw_count; index > 0; index--) {
+        const unsigned slot = draw_order[index - 1];
+        if (slot == first) return game_overlaps(first, second);
+        if (slot == second) return game_overlaps(second, first);
+    }
+    return false;
+}
+
+void game_observe_overlap(unsigned first, unsigned second) {
+    overlap_event.queued = event_pair_overlaps(first, second);
+    if (!overlap_event.queued) return;
+    overlap_event.first = first;
+    overlap_event.second = second;
+    overlap_event.first_generation = sprites[first].generation;
+    overlap_event.second_generation = sprites[second].generation;
+}
+
+bool game_overlap_ready(void) {
+    if (!overlap_event.queued) return false;
+    overlap_event.queued = false;
+    const struct arcade_sprite *first = &sprites[overlap_event.first];
+    const struct arcade_sprite *second = &sprites[overlap_event.second];
+    return first->alive && second->alive && first->generation == overlap_event.first_generation &&
+        second->generation == overlap_event.second_generation;
 }
 
 void game_position(unsigned slot, int x, int y) {
@@ -179,6 +216,14 @@ static void draw(SDL_Renderer *renderer) {
     }
 }
 
+static void update(SDL_Renderer *renderer, uint64_t millis) {
+    arcade_observe_overlap();
+    arcade_tick(millis);
+    draw(renderer);
+    // PXT queues overlap effects after the frame. The next draw presents them.
+    arcade_overlap();
+}
+
 static bool dispatch(void) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -205,8 +250,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
         if (SDL_PushEvent(&edge) != 1) fail("Queue probe key release");
     }
     if (!dispatch()) fail("Probe window closed");
-    arcade_tick(millis);
-    draw(renderer);
+    update(renderer, millis);
     unsigned char rgb[WIDTH * HEIGHT * 3];
     if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB24, rgb, WIDTH * 3) < 0) fail("Read Arcade frame");
     char path[4096];
@@ -280,8 +324,7 @@ int main(int argc, char **argv) {
     } else {
         const uint64_t start = SDL_GetTicks64();
         while (dispatch()) {
-            arcade_tick(SDL_GetTicks64() - start);
-            draw(renderer);
+            update(renderer, SDL_GetTicks64() - start);
             SDL_RenderPresent(renderer);
             SDL_Delay(16);
         }
