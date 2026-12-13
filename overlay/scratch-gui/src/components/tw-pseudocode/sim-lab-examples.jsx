@@ -14,19 +14,19 @@ const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disa
 export const EXAMPLES_TEXT = {
     en: {title: 'Robot Lab examples', results: 'Example results', search: 'Search models and physics', topics: 'Physics topic', all: 'All topics',
         size: 'Model size', anySize: 'Any piece count', large: 'More than 50 pieces', small: 'Up to 50 pieces',
-        close: 'Close examples', open: 'Open model', program: 'Open model + program', pieces: 'pieces', motors: 'motors',
-        lesson: 'Read lesson', count: '{n} models', empty: 'No models match these filters.', loading: 'Opening…',
+        close: 'Close examples', cancel: 'Cancel opening and close examples', open: 'Open model', program: 'Open model + program', pieces: 'pieces', motors: 'motors',
+        lesson: 'Read lesson', one: '1 model', count: '{n} models', empty: 'No models match these filters.', loading: 'Opening…',
         failed: 'The example could not be opened.', hint: 'Open an example to replace the model and code. Press Run to start.'},
     de: {title: 'Beispiele im Roboter-Labor', results: 'Gefundene Beispiele', search: 'Modelle und Physik suchen', topics: 'Physikthema', all: 'Alle Themen',
         size: 'Modellgröße', anySize: 'Beliebige Teilezahl', large: 'Mehr als 50 Teile', small: 'Bis zu 50 Teile',
-        close: 'Beispiele schließen', open: 'Modell öffnen', program: 'Modell + Programm öffnen', pieces: 'Teile', motors: 'Motoren',
-        lesson: 'Lektion lesen', count: '{n} Modelle', empty: 'Keine Modelle passen zu diesen Filtern.', loading: 'Wird geöffnet…',
+        close: 'Beispiele schließen', cancel: 'Öffnen abbrechen und Beispiele schließen', open: 'Modell öffnen', program: 'Modell + Programm öffnen', pieces: 'Teile', motors: 'Motoren',
+        lesson: 'Lektion lesen', one: '1 Modell', count: '{n} Modelle', empty: 'Keine Modelle passen zu diesen Filtern.', loading: 'Wird geöffnet…',
         failed: 'Das Beispiel konnte nicht geöffnet werden.', hint: 'Ein Beispiel ersetzt Modell und Code. Mit Start geht es los.'}
 };
 const button = {minHeight: 40, border: '1px solid #94a3b8', borderRadius: 6, padding: '6px 10px', background: '#fff', color: '#0f172a', cursor: 'pointer'};
 
 const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, onClose}) => {
-    const lang = locale === 'de' ? 'de' : 'en';
+    const lang = /^de(?:-|$)/i.test(locale || '') ? 'de' : 'en';
     const T = EXAMPLES_TEXT[lang];
     const [query, setQuery] = useState('');
     const [topic, setTopic] = useState('');
@@ -43,31 +43,51 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     const cardGrid = useRef(null);
     const loadSentinel = useRef(null);
     const mounted = useRef(true);
-    const opening = useRef(false);
+    const opening = useRef(null);
     const keyboardNextCard = useRef(null);
     const lessonReturn = useRef(null);
+    const cancelOpening = () => {
+        const request = opening.current;
+        opening.current = null;
+        request?.abort();
+    };
     useEffect(() => {
         mounted.current = true;
         loadGalleryArtwork('robots').then(index => { if (mounted.current) setArtwork(index); });
-        return () => { mounted.current = false; };
+        return () => {
+            mounted.current = false;
+            cancelOpening();
+        };
     }, []);
+    useLayoutEffect(() => {
+        if (hidden && opening.current) {
+            cancelOpening();
+            setPending(null);
+        }
+    }, [hidden]);
     const choose = async (key, program, trigger) => {
         if (opening.current) return;
+        const request = new AbortController();
+        const current = () => mounted.current && opening.current === request && !request.signal.aborted;
         trigger.focus({preventScroll: true});
-        opening.current = true;
+        opening.current = request;
         setPending(key);
         setError('');
+        let opened = false;
         try {
-            await onChoose(key, program);
+            opened = await onChoose(key, program, request);
         } catch (e) {
-            if (mounted.current) {
+            if (current()) {
                 const message = typeof e?.message === 'string' ? e.message.trim() : '';
                 setError(message || T.failed);
             }
         } finally {
-            opening.current = false;
-            if (mounted.current) setPending(null);
+            if (opening.current === request) {
+                opening.current = null;
+                if (mounted.current) setPending(null);
+            }
         }
+        if (opened && mounted.current && !request.signal.aborted) onClose();
     };
     const defaultModels = useMemo(() => visibleExampleModels(models), [models]);
     const hiddenExperimental = models.length - defaultModels.length;
@@ -79,20 +99,28 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     const hasMore = visible.length < filtered.length;
     const nextLimit = Math.min(limit + EXAMPLES_BATCH_SIZE, filtered.length);
 
-    const close = () => { if (!opening.current) onClose(); };
+    const close = () => {
+        cancelOpening();
+        setPending(null);
+        onClose();
+    };
     const keyboard = e => {
+        if (e.defaultPrevented || e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Escape') {
+            e.preventDefault();
             e.stopPropagation();
             close();
+            return;
         }
-        if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !dialog.current) return;
         const nodes = [...dialog.current.querySelectorAll(FOCUSABLE)];
         const first = nodes[0];
         const last = nodes.at(-1);
-        if (e.shiftKey && document.activeElement === first) {
+        const activeElement = dialog.current.ownerDocument.activeElement;
+        if (e.shiftKey && activeElement === first) {
             e.preventDefault();
             last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
+        } else if (!e.shiftKey && activeElement === last) {
             e.preventDefault();
             if (hasMore && !opening.current) {
                 keyboardNextCard.current = visible.length;
@@ -126,8 +154,9 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
             event.preventDefault();
             search.current?.focus({preventScroll: true});
         };
-        document.addEventListener('keydown', restoreKeyboardFocus, true);
-        return () => document.removeEventListener('keydown', restoreKeyboardFocus, true);
+        const owner = dialog.current?.ownerDocument;
+        owner?.addEventListener('keydown', restoreKeyboardFocus, true);
+        return () => owner?.removeEventListener('keydown', restoreKeyboardFocus, true);
     }, [hidden]);
     useLayoutEffect(() => {
         const root = scrollArea.current;
@@ -181,7 +210,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                     boxShadow: '0 10px 35px #0f172a55', display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
                 <header style={{display: 'flex', alignItems: 'center', gap: 12, padding: 12, borderBottom: '1px solid #cbd5e1'}}>
                     <h2 style={{fontSize: 18, margin: 0, flex: 1}}>{T.title}</h2>
-                    <button type="button" style={button} disabled={Boolean(pending)} aria-label={T.close} onClick={close}>×</button>
+                    <button type="button" style={button} aria-label={pending ? T.cancel : T.close} onClick={close}>×</button>
                 </header>
                 <div style={{padding: 12, display: 'flex', gap: 8, flexWrap: 'wrap'}}>
                     <input ref={search} type="search" aria-label={T.search} placeholder={T.search} value={query} onChange={e => changeFilter(setQuery, e.target.value)}
@@ -201,7 +230,9 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                     )}
                 </div>
                 <p style={{fontSize: 12, color: '#475569', padding: '0 12px', margin: '0 0 10px'}}>{T.hint}</p>
-                <div role="status" style={{padding: '0 12px 8px', fontSize: 13}}>{T.count.replace('{n}', filtered.length)}</div>
+                <div role="status" style={{padding: '0 12px 8px', fontSize: 13}}>
+                    {pending ? T.loading : filtered.length === 1 ? T.one : T.count.replace('{n}', filtered.length)}
+                </div>
                 {error && <div role="alert" style={{padding: 12, color: '#b91c1c'}}>{error}</div>}
                 <div ref={scrollArea} data-testid="bw-sim-example-scroll" role="region" aria-label={T.results}
                     tabIndex={visible.length ? 0 : undefined} style={{overflow: 'auto', minHeight: 0, padding: '0 12px 12px'}}>
@@ -215,7 +246,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                             const program = Boolean(entry.example);
                             const openingThis = pending === key;
                             const unavailable = Boolean(entry.blocked || (pending && !openingThis));
-                            const openLabel = program ? (lang === 'de' ? 'Öffnen' : 'Open') : T.open;
+                            const openLabel = program ? T.program : T.open;
                             return (
                                 <article key={key} data-testid="bw-sim-example-card" data-model={key}
                                     style={{background: '#fff', border: `2px solid ${selected === key ? '#7c3aed' : '#e2e8f0'}`, borderRadius: 8, padding: 12,

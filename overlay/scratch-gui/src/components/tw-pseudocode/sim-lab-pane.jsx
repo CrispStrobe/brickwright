@@ -4149,7 +4149,7 @@ class SimLabPane extends React.Component {
                 {this.renderToolbar()}
                 {(this.state.examplesOpen || this.state.examplesLesson) && this.lib && (
                     <SimLabExamples models={this.lib.MODELS} locale={this.locale} selected={this.state.shipped} hidden={!this.state.examplesOpen}
-                        onChoose={(key, program) => this.openGalleryExample(key, program)}
+                        onChoose={(key, program, request) => this.openGalleryExample(key, program, request, {closeGallery: false})}
                         onLesson={key => this.setState({examplesOpen: false, examplesLesson: true, lessonKey: key})}
                         onClose={() => this.closeExamples()} />
                 )}
