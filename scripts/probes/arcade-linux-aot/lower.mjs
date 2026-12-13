@@ -45,11 +45,46 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const intervals = [];
     const globals = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'SpriteKind', 'ControllerButtonEvent']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'SpriteKind', 'ControllerButtonEvent']);
     const values = arcadeValues(ts, file, refuse, reserved);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
-    let sprite;
+    const sprites = new Map();
+    const createSprite = (form, slot) => {
+        if (!ts.isCallExpression(form) || name(form.expression) !== 'sprites.create') {
+            refuse(form, 'Expected sprites.create with a literal player image.');
+        }
+        const [image, kind] = call(form, 2);
+        if (name(kind) !== 'SpriteKind.Player' || !ts.isTaggedTemplateExpression(image) ||
+            name(image.tag) !== 'img' || !ts.isNoSubstitutionTemplateLiteral(image.template)) {
+            refuse(form, 'Expected sprites.create with a literal player image.');
+        }
+        const rows = image.template.text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, ''));
+        const width = rows[0].length;
+        if (!width || width > 16 || rows.length > 16 || rows.some(row => row.length !== width || !/^[.0-9a-f]+$/i.test(row))) {
+            refuse(image, 'Expected a rectangular Arcade image up to 16 × 16 pixels.');
+        }
+        const pixels = Array.from(rows.join(''), pixel => pixel === '.' ? 0 : parseInt(pixel, 16));
+        return body([`static const unsigned char pixels[] = {${pixels.join(', ')}};`,
+            `game_sprite(${slot}, ${width}, ${rows.length}, pixels);`]);
+    };
+    const spriteMember = node => {
+        if (!ts.isPropertyAccessExpression(node) || node.questionDotToken || !ts.isIdentifier(node.expression)) return null;
+        const slot = sprites.get(node.expression.text);
+        return slot === undefined ? null : {slot, member: node.name.text};
+    };
+    const spriteCall = form => {
+        const target = spriteMember(form.expression);
+        if (target?.member === 'setPosition') {
+            const [x, y] = call(form, 2);
+            return `game_position(${target.slot}, ${integer(x, 0, 159)}, ${integer(y, 0, 119)});`;
+        }
+        if (target?.member === 'destroy') {
+            call(form, 0);
+            return `game_destroy(${target.slot});`;
+        }
+        return null;
+    };
     for (const statement of file.statements) {
         if (ts.isFunctionDeclaration(statement)) {
             if (!statement.name || !statement.body || statement.modifiers || statement.asteriskToken ||
@@ -71,24 +106,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 start.push(located(statement, `${value.symbol} = ${value.initializer};`));
                 continue;
             }
-            if (sprite || statement.modifiers || !(statement.declarationList.flags & ts.NodeFlags.Let) ||
+            if (statement.modifiers || !(statement.declarationList.flags & ts.NodeFlags.Let) ||
                 statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(declaration.name) ||
-                declaration.type || !declaration.initializer) refuse(statement, 'Declare one sprite with let.');
-            const [image, kind] = call(declaration.initializer, 2);
-            if (name(declaration.initializer.expression) !== 'sprites.create' || name(kind) !== 'SpriteKind.Player' ||
-                !ts.isTaggedTemplateExpression(image) || name(image.tag) !== 'img' ||
-                !ts.isNoSubstitutionTemplateLiteral(image.template)) refuse(declaration, 'Expected sprites.create with a literal player image.');
-            const rows = image.template.text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, ''));
-            const width = rows[0].length;
-            if (!width || width > 16 || rows.length > 16 || rows.some(row => row.length !== width || !/^[.0-9a-f]+$/i.test(row))) {
-                refuse(image, 'Expected a rectangular Arcade image up to 16 × 16 pixels.');
-            }
-            const pixels = Array.from(rows.join(''), pixel => pixel === '.' ? 0 : parseInt(pixel, 16));
-            sprite = name(declaration.name);
+                declaration.type) refuse(statement, 'Declare each sprite in its own let statement.');
+            if (sprites.size === 8) refuse(statement, 'This probe supports up to eight named sprites.');
+            const sprite = declaration.name.text;
             if (reserved.has(sprite) || globals.has(sprite)) refuse(declaration, 'Declare a unique sprite name.');
+            const slot = sprites.size;
+            sprites.set(sprite, slot);
             reserved.add(sprite);
-            start.push(`static const unsigned char pixels[] = {${pixels.join(', ')}};`,
-                `game_sprite(${width}, ${rows.length}, pixels);`);
+            start.push(located(statement, createSprite(declaration.initializer, slot)));
             continue;
         }
         const form = expression(statement);
@@ -97,15 +124,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (api === 'scene.setBackgroundColor') {
             const [color] = call(form, 1);
             start.push(`game_background(${integer(color, 0, 15)});`);
-        } else if (sprite && api === `${sprite}.setPosition`) {
-            const [x, y] = call(form, 2);
-            start.push(`game_position(${integer(x, 0, 159)}, ${integer(y, 0, 119)});`);
         } else if (api === 'game.onUpdateInterval') {
             const [period, callback] = call(form, 2);
             if (intervals.length === 8) refuse(form, 'This probe supports up to eight periodic callbacks.');
             if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless periodic callback.');
             intervals.push({period: integer(period, 1, 60000), block: callback.body});
-        } else if (sprite && BUTTONS.has(api)) {
+        } else if (BUTTONS.has(api)) {
             const button = BUTTONS.get(api);
             const [event, handler] = call(form, 2);
             if (handlers.has(button) || name(event) !== 'ControllerButtonEvent.Pressed' ||
@@ -113,9 +137,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 refuse(form, 'Add one synchronous Pressed callback per supported button.');
             }
             handlers.set(button, handler.body);
-        } else refuse(form, `Arcade operation ${api} is outside this probe.`);
+        } else {
+            const operation = spriteCall(form);
+            if (!operation) refuse(form, `Arcade operation ${api} is outside this probe.`);
+            start.push(located(statement, operation));
+        }
     }
-    if (!sprite) refuse(file, 'Declare a player sprite.');
+    if (!sprites.size) refuse(file, 'Declare a player sprite.');
     for (const procedure of functions.values()) {
         procedure.scope = new Map(globals);
         procedure.parameters = procedure.definition.parameters.map(node => values.parameter(node, procedure.scope));
@@ -141,15 +169,31 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             }
             const operation = expression(statement);
             if (ts.isBinaryExpression(operation)) {
-                const axis = name(operation.left);
-                if (operation.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken &&
-                    (axis === `${sprite}.x` || axis === `${sprite}.y`)) {
+                const target = spriteMember(operation.left);
+                const operator = operation.operatorToken.kind;
+                if (operator === ts.SyntaxKind.PlusEqualsToken &&
+                    (target?.member === 'x' || target?.member === 'y')) {
                     const step = integerExpression(operation.right, scope);
-                    return located(statement, axis.endsWith('.x') ? `game_move(${step}, 0);` : `game_move(0, ${step});`);
+                    const offset = target.member === 'x' ? `${step}, 0` : `0, ${step}`;
+                    return located(statement, `game_move(${target.slot}, ${offset});`);
                 }
-                if (ts.isIdentifier(operation.left)) return located(statement, values.assignment(operation, scope));
+                if (ts.isIdentifier(operation.left)) {
+                    const slot = sprites.get(operation.left.text);
+                    if (slot !== undefined) {
+                        const previous = block.statements[index - 1];
+                        const priorCall = previous && ts.isExpressionStatement(previous) && previous.expression;
+                        const priorTarget = priorCall && ts.isCallExpression(priorCall) && spriteMember(priorCall.expression);
+                        if (operator !== ts.SyntaxKind.EqualsToken || priorTarget?.slot !== slot || priorTarget.member !== 'destroy') {
+                            refuse(operation, 'Recreate a named sprite immediately after destroying it in the same block.');
+                        }
+                        return located(statement, createSprite(operation.right, slot));
+                    }
+                    return located(statement, values.assignment(operation, scope));
+                }
             }
             if (ts.isCallExpression(operation)) {
+                const spriteOperation = spriteCall(operation);
+                if (spriteOperation) return located(statement, spriteOperation);
                 const api = name(operation.expression);
                 if (api === 'music.playTone') {
                     if (!allowTone || index !== block.statements.length - 1) {
@@ -175,7 +219,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         return body(statements(block, new Map(scope), callback));
     }
 
-    const body = lines => `{\n${lines.map(line => '    ' + line).join('\n')}\n}`;
+    function body (lines) {
+        return `{\n${lines.map(line => '    ' + line).join('\n')}\n}`;
+    }
     const functionCode = (name, lines, parameters = []) =>
         `void ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
     const declared = [...globals.values()].map(value => `static ${values.cType(value.type)} ${value.symbol};`);
