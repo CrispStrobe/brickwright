@@ -171,3 +171,74 @@ test('Cowgol bounds guest memory and refuses an implicit start section', () => {
     assert.throws(() => assertCowgolMemory(Uint8Array.of(...header, ...fixedMemory, 8, 1, 0)), /exported _start/);
     assert.throws(() => assertCowgolMemory(Uint8Array.of(...header, 5, 4, 1, 1, 1, 2)), /fixed wasm32 memory/);
 });
+
+async function openWasiDisplay (t, options = {}) {
+    const output = [];
+    const finished = [];
+    let closed = 0;
+    let terminated = 0;
+    const worker = {postMessage () {}, terminate () { terminated++; }};
+    const session = mountCompiledWasiDisplay(new Uint8Array(), {
+        onFinish: message => finished.push(message),
+        mount: () => ({update: value => output.push(value.output), close: () => { closed++; }}),
+        launch: () => worker, ...options
+    });
+    t.after(() => session.dispose());
+    await Promise.resolve();
+    return {worker, session, output, finished, closed: () => closed, terminated: () => terminated,
+        deliver: data => worker.onmessage({data})};
+}
+
+test('Stop flushes an unfinished UTF-8 character to the compiled console', async t => {
+    const app = await openWasiDisplay(t);
+    app.deliver({type: 'stdout', bytes: Uint8Array.of(0x41, 0xc3)});
+    app.session.stop();
+    assert.deepEqual(app.output, ['A', 'A\ufffd']);
+    assert.deepEqual(app.finished, ['Wasm application stopped.']);
+});
+
+test('a compiled graphics timeout retains buffered stderr in the run status', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    const app = await openWasiDisplay(t, {vdu: true});
+    app.deliver({type: 'stderr', bytes: Uint8Array.of(0x41, 0xc3)});
+    t.mock.timers.tick(30000);
+    assert.deepEqual(app.finished, ['Wasm application exceeded 30 seconds.\nA\ufffd']);
+    assert.equal(app.terminated(), 1);
+});
+
+test('invalid compiled worker output finishes the run with a Controller error', async t => {
+    for (const packet of [null, {type: 'stdout', bytes: 'RED'}, {type: 'done', exitCode: undefined}]) {
+        const app = await openWasiDisplay(t);
+        app.deliver(packet);
+        assert.deepEqual(app.finished, ['The Wasm application worker returned invalid output.']);
+        assert.deepEqual(app.output, []);
+        assert.equal(app.terminated(), 1);
+    }
+});
+
+test('a failed Controller output update stops the compiled worker', async t => {
+    const app = await openWasiDisplay(t, {
+        mount: () => ({update () { throw new Error('Controller closed during output'); }, close () {}})
+    });
+    app.deliver({type: 'stdout', bytes: Uint8Array.of(0x41)});
+    assert.equal(app.terminated(), 1);
+    assert.deepEqual(app.finished, ['Controller closed during output']);
+});
+
+test('a stopped compiled worker detaches all handlers and ignores queued output', async t => {
+    const app = await openWasiDisplay(t);
+    const queuedOutput = app.worker.onmessage;
+    app.session.stop();
+    queuedOutput({data: {type: 'stdout', bytes: Uint8Array.of(0x41)}});
+    assert.deepEqual(app.output, []);
+    assert.deepEqual([app.worker.onmessage, app.worker.onerror, app.worker.onmessageerror], [null, null, null]);
+});
+
+test('compiled Controller disposal closes the display only once', async t => {
+    const app = await openWasiDisplay(t);
+    app.session.dispose();
+    app.session.dispose();
+    assert.equal(app.closed(), 1);
+    assert.equal(app.terminated(), 1);
+    assert.deepEqual(app.finished, ['Wasm application stopped.']);
+});
