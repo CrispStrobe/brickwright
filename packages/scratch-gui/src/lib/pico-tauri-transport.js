@@ -7,13 +7,28 @@
 // The UI side decides when to call this; everything here is a no-op outside
 // Tauri (window.__TAURI__ absent → available() is false).
 
-const invoke = (...args) => window.__TAURI__.core.invoke(...args);
+const nativeInvoker = () => {
+    const core = window.__TAURI__.core;
+    return core.invoke.bind(core);
+};
+const invoke = (...args) => nativeInvoker()(...args);
 
 export const available = () =>
     typeof window !== 'undefined' && typeof window.__TAURI__?.core?.invoke === 'function';
 
 /** @returns {Promise<string[]>} candidate serial ports (callout devices only) */
-export const listPorts = () => invoke('pico_serial_list');
+export const listPorts = usbVendorId => invoke('pico_serial_list', {usbVendorId});
+
+export const selectPort = async (ports, choose) => {
+    if (ports.length <= 1) return ports[0] || null;
+    if (!choose) throw new Error('More than one USB device matches. Choose a port to continue.');
+    const reply = await choose(ports);
+    if (reply === null) return null;
+    const choice = String(reply).trim();
+    const port = /^[1-9]\d*$/.test(choice) && ports[Number(choice) - 1];
+    if (!port) throw new Error('Choose a listed serial port number.');
+    return port;
+};
 
 /** True when a Pico in BOOTSEL mode is mounted (its RPI-RP2 volume found). */
 export const bootselVolume = () => invoke('pico_bootsel_volume');
@@ -42,10 +57,11 @@ let serialAvailable = Promise.resolve();
  * empty reads to a small delay to avoid a hot loop.
  * @param {string} path — one of listPorts()
  * @param {number} [baud]
- * @param {{signal?: AbortSignal}} [options] cancel before the port is acquired
+ * @param {{signal?: AbortSignal, usbVendorId?: number}} [options] cancellation and selected USB vendor
  */
-export const openTransport = async (path, baud, {signal} = {}) => {
+export const openTransport = async (path, baud, {signal, usbVendorId} = {}) => {
     signal?.throwIfAborted();
+    const invokeNative = nativeInvoker();
     const previous = serialAvailable;
     let release;
     const reservation = new Promise(resolve => { release = resolve; });
@@ -64,7 +80,7 @@ export const openTransport = async (path, baud, {signal} = {}) => {
             await previous;
         }
         signal?.throwIfAborted();
-        await invoke('pico_serial_open', {path, baud});
+        await invokeNative('pico_serial_open', {path, baud, usbVendorId});
     } catch (error) {
         release();
         throw error;
@@ -75,7 +91,7 @@ export const openTransport = async (path, baud, {signal} = {}) => {
     let closing;
     const usePort = async (command, args) => {
         if (closing) throw new Error('The serial adapter is closed.');
-        const request = invoke(command, args);
+        const request = invokeNative(command, args);
         pending.add(request);
         try {
             return await request;
@@ -84,7 +100,7 @@ export const openTransport = async (path, baud, {signal} = {}) => {
         }
     };
     const close = () => {
-        if (!closing) closing = Promise.allSettled([...pending]).then(() => invoke('pico_serial_close')).finally(release);
+        if (!closing) closing = Promise.allSettled([...pending]).then(() => invokeNative('pico_serial_close')).finally(release);
         return closing;
     };
     if (signal?.aborted) {
