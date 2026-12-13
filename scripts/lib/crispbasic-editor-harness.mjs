@@ -77,6 +77,8 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
 import {modernExamples} from '/test-gui/lib/code-example-electron.js';
+import {codeExampleAcceptsTarget, codeExampleBasicProfile, codeExampleMachines, resolveCodeExampleTarget}
+    from '/test-gui/lib/code-example-library.js';
 import {readAsset} from '/test-gui/lib/bw-basic/electron-wasm.js';
 import {confirmAsync} from '/test-gui/lib/native-dialog.js';
 const pickLocale = () => 'en';
@@ -142,11 +144,8 @@ export default class CrispBasicEditorHarness extends React.Component {
             output: '', basicRawOutput: '', basicIsBbc: false, running: false,
             crispBasicActive: false, basicResetting: false, ideHighlightedLine: null, ideHighlightIdentity: null,
             codeProblems: null,
-            codeExampleLibrary: {
-                examplesForCode: modernExamples, codeExampleBasicProfile: row => row.profile,
-                codeExampleMachines: row => row.machine === 'stage' ? [] : [row.machine],
-                resolveCodeExampleTarget: row => row.machine === 'stage' ? null : row.machine
-            }
+            codeExampleLibrary: {examplesForCode: modernExamples, codeExampleAcceptsTarget, codeExampleBasicProfile,
+                codeExampleMachines, resolveCodeExampleTarget}
         };
     }
     componentDidMount() {

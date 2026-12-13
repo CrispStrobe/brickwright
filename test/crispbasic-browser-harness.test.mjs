@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import * as galleryApi from '../overlay/scratch-gui/src/lib/code-example-electron.js';
+import * as codeExampleApi from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import * as wasmApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
 import * as cpcWorkApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-work.js';
 import * as dialogApi from '../overlay/scratch-gui/src/lib/native-dialog.js';
@@ -147,6 +148,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     }}};
     const namespaces = new Map([
         ['/test-gui/lib/code-example-electron.js', galleryApi],
+        ['/test-gui/lib/code-example-library.js', codeExampleApi],
         ['/test-gui/lib/bw-basic/electron-wasm.js', wasmApi],
         ['/test-gui/lib/bw-basic/electron-cpc-work.js', cpcWorkApi],
         ['/test-gui/lib/native-dialog.js', dialogApi],
@@ -193,6 +195,15 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         constructor + '\n}\nreturn CrispBasicEditorHarness;')(...Object.values(bindings));
     return new Editor({source: 'PRINT "before"\n'});
 }
+
+test('the browser shell uses the Code target resolver when selecting gallery programs', () => {
+    const {codeExampleLibrary} = shell().state;
+    const pico = {language: 'basic', machine: 'pico', profile: 'pico-bbcbasic'};
+    assert.equal(codeExampleLibrary.codeExampleAcceptsTarget(pico, 'pico'), true);
+    assert.equal(codeExampleLibrary.codeExampleAcceptsTarget(pico, 'stage'), false);
+    assert.equal(codeExampleLibrary.resolveCodeExampleTarget(pico, 'pico'), 'pico');
+    assert.equal(codeExampleLibrary.codeExampleBasicProfile(pico), 'pico-bbcbasic');
+});
 
 test('the browser shell follows the production IDE highlight and invalidates it on edits', () => {
     const editor = shell();
