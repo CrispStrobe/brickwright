@@ -55,6 +55,10 @@ const fixtures = {
         filename: 'tilemap-game.ts',
         commands: ['right', 'left', 'a', 'a', 'a']
     },
+    coordinates: {
+        filename: 'coordinate-game.ts',
+        commands: ['right', 'a', 'left', 'right', 'b', 'down']
+    },
     updates: {
         filename: 'frame-update-game.ts',
         commands: Array(7).fill('wait=20'),
@@ -87,6 +91,7 @@ const tilemap = fixture === 'tilemap';
 const walls = fixture === 'walls';
 const controller = fixture === 'controller';
 const updates = fixture === 'updates';
+const coordinates = fixture === 'coordinates';
 const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -161,6 +166,13 @@ if (lifetime) {
     assert.deepEqual(native.map(positions), hero.map(([x, y]) => [under, above, [2, x, y, 4, 4], hud]));
     assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
         [[0, 0], [32, 24], [0, 0], [0, 0], [24, 28], [0, 0]]);
+} else if (coordinates) {
+    const hero = [[-14, -10, 4, 4], [-14.5, -9.5, 3, 5], [-14.5, 6, 3, 5],
+        [-17.5, 6, 3, 5], [-17.5, 6, 3, 5], [163, 135, 3, 5], [-12, -8, 3, 5]];
+    const marker = [[8, 9], [-15, -4], [-11, -4], [-11, -4], [-18, 11], [-18, 11], [-18, 11]];
+    assert.deepEqual(native.map(positions), hero.map((pose, index) => [[0, ...pose], [1, ...marker[index], 2, 2]]));
+    assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
+        [[-80, -60], [-80, -60], [-80, -60], [-80, -60], [-80, -60], [83, 75], [-80, -60]]);
 } else if (walls) {
     const expectedHero = [[27,28],[30.5,28],[30.5,28],[30.5,28],[33.5,28],[36.5,28],
         [27,36],[27,38.5],[46,38.5],[30,28]];
@@ -214,6 +226,20 @@ if (lifetime) {
         {encoding: 'utf8', env: headlessEnv, timeout: 20000});
     assert.equal(unknown.status, 1, unknown.error?.message || unknown.stderr);
     assert.match(unknown.stderr, /Expected an Arcade button/);
+} else if (coordinates) {
+    for (const [label, statement] of [
+        ['absolute', 'hero.setPosition(2147483647, originY)'],
+        ['axis', 'hero.x = -2147483648'],
+        ['subtraction', 'hero.x -= -2147483648']
+    ]) {
+        const badSource = source.replace('hero.setPosition(originX, originY)', statement);
+        const invalid = await buildArcadeProbe(badSource, join(work, 'invalid-' + label), 'coordinate-' + label + '.ts');
+        const result = spawnSync(invalid.elfPath, ['--probe', invalid.work], {
+            encoding: 'utf8', env: headlessEnv, timeout: 20000
+        });
+        assert.equal(result.status, 1, result.error?.message || result.stderr);
+        assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
+    }
 } else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
@@ -375,5 +401,6 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     camera: 'camera follow, parallax and screen-relative sprites',
     tilemap: 'tilemaps, sprite placement and camera bounds',
     walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',
-    updates: 'frame callbacks and the scene clock'};
+    updates: 'frame callbacks and the scene clock',
+    coordinates: 'computed positions, dimensions and fractional sprite centers'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);

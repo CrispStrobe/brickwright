@@ -362,6 +362,11 @@ static void collide_axis(unsigned slot, const struct arcade_tilemap *map, struct
 }
 
 static void move_sprite(unsigned slot, int64_t x2, int64_t y2) {
+    const int64_t limit = 2 * (int64_t)POSITION_LIMIT;
+    if (x2 < -limit || x2 > limit || y2 < -limit || y2 > limit) {
+        SDL_SetError("Arcade coordinate is outside the guarded fixed-point range");
+        fail("Move Arcade sprite");
+    }
     struct arcade_sprite *sprite = &sprites[slot];
     const int64_t dx = x2 - sprite->x2, dy = y2 - sprite->y2;
     sprite->x2 = x2;
@@ -380,19 +385,30 @@ static void move_sprite(unsigned slot, int64_t x2, int64_t y2) {
     if (dy && blocks_on_wall(sprite)) collide_axis(slot, map, ink, false, dy > 0, 0);
 }
 
-void game_position(unsigned slot, int x, int y) {
+int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    const int64_t twice = horizontal ? sprite->x2 : sprite->y2;
+    if (rounding == ARCADE_CEIL) return (int32_t)-floor_divide(-twice, 2);
+    return (int32_t)floor_divide(twice + (rounding == ARCADE_ROUND), 2);
+}
+
+int32_t game_sprite_size(unsigned slot, bool horizontal) {
+    return horizontal ? sprites[slot].width : sprites[slot].height;
+}
+
+void game_position(unsigned slot, int32_t x, int32_t y) {
     move_sprite(slot, 2 * (int64_t)x, 2 * (int64_t)y);
 }
 
-void game_move(unsigned slot, int dx, int dy) {
+void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate) {
     const struct arcade_sprite *sprite = &sprites[slot];
-    const int64_t x = sprite->x2 + 2 * (int64_t)dx, y = sprite->y2 + 2 * (int64_t)dy;
-    const int64_t limit = 2 * (int64_t)POSITION_LIMIT;
-    if (x < -limit || x > limit || y < -limit || y > limit) {
-        SDL_SetError("Arcade coordinate is outside the guarded fixed-point range");
-        fail("Move Arcade sprite");
-    }
-    move_sprite(slot, x, y);
+    const int64_t center = 2 * (int64_t)coordinate;
+    move_sprite(slot, horizontal ? center : sprite->x2, horizontal ? sprite->y2 : center);
+}
+
+void game_move(unsigned slot, int64_t dx, int64_t dy) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    move_sprite(slot, sprite->x2 + 2 * dx, sprite->y2 + 2 * dy);
 }
 
 void game_tone(int hz, int milliseconds) {

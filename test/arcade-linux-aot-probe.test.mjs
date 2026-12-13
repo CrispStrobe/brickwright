@@ -24,7 +24,7 @@ test('the Arcade probe refuses unsupported operations at the authored location',
         /game\.ts:12:5 A callback can move the sprite/);
     assert.throws(() => lowerArcadeProbe(source.replace('ControllerButtonEvent.Pressed', 'ControllerButtonEvent.Repeated')),
         /game\.ts:11:26 Use a Pressed or Released controller event/);
-    assert.throws(() => lowerArcadeProbe(source.replace('30, 60', 'player.x, 60')), /Expected an integer literal/);
+    assert.throws(() => lowerArcadeProbe(source.replace('30, 60', 'cursor.x, 60')), /A sprite center can be fractional/);
     assert.throws(() => lowerArcadeProbe(source.replace('2 5 5 2', '2 5 2')), /Expected a rectangular Arcade image/);
 });
 
@@ -352,4 +352,21 @@ test('Arcade intervals precede frame callbacks and frame callbacks keep registra
         /frame-update-game\.ts:1:15 Expected a synchronous, parameterless frame callback/);
     assert.throws(() => lowerArcadeProbe('let time = game.runtime(1)', 'frame-update-game.ts'),
         /frame-update-game\.ts:1:12 Expected an Arcade call with 0 argument/);
+});
+
+test('Arcade coordinate expressions preserve half-pixel state until the authored integer projection', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/coordinate-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'coordinate-game.ts');
+    assert.match(result, /game_position\(0, value_\d+, value_\d+\)/);
+    assert.match(result, /game_set_axis\(1, true, 8\)/);
+    assert.match(result, /game_sprite_center\(0, true, ARCADE_FLOOR\)/);
+    assert.match(result, /game_sprite_center\(0, false, ARCADE_CEIL\)/);
+    assert.match(result, /game_sprite_center\(0, true, ARCADE_ROUND\)/);
+    assert.match(result, /game_move\(0, -\(int64_t\)\(game_sprite_size\(0, true\)\), 0\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Math.round(hero.x)', 'hero.x'), 'coordinate-game.ts'),
+        /coordinate-game\.ts:\d+:\d+ A sprite center can be fractional/);
+    assert.throws(() => lowerArcadeProbe(source.replace('hero.x -= hero.width', 'hero.x *= hero.width'), 'coordinate-game.ts'),
+        /coordinate-game\.ts:\d+:\d+ Use =, \+= or -=/);
+    assert.throws(() => lowerArcadeProbe(source.replace('hero.setPosition(originX, originY)', 'hero.setPosition(true, originY)'),
+        'coordinate-game.ts'), /coordinate-game\.ts:\d+:\d+ Expected an Arcade number value/);
 });

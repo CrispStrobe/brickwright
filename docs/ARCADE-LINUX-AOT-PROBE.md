@@ -323,6 +323,31 @@ the fixed HUD, and sprite ordering around the map layer. A four-frame
 boundary replay covers the smallest and largest tile sizes, tile zero
 outside the map edge, and manual camera repositioning after a map swap.
 
+## Computed sprite coordinates
+
+Use integer expressions with `sprite.setPosition(x, y)`, or change one axis
+with `=`, `+=` or `-=`. Positions are in world coordinates and may be
+outside the viewport. An axis assignment preserves the other axis, including
+its half-pixel position after an image resize. `sprite.width` and
+`sprite.height` read the current image dimensions.
+
+Use `Math.floor(sprite.x)`, `Math.ceil(sprite.x)` or `Math.round(sprite.x)`
+to use a center in the integer expression subset. The same operations work on
+Y. Direct center reads request fractional arithmetic and produce a positioned
+diagnostic. Movement checks the guarded fixed-point range before changing
+sprite state.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-coordinates coordinates
+```
+
+The [fixture](../scripts/probes/arcade-linux-aot/coordinate-game.ts) compares
+negative centers, resizing, single-axis motion and camera offsets at negative
+and off-screen world positions. The verifier also runs invalid absolute
+positions, axis assignments and a subtractive move with a signed-limit
+operand against the native coordinate guard.
+
+
 ## Walls and hit callbacks
 
 The [wall fixture](../scripts/probes/arcade-linux-aot/wall-game.ts) moves a

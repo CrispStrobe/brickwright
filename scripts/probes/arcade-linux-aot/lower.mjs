@@ -10,6 +10,10 @@ const BUTTONS = new Map(
     ['left', 'right', 'A', 'up', 'down', 'B'].map(button => ['controller.' + button, button.toLowerCase()])
 );
 
+const CENTER_ROUNDING = new Map([
+    ['Math.floor', 'ARCADE_FLOOR'], ['Math.ceil', 'ARCADE_CEIL'], ['Math.round', 'ARCADE_ROUND']
+]);
+
 const SPRITE_KINDS = new Set(['SpriteKind.Player', 'SpriteKind.Enemy', 'SpriteKind.Food', 'SpriteKind.Projectile']);
 
 const SPRITE_FLAGS = new Map([
@@ -66,7 +70,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const tilemaps = new Map();
     const mapDefinitions = [];
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'hex', 'tiles', 'TileScale', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'hex', 'tiles', 'Math', 'TileScale', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
     const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
@@ -119,9 +123,26 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 if (form.name.text === 'row') return {type: 'number', code: 'wall_row'};
                 refuse(form, 'Use column or row to read the wall hit location.');
             }
+            const target = spriteMember(form);
+            if (target?.member === 'width' || target?.member === 'height') {
+                return {type: 'number', code: `game_sprite_size(${target.slot}, ${target.member === 'width'})`};
+            }
+            if (target?.member === 'x' || target?.member === 'y') {
+                refuse(form, 'A sprite center can be fractional. Use Math.floor, Math.ceil or Math.round to read it as an integer.');
+            }
             return null;
         }
         const api = name(form.expression);
+        const rounding = CENTER_ROUNDING.get(api);
+        if (rounding) {
+            const [coordinate] = call(form, 1);
+            const target = spriteMember(coordinate);
+            if (target?.member !== 'x' && target?.member !== 'y') {
+                refuse(coordinate, 'Round a named Arcade sprite’s x or y coordinate.');
+            }
+            return {type: 'number', code:
+                `game_sprite_center(${target.slot}, ${target.member === 'x'}, ${rounding})`};
+        }
         if (api === 'game.runtime') {
             call(form, 0);
             return {type: 'number', code: 'arcade_checked_number(game_runtime_ms(), __FILE__, __LINE__)'};
@@ -138,11 +159,27 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (slot === undefined) refuse(other, 'Expected a named Arcade sprite to test for overlap.');
         return {type: 'boolean', code: `game_overlaps(${target.slot}, ${slot})`};
     }
-    const setLayer = (operation, scope) => {
-        if (!ts.isBinaryExpression(operation) || operation.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return null;
+    const setSpriteProperty = (operation, scope) => {
+        if (!ts.isBinaryExpression(operation)) return null;
         const target = spriteMember(operation.left);
-        if (target?.member !== 'z') return null;
-        return `game_z(${target.slot}, ${integerExpression(operation.right, scope)});`;
+        if (!target) return null;
+        const operator = operation.operatorToken.kind;
+        if (target.member === 'z' && operator === ts.SyntaxKind.EqualsToken) {
+            return `game_z(${target.slot}, ${integerExpression(operation.right, scope)});`;
+        }
+        if (target.member !== 'x' && target.member !== 'y') return null;
+        if (wallLocation) refuse(operation, 'Move sprites outside the synchronous wall callback.');
+        if (operator !== ts.SyntaxKind.EqualsToken && operator !== ts.SyntaxKind.PlusEqualsToken &&
+            operator !== ts.SyntaxKind.MinusEqualsToken) {
+            refuse(operation, 'Use =, += or -= to change this Arcade sprite coordinate.');
+        }
+        const amount = integerExpression(operation.right, scope);
+        const horizontal = target.member === 'x';
+        if (operator === ts.SyntaxKind.EqualsToken) {
+            return `game_set_axis(${target.slot}, ${horizontal}, ${amount});`;
+        }
+        const step = operator === ts.SyntaxKind.MinusEqualsToken ? `-(int64_t)(${amount})` : amount;
+        return `game_move(${target.slot}, ${horizontal ? `${step}, 0` : `0, ${step}`});`;
     };
     const createTilemap = form => {
         if (mapDefinitions.length === 8) refuse(form, 'This probe supports up to eight literal tilemaps.');
@@ -197,7 +234,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (target?.member === 'setPosition') {
             if (wallLocation) refuse(form, 'Move sprites outside the synchronous wall callback.');
             const [x, y] = call(form, 2);
-            return `game_position(${target.slot}, ${integer(x, 0, 159)}, ${integer(y, 0, 119)});`;
+            return `game_position(${target.slot}, ${integerExpression(x, scope)}, ${integerExpression(y, scope)});`;
         }
         if (target?.member === 'setImage') {
             const [image] = call(form, 1);
@@ -264,12 +301,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             continue;
         }
         const form = expression(statement);
-        const layer = setLayer(form, globals);
-        if (layer) {
-            start.push(located(statement, layer));
+        const property = setSpriteProperty(form, globals);
+        if (property) {
+            start.push(located(statement, property));
             continue;
         }
-        if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported layer assignment.');
+        if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported sprite assignment.');
         const api = name(form.expression);
         if (api === 'sprites.onOverlap') {
             if (overlap) refuse(form, 'This probe supports one sprite overlap registration.');
@@ -352,17 +389,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             }
             const operation = expression(statement);
             if (ts.isBinaryExpression(operation)) {
-                const layer = setLayer(operation, scope);
-                if (layer) return located(statement, layer);
-                const target = spriteMember(operation.left);
+                const property = setSpriteProperty(operation, scope);
+                if (property) return located(statement, property);
                 const operator = operation.operatorToken.kind;
-                if (operator === ts.SyntaxKind.PlusEqualsToken &&
-                    (target?.member === 'x' || target?.member === 'y')) {
-                    if (wallLocation) refuse(operation, 'Move sprites outside the synchronous wall callback.');
-                    const step = integerExpression(operation.right, scope);
-                    const offset = target.member === 'x' ? `${step}, 0` : `0, ${step}`;
-                    return located(statement, `game_move(${target.slot}, ${offset});`);
-                }
                 if (ts.isIdentifier(operation.left)) {
                     const actor = sprites.get(operation.left.text);
                     if (callbackSprites.has(operation.left.text) || (actor && callbackSprites.size)) {

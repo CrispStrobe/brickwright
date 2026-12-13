@@ -44,8 +44,12 @@ void game_image(unsigned slot, int width, int height, const unsigned char *pixel
 bool game_overlaps(unsigned first, unsigned second);
 void game_observe_overlap(unsigned first, unsigned second);
 bool game_overlap_ready(void);
-void game_position(unsigned slot, int x, int y);
-void game_move(unsigned slot, int dx, int dy);
+enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND };
+int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding);
+int32_t game_sprite_size(unsigned slot, bool horizontal);
+void game_position(unsigned slot, int32_t x, int32_t y);
+void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate);
+void game_move(unsigned slot, int64_t dx, int64_t dy);
 void game_tone(int hz, int milliseconds);
 uint64_t game_runtime_ms(void);
 
