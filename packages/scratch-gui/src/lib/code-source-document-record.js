@@ -136,6 +136,9 @@ export const validateCodeDocumentShape = record => {
     requireRuntime(record.runtime);
     if (own(record, 'pascal')) requirePascal(record.pascal);
     if (own(record, 'llvm')) requireLlvm(record.llvm);
+    if (own(record, 'crisplibFirmwareProfile') && !pascalId(record.crisplibFirmwareProfile)) {
+        fail('invalid CrispLib firmware profile.');
+    }
     requireOptions(record.generationOptions);
     requireContract(record.execution, record.lang);
     if (!isRecord(record.projections)) fail('projections must be an object.');
