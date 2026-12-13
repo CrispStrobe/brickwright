@@ -121,6 +121,13 @@ xv6 picks verify the actual read extent and retain their own bytes before
 emulation. Boot cancellation preserves its reason even if a pending file
 read later fails. The VPS xv6 check saved and reopened the live filesystem.
 
+Machine preflight now rejects invalid modes, memory maps, ROM addresses and
+byte counts before launch. The boot selector ignores companion files and
+checks the declared sizes of downloaded and guest-mounted media. Hosted AT
+manifests can declare BIOS and VGA option ROM URLs next to the hardware,
+including paths relative to the manifest. The VPS probe booted both declared
+ROMs to VGA POST on the 386 emulator.
+
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
 The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
 The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it

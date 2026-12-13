@@ -65,6 +65,12 @@ export function rawFloppyGeometry(byteLength) {
 
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const isStr = v => typeof v === 'string' && v.length > 0;
+const mediaUrl = ref => {
+    const url = typeof ref === 'string' ? ref : ref?.url;
+    if (typeof url === 'string' && url.trim()) return url;
+    return typeof ref?.href === 'string' && ref.href.trim() ? ref.href : null;
+};
+const companionSlots = new Set(['vga-rom', 'initrd', 'snapshot', 'tape', 'filesystem', 'sd-image']);
 
 /** Controller widget types that can receive an RGBA framebuffer via setVgaFrame. */
 export const DISPLAY_WIDGET_TYPES = Object.freeze(['simplevga']);
@@ -109,16 +115,17 @@ function mintId() {
  *  A bare string is read as a url (the media-lab manifests carry `{slot:
  *  filename}` — a filename is a relative url), so importers need not pre-shape. */
 function normalizeSlot(value) {
-    if (isStr(value)) return {url: value, sha256: null, geometry: null};
+    if (typeof value === 'string') return {url: mediaUrl(value), sha256: null, geometry: null};
     if (isObj(value)) {
         return {
-            url: isStr(value.url) ? value.url : (isStr(value.href) ? value.href : null),
+            url: mediaUrl(value),
             sha256: isStr(value.sha256) ? value.sha256.toLowerCase() : null,
             geometry: isObj(value.geometry) ? {...value.geometry} : null,
+            ...(value.bytes != null ? {bytes: value.bytes} : {}),
             // Keep the explicit ROM load address through repeated normalization
             // (activation and the store both normalize). Zero is meaningful;
             // omission leaves the target's existing default placement intact.
-            ...(typeof value.romAt === 'number' ? {romAt: value.romAt} : {})
+            ...(value.romAt != null ? {romAt: value.romAt} : {})
         };
     }
     return {url: null, sha256: null, geometry: null};
@@ -137,20 +144,19 @@ export function normalizeMachineConfig(cfg) {
     const c = isObj(cfg) ? cfg : {};
     const machine = isStr(c.machine) ? c.machine : null;
 
-    const executionMode = EXECUTION_MODES.includes(c.executionMode)
-        // Default to functional: the whole media-lab corpus is functional
-        // software/OS content (design §3), and it is the only mode that boots
-        // an OS. A wired machine is authored deliberately and states its mode.
-        ? c.executionMode : 'functional';
+    const executionMode = c.executionMode ?? 'functional';
 
     const cpu = isObj(c.cpu) ? {...c.cpu} : {};
     if (!isStr(cpu.variant) && machine && DEFAULT_VARIANT[machine]) {
         cpu.variant = DEFAULT_VARIANT[machine];
     }
 
-    const slots = {};
-    if (isObj(c.slots)) {
-        for (const [id, value] of Object.entries(c.slots)) slots[id] = normalizeSlot(value);
+    const slots = Object.fromEntries(Object.entries(isObj(c.slots) ? c.slots : {}).map(([id, value]) =>
+        [id, normalizeSlot(value)]));
+    if (machine === 'i80386') {
+        // A named slot takes precedence over the same ROM declared with the hardware.
+        if (!Object.hasOwn(slots, 'bios') && isObj(c.bios) && mediaUrl(c.bios)) slots.bios = normalizeSlot(c.bios);
+        if (!Object.hasOwn(slots, 'vga-rom') && isObj(c.video) && mediaUrl(c.video)) slots['vga-rom'] = normalizeSlot(c.video);
     }
 
     // Boot order: keep a stated one (filtered to present slots), else derive it
@@ -227,6 +233,9 @@ export function validateMachineConfig(cfg) {
     if (cfg.title != null && typeof cfg.title !== 'string') {
         errors.push('title must be a string');
     }
+    if (cfg.machineConfig != null && !isStr(cfg.machineConfig) && !isObj(cfg.machineConfig)) {
+        errors.push('machineConfig must be a preset name or a memory map object');
+    }
     if (cfg.nativeBlocks !== undefined && typeof cfg.nativeBlocks !== 'boolean') {
         errors.push('nativeBlocks must be a boolean');
     } else if (cfg.nativeBlocks === true && cfg.machine !== 'i80386') {
@@ -263,12 +272,20 @@ export function validateMachineConfig(cfg) {
         if (!isObj(cfg.cpu) || !isStr(cfg.cpu.variant)) {
             errors.push('a functional machine requires cpu.variant');
         }
-        if (!hasBootableSlot(cfg)) {
-            errors.push('a functional machine requires at least one slot with a url');
+        if (!firstBootSlot(cfg)) {
+            errors.push('a functional machine requires a bootable slot with a url');
         }
         if (cfg.machine === 'i80386' && !dos386 && !hasBiosSource(cfg)) {
             errors.push('an i80386 machine requires a BIOS source ' +
                 '(a bios field or a bios slot; no 386 BIOS is vendored)');
+        }
+        if (cfg.machine === 'i80386' && cfg.bios?.kind === 'supplied' &&
+            !mediaUrl(cfg.slots?.bios) && !mediaUrl(cfg.bios)) {
+            errors.push('a supplied BIOS requires an image reference');
+        }
+        if (cfg.machine === 'i80386' && cfg.video?.optionRom === 'supplied' &&
+            !mediaUrl(cfg.slots?.['vga-rom']) && !mediaUrl(cfg.video)) {
+            errors.push('a supplied VGA option ROM requires an image reference');
         }
     }
 
@@ -276,9 +293,13 @@ export function validateMachineConfig(cfg) {
     // silent dead reference — name it.
     if (isObj(cfg.slots)) {
         for (const [id, ref] of Object.entries(cfg.slots)) {
-            if (isStr(ref)) continue; // a bare-string url is fine
-            if (!isObj(ref) || !isStr(ref.url)) {
-                errors.push(`slot ${JSON.stringify(id)} has no url`);
+            const name = `slot ${JSON.stringify(id)}`;
+            if (!mediaUrl(ref)) errors.push(`${name} has no url`);
+            if (ref?.bytes != null && (!Number.isSafeInteger(ref.bytes) || ref.bytes < 0)) {
+                errors.push(`${name} byte count must be a nonnegative integer`);
+            }
+            if (ref?.romAt != null && (!Number.isInteger(ref.romAt) || ref.romAt < 0 || ref.romAt > 0xffffffff)) {
+                errors.push(`${name} ROM load address must be an unsigned 32-bit integer`);
             }
         }
     }
@@ -316,22 +337,19 @@ export function validateMachineConfig(cfg) {
 
 export function usesWiredCircuit(cfg) {
     return cfg.executionMode === 'wired' ||
-        (cfg.executionMode === 'auto' && isObj(cfg.circuit) && !hasBootableSlot(cfg));
+        (cfg.executionMode === 'auto' && isObj(cfg.circuit) && !firstBootSlot(cfg));
 }
 
-function hasBootableSlot(cfg) {
-    if (!isObj(cfg.slots)) return false;
-    return Object.values(cfg.slots).some(ref =>
-        isStr(ref) || (isObj(ref) && isStr(ref.url)));
+export function firstBootSlot(cfg) {
+    if (!isObj(cfg.slots)) return null;
+    const preferred = Array.isArray(cfg.bootOrder) ? cfg.bootOrder : [];
+    return [...preferred, ...Object.keys(cfg.slots)].find(id => typeof id === 'string' &&
+        Object.hasOwn(cfg.slots, id) && !companionSlots.has(id) &&
+        (id !== 'bios' || cfg.machine === 'i80386') && mediaUrl(cfg.slots[id])) ?? null;
 }
 
 function hasBiosSource(cfg) {
-    if (isObj(cfg.bios) && (isStr(cfg.bios.kind) || isStr(cfg.bios.url))) return true;
-    if (isObj(cfg.slots) && cfg.slots.bios) {
-        const b = cfg.slots.bios;
-        return isStr(b) || (isObj(b) && isStr(b.url));
-    }
-    return false;
+    return Boolean(mediaUrl(cfg.slots?.bios) || (isObj(cfg.bios) && (mediaUrl(cfg.bios) || isStr(cfg.bios.kind))));
 }
 
 /**

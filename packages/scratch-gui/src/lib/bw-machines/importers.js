@@ -275,6 +275,9 @@ export function fromMediaManifest(manifest, opts = {}) {
         const url = typeof ref.url === 'string' && ref.url.trim() ? ref.url : ref.href;
         return {...ref, url: resolveUrl(url)};
     };
+    const resolveHardware = spec => spec && typeof spec === 'object'
+        ? (typeof spec.url === 'string' || typeof spec.href === 'string' ? resolveReference(spec) : spec)
+        : null;
     const slots = Object.fromEntries(Object.entries(manifest.slots || {}).map(([slot, ref]) =>
         [slot, resolveReference(ref)]));
     // Fold the sibling floppy block onto the floppy slot + config quirks.
@@ -332,8 +335,8 @@ export function fromMediaManifest(manifest, opts = {}) {
         // one — the free-386 boots the LGPL Bochs BIOS, `{kind:'bochs-lgpl'}`),
         // an optional video card, and RAM sizing. Carried so an imported 386
         // config validates and activates, not just the 8086 tier.
-        bios: (manifest.bios && typeof manifest.bios === 'object') ? manifest.bios : null,
-        video: (manifest.video && typeof manifest.video === 'object') ? manifest.video : null,
+        bios: resolveHardware(manifest.bios),
+        video: resolveHardware(manifest.video),
         ram: (manifest.ram && typeof manifest.ram === 'object') ? manifest.ram : undefined,
         // The manifest declares its own panel widgets (design §4.2: "manifests
         // must define the vga widget if needed"). A `source:'video'` widget is

@@ -34,8 +34,8 @@ test('Machines resolves the reviewed xv6 disks together and opens Controller', a
     assert.equal(config.provenance.source, manifestUrl);
     assert.equal(manifestFetch.mock.callCount(), 1);
     assert.match(libraryLicenseUrl(item), /\/projects\/xv6-x86\/media\/LICENSE$/);
-    const bootDisk = Uint8Array.of(1);
-    const filesystem = Uint8Array.of(2);
+    const bootDisk = new Uint8Array(published.slots.hdd.bytes);
+    const filesystem = new Uint8Array(published.slots.filesystem.bytes);
     const fetched = [];
     let dispatched = 0;
     const result = await runMachineConfig(config, {awaitBoot: true,
@@ -70,7 +70,7 @@ test('a missing or mismatched xv6 filesystem never dispatches a half-built machi
         dispatch, fetcher: () => assert.fail('validate the disk pair before fetching')
     }), /needs the functional 386 profile with a boot disk and a filesystem disk/);
     await assert.rejects(runMachineConfig(config, {dispatch, fetcher: async ref => ({
-        bytes: Uint8Array.of(1), sha256: ref.url.endsWith('/xv6.img') ? hdd.sha256 : '0'.repeat(64)
+        bytes: new Uint8Array(ref.bytes), sha256: ref.url.endsWith('/xv6.img') ? hdd.sha256 : '0'.repeat(64)
     })}), /filesystem: sha256 mismatch/);
 });
 
@@ -88,7 +88,7 @@ test('xv6 reopens an owned raw filesystem while keeping the reviewed boot refere
     assert.equal(config.slots.filesystem.sha256, undefined);
     const result = await runMachineConfig(config, {
         fetcher: (ref, opts) => ref.url.startsWith('local-media:') ? fetcher(ref, opts) :
-            {bytes: Uint8Array.of(1), sha256: ref.sha256},
+            {bytes: new Uint8Array(ref.bytes), sha256: ref.sha256},
         dispatch: detail => assert.deepEqual(detail.i80386Media.filesystem, expected)
     });
     assert.equal(result.mode, 'functional');
