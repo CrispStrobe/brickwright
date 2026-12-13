@@ -276,3 +276,57 @@ idbTest('saved library: a queued IndexedDB duplicate captures its proposed edits
     assert.equal(copy.provenance.program.name, 'SAVED.EXE');
     assert.equal((await store.get(copy.id)).provenance.program.name, 'SAVED.EXE');
 });
+
+const mediaNumbers = [
+    ['non-finite HDD byte count', () => ({slots: {hdd: {url: 'disk.img', bytes: Infinity}}})],
+    ['non-finite ROM address', () => ({slots: {bios: {url: 'bios.rom', romAt: NaN}}})],
+    ['non-finite geometry dimension', () => ({slots: {hdd: {url: 'disk.img', geometry: {heads: -Infinity}}}})],
+    ['non-finite nested timing', () => ({machineConfig: {clockHz: Infinity}})]
+];
+const nonJsonMetadata = [
+    ['typed bytes', () => new Uint8Array([0x42])],
+    ['raw ArrayBuffer', () => new ArrayBuffer(16)],
+    ['Blob', () => new Blob(['media'])],
+    ['shared ArrayBuffer', () => new SharedArrayBuffer(16)],
+    ['Node Buffer', () => Buffer.from([0x42])],
+    ['Map', () => new Map([['adapter', 'vga']])],
+    ['Set', () => new Set(['vga'])]
+];
+
+for (const [label, fields] of mediaNumbers) {
+    test(`the machine library refuses a ${label} without replacing the saved profile`, async () => {
+        const store = createMemoryMachineStore([machine('saved', 'Original')]);
+        await assert.rejects(store.put({...machine('saved', 'Overwrite'), ...fields()}), /non-finite/);
+        assert.equal((await store.get('saved')).title, 'Original');
+    });
+}
+
+for (const [label, sample] of nonJsonMetadata) {
+    test(`a machine backup refuses ${label} instead of storing a lossy substitute`, async () => {
+        const store = createMemoryMachineStore([machine('saved', 'Original')]);
+        const before = await store.export();
+        const incoming = [machine('saved', 'Overwrite'), {...machine('new'), provenance: {sample: sample()}}];
+        await assert.rejects(store.import(incoming), /machine library.*JSON/i);
+        assert.deepEqual(await store.export(), before);
+    });
+}
+
+test('backups sort IDs deterministically while the in-memory list keeps its insertion order', async () => {
+    const store = createMemoryMachineStore(['uno-b', 'z80', 'Uno-A', '6502'].map(id => machine(id)));
+    assert.deepEqual((await store.export()).machines.map(row => row.id), ['6502', 'Uno-A', 'uno-b', 'z80']);
+    assert.deepEqual((await store.list()).map(row => row.id), ['uno-b', 'z80', 'Uno-A', '6502']);
+});
+
+idbTest('IndexedDB and memory export the same bytes from equivalent imported profiles', async ({store}) => {
+    const memory = createMemoryMachineStore([machine('saved', 'Original')]);
+    const incoming = ['z80', '6502', 'Uno-A'].map(id => machine(id));
+    await store.import(incoming);
+    await memory.import(incoming);
+    assert.equal(JSON.stringify(await store.export()), JSON.stringify(await memory.export()));
+});
+
+idbTest('an invalid duplicate override is rejected before the IndexedDB write', async ({store}) => {
+    const before = await store.export();
+    await assert.rejects(store.duplicate('saved', {slots: {hdd: {url: 'copy.img', bytes: Infinity}}}), /non-finite/);
+    assert.deepEqual(await store.export(), before);
+});

@@ -20,9 +20,24 @@ import {
 
 const EXPORT_VERSION = 1;
 
-/** Deep-ish clone for small JSON configs — cuts every reference to the stored
- *  object so a caller cannot mutate the store's copy in place. */
-const clone = v => JSON.parse(JSON.stringify(v));
+function clone(value) {
+    return JSON.parse(JSON.stringify(value, function (key, entry) {
+        if (typeof entry === 'number' && !Number.isFinite(entry)) {
+            throw new RangeError(`The machine library cannot save a non-finite value for ${JSON.stringify(key)}.`);
+        }
+        if (entry && typeof entry === 'object') {
+            // Inspect the original value here because Buffer.toJSON() already ran.
+            const original = Object.getOwnPropertyDescriptor(this, key)?.value ?? entry;
+            if (ArrayBuffer.isView(original) || original instanceof ArrayBuffer ||
+                (typeof SharedArrayBuffer !== 'undefined' && original instanceof SharedArrayBuffer) ||
+                (typeof Blob !== 'undefined' && original instanceof Blob) ||
+                original instanceof Map || original instanceof Set) {
+                throw new TypeError(`The machine library requires JSON data for ${JSON.stringify(key)}.`);
+            }
+        }
+        return entry;
+    }));
+}
 
 /** Normalize, validate, and demand an id. The single admission gate both impls
  *  share, so "a bad config is rejected the same everywhere" (design §2) is true
@@ -47,7 +62,8 @@ function admit(config) {
  *  export from either is byte-identical and importable by either (design §5:
  *  "a config library is exportable as a folder of manifests — i.e. a repo"). */
 function envelope(configs) {
-    return {version: EXPORT_VERSION, machines: configs.map(clone)};
+    const ordered = [...configs].sort((a, b) => a.id < b.id ? -1 : Number(a.id > b.id));
+    return {version: EXPORT_VERSION, machines: ordered.map(clone)};
 }
 
 /** Read machines out of either the export envelope or a bare array. */
