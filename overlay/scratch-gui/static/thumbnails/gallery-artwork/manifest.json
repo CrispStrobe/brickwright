@@ -2497,9 +2497,9 @@
     },
     "crisplib-bus-held": {
       "source": "static/code-examples/crisplib-i2c-held-bench.json",
-      "input": "9910e884487dbc777e284ad2cb2c66fb92334080eca54163f167ce770322327e",
+      "input": "5f667f16c2a479df156c47e66e339581a42a1605a7a6533e16755e1b01c8ab6a",
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
-      "artwork": "8433be7601eaaf527b3bbf91a620215f911cb6b489169a7cad6eacfb9e2f61a8.svg",
+      "artwork": "eda6bfe23a82b76c83fbab315991625b78171a774be980fa22a2e5c444a83730.svg",
       "bytes": 28468
     },
     "crisplib-ds3231": {
@@ -2525,9 +2525,9 @@
     },
     "crisplib-hd44780": {
       "source": "static/code-examples/crisplib-i2c-bench.json",
-      "input": "6a088032cd16fca5c335394aac127a59f1c15982dca4561d1323d0239250bf28",
+      "input": "2803bb8aadfddb367299ed0821432d068745cefd7f4bc585bbb48e299ebeb96a",
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
-      "artwork": "692df7fd1096b8a3f17b00e3fff4eb6be37a6f7caef2cc457237b6c41c21f41a.svg",
+      "artwork": "fc57bbfd3eb120ebcaf563666dbb897f9f0174bcc203ba49c15c31fb36a647d8.svg",
       "bytes": 30075
     },
     "crisplib-ina219": {
@@ -2763,16 +2763,16 @@
     },
     "crisplib-pcf8574": {
       "source": "static/code-examples/crisplib-i2c-bench.json",
-      "input": "6a088032cd16fca5c335394aac127a59f1c15982dca4561d1323d0239250bf28",
+      "input": "2803bb8aadfddb367299ed0821432d068745cefd7f4bc585bbb48e299ebeb96a",
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
-      "artwork": "692df7fd1096b8a3f17b00e3fff4eb6be37a6f7caef2cc457237b6c41c21f41a.svg",
+      "artwork": "fc57bbfd3eb120ebcaf563666dbb897f9f0174bcc203ba49c15c31fb36a647d8.svg",
       "bytes": 30075
     },
     "crisplib-pcf8574-stop": {
       "source": "static/code-examples/crisplib-i2c-bench.json",
-      "input": "6a088032cd16fca5c335394aac127a59f1c15982dca4561d1323d0239250bf28",
+      "input": "2803bb8aadfddb367299ed0821432d068745cefd7f4bc585bbb48e299ebeb96a",
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
-      "artwork": "692df7fd1096b8a3f17b00e3fff4eb6be37a6f7caef2cc457237b6c41c21f41a.svg",
+      "artwork": "fc57bbfd3eb120ebcaf563666dbb897f9f0174bcc203ba49c15c31fb36a647d8.svg",
       "bytes": 30075
     },
     "crisplib-pico-l293d-ack-basic": {
