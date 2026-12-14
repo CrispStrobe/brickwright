@@ -114,7 +114,7 @@ test('GUI auto-places the actual guest screen and keyboard when their names are 
     const savedKeyboardName = panel.addWidget('PC keyboard', 'button', {}, {x: 8, y: 114, h: 90});
     const args = ['controllerPanel', 'createKeyboardSteer', 'createMachineVideoMirror',
         'placeClear', 'placeMachineScreen', 'machineScreenFace', 'setMachineConsole',
-        'setScreenSession', 'setCodeDisplay', 'stop', 'stopKbd', 'current'];
+        'setScreenSession', 'setCodeDisplay', 'stop', 'stopKbd', 'current', 'wiredCOM1'];
     const make = new Function(...args, `let steer, mirror; ${methods}
         return {start, startKbd, close: () => {steer?.stop(); mirror?.stop();}};`);
     const schedule = () => 1;
@@ -122,7 +122,7 @@ test('GUI auto-places the actual guest screen and keyboard when their names are 
     let activeScreen;
     const gui = make(panel, opts => createKeyboardSteer({...opts, schedule, cancel}),
         opts => createMachineVideoMirror({...opts, schedule, cancel}), placeClear, placeMachineScreen,
-        machineScreenFace, console => { activeScreen = console.widget; }, () => {}, () => {}, () => {}, () => {}, () => true);
+        machineScreenFace, console => { activeScreen = console.widget; }, () => {}, () => {}, () => {}, () => {}, () => true, {retire () {}});
 
     try {
         gui.start({name: 'PC screen', videoFn: () => null, focusController: false});
