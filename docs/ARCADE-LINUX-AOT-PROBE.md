@@ -431,6 +431,24 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velo
 ```
 
 
+### Sprite acceleration and friction
+
+Assign integer values to `ax` and `ay` for acceleration or to `fx` and
+`fy` for friction. The same properties read back the configured rates.
+Acceleration takes precedence over friction per axis. Friction slows
+either direction to zero, and assigning negative friction sets it to zero.
+The SDL host carries the same Fx8 movement through tile collisions and
+controller steering. Rates are bounded to 83,886 pixels/s² in magnitude.
+
+The [fixture](../scripts/probes/arcade-linux-aot/acceleration-game.ts)
+checks motion from rest, braking through the final substep, direction
+changes, the speed cap, a tile-wall bounce and a held controller button.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-acceleration acceleration
+```
+
+
 ### Screen containment, bounce and cleanup
 
 Use `setStayInScreen(true)` or `SpriteFlag.StayInScreen` to constrain the
@@ -556,7 +574,7 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven sprite collisions, acceleration, general tile overlap handlers,
+Velocity-driven sprite collisions, general tile overlap handlers,
 stored tile locations, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.

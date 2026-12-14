@@ -194,6 +194,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             if (target?.member === 'vx' || target?.member === 'vy') {
                 return {type: 'number', code: `game_sprite_velocity(${target.slot}, ${target.member === 'vx'}, __FILE__, __LINE__)`};
             }
+            if (target && /^[af][xy]$/.test(target.member)) {
+                return {type: 'number', code: `game_sprite_motion_rate(${target.slot}, ${target.member.endsWith('x')}, ${target.member.startsWith('f')})`};
+            }
             if (target?.member === 'width' || target?.member === 'height') {
                 return {type: 'number', code: `game_sprite_size(${target.slot}, ${target.member === 'width'})`};
             }
@@ -254,6 +257,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite velocity with =.');
             velocitySource ||= operation;
             return `game_set_velocity_axis(${target.slot}, ${target.member === 'vx'}, ${integerExpression(operation.right, scope)});`;
+        }
+        if (/^[af][xy]$/.test(target.member)) {
+            if (contact) refuse(operation, `Change sprite acceleration or friction outside the synchronous ${contact.kind} callback.`);
+            if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite acceleration or friction with =.');
+            velocitySource ||= operation;
+            return `game_set_motion_rate(${target.slot}, ${target.member.endsWith('x')}, ${target.member.startsWith('f')}, ${integerExpression(operation.right, scope)});`;
         }
         if (target.member !== 'x' && target.member !== 'y') return null;
         if (contact) refuse(operation, `Move sprites outside the synchronous ${contact.kind} callback.`);

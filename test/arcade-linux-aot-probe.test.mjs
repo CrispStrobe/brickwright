@@ -500,3 +500,16 @@ test('Arcade tile wall responses lower alongside ghosting and wall callbacks', a
     assert.match(result, /game_flag\(3, ARCADE_GHOST_THROUGH_WALLS, true\)/);
     assert.match(result, /void arcade_hit_wall\(/);
 });
+
+test('Arcade acceleration and friction lower integer reads, writes and guards', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/acceleration-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'acceleration-game.ts');
+    assert.match(result, /game_set_motion_rate\(0, true, false, 73\)/);
+    assert.match(result, /game_set_motion_rate\(0, false, false,/);
+    assert.match(result, /game_set_motion_rate\(1, false, true, 25000\)/);
+    assert.match(result, /game_sprite_motion_rate\(0, false, true\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('falling.ax = 73', 'falling.ax += 73'), 'acceleration-game.ts'),
+        /acceleration-game\.ts:\d+:\d+ Assign an integer Arcade sprite acceleration or friction with =/);
+    assert.throws(() => lowerArcadeProbe(source.replace('falling.ax = 73', 'falling.ax = 0.1'), 'acceleration-game.ts'),
+        /acceleration-game\.ts:\d+:\d+/);
+});

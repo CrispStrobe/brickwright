@@ -13,6 +13,69 @@ import {peripheralFixtures} from '../overlay/scratch-gui/src/lib/code-example-cr
 const {Circuit} = await loadCircuitModel(fileURLToPath(new URL('..', import.meta.url)));
 const dir = new URL('../overlay/scratch-gui/static/code-examples/', import.meta.url);
 const benches = readdirSync(dir).filter(name => /^crisplib-.*bench.*\.json$/.test(name));
+const peripheralTopology = JSON.parse(readFileSync(new URL('./fixtures/crisplib-peripheral-topology.json', import.meta.url), 'utf8'));
+
+// These terminal partitions were captured from the five original authored
+// benches before seating. Count an unconnected terminal as its own net: a
+// physical footprint may expose a previously omitted, unused chip output.
+function authoredTerminalNets (circuit, expected) {
+    const terminals = new Set(expected.flat());
+    const groups = circuit.resolvedNets.map(net => net.terminals
+        .map(({part, terminal}) => `${part}.${terminal}`)
+        .filter(terminal => terminals.has(terminal)).sort()).filter(group => group.length);
+    const seen = new Set(groups.flat());
+    for (const terminal of terminals) if (!seen.has(terminal)) groups.push([terminal]);
+    return groups.sort((a, b) => a.join('|').localeCompare(b.join('|')));
+}
+
+function assertPeripheralSeats (data, name) {
+    const circuit = Circuit.fromJSON(data);
+    assert.equal(circuit.netlistError, null, name);
+    const reopened = Circuit.fromJSON(JSON.parse(JSON.stringify(circuit.toJSON())));
+    assert.equal(reopened.netlistError, null, `${name} reopened`);
+    const offBoard = new Set(['vcc', 'gnd', 'breadboard', 'arduino_uno']);
+    for (const part of data.parts.filter(part => !offBoard.has(part.kind))) {
+        assert.ok(part.seat, `${name}/${part.id} has an authored physical seat`);
+        for (const model of [circuit, reopened]) {
+            assert.deepEqual(model.parts.find(candidate => candidate.id === part.id)?.seat,
+                part.seat, `${name}/${part.id} retains its accepted seat after load and reopen`);
+        }
+    }
+    const expected = peripheralTopology.fixtures[name].nets;
+    for (const model of [circuit, reopened]) {
+        assert.deepEqual(authoredTerminalNets(model, expected), expected,
+            `${name} preserves the original terminal connectivity`);
+    }
+}
+
+for (const name of Object.keys(peripheralTopology.fixtures)) {
+    test(`${name} retains accepted physical seats and original nets across save/reopen`, () => {
+        assertPeripheralSeats(JSON.parse(readFileSync(new URL(name, dir), 'utf8')), name);
+    });
+}
+
+test('the membrane keypad requires its explicit carrier and cannot hide a new row short', () => {
+    const name = 'crisplib-keypad-4x4-bench.json';
+    const authored = JSON.parse(readFileSync(new URL(name, dir), 'utf8'));
+    assert.equal(authored.parts.find(part => part.id === 'keypad').carrier, 'keypad-ribbon-header8');
+    for (const carrier of [undefined, 'unknown-keypad-carrier']) {
+        const missing = structuredClone(authored);
+        const keypad = missing.parts.find(part => part.id === 'keypad');
+        if (carrier === undefined) delete keypad.carrier;
+        else keypad.carrier = carrier;
+        assert.throws(() => assertPeripheralSeats(missing, name), /retains its accepted seat/);
+    }
+    const shorted = structuredClone(authored);
+    shorted.wires.push({id: 'unexpected-row-short', from: {part: 'keypad', terminal: 'r0'},
+        to: {part: 'keypad', terminal: 'r1'}});
+    assert.throws(() => assertPeripheralSeats(shorted, name), /original terminal connectivity/);
+    for (const jumper of authored.holeWires) {
+        const disconnected = structuredClone(authored);
+        disconnected.holeWires = disconnected.holeWires.filter(wire => wire.ref !== jumper.ref);
+        assert.throws(() => assertPeripheralSeats(disconnected, name), /original terminal connectivity/,
+            `${jumper.ref} supplies the controller through the physical rail`);
+    }
+});
 
 test('every CrispLib bench is a seated breadboard build', () => {
     assert.ok(benches.length >= 18, `found ${benches.length} benches`);

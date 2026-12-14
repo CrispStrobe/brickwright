@@ -73,6 +73,10 @@ const fixtures = {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
     },
+    acceleration: {
+        filename: 'acceleration-game.ts',
+        commands: ['+right@20', 'wait=20', 'wait=20', '-right@20', ...Array(6).fill('wait=20')]
+    },
     tileWallResponse: {
         filename: 'tile-wall-response-game.ts',
         commands: Array(6).fill('wait=20')
@@ -154,6 +158,7 @@ const velocityWalls = fixture === 'velocityWalls';
 const steering = fixture === 'steering';
 const screenEdges = fixture === 'screenEdges';
 const tileWallResponse = fixture === 'tileWallResponse';
+const acceleration = fixture === 'acceleration';
 const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
@@ -246,6 +251,13 @@ if (lifetime) {
 } else if (tileEdits) {
     const centers = [20, 22, 22, 25, 25, 25, 25, 25, 25];
     assert.deepEqual(native.map(positions), centers.map(x => [[0, x, 12, 4, 4], [1, 10, 40, 2, 2]]));
+} else if (acceleration) {
+    const poses = native.map(positions);
+    assert.deepEqual(poses.map(pose => pose[1]),
+        [[1, 30, 30, 4, 4], ...commands.map(() => [1, 35, 25, 4, 4])]);
+    assert.deepEqual(poses.slice(0, 4).map(pose => pose[2][1]), [36, 37.19921875, 38, 34.40234375]);
+    assert.equal(poses[7][0][1] - poses[8][0][1], 5, 'Acceleration averages old velocity with capped speed');
+    assert.equal(poses[8][0][1] - poses[9][0][1], 10, 'Velocity stays capped at 500 pixels/s');
 } else if (tileWallResponse) {
     const horizontal = [37, 38, 32, 26, 20, 14, 8];
     const vertical = [60, 62, 56, 50, 44, 38, 32];
@@ -391,7 +403,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !velocityWalls && !screenEdges && !tileWallResponse) {
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !velocityWalls && !screenEdges && !tileWallResponse && !acceleration) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -449,10 +461,10 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = tileWallResponse || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = acceleration || tileWallResponse || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (steering) {
+if (steering || acceleration) {
     // At 100 samples/s, apply input between the previous and upcoming 20 ms frames.
     for (const [index, command] of commands.entries()) {
         const edge = /^([+-])(left|right|up|down|a|b)@20$/.exec(command);
@@ -548,6 +560,10 @@ for (const [index, sampleIndex] of anchors.entries()) {
         const color = index === 7 ? 'ff2121' : index === 8 ? '78dc52' : 'ff8135';
         assert.equal(colorAt(actual, 11, 11), color, `Controller velocity indicator in frame ${index}`);
     }
+    if (acceleration) {
+        const color = index < 3 ? 'ff8135' : index < 7 ? '78dc52' : '249ca3';
+        assert.equal(colorAt(actual, 11, 11), color, `Acceleration and friction indicator in frame ${index}`);
+    }
     if (tileWallResponse) {
         assert.equal(colorAt(actual, 11, 11), index < 2 ? 'ff8135' : '78dc52',
             `Wall handler saw the incoming projectile in frame ${index}`);
@@ -615,6 +631,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     steering: 'controller steering, digital diagonals, wall contact and release',
     screenEdges: 'screen containment, bounce, camera movement and off-screen cleanup',
     tileWallResponse: 'tile wall reflections, projectile destruction and ghosting',
+    acceleration: 'fixed-point acceleration, friction, controller steering and wall response',
     animation: 'image animation timing, stop, replacement and lifecycle',
     tileContact: 'tile collection, stationary contact and ghost flags',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};

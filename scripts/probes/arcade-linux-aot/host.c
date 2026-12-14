@@ -19,6 +19,8 @@ static const uint32_t palette[] = {
 enum { SUBPIXELS = 256, HALF_PIXEL = 128 };
 enum { MAX_SPRITES = 8, MAX_LAYERS = 4, POSITION_LIMIT = 8388600, TILEMAP_Z = -1, WALL_STEP = 4 };
 
+enum { MAX_SPEED = 500, MAX_TIME_STEP = 100, MIN_STEP = 2 * SUBPIXELS, MAX_STEP = 4 * SUBPIXELS };
+
 struct image_animation {
     const struct arcade_image *const *frames;
     uint64_t elapsed, last_frame;
@@ -31,7 +33,7 @@ static struct arcade_sprite {
     int ink_left, ink_top, ink_right, ink_bottom;
     // Sprite centers use the pinned Arcade Fx8 coordinate resolution.
     int64_t x_fp, y_fp;
-    int32_t vx_fp, vy_fp;
+    int32_t vx_fp, vy_fp, ax_fp, ay_fp, fx_fp, fy_fp;
     struct {
         int32_t x, y;
         bool registered, had_input;
@@ -426,9 +428,10 @@ static bool blocks_on_wall(const struct arcade_sprite *sprite) {
         !(sprite->flags & (ARCADE_GHOST_THROUGH_WALLS | ARCADE_RELATIVE_TO_CAMERA));
 }
 
-enum { BOUNCED_X = 1, BOUNCED_Y = 2 };
+enum axis_wall_response { WALL_NONE, WALL_STOP, WALL_BOUNCE };
+struct motion_wall_response { enum axis_wall_response x, y; };
 
-static bool collide_axis(unsigned slot, const struct arcade_tilemap *map, struct wall_bounds ink,
+static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_tilemap *map, struct wall_bounds ink,
         bool horizontal, bool forward, int64_t other_delta) {
     struct arcade_sprite *sprite = &sprites[slot];
     const int64_t x = sprite->x_fp - sprite->width * HALF_PIXEL, y = sprite->y_fp - sprite->height * HALF_PIXEL;
@@ -454,7 +457,7 @@ static bool collide_axis(unsigned slot, const struct arcade_tilemap *map, struct
         seen[tile] = true;
         hits[count++] = (struct wall_hit){(int32_t)column, (int32_t)row};
     }
-    if (!count) return false;
+    if (!count) return WALL_NONE;
     const int64_t start = forward ? axis_cell * map->size - far - 1 : (axis_cell + 1) * map->size - near;
     if (horizontal) sprite->x_fp = SUBPIXELS * start + sprite->width * HALF_PIXEL;
     else sprite->y_fp = SUBPIXELS * start + sprite->height * HALF_PIXEL;
@@ -462,17 +465,17 @@ static bool collide_axis(unsigned slot, const struct arcade_tilemap *map, struct
         arcade_hit_wall(slot, hits[i].column, hits[i].row);
     }
     if (sprite->flags & ARCADE_DESTROY_ON_WALL) game_destroy(slot);
-    if (!blocks_on_wall(sprite)) return false;
+    if (!blocks_on_wall(sprite)) return WALL_NONE;
     int32_t *speed = horizontal ? &sprite->vx_fp : &sprite->vy_fp;
     if (sprite->flags & ARCADE_BOUNCE_ON_WALL) {
         if (forward ? *speed > 0 : *speed < 0) {
             *speed = -*speed;
-            return true;
+            return WALL_BOUNCE;
         }
-    } else {
-        *speed = 0;
+        return WALL_NONE;
     }
-    return false;
+    *speed = 0;
+    return WALL_STOP;
 }
 
 void game_watch_tile(unsigned slot, const struct arcade_image *tile) {
@@ -509,7 +512,7 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
     }
 }
 
-static unsigned move_sprite(unsigned slot, int64_t x_fp, int64_t y_fp) {
+static struct motion_wall_response move_sprite(unsigned slot, int64_t x_fp, int64_t y_fp) {
     const int64_t limit = SUBPIXELS * (int64_t)POSITION_LIMIT;
     if (x_fp < -limit || x_fp > limit || y_fp < -limit || y_fp > limit) {
         SDL_SetError("Arcade coordinate is outside the guarded fixed-point range");
@@ -520,21 +523,21 @@ static unsigned move_sprite(unsigned slot, int64_t x_fp, int64_t y_fp) {
     sprite->x_fp = x_fp;
     sprite->y_fp = y_fp;
     const struct arcade_tilemap *map = tilemap;
-    if (!map) return 0;
+    struct motion_wall_response walls = {0};
+    if (!map) return walls;
     if (llabs(round_wall_coordinate(dx)) > WALL_STEP || llabs(round_wall_coordinate(dy)) > WALL_STEP) {
         // Direct jumps only try to resolve clipping at the destination.
         sprite->clipping = is_on_wall(sprite, map) && !resolve_clipping(sprite, map);
-        return 0;
+        return walls;
     }
-    unsigned bounced = 0;
     if (sprite->clipping && !is_on_wall(sprite, map)) sprite->clipping = false;
     if (blocks_on_wall(sprite)) {
         const struct wall_bounds ink = ink_bounds(sprite);
-        if (dx && collide_axis(slot, map, ink, true, dx > 0, dy)) bounced |= BOUNCED_X;
-        if (dy && blocks_on_wall(sprite) && collide_axis(slot, map, ink, false, dy > 0, 0)) bounced |= BOUNCED_Y;
+        if (dx) walls.x = collide_axis(slot, map, ink, true, dx > 0, dy);
+        if (dy && blocks_on_wall(sprite)) walls.y = collide_axis(slot, map, ink, false, dy > 0, 0);
     }
     observe_tile_overlap(slot, map);
-    return bounced;
+    return walls;
 }
 
 static int32_t project_fixed(int64_t fixed, enum arcade_rounding rounding) {
@@ -583,6 +586,27 @@ void game_set_velocity_axis(unsigned slot, bool horizontal, int32_t speed) {
     const int32_t fixed = SUBPIXELS * checked_speed(speed);
     if (horizontal) sprites[slot].vx_fp = fixed;
     else sprites[slot].vy_fp = fixed;
+}
+
+static int32_t *motion_rate(unsigned slot, bool horizontal, bool friction) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    if (friction) return horizontal ? &sprite->fx_fp : &sprite->fy_fp;
+    return horizontal ? &sprite->ax_fp : &sprite->ay_fp;
+}
+
+void game_set_motion_rate(unsigned slot, bool horizontal, bool friction, int32_t rate) {
+    // PXT multiplies Fx8 rates by the capped 100 ms frame time with Math.imul.
+    enum { RATE_LIMIT = INT32_MAX / SUBPIXELS / MAX_TIME_STEP };
+    if (friction && rate < 0) rate = 0;
+    if (rate < -RATE_LIMIT || rate > RATE_LIMIT) {
+        SDL_SetError("Arcade acceleration or friction is outside the guarded fixed-point range");
+        fail("Set Arcade sprite motion rate");
+    }
+    *motion_rate(slot, horizontal, friction) = SUBPIXELS * rate;
+}
+
+int32_t game_sprite_motion_rate(unsigned slot, bool horizontal, bool friction) {
+    return *motion_rate(slot, horizontal, friction) / SUBPIXELS;
 }
 
 static int32_t velocity_fixed(unsigned slot, bool horizontal) {
@@ -666,11 +690,26 @@ static bool reversed_velocity(int32_t before, int32_t after) {
     return before && after && (before < 0) != (after < 0);
 }
 
+static int32_t clamp_velocity(int64_t speed) {
+    return (int32_t)smaller64(larger64(speed, -MAX_SPEED * SUBPIXELS), MAX_SPEED * SUBPIXELS);
+}
+
+static int integrate_axis(int32_t *speed, int32_t acceleration, int32_t friction, int millis) {
+    const int32_t previous = clamp_velocity(*speed);
+    int64_t next = *speed;
+    if (acceleration) {
+        next += acceleration * millis / 1000;
+    } else if (friction) {
+        const int drag = friction * millis / 1000;
+        next = next < 0 ? smaller64(0, next + drag) : larger64(0, next - drag);
+    }
+    *speed = clamp_velocity(next);
+    // PXT averages the entering and leaving speeds with a truncated half-frame duration.
+    return (previous + *speed) * (millis / 2) / 1000;
+}
+
 static bool update_velocity(uint64_t delta) {
-    enum { MAX_SPEED = 500, MAX_TIME_STEP = 100, MIN_STEP = 2 * SUBPIXELS, MAX_STEP = 4 * SUBPIXELS };
-    // Arcade truncates half the capped frame duration for its velocity integrator.
     const int millis = delta < MAX_TIME_STEP ? (int)delta : MAX_TIME_STEP;
-    const int half_millis = millis / 2;
     const int steps = (millis * MAX_SPEED / 2 + 500) / 1000;
     struct moving_sprite {
         unsigned slot;
@@ -681,12 +720,10 @@ static bool update_velocity(uint64_t delta) {
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         struct arcade_sprite *sprite = &sprites[slot];
-        if (!sprite->vx_fp && !sprite->vy_fp && !has_screen_edges(sprite) &&
+        if (!sprite->vx_fp && !sprite->vy_fp && !sprite->ax_fp && !sprite->ay_fp && !has_screen_edges(sprite) &&
             !(tilemap && watched_tile && watched_slot == slot)) continue;
-        sprite->vx_fp = (int32_t)smaller64(larger64(sprite->vx_fp, -MAX_SPEED * SUBPIXELS), MAX_SPEED * SUBPIXELS);
-        sprite->vy_fp = (int32_t)smaller64(larger64(sprite->vy_fp, -MAX_SPEED * SUBPIXELS), MAX_SPEED * SUBPIXELS);
-        const int dx = (2 * sprite->vx_fp * half_millis) / 1000;
-        const int dy = (2 * sprite->vy_fp * half_millis) / 1000;
+        const int dx = integrate_axis(&sprite->vx_fp, sprite->ax_fp, sprite->fx_fp, millis);
+        const int dy = integrate_axis(&sprite->vy_fp, sprite->ay_fp, sprite->fy_fp, millis);
         int sx = dx, sy = dy;
         while (abs(sx) > MAX_STEP || abs(sy) > MAX_STEP) {
             if (abs(sx) > MIN_STEP) sx /= 2;
@@ -708,18 +745,18 @@ static bool update_velocity(uint64_t delta) {
             const int x = abs(motion->sx) > abs(motion->dx) ? motion->dx : motion->sx;
             const int y = abs(motion->sy) > abs(motion->dy) ? motion->dy : motion->sy;
             const int32_t vx = sprite->vx_fp, vy = sprite->vy_fp;
-            const unsigned bounced = move_sprite(motion->slot, sprite->x_fp + x, sprite->y_fp + y);
+            const struct motion_wall_response walls = move_sprite(motion->slot, sprite->x_fp + x, sprite->y_fp + y);
             if (sprite->alive && has_screen_edges(sprite)) constrain_to_screen(motion->slot);
             if (watched_tile && motion->slot == watched_slot) watched_processed = true;
-            motion->dx = sprite->vx_fp ? motion->dx - x : 0;
-            motion->dy = sprite->vy_fp ? motion->dy - y : 0;
+            motion->dx = walls.x == WALL_STOP || (vx && !sprite->vx_fp) ? 0 : motion->dx - x;
+            motion->dy = walls.y == WALL_STOP || (vy && !sprite->vy_fp) ? 0 : motion->dy - y;
             // MakeCode flips remaining tile motion at impact and again when
             // the next substep observes the reflected velocity.
-            if (((bounced & BOUNCED_X) != 0) != reversed_velocity(vx, sprite->vx_fp)) {
+            if ((walls.x == WALL_BOUNCE) != reversed_velocity(vx, sprite->vx_fp)) {
                 motion->dx = -motion->dx;
                 motion->sx = -motion->sx;
             }
-            if (((bounced & BOUNCED_Y) != 0) != reversed_velocity(vy, sprite->vy_fp)) {
+            if ((walls.y == WALL_BOUNCE) != reversed_velocity(vy, sprite->vy_fp)) {
                 motion->dy = -motion->dy;
                 motion->sy = -motion->sy;
             }
