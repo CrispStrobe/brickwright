@@ -977,3 +977,44 @@ test('Arcade uses the current binding for controller movement and image animatio
     assert.match(emitted, /game_stop_ref_image_animation\(arcade_sprite_binding_0, __FILE__, __LINE__\)/);
     assert.match(emitted, /game_stop_control\(game_optional_sprite\(arcade_sprite_binding_0\)\)/);
 });
+
+test('Arcade lowers a blocking fixed melody with a source-ordered startup continuation', () => {
+    const source = [
+        'scene.setBackgroundColor(2)',
+        'music.play(music.melodyPlayable(music.baDing), music.PlaybackMode.UntilDone)',
+        'scene.setBackgroundColor(7)',
+        'controller.A.onEvent(ControllerButtonEvent.Pressed, () => { music.baDing.play() })'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'music.ts');
+    assert.match(c, /\{0, 6000, 1, 988, 988, 1, 1, 0\}/);
+    assert.match(c, /\{6000, 18000, 1, 1319, 1319, 1, 1, 0\}/);
+    assert.match(c, /game_play_score\(&arcade_score_\d+, false, true, -1, arcade_resume_start_0\)/);
+    assert.match(c, /arcade_registration_0 = true/);
+    assert.match(c, /if \(!arcade_registration_0\) return;/);
+});
+
+test('Arcade decodes a declared song asset and lowers stop and volume operations', () => {
+    const files = {
+        'pxt.json': JSON.stringify({files: ['main.ts', 'images.g.jres']}),
+        'images.g.jres': JSON.stringify({quiet: {mimeType: 'application/mkcd-song', displayName: 'Pause', data: '00780004080100'}})
+    };
+    const source = 'music.play(music.createSong(assets.song`Pause`), music.PlaybackMode.LoopingInBackground)\n' +
+        'controller.B.onEvent(ControllerButtonEvent.Pressed, () => { music.setVolume(0); music.stopAllSounds() })';
+    const c = lowerArcadeProbe(source, 'music.ts', files);
+    assert.match(c, /struct arcade_score arcade_score_0 = \{96000, 0, 0, NULL\}/);
+    assert.match(c, /game_play_score\(&arcade_score_0, true, false, 255, NULL\)/);
+    assert.match(c, /game_set_music_volume\(0\)/);
+    assert.match(c, /game_stop_music\(\)/);
+});
+
+for (const [source, message] of [
+    ['music.play(music.stringPlayable("C X", 120), music.PlaybackMode.InBackground)', /melody-editor notes/],
+    ['music.play(music.createSong(hex`00780004080101`), music.PlaybackMode.InBackground)', /Truncated Arcade song track/],
+    ['music.play(music.tonePlayable(440, 20), 2)', /PlaybackMode member/],
+    ['game.onUpdate(() => { music.playMelody("C D", 120) })', /blocking Arcade music at startup or directly in a button handler/]
+]) {
+    test('Arcade reports unsupported music at the authored call', () => {
+        assert.throws(() => lowerArcadeProbe(source, 'music-boundary.ts'), error =>
+            /music-boundary\.ts:1:/.test(error.message) && message.test(error.message));
+    });
+}

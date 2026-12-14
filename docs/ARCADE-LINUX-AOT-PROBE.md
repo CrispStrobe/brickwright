@@ -245,6 +245,43 @@ are pinned source inputs. An explicit compile using `hw---vm` reported
 browser simulator, SAMD51 firmware build and Brickwright's native SDL
 probe. The upstream desktop VM remains a separate compatibility path.
 
+## Arcade music
+
+The Linux probe can play fixed MakeCode melodies by name, editor melody
+strings, literal tones, and packed version-zero Arcade songs. Packed songs
+can come from a `hex` literal or a declared JRES `assets.song` resource.
+The renderer mixes melodic chords and drum steps, including gain and
+pitch envelopes. Literal sound sweeps support linear, curved and
+logarithmic interpolation with `SoundExpressionEffect.None`.
+
+`music.play` accepts `InBackground`, `LoopingInBackground`, and
+`UntilDone`. A blocking call can appear directly at startup or in a
+button handler. It suspends that script while the scene keeps running.
+A handler registered after a startup wait becomes active when the
+startup continuation reaches it. Keep button callback locals after a
+blocking call, or store persistent state in a global binding. Blocking
+music in nested control flow and in frame or collision handlers remains
+outside this profile.
+
+`music.playMelody`, fixed-melody `play`, `loop` and `playUntilDone`,
+`music.setVolume`, `music.volume`, and `music.stopAllSounds` use the same
+host playback. There are up to eight simultaneous scores, 16 tracks per
+packed song, and 16 notes per song event. A score can last up to two
+minutes. Stopping music clears queued audio and lets waiting scripts
+continue. A volume of zero mutes the output.
+
+The Linux mixer sends 48 kHz mono PCM to SDL. The replay verifies
+pinned MakeCode note and duration instructions, screen timing while
+music is active, and native PCM through notes, rests, loop boundaries,
+and cancellation. Linux uses its own simplified oscillator shapes.
+Randomized sound
+effects, arbitrary Playable objects, and effect modulation such as
+vibrato, tremolo, and warble remain separate.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-music.mjs /tmp/arcade-music
+```
+
 ## Integer values and conditional procedures
 
 The [values fixture](../scripts/probes/arcade-linux-aot/values-game.ts)

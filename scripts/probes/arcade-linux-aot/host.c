@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = 48000, FRAME_PERIOD_MS = 20 };
+enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = ARCADE_AUDIO_RATE, FRAME_PERIOD_MS = 20 };
 
 static const uint32_t palette[] = {
     0x000000, 0xffffff, 0xff2121, 0xff93c4, 0xff8135, 0xfff609, 0x249ca3, 0x78dc52,
@@ -121,6 +121,7 @@ static struct tile_overlap_handler {
 static unsigned tile_overlap_count;
 static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
+static bool probe_input;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
 static int last_hz;
 static uint64_t frame_millis, clock_millis;
@@ -1457,6 +1458,180 @@ static uint32_t update_velocity(uint64_t delta) {
     return processed;
 }
 
+
+enum { MUSIC_VOICES = 8, MUSIC_WAITERS = 32, MUSIC_BLOCK = AUDIO_RATE * FRAME_PERIOD_MS / 1000 };
+
+struct arcade_music_voice {
+    const struct arcade_score *score;
+    uint64_t start;
+    void (*resume)(void);
+    bool loop;
+    double gain;
+};
+
+static struct arcade_music_voice music_voices[MUSIC_VOICES];
+static void (*music_ready[MUSIC_WAITERS])(void);
+static unsigned music_ready_count, music_starts, music_completions, music_stops;
+static int32_t music_volume = 128;
+static bool music_used;
+static uint64_t music_output_end, music_pcm_frames, music_legacy_start;
+static struct arcade_audio_span music_legacy_tone;
+static unsigned music_peak;
+static uint32_t music_pcm_hash;
+
+int32_t game_music_volume(void) {
+    return music_volume;
+}
+
+void game_set_music_volume(int32_t value) {
+    music_used = true;
+    music_volume = value < 0 ? 0 : value > 255 ? 255 : value;
+    if (!music_volume && audio) SDL_ClearQueuedAudio(audio);
+}
+
+static void wake_music_waiter(struct arcade_music_voice *voice) {
+    if (!voice->resume) return;
+    if (music_ready_count == MUSIC_WAITERS) {
+        SDL_SetError("Arcade reached its limit of suspended music callbacks");
+        fail("Resume Arcade music");
+    }
+    music_ready[music_ready_count++] = voice->resume;
+    voice->resume = NULL;
+}
+
+void game_play_score(const struct arcade_score *score, bool loop, bool shared, int volume, void (*resume)(void)) {
+    if (hud.game_over) return;
+    music_used = true;
+    struct arcade_music_voice *slot = NULL;
+    for (unsigned index = 0; index < MUSIC_VOICES; index++) {
+        struct arcade_music_voice *voice = &music_voices[index];
+        if (shared && voice->score == score) {
+            wake_music_waiter(voice);
+            slot = voice;
+            break;
+        }
+        if (!slot && !voice->score) slot = voice;
+    }
+    if (!slot) {
+        SDL_SetError("Arcade reached its limit of simultaneous music playbacks");
+        fail("Start Arcade music");
+    }
+    // A playable samples volume at launch. Fixed melodies apply their
+    // requested volume on top of the global mixer level.
+    const double level = music_volume / 255.0;
+    *slot = (struct arcade_music_voice){score, clock_millis * (AUDIO_RATE / 1000),
+        resume, loop, level * (volume < 0 ? level : volume / 255.0)};
+    music_starts++;
+}
+
+void game_stop_music(void) {
+    music_used = true;
+    for (unsigned index = 0; index < MUSIC_VOICES; index++) {
+        wake_music_waiter(&music_voices[index]);
+        music_voices[index].score = NULL;
+    }
+    music_legacy_tone.length = 0;
+    if (audio) SDL_ClearQueuedAudio(audio);
+    music_stops++;
+}
+
+static void tick_music(uint64_t millis) {
+    if (hud.game_over) return;
+    const uint64_t now = millis * (AUDIO_RATE / 1000);
+    for (unsigned index = 0; index < MUSIC_VOICES; index++) {
+        struct arcade_music_voice *voice = &music_voices[index];
+        if (!voice->score || voice->loop || now < voice->start + voice->score->duration) continue;
+        if (voice->resume) wake_music_waiter(voice);
+        if (now >= voice->start + voice->score->end) {
+            music_completions++;
+            voice->score = NULL;
+        }
+    }
+    const unsigned ready_count = music_ready_count;
+    void (*ready[MUSIC_WAITERS])(void);
+    memcpy(ready, music_ready, ready_count * sizeof(*ready));
+    music_ready_count = 0;
+    for (unsigned index = 0; index < ready_count && !hud.game_over; index++) ready[index]();
+}
+
+static double music_wave(unsigned wave, double turns, uint64_t sample) {
+    const double phase = turns - floor(turns);
+    switch (wave) {
+        case 1: return 1.0 - 4.0 * fabs(phase - 0.5);
+        case 2: return phase * 2.0 - 1.0;
+        case 3: return sin(phase * 2.0 * 3.14159265358979323846);
+        case 4:
+        case 5: {
+            uint32_t noise = (uint32_t)(wave == 4 ? (uint64_t)(turns * 2) : sample) ^ UINT32_C(0xa511e9b3);
+            noise ^= noise >> 16;
+            noise *= UINT32_C(0x7feb352d);
+            noise ^= noise >> 15;
+            return noise & 1 ? 1.0 : -1.0;
+        }
+        default: {
+            const double duty = wave >= 11 && wave <= 15 ? (wave - 10) / 10.0 : 0.5;
+            return phase < duty ? 1.0 : -1.0;
+        }
+    }
+}
+
+static void mix_music_span(double *mix, const struct arcade_audio_span *span, uint64_t origin,
+        uint64_t first, uint64_t last, double gain) {
+    const uint64_t start = origin + span->first, end = start + span->length;
+    const uint64_t low = first > start ? first : start, high = last < end ? last : end;
+    if (low >= high) return;
+    for (uint64_t sample = low; sample < high; sample++) {
+        const double age = (double)(sample - start), ratio = age / span->length;
+        const double turns = span->phase + age *
+            (span->frequency + 0.5 * (span->end_frequency - span->frequency) * ratio) / AUDIO_RATE;
+        const double level = span->gain + ratio * (span->end_gain - span->gain);
+        mix[sample - first] += music_wave(span->wave, turns, sample - origin) * level * gain * 4096.0;
+    }
+}
+
+static void render_music(uint64_t millis) {
+    if (!music_used || hud.game_over) return;
+    const uint64_t cursor = millis * (AUDIO_RATE / 1000);
+    const uint64_t first = music_output_end > cursor ? music_output_end : cursor, last = cursor + MUSIC_BLOCK;
+    if (first >= last) return;
+    music_output_end = last;
+    double mixed[MUSIC_BLOCK] = {0};
+    for (unsigned index = 0; music_volume && index < MUSIC_VOICES; index++) {
+        const struct arcade_music_voice *voice = &music_voices[index];
+        const struct arcade_score *score = voice->score;
+        if (!score || voice->start >= last) continue;
+        uint64_t cycle = voice->start;
+        if (voice->loop && first > cycle + score->end) {
+            cycle += (first - cycle - score->end) / score->duration * score->duration;
+        }
+        do {
+            for (unsigned i = 0; i < score->count; i++) {
+                const struct arcade_audio_span *span = &score->spans[i];
+                if (cycle + span->first >= last) break;
+                mix_music_span(mixed, span, cycle, first, last, voice->gain);
+            }
+            cycle += score->duration;
+        } while (voice->loop && cycle < last);
+    }
+    mix_music_span(mixed, &music_legacy_tone, music_legacy_start, first, last, music_volume / 255.0);
+    const unsigned length = (unsigned)(last - first);
+    int16_t pcm[MUSIC_BLOCK];
+    music_peak = 0;
+    music_pcm_hash = UINT32_C(2166136261);
+    for (unsigned index = 0; index < length; index++) {
+        const double bounded = mixed[index] < INT16_MIN ? INT16_MIN : mixed[index] > INT16_MAX ? INT16_MAX : mixed[index];
+        pcm[index] = (int16_t)lround(bounded);
+        const unsigned magnitude = (unsigned)abs(pcm[index]);
+        if (magnitude > music_peak) music_peak = magnitude;
+        const uint16_t bits = (uint16_t)pcm[index];
+        music_pcm_hash = (music_pcm_hash ^ (bits & 255)) * UINT32_C(16777619);
+        music_pcm_hash = (music_pcm_hash ^ (bits >> 8)) * UINT32_C(16777619);
+    }
+    music_pcm_frames += length;
+    if (SDL_GetQueuedAudioSize(audio) > 3 * MUSIC_BLOCK * sizeof(*pcm) || probe_input) SDL_ClearQueuedAudio(audio);
+    if (SDL_QueueAudio(audio, pcm, length * sizeof(*pcm)) < 0) fail("Queue Arcade music");
+}
+
 void game_tone(int hz, int milliseconds) {
     const unsigned samples = (unsigned)milliseconds * AUDIO_RATE / 1000;
     int16_t pcm[AUDIO_RATE / 5];
@@ -1468,8 +1643,13 @@ void game_tone(int hz, int milliseconds) {
         if (magnitude > peak) peak = magnitude;
         if (index && pcm[index] > 0 && pcm[index - 1] <= 0) crossings++;
     }
-    SDL_ClearQueuedAudio(audio);
-    if (SDL_QueueAudio(audio, pcm, samples * sizeof(*pcm)) < 0) fail("Queue tone");
+    if (music_used) {
+        music_legacy_start = clock_millis * (AUDIO_RATE / 1000);
+        music_legacy_tone = (struct arcade_audio_span){0, samples, 3, hz, hz, 1, 1, 0};
+    } else {
+        SDL_ClearQueuedAudio(audio);
+        if (SDL_QueueAudio(audio, pcm, samples * sizeof(*pcm)) < 0) fail("Queue tone");
+    }
     tone_count++;
     last_samples = samples;
     last_crossings = crossings;
@@ -2442,6 +2622,7 @@ static void destroy_offscreen_sprites(void) {
 }
 
 static void update(SDL_Renderer *renderer, uint64_t millis) {
+    tick_music(millis);
     if (dialog.active && update_dialog_input()) {
         frame_millis = millis;
         draw(renderer);
@@ -2515,7 +2696,7 @@ static const struct controller_button {
 };
 static bool keyboard_held[ARCADE_BUTTON_COUNT], gamepad_held[ARCADE_BUTTON_COUNT];
 static bool modal_held[ARCADE_BUTTON_COUNT];
-static bool probe_input;
+
 static SDL_GameController *gamepad;
 static SDL_JoystickID gamepad_id = -1;
 
@@ -2667,6 +2848,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     clock_millis = millis;
     if (!dispatch()) fail("Probe window closed");
     update(renderer, millis);
+    render_music(millis);
     unsigned char rgb[WIDTH * HEIGHT * 3];
     if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB24, rgb, WIDTH * 3) < 0) fail("Read Arcade frame");
     char path[4096];
@@ -2694,6 +2876,11 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     fputs("]", stdout);
     if (hud.game_over) fputs(",\"gameOver\":true", stdout);
     if (show_finish) printf(",\"win\":%s", finish_win ? "true" : "false");
+    if (music_used) {
+        printf(",\"music\":{\"starts\":%u,\"completions\":%u,\"stops\":%u,\"peak\":%u,"
+            "\"frames\":%llu,\"hash\":%u,\"volume\":%d}", music_starts, music_completions, music_stops,
+            music_peak, (unsigned long long)music_pcm_frames, music_pcm_hash, music_volume);
+    }
     if (dialog.active) printf(",\"dialog\":\"%s\",\"page\":%u", dialog.splash ? "splash" : "text", dialog.page);
     puts("}");
 }
@@ -2786,6 +2973,7 @@ int main(int argc, char **argv) {
             clock_millis = frame_start - start;
             if (!dispatch()) break;
             update(renderer, clock_millis);
+            render_music(clock_millis);
             SDL_RenderPresent(renderer);
             const uint64_t spent = SDL_GetTicks64() - frame_start;
             SDL_Delay(spent < FRAME_PERIOD_MS ? (Uint32)(FRAME_PERIOD_MS - spent) : 1);

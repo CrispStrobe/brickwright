@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createRequire} from 'node:module';
 import {arcadeValues, TILE_LOCATION} from './lower-values.mjs';
+import {arcadeMusic} from './lower-music.mjs';
 import {arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
 import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-tilemap.mjs';
 
@@ -112,7 +113,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     };
     const name = node => node.getText(file);
     const start = [];
-    const startupDialogs = [];
+    const startupWaits = [];
     const dialogLayouts = ['Bottom', 'Left', 'Right', 'Top', 'Center', 'Full'];
     const dialogText = (node, multiline = true, limit = 2048) => {
         if (!ts.isStringLiteralLike(node) || node.text.length > limit ||
@@ -183,6 +184,17 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const orderedIntegers = (nodes, scope, emit, defaults = []) => sequence(nodes, nodes.map((node, index) => ({
         type: 'number', code: node ? integerExpression(node, scope) : defaults[index]
     })), emit);
+    const music = arcadeMusic(ts, {name, call, integer, refuse}, projectFiles);
+    const waitsForMusicAtStartup = file.statements.some(statement => ts.isExpressionStatement(statement) &&
+        ts.isCallExpression(statement.expression) && music.waits(statement.expression));
+    const registrationFlags = [];
+    function registerDispatch (statement) {
+        if (!waitsForMusicAtStartup) return null;
+        const flag = 'arcade_registration_' + registrationFlags.length;
+        registrationFlags.push(`static bool ${flag};`);
+        start.push(located(statement, `${flag} = true;`));
+        return flag;
+    }
     const bareCountdown = node => {
         while (ts.isParenthesizedExpression(node)) node = node.expression;
         if (!ts.isCallExpression(node) || name(node.expression) !== 'info.countdown') return false;
@@ -593,6 +605,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             call(form, 0);
             return {type: 'number', code: 'game_info_get_color(ARCADE_INFO_' + infoColor[1].toUpperCase() + ')'};
         }
+        if (api === 'music.volume') {
+            call(form, 0);
+            return {type: 'number', code: 'game_music_volume()'};
+        }
         if (api === 'info.countdown') {
             call(form, 0);
             return {type: 'number', code: 'game_info_countdown(ARCADE_EXACT, __FILE__, __LINE__)'};
@@ -752,6 +768,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     };
     const visualCall = (form, scope) => {
         const api = name(form.expression);
+        if (api === 'music.setVolume') {
+            const [ink] = call(form, 1);
+            return `game_set_music_volume(${integerExpression(ink, scope)});`;
+        }
+        if (api === 'music.stopAllSounds') {
+            call(form, 0);
+            return 'game_stop_music();';
+        }
+        const played = music.emit(form);
+        if (played) return played;
         if (api === 'game.gameOver' || api === 'game.over') {
             const [win] = call(form, api === 'game.over' && form.arguments.length === 0 ? 0 : 1);
             return `game_finish(${win ? booleanCondition(win, scope) : 'false'}); goto arcade_script_end;`;
@@ -1083,10 +1109,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported sprite assignment.');
         const api = name(form.expression);
-        if (isDialog(form)) {
-            const resume = 'arcade_resume_start_' + startupDialogs.length;
-            start.push(located(statement, dialogCall(form, resume)));
-            startupDialogs.push({resume, next: start.length});
+        if (suspends(form)) {
+            const resume = 'arcade_resume_start_' + startupWaits.length;
+            start.push(located(statement, suspensionCall(form, resume)));
+            startupWaits.push({resume, next: start.length});
         } else if (api === 'sprites.onOverlap') {
             if (overlaps.length === 16) refuse(form, 'Use up to 16 sprite overlap registrations.');
             const [a, b, callback] = call(form, 3);
@@ -1094,7 +1120,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (!syncCallback(callback, 2)) {
                 refuse(callback, 'Expected a synchronous overlap callback with two named sprite parameters.');
             }
-            overlaps.push({kinds, callback, statement});
+            const symbol = 'arcade_overlap_' + overlaps.length;
+            const registration = located(statement, 'game_register_overlap(' + [...kinds, symbol].join(', ') + ');');
+            if (waitsForMusicAtStartup) start.push(registration);
+            overlaps.push({callback, symbol, registration});
         } else if (api === 'sprites.onCreated' || api === 'sprites.onDestroyed') {
             if (spriteEvents.length === 16) refuse(form, 'Use up to 16 Arcade lifecycle registrations.');
             const [kind, callback] = call(form, 2);
@@ -1119,14 +1148,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (!syncCallback(callback, 2)) {
                 refuse(callback, 'Expected a synchronous wall callback with sprite and location parameters.');
             }
-            wallHits.push({kind: spriteKind(kind), callback, statement});
+            addContact(wallHits, 'wall_hit', spriteKind(kind), callback, statement);
         } else if (api === 'scene.onOverlapTile') {
             if (tileOverlaps.length === 16) refuse(form, 'Use up to 16 tile overlap registrations.');
             const [kind, image, callback] = call(form, 3);
             if (!syncCallback(callback, 2)) {
                 refuse(callback, 'Expected a synchronous tile overlap callback with sprite and location parameters.');
             }
-            tileOverlaps.push({kind: spriteKind(kind), callback, image: imageReference(image), statement});
+            addContact(tileOverlaps, 'tile_overlap', spriteKind(kind), callback, statement, imageReference(image));
         } else if (api === 'scene.addBackgroundLayer') {
             if (layerCount === 4) refuse(form, 'This probe supports up to four parallax background layers.');
             if (form.arguments.length < 1 || form.arguments.length > 3) {
@@ -1142,12 +1171,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             const [callback] = call(form, 1);
             if (updates.length === 8) refuse(form, 'This probe supports up to eight frame callbacks.');
             if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless frame callback.');
-            updates.push(callback.body);
+            updates.push({block: callback.body, ready: registerDispatch(statement)});
         } else if (api === 'game.onUpdateInterval') {
             const [period, callback] = call(form, 2);
             if (intervals.length === 8) refuse(form, 'This probe supports up to eight periodic callbacks.');
             if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless periodic callback.');
-            intervals.push({period: integer(period, 1, 60000), block: callback.body});
+            intervals.push({period: integer(period, 1, 60000), block: callback.body, ready: registerDispatch(statement)});
         } else if (api.endsWith('.onEvent') && BUTTONS.has(api.slice(0, -'.onEvent'.length))) {
             const button = BUTTONS.get(api.slice(0, -'.onEvent'.length));
             const [event, handler] = call(form, 2);
@@ -1159,7 +1188,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (handlers.has(registration) || !syncCallback(handler)) {
                 refuse(form, `Add one synchronous ${type.split('.').at(-1)} callback per supported button.`);
             }
-            handlers.set(registration, handler.body);
+            handlers.set(registration, {block: handler.body, ready: registerDispatch(statement)});
         } else {
             const operation = visualCall(form, globals);
             if (!operation) refuse(form, `Arcade operation ${api} is outside this probe.`);
@@ -1169,6 +1198,22 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     for (const procedure of functions.values()) {
         procedure.scope = new Map(globals);
         procedure.parameters = procedure.definition.parameters.map(node => values.parameter(node, procedure.scope));
+    }
+
+    function addContact (handlers, api, kind, callback, statement, image) {
+        const symbol = `arcade_${api}_${handlers.length}`;
+        const args = [kind, ...(image ? [image] : []), symbol];
+        const registration = located(statement, `game_register_${api}(${args.join(', ')});`);
+        if (waitsForMusicAtStartup) start.push(registration);
+        handlers.push({callback, symbol, registration});
+    }
+
+    function suspends (form) {
+        return isDialog(form) || music.waits(form);
+    }
+
+    function suspensionCall (form, resume) {
+        return isDialog(form) ? dialogCall(form, resume) : music.emit(form, resume);
     }
 
     function isDialog (node) {
@@ -1328,14 +1373,15 @@ ${located(statement.expression, `while (${test});`)}`);
             ...effects, ...cleanup(effects)
         ], procedure.parameters);
     });
-    const ticks = intervals.flatMap(({period, block}, index) => {
+    const ticks = intervals.flatMap(({period, block, ready}, index) => {
         const deadline = 'next_interval_' + index;
-        return [`static uint64_t ${deadline};`, `if (millis >= ${deadline}) ${body([
+        return [`static uint64_t ${deadline};`, `if (${ready ? ready + ' && ' : ''}millis >= ${deadline}) ${body([
             `${deadline} = millis + ${period};`,
             ...statements(block, new Map(globals), true)
         ])}`];
     });
-    const updateCalls = updates.map(block => body(statements(block, new Map(globals), true)));
+    const updateCalls = updates.map(({block, ready}) =>
+        (ready ? `if (${ready}) ` : '') + body(statements(block, new Map(globals), true)));
     const frame = dispatch([...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls]);
     const lowerButton = event => {
         const symbol = 'arcade_' + event;
@@ -1343,10 +1389,10 @@ ${located(statement.expression, `while (${test});`)}`);
         if (!handler) return [functionCode(symbol, [])];
         const segments = [];
         let current = [];
-        for (const statement of handler.statements) {
-            if (ts.isExpressionStatement(statement) && isDialog(statement.expression)) {
+        for (const statement of handler.block.statements) {
+            if (ts.isExpressionStatement(statement) && ts.isCallExpression(statement.expression) && suspends(statement.expression)) {
                 if (current.some(ts.isVariableStatement)) {
-                    refuse(statement, 'Declare button callback locals after a blocking dialog or use global state.');
+                    refuse(statement, 'Declare button callback locals after a blocking dialog or sound, or use global state.');
                 }
                 const resume = symbol + '_resume_' + segments.length;
                 segments.push({current, resume, statement});
@@ -1354,14 +1400,18 @@ ${located(statement.expression, `while (${test});`)}`);
             } else current.push(statement);
         }
         const effects = (list, allowTone) => statements({statements: list}, new Map(globals), true, allowTone);
-        const code = [functionCode(segments.at(-1)?.resume || symbol, dispatch(effects(current, true)))];
+        const active = handler.ready ? [`if (!${handler.ready}) return;`] : [];
+        const code = [functionCode(segments.at(-1)?.resume || symbol,
+            [...(segments.length ? [] : active), ...dispatch(effects(current, true))])];
         if (segments.length) code[0] = 'static ' + code[0];
         for (let index = segments.length - 1; index >= 0; index--) {
             const {current: preceding, resume, statement} = segments[index];
             const entry = segments[index - 1]?.resume || symbol;
-            code.push((index ? 'static ' : '') + functionCode(entry, dispatch([
-                ...effects(preceding, false), located(statement, dialogCall(statement.expression, resume))
-            ])));
+            code.push((index ? 'static ' : '') + functionCode(entry, [
+                ...(index ? [] : active), ...dispatch([
+                    ...effects(preceding, false), located(statement, suspensionCall(statement.expression, resume))
+                ])
+            ]));
         }
         return code;
     };
@@ -1390,10 +1440,9 @@ ${located(statement.expression, `while (${test});`)}`);
     const hudHandlers = infoEvents.map(({callback, symbol}) => 'static ' +
         functionCode(symbol, dispatch(statements(callback.body, new Map(globals), true))));
     const lifecycleHandlers = spriteEvents.map(({callback, symbol}) => spriteCallback(callback, symbol));
-    const overlapHandlers = overlaps.map((overlap, index) => {
-        const symbol = 'arcade_overlap_' + index;
-        start.push(located(overlap.statement, 'game_register_overlap(' + [...overlap.kinds, symbol].join(', ') + ');'));
-        return spriteCallback(overlap.callback, symbol, true);
+    const overlapHandlers = overlaps.map(({callback, symbol, registration}) => {
+        if (!waitsForMusicAtStartup) start.push(registration);
+        return spriteCallback(callback, symbol, true);
     });
     const locationCallback = (handler, kind, prefix, slot) => {
         for (const [index, parameter] of handler.callback.parameters.entries()) {
@@ -1415,24 +1464,22 @@ ${located(statement.expression, `while (${test});`)}`);
         contact = null;
         return effects;
     };
-    const contactHandlers = (handlers, kind, prefix, api) => handlers.map((handler, index) => {
-        const symbol = `arcade_${api}_${index}`;
-        const args = [handler.kind, ...(handler.image ? [handler.image] : []), symbol];
-        start.push(located(handler.statement, `game_register_${api}(${args.join(', ')});`));
+    const contactHandlers = (handlers, kind, prefix) => handlers.map(handler => {
+        if (!waitsForMusicAtStartup) start.push(handler.registration);
         const [slot, column, row] = ['slot', 'column', 'row'].map(member => `${prefix}_${member}`);
-        return `static void ${symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row}) ${body(dispatch([
+        return `static void ${handler.symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row}) ${body(dispatch([
             `(void)${slot};`, `(void)${column};`, `(void)${row};`,
             ...locationCallback(handler, kind, prefix, slot)
         ]))}`;
     });
-    const wallHandlers = contactHandlers(wallHits, 'wall', 'wall', 'wall_hit');
-    const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile', 'tile_overlap');
-    const startup = startupDialogs.map(({resume, next}, index) =>
-        'static ' + functionCode(resume, dispatch(start.slice(next, startupDialogs[index + 1]?.next))));
+    const wallHandlers = contactHandlers(wallHits, 'wall', 'wall');
+    const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile');
+    const startup = startupWaits.map(({resume, next}, index) =>
+        'static ' + functionCode(resume, dispatch(start.slice(next, startupWaits[index + 1]?.next))));
     startup.reverse();
-    startup.push(functionCode('arcade_start', dispatch(start.slice(0, startupDialogs[0]?.next))));
+    startup.push(functionCode('arcade_start', dispatch(start.slice(0, startupWaits[0]?.next))));
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
-        ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,
+        ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...music.declarations, ...registrationFlags,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...startup,
         `void arcade_tick(uint64_t millis) ${body(frame)}`,
         ...controllerHandlers

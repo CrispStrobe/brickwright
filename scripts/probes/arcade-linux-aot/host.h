@@ -139,6 +139,22 @@ int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade
 void game_control_sprite(unsigned slot, int32_t x, int32_t y);
 void game_stop_control(unsigned slot);
 void game_move(unsigned slot, int64_t dx, int64_t dy);
+enum { ARCADE_AUDIO_RATE = 48000 };
+struct arcade_audio_span {
+    uint32_t first, length;
+    unsigned wave;
+    double frequency, end_frequency, gain, end_gain, phase;
+};
+struct arcade_score {
+    uint32_t duration, end;
+    unsigned count;
+    const struct arcade_audio_span *spans;
+};
+void game_play_score(const struct arcade_score *score, bool loop, bool shared, int volume, void (*resume)(void));
+void game_set_music_volume(int32_t value);
+int32_t game_music_volume(void);
+void game_stop_music(void);
+
 void game_tone(int hz, int milliseconds);
 enum arcade_info_field { ARCADE_INFO_SCORE, ARCADE_INFO_LIFE, ARCADE_INFO_COUNTDOWN };
 enum arcade_info_color { ARCADE_INFO_BORDER, ARCADE_INFO_BACKGROUND, ARCADE_INFO_FONT };
