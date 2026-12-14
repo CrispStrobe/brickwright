@@ -36,8 +36,9 @@ exports; NA-10 completes only when it returns the requested runnable package.
 The [wired 386DX milestones](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
 track W386-00 through W386-14. The supplier lessons now execute the
 owned reset ROM, exercise four SRAM lanes and POST, and echo serial
-input through a wired COM1 UART. The exact supplier pins and Machines
-and Controller changes are staged for built-app acceptance.
+input through a wired COM1 UART. Hosted acceptance passed on the
+Brickwright candidate with the exact supplier pins. The combined app PR
+remains open.
 
 Next, wire PIC and PIT register accesses and timer output, then qualify
 interrupt acknowledge and ordered bus ownership changes. Compare the

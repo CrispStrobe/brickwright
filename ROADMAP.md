@@ -23,8 +23,8 @@ An interpreter/VM or WebView package does not close a native-program AOT task.
 ## 386 machines
 
 - [ ] **Wired 386DX lessons.** The SRAM/POST and byte-level COM1 suppliers
-  have landed. Complete Brickwright's built-app acceptance for Machines,
-  Circuit and Controller, then wire PIC, PIT and ISA. DOS, protected
+  have landed and Brickwright's hosted browser acceptance passed. Land
+  the app integration, then wire PIC, PIT and ISA. DOS, protected
   mode, and parity between clock-stepped and accelerated execution
   remain open. [Wired 386DX roadmap](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
 - [ ] **Functional 386 PC.** Prototype Tiny386 for the existing functional

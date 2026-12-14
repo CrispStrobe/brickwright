@@ -209,13 +209,14 @@ clicked Run in the production bundle, then reopened the document with
 ROM D0 disconnected and checked the visible fault.
 [Circuit Editor PR](https://github.com/CrispStrobe/bw-circuit-ui/pull/232)
 
-Brickwright's staging branch adds **Intel386 DX memory and POST** and
+The Brickwright candidate adds **Intel386 DX memory and POST** and
 **Intel386 DX COM1 echo** under **80386 → Wired circuit**. The functional
 386 AT BIOS keeps its separate launch. Both wired lessons load the
 editor's current circuit, and the COM1 terminal belongs to Controller.
-The built-app gate covers Machines filtering, fullscreen serial echo,
+Hosted acceptance verified Machines filtering, UTF-8 echo in fullscreen,
 Stop, a cut UART wire, and reopening the POST lesson.
-[Staged app](https://github.com/CrispStrobe/brickwright/tree/feat/wired-386dx-com1-host)
+[Combined app PR](https://github.com/CrispStrobe/brickwright/pull/2781) ·
+[Hosted acceptance](https://github.com/CrispStrobe/brickwright/actions/runs/49236786253)
 
 ### COM1 supplier checkpoint
 
