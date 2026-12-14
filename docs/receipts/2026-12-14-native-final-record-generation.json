@@ -215,7 +215,6 @@
   ],
   "priorSparseCheckoutRefusalLogSha256": "2a4078553c1fb18ce05f7ac959cf0cb0af6b7614214896ddc39b5aa92e7b0c10",
   "ackCircuitCurrentBoardField": {
-    "before": "86cb7bee1eca44b2f67d2e6fc57d9b48735eff75",
     "after": "af38f0f266724f9b13e557e9f12afa7bafdeb387",
     "beforeManifestSha256": "467a34c6d90b98292554e2d74631b2a2819fe68cf5e8e210d92aa2c8a702849a",
     "afterManifestSha256": "060175a1b56ccab389ac8311c4f46cdddc4cf57a282d3097641a6d964687d7c0",
@@ -243,7 +242,14 @@
         "toolchain": "Emscripten 3.1.64"
       }
     },
-    "onlyBoardFieldUpdated": true
+    "onlyBoardFieldUpdated": true,
+    "beforeEvidence": {
+      "role": "Historical supplier identity in the input ACK manifest; not a previous consumer pin on the candidate's first-parent history.",
+      "record": "docs/validation/native-app-final-gates-20261214/final-combination/record-generation/original-receipt.json.md",
+      "jsonPointer": "/ackCircuitCurrentBoardField/before",
+      "originalReceiptSha256": "8b0625b903d69081d869b6e5adb68b71c056354e73652c8798153a637effc5ff",
+      "originalReceiptBytes": 59746
+    }
   },
   "afterSha256": {
     "docs/VENDORING-REGIME.md": "7f4d26e41985201325796b00d5284ddc5333ce499c91fe83525563d10d935d9c",
