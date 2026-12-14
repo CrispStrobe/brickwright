@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "lang": "javascript",
+  "code": "// SPDX-License-Identifier: BSD-3-Clause\nscene.setBackgroundColor(1)\nlet cursor = sprites.create(img`\n    . 2 2 .\n    2 5 5 2\n    2 5 5 2\n    . 2 2 .\n`, SpriteKind.Player)\ncursor.setPosition(30, 60)\n\ncontroller.right.onEvent(ControllerButtonEvent.Pressed, function () {\n    cursor.x += 8\n})\ncontroller.left.onEvent(ControllerButtonEvent.Pressed, function () {\n    cursor.x += -8\n})\ncontroller.A.onEvent(ControllerButtonEvent.Pressed, function () {\n    cursor.y += -8\n    music.playTone(440, 80)\n})\n",
+  "revision": 1,
+  "selectedLang": "javascript",
+  "target": "arcade",
+  "runtime": "javascript",
+  "generationOptions": {
+    "driver": "shim",
+    "async": false,
+    "events": false,
+    "basicProfile": "crispbasic",
+    "basicLineNumbers": false
+  },
+  "execution": null,
+  "projections": {}
+}

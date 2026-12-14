@@ -1,0 +1,42 @@
+{
+  "cursorMutations": [
+    {
+      "id": "mutation-inkey-mask",
+      "command": "node --test --test-reporter=tap <evidence>/mutation-inkey-mask/test.mjs",
+      "exitCode": 1,
+      "tests": 6,
+      "passed": 5,
+      "failed": 1,
+      "skipped": 0,
+      "expectedFailure": "BIORHYTHMS does not normalize any pixels at its INKEY game checkpoints",
+      "observedTapSha256": "83a200fb190911b87a2740332f8f6e6f6abf07557d8641cea0548e8ce558a3d5",
+      "mutation": "Remove the INKEY early return, causing cursor normalization at non-line checkpoints.",
+      "mutatedHelperSha256": "c79fd3055143ef7f0f4fd45344985504564d8d8b5ab690dd4f0fcf2f50503dec"
+    },
+    {
+      "id": "mutation-partial-cursor",
+      "command": "node --test --test-reporter=tap <evidence>/mutation-partial-cursor/test.mjs",
+      "exitCode": 1,
+      "tests": 6,
+      "passed": 5,
+      "failed": 1,
+      "skipped": 0,
+      "expectedFailure": "BIORHYTHMS rejects a partial cursor instead of hiding a rendering defect",
+      "observedTapSha256": "ab69b1414c6da17021daa8e6e7bb7e105467b608cd4760c1ac16f7a2baa21cc9",
+      "mutation": "Remove the complete eight-pixel uniform-phase assertion.",
+      "mutatedHelperSha256": "eb7a5632f051994e0b6201df9518ead8e5a12392cda12ebe98705000b5803fcb"
+    }
+  ],
+  "romNontermination": {
+    "observation": "repaired-capacity",
+    "file": "test/electron-learner-capacity.test.mjs",
+    "program": [
+      "10 GOTO 10"
+    ],
+    "activity": "sketch",
+    "dataBytes": 3079,
+    "frameBudget": 5000,
+    "expectedRejection": "No prompt after RUN",
+    "passed": true
+  }
+}

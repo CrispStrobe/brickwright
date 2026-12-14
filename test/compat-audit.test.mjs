@@ -26,6 +26,20 @@ async function withAuditOutput (fixture, operation) {
     finally {fs.rmSync(directory, {recursive: true, force: false});}
 }
 
+// Separate invocations can observe different commits, dirty state or endpoint
+// changes while other tests edit the checkout. Verify every metadata line
+// against its own JSON before comparing the complete invariant report body.
+function auditMarkdownBody (markdown, report) {
+    const {source, corpus, changeDetection} = report.provenance;
+    const lines = markdown.split('\n');
+    const header = ['# Conversion compatibility audit', '',
+        `Generated ${report.generatedAt}; ${report.count} files. A parsed project has not necessarily run correctly.`, '',
+        `Source commit: ${source.commit}; dirty: ${source.dirty}. Corpus declared commit: ${corpus.declaredCommit || 'not supplied'} (not independently verified).`, '',
+        `Endpoint source changed during run: ${changeDetection.sourceChanged}; vendor pins changed: ${changeDetection.vendorPinsChanged}; MakeCode versions changed: ${changeDetection.makecodeVersionsChanged}.`, ''];
+    assert.deepEqual(lines.slice(0, header.length), header, 'Markdown metadata matches its own JSON report');
+    return lines.slice(header.length).join('\n');
+}
+
 for (const expectedExit of [0, 1]) test(`stdout audit retains complete mixed-catalogue results and actual exit ${expectedExit}`,
     async () => contextFixture(async f => withAuditOutput(f, async outputDirectory => {
         const raw = f.raw(), context = f.context();context.id = raw.id;
@@ -81,9 +95,19 @@ for (const expectedExit of [0, 1]) test(`stdout audit retains complete mixed-cat
         assert.deepEqual(events.filter(row => row.phase === 'SUBJECT_BEGIN' && row.subject.id === raw.id)
             .map(row => [row.subject.kind, row.subject.id]), [['RAW_BASELINE', raw.id], ['RETAINED_CONTEXT', raw.id]]);
         assert.equal(events[0].phase, 'CLI_PROGRESS_BEGIN');assert.equal(events.at(-1).phase, 'CLI_REPORTS_FINISHED');
-        assert.equal(decoded.markdown.toString().replace(report.generatedAt, '<generated-at>'),
-            fs.readFileSync(markdownFile, 'utf8').replace(original.generatedAt, '<generated-at>'),
-            'complete Markdown is retained; separate invocation timestamps differ');
+        const markdownReports = [[decoded.markdown.toString(), report], [fs.readFileSync(markdownFile, 'utf8'), original]];
+        const bodies = markdownReports.map(([markdown, json]) => {
+            const body = auditMarkdownBody(markdown, json);
+            for (const field of ['sourceChanged', 'vendorPinsChanged', 'makecodeVersionsChanged']) {
+                assert.equal(typeof json.provenance.changeDetection[field], 'boolean');
+                const altered = structuredClone(json);
+                altered.provenance.changeDetection[field] = !altered.provenance.changeDetection[field];
+                assert.throws(() => auditMarkdownBody(markdown, altered), /Markdown metadata matches its own JSON report/,
+                    `${field} cannot be normalized away or copied from the other invocation`);
+            }
+            return body;
+        });
+        assert.equal(bodies[0], bodies[1], 'complete Markdown body is retained after checking each invocation metadata');
         assert.match(run.stderr.toString(), /"count":/);
         assert.equal(JSON.parse(ordinary.stdout).report, reportFile, 'default stdout remains the ordinary summary');
         if (expectedExit === 1) assert.ok(report.rows.some(row => row.missingOpcodes?.some(op => op.opcode === 'unknownwidget_doThing')));

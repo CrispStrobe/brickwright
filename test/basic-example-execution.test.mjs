@@ -10,7 +10,9 @@ import {BbcZ80Runner} from 'bw-board/bbc-z80-runner.js';
 import {requestBasicBuild} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {runDosToolchain} from '../overlay/scratch-gui/src/lib/bw-debug/dos-toolchain-routes.js';
-import {basicProfileChoices, basicProfileCompatible, codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {PYBADGE_BASIC_RUN_ACTION, PYBADGE_TFT_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {basicProfileChoices, basicProfileCompatible, codeLanguageRoutes,
+    CRISPBASIC_SDL_ARCADE_ROUTE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {codeExampleStage} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {examplesForCode, codeExampleMachines, groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 
@@ -29,7 +31,20 @@ test('CrispBASIC in-app lessons have one gallery entry without advertised chip t
     assert.equal(examples('pybadge', 'crispbasic').length, 0);
 });
 
-test('PyBadge has one board profile and twelve lessons that compile to its pinned SDK target', () => {
+// A single source profile can serve multiple run actions. Count them independently:
+// a duplicate in one collection must not compensate for a missing lesson in another.
+function checkLessonRoutes (lessons, routes) {
+    const expected = routes.length * 12;
+    assert.equal(lessons.length, expected);
+    assert.equal(distinctTitles(lessons), expected);
+    assert.equal(new Set(lessons.map(lesson => lesson.id)).size, expected);
+    assert.equal(new Set(lessons.map(lesson => lesson.source)).size, expected);
+    for (const route of routes) {
+        assert.equal(lessons.filter(lesson => lesson.runProfile === route).length, 12, route ?? 'plain SDL');
+    }
+}
+
+test('PyBadge compiles twelve board lessons and twelve TFT lessons with the same pinned SDK target', () => {
     const profile = 'source:pybadge';
     assert.deepEqual(codeLanguageRoutes('basic', 'pybadge').filter(route => route.kind === 'export'), [{id: profile,
         label: 'CrispBASIC · PyBadge (C99 source)', kind: 'export', available: true, runnable: false}]);
@@ -39,11 +54,14 @@ test('PyBadge has one board profile and twelve lessons that compile to its pinne
     assert.equal(basicProfileCompatible(host, null), true);
     const lessons = examplesForCode.filter(example => matchesCodeExampleScope(example,
         {machine: 'pybadge', language: 'basic', basicProfile: profile}));
-    assert.equal(distinctTitles(lessons), 12);
-    assert.equal(lessons.length, 12);
-    for (const {source, id} of lessons) {
+    checkLessonRoutes(lessons, [PYBADGE_BASIC_RUN_ACTION, PYBADGE_TFT_RUN_ACTION]);
+    for (const {source, id, runProfile} of lessons) {
         const {c} = compileSource(source, {target: 'pybadge', filename: `${id}.bas`});
         assert.match(c, /crispbasic_sdk_init/, id);
+        if (runProfile === PYBADGE_TFT_RUN_ACTION) {
+            assert.match(source, /\bMODE 1\b/, id);
+            assert.match(c, /^\s*cb_plot\(/m, id);
+        }
     }
 });
 
@@ -140,13 +158,21 @@ test('all twelve uBASIC examples execute on the packaged DOS interpreter', async
     }
 });
 
-test('twelve separate SDL drawings compile as BASIC graphics programs', () => {
+test('SDL compiles twelve drawings and twelve interactive Arcade programs', () => {
     const graphics = examples('stage', 'crispbasic-sdl');
-    assert.equal(distinctTitles(graphics), 12);
-    for (const {source, id} of graphics) {
-        assert.match(source, /\bMODE 1\b/, id);
-        assert.match(source, /\bDRAW\b/, id);
+    checkLessonRoutes(graphics, [undefined, CRISPBASIC_SDL_ARCADE_ROUTE.runAction]);
+    for (const {source, id, runProfile, requires} of graphics) {
         const {c} = compileSource(source, {target: 'wasm32-wasi', filename: id + '.bas'});
-        assert.ok(c.includes('cb_plot((unsigned char)'), id);
+        if (runProfile === CRISPBASIC_SDL_ARCADE_ROUTE.runAction) {
+            assert.equal(requires, 'isolated-sdl', id);
+            assert.match(source, /^10 VDU 23,22,160;120;8,8,16,128/, id);
+            assert.match(source, /\bGET\b/, id);
+            assert.match(c, /^\s*cb_platform_graphics_request\(4, NULL, 0,/m, id);
+            assert.match(c, /^\s*cb_plot\(/m, id);
+        } else {
+            assert.match(source, /\bMODE 1\b/, id);
+            assert.match(source, /\bDRAW\b/, id);
+            assert.ok(c.includes('cb_plot((unsigned char)'), id);
+        }
     }
 });

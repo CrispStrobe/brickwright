@@ -2,30 +2,51 @@
   "vcc": 5,
   "parts": [
     {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
       "id": "VCC",
       "kind": "vcc",
-      "x": 38,
-      "y": 100,
+      "x": 58,
+      "y": 71,
       "terminals": [
         "vcc"
       ],
-      "params": {}
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "vcc": "b+1"
+        }
+      }
     },
     {
       "id": "GND",
       "kind": "gnd",
-      "x": 38,
-      "y": 250,
+      "x": 134,
+      "y": 71,
       "terminals": [
         "gnd"
       ],
-      "params": {}
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "gnd": "b-1"
+        }
+      }
     },
     {
       "id": "uno",
       "kind": "arduino_uno",
-      "x": 205,
-      "y": 105,
+      "x": 392,
+      "y": -56,
       "terminals": [
         "d2",
         "d3",
@@ -43,8 +64,8 @@
     {
       "id": "keypad",
       "kind": "keypad_4x4",
-      "x": 545,
-      "y": 180,
+      "x": 64,
+      "y": 255,
       "terminals": [
         "r0",
         "r1",
@@ -57,32 +78,24 @@
       ],
       "params": {
         "pressed": 9
+      },
+      "carrier": "keypad-ribbon-header8",
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "r0": "a3",
+          "r1": "a4",
+          "r2": "a5",
+          "r3": "a6",
+          "c0": "a7",
+          "c1": "a8",
+          "c2": "a9",
+          "c3": "a10"
+        }
       }
     }
   ],
   "wires": [
-    {
-      "id": "w1",
-      "from": {
-        "part": "VCC",
-        "terminal": "vcc"
-      },
-      "to": {
-        "part": "uno",
-        "terminal": "5v"
-      }
-    },
-    {
-      "id": "w2",
-      "from": {
-        "part": "GND",
-        "terminal": "gnd"
-      },
-      "to": {
-        "part": "uno",
-        "terminal": "gnd2"
-      }
-    },
     {
       "id": "w3",
       "from": {
@@ -170,6 +183,46 @@
         "part": "keypad",
         "terminal": "c3"
       }
+    },
+    {
+      "id": "rail-to-uno-5v",
+      "from": {
+        "board": "bb1",
+        "hole": "i1"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      },
+      "color": "red"
+    },
+    {
+      "id": "rail-to-uno-gnd2",
+      "from": {
+        "board": "bb1",
+        "hole": "i2"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      },
+      "color": "black"
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:controller-5v",
+      "boardId": "bb1",
+      "a": "b+2",
+      "b": "j1",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:controller-gnd2",
+      "boardId": "bb1",
+      "a": "b-2",
+      "b": "j2",
+      "color": "black"
     }
   ]
 }

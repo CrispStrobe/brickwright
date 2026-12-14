@@ -1,0 +1,1142 @@
+TAP version 13
+# Subtest: a wired basic example keeps its authored source on the Uno
+ok 1 - a wired basic example keeps its authored source on the Uno
+  ---
+  duration_ms: 25.968854
+  type: 'test'
+  ...
+# Subtest: a wired ack-basic example keeps its authored source on the Uno
+ok 2 - a wired ack-basic example keeps its authored source on the Uno
+  ---
+  duration_ms: 17.984744
+  type: 'test'
+  ...
+# Subtest: a wired logo example keeps its authored source on the Uno
+ok 3 - a wired logo example keeps its authored source on the Uno
+  ---
+  duration_ms: 14.612251
+  type: 'test'
+  ...
+# Subtest: a wired cowgol example keeps its authored source on the Uno
+ok 4 - a wired cowgol example keeps its authored source on the Uno
+  ---
+  duration_ms: 14.547726
+  type: 'test'
+  ...
+# Subtest: a wired pascal example keeps its authored source on the Uno
+ok 5 - a wired pascal example keeps its authored source on the Uno
+  ---
+  duration_ms: 15.94203
+  type: 'test'
+  ...
+# Subtest: all Electron Starter selections preserve the exact source used by Open and play
+ok 6 - all Electron Starter selections preserve the exact source used by Open and play
+  ---
+  duration_ms: 56.224919
+  type: 'test'
+  ...
+# Subtest: a CrispBASIC Circuit example reseats and rebinds the source for the selected ESP8266
+ok 7 - a CrispBASIC Circuit example reseats and rebinds the source for the selected ESP8266
+  ---
+  duration_ms: 19.050622
+  type: 'test'
+  ...
+# Subtest: loading a Compact Logo lesson from logo-em22 selects logo-em22
+ok 8 - loading a Compact Logo lesson from logo-em22 selects logo-em22
+  ---
+  duration_ms: 19.530402
+  type: 'test'
+  ...
+# Subtest: loading a Compact Logo lesson from berkeley-dos selects logo-em44
+ok 9 - loading a Compact Logo lesson from berkeley-dos selects logo-em44
+  ---
+  duration_ms: 19.669919
+  type: 'test'
+  ...
+# Subtest: loading a DOS Logo lesson from EM22 selects Berkeley Logo
+ok 10 - loading a DOS Logo lesson from EM22 selects Berkeley Logo
+  ---
+  duration_ms: 15.788082
+  type: 'test'
+  ...
+# Subtest: a CrispBASIC CP/M lesson replaces the attached BBC BASIC profile without changing machines
+ok 11 - a CrispBASIC CP/M lesson replaces the attached BBC BASIC profile without changing machines
+  ---
+  duration_ms: 19.246362
+  type: 'test'
+  ...
+# Subtest: an older machine-change confirmation cannot replace a newer example on the original machine
+ok 12 - an older machine-change confirmation cannot replace a newer example on the original machine
+  ---
+  duration_ms: 18.012925
+  type: 'test'
+  ...
+# Subtest: a same-machine profile switch revokes a pending example profile confirmation
+ok 13 - a same-machine profile switch revokes a pending example profile confirmation
+  ---
+  duration_ms: 18.249296
+  type: 'test'
+  ...
+# Subtest: a failed catalog download leaves the active machine and trainer alone
+ok 14 - a failed catalog download leaves the active machine and trainer alone
+  ---
+  duration_ms: 16.998014
+  type: 'test'
+  ...
+# Subtest: a superseded catalog download cannot set its title, circuit or game controls
+ok 15 - a superseded catalog download cannot set its title, circuit or game controls
+  ---
+  duration_ms: 15.782434
+  type: 'test'
+  ...
+# Subtest: cancelling the Circuit handoff aborts a catalog download delegated to Code
+ok 16 - cancelling the Circuit handoff aborts a catalog download delegated to Code
+  ---
+  duration_ms: 16.335092
+  type: 'test'
+  ...
+# Subtest: a delegated catalog selection keeps the Circuit owner and reports success
+ok 17 - a delegated catalog selection keeps the Circuit owner and reports success
+  ---
+  duration_ms: 17.771018
+  type: 'test'
+  ...
+# Subtest: a delegated bundled selection keeps the Circuit owner and reports success
+ok 18 - a delegated bundled selection keeps the Circuit owner and reports success
+  ---
+  duration_ms: 16.847481
+  type: 'test'
+  ...
+# Subtest: cancelling a Code catalog selection aborts its wired Circuit handoff
+ok 19 - cancelling a Code catalog selection aborts its wired Circuit handoff
+  ---
+  duration_ms: 20.816251
+  type: 'test'
+  ...
+# Subtest: a CP1 example preserves launch ownership for a cold request
+ok 20 - a CP1 example preserves launch ownership for a cold request
+  ---
+  duration_ms: 17.388662
+  type: 'test'
+  ...
+# Subtest: a CP1 example preserves launch ownership for a switch request
+ok 21 - a CP1 example preserves launch ownership for a switch request
+  ---
+  duration_ms: 20.787904
+  type: 'test'
+  ...
+# Subtest: a CP1 example preserves launch ownership for a cancel request
+ok 22 - a CP1 example preserves launch ownership for a cancel request
+  ---
+  duration_ms: 19.234174
+  type: 'test'
+  ...
+# Subtest: a late kim1 panel receives the current listing once
+ok 23 - a late kim1 panel receives the current listing once
+  ---
+  duration_ms: 22.311789
+  type: 'test'
+  ...
+# Subtest: a late kim1 panel ignores a cancelled listing once
+ok 24 - a late kim1 panel ignores a cancelled listing once
+  ---
+  duration_ms: 21.688287
+  type: 'test'
+  ...
+# Subtest: a late microtronic panel receives the current listing once
+ok 25 - a late microtronic panel receives the current listing once
+  ---
+  duration_ms: 17.825829
+  type: 'test'
+  ...
+# Subtest: a late microtronic panel ignores a cancelled listing once
+ok 26 - a late microtronic panel ignores a cancelled listing once
+  ---
+  duration_ms: 20.204591
+  type: 'test'
+  ...
+# Subtest: a late CARDIAC activation cannot publish a listing after another Code example starts
+ok 27 - a late CARDIAC activation cannot publish a listing after another Code example starts
+  ---
+  duration_ms: 16.178911
+  type: 'test'
+  ...
+# Subtest: a CARDIAC listing and deck are available before the lazy host sees the source event
+ok 28 - a CARDIAC listing and deck are available before the lazy host sees the source event
+  ---
+  duration_ms: 25.968743
+  type: 'test'
+  ...
+# Subtest: cancelling the cp1 draft confirmation preserves its source and deck
+ok 29 - cancelling the cp1 draft confirmation preserves its source and deck
+  ---
+  duration_ms: 16.230958
+  type: 'test'
+  ...
+# Subtest: cancelling the cardiac draft confirmation preserves its source and deck
+ok 30 - cancelling the cardiac draft confirmation preserves its source and deck
+  ---
+  duration_ms: 13.254642
+  type: 'test'
+  ...
+# Subtest: a KIM-1 example picked on the stage survives its bench deselecting the trainer while it attaches
+ok 31 - a KIM-1 example picked on the stage survives its bench deselecting the trainer while it attaches
+  ---
+  duration_ms: 14.978274
+  type: 'test'
+  ...
+# Subtest: a trainer example cannot replace an edit made while the replacement prompt waits
+ok 32 - a trainer example cannot replace an edit made while the replacement prompt waits
+  ---
+  duration_ms: 15.798468
+  type: 'test'
+  ...
+# Subtest: the catalog controller waits for the matching project compile and respects a late install
+ok 33 - the catalog controller waits for the matching project compile and respects a late install
+  ---
+  duration_ms: 16.780622
+  type: 'test'
+  ...
+# Subtest: the catalog controller waits for the matching project compile and respects a late switch
+ok 34 - the catalog controller waits for the matching project compile and respects a late switch
+  ---
+  duration_ms: 13.889492
+  type: 'test'
+  ...
+# Subtest: Arcade examples select the console widget when loaded
+ok 35 - Arcade examples select the console widget when loaded
+  ---
+  duration_ms: 14.339899
+  type: 'test'
+  ...
+# Subtest: a bundled pin example opens the Circuit Designer after successful compilation
+ok 36 - a bundled pin example opens the Circuit Designer after successful compilation
+  ---
+  duration_ms: 15.058282
+  type: 'test'
+  ...
+# Subtest: a source pin example prepares its circuit declarations before revealing the designer
+ok 37 - a source pin example prepares its circuit declarations before revealing the designer
+  ---
+  duration_ms: 13.531151
+  type: 'test'
+  ...
+# Subtest: a machine example with no circuit, controller or stage closes the right pane
+ok 38 - a machine example with no circuit, controller or stage closes the right pane
+  ---
+  duration_ms: 13.332316
+  type: 'test'
+  ...
+# Subtest: a stage example with no circuit keeps the right pane, without circuit or instruments
+ok 39 - a stage example with no circuit keeps the right pane, without circuit or instruments
+  ---
+  duration_ms: 13.365225
+  type: 'test'
+  ...
+# Subtest: a delayed bundled example does not replace a newer catalog selection
+ok 40 - a delayed bundled example does not replace a newer catalog selection
+  ---
+  duration_ms: 13.25304
+  type: 'test'
+  ...
+# Subtest: machine history restores a parked CP1 circuit without selecting it
+ok 41 - machine history restores a parked CP1 circuit without selecting it
+  ---
+  duration_ms: 13.038352
+  type: 'test'
+  ...
+# Subtest: machine history skips a delayed circuit after the editor moves to another route
+ok 42 - machine history skips a delayed circuit after the editor moves to another route
+  ---
+  duration_ms: 24.570603
+  type: 'test'
+  ...
+# Subtest: the Circuit bench handler refuses a delayed replacement from an earlier request
+ok 43 - the Circuit bench handler refuses a delayed replacement from an earlier request
+  ---
+  duration_ms: 2.273216
+  type: 'test'
+  ...
+# Subtest: a late Circuit gallery confirmation cannot start loading a superseded project
+ok 44 - a late Circuit gallery confirmation cannot start loading a superseded project
+  ---
+  duration_ms: 3.007502
+  type: 'test'
+  ...
+# Subtest: a wired example is cancelled if Code switches routes before Circuit reads its board
+ok 45 - a wired example is cancelled if Code switches routes before Circuit reads its board
+  ---
+  duration_ms: 2.46535
+  type: 'test'
+  ...
+# Subtest: a regular BASIC example leaves the em44 Run action
+ok 46 - a regular BASIC example leaves the em44 Run action
+  ---
+  duration_ms: 16.405607
+  type: 'test'
+  ...
+# Subtest: a compiled em44 example leaves the wired BASIC route for In-app
+ok 47 - a compiled em44 example leaves the wired BASIC route for In-app
+  ---
+  duration_ms: 16.26618
+  type: 'test'
+  ...
+# Subtest: a regular BASIC example leaves the em22 Run action
+ok 48 - a regular BASIC example leaves the em22 Run action
+  ---
+  duration_ms: 14.6515
+  type: 'test'
+  ...
+# Subtest: a compiled em22 example leaves the wired BASIC route for In-app
+ok 49 - a compiled em22 example leaves the wired BASIC route for In-app
+  ---
+  duration_ms: 14.265508
+  type: 'test'
+  ...
+# Subtest: loading an EM22 example keeps the separate EM44 BASIC draft
+ok 50 - loading an EM22 example keeps the separate EM44 BASIC draft
+  ---
+  duration_ms: 15.464553
+  type: 'test'
+  ...
+# Subtest: an invalid CARDIAC lesson leaves the active machine selected
+ok 51 - an invalid CARDIAC lesson leaves the active machine selected
+  ---
+  duration_ms: 13.972975
+  type: 'test'
+  ...
+# Subtest: concurrent catalog opens share one validated fetch and can retry a malformed response
+ok 52 - concurrent catalog opens share one validated fetch and can retry a malformed response
+  ---
+  duration_ms: 13.861801
+  type: 'test'
+  ...
+# Subtest: a missing bench leaves the current example source and title in place
+ok 53 - a missing bench leaves the current example source and title in place
+  ---
+  duration_ms: 14.574655
+  type: 'test'
+  ...
+# Subtest: the bench handoff holds Run until the Circuit panel commits its board
+ok 54 - the bench handoff holds Run until the Circuit panel commits its board
+  ---
+  duration_ms: 14.962811
+  type: 'test'
+  ...
+# Subtest: a pinned bundled lesson keeps its original machine without a pin map
+ok 55 - a pinned bundled lesson keeps its original machine without a pin map
+  ---
+  duration_ms: 14.502119
+  type: 'test'
+  ...
+# Subtest: a cancelled Blocks conversion cannot open a debugger from an older successful report
+ok 56 - a cancelled Blocks conversion cannot open a debugger from an older successful report
+  ---
+  duration_ms: 26.174998
+  type: 'test'
+  ...
+# Subtest: an older game lookup cannot replace controls for the newer source
+ok 57 - an older game lookup cannot replace controls for the newer source
+  ---
+  duration_ms: 28.276078
+  type: 'test'
+  ...
+# Subtest: Circuit handoffs settle on abort or when no panel handles them
+ok 58 - Circuit handoffs settle on abort or when no panel handles them
+  ---
+  duration_ms: 0.306164
+  type: 'test'
+  ...
+# Subtest: a failed live bench install cancels a green flag queued during compile
+ok 59 - a failed live bench install cancels a green flag queued during compile
+  ---
+  duration_ms: 15.09032
+  type: 'test'
+  ...
+# Subtest: a late Controller fetch failure cannot leave notices on a replacement panel
+ok 60 - a late Controller fetch failure cannot leave notices on a replacement panel
+  ---
+  duration_ms: 16.904354
+  type: 'test'
+  ...
+# Subtest: a missing Code Controller asset reports its HTTP failure without touching the live widgets
+ok 61 - a missing Code Controller asset reports its HTTP failure without touching the live widgets
+  ---
+  duration_ms: 14.730286
+  type: 'test'
+  ...
+# Subtest: a passive catalog selection opens the right Circuit pane without touching the Code draft
+ok 62 - a passive catalog selection opens the right Circuit pane without touching the Code draft
+  ---
+  duration_ms: 14.144469
+  type: 'test'
+  ...
+# Subtest: a now-unsupported explicit machine choice preserves the draft instead of selecting another machine
+ok 63 - a now-unsupported explicit machine choice preserves the draft instead of selecting another machine
+  ---
+  duration_ms: 14.140533
+  type: 'test'
+  ...
+# Subtest: closing the examples picker cancels a pick only before its source is applied
+ok 64 - closing the examples picker cancels a pick only before its source is applied
+  ---
+  duration_ms: 15.129407
+  type: 'test'
+  ...
+# Subtest: the picker retargets a bundled example to the board named in the confirmation
+ok 65 - the picker retargets a bundled example to the board named in the confirmation
+  ---
+  duration_ms: 13.953987
+  type: 'test'
+  ...
+# Subtest: a bundled retarget refusal leaves the current document intact and reaches the picker
+ok 66 - a bundled retarget refusal leaves the current document intact and reaches the picker
+  ---
+  duration_ms: 15.403964
+  type: 'test'
+  ...
+# Subtest: a missing bundled program reports a picker error instead of doing nothing
+ok 67 - a missing bundled program reports a picker error instead of doing nothing
+  ---
+  duration_ms: 15.469471
+  type: 'test'
+  ...
+# Subtest: a catalog program with a DEVICE cannot be opened as a Scratch-stage example
+ok 68 - a catalog program with a DEVICE cannot be opened as a Scratch-stage example
+  ---
+  duration_ms: 13.631179
+  type: 'test'
+  ...
+# Subtest: the loader refuses a stage-only source sent to a concrete machine
+ok 69 - the loader refuses a stage-only source sent to a concrete machine
+  ---
+  duration_ms: 14.886298
+  type: 'test'
+  ...
+# Subtest: a bundled program without DEVICE keeps its selected pico destination
+ok 70 - a bundled program without DEVICE keeps its selected pico destination
+  ---
+  duration_ms: 16.616579
+  type: 'test'
+  ...
+# Subtest: a catalog program without DEVICE keeps its selected z80 destination
+ok 71 - a catalog program without DEVICE keeps its selected z80 destination
+  ---
+  duration_ms: 14.085461
+  type: 'test'
+  ...
+# Subtest: a catalog program without DEVICE keeps its selected pico destination
+ok 72 - a catalog program without DEVICE keeps its selected pico destination
+  ---
+  duration_ms: 14.357745
+  type: 'test'
+  ...
+# Subtest: a catalog program without DEVICE keeps its selected arduino-uno destination
+ok 73 - a catalog program without DEVICE keeps its selected arduino-uno destination
+  ---
+  duration_ms: 14.55069
+  type: 'test'
+  ...
+# Subtest: a catalog program without DEVICE keeps its selected i8086 destination
+ok 74 - a catalog program without DEVICE keeps its selected i8086 destination
+  ---
+  duration_ms: 16.281102
+  type: 'test'
+  ...
+# Subtest: catalog source preserves the pico spelling without retargeting the same board
+ok 75 - catalog source preserves the pico spelling without retargeting the same board
+  ---
+  duration_ms: 17.179953
+  type: 'test'
+  ...
+# Subtest: catalog source preserves the arduino-uno spelling without retargeting the same board
+ok 76 - catalog source preserves the arduino-uno spelling without retargeting the same board
+  ---
+  duration_ms: 16.125151
+  type: 'test'
+  ...
+# Subtest: catalog source preserves the i8086 spelling without retargeting the same board
+ok 77 - catalog source preserves the i8086 spelling without retargeting the same board
+  ---
+  duration_ms: 17.029831
+  type: 'test'
+  ...
+# Subtest: catalog source preserves the riscv32 spelling without retargeting the same board
+ok 78 - catalog source preserves the riscv32 spelling without retargeting the same board
+  ---
+  duration_ms: 15.238689
+  type: 'test'
+  ...
+# Subtest: a Scratch-stage selection rejects an indented hardware header before preparing the document
+ok 79 - a Scratch-stage selection rejects an indented hardware header before preparing the document
+  ---
+  duration_ms: 16.342233
+  type: 'test'
+  ...
+# Subtest: All machines cannot open a refused authored variant as a Stage program
+ok 80 - All machines cannot open a refused authored variant as a Stage program
+  ---
+  duration_ms: 15.59788
+  type: 'test'
+  ...
+# Subtest: the Code picker opens Robot Lab after its receipt
+ok 81 - the Code picker opens Robot Lab after its receipt
+  ---
+  duration_ms: 16.083569
+  type: 'test'
+  ...
+# Subtest: the Code picker stays put on Robot Lab failure
+ok 82 - the Code picker stays put on Robot Lab failure
+  ---
+  duration_ms: 19.388372
+  type: 'test'
+  ...
+# Subtest: the Code picker stays put on Robot Lab cancelled
+ok 83 - the Code picker stays put on Robot Lab cancelled
+  ---
+  duration_ms: 17.014984
+  type: 'test'
+  ...
+# Subtest: the Code picker stays put on Robot Lab missing loader
+ok 84 - the Code picker stays put on Robot Lab missing loader
+  ---
+  duration_ms: 14.791217
+  type: 'test'
+  ...
+# Subtest: the CAD Code picker waits for a successful project open and keeps the picker on cancellation
+ok 85 - the CAD Code picker waits for a successful project open and keeps the picker on cancellation
+  ---
+  duration_ms: 16.253852
+  type: 'test'
+  ...
+# Subtest: the CAD Code picker rejects a missing CAD loader as an actionable failure
+ok 86 - the CAD Code picker rejects a missing CAD loader as an actionable failure
+  ---
+  duration_ms: 15.431704
+  type: 'test'
+  ...
+# Subtest: a mirror payload names its face; aspect and label follow the face unless the widget declares one
+ok 87 - a mirror payload names its face; aspect and label follow the face unless the widget declares one
+  ---
+  duration_ms: 1.150774
+  type: 'test'
+  ...
+# Subtest: a new machine screen takes the screen slot or goes below the widgets; a new keyboard moves clear
+ok 88 - a new machine screen takes the screen slot or goes below the widgets; a new keyboard moves clear
+  ---
+  duration_ms: 1.027481
+  type: 'test'
+  ...
+# Subtest: the mirrored machine screen is a face among the widgets, full screen on its own, with no Screen/Widgets switch
+ok 89 - the mirrored machine screen is a face among the widgets, full screen on its own, with no Screen/Widgets switch
+  ---
+  duration_ms: 1.273094
+  type: 'test'
+  ...
+# Subtest: gui places a screen the mirror creates and keeps a new keyboard clear of it; runs name their faces
+ok 90 - gui places a screen the mirror creates and keeps a new keyboard clear of it; runs name their faces
+  ---
+  duration_ms: 3.272004
+  type: 'test'
+  ...
+# Subtest: GUI auto-places the actual guest screen and keyboard when their names are already taken
+ok 91 - GUI auto-places the actual guest screen and keyboard when their names are already taken
+  ---
+  duration_ms: 2.523706
+  type: 'test'
+  ...
+# Subtest: CPCBasic draws into the CPC face and the Z80 bench BBC BASIC into the code-screen face
+ok 92 - CPCBasic draws into the CPC face and the Z80 bench BBC BASIC into the code-screen face
+  ---
+  duration_ms: 2.409196
+  type: 'test'
+  ...
+# Subtest: the code-screen face forwards held keys for INKEY(-n) and shows a note when the program runs elsewhere
+ok 93 - the code-screen face forwards held keys for INKEY(-n) and shows a note when the program runs elsewhere
+  ---
+  duration_ms: 504.078668
+  type: 'test'
+  ...
+# Subtest: machine switch detaches video, keyboard, audio and serial for the retired machine
+ok 94 - machine switch detaches video, keyboard, audio and serial for the retired machine
+  ---
+  duration_ms: 4.887575
+  type: 'test'
+  ...
+# Subtest: trainer extraction detaches video, keyboard, audio and serial for the retired machine
+ok 95 - trainer extraction detaches video, keyboard, audio and serial for the retired machine
+  ---
+  duration_ms: 1.096423
+  type: 'test'
+  ...
+# Subtest: project load detaches video, keyboard, audio and serial for the retired machine
+ok 96 - project load detaches video, keyboard, audio and serial for the retired machine
+  ---
+  duration_ms: 0.282328
+  type: 'test'
+  ...
+# Subtest: project accepted detaches video, keyboard, audio and serial for the retired machine
+ok 97 - project accepted detaches video, keyboard, audio and serial for the retired machine
+  ---
+  duration_ms: 0.334125
+  type: 'test'
+  ...
+# Subtest: Code device switch detaches video, keyboard, audio and serial for the retired machine
+ok 98 - Code device switch detaches video, keyboard, audio and serial for the retired machine
+  ---
+  duration_ms: 0.493901
+  type: 'test'
+  ...
+# Subtest: Controller keeps an unrelated VM event and a same-device profile switch from stopping its guest
+ok 99 - Controller keeps an unrelated VM event and a same-device profile switch from stopping its guest
+  ---
+  duration_ms: 0.384519
+  type: 'test'
+  ...
+# Subtest: the z80 Machines boot keeps its Controller when Code echoes the selected target
+ok 100 - the z80 Machines boot keeps its Controller when Code echoes the selected target
+  ---
+  duration_ms: 0.347344
+  type: 'test'
+  ...
+# Subtest: the rp2040js Machines boot keeps its Controller when Code echoes the selected target
+ok 101 - the rp2040js Machines boot keeps its Controller when Code echoes the selected target
+  ---
+  duration_ms: 0.237963
+  type: 'test'
+  ...
+# Subtest: retired Controller callbacks cannot mount resources on a replacement runtime
+ok 102 - retired Controller callbacks cannot mount resources on a replacement runtime
+  ---
+  duration_ms: 0.481613
+  type: 'test'
+  ...
+# Subtest: an old terminal release cannot detach a second mount of the same session
+ok 103 - an old terminal release cannot detach a second mount of the same session
+  ---
+  duration_ms: 0.560509
+  type: 'test'
+  ...
+# Subtest: an old screen release cannot detach a second mount of the same session
+ok 104 - an old screen release cannot detach a second mount of the same session
+  ---
+  duration_ms: 0.365181
+  type: 'test'
+  ...
+# Subtest: machine retirement leaves the mounted simulator serial available
+ok 105 - machine retirement leaves the mounted simulator serial available
+  ---
+  duration_ms: 0.343338
+  type: 'test'
+  ...
+# Subtest: Controller keeps generic docks and retires only an incompatible dedicated device face
+ok 106 - Controller keeps generic docks and retires only an incompatible dedicated device face
+  ---
+  duration_ms: 0.100259
+  type: 'test'
+  ...
+# Subtest: Code detaches a trainer from the Controller without waiting for a legacy detach event
+ok 107 - Code detaches a trainer from the Controller without waiting for a legacy detach event
+  ---
+  duration_ms: 0.737812
+  type: 'test'
+  ...
+# Subtest: standalone terminal startup retires a session when its captured runtime has been replaced
+ok 108 - standalone terminal startup retires a session when its captured runtime has been replaced
+  ---
+  duration_ms: 0.426892
+  type: 'test'
+  ...
+# Subtest: GUI removes its old runtime panel binding without removing a replacement binding
+ok 109 - GUI removes its old runtime panel binding without removing a replacement binding
+  ---
+  duration_ms: 0.273825
+  type: 'test'
+  ...
+# Subtest: foreign machine events leave a standalone Controller session running
+ok 110 - foreign machine events leave a standalone Controller session running
+  ---
+  duration_ms: 0.515904
+  type: 'test'
+  ...
+# Subtest: screen faces are added once per machine below the existing layout and survive serialization
+ok 111 - screen faces are added once per machine below the existing layout and survive serialization
+  ---
+  duration_ms: 2.70213
+  type: 'test'
+  ...
+# Subtest: a screen face binds only to its own session and hides without one outside edit mode
+ok 112 - a screen face binds only to its own session and hides without one outside edit mode
+  ---
+  duration_ms: 0.362717
+  type: 'test'
+  ...
+# Subtest: the Controller render binds the Code display and the running machine to their faces
+ok 113 - the Controller render binds the Code display and the running machine to their faces
+  ---
+  duration_ms: 1.372773
+  type: 'test'
+  ...
+# Subtest: the Controller no longer replaces its widgets with the Code display
+ok 114 - the Controller no longer replaces its widgets with the Code display
+  ---
+  duration_ms: 1.055953
+  type: 'test'
+  ...
+# Subtest: frame channels, display stores and frame coalescing keep the latest value
+ok 115 - frame channels, display stores and frame coalescing keep the latest value
+  ---
+  duration_ms: 0.425861
+  type: 'test'
+  ...
+# Subtest: browser keys map to the bytes BBC BASIC reads with INKEY$ and GET
+ok 116 - browser keys map to the bytes BBC BASIC reads with INKEY$ and GET
+  ---
+  duration_ms: 0.167498
+  type: 'test'
+  ...
+# Subtest: the machine screen face paints frames outside React, types into the machine and releases keys
+ok 117 - the machine screen face paints frames outside React, types into the machine and releases keys
+  ---
+  duration_ms: 349.258522
+  type: 'test'
+  ...
+# Subtest: the program screen face shows the VDU, sends keys and offers a line only while INPUT waits
+ok 118 - the program screen face shows the VDU, sends keys and offers a line only while INPUT waits
+  ---
+  duration_ms: 85.648572
+  type: 'test'
+  ...
+# Subtest: a replaced micro:bit matrix clears the old LEDs before the new firmware draws
+ok 119 - a replaced micro:bit matrix clears the old LEDs before the new firmware draws
+  ---
+  duration_ms: 18.186993
+  type: 'test'
+  ...
+# Subtest: micro:bit buttons support simultaneous touches and release only their own inputs
+ok 120 - micro:bit buttons support simultaneous touches and release only their own inputs
+  ---
+  duration_ms: 21.023182
+  type: 'test'
+  ...
+# Subtest: CHIP-8 releases physical and keypad sources and accepts input on a replacement after a trap
+ok 121 - CHIP-8 releases physical and keypad sources and accepts input on a replacement after a trap
+  ---
+  duration_ms: 37.413616
+  type: 'test'
+  ...
+# Subtest: micro:bit matrix paints byte-backed frames, blanks malformed frames, and resumes
+ok 122 - micro:bit matrix paints byte-backed frames, blanks malformed frames, and resumes
+  ---
+  duration_ms: 35.920606
+  type: 'test'
+  ...
+# Subtest: a queued callback cannot paint or restart the micro:bit matrix after unmount
+ok 123 - a queued callback cannot paint or restart the micro:bit matrix after unmount
+  ---
+  duration_ms: 16.201514
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: a short Controller frame clears the previous pixels and the next complete frame paints
+ok 124 - a short Controller frame clears the previous pixels and the next complete frame paints
+  ---
+  duration_ms: 38.842361
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: explicit null frames clear the Controller screen and reset its aspect
+ok 125 - explicit null frames clear the Controller screen and reset its aspect
+  ---
+  duration_ms: 63.458332
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: removing the frame channel clears the last picture without a replacement producer
+ok 126 - removing the frame channel clears the last picture without a replacement producer
+  ---
+  duration_ms: 43.919201
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: a producer callback already queued at detach cannot repaint the Controller
+ok 127 - a producer callback already queued at detach cannot repaint the Controller
+  ---
+  duration_ms: 26.438749
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: screen aspect falls back to the raster shape for invalid ratios
+ok 128 - screen aspect falls back to the raster shape for invalid ratios
+  ---
+  duration_ms: 48.873111
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: a refused canvas allocation clears the screen and later frames can recover
+ok 129 - a refused canvas allocation clears the screen and later frames can recover
+  ---
+  duration_ms: 33.095573
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: a signal without valid integer dimensions cannot resize the Controller canvas
+ok 130 - a signal without valid integer dimensions cannot resize the Controller canvas
+  ---
+  duration_ms: 54.267481
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: frame channels can paint a raw ArrayBuffer without silently drawing black
+ok 131 - frame channels can paint a raw ArrayBuffer without silently drawing black
+  ---
+  duration_ms: 32.246648
+  type: 'test'
+  ...
+# Subtest: the circuit VGA widget rejects short and non-byte pixel buffers and resumes when signal is valid
+ok 132 - the circuit VGA widget rejects short and non-byte pixel buffers and resumes when signal is valid
+  ---
+  duration_ms: 7.081754
+  type: 'test'
+  ...
+# Subtest: rejected or throwing INPUT submissions keep the draft available for retry
+ok 133 - rejected or throwing INPUT submissions keep the draft available for retry
+  ---
+  duration_ms: 53.681469
+  type: 'test'
+  ...
+# Subtest: refused End input reports the failure and leaves the line editable
+ok 134 - refused End input reports the failure and leaves the line editable
+  ---
+  duration_ms: 70.759671
+  type: 'test'
+  ...
+# Subtest: composing a line with an IME leaves the draft in the field until submission
+ok 135 - composing a line with an IME leaves the draft in the field until submission
+  ---
+  duration_ms: 87.557357
+  type: 'test'
+  ...
+# Subtest: an incoming program gets its own line draft and edit mode hides live input
+ok 136 - an incoming program gets its own line draft and edit mode hides live input
+  ---
+  duration_ms: 45.38107
+  type: 'test'
+  ...
+# Subtest: a late callback from the previous display cannot overwrite the current display
+ok 137 - a late callback from the previous display cannot overwrite the current display
+  ---
+  duration_ms: 91.047334
+  type: 'test'
+  ...
+# Subtest: a program that rejects a raw key reports the failed delivery
+ok 138 - a program that rejects a raw key reports the failed delivery
+  ---
+  duration_ms: 126.544101
+  type: 'test'
+  ...
+# Subtest: a replaced serial monitor ignores a queued callback from its former widget and runtime
+ok 139 - a replaced serial monitor ignores a queued callback from its former widget and runtime
+  ---
+  duration_ms: 3.423969
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: Controller clears the old serial transcript when a new machine has no output yet
+ok 140 - Controller clears the old serial transcript when a new machine has no output yet
+  ---
+  duration_ms: 13.886878
+  type: 'test'
+  ...
+# Subtest: Escape in a Controller command input interrupts an active command
+ok 141 - Escape in a Controller command input interrupts an active command
+  ---
+  duration_ms: 1.366723
+  type: 'test'
+  ...
+# Subtest: live serial output follows the bottom while preserving manual scrollback
+ok 142 - live serial output follows the bottom while preserving manual scrollback
+  ---
+  duration_ms: 2.203032
+  type: 'test'
+  ...
+# Subtest: a refused serial line stays editable with an explanation and clears on retry or reset
+ok 143 - a refused serial line stays editable with an explanation and clears on retry or reset
+  ---
+  duration_ms: 4.002805
+  type: 'test'
+  ...
+# Subtest: IME composition keeps Enter and Escape local until the serial line is committed
+ok 144 - IME composition keeps Enter and Escape local until the serial line is committed
+  ---
+  duration_ms: 1.561271
+  type: 'test'
+  ...
+# Subtest: a throwing serial transport leaves the command editable and can be retried
+ok 145 - a throwing serial transport leaves the command editable and can be retried
+  ---
+  duration_ms: 3.360195
+  type: 'test'
+  ...
+# Subtest: a failed guest interrupt is contained and a subsequent Escape can retry it
+ok 146 - a failed guest interrupt is contained and a subsequent Escape can retry it
+  ---
+  duration_ms: 1.933953
+  type: 'test'
+  ...
+# Subtest: serial controls have distinct accessible labels on sessions without custom labels
+ok 147 - serial controls have distinct accessible labels on sessions without custom labels
+  ---
+  duration_ms: 0.935795
+  type: 'test'
+  ...
+# Subtest: a BASIC file result stays with its original selection when the new machine opens a picker
+ok 148 - a BASIC file result stays with its original selection when the new machine opens a picker
+  ---
+  duration_ms: 2.343219
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: reset retires an open BASIC file chooser even when the same machine opens it again
+ok 149 - reset retires an open BASIC file chooser even when the same machine opens it again
+  ---
+  duration_ms: 8.685528
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: reset aborts a pending BASIC import and ignores its late failure
+ok 150 - reset aborts a pending BASIC import and ignores its late failure
+  ---
+  duration_ms: 2.190413
+  type: 'test'
+  ...
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Warning: Do not await the result of calling act(...) with sync logic, it is not a Promise.
+# Subtest: a failed machine reset reports the error in the Controller
+ok 151 - a failed machine reset reports the error in the Controller
+  ---
+  duration_ms: 1.663733
+  type: 'test'
+  ...
+# Subtest: replacing same-kind GPIO sources hides stale readings and ignores delayed notifications
+ok 152 - replacing same-kind GPIO sources hides stale readings and ignores delayed notifications
+  ---
+  duration_ms: 4.719055
+  type: 'test'
+  ...
+# Subtest: PyBadge D5 releases outside the button when pointer capture is missing or rejected
+ok 153 - PyBadge D5 releases outside the button when pointer capture is missing or rejected
+  ---
+  duration_ms: 1.442345
+  type: 'test'
+  ...
+# Subtest: PyBadge D5 tracks keyboard and pointer holds independently and suppresses repeat
+ok 154 - PyBadge D5 tracks keyboard and pointer holds independently and suppresses repeat
+  ---
+  duration_ms: 1.673382
+  type: 'test'
+  ...
+# Subtest: IME composition, shortcuts and disabled controls cannot pull D5 low
+ok 155 - IME composition, shortcuts and disabled controls cannot pull D5 low
+  ---
+  duration_ms: 2.189592
+  type: 'test'
+  ...
+# Subtest: PyBadge D5 releases on page hide, visibility loss, disable, and GPIO replacement
+ok 156 - PyBadge D5 releases on page hide, visibility loss, disable, and GPIO replacement
+  ---
+  duration_ms: 2.122422
+  type: 'test'
+  ...
+# Subtest: retired serial form, reset and Escape handlers cannot reach an old guest
+ok 157 - retired serial form, reset and Escape handlers cannot reach an old guest
+  ---
+  duration_ms: 1.596294
+  type: 'test'
+  ...
+# Subtest: microbit keeps sensors in the run bar and reserves the remaining height for serial
+ok 158 - microbit keeps sensors in the run bar and reserves the remaining height for serial
+  ---
+  duration_ms: 13.034326
+  type: 'test'
+  ...
+# Subtest: calliopemini keeps sensors in the run bar and reserves the remaining height for serial
+ok 159 - calliopemini keeps sensors in the run bar and reserves the remaining height for serial
+  ---
+  duration_ms: 4.426613
+  type: 'test'
+  ...
+# Subtest: direct and generated sensor programs are recognised without opening on prose
+ok 160 - direct and generated sensor programs are recognised without opening on prose
+  ---
+  duration_ms: 1.045338
+  type: 'test'
+  ...
+# Subtest: the editor publishes the sensor source from the current board and language before Run
+ok 161 - the editor publishes the sensor source from the current board and language before Run
+  ---
+  duration_ms: 4.456598
+  type: 'test'
+  ...
+# Subtest: switching boards retires the previous frame before autostart, including trace runs
+ok 162 - switching boards retires the previous frame before autostart, including trace runs
+  ---
+  duration_ms: 4.125247
+  type: 'test'
+  ...
+# Subtest: changing boards before the old frame is ready discards the queued program
+ok 163 - changing boards before the old frame is ready discards the queued program
+  ---
+  duration_ms: 0.586378
+  type: 'test'
+  ...
+# Subtest: simulator.html starts the Calliope face with live A/B switches and a column-ordered LED matrix
+ok 164 - simulator.html starts the Calliope face with live A/B switches and a column-ordered LED matrix
+  ---
+  duration_ms: 150.641875
+  type: 'test'
+  ...
+# Subtest: simulator-debug.html starts the Calliope face with live A/B switches and a column-ordered LED matrix
+ok 165 - simulator-debug.html starts the Calliope face with live A/B switches and a column-ordered LED matrix
+  ---
+  duration_ms: 34.37673
+  type: 'test'
+  ...
+# Subtest: the default simulator still loads the micro:bit artwork
+ok 166 - the default simulator still loads the micro:bit artwork
+  ---
+  duration_ms: 50.668126
+  type: 'test'
+  ...
+# Subtest: the sensor tray opens for touch sensor on P0
+ok 167 - the sensor tray opens for touch sensor on P0
+  ---
+  duration_ms: 0.455264
+  type: 'test'
+  ...
+# Subtest: the sensor tray opens for touch sensor through a qualified board import
+ok 168 - the sensor tray opens for touch sensor through a qualified board import
+  ---
+  duration_ms: 0.164483
+  type: 'test'
+  ...
+# Subtest: the sensor tray opens for touch sensor with an alias
+ok 169 - the sensor tray opens for touch sensor with an alias
+  ---
+  duration_ms: 0.203882
+  type: 'test'
+  ...
+# Subtest: the sensor tray opens for parenthesized sensor import
+ok 170 - the sensor tray opens for parenthesized sensor import
+  ---
+  duration_ms: 0.043314
+  type: 'test'
+  ...
+# Subtest: the sensor tray opens for continued sensor import
+ok 171 - the sensor tray opens for continued sensor import
+  ---
+  duration_ms: 0.028863
+  type: 'test'
+  ...
+# Subtest: sensor detection ignores a missing source and an unrelated import alias
+ok 172 - sensor detection ignores a missing source and an unrelated import alias
+  ---
+  duration_ms: 0.090554
+  type: 'test'
+  ...
+# Subtest: the retained Controller follows the Code route to Calliope before Run
+ok 173 - the retained Controller follows the Code route to Calliope before Run
+  ---
+  duration_ms: 3.314808
+  type: 'test'
+  ...
+# Subtest: a replaced project clears the old serial output, sensors and debug page and adopts the new board
+ok 174 - a replaced project clears the old serial output, sensors and debug page and adopts the new board
+  ---
+  duration_ms: 0.684713
+  type: 'test'
+  ...
+# Subtest: normal and debug firmware use their own sensor defaults
+ok 175 - normal and debug firmware use their own sensor defaults
+  ---
+  duration_ms: 3.541893
+  type: 'test'
+  ...
+# Subtest: an old sensor control cannot post into the retired frame after a route change
+ok 176 - an old sensor control cannot post into the retired frame after a route change
+  ---
+  duration_ms: 0.465199
+  type: 'test'
+  ...
+# Subtest: malformed sensor reports do not replace working controls or produce invalid writes
+ok 177 - malformed sensor reports do not replace working controls or produce invalid writes
+  ---
+  duration_ms: 3.631697
+  type: 'test'
+  ...
+# Subtest: rapid debug and normal requests mount the final simulator page
+ok 178 - rapid debug and normal requests mount the final simulator page
+  ---
+  duration_ms: 3.129424
+  type: 'test'
+  ...
+# Subtest: resetting an empty simulator keeps its status ready
+ok 179 - resetting an empty simulator keeps its status ready
+  ---
+  duration_ms: 0.419061
+  type: 'test'
+  ...
+# Subtest: continuous MicroPython serial output retains only its newest text
+ok 180 - continuous MicroPython serial output retains only its newest text
+  ---
+  duration_ms: 0.233606
+  type: 'test'
+  ...
+# Subtest: Controller sends UTF-8 input to the live simulator and preserves debugger resume input
+ok 181 - Controller sends UTF-8 input to the live simulator and preserves debugger resume input
+  ---
+  duration_ms: 19.965196
+  type: 'test'
+  ...
+# Subtest: queued serial and sensor updates from the old board cannot change the new board
+ok 182 - queued serial and sensor updates from the old board cannot change the new board
+  ---
+  duration_ms: 0.683952
+  type: 'test'
+  ...
+# Subtest: microbit touch example exposes a control that changes the shipped board pin
+ok 183 - microbit touch example exposes a control that changes the shipped board pin
+  ---
+  duration_ms: 37.066482
+  type: 'test'
+  ...
+# Subtest: calliopemini touch example exposes a control that changes the shipped board pin
+ok 184 - calliopemini touch example exposes a control that changes the shipped board pin
+  ---
+  duration_ms: 48.713754
+  type: 'test'
+  ...
+# Subtest: an in-place runtime swap resets the board and preserves its mounted Controller serial
+ok 185 - an in-place runtime swap resets the board and preserves its mounted Controller serial
+  ---
+  duration_ms: 0.660969
+  type: 'test'
+  ...
+1..185
+# tests 185
+# suites 0
+# pass 185
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22279.921386

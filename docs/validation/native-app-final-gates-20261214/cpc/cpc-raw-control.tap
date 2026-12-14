@@ -1,0 +1,38 @@
+TAP version 13
+# (node:11) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/agent/brickwright-work-17864bbddc93/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/agent/brickwright-work-17864bbddc93/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# en keyboard answered and returned { frames: 1723, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.0379 }
+# en sketch answered and returned { frames: 2292, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.0379 }
+# en piano answered and returned { frames: 2952, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en dodgems answered and returned { frames: 5165, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en biorhythms answered and returned { frames: 6232, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en clock answered and returned { frames: 7003, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en gomoku answered and returned { frames: 8095, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en message answered and returned { frames: 8618, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en patterns answered and returned { frames: 9724, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en marslander answered and returned { frames: 12108, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en bugzap answered and returned { frames: 14629, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en island answered and returned { frames: 19695, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en planets answered and returned { frames: 24540, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en bye answered and returned { frames: 25094, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en greeter answered and returned { frames: 25939, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en rivergame answered and returned { frames: 27296, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en turtle answered and returned { frames: 29961, minGap: 1796, peakHeapEnd: 41782, audioSpan: 0.1481 }
+# en solver answered and returned { frames: 35798, minGap: 1451, peakHeapEnd: 42177, audioSpan: 0.1481 }
+# Subtest: en CPC guided cassette and book tours, all 18 visits
+ok 1 - en CPC guided cassette and book tours, all 18 visits
+  ---
+  duration_ms: 113389.851336
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113802.118342

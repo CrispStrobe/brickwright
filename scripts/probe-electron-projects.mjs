@@ -8,6 +8,7 @@ import {parseArgs} from 'node:util';
 import {ports, check} from './probe-electron-basic-ii.mjs';
 import {projectEdition, projectIds} from './lib/electron-basic-ii-projects.mjs';
 import {basicTape, dataTape} from './lib/electron-basic-ii-tape.mjs';
+import {projectFrameBudget} from './lib/electron-project-budget.mjs';
 import {runPrompts} from './probe-electron-memory.mjs';
 
 const samples = {
@@ -37,9 +38,7 @@ export async function projectRun (checkout, edition, keys, data, invalid = false
         assert.equal(output.includes(de ? 'Falsche Daten' : 'Invalid data'), invalid);
     }
     const recorder = {
-        // The ROM validates both endpoints for each of up to 512 strokes
-        // before returning control. Keep a finite, activity-specific bound.
-        frameBudget: edition.id === 'turtle' && data?.length > 1024 ? 8000 : 2500,
+        frameBudget: projectFrameBudget(edition.id, data),
         open (name) {
             assert.equal(name, edition.dataName);
             opened++;

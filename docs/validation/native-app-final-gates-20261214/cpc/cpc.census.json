@@ -1,0 +1,13 @@
+{
+ "files": {
+  "/home/agent/brickwright-work-17864bbddc93/test/electron-cpc.test.mjs": {
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  }
+ },
+ "events": 7
+}

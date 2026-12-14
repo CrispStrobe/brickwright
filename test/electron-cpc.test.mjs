@@ -122,7 +122,7 @@ const tours = [
         'patterns', 'marslander', 'bugzap', 'island', 'planets', 'bye']],
     ['B\r', ['greeter', 'rivergame', 'turtle', 'solver']]
 ];
-for (const language of ['en', 'de']) test(language + ' CPC guided cassette and book tours, all 18 visits', async () => {
+for (const language of ['en', 'de']) test(language + ' CPC guided cassette and book tours, all 18 visits', async t => {
     const de = language === 'de';
     const runtime = await cpcRuntime();
     const complete = de ? 'Tour beendet' : 'Tour complete';
@@ -169,7 +169,7 @@ for (const language of ['en', 'de']) test(language + ' CPC guided cassette and b
                 send(input.slice(quit), i + 1 < ids.length ? card : marker);
                 loads.push(intro);
                 assert.deepEqual(m.loads, loads);
-                console.log(language, id, 'answered and returned', m.report());
+                t.diagnostic(`${language} ${id} answered and returned ${JSON.stringify(m.report())}`);
             }
             m.run(40);
         }

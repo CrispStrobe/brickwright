@@ -2,7 +2,7 @@
 
 - Owner: Codex.
 - Branch: feat/arcade-aot-dialogs-and-game-over.
-- Isolated VPS worktree: /mnt/volume1/brickwright-microbit-uart-integration.
+- Worktree: isolated VPS checkout.
 - Base: 24464914.
 - Status: CLAIMED.
 - Scope: authored Arcade dialogs, terminal gameplay outcomes and related

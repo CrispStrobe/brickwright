@@ -7,6 +7,20 @@ import {parseJobs,shardsOf} from '../scripts/lib/workflow-gates.mjs';
 
 const workflow=readFileSync(new URL('../.github/workflows/build.yml',import.meta.url),'utf8');
 const job=parseJobs(workflow).get('browser'),lines=workflow.split('\n');
+function assertAddonJobBudget() {
+    // The owner-approved 2026-12-11 extension applies only to heavy. The
+    // parser exposes that maximum separately from the other shards' floor.
+    let inBrowser=false;
+    const declarations=[];
+    for(const line of lines){
+        if(/^  [a-z][a-z-]*:$/.test(line))inBrowser=line==='  browser:';
+        if(inBrowser&&line.startsWith('    timeout-minutes:'))declarations.push(line.trim());
+    }
+    assert.deepEqual(declarations,["timeout-minutes: ${{ matrix.shard == 'heavy' && 40 || 30 }}"],
+        'Only heavy may use the extended job budget');
+    assert.equal(job.timeoutFloor,30,'Robot Lab outer budget remains unchanged');
+    assert.equal(job.timeout,40,'The extended ceiling belongs only to heavy');
+}
 const cases=[
     ['counterturn complete example','counterturn','robotaddon4'],
     ['snapgate complete example','snapgate','robotaddon4'],
@@ -22,7 +36,7 @@ const cases=[
     ['crossline complete example','crossline','robotaddon6']
 ];
 test('the published addon gates remain unique with their exact commands and acceptance bounds',()=>{
-    assert.equal(job.timeout,30,'Outer budget remains unchanged');
+    assertAddonJobBudget();
     const assigned=new Map();
     for(const [label,models,shard] of cases){
         const name='Browser gate — Robot Lab '+label,hits=job.steps.filter(s=>s.name===name);
@@ -76,7 +90,7 @@ test('Cross Ratio adds one bounded gate to addon1 without redistributing existin
  const name='Browser gate — Robot Lab Cross Ratio complete example';
  const hits=job.steps.filter(s=>s.name===name);assert.equal(hits.length,1);
  const step=hits[0];assert.deepEqual(shardsOf(step),['robotaddon1']);
- assert.equal(step.timeout,8);assert.equal(job.timeout,30);
+ assert.equal(step.timeout,8);assertAddonJobBudget();
  assert.equal(step.ifs,"${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'robotaddon1' }}");
  const at=job.steps.indexOf(step),end=job.steps[at+1]?.line-1||lines.length;
  assert.match(lines.slice(step.line-1,end).join('\n'),/^        run: npm run verify:sim-lab -- --part=examples --examples=cross-ratio$/m);

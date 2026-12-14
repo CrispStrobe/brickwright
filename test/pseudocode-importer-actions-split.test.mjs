@@ -11,6 +11,7 @@ import {
     importerActionRegions, importerActionStub, readImporterSources, readPseudocodeImporterSource
 } from '../scripts/lib/pseudocode-importer-source.mjs';
 import {forbiddenDosModuleReason} from '../scripts/lib/webpack-ownership.mjs';
+import {scopeAfter} from './helpers/js-scope.mjs';
 
 const parse = text => parseModule(text, {sourceType: 'module', plugins: ['jsx']});
 const {importer, actions} = readImporterSources();
@@ -52,8 +53,8 @@ test('the importer loads the actions chunk lazily, by a name the P21 probe does 
     assert.ok(!/^import\b[^;]*pseudocode-importer-actions/m.test(importer), 'the actions module is imported statically');
     // A stub forwards synchronously once loaded, so an action behaves as the method did.
     assert.match(importer, /const importerAction = \(component, name, args\) => \(importerActions \?\s+importerActions\[name\]\.apply\(component, args\) :/);
-    const mount = importer.slice(importer.indexOf('    componentDidMount () {'));
-    assert.match(mount.slice(0, 400), /prefetchImporterActions\(\);/);
+    const mount = scopeAfter(importer, '    componentDidMount () {');
+    assert.match(mount, /prefetchImporterActions\(\);/);
     assert.match(importer, /window\.requestIdleCallback\(load, \{timeout: 2000\}\)/);
 });
 
@@ -64,6 +65,72 @@ test('the actions chunk imports nothing the 8086 DOS-load ownership audit forbid
     assert.ok(sources.includes('./pseudocode-importer.jsx'));
     for (const source of sources) {
         assert.equal(forbiddenDosModuleReason(source.replace(/^(\.\.\/)+/, './src/')), null, source);
+    }
+});
+
+test('the wired catalog callback resolves targets with its own actions-module imports', async () => {
+    // Keep the action module's import declarations intact: joining the class
+    // sources would silently lend it resolveCodeTarget from the importer.
+    const sources = ['../../lib/code-source-document.js', '../../lib/example-bench.js'];
+    const declarations = parse(actions).program.body.filter(node => node.type === 'ImportDeclaration' &&
+        sources.includes(node.source.value));
+    assert.equal(declarations.length, sources.length);
+    const base = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/', import.meta.url);
+    const imports = declarations.map(node => actions.slice(node.start, node.source.start) +
+        JSON.stringify(new URL(node.source.value, base).href) + actions.slice(node.source.end, node.end)).join('\n');
+    const scope = `${imports}
+        export default ({fetch, window, pickLocale, setProjectTitle}) =>
+            ({${regions.get('loadCatalogExample')}}).loadCatalogExample;`;
+    const factory = (await import('data:text/javascript;base64,' + Buffer.from(scope).toString('base64'))).default;
+    const {normalizeDeviceId} = await import('../overlay/scratch-gui/src/lib/example-bench.js');
+    const supplier = await import('../overlay/scratch-gui/src/lib/sb3-creator.js');
+    const assets = new URL('../overlay/scratch-gui/', import.meta.url);
+    const example = JSON.parse(readFileSync(new URL('examples/index.json', assets), 'utf8'))
+        .find(entry => entry.id === '03-night-light');
+    for (const [selection, target, led] of [['STM32F030', 'stm32f030', 'PA0'], ['UNO', 'arduino-uno', 'D13']]) {
+        const fetched = [], handoffs = [], titles = [], revealed = [];
+        const host = {dispatchEvent (event) {
+            assert.equal(event.type, 'bw-example-bench');
+            handoffs.push(event.detail);
+            event.detail.onResult({ok: true});
+            return false;
+        }};
+        const loadCatalogExample = factory({window: host, pickLocale: () => 'en', setProjectTitle: title => ({title}),
+            fetch: async path => {
+                fetched.push(path);
+                return new Response(readFileSync(new URL(path, assets)), {status: 200});
+            }});
+        const request = {controller: new AbortController()};
+        let compiled = 0, finished = 0;
+        const editor = {
+            state: {}, props: {locale: 'en', dispatch: action => titles.push(action.title)},
+            L: {stError: message => `Error: ${message}`}, _normDevice: normalizeDeviceId,
+            ownsCodeExampleSelection: current => current === request,
+            setState (patch) { Object.assign(this.state, patch); }, lib: async () => supplier,
+            authoredCodeState: (lang, source) => ({lang, source}),
+            async applyCodeExamplePatch (current, patch) {
+                assert.equal(current, request);
+                this.setState(patch);
+                return true;
+            },
+            leaveCardiac () {}, leaveCp1 () {}, publishGameControls () {}, replaceCatalogExample () {},
+            async compileCodeExample (current) { assert.equal(current, request); compiled++; return true; },
+            revealCodeExampleOutput: (...args) => revealed.push(args),
+            finishCodeExampleSelection (current) { assert.equal(current, request); finished++; }
+        };
+        assert.equal(await loadCatalogExample.call(editor, example, selection, {request}), true, editor.state.status);
+        const benchPath = `03-night-light/circuit.${target}.json`;
+        assert.deepEqual(fetched, ['examples/03-night-light/program.bw', `examples/${benchPath}`]);
+        assert.match(editor.state.source, new RegExp(`^DEVICE ${target.toUpperCase()}\\n`));
+        assert.match(editor.state.source, new RegExp(`PIN led1 = ${led} OUTPUT`));
+        assert.equal(handoffs.length, 1);
+        assert.equal(handoffs[0].device, target);
+        assert.deepEqual(handoffs[0].data, JSON.parse(readFileSync(new URL(`examples/${benchPath}`, assets), 'utf8')));
+        assert.deepEqual(host.__bwExampleBench, {benchPath, exampleId: example.id, device: target});
+        assert.deepEqual(titles, ['Automatic night light']);
+        assert.deepEqual(revealed, [['pseudocode', editor.state.source, true, false, {machine: target}]]);
+        assert.equal(compiled, 1);
+        assert.equal(finished, 1);
     }
 });
 

@@ -37,7 +37,9 @@ test('Relay Room downloads the exact original interpreter and preserves explicit
     const requests = [];
     t.mock.method(globalThis, 'fetch', async url => {
         requests.push(url);
-        return new Response(new Uint8Array(artifacts.frotz255.size));
+        const artifact = [artifacts.frotz255, artifacts.freedos720].find(item => item.url === url);
+        assert.ok(artifact, `Unexpected guest download: ${url}`);
+        return new Response(new Uint8Array(artifact.size));
     });
     await assert.rejects(resolveGuestDownloads('relay-room-dos', [local], {web: true}), /sha256 mismatch/);
     await assert.rejects(resolveGuestDownloads('relay-room-dos', [null, local], {web: true}), /sha256 mismatch/);

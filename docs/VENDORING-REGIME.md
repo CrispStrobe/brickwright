@@ -121,6 +121,11 @@ instead found one round at a time.
 `pin-packages.mjs --set` moves the pin and makes `package.json` and
 `package-lock.json` follow. It does NOT touch anything below.
 
+The table also includes the Board-backed outputs added since that measurement.
+Verify the installed package bytes before running generators that read the
+installed assembler or runtime. Use a separate source checkout at the selected
+pin when an owning worktree is sparse or still in use.
+
 | artefact | regenerate with | found by |
 |---|---|---|
 | `docs/generated/I8086-CAPABILITY-REPORT.md` | `npm run gen:8086-report` | `pin-move-chain` |
@@ -128,10 +133,17 @@ instead found one round at a time.
 | `docs/generated/LANGUAGE-DEVICE-MATRIX.md` | `npm run gen:matrix` | `bw-matrix-doc` |
 | both `static/licenses/bw-packages.sources.json` | `package-upstream-notices.mjs` | the **browser** gates |
 | `static/roms/i8086-demos.provenance.json` | `sync-i8086-demo-roms.mjs --dir <checkout> --write` | `circuit-preset-roms-resolve` |
-| `static/roms/i8086-bios.provenance.json` | `sync-i8086-bios.mjs --dir <checkout> --write` | `i8086-bios-provenance` |
+| `static/roms/i8086-bios.provenance.json` | `sync-i8086-bios.mjs --dir <checkout>` to verify, then `--record` for the existing ROM; `--write` is a separate reviewed rebuild | `i8086-bios-provenance`, `i8086-bios-source-provenance` |
+| DOS base-image, CP/M ROM, and free-386 BIOS provenance | `admit-static-provenance.mjs --dir <checkout>` | `static-provenance`; admission verifies retained bytes and supplier construction inputs before changing `bwBoardPin` |
+| `static/firmware/bw8051-1/` assets, source archive, and manifest | `sync-bw8051-firmware.mjs --source <checkout>`, then `--check` | firmware manifest hashes and `pin-move-chain` |
+| Controller bundle and `bundled-upstream-pins.json` entry | `spike/vendor-bundles.mjs --only controller` | `bundled-extensions-match-upstream`, `controller-integration` |
+| `static/ack-circuit/manifest.json` current Board runtime reference and inventory | derive only `sources.bwBoard.revision` from the verified Board pin; run `package-crisplib-circuit.mjs --record` and `--check` | `crisplib-circuit-package`; retain the separately recorded SDK and compiler sources |
 
 Then `node scripts/integrate.mjs`, because several of those have tracked mirrors
-under `packages/scratch-gui/`.
+under `packages/scratch-gui/`. Apply the VM overlay after installation for the
+Controller bundle. Keep ignored generated package copies untracked; the
+free-386 provenance mirror and bw8051 package assets are not new tracked files.
+Historical execution receipts retain the supplier pins and hashes they measured.
 
 Four things that cost time and are not obvious:
 

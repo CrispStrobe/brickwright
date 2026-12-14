@@ -45,7 +45,7 @@ async function loadManager() {
 const config = (machine, title) => newMachineConfig({
     title, machine, executionMode: 'functional',
     ...(machine === 'i80386' ? {bios: {kind: 'bochs-lgpl'}} : {}),
-    slots: {hdd: {url: 'disk.img'}}
+    slots: {[machine === 'i80386' ? 'hdd' : 'disk']: {url: 'disk.img'}}
 });
 
 async function withManager (overrides, exercise) {
@@ -68,10 +68,12 @@ test('Machines imports its own Export all backup atomically', async () => {
         const exportButton = () => root.findAllByType('button').find(button => button.props.children === 'Export all');
         await act(async () => exportButton().props.onClick());
         const backup = props('bw-mm-import-text').value;
-        assert.equal(JSON.parse(backup).machines.length, 2);
+        // Both stores export in ID order. The seed's random UUIDs need not be in that order.
+        const expectedIds = machines.map(machine => machine.id).sort();
+        assert.deepEqual(JSON.parse(backup).machines.map(machine => machine.id), expectedIds);
         await store.clear();
         await act(async () => props('bw-mm-import').onClick());
-        assert.deepEqual((await store.list()).map(machine => machine.id), machines.map(machine => machine.id));
+        assert.deepEqual((await store.list()).map(machine => machine.id), expectedIds);
         assert.equal(props('bw-mm-import-text').value, '');
 
         const invalid = {...machines[1], machine: 'unknown'};
@@ -606,6 +608,15 @@ test('closing Machines during a local XT floppy read prevents boot', async () =>
     }
 });
 
+// Local media reads check the full declared extent before boot. Touch just the
+// marker byte of each zero-initialized image, including the type-1 hard disk.
+const mediaBuffer = (size, marker) => {
+    const bytes = new Uint8Array(size);
+    bytes[0] = marker;
+    return bytes.buffer;
+};
+const mediaFile = (name, size, marker) => ({name, size, arrayBuffer: async () => mediaBuffer(size, marker)});
+
 test('FreeDOS VGA action selects the named profile and keeps four local files in the run fetcher', async () => {
     const MachineManager = await loadManager();
     const runs = [];
@@ -617,10 +628,10 @@ test('FreeDOS VGA action selects the named profile and keeps four local files in
         }));
     });
     const files = {
-        floppy: {name: 'boot.img', size: 80 * 2 * 15 * 512, arrayBuffer: async () => Uint8Array.of(1).buffer},
-        hdd: {name: 'disk.img', size: 306 * 4 * 17 * 512, arrayBuffer: async () => Uint8Array.of(2).buffer},
-        bios: {name: 'bios.rom', size: 65536, arrayBuffer: async () => Uint8Array.of(3).buffer},
-        vgaRom: {name: 'vga.rom', size: 38400, arrayBuffer: async () => Uint8Array.of(4).buffer}
+        floppy: mediaFile('boot.img', 80 * 2 * 15 * 512, 1),
+        hdd: mediaFile('disk.img', 306 * 4 * 17 * 512, 2),
+        bios: mediaFile('bios.rom', 65536, 3),
+        vgaRom: mediaFile('vga.rom', 38400, 4)
     };
     for (const [slot, media] of Object.entries(files)) {
         await act(async () => {
@@ -637,6 +648,7 @@ test('FreeDOS VGA action selects the named profile and keeps four local files in
     assert.equal(runs[0].cfg.bootOrder[0], 'floppy');
     for (const [slot, value] of [['floppy', 1], ['hdd', 2], ['bios', 3], ['vga-rom', 4]]) {
         const fetched = await runs[0].opts.fetcher({url: `local-media:${slot}`});
+        assert.equal(fetched.bytes.byteLength, files[slot === 'vga-rom' ? 'vgaRom' : slot].size);
         assert.equal(fetched.bytes[0], value);
     }
     const nativeToggle = renderer.root.findByProps({'data-testid': 'bw-mm-free386-native-blocks'});
@@ -657,7 +669,7 @@ test('closing Machines during a FreeDOS 386 disk read skips the remaining media'
     let boots = 0;
     let closes = 0;
     const disk = {name: 'disk.img', size: 306 * 4 * 17 * 512, arrayBuffer: () => new Promise(resolve => {
-        finishDisk = () => resolve(new ArrayBuffer(512));
+        finishDisk = () => resolve(new ArrayBuffer(disk.size));
     })};
     const bios = {name: 'bios.rom', size: 65536, arrayBuffer: async () => {
         biosReads++;
@@ -696,8 +708,8 @@ for (const source of ['local disk read', 'hosted floppy download']) {
         const replacementRead = Promise.withResolvers();
         const diskSize = 306 * 4 * 17 * 512;
         const hosted = source === 'hosted floppy download';
-        const finishPrevious = () => previousRead.resolve(hosted ?
-            new Response(null, {status: 404}) : Uint8Array.of(0x11).buffer);
+        const previous = hosted ? new Response(null, {status: 404}) : mediaBuffer(diskSize, 0x11);
+        const replacement = mediaBuffer(diskSize, 0x22);
         let downloadSignal;
         if (hosted) {
             t.mock.method(globalThis, 'fetch', (url, opts) => {
@@ -743,22 +755,22 @@ for (const source of ['local disk read', 'hosted floppy download']) {
             if (hosted) assert.equal(downloadSignal?.aborted, true);
 
             act(() => { replacementLaunch = boot().onClick(); });
-            await act(async () => { finishPrevious(); await previousLaunch; });
+            await act(async () => { previousRead.resolve(previous); await previousLaunch; });
             assert.equal(biosReads, 0, 'the obsolete boot stops before the ROM read');
             assert.equal(boot().disabled, true, 'the replacement still owns the pending boot');
             assert.deepEqual(boots, []);
             assert.equal(closes, 0);
 
             await act(async () => {
-                replacementRead.resolve(Uint8Array.of(0x22).buffer);
+                replacementRead.resolve(replacement);
                 await replacementLaunch;
             });
             assert.equal(biosReads, 1);
             assert.deepEqual(boots, [{title: 'replacement.img', firstByte: 0x22}]);
             assert.equal(closes, 1);
         } finally {
-            finishPrevious();
-            replacementRead.resolve(Uint8Array.of(0x22).buffer);
+            previousRead.resolve(previous);
+            replacementRead.resolve(replacement);
             await Promise.all([previousLaunch, replacementLaunch]);
             renderer.unmount();
         }
@@ -1126,8 +1138,7 @@ test('FreeDOS file selection survives React 16 clearing a pooled event before st
             store: createMemoryMachineStore(), onRun: cfg => runs.push(cfg), onClose() {}
         }));
     });
-    const floppy = {name: 'boot.img', size: 80 * 2 * 15 * 512,
-        arrayBuffer: async () => Uint8Array.of(1).buffer};
+    const floppy = mediaFile('boot.img', 80 * 2 * 15 * 512, 1);
     const event = {target: {files: [floppy]}};
     await act(async () => {
         renderer.root.findByProps({'data-testid': 'bw-mm-free386-floppy'}).props.onChange(event);

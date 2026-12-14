@@ -1,0 +1,1248 @@
+TAP version 13
+# Subtest: arduino_nano power pins
+    # Subtest: 5v terminal sources 5V to a resistor-LED circuit
+    ok 1 - 5v terminal sources 5V to a resistor-LED circuit
+      ---
+      duration_ms: 48.990326
+      type: 'test'
+      ...
+    # Subtest: 3v3 terminal sources 3.3V
+    ok 2 - 3v3 terminal sources 3.3V
+      ---
+      duration_ms: 1.565247
+      type: 'test'
+      ...
+    # Subtest: gnd and gnd2 are both at 0V
+    ok 3 - gnd and gnd2 are both at 0V
+      ---
+      duration_ms: 3.24228
+      type: 'test'
+      ...
+    # Subtest: vin is high-Z (not driven by the board)
+    ok 4 - vin is high-Z (not driven by the board)
+      ---
+      duration_ms: 1.474713
+      type: 'test'
+      ...
+    1..4
+ok 1 - arduino_nano power pins
+  ---
+  duration_ms: 57.107163
+  type: 'suite'
+  ...
+# Subtest: arduino_uno power pins
+    # Subtest: 5v and gnd work as supply
+    ok 1 - 5v and gnd work as supply
+      ---
+      duration_ms: 1.375416
+      type: 'test'
+      ...
+    # Subtest: gnd3 (third ground pin) is also at 0V
+    ok 2 - gnd3 (third ground pin) is also at 0V
+      ---
+      duration_ms: 1.199857
+      type: 'test'
+      ...
+    1..2
+ok 2 - arduino_uno power pins
+  ---
+  duration_ms: 2.941194
+  type: 'suite'
+  ...
+# Subtest: pi_pico power pins
+    # Subtest: 3v3 sources 3.3V, gnd_1 is at 0V
+    ok 1 - 3v3 sources 3.3V, gnd_1 is at 0V
+      ---
+      duration_ms: 2.452912
+      type: 'test'
+      ...
+    # Subtest: vbus sources ~5V (USB)
+    ok 2 - vbus sources ~5V (USB)
+      ---
+      duration_ms: 1.621741
+      type: 'test'
+      ...
+    # Subtest: vsys sources ~4.7V (USB through Schottky)
+    ok 3 - vsys sources ~4.7V (USB through Schottky)
+      ---
+      duration_ms: 1.540671
+      type: 'test'
+      ...
+    # Subtest: agnd is at 0V (analog ground)
+    ok 4 - agnd is at 0V (analog ground)
+      ---
+      duration_ms: 5.419338
+      type: 'test'
+      ...
+    # Subtest: multiple gnd pins all at 0V
+    ok 5 - multiple gnd pins all at 0V
+      ---
+      duration_ms: 0.974513
+      type: 'test'
+      ...
+    1..5
+ok 3 - pi_pico power pins
+  ---
+  duration_ms: 12.901806
+  type: 'suite'
+  ...
+# Subtest: board-kind LED circuit
+    # Subtest: Nano 5V → 220Ω → LED → GND gives correct brightness
+    ok 1 - Nano 5V → 220Ω → LED → GND gives correct brightness
+      ---
+      duration_ms: 1.663163
+      type: 'test'
+      ...
+    # Subtest: Pico 3V3 → 100Ω → LED (Vf=2) → GND gives correct brightness
+    ok 2 - Pico 3V3 → 100Ω → LED (Vf=2) → GND gives correct brightness
+      ---
+      duration_ms: 1.39859
+      type: 'test'
+      ...
+    1..2
+ok 4 - board-kind LED circuit
+  ---
+  duration_ms: 3.237003
+  type: 'suite'
+  ...
+# Subtest: board-kind GPIO follows pinStates (the engine half of the contract)
+    # Subtest: uses restored pins and rebuilds GPIO bindings when a part id is reused
+    ok 1 - uses restored pins and rebuilds GPIO bindings when a part id is reused
+      ---
+      duration_ms: 2.699987
+      type: 'test'
+      ...
+    # Subtest: setPin lights a bench LED wired to a Nano GPIO terminal
+    ok 2 - setPin lights a bench LED wired to a Nano GPIO terminal
+      ---
+      duration_ms: 1.463217
+      type: 'test'
+      ...
+    # Subtest: a Pico GPIO drives at 3.3 V, not the board default 5 V
+    ok 3 - a Pico GPIO drives at 3.3 V, not the board default 5 V
+      ---
+      duration_ms: 1.448495
+      type: 'test'
+      ...
+    1..3
+ok 5 - board-kind GPIO follows pinStates (the engine half of the contract)
+  ---
+  duration_ms: 5.819075
+  type: 'suite'
+  ...
+# Subtest: board-kind GPIO with idle input pins and reactive parts
+    # Subtest: 28 undriven inputs must not poison the solve (high-z is a string)
+    ok 1 - 28 undriven inputs must not poison the solve (high-z is a string)
+      ---
+      duration_ms: 27.414808
+      type: 'test'
+      ...
+    1..1
+ok 6 - board-kind GPIO with idle input pins and reactive parts
+  ---
+  duration_ms: 27.566022
+  type: 'suite'
+  ...
+# Subtest: branch push keeps the ordinary source tier
+ok 7 - branch push keeps the ordinary source tier
+  ---
+  duration_ms: 38.855767
+  type: 'test'
+  ...
+# Subtest: master push keeps its complete required qualification
+ok 8 - master push keeps its complete required qualification
+  ---
+  duration_ms: 26.163627
+  type: 'test'
+  ...
+# Subtest: nightly includes every source and vector job
+ok 9 - nightly includes every source and vector job
+  ---
+  duration_ms: 36.375445
+  type: 'test'
+  ...
+# Subtest: manual qualification includes every job on an evidence branch
+ok 10 - manual qualification includes every job on an evidence branch
+  ---
+  duration_ms: 21.408085
+  type: 'test'
+  ...
+# Subtest: ordinary same-repository PR reuses its branch source verdict
+ok 11 - ordinary same-repository PR reuses its branch source verdict
+  ---
+  duration_ms: 5.615474
+  type: 'test'
+  ...
+# Subtest: local-only PR does not select full qualification
+ok 12 - local-only PR does not select full qualification
+  ---
+  duration_ms: 3.680008
+  type: 'test'
+  ...
+# Subtest: an unrelated label cannot resemble the full label
+ok 13 - an unrelated label cannot resemble the full label
+  ---
+  duration_ms: 3.419282
+  type: 'test'
+  ...
+# Subtest: full same-repository PR opening selects source and vectors together
+ok 14 - full same-repository PR opening selects source and vectors together
+  ---
+  duration_ms: 6.658148
+  type: 'test'
+  ...
+# Subtest: full same-repository PR update selects source and vectors together
+ok 15 - full same-repository PR update selects source and vectors together
+  ---
+  duration_ms: 6.552956
+  type: 'test'
+  ...
+# Subtest: full same-repository PR review readiness selects complete qualification
+ok 16 - full same-repository PR review readiness selects complete qualification
+  ---
+  duration_ms: 12.999491
+  type: 'test'
+  ...
+# Subtest: adding the full label selects source and vectors together
+ok 17 - adding the full label selects source and vectors together
+  ---
+  duration_ms: 11.925261
+  type: 'test'
+  ...
+# Subtest: adding an unrelated label does not restart a full same-repository PR
+ok 18 - adding an unrelated label does not restart a full same-repository PR
+  ---
+  duration_ms: 18.790314
+  type: 'test'
+  ...
+# Subtest: ordinary fork PR retains its source qualification
+ok 19 - ordinary fork PR retains its source qualification
+  ---
+  duration_ms: 14.916013
+  type: 'test'
+  ...
+# Subtest: ordinary fork PR update retains its source qualification
+ok 20 - ordinary fork PR update retains its source qualification
+  ---
+  duration_ms: 17.254611
+  type: 'test'
+  ...
+# Subtest: full fork PR opening includes all jobs
+ok 21 - full fork PR opening includes all jobs
+  ---
+  duration_ms: 19.004025
+  type: 'test'
+  ...
+# Subtest: adding the full label to a fork PR includes its source tests
+ok 22 - adding the full label to a fork PR includes its source tests
+  ---
+  duration_ms: 7.959083
+  type: 'test'
+  ...
+# Subtest: unrelated fork label does not restart complete qualification
+ok 23 - unrelated fork label does not restart complete qualification
+  ---
+  duration_ms: 9.690236
+  type: 'test'
+  ...
+# Subtest: LabWired AVR admission
+    # Subtest: wraps raw AVR bytes as AVR ELF, never ARM ELF
+    ok 1 - wraps raw AVR bytes as AVR ELF, never ARM ELF
+      ---
+      duration_ms: 3.047451
+      type: 'test'
+      ...
+    # Subtest: hands the architecture-correct wrapper to LabWired
+    ok 2 - hands the architecture-correct wrapper to LabWired
+      ---
+      duration_ms: 1.811722
+      type: 'test'
+      ...
+    1..2
+ok 24 - LabWired AVR admission
+  ---
+  duration_ms: 6.967125
+  type: 'suite'
+  ...
+# Subtest: LabWired raw ARM placement
+    # Subtest: preserves a PyBadge application offset in the generated ELF segment
+    ok 1 - preserves a PyBadge application offset in the generated ELF segment
+      ---
+      duration_ms: 0.874986
+      type: 'test'
+      ...
+    1..1
+ok 25 - LabWired raw ARM placement
+  ---
+  duration_ms: 1.115812
+  type: 'suite'
+  ...
+# Subtest: labwired bridge: our netlist → their system manifest
+    # Subtest: every header pin gets an injection binding, whatever it is wired to
+    ok 1 - every header pin gets an injection binding, whatever it is wired to
+      ---
+      duration_ms: 2.302499
+      type: 'test'
+      ...
+    # Subtest: the classifier walks THROUGH the series resistor to the LED
+    ok 2 - the classifier walks THROUGH the series resistor to the LED
+      ---
+      duration_ms: 0.518978
+      type: 'test'
+      ...
+    # Subtest: an output binding is named with OUR part id, so a consumer can join on it
+    ok 3 - an output binding is named with OUR part id, so a consumer can join on it
+      ---
+      duration_ms: 1.088031
+      type: 'test'
+      ...
+    # Subtest: the manifest declares NO external_devices — one board, one truth
+    ok 4 - the manifest declares NO external_devices — one board, one truth
+      ---
+      duration_ms: 0.360454
+      type: 'test'
+      ...
+    # Subtest: a pull-up + button pad is a contact, and gets ONE input binding
+    ok 5 - a pull-up + button pad is a contact, and gets ONE input binding
+      ---
+      duration_ms: 0.65478
+      type: 'test'
+      ...
+    # Subtest: an analog pad is NAMED and its injection is REFUSED, not silently booleanised
+    ok 6 - an analog pad is NAMED and its injection is REFUSED, not silently booleanised
+      ---
+      duration_ms: 0.529244
+      type: 'test'
+      ...
+    # Subtest: an SPI select pulled up to a sensor supply stays digital
+    ok 7 - an SPI select pulled up to a sensor supply stays digital
+      ---
+      duration_ms: 0.630693
+      type: 'test'
+      ...
+    # Subtest: a connection on a pad outside the header map is refused BY NAME
+    ok 8 - a connection on a pad outside the header map is refused BY NAME
+      ---
+      duration_ms: 0.538247
+      type: 'test'
+      ...
+    # Subtest: the controller's OWN supply terminals are not refusals
+    ok 9 - the controller's OWN supply terminals are not refusals
+      ---
+      duration_ms: 0.446751
+      type: 'test'
+      ...
+    # Subtest: a chip with no heavy-tier descriptor refuses, and names what does ship
+    ok 10 - a chip with no heavy-tier descriptor refuses, and names what does ship
+      ---
+      duration_ms: 0.428064
+      type: 'test'
+      ...
+    # Subtest: maps Arduino Uno headers to LabWired AVR ports without claiming ATtiny support
+    ok 11 - maps Arduino Uno headers to LabWired AVR ports without claiming ATtiny support
+      ---
+      duration_ms: 0.444408
+      type: 'test'
+      ...
+    # Subtest: bridges the micro:bit breakout pins without treating its rails as GPIO
+    ok 12 - bridges the micro:bit breakout pins without treating its rails as GPIO
+      ---
+      duration_ms: 0.555402
+      type: 'test'
+      ...
+    # Subtest: bridges micro:bit v2 and PyBadge at their zero-based flash geometry
+    ok 13 - bridges micro:bit v2 and PyBadge at their zero-based flash geometry
+      ---
+      duration_ms: 3.203032
+      type: 'test'
+      ...
+    # Subtest: no controller, or two, refuses rather than guessing
+    ok 14 - no controller, or two, refuses rather than guessing
+      ---
+      duration_ms: 0.370218
+      type: 'test'
+      ...
+    # Subtest: classifyAttachment orders analog before contact before indicator
+    ok 15 - classifyAttachment orders analog before contact before indicator
+      ---
+      duration_ms: 0.201989
+      type: 'test'
+      ...
+    # Subtest: adapter options come out ready to hand to createLabwiredAdapter
+    ok 16 - adapter options come out ready to hand to createLabwiredAdapter
+      ---
+      duration_ms: 0.425901
+      type: 'test'
+      ...
+    # Subtest: a board the bridge cannot carry throws with the reasons attached
+    ok 17 - a board the bridge cannot carry throws with the reasons attached
+      ---
+      duration_ms: 2.106539
+      type: 'test'
+      ...
+    1..17
+ok 26 - labwired bridge: our netlist → their system manifest
+  ---
+  duration_ms: 18.863127
+  type: 'suite'
+  ...
+# Subtest: labwired bridge census: the shipped F030 gallery
+    # Subtest: the fixture is the corpus, and says where it came from
+    ok 1 - the fixture is the corpus, and says where it came from
+      ---
+      duration_ms: 0.342707
+      type: 'test'
+      ...
+    # Subtest: every shipped bench bridges — no chip, mcu or pin refusal anywhere
+    ok 2 - every shipped bench bridges — no chip, mcu or pin refusal anywhere
+      ---
+      duration_ms: 39.260908
+      type: 'test'
+      ...
+    # Subtest: THE LEDGER IS EMPTY for every bench with no analog pad
+    ok 3 - THE LEDGER IS EMPTY for every bench with no analog pad
+      ---
+      duration_ms: 16.278301
+      type: 'test'
+      ...
+    # Subtest: the analog refusals are exactly the ADC pads, one per pad
+    ok 4 - the analog refusals are exactly the ADC pads, one per pad
+      ---
+      duration_ms: 29.216645
+      type: 'test'
+      ...
+    # Subtest: the pad-role census matches what the corpus actually wires
+    ok 5 - the pad-role census matches what the corpus actually wires
+      ---
+      duration_ms: 12.667705
+      type: 'test'
+      ...
+    1..5
+ok 27 - labwired bridge census: the shipped F030 gallery
+  ---
+  duration_ms: 98.429787
+  type: 'suite'
+  ...
+# Subtest: labwired chip descriptors
+    # Subtest: the embedded YAML is byte-identical to the oracle fixture
+    ok 1 - the embedded YAML is byte-identical to the oracle fixture
+      ---
+      duration_ms: 1.151364
+      type: 'test'
+      ...
+    # Subtest: every GPIO port keeps the V2 profile
+    ok 2 - every GPIO port keeps the V2 profile
+      ---
+      duration_ms: 2.116764
+      type: 'test'
+      ...
+    # Subtest: both tiers offer a project the same pins
+    ok 3 - both tiers offer a project the same pins
+      ---
+      duration_ms: 0.856318
+      type: 'test'
+      ...
+    # Subtest: the pin map addresses the ports the descriptor declares
+    ok 4 - the pin map addresses the ports the descriptor declares
+      ---
+      duration_ms: 0.422826
+      type: 'test'
+      ...
+    # Subtest: STM32F0 bundles what a caller needs
+    ok 5 - STM32F0 bundles what a caller needs
+      ---
+      duration_ms: 0.183832
+      type: 'test'
+      ...
+    # Subtest: embeds the pinned LabWired ATmega328P descriptor byte-for-byte
+    ok 6 - embeds the pinned LabWired ATmega328P descriptor byte-for-byte
+      ---
+      duration_ms: 0.253346
+      type: 'test'
+      ...
+    # Subtest: embeds the exact nRF52833 and SAMD51 descriptors byte-for-byte
+    ok 7 - embeds the exact nRF52833 and SAMD51 descriptors byte-for-byte
+      ---
+      duration_ms: 0.245604
+      type: 'test'
+      ...
+    # Subtest: maps official board labels to package pins, not connector ordinals
+    ok 8 - maps official board labels to package pins, not connector ordinals
+      ---
+      duration_ms: 0.200697
+      type: 'test'
+      ...
+    # Subtest: PyBadge UART GPIOs do not alias the SPI clock or D5
+    ok 9 - PyBadge UART GPIOs do not alias the SPI clock or D5
+      ---
+      duration_ms: 0.226435
+      type: 'test'
+      ...
+    # Subtest: the classic ESP32 DevKit reuses the catalog descriptor at the wasm PIN
+    ok 10 - the classic ESP32 DevKit reuses the catalog descriptor at the wasm PIN
+      ---
+      duration_ms: 0.20891
+      type: 'test'
+      ...
+    1..10
+ok 28 - labwired chip descriptors
+  ---
+  duration_ms: 7.783624
+  type: 'suite'
+  ...
+# Subtest: S040 H1 electrical model
+    # Subtest: registers only H1 and separates the 5 V supply from 3.3 V GPIO
+    ok 1 - registers only H1 and separates the 5 V supply from 3.3 V GPIO
+      ---
+      duration_ms: 33.692086
+      type: 'test'
+      ...
+    # Subtest: the ordinary circuit route cannot silently omit the trusted assembly
+    ok 2 - the ordinary circuit route cannot silently omit the trusted assembly
+      ---
+      duration_ms: 1.421745
+      type: 'test'
+      ...
+    1..2
+ok 29 - S040 H1 electrical model
+  ---
+  duration_ms: 36.925734
+  type: 'suite'
+  ...
+# Subtest: S040 pad register contract
+    # Subtest: reads only the qualified registers and keeps bank 1 distinct from bank 0
+    ok 1 - reads only the qualified registers and keeps bank 1 distinct from bank 0
+      ---
+      duration_ms: 2.037046
+      type: 'test'
+      ...
+    # Subtest: refuses missing, partial and invalid reads and preserves engine failures
+    ok 2 - refuses missing, partial and invalid reads and preserves engine failures
+      ---
+      duration_ms: 0.436126
+      type: 'test'
+      ...
+    1..2
+ok 30 - S040 pad register contract
+  ---
+  duration_ms: 2.825252
+  type: 'suite'
+  ...
+# Subtest: S040 typed touch contract
+    # Subtest: admits explicit ordered down, move and release transactions
+    ok 1 - admits explicit ordered down, move and release transactions
+      ---
+      duration_ms: 0.348476
+      type: 'test'
+      ...
+    # Subtest: refuses aliasing, out-of-range/fractional values, duplicate channels and press-before-position
+    ok 2 - refuses aliasing, out-of-range/fractional values, duplicate channels and press-before-position
+      ---
+      duration_ms: 1.055433
+      type: 'test'
+      ...
+    1..2
+ok 31 - S040 typed touch contract
+  ---
+  duration_ms: 1.680518
+  type: 'suite'
+  ...
+# Subtest: S040 addressed firmware admission
+    # Subtest: accepts a complete Xtensa load image and rejects wrong architecture, entry and truncated segments
+    ok 1 - accepts a complete Xtensa load image and rejects wrong architecture, entry and truncated segments
+      ---
+      duration_ms: 0.910949
+      type: 'test'
+      ...
+    1..1
+ok 32 - S040 addressed firmware admission
+  ---
+  duration_ms: 1.078386
+  type: 'suite'
+  ...
+# Subtest: S040 panel projection
+    # Subtest: waits for actual firmware pixels and decodes independent corners and row stride
+    ok 1 - waits for actual firmware pixels and decodes independent corners and row stride
+      ---
+      duration_ms: 5.435567
+      type: 'test'
+      ...
+    # Subtest: power, sleep, display and backlight state invalidate a same-generation frame
+    ok 2 - power, sleep, display and backlight state invalidate a same-generation frame
+      ---
+      duration_ms: 28.031863
+      type: 'test'
+      ...
+    # Subtest: rejects missing state, wrong geometry/format and partial/invalid pixels
+    ok 3 - rejects missing state, wrong geometry/format and partial/invalid pixels
+      ---
+      duration_ms: 4.05244
+      type: 'test'
+      ...
+    # Subtest: reset and restore discard pixels cached under a reused engine generation
+    ok 4 - reset and restore discard pixels cached under a reused engine generation
+      ---
+      duration_ms: 12.640514
+      type: 'test'
+      ...
+    1..4
+ok 33 - S040 panel projection
+  ---
+  duration_ms: 56.84429
+  type: 'suite'
+  ...
+# Subtest: ESP32-4848S040 trusted factory
+    # Subtest: does not lose the trusted identity when low-level bridge options are copied
+    ok 1 - does not lose the trusted identity when low-level bridge options are copied
+      ---
+      duration_ms: 6.317553
+      type: 'test'
+      ...
+    # Subtest: selects the exact catalog assembly for firmware-only ELF and preserves reset copies
+    ok 2 - selects the exact catalog assembly for firmware-only ELF and preserves reset copies
+      ---
+      duration_ms: 2.151064
+      type: 'test'
+      ...
+    # Subtest: binds only the actual connected H1 nets and retains internal panel/touch devices
+    ok 3 - binds only the actual connected H1 nets and retains internal panel/touch devices
+      ---
+      duration_ms: 8.418474
+      type: 'test'
+      ...
+    # Subtest: composes explicit merged flash with the trusted assembly and keeps reset ROM/flash copies
+    ok 4 - composes explicit merged flash with the trusted assembly and keeps reset ROM/flash copies
+      ---
+      duration_ms: 13.824348
+      type: 'test'
+      ...
+    # Subtest: publishes direction/pull changes without a logic edge, at 3.3 V
+    ok 5 - publishes direction/pull changes without a logic edge, at 3.3 V
+      ---
+      duration_ms: 5.697915
+      type: 'test'
+      ...
+    # Subtest: isolates reset bank-1 peripheral mux until GPIO is selected and clears a later output-only remux
+    ok 6 - isolates reset bank-1 peripheral mux until GPIO is selected and clears a later output-only remux
+      ---
+      duration_ms: 7.091489
+      type: 'test'
+      ...
+    # Subtest: releases an external hold on peripheral remux and target detachment
+    ok 7 - releases an external hold on peripheral remux and target detachment
+      ---
+      duration_ms: 6.925253
+      type: 'test'
+      ...
+    # Subtest: halts before resume if an actual external-pad release fails
+    ok 8 - halts before resume if an actual external-pad release fails
+      ---
+      duration_ms: 21.536961
+      type: 'test'
+      ...
+    # Subtest: isolates previously seated outputs when a later construction-time input fails
+    ok 9 - isolates previously seated outputs when a later construction-time input fails
+      ---
+      duration_ms: 4.079941
+      type: 'test'
+      ...
+    # Subtest: continues all releases and listener cleanup after one backend release fails
+    ok 10 - continues all releases and listener cleanup after one backend release fails
+      ---
+      duration_ms: 2.487132
+      type: 'test'
+      ...
+    # Subtest: distinguishes singleton or invalid nets from an actual same-board ground wire
+    ok 11 - distinguishes singleton or invalid nets from an actual same-board ground wire
+      ---
+      duration_ms: 2.663413
+      type: 'test'
+      ...
+    # Subtest: keeps an externally low open-drain release distinct from a driven low latch
+    ok 12 - keeps an externally low open-drain release distinct from a driven low latch
+      ---
+      duration_ms: 6.28855
+      type: 'test'
+      ...
+    # Subtest: refuses alternate-function and unsupported pull combinations instead of inventing electrical drive
+    ok 13 - refuses alternate-function and unsupported pull combinations instead of inventing electrical drive
+      ---
+      duration_ms: 13.195095
+      type: 'test'
+      ...
+    # Subtest: refuses a missing/aliased bank-1 surface before seating any pin and frees the failed machine
+    ok 14 - refuses a missing/aliased bank-1 surface before seating any pin and frees the failed machine
+      ---
+      duration_ms: 2.210904
+      type: 'test'
+      ...
+    # Subtest: refuses an analog source on H1 instead of coercing its voltage to a digital input
+    ok 15 - refuses an analog source on H1 instead of coercing its voltage to a digital input
+      ---
+      duration_ms: 1.456046
+      type: 'test'
+      ...
+    # Subtest: touch discovery excludes circuit-owned GPIO inputs; invalid later rows are atomic
+    ok 16 - touch discovery excludes circuit-owned GPIO inputs; invalid later rows are atomic
+      ---
+      duration_ms: 0.950818
+      type: 'test'
+      ...
+    # Subtest: refuses competing definitions, raw bins, absent firmware and invalid selected parts before machine construction
+    ok 17 - refuses competing definitions, raw bins, absent firmware and invalid selected parts before machine construction
+      ---
+      duration_ms: 2.437809
+      type: 'test'
+      ...
+    1..17
+ok 34 - ESP32-4848S040 trusted factory
+  ---
+  duration_ms: 109.529676
+  type: 'suite'
+  ...
+# Subtest: the micro:bit matrix, without an engine
+    # Subtest: gray8 draws red LEDs by brightness, a dark one as a dim body
+    ok 1 - gray8 draws red LEDs by brightness, a dark one as a dim body
+      ---
+      duration_ms: 9.587624
+      type: 'test'
+      ...
+    # Subtest: a micro:bit bench declares its on-module matrix; other benches declare no devices
+    ok 2 - a micro:bit bench declares its on-module matrix; other benches declare no devices
+      ---
+      duration_ms: 2.335368
+      type: 'test'
+      ...
+    # Subtest: Board.setPartMatrix: an mcu part (no model) gets an overlay; a rebuild clears it
+    ok 3 - Board.setPartMatrix: an mcu part (no model) gets an overlay; a rebuild clears it
+      ---
+      duration_ms: 10.498544
+      type: 'test'
+      ...
+    # Subtest: Board.setPartMatrix: a part with a registered model gets it on its own state
+    ok 4 - Board.setPartMatrix: a part with a registered model gets it on its own state
+      ---
+      duration_ms: 12.995525
+      type: 'test'
+      ...
+    # Subtest: binToElf carries extra records (an nRF .hex UICR) as their own PT_LOADs
+    ok 5 - binToElf carries extra records (an nRF .hex UICR) as their own PT_LOADs
+      ---
+      duration_ms: 1.291202
+      type: 'test'
+      ...
+    1..5
+ok 35 - the micro:bit matrix, without an engine
+  ---
+  duration_ms: 38.978163
+  type: 'suite'
+  ...
+# Subtest: the micro:bit matrix on the real engine
+ok 36 - the micro:bit matrix on the real engine # SKIP set LABWIRED_WASM to the wasm-bindgen NODEJS out-dir
+  ---
+  duration_ms: 0.08109
+  type: 'suite'
+  ...
+# Subtest: factory forwards the selected variant into the constructor instead of dropping it
+ok 37 - factory forwards the selected variant into the constructor instead of dropping it
+  ---
+  duration_ms: 4.766246
+  type: 'test'
+  ...
+# Subtest: manual overrides cannot silently discard the selected variant
+ok 38 - manual overrides cannot silently discard the selected variant
+  ---
+  duration_ms: 0.496986
+  type: 'test'
+  ...
+# Subtest: default micro:bit remains matrix-only, including explicit null variant
+ok 39 - default micro:bit remains matrix-only, including explicit null variant
+  ---
+  duration_ms: 2.368056
+  type: 'test'
+  ...
+# Subtest: selected LSM303AGR attaches both scoped devices on internal TWIM0 once
+ok 40 - selected LSM303AGR attaches both scoped devices on internal TWIM0 once
+  ---
+  duration_ms: 1.288277
+  type: 'test'
+  ...
+# Subtest: both V2 profiles admit silicon P1 registers without hiding P0 PIN_CNF
+ok 41 - both V2 profiles admit silicon P1 registers without hiding P0 PIN_CNF
+  ---
+  duration_ms: 0.39219
+  type: 'test'
+  ...
+# Subtest: selected devices retain the matrix publisher and both chip aliases
+ok 42 - selected devices retain the matrix publisher and both chip aliases
+  ---
+  duration_ms: 0.436746
+  type: 'test'
+  ...
+# Subtest: unknown, inherited and malformed variants never silently use the default
+ok 43 - unknown, inherited and malformed variants never silently use the default
+  ---
+  duration_ms: 0.74964
+  type: 'test'
+  ...
+# Subtest: the selected micro:bit sensor variant is not attached to unrelated chips
+ok 44 - the selected micro:bit sensor variant is not attached to unrelated chips
+  ---
+  duration_ms: 0.1555
+  type: 'test'
+  ...
+# Subtest: the micro:bit direct I²C runner samples GPIO direction and latch across ACK
+ok 45 - the micro:bit direct I²C runner samples GPIO direction and latch across ACK
+  ---
+  duration_ms: 14.045545
+  type: 'test'
+  ...
+# Subtest: the micro:bit shifted I²C runner samples GPIO direction and latch across ACK
+ok 46 - the micro:bit shifted I²C runner samples GPIO direction and latch across ACK
+  ---
+  duration_ms: 1.133458
+  type: 'test'
+  ...
+# Subtest: a level shifter on the wrong channel cannot supply I²C feedback
+ok 47 - a level shifter on the wrong channel cannot supply I²C feedback
+  ---
+  duration_ms: 0.842538
+  type: 'test'
+  ...
+# Subtest: Pico 2 keeps its RP2350 execution descriptor and admitted board pads
+ok 48 - Pico 2 keeps its RP2350 execution descriptor and admitted board pads
+  ---
+  duration_ms: 5.794794
+  type: 'test'
+  ...
+# Subtest: Pico 2 adapter options retain physical attachments and exclude supply rails
+ok 49 - Pico 2 adapter options retain physical attachments and exclude supply rails
+  ---
+  duration_ms: 1.561051
+  type: 'test'
+  ...
+# Subtest: Pico 2 refuses a generic controller and names an unsupported physical pad
+ok 50 - Pico 2 refuses a generic controller and names an unsupported physical pad
+  ---
+  duration_ms: 0.976436
+  type: 'test'
+  ...
+# Subtest: Pico 2 direct I2C republishes direction with no pad edge
+ok 51 - Pico 2 direct I2C republishes direction with no pad edge
+  ---
+  duration_ms: 7.823303
+  type: 'test'
+  ...
+# Subtest: Pico 2 shifted I2C republishes direction with no pad edge
+ok 52 - Pico 2 shifted I2C republishes direction with no pad edge
+  ---
+  duration_ms: 0.836668
+  type: 'test'
+  ...
+# Subtest: Pico 2 ordinary GPIO keeps its complete watch map without tight feedback
+ok 53 - Pico 2 ordinary GPIO keeps its complete watch map without tight feedback
+  ---
+  duration_ms: 0.397408
+  type: 'test'
+  ...
+# Subtest: Pico 2 I2C publishes the driven latch instead of a stale captured input level
+ok 54 - Pico 2 I2C publishes the driven latch instead of a stale captured input level
+  ---
+  duration_ms: 0.667137
+  type: 'test'
+  ...
+# Subtest: Pico 2 keypad_4x4 feedback follows direction changes while the pad remains low
+ok 55 - Pico 2 keypad_4x4 feedback follows direction changes while the pad remains low
+  ---
+  duration_ms: 1.190683
+  type: 'test'
+  ...
+# Subtest: Pico 2 74hc165 feedback follows direction changes while the pad remains low
+ok 56 - Pico 2 74hc165 feedback follows direction changes while the pad remains low
+  ---
+  duration_ms: 2.442857
+  type: 'test'
+  ...
+# Subtest: Pico 2 mcp3008 feedback follows direction changes while the pad remains low
+ok 57 - Pico 2 mcp3008 feedback follows direction changes while the pad remains low
+  ---
+  duration_ms: 0.923928
+  type: 'test'
+  ...
+# Subtest: labwired DebugTarget surface
+    # Subtest: exposes every method the runner calls unguarded
+    ok 1 - exposes every method the runner calls unguarded
+      ---
+      duration_ms: 1.338562
+      type: 'test'
+      ...
+    # Subtest: timeNs delegates to the adapter rather than inventing a clock
+    ok 2 - timeNs delegates to the adapter rather than inventing a clock
+      ---
+      duration_ms: 0.26386
+      type: 'test'
+      ...
+    1..2
+ok 58 - labwired DebugTarget surface
+  ---
+  duration_ms: 2.514843
+  type: 'suite'
+  ...
+# Subtest: labwired disassembly
+    # Subtest: answers for the current PC
+    ok 1 - answers for the current PC
+      ---
+      duration_ms: 0.359443
+      type: 'test'
+      ...
+    # Subtest: tolerates the Thumb bit on either side
+    ok 2 - tolerates the Thumb bit on either side
+      ---
+      duration_ms: 0.124184
+      type: 'test'
+      ...
+    # Subtest: refuses any OTHER address instead of guessing
+    ok 3 - refuses any OTHER address instead of guessing
+      ---
+      duration_ms: 0.100989
+      type: 'test'
+      ...
+    # Subtest: is listed as a method the runner may call
+    ok 4 - is listed as a method the runner may call
+      ---
+      duration_ms: 0.370198
+      type: 'test'
+      ...
+    1..4
+ok 59 - labwired disassembly
+  ---
+  duration_ms: 3.589815
+  type: 'suite'
+  ...
+# Subtest: labwired code breakpoint only
+    # Subtest: refuses negative address
+    ok 1 - refuses negative address
+      ---
+      duration_ms: 0.725384
+      type: 'test'
+      ...
+    # Subtest: refuses fractional address
+    ok 2 - refuses fractional address
+      ---
+      duration_ms: 0.215168
+      type: 'test'
+      ...
+    # Subtest: refuses NaN address
+    ok 3 - refuses NaN address
+      ---
+      duration_ms: 0.170803
+      type: 'test'
+      ...
+    # Subtest: refuses infinite address
+    ok 4 - refuses infinite address
+      ---
+      duration_ms: 0.196171
+      type: 'test'
+      ...
+    # Subtest: refuses address wider than the 32-bit PC
+    ok 5 - refuses address wider than the 32-bit PC
+      ---
+      duration_ms: 0.827596
+      type: 'test'
+      ...
+    # Subtest: accepts the highest even 32-bit address
+    ok 6 - accepts the highest even 32-bit address
+      ---
+      duration_ms: 0.095611
+      type: 'test'
+      ...
+    # Subtest: still refuses the Thumb-state bit
+    ok 7 - still refuses the Thumb-state bit
+      ---
+      duration_ms: 0.084305
+      type: 'test'
+      ...
+    # Subtest: a malformed or unknown handle cannot remove the breakpoint at address zero
+    ok 8 - a malformed or unknown handle cannot remove the breakpoint at address zero
+      ---
+      duration_ms: 0.739525
+      type: 'test'
+      ...
+    1..8
+ok 60 - labwired code breakpoint only
+  ---
+  duration_ms: 4.213959
+  type: 'suite'
+  ...
+# Subtest: labwired regs() is the core's own register list
+    # Subtest: cortex-m: every named register, under its own name, with its own value
+    ok 1 - cortex-m: every named register, under its own name, with its own value
+      ---
+      duration_ms: 0.50677
+      type: 'test'
+      ...
+    # Subtest: avr: every named register, under its own name, with its own value
+    ok 2 - avr: every named register, under its own name, with its own value
+      ---
+      duration_ms: 0.166627
+      type: 'test'
+      ...
+    # Subtest: riscv: every named register, under its own name, with its own value
+    ok 3 - riscv: every named register, under its own name, with its own value
+      ---
+      duration_ms: 0.149251
+      type: 'test'
+      ...
+    # Subtest: xtensa: every named register, under its own name, with its own value
+    ok 4 - xtensa: every named register, under its own name, with its own value
+      ---
+      duration_ms: 0.11513
+      type: 'test'
+      ...
+    # Subtest: avr: R13/R14 keep their names and SP/SREG are present (the old ARM labelling lost them)
+    ok 5 - avr: R13/R14 keep their names and SP/SREG are present (the old ARM labelling lost them)
+      ---
+      duration_ms: 0.182239
+      type: 'test'
+      ...
+    1..5
+ok 61 - labwired regs() is the core's own register list
+  ---
+  duration_ms: 1.37805
+  type: 'suite'
+  ...
+# Subtest: labwired fault halt and diagnostics
+    # Subtest: halts with reason `fault` and the engine's one-sentence summary, once
+    ok 1 - halts with reason `fault` and the engine's one-sentence summary, once
+      ---
+      duration_ms: 1.186537
+      type: 'test'
+      ...
+    # Subtest: reset re-arms the fault halt
+    ok 2 - reset re-arms the fault halt
+      ---
+      duration_ms: 0.214066
+      type: 'test'
+      ...
+    # Subtest: diagnostics(): fault verdict and fidelity gaps; empty on an engine without them
+    ok 3 - diagnostics(): fault verdict and fidelity gaps; empty on an engine without them
+      ---
+      duration_ms: 0.361565
+      type: 'test'
+      ...
+    1..3
+ok 62 - labwired fault halt and diagnostics
+  ---
+  duration_ms: 1.916287
+  type: 'suite'
+  ...
+# Subtest: labwired halts use the shared halt shape
+    # Subtest: a breakpoint halt names its cause and the handle that fired
+    ok 1 - a breakpoint halt names its cause and the handle that fired
+      ---
+      duration_ms: 0.229129
+      type: 'test'
+      ...
+    # Subtest: a user halt is `pause`, like every other target
+    ok 2 - a user halt is `pause`, like every other target
+      ---
+      duration_ms: 0.552948
+      type: 'test'
+      ...
+    1..2
+ok 63 - labwired halts use the shared halt shape
+  ---
+  duration_ms: 0.888866
+  type: 'suite'
+  ...
+# Subtest: labwired save points (engine snapshots)
+    # Subtest: a bench (circuit attached) refuses by name — the circuit cannot be rewound
+    ok 1 - a bench (circuit attached) refuses by name — the circuit cannot be rewound
+      ---
+      duration_ms: 0.268387
+      type: 'test'
+      ...
+    # Subtest: firmware-only: save, list and restore round-trip through the engine
+    ok 2 - firmware-only: save, list and restore round-trip through the engine
+      ---
+      duration_ms: 0.415705
+      type: 'test'
+      ...
+    # Subtest: a restore the engine refuses is reported, and restoring mid-run halts first
+    ok 3 - a restore the engine refuses is reported, and restoring mid-run halts first
+      ---
+      duration_ms: 0.271522
+      type: 'test'
+      ...
+    1..3
+ok 64 - labwired save points (engine snapshots)
+  ---
+  duration_ms: 1.13471
+  type: 'suite'
+  ...
+# Subtest: labwired opt-in reverse (recording)
+    # Subtest: refused on a bench; capabilities follow the toggle
+    ok 1 - refused on a bench; capabilities follow the toggle
+      ---
+      duration_ms: 0.369437
+      type: 'test'
+      ...
+    # Subtest: a restored checkpoint replays the exact recorded retire events
+    ok 2 - a restored checkpoint replays the exact recorded retire events
+      ---
+      duration_ms: 0.929296
+      type: 'test'
+      ...
+    # Subtest: recording off: no events, and replay/checkpoint are refused
+    ok 3 - recording off: no events, and replay/checkpoint are refused
+      ---
+      duration_ms: 0.268297
+      type: 'test'
+      ...
+    1..3
+ok 65 - labwired opt-in reverse (recording)
+  ---
+  duration_ms: 1.72235
+  type: 'suite'
+  ...
+# Subtest: labwired serial input is recorded and replayed at its instruction
+    # Subtest: a typed byte is stamped with the retire count, and replay re-applies it there
+    ok 1 - a typed byte is stamped with the retire count, and replay re-applies it there
+      ---
+      duration_ms: 0.577124
+      type: 'test'
+      ...
+    1..1
+ok 66 - labwired serial input is recorded and replayed at its instruction
+  ---
+  duration_ms: 0.659165
+  type: 'suite'
+  ...
+# Subtest: labwired step over / out / run-to (ARM)
+    # Subtest: over a BL runs the whole call and stops at the return site
+    ok 1 - over a BL runs the whole call and stops at the return site
+      ---
+      duration_ms: 0.513621
+      type: 'test'
+      ...
+    # Subtest: over a non-call is one instruction
+    ok 2 - over a non-call is one instruction
+      ---
+      duration_ms: 0.14806
+      type: 'test'
+      ...
+    # Subtest: over a 16-bit BLX Rm stops at +2
+    ok 3 - over a 16-bit BLX Rm stops at +2
+      ---
+      duration_ms: 0.138716
+      type: 'test'
+      ...
+    # Subtest: out stops on the return to LR, or when SP rises above the entry value
+    ok 4 - out stops on the return to LR, or when SP rises above the entry value
+      ---
+      duration_ms: 0.348466
+      type: 'test'
+      ...
+    # Subtest: capabilities declare over/out and a synchronous run-to on ARM only
+    ok 5 - capabilities declare over/out and a synchronous run-to on ARM only
+      ---
+      duration_ms: 0.215549
+      type: 'test'
+      ...
+    1..5
+ok 67 - labwired step over / out / run-to (ARM)
+  ---
+  duration_ms: 1.596494
+  type: 'suite'
+  ...
+# Subtest: labwired runFor: program time is the engine's, and a step error halts
+    # Subtest: the slow path stops when the engine's cycles cover the slice, not after budget-many steps
+    ok 1 - the slow path stops when the engine's cycles cover the slice, not after budget-many steps
+      ---
+      duration_ms: 0.982474
+      type: 'test'
+      ...
+    # Subtest: the free path is bounded by engine time too
+    ok 2 - the free path is bounded by engine time too
+      ---
+      duration_ms: 0.197873
+      type: 'test'
+      ...
+    # Subtest: an engine error in a step halts with its message instead of throwing
+    ok 3 - an engine error in a step halts with its message instead of throwing
+      ---
+      duration_ms: 0.607449
+      type: 'test'
+      ...
+    1..3
+ok 68 - labwired runFor: program time is the engine's, and a step error halts
+  ---
+  duration_ms: 1.937568
+  type: 'suite'
+  ...
+# Subtest: labwired write watchpoints
+    # Subtest: halts on the instruction that changes a watched byte, naming the watch
+    ok 1 - halts on the instruction that changes a watched byte, naming the watch
+      ---
+      duration_ms: 0.505258
+      type: 'test'
+      ...
+    # Subtest: cleared, it no longer stops; a bad length is refused by name
+    ok 2 - cleared, it no longer stops; a bad length is refused by name
+      ---
+      duration_ms: 0.309678
+      type: 'test'
+      ...
+    1..2
+ok 69 - labwired write watchpoints
+  ---
+  duration_ms: 0.923638
+  type: 'suite'
+  ...
+# Subtest: labwired memory/register writes and any-address decode (when the engine has them)
+    # Subtest: writes memory and a register by name; decodes any address
+    ok 1 - writes memory and a register by name; decodes any address
+      ---
+      duration_ms: 0.564896
+      type: 'test'
+      ...
+    # Subtest: instruction lengths per architecture, and the listing stride
+    ok 2 - instruction lengths per architecture, and the listing stride
+      ---
+      duration_ms: 0.642271
+      type: 'test'
+      ...
+    # Subtest: an older engine refuses writes by name and decodes only the PC
+    ok 3 - an older engine refuses writes by name and decodes only the PC
+      ---
+      duration_ms: 0.237191
+      type: 'test'
+      ...
+    1..3
+ok 70 - labwired memory/register writes and any-address decode (when the engine has them)
+  ---
+  duration_ms: 1.579839
+  type: 'suite'
+  ...
+# Subtest: labwired listing needs an engine that decodes any address
+    # Subtest: nextCodeAddress is null on an older engine, so a host lists nothing rather than blank rows
+    ok 1 - nextCodeAddress is null on an older engine, so a host lists nothing rather than blank rows
+      ---
+      duration_ms: 0.109222
+      type: 'test'
+      ...
+    1..1
+ok 71 - labwired listing needs an engine that decodes any address
+  ---
+  duration_ms: 0.176792
+  type: 'suite'
+  ...
+1..71
+# tests 168
+# suites 33
+# pass 168
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 831.646472

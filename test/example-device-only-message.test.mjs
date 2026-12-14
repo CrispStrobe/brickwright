@@ -108,10 +108,17 @@ test('the surface and the gate share one predicate, not two copies of it', () =>
     const surface = readFileSync(
         path.join(ROOT, 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx'), 'utf8');
     const gate = readFileSync(path.join(ROOT, 'test/declared-pins-wired.test.mjs'), 'utf8');
-    assert.match(surface, /noCircuitMessage\(ex, this\.props\.locale\)/, 'the Circuit tab no longer asks the shared predicate');
+    // Firmware routing for a wired nRF52833 image also looks at ex.authored.
+    // Only the decision before returning a missing-circuit result must be shared.
+    const decision = surface.match(/async loadExample \([^)]*\)[\s\S]*?^([ \t]*)if \(!path\) \{[\s\S]*?^\1\}/m);
+    assert.match(surface, /import \{noCircuitMessage\} from ['"][^'"]*\/example-device-only\.js['"]/);
+    assert.match(gate, /\/example-device-only\.js['"]/);
+    assert.ok(decision, 'missing the Circuit tab decision for an example without a circuit');
+    assert.match(decision[0], /if \(!path\) \{[\s\S]*noCircuitMessage\(ex, this\.props\.locale\)/,
+        'the Circuit tab no longer asks the shared predicate');
     assert.match(gate, /isDeviceOnlyExample\(e\)/, 'the wiring gate no longer asks the shared predicate');
-    for (const [name, source] of [['circuit-tab.jsx', surface], ['declared-pins-wired.test.mjs', gate]]) {
-        assert.doesNotMatch(source, /authored === 'microbit'/,
+    for (const [name, source] of [['circuit-tab.jsx', decision[0]], ['declared-pins-wired.test.mjs', gate]]) {
+        assert.doesNotMatch(source, /\bauthored\s*===\s*['"](?:microbit|spike)['"]/,
             `${name} restates the predicate instead of importing it — two copies drift`);
     }
 });

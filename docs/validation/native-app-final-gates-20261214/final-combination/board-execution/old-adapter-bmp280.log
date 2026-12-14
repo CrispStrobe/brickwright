@@ -1,0 +1,19 @@
+(node:512) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+--import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("/home/agent/bw-pico2-gpio-proof-17864/board-loader.mjs", pathToFileURL("./"));'
+(Use `node --trace-warnings ...` to show where the warning was created)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: LabWired stopped during cold-boot-1: Drove I²C gp4 high
+    at replay (file:///home/agent/bw-pico2-current-proof-17864/scripts/verify-crisplib-display-sensor-servo.mjs:190:28)
+    at async file:///home/agent/bw-pico2-current-proof-17864/scripts/verify-crisplib-display-sensor-servo.mjs:292:82 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: undefined,
+  operator: 'fail',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
