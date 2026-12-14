@@ -153,6 +153,25 @@ fixtures reproduced all 203 recorded frames. The full audit, focused replay,
 archive replay and regression receipt are stored in
 `/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS.
 
+### Cycle 112 after ordered evaluation and legacy galleries
+
+The same 1,199 archived Arcade projects now yield 80 Linux smoke passes.
+All 58 prior passes reproduce their sampled RGB hashes. Of the 22 additions,
+16 previously stopped at the random evaluation guard and six at generated
+gallery preparation or comparison. The remaining outcomes are 460 project
+or asset refusals, 504 lowering refusals and 155 empty programs. The
+33 former random-order verdicts now pass or identify a different blocker.
+
+The gallery checker still compares every generated resource and nonempty
+factory with pinned MakeCode. It accepts an older export that omits an
+empty song or JSON factory. Project tests are outside the production file
+list used during gallery preparation. The retained replay demonstrates both
+formats and rejects changed image names and modified factory output.
+
+The corpus report and per-project transition report are saved under
+`/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS with the
+`2026-12-14-cycle112-ordered-latin-legacy` prefix.
+
 ### Corpus follow-up
 
 - **Package and source authority.** Use the per-project report to rank bundled
