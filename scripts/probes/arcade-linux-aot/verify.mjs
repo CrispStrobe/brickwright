@@ -73,6 +73,12 @@ const fixtures = {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
     },
+    animation: {
+        filename: 'image-animation-game.ts',
+        commands: Array(12).fill('wait=20'),
+        colors: ['ff2121', 'ff2121', '87f2ff', 'ff8135', '78dc52', '78dc52', '78dc52',
+            '003fad', 'ff2121', 'ff2121', 'ff8135', '78dc52', '78dc52']
+    },
     updates: {
         filename: 'frame-update-game.ts',
         commands: Array(7).fill('wait=20'),
@@ -105,6 +111,7 @@ const tilemap = fixture === 'tilemap';
 const walls = fixture === 'walls';
 const controller = fixture === 'controller';
 const updates = fixture === 'updates';
+const animation = fixture === 'animation';
 const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
@@ -183,6 +190,13 @@ if (lifetime) {
     assert.deepEqual(native.map(positions), hero.map(([x, y]) => [under, above, [2, x, y, 4, 4], hud]));
     assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
         [[0, 0], [32, 24], [0, 0], [0, 0], [24, 28], [0, 0]]);
+} else if (animation) {
+    const marker = [1, 60, 60, 2, 1];
+    const poses = native.map(positions);
+    for (const [index, pose] of poses.entries()) {
+        const walker = index === 2 ? [0, 31, 60, 6, 4] : [0, 30, 60, 4, 4];
+        assert.deepEqual(pose, index < 11 ? [walker, marker] : [marker, walker]);
+    }
 } else if (tileContact) {
     const centers = [10, 13, 16, 19, 22, 25, 25, 25, 25, 31, 31];
     const scores = [10, 10, 13, 13, 13, 16, 16, 16, 19, 22, 22];
@@ -241,6 +255,12 @@ if (lifetime) {
     await mkdir(delayedDir);
     const delayed = probe(delayedDir, ['wait=5000', 'wait=20']);
     assert.deepEqual(delayed.map(({ms, x, y}) => [ms, x, y]), [[0, 36, 61], [5000, 40, 64], [5020, 41, 67]]);
+} else if (animation) {
+    const delayedDir = join(work, 'late-animation');
+    await mkdir(delayedDir);
+    const delayed = probe(delayedDir, ['wait=95', 'wait=66']);
+    assert.deepEqual(delayed.map(({ms, sprites}) => [ms, sprites[0].width, sprites[0].x]),
+        [[0, 4, 30], [95, 4, 30], [161, 6, 31]]);
 } else if (controller) {
     const padDir = join(work, 'gamepad');
     await mkdir(padDir);
@@ -340,10 +360,10 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = updates || events || phase ? 100 : 20;
+const fps = animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (updates) {
+if (animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -427,6 +447,11 @@ for (const [index, sampleIndex] of anchors.entries()) {
             assert.deepEqual(colors, ['003fad', '78dc52', '87f2ff']);
         }
     }
+    if (animation) {
+        assert.equal(colorAt(actual, 28, 58), colors[index], `Animated sprite color in frame ${index}`);
+        assert.equal(colorAt(actual, 59, 59), index < 2 ? 'fff609' : '8e2ec4',
+            `One-shot animation holds its final image in frame ${index}`);
+    }
     if (tileContact) {
         const coins = ['111', '111', '011', '011', '011', '001', '011', '011', '001', '000', '000'];
         for (const [offset, present] of [...coins[index]].entries()) {
@@ -475,6 +500,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
     namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
+    animation: 'image animation timing, stop, replacement and lifecycle',
     tileContact: 'tile collection, stationary contact and ghost flags',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);

@@ -44,7 +44,7 @@ export function lowerArcadeTilemap (ts, form, index, {name, call, refuse, litera
             Array.from(row, paletteIndex).join(', ')).join(',\n    ')}\n};`);
         return `{${rows[0].length}, ${rows.length}, ${tile}}`;
     });
-    declarations.push(`static struct arcade_tile_image ${symbol}_images[ARCADE_TILE_LIMIT] = {\n    ${tiles.join(',\n    ')}\n};`);
+    declarations.push(`static struct arcade_image ${symbol}_images[ARCADE_TILE_LIMIT] = {\n    ${tiles.join(',\n    ')}\n};`);
     const flags = mask.map(row => Array.from(row, pixel => pixel === '2' ? 1 : 0).join(', '));
     declarations.push(`static unsigned char ${symbol}_walls[] = {\n    ${flags.join(',\n    ')}\n};`);
     declarations.push(`static struct arcade_tilemap ${symbol} = {${width}, ${height}, ${size}, ${symbol}_cells, ${symbol}_images, ${symbol}_walls, ${tiles.length}};`);

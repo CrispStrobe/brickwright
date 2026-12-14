@@ -18,6 +18,13 @@ static const uint32_t palette[] = {
 
 enum { MAX_SPRITES = 8, MAX_LAYERS = 4, POSITION_LIMIT = 8388600, TILEMAP_Z = -1, WALL_STEP = 4 };
 
+struct image_animation {
+    const struct arcade_image *const *frames;
+    uint64_t elapsed, last_frame;
+    unsigned count, interval;
+    bool loop;
+};
+
 static struct arcade_sprite {
     int width, height;
     int ink_left, ink_top, ink_right, ink_bottom;
@@ -28,6 +35,7 @@ static struct arcade_sprite {
     int32_t z;
     unsigned flags;
     bool alive, clipping;
+    struct image_animation animation;
 } sprites[MAX_SPRITES];
 // Each live slot occurs once, ordered by when its current sprite was created.
 static unsigned creation_order[MAX_SPRITES], draw_count;
@@ -55,7 +63,7 @@ static struct {
 } camera = {.follow = -1};
 static struct arcade_tilemap *tilemap;
 static uint64_t tilemap_generation;
-static const struct arcade_tile_image *watched_tile;
+static const struct arcade_image *watched_tile;
 static unsigned watched_slot;
 static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
@@ -210,6 +218,36 @@ void game_image(unsigned slot, int width, int height, const unsigned char *pixel
     }
 }
 
+void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
+        unsigned count, unsigned interval, bool loop) {
+    sprites[slot].animation = (struct image_animation){
+        .frames = frames, .last_frame = UINT64_MAX, .count = count, .interval = interval, .loop = loop
+    };
+}
+
+void game_stop_image_animation(unsigned slot) {
+    sprites[slot].animation.frames = NULL;
+}
+
+static void update_animations(uint64_t delta) {
+    for (unsigned index = 0; index < draw_count; index++) {
+        const unsigned slot = creation_order[index];
+        struct arcade_sprite *sprite = &sprites[slot];
+        struct image_animation *animation = &sprite->animation;
+        if (!animation->frames) continue;
+        animation->elapsed += delta;
+        const uint64_t frame = animation->elapsed / animation->interval;
+        if (!animation->loop && frame >= animation->count) {
+            game_stop_image_animation(slot);
+            continue;
+        }
+        if (frame == animation->last_frame) continue;
+        animation->last_frame = frame;
+        const struct arcade_image *image = animation->frames[frame % animation->count];
+        if (sprite->pixels != image->pixels) game_image(slot, image->width, image->height, image->pixels);
+    }
+}
+
 static bool accepts_contact(const struct arcade_sprite *sprite) {
     return sprite->alive && !(sprite->flags & (ARCADE_GHOST_THROUGH_SPRITES | ARCADE_RELATIVE_TO_CAMERA));
 }
@@ -287,14 +325,14 @@ static bool map_wall(const struct arcade_tilemap *map, int64_t column, int64_t r
     return outside_tilemap(map, column, row) || map->walls[row * map->width + column];
 }
 
-static bool tile_images_equal(const struct arcade_tile_image *a, const struct arcade_tile_image *b) {
+static bool tile_images_equal(const struct arcade_image *a, const struct arcade_image *b) {
     return a->width == b->width && a->height == b->height &&
         memcmp(a->pixels, b->pixels, (size_t)a->width * a->height) == 0;
 }
 
-static int tile_image_index(struct arcade_tilemap *map, const struct arcade_tile_image *image) {
+static int tile_image_index(struct arcade_tilemap *map, const struct arcade_image *image) {
     for (int i = 0; i < map->image_count; i++) {
-        const struct arcade_tile_image *candidate = &map->images[i];
+        const struct arcade_image *candidate = &map->images[i];
         if (tile_images_equal(candidate, image)) return i;
     }
     if (map->image_count == ARCADE_TILE_LIMIT) return -1;
@@ -310,7 +348,7 @@ static int64_t tile_write_coordinate(int32_t coordinate, int size) {
     return floor_divide(signed_center, size);
 }
 
-void game_set_tile(int32_t column, int32_t row, const struct arcade_tile_image *image) {
+void game_set_tile(int32_t column, int32_t row, const struct arcade_image *image) {
     if (!tilemap) return;
     const int index = tile_image_index(tilemap, image);
     const int64_t x = tile_write_coordinate(column, tilemap->size);
@@ -327,7 +365,7 @@ void game_set_wall(int32_t column, int32_t row, bool on) {
     if (!outside_tilemap(tilemap, x, y)) tilemap->walls[y * tilemap->width + x] = on;
 }
 
-bool game_tile_equals(int32_t column, int32_t row, const struct arcade_tile_image *image) {
+bool game_tile_equals(int32_t column, int32_t row, const struct arcade_image *image) {
     if (!tilemap) return false;
     const int index = tile_image_index(tilemap, image);
     return index >= 0 && map_tile_index(tilemap, column, row) == (unsigned)index;
@@ -417,7 +455,7 @@ static void collide_axis(unsigned slot, const struct arcade_tilemap *map, struct
     }
 }
 
-void game_watch_tile(unsigned slot, const struct arcade_tile_image *tile) {
+void game_watch_tile(unsigned slot, const struct arcade_image *tile) {
     watched_slot = slot;
     watched_tile = tile;
 }
@@ -594,7 +632,7 @@ static void draw_tilemap(SDL_Renderer *renderer) {
         for (int64_t y = first_y; y <= last_y; y++) {
             // Arcade draws tile zero when it samples the row or column just outside the map.
             const unsigned index = map_tile_index(tilemap, x, y);
-            const struct arcade_tile_image *image = &tilemap->images[index];
+            const struct arcade_image *image = &tilemap->images[index];
             draw_image(renderer, image->width, image->height, image->pixels,
                 (x - first_x) * size - residual_x, (y - first_y) * size - residual_y, true);
         }
@@ -641,6 +679,7 @@ uint64_t game_runtime_ms(void) {
 }
 
 static void update(SDL_Renderer *renderer, uint64_t millis) {
+    const uint64_t delta = millis - frame_millis;
     frame_millis = millis;
     if (tilemap) {
         for (unsigned index = 0; index < draw_count; index++) {
@@ -650,6 +689,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         observe_tile_overlap(watched_slot, tilemap);
     }
     arcade_observe_overlap();
+    update_animations(delta);
     arcade_tick(millis);
     update_camera();
     camera.rendered_x = camera.x;

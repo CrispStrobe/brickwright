@@ -152,6 +152,27 @@ The probe accepts up to eight synchronous, parameterless frame callbacks
 registered at startup.
 
 
+### Sprite image animation
+
+`animation.runImageAnimation` accepts a named sprite and a literal array of
+one to 32 inline or named images. Each frame fits within 16 × 16 pixels.
+The interval defaults to 500 ms and looping is optional. Image frames advance
+using elapsed scene time before `game.onUpdate`. A one-shot animation stops after its final frame interval and retains
+the image it last displayed. A later image animation replaces the current one.
+Use `animation.stopAnimation` with `ImageAnimation` or `All` to hold
+the current image.
+
+The [fixture](../scripts/probes/arcade-linux-aot/image-animation-game.ts)
+checks a wider frame that preserves the sprite's top-left corner, a manual
+image change between frames, stop and replacement, and destruction followed
+by recreation. A delayed native replay checks that animation advances by
+scene time across a late frame.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-image-animation animation
+```
+
+
 ## Sprite lifetime and layering
 
 The [lifetime fixture](../scripts/probes/arcade-linux-aot/lifetime-game.ts)
