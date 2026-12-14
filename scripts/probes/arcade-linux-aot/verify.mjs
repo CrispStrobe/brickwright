@@ -197,6 +197,7 @@ if (lifetime) {
 }
 
 let timingBoundary;
+let gamepad;
 let lifetimeBoundary;
 if (lifetime) {
     const reuseDir = join(work, 'slot-reuse');
@@ -232,6 +233,23 @@ if (lifetime) {
     const delayed = probe(delayedDir, ['wait=5000', 'wait=20']);
     assert.deepEqual(delayed.map(({ms, x, y}) => [ms, x, y]), [[0, 36, 61], [5000, 40, 64], [5020, 41, 67]]);
 } else if (controller) {
+    const padDir = join(work, 'gamepad');
+    await mkdir(padDir);
+    const padCommands = commands.map(command => command.startsWith('wait=') ? command : 'pad:' + command);
+    assert.deepEqual(probe(padDir, padCommands), native);
+    for (const {frame} of native) {
+        const name = `frame-${frame}.rgb`;
+        assert.deepEqual(await readFile(join(padDir, name)), await readFile(join(work, name)));
+    }
+    const mixedDir = join(work, 'mixed-input');
+    await mkdir(mixedDir);
+    const mixed = probe(mixedDir, ['+up', 'pad:+up', '-up', 'pad:+b', 'pad:-b',
+        'pad:disconnect', 'pad:+up', '+up', 'pad:disconnect', '-up']);
+    const mixedPositions = mixed.map(({x, y}) => [x, y]);
+    assert.deepEqual(mixedPositions, [[30, 60], [30, 53], [30, 53], [30, 53], [40, 53], [40, 55],
+        [40, 58], [40, 51], [40, 51], [40, 51], [40, 54]]);
+    gamepad = {matchedFrames: native.length, mixedPositions};
+
     const duplicateDir = join(work, 'duplicate-input');
     await mkdir(duplicateDir);
     const duplicate = probe(duplicateDir, ['-up', '+up', '+up', 'wait=2000', '-up', '-up']);
@@ -427,6 +445,7 @@ const receipt = {
     pxtVersions: pxtTarget.versions,
     ...(arithmeticBoundary && {arithmeticBoundary}),
     ...(timingBoundary && {timingBoundary}),
+    ...(gamepad && {gamepad}),
     ...(lifetimeBoundary && {lifetimeBoundary}),
     ...(tileCapacity && {tileCapacity}),
     frames
