@@ -36,3 +36,11 @@ failure: `resolveCodeTarget` is used without an import in the owned
 binding and its tracked mirror, adding an actual-route regression that fails
 when it is removed, and repeating the wired source/browser checks. Keep the
 source assertions and target semantics unchanged.
+
+Independent review also classified the four EVENT-AS-STATE findings in the
+AVR SPI/sensor, micro:bit V2, STM32 and Z80 CrispLib gallery probes. This scope
+includes seven local audit annotations: persistent serial receipts belong to
+the newly loaded runner; display waits precede complete framebuffer/pixel or
+rendered-text assertions. Preserve every executable statement and timeout,
+all board-state checks, and the unchanged detector and baseline. Verify the
+audit fixtures and the existing serial-session ownership tests.
