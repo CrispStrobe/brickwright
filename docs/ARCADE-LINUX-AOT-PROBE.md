@@ -377,10 +377,11 @@ Physics updates positions before authored frame callbacks and retains the
 Arcade Fx8 precision of 1/256 pixel. The step uses the Arcade speed limit
 of 500 pixels per second per axis and caps elapsed physics time at 100 ms.
 
-The compiler admits velocity in scenes without tilemaps or registered sprite
-overlap callbacks. It reports an authored source location when a program
-combines those features. This keeps collision response separate from the
-qualified movement semantics.
+Velocity can cross an open tilemap or stop at a wall. Wall contact stops
+the blocked axis and lets the other axis continue. The wall callback can
+inspect the incoming velocity. Change velocity from a frame or input
+callback. The compiler reports a positioned diagnostic when velocity is
+combined with registered sprite-to-sprite overlap events.
 
 The [fixture](../scripts/probes/arcade-linux-aot/velocity-game.ts) reads and
 reverses horizontal speed, changes both axes, then stops the sprite. Its late
@@ -389,6 +390,81 @@ guarded fixed-point range.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velocity velocity
+```
+
+
+### Held-button sprite movement
+
+`controller.moveSprite(sprite, vx, vy)` applies the player-one direction
+buttons before physics. Both speeds default to 100 pixels per second. A zero
+speed leaves that axis available to authored movement. Opposing directions
+cancel. Diagonal movement uses Arcade's fixed-point normalization and the
+same wall response as other sprite velocity.
+
+Use `Math.floor(sprite.vx)`, `Math.ceil(sprite.vx)`, or
+`Math.round(sprite.vx)` to read fractional speed in an integer expression.
+The same projections work for `vy`. An unrounded read is available when the
+velocity is an integer.
+
+The [fixture](../scripts/probes/arcade-linux-aot/controller-movement-game.ts)
+uses a wall, opposing buttons, diagonal movement, keyboard and virtual
+gamepad input, and re-enables steering after disabling both axes. Probe
+inputs such as `+right@20` hold a direction and advance the clock by
+20 milliseconds in the same frame. Use `pad:+right@20` for the virtual
+gamepad.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-steering steering
+```
+
+
+### Velocity on tilemaps
+
+The [wall fixture](../scripts/probes/arcade-linux-aot/velocity-walls-game.ts)
+checks a diagonal wall hit, motion along the free axis, continued movement
+after the passage opens, collection during a physics substep and a final
+floor hit. The wall callback reads the incoming speed. The frame callback
+sees the stopped axis and can safely change speed for the next update.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velocity-walls velocityWalls
+```
+
+
+### Screen containment, bounce and cleanup
+
+Use `setStayInScreen(true)` or `SpriteFlag.StayInScreen` to constrain the
+sprite's hitbox to the viewport during physics. In a scene without a tilemap,
+`setBounceOnWall(true)` or `SpriteFlag.BounceOnWall` reflects velocity at a
+screen edge and uses the rest of the substep.
+
+`SpriteFlag.AutoDestroy` removes a sprite once its full image leaves the
+viewport. The cleanup runs after authored frame callbacks and the camera
+update. A sprite flagged as relative to the camera uses screen coordinates.
+
+The [fixture](../scripts/probes/arcade-linux-aot/screen-edges-game.ts)
+checks a sprite with transparent edges, a bounce with fractional movement
+remaining, a camera pan and separate world- and screen-space cleanup.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-screen-edges screenEdges
+```
+
+
+### Tilemap wall bounce and destruction
+
+With a tilemap, `setBounceOnWall(true)` and `SpriteFlag.BounceOnWall` reflect
+velocity on the axis that runs into a solid tile. `SpriteFlag.DestroyOnWall`
+removes the sprite at impact and takes precedence over bounce. Wall-hit
+handlers see the incoming velocity before either response. A sprite flagged
+with `GhostThroughWalls` passes through solid tiles without either response.
+
+The [fixture](../scripts/probes/arcade-linux-aot/tile-wall-response-game.ts)
+checks horizontal and vertical impacts at substep speeds. It also checks a
+projectile with both response flags and a ghost crossing the same barrier.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-wall-response tileWallResponse
 ```
 
 
@@ -480,8 +556,8 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven collision response, acceleration, wall bounce and automatic
-destruction, general tile overlap handlers, stored tile locations, project asset lookup, camera
+Velocity-driven sprite collisions, acceleration, general tile overlap handlers,
+stored tile locations, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.
 

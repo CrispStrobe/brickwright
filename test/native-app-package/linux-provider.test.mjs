@@ -10,6 +10,7 @@ import {chmod, cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createApplicationSnapshot} from '../../overlay/scratch-gui/src/lib/bw-app/source.js';
 import {createApplicationDescriptor, validateBuildReceipt}
@@ -19,6 +20,7 @@ import {verifyArcadePackageDirectory} from '../../scripts/probes/arcade-linux-ao
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const provider = 'arcade-linux-x86_64-experimental';
+const JSZip = createRequire(import.meta.url)('jszip');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const clone = value => JSON.parse(JSON.stringify(value));
 const json = filename => readFile(filename, 'utf8').then(JSON.parse);
@@ -65,7 +67,7 @@ const refused = async promise => assert.rejects(promise, error => {
     return true;
 });
 
-let work, source, original, delivered, receipt, execution;
+let work, source, original, delivered, receipt, execution, archiveInput;
 
 before(async () => {
     assert.equal(process.platform, 'linux', 'Native provider qualification requires Linux.');
@@ -74,10 +76,21 @@ before(async () => {
     source = '// Authored λ and ⚑ remain exact.\r\n' +
         (await readFile(join(root, 'scripts/probes/arcade-linux-aot/game.ts'), 'utf8')).replaceAll('\n', '\r\n');
     const saved = await json(join(root, 'test/fixtures/native-app/arcade-editor-document.json'));
-    original = await request(source, {documentFields: {generationOptions: saved.generationOptions}});
     const authoring = join(work, 'authoring tree');
     await mkdir(authoring);
-    const sourcePath = await jsonFile(authoring, 'source.json', original.snapshot);
+    const zip = await JSZip.loadAsync(await readFile(join(root, 'test/fixtures/native-app/arcade-editor-project.sb3')));
+    const bundle = JSON.parse(await zip.file('brickwright/state.json').async('text'));
+    bundle.state.code = {...saved, code: source, revision: 7};
+    zip.file('brickwright/state.json', JSON.stringify(bundle));
+    archiveInput = await zip.generateAsync({type: 'nodebuffer', compression: 'DEFLATE'});
+    const archivePath = join(authoring, 'saved project.sb3');
+    await writeFile(archivePath, archiveInput);
+    const sourcePath = join(authoring, 'source.json');
+    const snapped = invoke('snapshot', archivePath, '--kind', 'authored', '--out', sourcePath);
+    assert.equal(snapped.status, 0, snapped.stdout + snapped.stderr);
+    const snapshot = await json(sourcePath);
+    assert.deepEqual(snapshot.origin.archive, {bytes: archiveInput.length, sha256: sha256(archiveInput)});
+    original = {snapshot, descriptor: await createApplicationDescriptor({snapshot, ...config()})};
     const descriptorPath = await jsonFile(authoring, 'descriptor.json', original.descriptor);
     const output = join(work, 'build result');
     const result = invoke('build', sourcePath, '--descriptor', descriptorPath, '--provider', provider, '--out', output);
@@ -98,6 +111,7 @@ after(async () => {
             assert.equal(verified.status, 0, verified.stdout + verified.stderr);
             const output = join(resolve(destination), 'provider');
             await mkdir(resolve(destination), {recursive: true});
+            await writeFile(join(resolve(destination), 'provider-input.sb3'), archiveInput);
             await cp(delivered, output, {recursive: true});
             await jsonFile(output, 'execution.json', execution);
             // Hosted artifact storage normalizes raw file modes. This outer
@@ -188,6 +202,7 @@ test('public app build returns a relocated graphical ELF with source-bound share
     execution = {schema: 'brickwright-app-linux-provider-execution-v1',
         provider: receipt.provider, descriptorSha256: original.descriptor.descriptorSha256,
         snapshotSha256: original.snapshot.snapshotSha256, sourceRevision: original.snapshot.source.revision,
+        inputProject: {path: 'provider-input.sb3', ...original.snapshot.origin.archive},
         receiptSha256: receipt.receiptSha256, receiptFileSha256: sha256(await readFile(join(delivered, 'receipt.json'))),
         archive: {path: 'application.tar.gz', sha256: sha256(await readFile(join(delivered, 'application.tar.gz')))},
         program: {path: 'arcade-app/arcade-probe', sha256: sha256(await readFile(join(delivered, 'arcade-app/arcade-probe')))},
@@ -286,6 +301,65 @@ test('a saved editor document builds through the public CLI without removing its
     assert.deepEqual(records[0].frames, records[1].frames);
     assert.notEqual(records[0].source.snapshotSha256, records[2].source.snapshotSha256);
     assert.notEqual(records[0].programSha256, records[2].programSha256);
+});
+
+test('saved SB3 context changes retain program behavior while authored edits change the delivered ELF', async () => {
+    const fixture = await readFile(join(root, 'test/fixtures/native-app/arcade-editor-project.sb3'));
+    const observations = [];
+    for (let index = 0; index < 3; index++) {
+        const zip = await JSZip.loadAsync(fixture);
+        const bundle = JSON.parse(await zip.file('brickwright/state.json').async('text'));
+        if (index === 1) {
+            const graph = JSON.parse(await zip.file('project.json').async('text'));
+            const name = graph.targets[0].costumes[0].md5ext;
+            zip.file(name, (await zip.file(name).async('text')) + '\n<!-- unrelated saved Stage context -->');
+        }
+        if (index === 2) {
+            bundle.state.code.code = bundle.state.code.code.replace('cursor.x += 8', 'cursor.x += 13')
+                .replace('cursor.x += -8', 'cursor.x += -13').replace('440, 80', '660, 45');
+            bundle.state.code.revision++;
+            zip.file('brickwright/state.json', JSON.stringify(bundle));
+        }
+        const input = index === 0 ? fixture : await zip.generateAsync({type: 'nodebuffer', compression: 'DEFLATE'});
+        const authoring = join(work, `SB3 authoring ${index}`);
+        await mkdir(authoring);
+        const inputPath = join(authoring, 'project.sb3'), sourcePath = join(authoring, 'source.json');
+        const descriptorPath = join(authoring, 'descriptor.json');
+        await writeFile(inputPath, input);
+        const profilePath = await jsonFile(authoring, 'profile.json', config());
+        const snapped = invoke('snapshot', inputPath, '--kind', 'authored', '--out', sourcePath);
+        assert.equal(snapped.status, 0, snapped.stdout + snapped.stderr);
+        const described = invoke('describe', sourcePath, '--config', profilePath, '--out', descriptorPath);
+        assert.equal(described.status, 0, described.stdout + described.stderr);
+        const snapshot = await json(sourcePath);
+        assert.deepEqual(snapshot.origin.archive, {bytes: input.length, sha256: sha256(input)});
+        assert.equal(snapshot.source.code, bundle.state.code.code);
+        assert.deepEqual(snapshot.entries, []);
+        const output = join(work, `SB3 build ${index}`);
+        const built = invoke('build', sourcePath, '--descriptor', descriptorPath, '--provider', provider, '--out', output);
+        assert.equal(built.status, 0, built.stdout + built.stderr);
+        const relocated = join(work, `SB3 relocated ${index}`);
+        await rename(output, relocated);
+        await rm(authoring, {recursive: true});
+        const verified = verifyCli(relocated);
+        assert.equal(verified.status, 0, verified.stdout + verified.stderr);
+        assert.deepEqual(await json(join(relocated, 'source.json')), snapshot);
+        const actualReceipt = await json(join(relocated, 'receipt.json'));
+        assert.equal(actualReceipt.source.snapshotSha256, snapshot.snapshotSha256);
+        const changed = index === 2;
+        const frames = await replay(relocated, `SB3 native observations ${index}`, changed ?
+            [[30, 60, 0], [43, 60, 0], [43, 52, 1], [30, 52, 1]] :
+            [[30, 60, 0], [38, 60, 0], [38, 52, 1], [30, 52, 1]], changed ? 660 : 440, changed ? 2160 : 3840);
+        observations.push({snapshot, receipt: actualReceipt, frames,
+            program: sha256(await readFile(join(relocated, 'arcade-app/arcade-probe')))});
+    }
+    assert.equal(observations[0].snapshot.sourceSha256, observations[1].snapshot.sourceSha256);
+    assert.notEqual(observations[0].snapshot.snapshotSha256, observations[1].snapshot.snapshotSha256);
+    assert.notEqual(observations[0].receipt.receiptSha256, observations[1].receipt.receiptSha256);
+    assert.equal(observations[0].program, observations[1].program);
+    assert.deepEqual(observations[0].frames, observations[1].frames);
+    assert.notEqual(observations[0].snapshot.sourceSha256, observations[2].snapshot.sourceSha256);
+    assert.notEqual(observations[0].program, observations[2].program);
 });
 
 test('an actual SDK lock mismatch refuses the compiled result and removes unpublished output', async () => {

@@ -335,7 +335,7 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     for (const example of native) assert.deepEqual(visited.get(example.id), new Set(example.targets), example.id);
 
     const cardsById = new Map(cards.map(card => [card.id, card]));
-    const displayBoards = ['arduino-uno', 'arduino-nano', 'microbit', 'pico', 'stm32f030', 'stm32g030'];
+    const displayBoards = ['arduino-uno', 'arduino-nano', 'microbit', 'pico', 'stm32f030', 'stm32g030', 'stc89c52rc'];
     for (const family of ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo']) {
         const card = cardsById.get(`crisplib-${family}`);
         for (const chip of displayBoards) {
@@ -344,6 +344,7 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     }
     for (const part of ['lcd20', 'oled-text', 'sh1106-text']) {
         for (const variant of cardsById.get(`crisplib-${part}`).variants) {
+            assert.ok(variant.nativeByDevice.stc89c52rc.files.rom.endsWith('.ihx'));
             assert.ok(variant.nativeByDevice.z80.files.rom.endsWith('.com'));
             assert.ok(variant.nativeByDevice.eater6502.files.rom.endsWith('.bin'));
             assert.equal(variant.nativeByDevice.eater6502.machinePreset,

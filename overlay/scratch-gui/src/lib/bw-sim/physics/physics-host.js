@@ -40,6 +40,27 @@ export const createPhysicsHost = ({ loadJolt, createPhysicsCore, createSimRunner
         return J;
     };
 
+    const retire = resource => {
+        try { resource?.destroy(); } catch { /* The resource is no longer reachable through this host. */ }
+    };
+
+    const loadCore = async (id, mechanism, stepHz) => {
+        const candidate = createPhysicsCore(await ensureJolt(), mechanism, {stepHz});
+        try {
+            const bodyIds = mechanism.bodies.map(body => body.id);
+            const jointIds = mechanism.joints.map(joint => joint.id);
+            post({type: 'loaded', id, bodyIds, jointIds});
+        } catch (error) {
+            retire(candidate);
+            throw error;
+        }
+        const previous = core;
+        core = candidate;
+        lastMechanism = mechanism;
+        lastStepHz = stepHz;
+        retire(previous);
+    };
+
     const doHandle = async msg => {
         try {
             if (!msg || typeof msg.type !== 'string') {
@@ -50,19 +71,8 @@ export const createPhysicsHost = ({ loadJolt, createPhysicsCore, createSimRunner
                 case 'load': {
                     const { id, mechanism, stepHz } = msg;
                     try {
-                        if (core) {
-                            try { core.destroy(); } catch (_) {}
-                            core = null;
-                        }
-                        const jolt = await ensureJolt();
                         const hz = typeof stepHz === 'number' && Number.isFinite(stepHz) ? stepHz : 120;
-                        const c = createPhysicsCore(jolt, mechanism, { stepHz: hz });
-                        core = c;
-                        lastMechanism = mechanism;
-                        lastStepHz = hz;
-                        const bodyIds = mechanism.bodies.map(b => b.id);
-                        const jointIds = mechanism.joints.map(j => j.id);
-                        post({ type: 'loaded', id, bodyIds, jointIds });
+                        await loadCore(id, mechanism, hz);
                     } catch (err) {
                         post({ type: 'error', id, message: err.message ?? String(err) });
                     }
@@ -96,16 +106,7 @@ export const createPhysicsHost = ({ loadJolt, createPhysicsCore, createSimRunner
                             post({ type: 'error', id, message: 'reset before load' });
                             break;
                         }
-                        if (core) {
-                            try { core.destroy(); } catch (_) {}
-                            core = null;
-                        }
-                        const jolt = await ensureJolt();
-                        const c = createPhysicsCore(jolt, lastMechanism, { stepHz: lastStepHz });
-                        core = c;
-                        const bodyIds = lastMechanism.bodies.map(b => b.id);
-                        const jointIds = lastMechanism.joints.map(j => j.id);
-                        post({ type: 'loaded', id, bodyIds, jointIds });
+                        await loadCore(id, lastMechanism, lastStepHz);
                     } catch (err) {
                         post({ type: 'error', id, message: err.message ?? String(err) });
                     }
@@ -127,16 +128,21 @@ export const createPhysicsHost = ({ loadJolt, createPhysicsCore, createSimRunner
                 }
                 case 'sim-load': {
                     const { id, mechanism, hubs, stepMs } = msg;
+                    let candidate = null;
                     try {
                         if (!createSimRunner) throw new Error('this host has no Sim Lab runner');
-                        if (sim) { try { sim.destroy(); } catch (_) {} sim = null; }
                         const jolt = await ensureJolt();
-                        sim = createSimRunner({ J: jolt, createPhysicsCore, mechanism, hubs: hubs || [], stepMs });
+                        candidate = createSimRunner({J: jolt, createPhysicsCore, mechanism, hubs: hubs || [], stepMs});
+                        const {t, bodies, joints, air, linear, angular, rolling, ropes, bodyDynamics, jointDynamics} = candidate.poses();
+                        post({type: 'sim-loaded', id, t, bodies, joints, air, linear, angular, rolling, ropes,
+                            bodyDynamics, jointDynamics, readings: candidate.readings()}, [bodies.buffer, joints.buffer]);
+                        const previous = sim;
+                        sim = candidate;
                         simScene = id;
-                        const { t, bodies, joints, air, linear, angular, rolling, ropes, bodyDynamics, jointDynamics } = sim.poses();
-                        post({ type: 'sim-loaded', id, t, bodies, joints, air, linear, angular, rolling, ropes, bodyDynamics, jointDynamics, readings: sim.readings() }, [bodies.buffer, joints.buffer]);
+                        retire(previous);
                     } catch (err) {
-                        post({ type: 'error', id, message: err.message ?? String(err) });
+                        retire(candidate);
+                        post({type: 'error', id, message: err?.message ?? String(err)});
                     }
                     break;
                 }
@@ -163,7 +169,12 @@ export const createPhysicsHost = ({ loadJolt, createPhysicsCore, createSimRunner
                 case 'sim-dispose': {
                     const { id } = msg;
                     // Only the scene it names: a load that was given up on must not end the next one.
-                    if (sim && msg.scene === simScene) { try { sim.destroy(); } catch (_) {} sim = null; simScene = null; }
+                    if (sim && msg.scene === simScene) {
+                        const previous = sim;
+                        sim = null;
+                        simScene = null;
+                        retire(previous);
+                    }
                     post({ type: 'disposed', id });
                     break;
                 }

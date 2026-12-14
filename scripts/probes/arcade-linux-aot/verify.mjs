@@ -73,6 +73,36 @@ const fixtures = {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
     },
+    tileWallResponse: {
+        filename: 'tile-wall-response-game.ts',
+        commands: Array(6).fill('wait=20')
+    },
+    screenEdges: {
+        filename: 'screen-edges-game.ts',
+        commands: Array(9).fill('wait=20')
+    },
+    steering: {
+        filename: 'controller-movement-game.ts',
+        commands: ['+right@20', 'wait=20', 'wait=20', 'wait=20', '+down@20', 'wait=20',
+            '+left@20', '-right@20', '-down@20', 'wait=20', '-left@20', 'wait=20',
+            '+a@20', '+down@20', '-down@20', '+right@20', '+b@20', '-b@20', '-right@20', '+b@20'],
+        expected: [[30, 18, 0], [32, 18, 0], [34, 18, 0], [36, 18, 0], [38, 18, 0],
+            [38, 19.05859375, 0], [38, 20.1171875, 0], [38, 21.6171875, 0],
+            [36.5859375, 22.67578125, 0], [34.5859375, 22.67578125, 0], [32.5859375, 22.67578125, 0],
+            [32.5859375, 22.67578125, 0], [32.5859375, 22.67578125, 0],
+            [32.5859375, 23.47265625, 0], [32.5859375, 24.26953125, 0], [32.5859375, 25.06640625, 0],
+            [34.5859375, 25.86328125, 0], [35.28515625, 26.66015625, 0], [35.984375, 27.45703125, 0],
+            [36.68359375, 28.25390625, 0], [37.3828125, 29.05078125, 0]]
+    },
+    velocityWalls: {
+        filename: 'velocity-walls-game.ts',
+        commands: Array(12).fill('wait=20'),
+        expected: [[30, 18, 0], [33.19921875, 19.3984375, 0], [36.3984375, 20.796875, 0],
+            [38, 22.1953125, 0], [38, 23.59375, 0], [38, 24.9921875, 0],
+            [41.19921875, 26.390625, 0], [44.3984375, 27.7890625, 0],
+            [44.3984375, 33.7890625, 0], [44.3984375, 39.7890625, 0],
+            [44.3984375, 46, 0], [44.3984375, 46, 0], [44.3984375, 46, 0]]
+    },
     velocity: {
         filename: 'velocity-game.ts',
         commands: Array(7).fill('wait=20'),
@@ -120,6 +150,10 @@ const controller = fixture === 'controller';
 const updates = fixture === 'updates';
 const animation = fixture === 'animation';
 const velocity = fixture === 'velocity';
+const velocityWalls = fixture === 'velocityWalls';
+const steering = fixture === 'steering';
+const screenEdges = fixture === 'screenEdges';
+const tileWallResponse = fixture === 'tileWallResponse';
 const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
@@ -212,6 +246,25 @@ if (lifetime) {
 } else if (tileEdits) {
     const centers = [20, 22, 22, 25, 25, 25, 25, 25, 25];
     assert.deepEqual(native.map(positions), centers.map(x => [[0, x, 12, 4, 4], [1, 10, 40, 2, 2]]));
+} else if (tileWallResponse) {
+    const horizontal = [37, 38, 32, 26, 20, 14, 8];
+    const vertical = [60, 62, 56, 50, 44, 38, 32];
+    assert.deepEqual(native.map(positions), horizontal.map((x, index) => [
+        [0, x, 24, 4, 4], [1, 21, vertical[index], 4, 4],
+        ...(index < 2 ? [[2, 30 + index * 4, 34, 4, 4]] : []),
+        [3, 32 + index * 4, 43, 4, 4], [4, 12, 12, 2, 2]
+    ]));
+} else if (screenEdges) {
+    const bounded = [[22,12], [21.5,11.5], [21.5,11.5], [21.5,11.5], [21.5,11.5],
+        [25.5,16.5], [25.5,16.5], [23.90234375,14.703125], [22.3046875,12.90625], [20.70703125,11.109375]];
+    const ball = [177, 176, 170, 164, 158, 152, 146, 140, 134, 128];
+    assert.deepEqual(native.map(positions), bounded.map(([x, y], i) => [
+        [0, x, y, 5, 5], [1, ball[i], 40, 4, 4],
+        ...(i < 3 ? [[2, 176 + i * 3, 89, 4, 4]] : []),
+        ...(i < 4 ? [[3, 156 + i * 2, 100, 2, 2]] : [])
+    ]));
+    assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
+        bounded.map((_, i) => i < 4 ? [20,10] : [24,15]));
 } else if (coordinates) {
     const hero = [[-14, -10, 4, 4], [-14.5, -9.5, 3, 5], [-14.5, 6, 3, 5],
         [-17.5, 6, 3, 5], [-17.5, 6, 3, 5], [163, 135, 3, 5], [-12, -8, 3, 5]];
@@ -263,6 +316,23 @@ if (lifetime) {
     await mkdir(delayedDir);
     const delayed = probe(delayedDir, ['wait=5000', 'wait=20']);
     assert.deepEqual(delayed.map(({ms, x, y}) => [ms, x, y]), [[0, 36, 61], [5000, 40, 64], [5020, 41, 67]]);
+} else if (steering) {
+    const padDir = join(work, 'gamepad');
+    await mkdir(padDir);
+    const padCommands = commands.map(command => command.startsWith('wait=') ? command : 'pad:' + command);
+    assert.deepEqual(probe(padDir, padCommands), native);
+    for (const {frame} of native) {
+        const name = `frame-${frame}.rgb`;
+        assert.deepEqual(await readFile(join(padDir, name)), await readFile(join(work, name)));
+    }
+    gamepad = {matchedFrames: native.length};
+
+    const badSource = source.replace('Math.round(hero.vy) === 75', 'hero.vy === 75');
+    const invalid = await buildArcadeProbe(badSource, join(work, 'fractional-speed'), 'fractional-speed.ts');
+    const attempt = spawnSync(invalid.elfPath, ['--probe', invalid.work, ...commands],
+        {encoding: 'utf8', env: headlessEnv, timeout: 20000});
+    assert.equal(attempt.status, 1, attempt.error?.message || attempt.stderr);
+    assert.match(attempt.stderr, /fractional-speed\.ts:\d+: Use Math.floor, Math.ceil or Math.round to read fractional Arcade velocity/);
 } else if (velocity) {
     const delayedDir = join(work, 'late-velocity');
     await mkdir(delayedDir);
@@ -321,7 +391,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact) {
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !velocityWalls && !screenEdges && !tileWallResponse) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -379,10 +449,18 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = velocity || animation || updates || events || phase ? 100 : 20;
+const fps = tileWallResponse || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (velocity || animation || updates) {
+if (steering) {
+    // At 100 samples/s, apply input between the previous and upcoming 20 ms frames.
+    for (const [index, command] of commands.entries()) {
+        const edge = /^([+-])(left|right|up|down|a|b)@20$/.exec(command);
+        if (edge) edges.set(index * 2 + 1, {button: edge[2].length === 1 ? edge[2].toUpperCase() : edge[2],
+            down: edge[1] === '+'});
+        anchors.push((index + 1) * 2);
+    }
+} else if (tileWallResponse || screenEdges || velocityWalls || velocity || animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -466,6 +544,19 @@ for (const [index, sampleIndex] of anchors.entries()) {
             assert.deepEqual(colors, ['003fad', '78dc52', '87f2ff']);
         }
     }
+    if (steering) {
+        const color = index === 7 ? 'ff2121' : index === 8 ? '78dc52' : 'ff8135';
+        assert.equal(colorAt(actual, 11, 11), color, `Controller velocity indicator in frame ${index}`);
+    }
+    if (tileWallResponse) {
+        assert.equal(colorAt(actual, 11, 11), index < 2 ? 'ff8135' : '78dc52',
+            `Wall handler saw the incoming projectile in frame ${index}`);
+    }
+    if (velocityWalls) {
+        const color = index < 3 ? 'ff8135' : index < 10 ? 'ff2121' : '78dc52';
+        assert.equal(colorAt(actual, 11, 11), color, `Wall contact indicator in frame ${index}`);
+        assert.equal(colorAt(actual, 40, 32), index < 8 ? 'fff609' : '000000', `Coin in frame ${index}`);
+    }
     if (animation) {
         assert.equal(colorAt(actual, 28, 58), colors[index], `Animated sprite color in frame ${index}`);
         assert.equal(colorAt(actual, 59, 59), index < 2 ? 'fff609' : '8e2ec4',
@@ -520,6 +611,10 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     coordinates: 'computed positions, dimensions and fractional sprite centers',
     namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
     velocity: 'fractional velocity, reversal, frame timing and speed limits',
+    velocityWalls: 'velocity-driven wall contact, axis stopping and tile pickup',
+    steering: 'controller steering, digital diagonals, wall contact and release',
+    screenEdges: 'screen containment, bounce, camera movement and off-screen cleanup',
+    tileWallResponse: 'tile wall reflections, projectile destruction and ghosting',
     animation: 'image animation timing, stop, replacement and lifecycle',
     tileContact: 'tile collection, stationary contact and ghost flags',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};

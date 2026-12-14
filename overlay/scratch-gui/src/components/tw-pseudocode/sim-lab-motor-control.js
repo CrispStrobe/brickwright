@@ -7,6 +7,22 @@ export const setMixerMotorPower = (api, id, power) => {
     return held?.ok === false && held.code === 'refused' ? api.stopMotor(id, 'brake') : held;
 };
 
+/** Attempt every direct motor stop while the captured mixer still owns the scene. */
+export const stopMixerMotors = (api, isCurrent) => {
+    const errors = [];
+    let motors;
+    try { motors = api?.motors() || []; } catch (error) { return [error]; }
+    for (const motor of motors) {
+        if (!isCurrent()) break;
+        if (!motor.direct) continue;
+        try {
+            const result = setMixerMotorPower(api, motor.id, 0);
+            if (result?.ok === false) throw new Error(result.message || result.code);
+        } catch (error) { errors.push(error); }
+    }
+    return errors;
+};
+
 /** The drive pad is continuous; neither movement-pair port may require finite manual steps. */
 export const manualDriveAllowed = (manualJog, movementPair) => {
     const pair = movementPair ?? ['A', 'B'];
@@ -34,7 +50,7 @@ export const mixerJogTarget = (limits, angleDeg, direction) => {
 };
 
 /** The real API gets one relative-degree command, from a fresh reading, followed by real hold. */
-export const setMixerMotorJog = (api, id, limits, direction, {enabled = false, busy = false} = {}) => {
+export const setMixerMotorJog = (api, id, limits, direction, {enabled = false, busy = false, isCurrent = () => true} = {}) => {
     if (!enabled) return {ok: false, code: 'disabled'};
     if (busy) return {ok: false, code: 'busy'};
     const motor = api?.motors?.().find(m => m.id === id);
@@ -42,6 +58,7 @@ export const setMixerMotorJog = (api, id, limits, direction, {enabled = false, b
     const encoder = api.encoder(id);
     const target = mixerJogTarget(limits, encoder?.ok ? encoder.angleDeg : null, direction);
     if (!target.ok) return target;
+    if (!isCurrent()) return {ok: false, code: 'scene-changed'};
     const result = api.setMotor(id, {degrees: target.degrees, speedDps: target.speedDps, then: 'hold'});
     return result?.ok ? {...result, targetDeg: target.targetDeg} : result;
 };

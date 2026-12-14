@@ -134,7 +134,12 @@ const stc89Profiles = [
     ['mcp3008', 'MCP3008 ADC', 'MCP3008 ADC'],
     ['bh1750', 'BH1750 light sensor', 'BH1750 Lichtsensor'],
     ['as5600', 'AS5600 angle sensor', 'AS5600 Winkelsensor'],
-    ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige']
+    ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige'],
+    ['bmp280', scenarioNames.en.bmp280, scenarioNames.de.bmp280],
+    ['servo', scenarioNames.en.servo, scenarioNames.de.servo],
+    ['lcd20', scenarioNames.en.lcd20, scenarioNames.de.lcd20],
+    ['oled-text', scenarioNames.en['oled-text'], scenarioNames.de['oled-text']],
+    ['sh1106-text', scenarioNames.en['sh1106-text'], scenarioNames.de['sh1106-text']]
 ].map(([scenario, label, labelDe, provider = scenario]) => ({
     id: `stc89-${scenario}`, group: 'stc89', label: `STC89 · ${label}`, labelDe: `STC89 · ${labelDe}`,
     fixture: `crisplib-stc89-${scenario}/circuit.json`, args: ['build', provider], extension: 'ihx'
@@ -200,7 +205,7 @@ const builders = {
         'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable. Use the Eater W65C22 map.'],
     'w65c22-gpio-peripherals': ['build-w65c22-gpio-peripherals.sh',
         'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable. Use the reference W65C22 and ROM map.'],
-    stc89: ['build-stc89-circuit.sh', 'SDCC and Python 3 on PATH. The VEML7700 recipe also requires sdas8051 and a C preprocessor. The firmware uses a 22.1184 MHz oscillator.'],
+    stc89: ['build-stc89-circuit.sh', 'SDCC and Python 3 on PATH. Fast I²C recipes also require sdas8051 and a C preprocessor. The firmware uses a 22.1184 MHz oscillator.'],
     'z80-latch': ['build-z80-l293d.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its installation if needed.'],
     'z80-circuit': ['build-z80-circuit.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its staged installation. Use the reference port map with the latch at 0x40 and the input buffer at 0x41.']
 };

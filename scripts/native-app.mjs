@@ -15,6 +15,7 @@ const HELP = `Brickwright application contracts and builds
 
   brickwright app snapshot PROJECT.sb3|PROJECT.json --kind blocks [--assets DIRECTORY] [--out SOURCE.json]
   brickwright app snapshot CODE-DOCUMENT.json --kind authored [--assets DIRECTORY] [--out SOURCE.json]
+  brickwright app snapshot PROJECT.sb3 --kind authored [--out SOURCE.json]
   brickwright app describe SOURCE.json --config PROFILE.json [--out DESCRIPTOR.json]
   brickwright app build SOURCE.json --descriptor DESCRIPTOR.json --provider arcade-linux-x86_64-experimental --out APP-DIRECTORY
   brickwright app desktop APP-DIRECTORY --out EXISTING-LAUNCHER-DIRECTORY
@@ -23,6 +24,8 @@ const HELP = `Brickwright application contracts and builds
 
 All results and refusals are JSON. A refusal exits with status 2.
 The authored input is a saved versioned Code document, preserving its exact text.
+Authored SB3 input selects the saved Arcade Code document in a current project
+bundle. Its archive identity is retained separately from runtime assets.
 Snapshot does not convert or admit a language. Describe records a requested
 profile; it does not advertise an implemented compiler or platform.
 Build explicitly selects the experimental authored Arcade Linux x86-64 provider.
@@ -290,9 +293,12 @@ export async function nativeAppCli (argv) {
                 }
             }
             let source;
-            if (options.kind === 'blocks' && /\.sb3$/i.test(input)) {
+            if (/\.sb3$/i.test(input)) {
                 if (options.assets) throw problem('app-usage', 'An SB3 already contains its assets; omit --assets.');
-                source = {kind: 'blocks', ...await sourceArchive(input)};
+                if (options.kind === 'authored') {
+                    const {authoredArchiveSource} = await import('./native-app-archive.mjs');
+                    source = await authoredArchiveSource(await boundedRead(input, ASSET_LIMIT));
+                } else source = {kind: 'blocks', ...await sourceArchive(input)};
             } else {
                 source = {kind: options.kind, files: await assetDirectory(options.assets),
                     [options.kind === 'blocks' ? 'project' : 'document']: await readJson(input)};

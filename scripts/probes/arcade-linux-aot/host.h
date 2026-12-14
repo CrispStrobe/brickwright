@@ -10,7 +10,11 @@ enum arcade_sprite_flag {
     ARCADE_GHOST_THROUGH_SPRITES = 1u << 1,
     ARCADE_RELATIVE_TO_CAMERA = 1u << 2,
     ARCADE_GHOST_THROUGH_WALLS = 1u << 3,
-    ARCADE_GHOST_THROUGH_TILES = 1u << 4
+    ARCADE_GHOST_THROUGH_TILES = 1u << 4,
+    ARCADE_STAY_IN_SCREEN = 1u << 5,
+    ARCADE_BOUNCE_ON_WALL = 1u << 6,
+    ARCADE_AUTO_DESTROY = 1u << 7,
+    ARCADE_DESTROY_ON_WALL = 1u << 8
 };
 
 enum arcade_alignment {
@@ -63,7 +67,9 @@ void game_position(unsigned slot, int32_t x, int32_t y);
 void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate);
 void game_set_velocity(unsigned slot, int32_t x, int32_t y);
 void game_set_velocity_axis(unsigned slot, bool horizontal, int32_t speed);
-int32_t game_sprite_velocity(unsigned slot, bool horizontal);
+int32_t game_sprite_velocity(unsigned slot, bool horizontal, const char *source, int line);
+int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade_rounding rounding);
+void game_control_sprite(unsigned slot, int32_t x, int32_t y);
 void game_move(unsigned slot, int64_t dx, int64_t dy);
 void game_tone(int hz, int milliseconds);
 uint64_t game_runtime_ms(void);

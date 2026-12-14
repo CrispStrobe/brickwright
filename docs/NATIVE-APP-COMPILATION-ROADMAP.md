@@ -51,8 +51,8 @@ change keeps identical program bytes and native observations while changing
 the source and receipt identities. An authored edit changes the executable,
 movement and tone. Stale descriptors and selected generated views still fail.
 
-This is a bounded NA-00/10 source handoff. Whole `.sb3` extraction, external
-assets, editor build/export controls and general Blocks/pseudocode/BASIC
+This is a bounded NA-00/10 source handoff. General `.sb3` surface/resource
+adapters, editor build/export controls and general Blocks/pseudocode/BASIC
 applications remain open. The [provider guide](NATIVE-APP-LINUX-PROVIDER.md)
 lists the exact admitted options and build-identity boundary. The source
 producer check runs in the default source suite; the Linux workflow executes
@@ -64,6 +64,39 @@ integration policy/mirror checks, all with zero skips. The combined native
 run includes the landed image-animation and Fx8 velocity implementations.
 Fresh hosted qualification and the independent integration blockers below
 still govern PR #2759; this local result does not mark its merge complete.
+
+### Authored saved-project delivery — 14 December 2026
+
+`brickwright app snapshot saved-arcade.sb3 --kind authored` now reads the
+current project bundle's explicitly selected authored Arcade document. It
+preserves text, revision and complete editor preferences. The optional source
+`origin` records the exact archive and consumed project/bundle members; its
+selected-source digest must match the captured document. The shared descriptor,
+source map and build receipt bind that origin through the full snapshot digest.
+Standalone JSON and Blocks snapshot identities are unchanged.
+
+The saved graph and referenced Scratch media are validated as archive context,
+and the GUI's normal empty Controller is admitted. They never become runtime
+resources or substitute for the selected program. Other project surfaces,
+customized/nonempty Controllers, legacy/future bundles and unknown resources
+remain explicit refusals. Native source admission still rejects unsupported
+external-resource operations and selected generated views.
+
+All 11 real-producer checks pass: the actual editor, GUI Controller collection
+callback and project-bundle save routine reproduce the retained archive. All
+135 Linux lowering/package/provider checks also pass with zero skips, including
+saved SB3 through snapshot, describe, build, relocation and execution with an
+empty `PATH`. An unrelated saved image change keeps authored source and program
+behavior while changing archive/snapshot/receipt identities; a code edit changes
+the executable, movement and tone. The native job installs the already locked
+JSZip dependency closure with TypeScript and retains the tested input SB3.
+The full source suite passes 1,161/1,161, including 45 CLI checks; the claim,
+tracked mirror, audit and CI-census checks pass 31/31. All report zero skips.
+
+This closes the bounded NA-00/10 authored Arcade archive handoff. Complete
+project-surface/resource conversion, editor build controls and all parent
+platform milestones remain open. PR #2759 still requires selected integration
+checks; this source adapter does not waive independent failures.
 
 ## Goal and architectural decision
 
@@ -141,12 +174,24 @@ its hosted compiler POST returned `ERR_EMPTY_RESPONSE`; the local build also
 lacked the optional LabWired Wasm asset. Its checksum execution remains
 unqualified locally, with the original assertions unchanged.
 
-**Before merge:** complete physical seating for the five new CrispLib
-peripheral benches, repair the remaining references to ROM execution evidence,
-and obtain the complete wired compiler replay with its required services and
-assets. Keep the existing behavior and seating assertions, then require
-selected CI on the resulting integration head. All NA parent tasks and the
-platform completion cells remain open.
+**Current follow-up:** the preceding candidate `1dceb6cf` passed the hosted
+[132-test native package run](https://github.com/CrispStrobe/brickwright/actions/runs/49217171991)
+and the compiled Electron/6502 and graphics steps in the
+[CrispBASIC run](https://github.com/CrispStrobe/brickwright/actions/runs/49217171977).
+Its source checks, production build and corpus also passed. Remaining
+simulation mock failures, audit report comparison and the six-route micro:bit
+matrix expectation are repaired under the
+[bounded fixture claim](../lanes/2026-12-14-native-app-integration-fixtures.md).
+Only the two actually executed Pico suites acquire execution pointers.
+
+**Before merge:** complete physical seating for five CrispLib peripheral
+benches. Four can be seated by the pinned supplier; the membrane keypad needs
+a qualified upstream connector/footprint or carrier before its seat can
+survive reload. Resolve the remaining external-ROM/compiled-matrix execution
+references and the zero-test Electron CPC census, then obtain fresh selected
+integration checks on the final candidate. Keep every behavior, seating and
+test-coverage assertion. All NA parent tasks and platform completion cells
+remain open.
 
 ### Authored source and compiler representation
 

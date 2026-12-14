@@ -7,7 +7,7 @@ import {manualDriveAllowed} from '../overlay/scratch-gui/src/components/tw-pseud
 const source=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx',import.meta.url),'utf8');
 const body=source.slice(source.indexOf('    manualControlsActive () {'),source.indexOf('    onDriveKey (event, down, session) {'));
 const Pane=new Function('manualDriveAllowed', `return class {${body}};`)(manualDriveAllowed);
-const methods=Object.fromEntries(['manualControlsActive','drive','stopDrive'].map(name=>[name,Pane.prototype[name]]));
+const methods=Object.fromEntries(['manualControlsActive','drivePorts','matchesDrive','releaseDriveInput','drive','stopDrive'].map(name=>[name,Pane.prototype[name]]));
 test('holding Drive while Run is active reinstalls the clock after entering manual override',()=>{
  const queued=[],commands=[];let clock=true;
  const pane={...methods,props:{},session:{bridge:{}},spikeScene:()=>true,state:{status:'running',manualOverride:false,driveSpeed:25,mode:'simulate',controlsOpen:true},
@@ -36,4 +36,17 @@ test('releasing a held Robot Lab drive arrow after Pause leaves the world paused
     assert.equal(pane.state.status, 'paused');
     assert.equal(pane.driveHold, null);
     assert.deepEqual(stopped, ['A', 'B']);
+});
+
+test('a failing motor stop still releases the other held drive port', () => {
+    const stopped = [];
+    const fault = new Error('left motor would not stop');
+    const motors = {stop (port) {
+        stopped.push(port);
+        if (port === 'A') throw fault;
+    }};
+    const pane = {...methods, driveHold: {ports: ['A', 'B'], hub: {motors}}};
+    assert.throws(() => pane.stopDrive(), error => error instanceof AggregateError && error.errors.includes(fault));
+    assert.deepEqual(stopped, ['A', 'B']);
+    assert.equal(pane.driveHold, null);
 });

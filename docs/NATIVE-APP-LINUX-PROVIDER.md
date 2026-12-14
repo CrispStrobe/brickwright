@@ -75,9 +75,9 @@ Unknown keys, other values or types, execution overrides and other compiler
 selectors refuse with a diagnostic at the relevant option path. Keep the saved
 options intact when passing a record to `app snapshot`; do not remove settings
 to bypass a refusal. Inline image literals are compiled with the listing.
-External assets and complete `.sb3` project extraction remain separate work:
-this provider does not discard stage media or choose another authored source
-from an archive. Editor export controls are also still pending.
+External runtime assets and compilation of every project surface remain
+separate work. The authored SB3 adapter below selects the saved Code document
+and binds other admitted context separately. Editor export controls are still pending.
 
 The checked [saved editor document](../test/fixtures/native-app/arcade-editor-document.json)
 is another complete input for the same commands. Its source test derives it
@@ -88,6 +88,38 @@ The snapshot retains the exact text, including Unicode, line endings and the
 authored revision. Unpaired UTF-16 surrogates refuse because they cannot be
 preserved as UTF-8. Generated C and the packaged `source/game.ts` are derived
 files; neither becomes an independent editable source of truth.
+
+### Build the selected Code document from a saved project
+
+```sh
+node bin/bwlite.mjs app snapshot saved-arcade.sb3 --kind authored --out source.json
+```
+
+This input uses the current version 2 Brickwright project bundle and selects
+its versioned `state.code` document. The document must select its authored
+JavaScript view, target Arcade and satisfy the same options and compiler
+admission as the standalone JSON input. Its text, revision and complete
+preferences are retained. The normal empty Controller record, in edit or
+play mode, is admitted as saved context. Nonempty/customized Controllers,
+circuit/CAD/other project surfaces, unknown sidecars, and legacy or future
+bundle versions receive explicit refusals.
+
+The saved Blocks graph and referenced costumes/sounds are validated and
+retained through the original archive's digest. They do not become the
+Arcade program or runtime assets. Calls requiring unsupported external
+resources still fail during provider admission. The optional snapshot
+`origin` binds the exact archive, `project.json`, project-bundle bytes and
+selected authored source. An unrelated Stage image or ZIP metadata change
+therefore changes the snapshot/receipt identity while unchanged authored
+code can produce identical ELF bytes and behavior. See the
+[origin contract](NATIVE-APP-CONTRACT.md#freeze-the-source) for the read limits
+and the distinction between an integrity record and authentication.
+
+The [saved project fixture](../test/fixtures/native-app/arcade-editor-project.sb3)
+is produced by the real editor, GUI empty-Controller collection callback and
+project save routine. The source checks reproduce its exact bytes. The native
+replay consumes that archive through the public CLI and also executes a
+context-only edit and an authored code edit after relocation.
 
 ## Describe and build
 
@@ -294,7 +326,7 @@ runs these tests with the existing package and lowering checks. SDL dummy
 drivers exercise rendering, input and audio queues. Physical display/audio,
 saved data, menu presentation, an OS floor and additional CPUs remain open
 under NA-05a. NA-10 also remains open for Blocks/pseudocode/BASIC adapters,
-external-resource and project-archive adapters, other editor modes and editor
+external-resource and general project-archive adapters, other editor modes and editor
 export controls.
 
 Hosted artifacts include `provider-result.tar.gz` and
@@ -304,8 +336,20 @@ permissions when downloading the complete result from GitHub Actions. Its
 `execution.json` binding the tested source, ELF, archive and native observations.
 The build receipt continues to record execution as unperformed; the independent
 qualification record reports the observed dummy-driver run.
+The workflow also retains `provider-input.sb3`; its digest is bound by the
+source origin and the independent execution record. The isolated native job
+installs the exact TypeScript and JSZip dependency closure from the existing
+GUI/root lockfiles.
 
 ### Integration record — 14 December 2026
+
+The authored saved-project continuation passes 135/135 Linux lowering,
+package and provider checks and the complete 1,161-test source suite, with
+zero skips. This includes the actual saved archive and normal empty Controller
+producer, origin validation, destination-preserving refusals and relocated
+native replay. The 31 claim/mirror/audit/census checks also pass without skips.
+Fresh hosted qualification and the independent blockers in the roadmap still
+govern integration; these local results do not mark the PR merged.
 
 The local continuation of [PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759)
 reran the selected Linux lowering, package and provider checks: 128/128 passed,

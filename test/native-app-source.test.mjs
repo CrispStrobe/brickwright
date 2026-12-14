@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import {
-    APPLICATION_SOURCE_LIMITS, ApplicationSourceError, applicationSha256, canonicalApplicationJson,
+    APPLICATION_SOURCE_LIMITS, APPLICATION_SOURCE_ORIGIN_SCHEMA, APPLICATION_SOURCE_ORIGIN_LIMITS,
+    ApplicationSourceError, applicationSha256, canonicalApplicationJson,
     createApplicationSnapshot, validateApplicationSnapshot
 } from '../overlay/scratch-gui/src/lib/bw-app/source.js';
 
@@ -20,6 +21,17 @@ const refusal = async (input, expected) => {
         for (const code of expected) assert.ok(codes(error.diagnostics).includes(code), JSON.stringify(error.diagnostics));
         return true;
     });
+};
+// Metadata fixtures exercise the origin contract; CLI tests independently bind
+// these fields to the actual archived project, sidecar and selected document.
+const originFor = sourceSha256 => ({schema: APPLICATION_SOURCE_ORIGIN_SCHEMA,
+    archive: {bytes: 400, sha256: 'a'.repeat(64)},
+    project: {path: 'project.json', bytes: 250, sha256: 'b'.repeat(64)},
+    document: {path: 'brickwright/state.json', section: 'state.code', bytes: 600,
+        sha256: 'c'.repeat(64), sourceSha256}});
+const reseal = async snapshot => {
+    const {snapshotSha256, ...body} = snapshot;
+    return {...body, snapshotSha256: await applicationSha256(canonicalApplicationJson(body))};
 };
 
 test('canonical identities survive save/reopen and independent object/file order', async () => {
@@ -71,6 +83,154 @@ test('source and offset byte views are detached from edits before the first asyn
     assert.deepEqual([...captured.files['range.bin']], [1, 2]);
     captured.files['range.bin'][0] = 4;
     assert.ok(codes(await validateApplicationSnapshot(captured.snapshot, {files: captured.files})).includes('asset-digest-mismatch'));
+});
+
+test('optional archive origins leave existing authored and Blocks identities unchanged', async () => {
+    // Recorded before origin support: adding the adapter must not change any
+    // field or digest of already saved source snapshots.
+    const expected = {
+        blocks: ['aeb6e93fd09f6ed5d2ea2e5a5b777a4053721122268fbeb26e22dd4c542de798',
+            'a0cf54ed18bddb60b56d6a56a33d12e3dcc529eba73cfebac9d7be20a0f75404'],
+        authored: ['6e025a971f6990eb2c64e2aab92425a17d03c4d3b02df5e53c1fac6143784b3c',
+            'c6dd26a154e362c73e5dc0679c62d7cb23f13747b69b5e1a6448295addb76aa0']
+    };
+    for (const input of [{kind: 'blocks', project: project()}, {kind: 'authored', document: document()}]) {
+        const {snapshot} = await createApplicationSnapshot(input);
+        assert.deepEqual([snapshot.sourceSha256, snapshot.snapshotSha256], expected[input.kind], input.kind);
+        assert.deepEqual(Object.keys(snapshot), ['schema', 'kind', 'source', 'sourceSha256', 'entries', 'snapshotSha256']);
+        assert.deepEqual(await validateApplicationSnapshot(clone(snapshot)), []);
+        assert.deepEqual((await createApplicationSnapshot({...input, origin: undefined})).snapshot, snapshot);
+    }
+});
+
+test('authored archive origin binds container context without turning it into source or runtime assets', async () => {
+    const input = document();
+    const plain = (await createApplicationSnapshot({kind: 'authored', document: input})).snapshot;
+    const origin = originFor(plain.sourceSha256);
+    const {snapshot, files} = await createApplicationSnapshot({kind: 'authored', document: input, origin});
+    assert.deepEqual(snapshot.source, plain.source);
+    assert.equal(snapshot.sourceSha256, plain.sourceSha256);
+    assert.notEqual(snapshot.snapshotSha256, plain.snapshotSha256);
+    assert.deepEqual(snapshot.origin, origin);
+    assert.deepEqual(snapshot.entries, []);
+    assert.deepEqual(Object.keys(files), []);
+    assert.ok(Object.isFrozen(snapshot.origin.document));
+    assert.deepEqual(await validateApplicationSnapshot(clone(snapshot)), []);
+    assert.throws(() => { snapshot.origin.archive.bytes++; }, TypeError);
+
+    for (const name of ['archive', 'project', 'document']) {
+        for (const key of ['bytes', 'sha256']) {
+            const changed = clone(origin);
+            changed[name][key] = key === 'bytes' ? changed[name].bytes + 1 : 'd'.repeat(64);
+            const next = (await createApplicationSnapshot({kind: 'authored', document: input, origin: changed})).snapshot;
+            assert.equal(next.sourceSha256, plain.sourceSha256);
+            assert.notEqual(next.snapshotSha256, snapshot.snapshotSha256, `${name}.${key}`);
+        }
+    }
+    const projection = {lang: 'c', code: '/* generated */', sourceRevision: input.revision,
+        sourceSha256: plain.sourceSha256, snapshotSha256: plain.snapshotSha256};
+    await refusal({kind: 'authored', document: input, origin, projection}, ['stale-projection']);
+
+    const withAsset = await createApplicationSnapshot({kind: 'authored', document: input, origin,
+        files: {'external.png': Uint8Array.of(1, 2, 3)}});
+    assert.deepEqual(withAsset.snapshot.entries.map(entry => entry.path), ['external.png'],
+        'An origin cannot hide executable assets from the provider admission boundary.');
+    assert.deepEqual(await validateApplicationSnapshot(withAsset.snapshot, {files: {}}), [
+        {code: 'missing-asset', message: 'Snapshot asset external.png was not supplied.', path: 'external.png'}
+    ]);
+});
+
+test('archive origin and source are captured together before asynchronous hashing', async () => {
+    const input = document();
+    const plain = (await createApplicationSnapshot({kind: 'authored', document: input})).snapshot;
+    const origin = originFor(plain.sourceSha256);
+    const expected = (await createApplicationSnapshot({kind: 'authored', document: input, origin})).snapshot;
+    const pending = createApplicationSnapshot({kind: 'authored', document: input, origin});
+    origin.archive.sha256 = 'f'.repeat(64);
+    origin.document.section = 'state.unrelated';
+    origin.late = true;
+    input.code += '  WAIT 1\r\n';
+    input.revision++;
+    assert.deepEqual((await pending).snapshot, expected);
+
+    const saved = clone(expected);
+    const validating = validateApplicationSnapshot(saved);
+    saved.origin.document.sourceSha256 = '0'.repeat(64);
+    assert.deepEqual(await validating, [], 'validation must inspect the captured record, not later caller changes');
+});
+
+test('archive origin uses one exact bounded schema and fixed authored document selector', async () => {
+    const input = document();
+    const plain = (await createApplicationSnapshot({kind: 'authored', document: input})).snapshot;
+    const origin = originFor(plain.sourceSha256);
+    const valid = (await createApplicationSnapshot({kind: 'authored', document: input, origin})).snapshot;
+    const cases = [
+        [() => null, 'origin'],
+        [value => ({...value, schema: 'future-origin'}), 'origin.schema'],
+        [value => ({...value, ignored: true}), 'origin.ignored'],
+        [value => { delete value.archive; return value; }, 'origin.archive'],
+        [value => { value.archive = []; return value; }, 'origin.archive'],
+        [value => { value.project.path = 'other-project.json'; return value; }, 'origin.project.path'],
+        [value => { value.document.path = 'brickwright/other.json'; return value; }, 'origin.document.path'],
+        [value => { value.document.section = 'state.code.projections.javascript'; return value; }, 'origin.document.section'],
+        [value => { value.document.sourceSha256 = 'A'.repeat(64); return value; }, 'origin.document.sourceSha256'],
+        [value => { value.document.sourceSha256 = [plain.sourceSha256]; return value; }, 'origin.document.sourceSha256']
+    ];
+    for (const name of ['archive', 'project', 'document']) {
+        const limit = APPLICATION_SOURCE_ORIGIN_LIMITS[`${name}Bytes`];
+        for (const bytes of [0, -1, 1.5, '200', limit + 1]) {
+            cases.push([value => { value[name].bytes = bytes; return value; }, `origin.${name}.bytes`]);
+        }
+        cases.push([value => { value[name].sha256 = 'A'.repeat(64); return value; }, `origin.${name}.sha256`]);
+        cases.push([value => { value[name].sha256 = ['a'.repeat(64)]; return value; }, `origin.${name}.sha256`]);
+        cases.push([value => { delete value[name].sha256; return value; }, `origin.${name}.sha256`]);
+        cases.push([value => { value[name].ignored = true; return value; }, `origin.${name}.ignored`]);
+    }
+    for (const [change, path] of cases) {
+        const changed = change(clone(origin));
+        await assert.rejects(createApplicationSnapshot({kind: 'authored', document: input, origin: changed}), error => {
+            assert.ok(error.diagnostics?.some(issue => issue.code === 'invalid-source-origin' && issue.path === path),
+                `${path}: ${JSON.stringify(error.diagnostics)}`);
+            return true;
+        });
+        // A correctly recomputed outer digest cannot make unsupported metadata
+        // valid for a consumer that reads a previously saved snapshot.
+        const altered = await reseal({...clone(valid), origin: changed});
+        const issues = await validateApplicationSnapshot(altered);
+        assert.ok(issues.some(issue => issue.code === 'invalid-source-origin' && issue.path === path),
+            `${path}: ${JSON.stringify(issues)}`);
+    }
+
+    const boundary = clone(origin);
+    for (const name of ['archive', 'project', 'document']) boundary[name].bytes = APPLICATION_SOURCE_ORIGIN_LIMITS[`${name}Bytes`];
+    assert.deepEqual(await validateApplicationSnapshot((await createApplicationSnapshot({kind: 'authored',
+        document: input, origin: boundary})).snapshot), []);
+    await refusal({kind: 'blocks', project: project(), origin}, ['source-origin-kind']);
+    const blocks = (await createApplicationSnapshot({kind: 'blocks', project: project()})).snapshot;
+    assert.ok((await validateApplicationSnapshot(await reseal({...blocks, origin})))
+        .some(issue => issue.code === 'source-origin-kind' && issue.path === 'origin'));
+});
+
+test('origin source binding and full snapshot identity independently reject tampering', async () => {
+    const input = document();
+    const plain = (await createApplicationSnapshot({kind: 'authored', document: input})).snapshot;
+    const origin = originFor(plain.sourceSha256);
+    const {snapshot} = await createApplicationSnapshot({kind: 'authored', document: input, origin});
+    const containerChange = clone(snapshot);
+    containerChange.origin.archive.sha256 = 'd'.repeat(64);
+    assert.deepEqual(codes(await validateApplicationSnapshot(containerChange)), ['snapshot-digest-mismatch']);
+
+    const wrongSource = clone(origin);
+    wrongSource.document.sourceSha256 = '0'.repeat(64);
+    await refusal({kind: 'authored', document: input, origin: wrongSource}, ['source-origin-mismatch']);
+    const altered = await reseal({...clone(snapshot), origin: wrongSource});
+    assert.deepEqual(await validateApplicationSnapshot(altered), [{code: 'source-origin-mismatch',
+        message: 'Archive origin refers to different authored source bytes.', path: 'origin.document.sourceSha256'}]);
+
+    const changedCode = clone(snapshot);
+    changedCode.source.code += '  WAIT 1\r\n';
+    changedCode.sourceSha256 = await applicationSha256(canonicalApplicationJson(changedCode.source));
+    assert.deepEqual(codes(await validateApplicationSnapshot(await reseal(changedCode))), ['source-origin-mismatch']);
 });
 
 test('authored source preserves profile fields and never promotes selected generated or independent drafts', async () => {

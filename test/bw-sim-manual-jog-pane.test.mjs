@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {MODELS, catalogFrom, prepareModel} from '../overlay/scratch-gui/src/lib/bw-sim/sim-session.js';
 import {createRobotLabApi} from '../overlay/scratch-gui/src/lib/bw-sim/api/robot-lab-api.js';
-import {manualDriveAllowed, setMixerMotorJog, setMixerMotorPower} from '../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-motor-control.js';
+import {manualDriveAllowed, setMixerMotorJog, setMixerMotorPower, stopMixerMotors} from '../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-motor-control.js';
 import {buildManualPolicyIndex} from '../overlay/scratch-gui/manual-policy-index.mjs';
 import {createManualPolicyResolver} from '../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-manual-policy.js';
 import {parseModel, serializeModel} from '../overlay/scratch-gui/src/lib/bw-sim/model/ldraw-model.js';
@@ -19,7 +19,7 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 const source = read('overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx');
 const ast = babel.parseSync(source, {babelrc: false, configFile: false, parserOpts: {plugins: ['jsx']}});
 const paneClass = ast.program.body.find(node => node.type === 'ClassDeclaration' && node.id.name === 'SimLabPane');
-const names = ['apiEnsureRunning', 'drive', 'stopDrive', 'onDriveKey', 'setDriveSpeed', 'onDriveBlur', 'onDriveVisibility', 'onDrivePointerEnd',
+const names = ['apiEnsureRunning', 'drive', 'drivePorts', 'matchesDrive', 'releaseDriveInput', 'stopDrive', 'onDriveKey', 'setDriveSpeed', 'onDriveBlur', 'onDriveVisibility', 'onDrivePointerEnd',
     'renderDrive', 'renderMixer', 'renderConnections', 'manualControlPolicy', 'resolveManualControlPolicy',
     'setManualOverride', 'manualControlsActive', 'closeManualControls', 'componentDidUpdate'];
 const methods = names.map(name => {
@@ -32,8 +32,8 @@ const code = babel.transformSync(`class PaneMethods {${methods.join('\n')}}\nmod
 }).code;
 const loaded = {exports: {}};
 const testDocument = {hidden: false};
-new Function('React', 'SimLabMotorMixer', 'manualDriveAllowed', 'setMixerMotorJog', 'setMixerMotorPower', 'createManualPolicyResolver', 'MIXER_OPEN_KEY', 'notifyEditorMenuActions', 'document', 'module', code)(
-    React, () => null, manualDriveAllowed, setMixerMotorJog, setMixerMotorPower, createManualPolicyResolver, 'mixer-test', () => {}, testDocument, loaded);
+new Function('React', 'SimLabMotorMixer', 'manualDriveAllowed', 'setMixerMotorJog', 'setMixerMotorPower', 'stopMixerMotors', 'createManualPolicyResolver', 'MIXER_OPEN_KEY', 'notifyEditorMenuActions', 'document', 'module', code)(
+    React, () => null, manualDriveAllowed, setMixerMotorJog, setMixerMotorPower, stopMixerMotors, createManualPolicyResolver, 'mixer-test', () => {}, testDocument, loaded);
 const PaneMethods = loaded.exports;
 const limits = MODELS.find(model => model.file === 'resonance-lab.ldr').manualJog;
 
@@ -463,4 +463,207 @@ test('a pointer released outside the pad still stops motion without pointer capt
     assert.deepEqual(calls, []);
     context.onDrivePointerEnd(pointerEvent(3));
     assert.deepEqual(driveCalls(calls), [['stop', 'A'], ['stop', 'B']]);
+});
+
+test('invalid drive speed never arms the pad or powers the motors', () => {
+    for (const speed of [NaN, Infinity, -10, 101]) {
+        const {context, calls} = pane({manualJog: {}});
+        context.drive('forward', 'ArrowUp', speed);
+        assert.deepEqual(calls, []);
+        assert.equal(context.driveHold, undefined);
+    }
+});
+
+test('both speeds must be finite before continuous drive takes ownership', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.hub.motors.percentToDps = port => port === 'B' ? NaN : 80;
+    context.drive('forward', 'ArrowUp');
+    assert.deepEqual(calls, []);
+    assert.equal(context.driveHold, undefined);
+});
+
+test('switching scenes during manual override never drives the old hub or starts the new clock', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.pause = () => {
+        context.session = {...context.session};
+        context.manualPolicy = {...context.manualPolicy, session: context.session};
+    };
+    context.drive('forward', 'ArrowUp');
+    assert.deepEqual(calls, []);
+    assert.equal(context.state.manualOverride, false);
+    assert.equal(context.driveHold, undefined);
+});
+
+test('a movement-pair remap during speed calculation cannot apply either old motor command', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.hub.motors.percentToDps = () => {
+        context.hub.movementPair = ['C', 'D'];
+        return 80;
+    };
+    context.drive('forward', 'ArrowUp');
+    assert.deepEqual(calls, []);
+    assert.equal(context.driveHold, undefined);
+});
+
+test('canceling a held drive from the first motor callback prevents the second write', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.hub.motors.runAtSpeed = port => {
+        calls.push(['speed', port]);
+        context.stopDrive();
+    };
+    context.drive('forward', 'ArrowUp');
+    assert.deepEqual(calls.filter(([kind]) => kind === 'speed' || kind === 'stop'),
+        [['speed', 'A'], ['stop', 'A'], ['stop', 'B']]);
+    assert.equal(context.driveHold, null);
+});
+
+test('if the second motor throws, Drive releases the partially applied movement pair', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.hub.motors.runAtSpeed = port => {
+        calls.push(['speed', port]);
+        if (port === 'B') throw new Error('B refused speed');
+    };
+    context.drive('forward', 'ArrowUp');
+    assert.equal(context.state.message, 'B refused speed');
+    assert.equal(context.driveHold, null);
+    assert.deepEqual(calls.filter(([kind]) => kind === 'speed' || kind === 'stop'),
+        [['speed', 'A'], ['speed', 'B'], ['stop', 'A'], ['stop', 'B']]);
+});
+
+test('a release during clock startup cancels the drive before either motor is written', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.startClock = () => { context.onDriveBlur(); };
+    context.drive('forward', 'ArrowUp');
+    assert.equal(context.driveHold, null);
+    assert.deepEqual(calls.filter(([kind]) => kind === 'speed' || kind === 'stop'),
+        [['stop', 'A'], ['stop', 'B']]);
+});
+
+test('speed publication cannot retune a newer input that took over during the update', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.drive('forward', 'ArrowUp');
+    calls.length = 0;
+    const setState = context.setState;
+    const replacement = {...context.driveHold, direction: 'back', owner: 'ArrowDown'};
+    context.setState = update => {
+        setState(update);
+        if ('driveSpeed' in update) context.driveHold = replacement;
+    };
+    context.setDriveSpeed(80);
+    assert.equal(context.driveHold, replacement);
+    assert.deepEqual(calls, []);
+});
+
+test('a policy change in the current scene releases an incompatible continuous hold', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.drive('forward', 'ArrowUp');
+    calls.length = 0;
+    const previousState = {...context.state};
+    context.manualPolicy = {...context.manualPolicy, manualJog: {A: limits.A}};
+    context.componentDidUpdate(context.props, previousState);
+    assert.deepEqual(calls, [['stop', 'A'], ['stop', 'B']]);
+    assert.equal(context.driveHold, null);
+});
+
+test('a window blur reports a motor release failure and still stops both ports', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.drive('forward', 'ArrowUp');
+    calls.length = 0;
+    context.hub.motors.stop = port => {
+        calls.push(['stop', port]);
+        if (port === 'A') throw new Error('stop A failed');
+    };
+    assert.doesNotThrow(() => context.onDriveBlur());
+    assert.match(context.state.message, /drive cleanup failed/);
+    assert.deepEqual(calls, [['stop', 'A'], ['stop', 'B']]);
+    assert.equal(context.driveHold, null);
+});
+
+test('Stop all reports the first direct motor failure and still attempts later motors', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.api.motors = () => [{id: 'a0', port: 'A', direct: true}, {id: 'b0', port: 'B', direct: true}];
+    context.api.stopMotor = id => {
+        calls.push(['stop motor', id]);
+        if (id === 'a0') throw new Error('motor A refused');
+        return {ok: true};
+    };
+    context.renderMixer({}).props.onStopAll();
+    assert.deepEqual(calls.filter(([kind]) => kind === 'stop motor'), [['stop motor', 'a0'], ['stop motor', 'b0']]);
+    assert.equal(context.state.message, 'motor A refused');
+});
+
+test('a motor refusing Stop all supplies its error while the remaining motor is stopped', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.api.motors = () => [{id: 'a0', port: 'A', direct: true}, {id: 'b0', port: 'B', direct: true}];
+    context.api.stopMotor = id => {
+        calls.push(['stop motor', id]);
+        return id === 'a0' ? {ok: false, code: 'offline', message: 'A offline'} : {ok: true};
+    };
+    context.renderMixer({}).props.onStopAll();
+    assert.deepEqual(calls.filter(([kind]) => kind === 'stop motor'), [['stop motor', 'a0'], ['stop motor', 'b0']]);
+    assert.equal(context.state.message, 'A offline');
+});
+
+test('an old Stop all cannot stop new motors if the VM callback replaced the scene', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.props.vm.stopAll = () => { context.session = {...context.session}; };
+    context.renderMixer({}).props.onStopAll();
+    assert.deepEqual(calls.filter(([kind]) => kind === 'motor-stop'), []);
+});
+
+test('a mixer slider cannot send power if stopping the pad changed scenes', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.session.hubs = [{id: 'hub', hub: {hubState: context.hub}}];
+    context.api.setMotor = (id, command) => { calls.push(['power', id, command]); return {ok: true}; };
+    context.drive('forward', 'ArrowUp');
+    const before = context.session;
+    context.hub.motors.stop = () => { context.session = {...context.session}; };
+    context.renderMixer({}).props.onPower('a0', 50);
+    assert.notEqual(context.session, before);
+    assert.deepEqual(calls.filter(([kind]) => kind === 'power'), []);
+});
+
+test('a jog whose encoder callback replaced the scene cannot issue its bounded motor command', () => {
+    const {context, calls} = pane();
+    context.setManualOverride(true);
+    const mixer = context.renderMixer({}).props;
+    context.api.encoder = () => {
+        context.session = {...context.session};
+        return {ok: true, angleDeg: 0};
+    };
+    context.api.setMotor = (...args) => { calls.push(['jog', ...args]); return {ok: true}; };
+    mixer.onJog('a0', 1);
+    assert.deepEqual(calls.filter(([kind]) => kind === 'jog'), []);
+    assert.equal(context.manualJogs.size, 0);
+});
+
+test('turning off manual override still clears the mixer after a drive stop error', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.drive('forward', 'ArrowUp');
+    context.hub.motors.stop = () => { throw new Error('pad stop failed'); };
+    context.manualJogs.set('a0', {session: context.session});
+    calls.length = 0;
+    context.setManualOverride(false);
+    assert.equal(context.state.manualOverride, false);
+    assert.equal(context.manualJogs.size, 0);
+    assert.deepEqual(calls, [['motor-stop', 'a0', 'hold']]);
+});
+
+test('closing the manual controls still hides them after a pad release error', () => {
+    const {context} = pane({manualJog: {}});
+    context.drive('forward', 'ArrowUp');
+    context.hub.motors.stop = () => { throw new Error('release failed'); };
+    context.closeManualControls();
+    assert.equal(context.state.controlsOpen, false);
+    assert.equal(context.state.manualOverride, false);
+});
+
+test('late release of an old hold cannot brake the shared hub used by the successor scene', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.drive('forward', 'ArrowUp');
+    context.session = {...context.session};
+    calls.length = 0;
+    context.onDriveBlur();
+    assert.equal(context.driveHold, null);
+    assert.deepEqual(calls, []);
 });

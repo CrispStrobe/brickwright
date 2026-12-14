@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {chmod, mkdtemp, mkdir, readFile, writeFile, rm, symlink} from 'node:fs/promises';
+import {chmod, lstat, mkdtemp, mkdir, readFile, writeFile, rm, symlink} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import JSZip from 'jszip';
-import {createApplicationSnapshot} from '../overlay/scratch-gui/src/lib/bw-app/source.js';
+import {APPLICATION_SOURCE_LIMITS, APPLICATION_SOURCE_ORIGIN_LIMITS, createApplicationSnapshot}
+    from '../overlay/scratch-gui/src/lib/bw-app/source.js';
 import {createApplicationDescriptor, createBuildReceipt} from '../overlay/scratch-gui/src/lib/bw-app/contract.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -119,6 +121,263 @@ test('archive path normalization is refused before a snapshot is returned', asyn
     const result = invoke('snapshot', sb3, '--kind', 'blocks');
     assert.equal(result.status, 2);
     assert.equal(result.json.diagnostics[0].code, 'app-asset-path');
+});
+
+const bundlePath = 'brickwright/state.json';
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const authoredBundle = async () => {
+    const authored = JSON.parse(await readFile(path.join(root, 'test/fixtures/native-app/arcade-editor-document.json'), 'utf8'));
+    const graph = project();
+    // The saved Blocks listing is deliberately unrelated to the selected
+    // authored Arcade text. Reading the archive must not substitute this graph.
+    graph.targets[0].blocks.other = {opcode: 'looks_say', next: null, parent: null,
+        inputs: {MESSAGE: [1, [10, 'The Blocks listing is separate.']]}, fields: {},
+        shadow: false, topLevel: true, x: 10, y: 20};
+    graph.targets[0].costumes = [{name: 'Saved artwork', assetId: 'pixel', md5ext: 'pixel.svg', dataFormat: 'svg'}];
+    return {graph, bundle: {format: 'brickwright-state', version: 2, savedAt: '2026-12-14T00:00:00.000Z',
+        state: {code: authored}}, assets: {'pixel.svg': '<svg xmlns="http://www.w3.org/2000/svg"><title>Saved artwork</title></svg>'}};
+};
+const packAuthoredBundle = async (fixture, options = {}, editZip = () => {}) => {
+    const projectBytes = Buffer.from(JSON.stringify(fixture.graph, null, 2) + '\n');
+    const stateBytes = Buffer.from(JSON.stringify(fixture.bundle, null, 2) + '\n');
+    const zip = new JSZip().file('project.json', projectBytes).file(bundlePath, stateBytes);
+    for (const [name, bytes] of Object.entries(fixture.assets)) zip.file(name, bytes);
+    editZip(zip);
+    const bytes = await zip.generateAsync({type: 'nodebuffer', compression: 'DEFLATE', ...options});
+    return {bytes, projectBytes, stateBytes};
+};
+const archiveSnapshot = async (directory, bytes) => {
+    const input = path.join(directory, 'saved.sb3');
+    await writeFile(input, bytes);
+    const result = invoke('snapshot', input, '--kind', 'authored');
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.deepEqual(await readFile(input), bytes, 'Reading the selected source must preserve the archive.');
+    return result.json;
+};
+const refusedArchive = async (directory, bytes, {code, location, message}) => {
+    const input = path.join(directory, 'refused.sb3'), output = path.join(directory, 'keep-source.json');
+    const previous = 'previous snapshot must survive a refusal\n';
+    await writeFile(input, bytes);
+    await writeFile(output, previous);
+    const result = invoke('snapshot', input, '--kind', 'authored', '--out', output);
+    assert.equal(result.status, 2, result.stdout + result.stderr);
+    assert.equal(result.json.ok, false);
+    const issue = result.json.diagnostics.find(item => item.code === code &&
+        (location === undefined || item.path === location));
+    assert.ok(issue, JSON.stringify(result.json.diagnostics));
+    if (message) assert.match(issue.message, message);
+    assert.equal(await readFile(output, 'utf8'), previous);
+    assert.deepEqual(await readFile(input), bytes);
+};
+
+test('authored SB3 selects the JSON source unchanged and binds exact archive and member bytes', async t => {
+    const directory = await scratch(t), fixture = await authoredBundle();
+    const authored = fixture.bundle.state.code;
+    const input = await jsonFile(directory, 'authored.json', authored);
+    const plain = invoke('snapshot', input, '--kind', 'authored');
+    assert.equal(plain.status, 0, plain.stdout + plain.stderr);
+    const archive = await packAuthoredBundle(fixture);
+    const snapshot = await archiveSnapshot(directory, archive.bytes);
+    assert.deepEqual(snapshot.source, plain.json.source);
+    assert.equal(snapshot.sourceSha256, plain.json.sourceSha256);
+    assert.notEqual(snapshot.snapshotSha256, plain.json.snapshotSha256);
+    assert.deepEqual(snapshot.entries, [], 'Saved graph/media are context, not native runtime assets.');
+    assert.deepEqual(snapshot.origin, {schema: 'brickwright-authored-sb3-origin-v1',
+        archive: {bytes: archive.bytes.byteLength, sha256: sha256(archive.bytes)},
+        project: {path: 'project.json', bytes: archive.projectBytes.byteLength, sha256: sha256(archive.projectBytes)},
+        document: {path: bundlePath, section: 'state.code', bytes: archive.stateBytes.byteLength,
+            sha256: sha256(archive.stateBytes), sourceSha256: plain.json.sourceSha256}});
+    assert.deepEqual(JSON.parse(await readFile(input, 'utf8')), authored);
+
+    fixture.graph.targets[0].name = 'A different saved Stage';
+    fixture.graph.targets[0].blocks.other.inputs.MESSAGE = [1, [10, 'Changed Blocks text.']];
+    fixture.assets['pixel.svg'] = '<svg><title>Different saved artwork</title></svg>';
+    const changed = await archiveSnapshot(directory, (await packAuthoredBundle(fixture)).bytes);
+    assert.deepEqual(changed.source, snapshot.source);
+    assert.equal(changed.sourceSha256, snapshot.sourceSha256);
+    assert.notEqual(changed.snapshotSha256, snapshot.snapshotSha256);
+    assert.notEqual(changed.origin.project.sha256, snapshot.origin.project.sha256);
+    assert.equal(changed.origin.document.sha256, snapshot.origin.document.sha256);
+});
+
+test('an archive media-only edit changes container identity without changing authored source', async t => {
+    const directory = await scratch(t), fixture = await authoredBundle();
+    const first = await archiveSnapshot(directory, (await packAuthoredBundle(fixture)).bytes);
+    fixture.assets['pixel.svg'] = '<svg><title>Only this media file changed</title></svg>';
+    const edited = await archiveSnapshot(directory, (await packAuthoredBundle(fixture)).bytes);
+    assert.deepEqual(edited.source, first.source);
+    assert.equal(edited.sourceSha256, first.sourceSha256);
+    assert.deepEqual(edited.origin.project, first.origin.project);
+    assert.deepEqual(edited.origin.document, first.origin.document);
+    assert.notEqual(edited.origin.archive.sha256, first.origin.archive.sha256);
+    assert.notEqual(edited.snapshotSha256, first.snapshotSha256);
+    assert.deepEqual(edited.entries, []);
+});
+
+test('authored SB3 accepts referenced Unicode media and the ordinary empty Controller', async t => {
+    const directory = await scratch(t), fixture = await authoredBundle();
+    fixture.graph.targets[0].costumes[0] = {name: 'Grüße', assetId: 'bild-ä', dataFormat: 'svg', md5ext: 'bild-ä.svg'};
+    fixture.assets = {'bild-ä.svg': '<svg><title>Grüße aus dem gespeicherten Projekt</title></svg>'};
+    for (const mode of ['edit', 'play']) {
+        fixture.bundle.state.controller = {version: 1, mode, widgets: []};
+        const archive = await packAuthoredBundle(fixture);
+        const snapshot = await archiveSnapshot(directory, archive.bytes);
+        assert.equal(snapshot.source.code, fixture.bundle.state.code.code);
+        assert.deepEqual(snapshot.entries, []);
+        assert.equal(snapshot.origin.project.bytes, archive.projectBytes.byteLength);
+        assert.equal(snapshot.origin.document.sha256, sha256(archive.stateBytes));
+    }
+});
+
+test('authored SB3 admits ordinary STORE, DEFLATE and streamed ZIP members', async t => {
+    const directory = await scratch(t), fixture = await authoredBundle();
+    let sourceSha256;
+    for (const compression of ['STORE', 'DEFLATE']) for (const streamFiles of [false, true]) {
+        await t.test(compression + (streamFiles ? ' streamed' : ' buffered'), async () => {
+            const archive = await packAuthoredBundle(fixture, {compression, streamFiles});
+            const snapshot = await archiveSnapshot(directory, archive.bytes);
+            sourceSha256 ??= snapshot.sourceSha256;
+            assert.equal(snapshot.sourceSha256, sourceSha256);
+            assert.equal(snapshot.origin.archive.sha256, sha256(archive.bytes));
+        });
+    }
+});
+
+test('authored SB3 refuses unsupported or missing source state without replacing prior output', async t => {
+    const directory = await scratch(t);
+    const cases = [
+        {name: 'legacy bundle', code: 'app-project-bundle', change: f => { f.bundle = {version: 1,
+            state: {'bw-code-autosave': JSON.stringify(f.bundle.state.code)}}; }},
+        {name: 'future bundle', code: 'app-project-bundle', change: f => { f.bundle.version = 3; }},
+        {name: 'missing bundle', code: 'app-authored-document-missing', location: bundlePath,
+            editZip: zip => zip.remove(bundlePath)},
+        {name: 'missing Code section', code: 'app-authored-document-missing', location: bundlePath + ':state.code',
+            change: f => { delete f.bundle.state.code; }},
+        {name: 'malformed bundle JSON', code: 'app-json-invalid', location: bundlePath,
+            editZip: zip => zip.file(bundlePath, '{"format":')},
+        {name: 'malformed Code document', code: 'invalid-code-document', location: 'document',
+            change: f => { f.bundle.state.code.code = 42; }},
+        {name: 'unversioned Code document', code: 'invalid-code-document', location: 'document',
+            change: f => { delete f.bundle.state.code.version; }},
+        {name: 'selected generated BASIC view', code: 'source-selection-required', location: 'document.selectedLang',
+            change: f => {
+                const code = f.bundle.state.code;
+                code.selectedLang = 'basic';
+                code.projections.basic = {code: '10 PRINT "generated"', sourceRevision: code.revision,
+                    options: {}, diagnostics: [], execution: null};
+            }},
+        {name: 'another authored target', code: 'app-archive-profile', location: bundlePath + ':state.code',
+            change: f => { f.bundle.state.code.target = 'stc'; }},
+        {name: 'another project surface', code: 'app-project-section', location: bundlePath + ':state.circuit',
+            change: f => { f.bundle.state.circuit = {parts: [], wires: []}; }},
+        {name: 'nonempty Controller', code: 'app-project-section', location: bundlePath + ':state.controller',
+            change: f => { f.bundle.state.controller = {version: 1, mode: 'play', widgets: [{name: 'button'}]}; }},
+        {name: 'unreviewed Controller preferences', code: 'app-project-section', location: bundlePath + ':state.controller',
+            change: f => { f.bundle.state.controller = {version: 1, mode: 'edit', widgets: [], hideBindings: true}; }},
+        {name: 'unclaimed archive resource', code: 'app-project-resource', location: 'notes.txt',
+            editZip: zip => zip.file('notes.txt', 'Saved extra project content.')},
+        {name: 'missing project graph', code: 'app-project-missing', editZip: zip => zip.remove('project.json')},
+        {name: 'malformed project graph JSON', code: 'app-json-invalid', location: 'project.json',
+            editZip: zip => zip.file('project.json', '{"targets":')},
+        {name: 'missing referenced costume', code: 'missing-asset', location: 'pixel.svg',
+            editZip: zip => zip.remove('pixel.svg')},
+        {name: 'member requiring path normalization', code: 'app-asset-path', location: './notes.txt',
+            editZip: zip => zip.file('./notes.txt', 'Noncanonical member name.', {createFolders: false})}
+    ];
+    for (const scenario of cases) await t.test(scenario.name, async () => {
+        const fixture = await authoredBundle();
+        scenario.change?.(fixture);
+        const archive = await packAuthoredBundle(fixture, {}, scenario.editZip);
+        await refusedArchive(directory, archive.bytes, scenario);
+    });
+});
+
+test('authored SB3 refuses external asset overrides and output aliases of its input', async t => {
+    const directory = await scratch(t), fixture = await authoredBundle();
+    const {bytes} = await packAuthoredBundle(fixture);
+    const input = path.join(directory, 'saved.sb3'), output = path.join(directory, 'source.json');
+    const assets = path.join(directory, 'assets'), alias = path.join(directory, 'archive-alias.json');
+    await mkdir(assets);
+    await writeFile(input, bytes);
+    await writeFile(output, 'keep the previous source');
+    const external = invoke('snapshot', input, '--kind', 'authored', '--assets', assets, '--out', output);
+    assert.equal(external.status, 2, external.stdout + external.stderr);
+    assert.equal(external.json.diagnostics[0].code, 'app-usage');
+    assert.equal(await readFile(output, 'utf8'), 'keep the previous source');
+    await symlink(input, alias);
+    for (const destination of [input, alias]) {
+        const refused = invoke('snapshot', input, '--kind', 'authored', '--out', destination);
+        assert.equal(refused.status, 2, refused.stdout + refused.stderr);
+        assert.equal(refused.json.diagnostics[0].code, 'app-output-is-input');
+        assert.deepEqual(await readFile(input), bytes);
+    }
+    assert.equal((await lstat(alias)).isSymbolicLink(), true);
+});
+
+// Inspect only this test's tiny, comment-free JSZip fixture to locate headers
+// for bounded corruption checks. This is not a reusable archive parser.
+const fixtureZipHeaders = bytes => {
+    const end = bytes.length - 22;
+    assert.equal(bytes.readUInt32LE(end), 0x06054b50);
+    let at = bytes.readUInt32LE(end + 16);
+    const entries = [];
+    for (let index = 0; index < bytes.readUInt16LE(end + 10); index++) {
+        assert.equal(bytes.readUInt32LE(at), 0x02014b50);
+        const length = bytes.readUInt16LE(at + 28), local = bytes.readUInt32LE(at + 42);
+        assert.equal(bytes.readUInt32LE(local), 0x04034b50);
+        entries.push({name: bytes.subarray(at + 46, at + 46 + length).toString('utf8'), central: at, local,
+            data: local + 30 + bytes.readUInt16LE(local + 26) + bytes.readUInt16LE(local + 28)});
+        at += 46 + length + bytes.readUInt16LE(at + 30) + bytes.readUInt16LE(at + 32);
+    }
+    assert.equal(at, end);
+    return entries;
+};
+
+test('authored SB3 rejects bounded archive corruption before publishing a source snapshot', async t => {
+    const directory = await scratch(t), fixture = await authoredBundle();
+    fixture.graph.targets[0].costumes.push({name: 'Spare artwork', assetId: 'spare', md5ext: 'spare.svg', dataFormat: 'svg'});
+    fixture.assets['spare.svg'] = '<svg><title>Spare artwork</title></svg>';
+    const {bytes} = await packAuthoredBundle(fixture, {compression: 'STORE'});
+    assert.ok(bytes.byteLength < 16 * 1024, 'All malformed fixtures remain small.');
+    await archiveSnapshot(directory, bytes);
+    const headers = fixtureZipHeaders(bytes), pixel = headers.find(entry => entry.name === 'pixel.svg');
+    const spare = headers.find(entry => entry.name === 'spare.svg'), graph = headers.find(entry => entry.name === 'project.json');
+    assert.ok(pixel && spare && graph);
+    const cases = [
+        {name: 'CRC after a one-byte media change', code: 'app-archive-invalid', location: 'pixel.svg', message: /CRC/,
+            change: copy => { copy[pixel.data] ^= 1; }},
+        {name: 'different local and central member names', code: 'app-archive-invalid', location: 'pixel.svg', message: /identities differ/,
+            change: copy => { copy[pixel.local + 30] = 'q'.charCodeAt(0); }},
+        {name: 'duplicate member names before JSZip collapses them', code: 'app-archive-invalid', location: 'pixel.svg', message: /unique/,
+            change: copy => {
+                Buffer.from('pixel.svg').copy(copy, spare.local + 30);
+                Buffer.from('pixel.svg').copy(copy, spare.central + 46);
+            }},
+        {name: 'truncated end record', code: 'app-archive-invalid', message: /end record/,
+            change: copy => copy.subarray(0, copy.length - 1)},
+        {name: 'declared project JSON exceeds its byte budget', code: 'app-file-limit', location: 'project.json',
+            change: copy => {
+                const size = APPLICATION_SOURCE_ORIGIN_LIMITS.projectBytes + 1;
+                copy.writeUInt32LE(size, graph.local + 22);
+                copy.writeUInt32LE(size, graph.central + 24);
+            }},
+        {name: 'declared media exceeds the aggregate byte budget', code: 'app-archive-size', location: 'pixel.svg',
+            change: copy => {
+                const size = APPLICATION_SOURCE_LIMITS.assetBytes + 1;
+                copy.writeUInt32LE(size, pixel.local + 22);
+                copy.writeUInt32LE(size, pixel.central + 24);
+            }},
+        {name: 'actual media exceeds its smaller declared size', code: 'app-archive-size', location: 'pixel.svg', message: /declared byte budget/,
+            change: copy => {
+                const size = Buffer.byteLength(fixture.assets['pixel.svg']) - 1;
+                copy.writeUInt32LE(size, pixel.local + 22);
+                copy.writeUInt32LE(size, pixel.central + 24);
+            }}
+    ];
+    for (const scenario of cases) await t.test(scenario.name, async () => {
+        const copy = Buffer.from(bytes), changed = scenario.change(copy) || copy;
+        await refusedArchive(directory, changed, scenario);
+    });
 });
 
 // This module returns 42 from main. The bytes are an independent Wasm fixture,

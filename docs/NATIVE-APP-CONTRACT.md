@@ -21,6 +21,7 @@ After the [source-only development setup](DEVELOPMENT.md#source-only-checks):
 node bin/bwlite.mjs app snapshot game.sb3 --kind blocks --out source.json
 node bin/bwlite.mjs app snapshot project.json --kind blocks --assets assets --out source.json
 node bin/bwlite.mjs app snapshot code-document.json --kind authored --assets assets --out source.json
+node bin/bwlite.mjs app snapshot saved-arcade.sb3 --kind authored --out source.json
 ```
 
 The authored input is a saved, versioned Code document, including `lang`,
@@ -41,6 +42,16 @@ Authored snapshots may include an asset directory but do not accept an old
 Blocks project as additional executable input. Mapping that project's resource
 metadata into authored input requires an explicit future adapter.
 
+The authored SB3 adapter selects the current version 2 bundle's
+`brickwright/state.json` → `state.code`. It admits the versioned authored
+JavaScript document targeting Arcade, including the normal empty Controller
+record saved by the GUI. Select the authored language before saving. Other
+project surfaces, nonempty or customized Controllers, legacy/future bundles
+and unaccounted resources produce explicit refusals. The saved Blocks graph
+and its referenced media are checked as container context and never replace
+the selected authored program. Runtime resources still need their own adapter.
+Do not pass `--assets` with an SB3.
+
 The resulting `brickwright-app-source-v1` JSON contains:
 
 | Field | Meaning |
@@ -49,7 +60,22 @@ The resulting `brickwright-app-source-v1` JSON contains:
 | `source` | Full Blocks project or the preserved authored document core |
 | `sourceSha256` | SHA-256 of canonical source JSON; strings retain their exact bytes |
 | `entries` | Sorted asset paths, byte lengths and SHA-256 digests |
-| `snapshotSha256` | SHA-256 binding the schema, source and complete asset inventory |
+| `origin` | Optional authored SB3 archive and consumed member identities |
+| `snapshotSha256` | SHA-256 binding the schema, source, complete asset inventory and optional origin |
+
+An authored archive has `origin.schema: "brickwright-authored-sb3-origin-v1"`.
+Its `archive` records the exact input byte length and SHA-256. `project`
+identifies `project.json`; `document` identifies `brickwright/state.json`,
+the fixed `state.code` selection and the selected `sourceSha256`. Member
+records contain their paths, uncompressed lengths and SHA-256 digests.
+The archive binds all saved context without adding it to `entries`. Changing
+an unrelated Stage image or ZIP packaging metadata changes `snapshotSha256`
+while identical authored input keeps its `sourceSha256`. Existing direct-JSON
+and Blocks snapshot identities remain unchanged when origin is omitted.
+
+Origin is an integrity record produced when reading the archive. Later
+snapshot/receipt validation checks its shape and source binding; it does not
+reopen an unavailable original archive or authenticate who created it.
 
 The snapshot records asset hashes. Keep the original assets alongside it for
 the builder. The module copies source JSON and asset bytes before its first
@@ -68,6 +94,11 @@ operations before it returns a successful build.
 The source boundary accepts up to 8 MiB of JSON, 4,096 asset files, 64 MiB of
 asset bytes and 100,000 blocks. The persisted Code document keeps its existing
 512 KiB limit. CLI SB3 input also has a 64 MiB archive/decompressed budget.
+The authored reader admits ordinary single-disk ZIP32 STORE/DEFLATE archives,
+including normal directory and streamed entries. It checks unique portable
+names and matching local/central identities before decoding, then reads each
+member within its declared budget and verifies its CRC. The project bundle
+has a separate 2 MiB limit. Unsupported ZIP layouts are explicit refusals.
 Asset paths are relative and portable. Directory snapshots reject symlinks.
 Write `--out` outside the source asset directory so it cannot overwrite an
 asset or become an unintended input to the next snapshot.

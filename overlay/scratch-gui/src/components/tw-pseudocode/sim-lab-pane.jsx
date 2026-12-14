@@ -56,7 +56,7 @@ import SimLabProperties from './sim-lab-properties.jsx';
 import SimLabShortcuts from './sim-lab-shortcuts.jsx';
 import SimLabCoach from './sim-lab-coach.jsx';
 import SimLabMotorMixer, {MIXER_OPEN_KEY} from './sim-lab-motor-mixer.jsx';
-import {setMixerMotorPower, setMixerMotorJog, manualDriveAllowed} from './sim-lab-motor-control.js';
+import {setMixerMotorPower, setMixerMotorJog, manualDriveAllowed, stopMixerMotors} from './sim-lab-motor-control.js';
 import {createManualPolicyResolver} from './sim-lab-manual-policy.js';
 import {fetchBuildLDraw} from '../../lib/bw-sim/ldraw/build-pack.js';
 import downloadBlob from '../../lib/download-blob.js';
@@ -521,15 +521,15 @@ class SimLabPane extends React.Component {
 
     onCameraPreferences = event => this.setState({cameraGestures: event.detail});
 
-    onDriveBlur = () => this.stopDrive();
+    onDriveBlur = () => this.releaseDriveInput();
 
     onDrivePointerEnd = event => {
         const pointer = this.driveHold?.owner;
-        if (pointer && typeof pointer !== 'string' && pointer.id === event.pointerId) this.stopDrive();
+        if (pointer && typeof pointer !== 'string' && pointer.id === event.pointerId) this.releaseDriveInput();
     };
 
     onDriveVisibility = () => {
-        if (document.hidden) this.stopDrive();
+        if (document.hidden) this.releaseDriveInput();
     };
 
     async componentDidMount () {
@@ -985,8 +985,6 @@ class SimLabPane extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
-        if (this.driveHold && (!this.manualControlsActive() || this.driveHold.session !== this.session)) this.stopDrive();
-        if (this.state.manualOverride && !this.manualControlsActive()) this.setManualOverride(false);
         if (prevProps.vm !== this.props.vm) {
             prevProps.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart);
             this.props.vm?.runtime?.on('PROJECT_RUN_START', this.onProgramStart);
@@ -998,6 +996,8 @@ class SimLabPane extends React.Component {
             this.toolbarStarting = null;
             if (this.state.programLoading) this.setState({programLoading: false});
         }
+        if (this.driveHold && !this.matchesDrive(this.driveHold)) this.releaseDriveInput();
+        if (this.state.manualOverride && !this.manualControlsActive()) this.setManualOverride(false);
         // The main menus reflect commands, selection and UI toggles, never the
         // physics frame/readings counters. Re-read guards at each menu click.
         const fields = ['mode', 'status', 'programLoading', 'editorTick', 'selection', 'placing',
@@ -1026,6 +1026,12 @@ class SimLabPane extends React.Component {
     }
 
     componentWillUnmount () {
+        if (this.unmounting || this.disposed) return;
+        this.unmounting = true;
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
         window.removeEventListener(CAMERA_PREFERENCES_EVENT, this.onCameraPreferences);
         window.removeEventListener('blur', this.onDriveBlur);
         window.removeEventListener('pointerup', this.onDrivePointerEnd, true);
@@ -1033,61 +1039,71 @@ class SimLabPane extends React.Component {
         document.removeEventListener('visibilitychange', this.onDriveVisibility);
         window.removeEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = false;
-        if (this.unregisterMenu) this.unregisterMenu();
-        this.props.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart);
-        // Flush first: a Build-mode edit made just before handing the hub to the
-        // arena must still be in the next save.
-        this.onBundleCollect();
-        // A running program lets go of the hub before the arena takes it.
+        attempt(() => this.unregisterMenu?.());
+        attempt(() => this.props.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart));
+        // Flush the last Build edit before handing control to another pane.
+        attempt(() => this.onBundleCollect());
         if (this.session && (this.state.status === 'running' || this.state.status === 'stopping')) {
-            try { this.pause(); } catch { /* the session may be half gone */ }
+            attempt(() => this.pause());
         }
         window.removeEventListener('bw-project-bundle-collect', this.onBundleCollect);
         window.removeEventListener('bw-project-bundle-loaded', this.onBundleLoaded);
         window.removeEventListener('pointerdown', this.onOutsidePress, true);
-        if (this.resizer) this.resizer.disconnect();
-        if (this.coarseQuery && this.coarseQuery.removeEventListener) this.coarseQuery.removeEventListener('change', this.onPointerKind);
+        attempt(() => this.resizer?.disconnect());
+        attempt(() => this.coarseQuery?.removeEventListener?.('change', this.onPointerKind));
         this.disposed = true;
-        this.shippedRequest?.abort();
-        this.programRequest?.abort();
+        attempt(() => this.shippedRequest?.abort());
+        attempt(() => this.programRequest?.abort());
         cancelAnimationFrame(this.raf);
-        this.stopClock();
-        this.teardown();
-        if (this.connections) this.observeConnection(() => this.connections.dispose());
-        this.teardownEditor();
-        if (this.unregisterRcx) this.unregisterRcx();
-        if (this.unregisterBle) this.unregisterBle();
-        if (this.unregisterBt) this.unregisterBt();
-        if (this.physics) this.physics.terminate();
+        attempt(() => this.teardown());
+        const connections = this.connections;
+        this.connections = null;
+        if (connections) attempt(() => this.observeConnection(() => connections.dispose()));
+        attempt(() => this.teardownEditor());
+        for (const key of ['unregisterRcx', 'unregisterBle', 'unregisterBt']) {
+            const unregister = this[key];
+            this[key] = null;
+            attempt(() => unregister?.());
+        }
+        const {physics, api} = this;
         this.physics = null;
-        const runtime = this.props.vm && this.props.vm.runtime;
-        if (this.api) {
-            if (runtime && runtime.robotLab === this.api) delete runtime.robotLab;
-            this.api.dispose();
+        this.api = null;
+        attempt(() => physics?.terminate());
+        const runtime = this.props.vm?.runtime;
+        if (api) {
+            if (runtime && runtime.robotLab === api) delete runtime.robotLab;
+            attempt(() => api.dispose());
         }
-        if (window.__bwSimLab && window.__bwSimLab._pane === this) {
+        if (window.__bwSimLab?._pane === this) {
             delete window.__bwSimLab;
-            window.dispatchEvent(new CustomEvent(ROBOT_LAB_EVENTS.owner, {detail: {active: false}}));
+            attempt(() => window.dispatchEvent(new CustomEvent(ROBOT_LAB_EVENTS.owner, {detail: {active: false}})));
         }
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab pane cleanup failed.');
     }
 
     teardownEditor () {
+        const {unregisterUndo, unsubscribeInsight, editView, thumbs} = this;
         clearTimeout(this.insightTimer);
-        if (this.unregisterUndo) this.unregisterUndo();
         this.unregisterUndo = null;
-        if (this.unsubscribeInsight) this.unsubscribeInsight();
         this.unsubscribeInsight = null;
-        if (this.editView) { try { this.editView.dispose(); } catch { /* a lost context may already be gone */ } }
         this.editView = null;
         this.editor = null;
         this.editorDrawn = false;
-        if (!this.disposed) this.setState({editGroup: null, pick: null, measurement: null, shortcuts: false});
-        // The pictures stay drawn (part-thumbnails.js keeps them); only the renderer goes.
-        if (this.thumbs) { try { this.thumbs.dispose(); } catch { /* a lost context may already be gone */ } }
         this.thumbs = null;
-        this.cancelCataloguePreviews();
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        attempt(() => unregisterUndo?.());
+        attempt(() => unsubscribeInsight?.());
+        if (editView) { try { editView.dispose(); } catch { /* a lost context may already be gone */ } }
+        if (!this.disposed) attempt(() => this.setState({editGroup: null, pick: null, measurement: null, shortcuts: false}));
+        // The pictures stay drawn (part-thumbnails.js keeps them); only the renderer goes.
+        if (thumbs) { try { thumbs.dispose(); } catch { /* a lost context may already be gone */ } }
+        attempt(() => this.cancelCataloguePreviews());
         this.thumbQueue.clear();
         this.thumbRestores = new Set();
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab editor cleanup failed.');
     }
 
     /** Build mode: the current model (or an empty one) in the editor. */
@@ -1549,33 +1565,48 @@ class SimLabPane extends React.Component {
     }
 
     releaseView (keepRenderer = false) {
-        if (this.view) { try { this.view.dispose(); } catch { /* a lost context may already be gone */ } }
+        const {view, viewRenderer: renderer} = this;
         this.view = null;
-        const renderer = this.viewRenderer;
-        if (!renderer) return;
-        renderer.domElement.remove();
-        const lost = renderer.getContext().isContextLost();
-        if (keepRenderer && !lost) return;
         this.viewRenderer = null;
-        renderer.dispose();
-        if (!lost) renderer.forceContextLoss();
+        if (view) { try { view.dispose(); } catch { /* a lost context may already be gone */ } }
+        if (!renderer) return;
+        const errors = [];
+        try { renderer.domElement.remove(); } catch (error) { errors.push(error); }
+        let lost = false;
+        try { lost = renderer.getContext().isContextLost(); } catch (error) { errors.push(error); }
+        if (keepRenderer && !lost && !errors.length && !this.viewRenderer) {
+            this.viewRenderer = renderer;
+            return;
+        }
+        try { renderer.dispose(); } catch (error) { errors.push(error); }
+        if (!lost) {
+            try { renderer.forceContextLoss(); } catch (error) { errors.push(error); }
+        }
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab renderer cleanup failed.');
     }
 
     teardown ({preserveProgram = false, keepRenderer = false} = {}) {
-        this.manualJogs.clear();
-        this.stopDrive();
+        const {session, unsubscribeDrawing, unregisterBt, connections} = this;
+        this.session = null;
+        this.unsubscribeDrawing = null;
+        this.unregisterBt = null;
         this.manualPolicy = null;
         this.runConnection = null;
-        this.releaseRadioConnection();
-        if (this.connections) this.observeConnection(() => this.connections.setScene(null, {preserveProgram}));
-        if (this.unregisterBt) this.observeConnection(() => this.unregisterBt());
-        this.stopClock();
-        if (this.unsubscribeDrawing) this.unsubscribeDrawing();
-        this.unsubscribeDrawing = null;
-        this.releaseView(keepRenderer);
-        if (this.session) this.session.dispose();
-        this.session = null;
-        if (this.api) this.api.sessionChanged();
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        attempt(() => this.manualJogs.clear());
+        attempt(() => this.stopDrive());
+        attempt(() => this.releaseRadioConnection());
+        if (connections) attempt(() => this.observeConnection(() => connections.setScene(null, {preserveProgram}), session));
+        if (unregisterBt) attempt(() => this.observeConnection(unregisterBt, session));
+        attempt(() => this.stopClock());
+        attempt(() => unsubscribeDrawing?.());
+        attempt(() => this.releaseView(keepRenderer));
+        attempt(() => session?.dispose());
+        if (!this.session) attempt(() => this.api?.sessionChanged());
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab model cleanup failed.');
     }
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
@@ -1753,7 +1784,7 @@ class SimLabPane extends React.Component {
         return this.manualPolicy?.session === this.session ? this.manualPolicy : {available: false, manualJog: null};
     }
 
-    async resolveManualControlPolicy (model, text) {
+    resolveManualControlPolicy (model, text) {
         try {
             // Do not recognize an import after the parser refused additional geometry or malformed input.
             if (this.lib.parseModel(text).refusals.length) return {available: true, manualJog: null};
@@ -1959,18 +1990,38 @@ class SimLabPane extends React.Component {
         const current = () => !this.disposed && this.loadToken === token && this.shippedRequest === shippedRequest &&
             this.props?.vm === vm && (sceneCommitted ||
                 (!shippedRequest?.signal.aborted && handoff?.isCurrent() !== false));
+        const reportLoadFailure = error => {
+            if (current()) this.setState({...(sceneCommitted && {status: 'failed'}),
+                programLoading: false, message: this.t('failed', {error: error.message})});
+            return false;
+        };
+        const discardSession = (session, error) => {
+            try { session?.dispose(); } catch (cleanupError) {
+                error = error ? new AggregateError([error, cleanupError], error.message) : cleanupError;
+            }
+            return error ? reportLoadFailure(error) : false;
+        };
         // A reset or mat change rebuilds the same brick. A new model starts without its predecessor's program.
         const rcxImage = preserveRcxProgram ? this.rcxHub()?.image : null;
         const replaceScene = () => {
-            if (shippedRequest && this.session && (programLoading || this.state.status === 'running')) this.pause();
+            let pauseError;
+            if (shippedRequest && this.session && (programLoading || this.state.status === 'running')) {
+                try { this.pause(); } catch (error) { pauseError = error; }
+            }
             if (!current()) return false;
             sceneCommitted = true;
             this.measurementContext = null;
             this.measurementPreview = null; this.measurementPreviewReader = null; this.measurementReader = null;
             this.measurementRows = []; this.measurementSampleTime = null; this.measurementRowsTime = null;
             this.clearReplay();
-            this.teardown({preserveProgram, keepRenderer: true});
             this.firmware = null;
+            try { this.teardown({preserveProgram, keepRenderer: true}); }
+            catch (error) {
+                const failure = pauseError ? new AggregateError([pauseError, error], error.message) : error;
+                return reportLoadFailure(failure);
+            }
+            if (pauseError) return reportLoadFailure(pauseError);
+            if (!current()) return false;
             this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading,
                 runNeedsProgram: false, message: '', issues: [], blockers: [], simMs: 0, rtf: null, view3d: 'loading'});
             return true;
@@ -2002,7 +2053,7 @@ class SimLabPane extends React.Component {
                 return false;
             }
         }
-        let result;
+        let result, manualPolicy, insight;
         try {
             // A model naming a part beyond the catalogue's core (sim-lab.js) loads the rest first.
             await this.lib.catalogFor(text);
@@ -2021,17 +2072,18 @@ class SimLabPane extends React.Component {
                 if (!current() || !replaceScene()) return false;
             }
             result = await SimSession.fromText(text, {hubState: this.hub, catalog: CATALOG, mat, prepared,
-                worker: this.physicsClient(), ...(firmware ? {createHub: firmware.createHub} : {})});
+                worker: this.physicsClient(), isCurrent: current, ...(firmware ? {createHub: firmware.createHub} : {})});
+            if (result.session && current()) {
+                manualPolicy = this.resolveManualControlPolicy(result.model, text);
+                if (current()) insight = this.lib.insightOf(result.runModel, result.session.mechanism, CATALOG, result.issues);
+            }
         } catch (error) {
+            if (result?.session) return discardSession(result.session, error);
             firmware?.driver.end().catch(() => {});
-            if (current()) this.setState({
-                ...(sceneCommitted && {status: 'failed'}),
-                programLoading: false, message: this.t('failed', {error: error.message})
-            });
-            return false;
+            return reportLoadFailure(error);
         }
         if (!result.session) firmware?.driver.end().catch(() => {});
-        if (!current()) { result.session?.dispose(); return; }
+        if (!current()) { discardSession(result.session); return; }
         const {session, issues, model, runModel} = result;
         if (!session) {
             this.setState({
@@ -2040,16 +2092,16 @@ class SimLabPane extends React.Component {
             });
             return false;
         }
-        const manualPolicy = await this.resolveManualControlPolicy(model, text);
-        if (!current()) { session.dispose(); return; }
-        const insight = this.lib.insightOf(runModel, session.mechanism, CATALOG, issues);
         if (this.state.challenge) {
             const changedModel = !preserveRcxProgram && this.opened && this.opened.text !== text;
             const changedMat = mat !== this.state.mat &&
                 this.lib.CHALLENGES.find(c => c.id === this.state.challenge)?.mat !== (mat || 'plain');
             if (changedModel || changedMat) this.endChallenge({preserveRequest: Boolean(challengeRequest)});
         }
-        if (openInSimulate && this.editor) this.teardownEditor();
+        if (openInSimulate && this.editor && current()) {
+            try { this.teardownEditor(); } catch (error) { return discardSession(session, error); }
+        }
+        if (!current()) { discardSession(session); return; }
         this.opened = {text, name};
         this.session = session;
         this.setState({modelFile: name, shipped, mat, route,
@@ -2085,9 +2137,9 @@ class SimLabPane extends React.Component {
         this.measurementSelection = experimentIssue ? [] : savedExperiments?.selection || this.measurementRecording.selectionFor(text, this.measurementContext.modelSha256);
         if (rcxImage) this.rcxHub()?.loadProgram(rcxImage);
         if (this.api) this.api.sessionChanged();
-        // The worker could not run the scene (no WebAssembly in workers, say): the physics runs
-        // here, and later models do not try the worker again.
-        if (session.workerError && this.physics && !session.lockstep) { this.physics.terminate(); this.physics = false; }
+        // A scene-specific fallback keeps a healthy worker available for the
+        // next model. A failed transport cannot accept any further requests.
+        if (session.workerError && this.physics?.failed && !session.lockstep) { this.physics.terminate(); this.physics = false; }
         const viewIsCurrent = () => !this.disposed && token === this.loadToken && this.session === session;
         let view3d = 'webgl';
         try {
@@ -2132,9 +2184,12 @@ class SimLabPane extends React.Component {
             this.view.render(session.viewSnapshot());
         } catch (error) {
             if (!viewIsCurrent()) return;
-            this.releaseView();
+            let message = error.message;
+            try { this.releaseView(); }
+            catch (cleanupError) { message = `${message} (${cleanupError.message})`; }
+            if (!viewIsCurrent()) return;
             view3d = 'fallback';
-            this.setState({message: this.t('noWebgl', {error: error.message})});
+            this.setState({message: this.t('noWebgl', {error: message})});
         }
         if (!viewIsCurrent()) return;
         this.configureMeasurementObservations();
@@ -3029,61 +3084,119 @@ class SimLabPane extends React.Component {
             !this.state.programLoading && this.state.status !== 'loading' && this.state.status !== 'failed';
     }
 
+    drivePorts () {
+        if (!this.manualControlsActive() || !this.session.bridge || !this.spikeScene()) return null;
+        const {available, manualJog} = this.manualControlPolicy();
+        const ports = this.hub.movementPair ?? ['A', 'B'];
+        return available && manualDriveAllowed(manualJog, ports) ? ports : null;
+    }
+
+    matchesDrive (hold) {
+        if (this.session !== hold.session || this.hub !== hold.hub || this.props.vm !== hold.vm) return false;
+        const ports = this.drivePorts();
+        return ports && hold.ports.every((port, i) => port === ports[i]);
+    }
+
     stopDrive () {
         const hold = this.driveHold;
         this.driveHold = null;
-        if (hold) for (const port of hold.ports) hold.hub.motors.stop(port);
+        if (!hold || (hold.session && this.session && hold.session !== this.session && hold.hub === this.hub)) return;
+        const errors = [];
+        for (const port of hold.ports) {
+            try { hold.hub.motors.stop(port); } catch (error) { errors.push(error); }
+        }
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab drive cleanup failed.');
+    }
+
+    releaseDriveInput () {
+        const {session} = this;
+        try { this.stopDrive(); }
+        catch (error) {
+            if (!this.disposed && this.session === session) this.setState({message: error.message || String(error)});
+        }
     }
 
     /** Hold-to-drive with the movement pair (left mounted mirrored). */
     drive (direction, owner, speed = this.state.driveSpeed) {
         const factors = {forward: [1, 1], back: [-1, -1], left: [-0.6, 0.6], right: [0.6, -0.6]};
-        if (!Object.hasOwn(factors, direction) || !this.manualControlsActive() || !this.session.bridge || !this.spikeScene()) return;
-        const policy = this.manualControlPolicy();
-        const hub = this.hub;
-        const ports = hub.movementPair ?? ['A', 'B'];
-        if (!policy.available || !manualDriveAllowed(policy.manualJog, ports)) return;
-        const hold = this.driveHold;
-        if (hold && (hold.hub !== hub || hold.ports.some((port, i) => port !== ports[i]))) this.stopDrive();
+        if (!Object.hasOwn(factors, direction) || !Number.isFinite(speed) || speed < 0 || speed > 100) return false;
+        const ports = this.drivePorts();
+        if (!ports) return false;
+        const {session, hub} = this;
+        const request = {session, hub, vm: this.props.vm, ports: [...ports], direction, owner};
         const enablingOverride = !this.state.manualOverride;
-        if (enablingOverride) this.setManualOverride(true);
-        hub.setSimulationEnabled(true);
-        // Entering override pauses synchronously, before React publishes the new status.
-        if (enablingOverride || this.state.status !== 'running') {
-            this.startClock();
-            this.setState({status: 'running'});
+        let prior = this.driveHold ?? null;
+        const canStart = () => this.matchesDrive(request) && (this.driveHold ?? null) === prior;
+        const active = () => {
+            if (this.driveHold !== request) return false;
+            const matches = this.matchesDrive(request);
+            if (this.driveHold !== request) return false;
+            if (matches) return true;
+            this.stopDrive();
+            return false;
+        };
+        try {
+            const [left, right] = request.ports;
+            const [l, r] = factors[direction];
+            const speeds = [-l * hub.motors.percentToDps(left, speed), r * hub.motors.percentToDps(right, speed)];
+            if (!speeds.every(Number.isFinite) || !canStart()) return false;
+            if (prior && (enablingOverride || !this.matchesDrive(prior))) {
+                this.stopDrive();
+                prior = null;
+            }
+            if (!canStart()) return false;
+            if (enablingOverride && this.setManualOverride(true) === false) return false;
+            if (!canStart()) return false;
+
+            this.driveHold = request;
+            hub.setSimulationEnabled(true);
+            if (!active()) return false;
+            // Entering override pauses synchronously, before React publishes the new status.
+            if (enablingOverride || this.state.status !== 'running') {
+                this.startClock();
+                if (!active()) return false;
+                this.setState({status: 'running'});
+            }
+            if (!active()) return false;
+            hub.motors.runAtSpeed(left, speeds[0]);
+            if (!active()) return false;
+            hub.motors.runAtSpeed(right, speeds[1]);
+            return active();
+        } catch (error) {
+            const errors = [error];
+            if (this.driveHold === request) {
+                try { this.stopDrive(); } catch (cleanupError) { errors.push(cleanupError); }
+            }
+            if (!this.disposed && this.session === session && this.props.vm === request.vm) {
+                this.setState({message: errors.map(cause => cause.message || String(cause)).join(' / ')});
+            }
+            return false;
         }
-        const [left, right] = ports;
-        const [l, r] = factors[direction];
-        this.driveHold = {session: this.session, hub, ports: [...ports], direction, owner};
-        hub.motors.runAtSpeed(left, -l * hub.motors.percentToDps(left, speed));
-        hub.motors.runAtSpeed(right, r * hub.motors.percentToDps(right, speed));
     }
 
     onDriveKey (event, down, session) {
         if (this.session !== session) return;
         const key = event.key;
-        if (!down && this.driveHold?.owner === key) {
+        if (!down && this.driveHold?.owner === key && this.driveHold.session === session) {
             event.preventDefault();
-            this.stopDrive();
+            this.releaseDriveInput();
             return;
         }
-        if (event.target.closest('input, select, textarea, [contenteditable="true"]')) return;
+        if (event.target?.closest?.('input, select, textarea, [contenteditable="true"]')) return;
         const direction = {ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right'}[key] ||
-            ((key === ' ' || key === 'Enter') && event.target.dataset.driveDirection);
+            ((key === ' ' || key === 'Enter') && event.target?.dataset?.driveDirection);
         if (!direction) return;
         event.preventDefault();
         if (down && !event.repeat) this.drive(direction, key);
     }
 
     setDriveSpeed (speed) {
-        this.setState({driveSpeed: speed});
+        if (!Number.isFinite(speed) || speed < 0 || speed > 100) return;
         const hold = this.driveHold;
-        if (!hold) return;
-        const ports = this.hub.movementPair ?? ['A', 'B'];
-        if (!this.manualControlsActive() || this.session !== hold.session || hold.hub !== this.hub ||
-            !Array.isArray(ports) || hold.ports.some((port, i) => port !== ports[i])) {
-            this.stopDrive();
+        this.setState({driveSpeed: speed});
+        if (!hold || this.driveHold !== hold) return;
+        if (!this.matchesDrive(hold)) {
+            this.releaseDriveInput();
             return;
         }
         this.drive(hold.direction, hold.owner, speed);
@@ -3130,18 +3243,34 @@ class SimLabPane extends React.Component {
     }
 
     setManualOverride (enabled) {
-        if (enabled && (!this.manualControlsActive() || !this.manualControlPolicy().available || this.state.manualOverride)) return;
-        if (enabled) this.pause();
-        this.stopDrive();
-        for (const motor of this.api?.motors() || []) if (motor.direct) setMixerMotorPower(this.api, motor.id, 0);
+        if (enabled && (!this.manualControlsActive() || !this.manualControlPolicy().available || this.state.manualOverride)) return false;
+        const {session, api} = this;
+        const vm = this.props.vm;
+        const current = () => !this.disposed && this.session === session && this.api === api && this.props.vm === vm;
+        const errors = [];
+        if (enabled) {
+            try { this.pause(); } catch (error) { errors.push(error); }
+        }
+        if (!current()) return false;
+        try { this.stopDrive(); } catch (error) { errors.push(error); }
+        if (!current()) return false;
+        errors.push(...stopMixerMotors(api, current));
+        if (!current()) return false;
         this.manualJogs.clear();
-        this.setState({manualOverride: enabled, mixer: {session: this.session, power: {}}});
+        this.setState({manualOverride: enabled && !errors.length, mixer: {session, power: {}},
+            ...(errors.length ? {message: errors.map(error => error.message || String(error)).join(' / ')} : {})});
+        return !errors.length;
     }
 
     closeManualControls () {
-        if (this.state.manualOverride) this.setManualOverride(false);
-        else this.stopDrive();
-        this.setState({controlsOpen: false});
+        const {session} = this;
+        try {
+            if (this.state.manualOverride) this.setManualOverride(false);
+            else this.stopDrive();
+        } catch (error) {
+            if (this.session === session && !this.disposed) this.setState({message: error.message || String(error)});
+        }
+        if (this.session === session && !this.disposed) this.setState({controlsOpen: false});
     }
 
     /** Manual commands are explicitly enabled; their sliders never pretend to be program telemetry. */
@@ -3165,7 +3294,8 @@ class SimLabPane extends React.Component {
 
     renderMixer (button, brick) {
         if (!this.api) return null;
-        const s = this.session;
+        const {session: s, api} = this;
+        const vm = this.props.vm;
         const power = this.state.mixer.session === s ? this.state.mixer.power : {};
         const lang = this.locale === 'de' ? 'de' : 'en';
         const {available, manualJog} = this.manualControlPolicy();
@@ -3176,7 +3306,7 @@ class SimLabPane extends React.Component {
                 manualJog: manualJog?.[m.port], jogBusy: this.manualJogs.get(m.id)?.session === s,
                 angleDeg: enc && enc.ok ? enc.angleDeg : null};
         });
-        const current = () => this.manualControlsActive() && this.session === s;
+        const current = () => this.manualControlsActive() && this.session === s && this.api === api && this.props.vm === vm;
         const setPower = (id, pct) => {
             if (!current() || !this.state.manualOverride || !Number.isFinite(pct) || Math.abs(pct) > 100) return;
             const motor = this.api.motors().find(m => m.id === id);
@@ -3185,9 +3315,16 @@ class SimLabPane extends React.Component {
             const policy = this.manualControlPolicy();
             if (pct !== 0 && (!policy.available || policy.manualJog?.[motor.port] !== undefined)) return;
             const sharedHub = s.hubs?.find(h => h.hub.hubState === this.hub);
-            if (sharedHub && motor.hub === sharedHub.id && this.driveHold?.ports.includes(motor.port)) this.stopDrive();
-            const r = setMixerMotorPower(this.api, id, pct);
-            if (!r?.ok) return;
+            let result;
+            try {
+                if (sharedHub && motor.hub === sharedHub.id && this.driveHold?.ports.includes(motor.port)) this.stopDrive();
+                if (!current() || !this.state.manualOverride) return;
+                result = setMixerMotorPower(api, id, pct);
+            } catch (error) {
+                if (current()) this.setState({message: error.message || String(error)});
+                return;
+            }
+            if (!current() || !result?.ok) return;
             this.manualJogs.delete(id);
             this.setState(st => this.session === s ?
                 {mixer: {session: s, power: {...(st.mixer.session === s ? st.mixer.power : {}), [id]: pct}}} : null);
@@ -3212,11 +3349,12 @@ class SimLabPane extends React.Component {
                 refresh();
             };
             try {
-                const result = setMixerMotorJog(this.api, id, limits, direction, {enabled: this.state.manualOverride, busy});
+                const ownsJog = () => current() && this.state.manualOverride && this.manualJogs.get(id) === token;
+                const result = setMixerMotorJog(api, id, limits, direction, {enabled: this.state.manualOverride, busy, isCurrent: ownsJog});
                 if (!result?.ok) { finished(); return; }
                 if (!result.done || typeof result.done.then !== 'function') {
                     // A finite command without completion feedback cannot safely accept another jog.
-                    setMixerMotorPower(this.api, id, 0);
+                    if (ownsJog()) setMixerMotorPower(api, id, 0);
                     finished();
                     return;
                 }
@@ -3246,12 +3384,16 @@ class SimLabPane extends React.Component {
                 onPower={setPower} onJog={jog} onStop={id => setPower(id, 0)}
                 onStopAll={() => {
                     if (!current()) return;
-                    this.stopDrive();
-                    try { this.props.vm.stopAll(); }
-                    catch (error) { this.setState({message: error.message || String(error)}); }
-                    for (const motor of this.api.motors()) if (motor.direct) setMixerMotorPower(this.api, motor.id, 0);
+                    const errors = [];
+                    try { this.stopDrive(); } catch (error) { errors.push(error); }
+                    if (!current()) return;
+                    try { vm.stopAll(); } catch (error) { errors.push(error); }
+                    if (!current()) return;
+                    errors.push(...stopMixerMotors(api, current));
+                    if (!current()) return;
                     this.manualJogs.clear();
-                    this.setState({mixer: {session: s, power: {}}});
+                    this.setState({mixer: {session: s, power: {}},
+                        ...(errors.length ? {message: errors.map(error => error.message || String(error)).join(' / ')} : {})});
                 }} />
         );
     }
@@ -3260,7 +3402,7 @@ class SimLabPane extends React.Component {
         const session = this.session;
         const release = event => {
             const owner = this.driveHold?.owner;
-            if (this.session === session && owner?.target === event.currentTarget && owner.id === event.pointerId) this.stopDrive();
+            if (this.session === session && owner?.target === event.currentTarget && owner.id === event.pointerId) this.releaseDriveInput();
         };
         const hold = direction => ({
             'data-drive-direction': direction,
@@ -3295,7 +3437,7 @@ class SimLabPane extends React.Component {
                 onKeyDown={e => this.onDriveKey(e, true, session)} onKeyUp={e => this.onDriveKey(e, false, session)}
                 onBlur={e => {
                     if (this.session === session && typeof this.driveHold?.owner === 'string' &&
-                        !e.currentTarget.contains(e.relatedTarget)) this.stopDrive();
+                        !e.currentTarget.contains(e.relatedTarget)) this.releaseDriveInput();
                 }}
                 role="group" aria-label={this.text.drive}
                 style={{display: 'flex', alignItems: 'center', flexWrap: 'nowrap', flexShrink: 0, gap: 4, fontSize: 12, minWidth: 0}}>

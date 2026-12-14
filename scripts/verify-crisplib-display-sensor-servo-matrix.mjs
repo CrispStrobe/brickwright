@@ -7,6 +7,8 @@ import {fileURLToPath} from 'node:url';
 
 const examples = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
 const verifier = fileURLToPath(new URL('./verify-crisplib-display-sensor-servo.mjs', import.meta.url));
+const stcDisplay = fileURLToPath(new URL('./verify-crisplib-stc89-displays.mjs', import.meta.url));
+const stcSensorServo = fileURLToPath(new URL('./verify-crisplib-stc89-sensor-servo.mjs', import.meta.url));
 const index = JSON.parse(await readFile(new URL('index.json', examples), 'utf8'));
 const displays = ['lcd20', 'oled-text', 'sh1106-text'];
 const parts = ['bmp280', 'servo', ...displays];
@@ -18,7 +20,8 @@ const platforms = {
     stm32g030: 'stm32g030',
     pico: 'pico',
     z80: 'z80',
-    via: 'via'
+    via: 'via',
+    stc89: 'stc89'
 };
 const selected = process.argv.slice(2);
 const boards = Object.keys(platforms);
@@ -38,8 +41,11 @@ for (const profile of new Set(selectedBoards.length ? selectedBoards : boards)) 
         assert.equal(entries.length, 5, name);
         for (const {id, machinePreset, files: {rom}} of entries) {
             const board = profile === 'via' ? machinePreset === 'ack-eater65c02' ? 'gpascal' : 'eater' : profile;
-            const result = spawnSync(process.execPath, [verifier, board, device, fileURLToPath(new URL(rom, examples))],
-                {encoding: 'utf8'});
+            const image = fileURLToPath(new URL(rom, examples));
+            const args = profile === 'stc89' ?
+                [displays.includes(device) ? stcDisplay : stcSensorServo, device, image] :
+                [verifier, board, device, image];
+            const result = spawnSync(process.execPath, args, {encoding: 'utf8'});
             ++routes;
             if (result.status !== 0) {
                 ++failures;

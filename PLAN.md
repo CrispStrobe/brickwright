@@ -51,6 +51,13 @@ complete fixture. Preference-only edits keep the native program unchanged but
 change the source/receipt identity; authored edits change native behavior.
 Unknown modes and external assets still refuse. See the
 [saved document milestone](docs/NATIVE-APP-COMPILATION-ROADMAP.md#saved-editor-document-delivery--14-december-2026).
+The [authored saved-project handoff](docs/NATIVE-APP-COMPILATION-ROADMAP.md#authored-saved-project-delivery--14-december-2026)
+also reads that selected Arcade document directly from a current `.sb3`.
+The source receipt binds the original archive separately from executable
+resources. The actual editor/GUI save routine supplies the native fixture;
+relocated ELF checks distinguish unrelated saved media changes from authored
+program edits. Other project surfaces and external runtime resources remain
+explicitly outside this bounded adapter.
 After relocation, `brickwright app desktop my-app --out launchers` checks
 the delivery and generates a Linux desktop entry for its installed path.
 The general Blocks/pseudocode/BASIC and editor export, qualified platform floor,
@@ -60,10 +67,13 @@ desktop menu presentation and other OS/CPU cells remain open under NA-05/10.
 desktop launcher have been rechecked, and the production editor now meets
 its unchanged startup budget. Electron lesson rendering and offline project
 replay also pass the supplementary browser check. [Integration PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759)
-remains unmerged: five CrispLib breadboard fixtures, references to ROM
-execution evidence and complete wired compiler execution still need qualification,
-followed by selected CI on the resulting head. The wired target-loading fault
-is repaired. The [continuation evidence](docs/NATIVE-APP-COMPILATION-ROADMAP.md#integration-continuation--14-december-2026)
+remains unmerged: five CrispLib breadboard fixtures (including a keypad that
+needs an upstream connector/footprint), remaining external-ROM/compiled-matrix
+execution references and the zero-test Electron CPC census still block landing.
+The preceding candidate passed hosted native packaging and compiled
+Electron/6502 execution. The stale simulation/audit/matrix fixtures are repaired;
+fresh selected integration CI is required on the resulting head.
+The [continuation evidence](docs/NATIVE-APP-COMPILATION-ROADMAP.md#integration-continuation--14-december-2026)
 records those integration blockers and the open native platform cells.
 
 ## 386DX on a breadboard and functional PC

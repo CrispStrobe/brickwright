@@ -15,6 +15,8 @@ on:
       - 'test/native-app-editor-document.test.mjs'
       - 'test/helpers/native-app-editor-document.mjs'
       - 'test/arcade-linux-aot-probe.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
       - 'packages/scratch-gui/package-lock.json'
       - 'LICENSE'
   push:
@@ -31,6 +33,8 @@ on:
       - 'test/native-app-editor-document.test.mjs'
       - 'test/helpers/native-app-editor-document.mjs'
       - 'test/arcade-linux-aot-probe.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
       - 'packages/scratch-gui/package-lock.json'
       - 'LICENSE'
   workflow_dispatch:
@@ -64,24 +68,55 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential binutils pkg-config libsdl2-dev desktop-file-utils libglib2.0-bin python3
-      - name: Install the exact TypeScript package from the existing GUI lock
+      - name: Install exact TypeScript and JSZip packages from existing locks
         env:
           NATIVE_AOT_TOOLS: ${{ runner.temp }}/native-aot-tools
         run: |
           node --input-type=module <<'NODE'
           import {mkdir, readFile, writeFile} from 'node:fs/promises';
-          import {join} from 'node:path';
-          const lock = JSON.parse(await readFile('packages/scratch-gui/package-lock.json', 'utf8'));
-          const entry = lock.packages['node_modules/typescript'];
-          if (!entry?.version || !entry.integrity || !entry.resolved) throw new Error('Missing locked TypeScript package.');
+          import {join, posix} from 'node:path';
+          const dependencies = {}, packages = {};
+          const resolveDependency = (lock, from, name) => {
+            for (let parent = from; ; parent = posix.dirname(parent)) {
+              if (posix.basename(parent) !== 'node_modules') {
+                const key = posix.join(parent, 'node_modules', name);
+                if (lock.packages[key]) return key;
+              }
+              if (parent === '.') break;
+            }
+            throw new Error(`Missing locked dependency ${name} from ${from}.`);
+          };
+          const include = (lock, key) => {
+            const entry = lock.packages?.[key];
+            if (!entry?.version || !entry.integrity || !entry.resolved || entry.link) {
+              throw new Error(`Missing complete locked package ${key}.`);
+            }
+            const packageEntry = {...entry};
+            delete packageEntry.dev;
+            delete packageEntry.devOptional;
+            if (packages[key]) {
+              if (JSON.stringify(packages[key]) !== JSON.stringify(packageEntry)) {
+                throw new Error(`Conflicting locked package ${key}.`);
+              }
+              return;
+            }
+            // Keep the original lock paths so nested versions resolve identically.
+            packages[key] = packageEntry;
+            for (const name of Object.keys({...entry.dependencies, ...entry.optionalDependencies})) {
+              include(lock, resolveDependency(lock, key, name));
+            }
+          };
+          for (const [name, file] of [['typescript', 'packages/scratch-gui/package-lock.json'], ['jszip', 'package-lock.json']]) {
+            const lock = JSON.parse(await readFile(file, 'utf8'));
+            const key = `node_modules/${name}`;
+            include(lock, key);
+            dependencies[name] = packages[key].version;
+          }
           const directory = process.env.NATIVE_AOT_TOOLS;
-          const dependencies = {typescript: entry.version};
-          const packageEntry = {...entry};
-          delete packageEntry.dev;
           await mkdir(directory, {recursive: true});
           await writeFile(join(directory, 'package.json'), JSON.stringify({private: true, dependencies}));
           await writeFile(join(directory, 'package-lock.json'), JSON.stringify({lockfileVersion: 3,
-            requires: true, packages: {'': {dependencies}, 'node_modules/typescript': packageEntry}}));
+            requires: true, packages: {'': {dependencies}, ...packages}}));
           NODE
           npm ci --prefix "$NATIVE_AOT_TOOLS" --ignore-scripts --no-audit --no-fund
       - name: Compile, relocate and exercise the delivered packages

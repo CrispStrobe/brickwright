@@ -78,7 +78,8 @@ const MESSAGES = {
         'bad-button': 'There is no button "{ref}" on hub {hub} (buttons: {list}).',
         'bad-button-state': 'A button state must be true or false.',
         'buttons-unavailable': 'Button input is being released.',
-        'scene-changed': 'The Robot Lab model changed before the button press.'
+        'scene-changed': 'The Robot Lab model changed before the operation finished.',
+        superseded: 'A newer Robot Lab operation replaced this request.'
     },
     de: {
         'no-model': 'Im Robot Lab ist noch kein Modell geladen.',
@@ -94,7 +95,8 @@ const MESSAGES = {
         'bad-button': 'Hub {hub} hat keine Taste „{ref}“ (Tasten: {list}).',
         'bad-button-state': 'Ein Tastenzustand muss true oder false sein.',
         'buttons-unavailable': 'Die Tasteneingabe wird gerade freigegeben.',
-        'scene-changed': 'Das Robot-Lab-Modell wurde vor dem Tastendruck gewechselt.'
+        'scene-changed': 'Das Robot-Lab-Modell wurde vor Abschluss des Vorgangs gewechselt.',
+        superseded: 'Ein neuerer Robot-Lab-Vorgang hat diese Anfrage ersetzt.'
     }
 };
 
@@ -174,11 +176,16 @@ export const createRobotLabApi = (host) => {
     const lang = () => ((host.locale && host.locale()) === 'de' ? 'de' : 'en');
     const say = (code, values = {}) => fill(MESSAGES[lang()][code] || code, values);
     const refuse = (code, values) => ({ok: false, code, message: say(code, values)});
-    const session = () => {
-        const s = host.getSession && host.getSession();
+    let disposed = false;
+    let changing = false;
+    let revision = 0;
+    const hostSession = () => {
+        const s = host.getSession?.();
         return s && !s._disposed ? s : null;
     };
+    const session = () => disposed ? null : hostSession();
     const status = () => {
+        if (disposed) return 'no-model';
         const s = session();
         const st = host.getStatus ? host.getStatus() : (s ? 'ready' : 'no-model');
         if (!s && st !== 'loading' && st !== 'failed') return 'no-model';
@@ -221,8 +228,7 @@ export const createRobotLabApi = (host) => {
         return cache;
     };
 
-    const findMotor = ref => {
-        const sc = scene();
+    const findMotor = (ref, sc = scene()) => {
         if (!sc) return null;
         const r = String(ref ?? '').trim();
         return sc.motors.find(x => x.id === r) || sc.motors.find(x => x.part === r) || sc.motors.find(x => x.port === r) ||
@@ -238,13 +244,16 @@ export const createRobotLabApi = (host) => {
     const motorList = () => (scene()?.motors || []).map(x => x.port).join(', ') || '–';
 
     // ---- motor commands that wait: a new scene ends every wait ---------------------------
-    let gone = [];
-    const untilGone = () => new Promise(resolve => gone.push(resolve));
+    const motorWaits = new Set();
 
     const setMotor = (ref, command = {}) => {
-        const s = session();
-        if (!s) return noSession();
-        const motor = findMotor(ref);
+        const stamp = revision;
+        const sc = scene();
+        if (!sc) return noSession();
+        if (!command || typeof command !== 'object' || Array.isArray(command)) {
+            return refuse('bad-command', {why: 'Expected a motor command object.'});
+        }
+        const motor = findMotor(ref, sc);
         if (!motor) return refuse('no-motor', {ref, list: motorList()});
         const hub = motor.owner && motor.owner.hub;
         if (!hub || typeof hub.directCommand !== 'function') {
@@ -253,11 +262,25 @@ export const createRobotLabApi = (host) => {
         }
         // A motor told to turn makes the world run, as holding the drive pad's arrow does: first, so that
         // starting the world (the hub's simulation switched on) does not drop the command it was started for.
+        const current = () => !changing && session() === sc.session && revision === stamp &&
+            motor.owner.hub === hub && sc.session.hubs.includes(motor.owner);
+        if (!current()) return refuse('scene-changed');
         if (host.ensureRunning && command.stop === undefined) host.ensureRunning();
+        if (!current()) return refuse('scene-changed');
         const result = hub.directCommand(motor.port, command);
+        if (!current()) {
+            Promise.resolve(result.done).catch(() => {});
+            return refuse('scene-changed');
+        }
         if (!result.ok) return result.code === 'bad-command' ? refuse('bad-command', {why: result.message}) : result;
-        if (result.done) return {ok: true, done: Promise.race([result.done, untilGone().then(() => 'interrupted')])};
-        return {ok: true};
+        if (!result.done) return {ok: true};
+        let interrupt;
+        const retired = new Promise(resolve => { interrupt = () => resolve('interrupted'); });
+        motorWaits.add(interrupt);
+        const done = Promise.race([result.done, retired]);
+        const forget = () => { motorWaits.delete(interrupt); };
+        done.then(forget, forget);
+        return {ok: true, done};
     };
 
     const encoder = ref => {
@@ -320,83 +343,179 @@ export const createRobotLabApi = (host) => {
         return statik.colliders.map(c => colliderBox(c, p));
     };
 
-    /** Whether two parts (or a part and the ground / a mat's obstacle) touch now. */
+    const touchingIn = (sc, a, b) => {
+        const A = boxesOf(sc.session, sc, a);
+        const B = boxesOf(sc.session, sc, b);
+        return Boolean(A && B && A.some(x => B.some(y => boxesTouch(x, y, CONTACT_MARGIN_M))));
+    };
     const touchingNow = (a, b) => {
-        const s = session();
-        if (!s) return false;
         const sc = scene();
-        const A = boxesOf(s, sc, a);
-        const B = boxesOf(s, sc, b);
-        if (!A || !B) return false;
-        return A.some(x => B.some(y => boxesTouch(x, y, CONTACT_MARGIN_M)));
+        return sc ? touchingIn(sc, a, b) : false;
     };
 
-    // ---- contact watching: checked after every advance of simulated time ----------------
-    const watches = new Map();   // key -> {a, b, touching, latched, listeners:Set}
-    let unsubscribe = null;
-    let watched = null;
-    const keyOf = (a, b) => JSON.stringify([String(a), String(b)]);
-    const check = () => {
-        for (const w of watches.values()) {
-            const now = touchingNow(w.a, w.b);
-            if (now && !w.touching) {
+    // Contact subscriptions can outlive a scene, but each dispatch belongs to
+    // the session that produced the step.
+    const watches = new Map();
+    let subscription = null;
+    const detach = () => {
+        const previous = subscription;
+        subscription = null;
+        previous?.release?.();
+    };
+    const check = owner => {
+        const current = () => subscription === owner && session() === owner.session && revision === owner.revision;
+        if (!current()) return;
+        const sc = scene();
+        if (sc?.session !== owner.session) return;
+        for (const [key, w] of [...watches]) {
+            if (!current()) return;
+            if (watches.get(key) !== w) continue;
+            const touching = touchingIn(sc, w.a, w.b);
+            if (!current()) return;
+            const entered = touching && !w.touching;
+            w.touching = touching;
+            if (entered) {
                 w.latched = true;
                 for (const fn of [...w.listeners]) {
+                    if (!current()) return;
+                    if (!w.listeners.has(fn)) continue;
                     try { fn({a: w.a, b: w.b}); } catch (error) { setTimeout(() => { throw error; }, 0); }
                 }
             }
-            w.touching = now;
         }
     };
     const follow = () => {
-        const s = session();
-        if (s === watched) return;
-        if (unsubscribe) unsubscribe();
-        unsubscribe = null;
-        watched = s;
-        if (s && watches.size) unsubscribe = s.onAdvance(check);
+        const s = !changing && watches.size ? session() : null;
+        if (s === subscription?.session) return;
+        detach();
+        if (subscription || !s || session() !== s || !watches.size || changing) return;
+        const owner = {session: s, revision, release: null};
+        subscription = owner;
+        try {
+            const release = s.onAdvance(() => check(owner));
+            if (subscription === owner) owner.release = release;
+            else release();
+        } catch (error) {
+            if (subscription === owner) subscription = null;
+            throw error;
+        }
     };
     const watch = (a, b) => {
-        const key = keyOf(a, b);
+        const names = [String(a), String(b)];
+        const key = JSON.stringify(names);
         let w = watches.get(key);
         if (!w) {
-            w = {a: String(a), b: String(b), touching: false, latched: false, listeners: new Set()};
+            w = {key, a: names[0], b: names[1], touching: touchingNow(...names), latched: false,
+                polling: false, listeners: new Set()};
             watches.set(key, w);
-            w.touching = touchingNow(w.a, w.b);
-            watched = undefined;
         }
-        follow();
         return w;
     };
 
-    const buttons = createBrickButtonControls({getSession: session, noSession, refuse, ensureRunning: host.ensureRunning});
+    // Start belongs to its original scene. Reset and Load may replace it, so
+    // their result is owned by the latest request and the pane's admission.
+    let action = null;
+    const cancelAction = code => {
+        if (!action) return;
+        const previous = action;
+        action = null;
+        previous.cancel(code);
+    };
+    const runAction = async (sceneBefore, work, finish) => {
+        if (disposed || changing) return noSession();
+        cancelAction('superseded');
+        const ticket = {scene: sceneBefore, canceled: null};
+        const interrupted = new Promise(resolve => {
+            ticket.cancel = code => {
+                ticket.canceled = refuse(code);
+                resolve(ticket.canceled);
+            };
+        });
+        action = ticket;
+        try {
+            const result = await Promise.race([work(), interrupted]);
+            if (ticket.canceled) return ticket.canceled;
+            if (sceneBefore && session() !== sceneBefore) return ticket.canceled || refuse('scene-changed');
+            return ticket.canceled || finish(result);
+        } catch (error) {
+            if (ticket.canceled) return ticket.canceled;
+            throw error;
+        } finally {
+            if (action === ticket) action = null;
+        }
+    };
+
+    const buttons = createBrickButtonControls({getSession: hostSession, noSession, refuse, ensureRunning: host.ensureRunning});
+    const buttonAction = (method, args) => {
+        if (disposed) return noSession();
+        if (changing) return refuse('buttons-unavailable');
+        return buttons[method](...args);
+    };
+    const retire = () => {
+        if (changing) return;
+        changing = true;
+        revision++;
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        try {
+            cache = null;
+            if (disposed || action?.scene) cancelAction(disposed ? 'no-model' : 'scene-changed');
+            for (const interrupt of motorWaits) interrupt();
+            motorWaits.clear();
+            for (const [key, w] of watches) {
+                if (disposed || !w.listeners.size) watches.delete(key);
+                else { w.touching = false; w.latched = false; w.polling = false; }
+            }
+            attempt(detach);
+            attempt(() => buttons.releaseAll());
+        } finally { changing = false; }
+        if (!disposed) attempt(follow);
+        if (errors.length === 1) throw errors[0];
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab API cleanup failed.');
+    };
     const api = {
         version: ROBOT_LAB_API_VERSION,
 
         // ---- the scene --------------------------------------------------------------
         status,
-        models: () => (host.listModels ? host.listModels() : []),
+        models: () => (!disposed && host.listModels ? host.listModels() : []),
         async loadModel (spec) {
-            if (!host.loadModel) return refuse('no-model');
+            if (disposed || changing || !host.loadModel) return refuse('no-model');
             const s = String(spec ?? '').trim();
             const ldraw = /\n/.test(s) || /^[01]\s/.test(s);
             if (!ldraw) {
                 const ids = api.models().map(m => m.id);
                 const id = s.replace(/\.ldr$/i, '');
                 if (!ids.includes(id)) return refuse('bad-model', {ref: s, list: ids.join(', ')});
-                return host.loadModel(id);
+                return runAction(null, () => host.loadModel(id), result => result);
             }
-            return host.loadModel(s);
+            return runAction(null, () => host.loadModel(s), result => result);
         },
-        async start () { if (host.start) await host.start(); return {ok: Boolean(session()), status: status()}; },
-        stop () { if (host.stop) host.stop(); return {ok: true, status: status()}; },
-        async reset () { if (host.reset) await host.reset(); return {ok: Boolean(session()), status: status()}; },
+        async start () {
+            const active = session();
+            if (!active) return noSession();
+            return runAction(active, () => host.start?.(), result => ({ok: result !== false, status: status()}));
+        },
+        stop () {
+            if (disposed || changing) return noSession();
+            if (action?.scene) cancelAction('superseded');
+            host.stop?.();
+            return {ok: true, status: status()};
+        },
+        async reset () {
+            if (!session()) return noSession();
+            return runAction(null, () => host.reset?.(), result => ({ok: result !== false && Boolean(session()), status: status()}));
+        },
         setTimeScale (scale) {
+            if (disposed || changing) return noSession();
             const s = Math.max(MIN_TIME_SCALE, Math.min(MAX_TIME_SCALE, num(scale) || 1));
             if (host.setTimeScale) host.setTimeScale(s);
             return {ok: true, scale: s};
         },
         camera (view) {
+            if (disposed || changing) return noSession();
             if (view && typeof view === 'object') {
                 if (host.camera) host.camera({follow: view.follow ?? null});
                 return {ok: true};
@@ -411,9 +530,9 @@ export const createRobotLabApi = (host) => {
         motors: () => (scene()?.motors || []).map(({owner, joint, ...m}) => ({...m, direct: Boolean(owner && owner.hub && owner.hub.directCommand)})),
         sensors: () => (scene()?.sensors || []).map(({owner, ...x}) => x),
         parts: () => (scene()?.parts || []).map(p => ({...p})),
-        brickButtons: buttons.list,
-        pressButton: buttons.press,
-        holdButton: buttons.hold,
+        brickButtons: () => disposed || changing ? [] : buttons.list(),
+        pressButton: (...args) => buttonAction('press', args),
+        holdButton: (...args) => buttonAction('hold', args),
 
         // ---- direct control and reads ---------------------------------------------------
         setMotor,
@@ -432,7 +551,7 @@ export const createRobotLabApi = (host) => {
          * list of [x, z] floor points in centimetres (the frame partPosition uses). [] without a pen.
          */
         drawing () {
-            const strokes = host.drawing ? host.drawing() : [];
+            const strokes = !disposed && host.drawing ? host.drawing() : [];
             return strokes.map(s => s.map(([x, z]) => [Math.round(x * 1e4) / 100, Math.round(z * 1e4) / 100]));
         },
         partOutline (part) {
@@ -453,9 +572,17 @@ export const createRobotLabApi = (host) => {
          * obstacle's id), after the step it happened in. Returns an unsubscribe.
          */
         onContact (a, b, fn) {
+            if (disposed || changing || typeof fn !== 'function') return () => {};
             const w = watch(a, b);
             w.listeners.add(fn);
-            return () => w.listeners.delete(fn);
+            follow();
+            return () => {
+                if (!w.listeners.delete(fn)) return;
+                if (!w.listeners.size && !w.polling && watches.get(w.key) === w) {
+                    watches.delete(w.key);
+                    follow();
+                }
+            };
         },
 
         // ---- the block-level methods (one per robotlab block; robotLabDialect.js) -------
@@ -479,7 +606,10 @@ export const createRobotLabApi = (host) => {
         },
         /** The hat's question: touching now, or touched since the last time it was asked (edge-triggered hats poll). */
         whenTouch (part, other) {
+            if (changing || !session()) return false;
             const w = watch(part, other);
+            w.polling = true;
+            follow();
             const hit = w.touching || w.latched;
             w.latched = false;
             return hit;
@@ -492,21 +622,14 @@ export const createRobotLabApi = (host) => {
 
         /** The host tells the API its session changed: waits end, cached lists and contacts are dropped. */
         sessionChanged () {
-            try { buttons.releaseAll(); } finally {
-                cache = null;
-                const waiting = gone;
-                gone = [];
-                for (const resolve of waiting) resolve();
-                for (const w of watches.values()) { w.touching = false; w.latched = false; }
-                watched = undefined;
-                follow();
-            }
+            if (!disposed) retire();
         },
         dispose () {
-            if (unsubscribe) unsubscribe();
-            unsubscribe = null;
+            if (disposed) return;
+            disposed = true;
+            cancelAction('no-model');
             watches.clear();
-            api.sessionChanged();
+            retire();
         }
     };
     return api;

@@ -21,7 +21,11 @@ const SPRITE_FLAGS = new Map([
     ['SpriteFlag.GhostThroughSprites', 'ARCADE_GHOST_THROUGH_SPRITES'],
     ['SpriteFlag.RelativeToCamera', 'ARCADE_RELATIVE_TO_CAMERA'],
     ['SpriteFlag.GhostThroughWalls', 'ARCADE_GHOST_THROUGH_WALLS'],
-    ['SpriteFlag.GhostThroughTiles', 'ARCADE_GHOST_THROUGH_TILES']
+    ['SpriteFlag.GhostThroughTiles', 'ARCADE_GHOST_THROUGH_TILES'],
+    ['SpriteFlag.StayInScreen', 'ARCADE_STAY_IN_SCREEN'],
+    ['SpriteFlag.BounceOnWall', 'ARCADE_BOUNCE_ON_WALL'],
+    ['SpriteFlag.DestroyOnWall', 'ARCADE_DESTROY_ON_WALL'],
+    ['SpriteFlag.AutoDestroy', 'ARCADE_AUTO_DESTROY']
 ]);
 
 const LAYER_ALIGNMENTS = new Map([
@@ -188,7 +192,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             }
             const target = spriteMember(form);
             if (target?.member === 'vx' || target?.member === 'vy') {
-                return {type: 'number', code: `game_sprite_velocity(${target.slot}, ${target.member === 'vx'})`};
+                return {type: 'number', code: `game_sprite_velocity(${target.slot}, ${target.member === 'vx'}, __FILE__, __LINE__)`};
             }
             if (target?.member === 'width' || target?.member === 'height') {
                 return {type: 'number', code: `game_sprite_size(${target.slot}, ${target.member === 'width'})`};
@@ -211,8 +215,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (rounding) {
             const [coordinate] = call(form, 1);
             const target = spriteMember(coordinate);
+            if (target?.member === 'vx' || target?.member === 'vy') {
+                return {type: 'number', code:
+                    `game_sprite_velocity_rounded(${target.slot}, ${target.member === 'vx'}, ${rounding})`};
+            }
             if (target?.member !== 'x' && target?.member !== 'y') {
-                refuse(coordinate, 'Round a named Arcade sprite’s x or y coordinate.');
+                refuse(coordinate, 'Round a named Arcade sprite coordinate or velocity.');
             }
             return {type: 'number', code:
                 `game_sprite_center(${target.slot}, ${target.member === 'x'}, ${rounding})`};
@@ -242,6 +250,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             return `game_z(${target.slot}, ${integerExpression(operation.right, scope)});`;
         }
         if (target.member === 'vx' || target.member === 'vy') {
+            if (contact) refuse(operation, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
             if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite velocity with =.');
             velocitySource ||= operation;
             return `game_set_velocity_axis(${target.slot}, ${target.member === 'vx'}, ${integerExpression(operation.right, scope)});`;
@@ -318,6 +327,17 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite to stop animating.');
             return `game_stop_image_animation(${slot});`;
         }
+        if (api === 'controller.moveSprite') {
+            if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
+            if (form.arguments.length < 1 || form.arguments.length > 3) {
+                refuse(form, 'Expected a sprite and optional horizontal and vertical speeds.');
+            }
+            const [sprite, x, y] = call(form, form.arguments.length);
+            const slot = ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
+            if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite for controller movement.');
+            velocitySource ||= form;
+            return `game_control_sprite(${slot}, ${x ? integerExpression(x, scope) : 100}, ${y ? integerExpression(y, scope) : 100});`;
+        }
         if (api === 'scene.setBackgroundColor') {
             const [color] = call(form, 1);
             return `game_background(${integer(color, 0, 15)});`;
@@ -341,6 +361,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (api === 'scene.addBackgroundLayer') refuse(form, 'Register parallax background layers at startup.');
         const target = spriteMember(form.expression);
         if (target?.member === 'setVelocity') {
+            if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
             const [x, y] = call(form, 2);
             velocitySource ||= form;
             return `game_set_velocity(${target.slot}, ${integerExpression(x, scope)}, ${integerExpression(y, scope)});`;
@@ -354,10 +375,18 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             const [image] = call(form, 1);
             return imageCall(image, 'game_image', target.slot);
         }
-        if (target?.member === 'setFlag') {
-            const [flag, enabled] = call(form, 2);
-            const constant = SPRITE_FLAGS.get(name(flag));
-            if (!constant) refuse(flag, 'Use a supported SpriteFlag such as Invisible, GhostThroughSprites, RelativeToCamera or GhostThroughWalls.');
+        if (target?.member === 'setFlag' || target?.member === 'setStayInScreen' ||
+            target?.member === 'setBounceOnWall') {
+            let constant, enabled;
+            if (target.member === 'setFlag') {
+                const [flag, value] = call(form, 2);
+                constant = SPRITE_FLAGS.get(name(flag));
+                if (!constant) refuse(flag, 'Use a supported SpriteFlag.');
+                enabled = value;
+            } else {
+                [enabled] = call(form, 1);
+                constant = target.member === 'setStayInScreen' ? 'ARCADE_STAY_IN_SCREEN' : 'ARCADE_BOUNCE_ON_WALL';
+            }
             const value = values.requireType(enabled, values.expression(enabled, scope), 'boolean');
             return `game_flag(${target.slot}, ${constant}, ${value});`;
         }
@@ -656,8 +685,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const tile = locationCallback(tileHandler, 'tile overlap', 'tile');
     const wallArguments = ['(void)slot;', '(void)wall_column;', '(void)wall_row;'];
     if (wall) wallArguments.push(`if (slot == ${wall.slot}) ${body(wall.effects)}`);
-    if (velocitySource && (overlap || mapDefinitions.some(map => map.used))) {
-        refuse(velocitySource, 'Use sprite velocity in a scene without tilemaps or registered sprite overlaps.');
+    if (velocitySource && overlap) {
+        refuse(velocitySource, 'Use sprite velocity in a scene without registered sprite overlaps.');
     }
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,

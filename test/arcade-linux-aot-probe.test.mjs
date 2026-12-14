@@ -316,7 +316,6 @@ for (const [label, before, after, diagnostic] of [
     ['a missing location parameter', 'target: Sprite, location: tiles.Location', 'target: Sprite', /sprite and location parameters/],
     ['an unsupported location member', 'location.column === 4', 'location.x === 4', /Use column or row/],
     ['movement inside the synchronous handler', '    hits += 1', '    target.x += 1', /Move sprites outside the synchronous wall callback/],
-    ['wall bounce flags', 'SpriteFlag.GhostThroughWalls', 'SpriteFlag.BounceOnWall', /supported SpriteFlag/]
 ]) {
     test(`the wall profile refuses ${label} at an authored position`, () => {
         assert.ok(wallSource.includes(before));
@@ -435,19 +434,69 @@ test('Arcade image animation lowers named and literal frames with positioned pro
         'animation.ts'), /animation\.ts:\d+:\d+ Use ImageAnimation or All/);
 });
 
-test('Arcade velocity lowers integer setters and reads in the collision-free profile', async () => {
+test('Arcade velocity lowers integer setters and reads for an admitted scene', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/velocity-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'velocity-game.ts');
     assert.match(result, /game_set_velocity\(0, value_\d+, -23\)/);
     assert.match(result, /game_set_velocity_axis\(0, false, 0\)/);
-    assert.match(result, /game_sprite_velocity\(0, true\)/);
-    assert.throws(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'velocity-game.ts'),
-        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without tilemaps or registered sprite overlaps/);
+    assert.match(result, /game_sprite_velocity\(0, true, __FILE__, __LINE__\)/);
+    assert.doesNotThrow(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'velocity-game.ts'));
     const registeredOverlap = source +
         '\nlet rival = sprites.create(img`2`, SpriteKind.Enemy)' +
         '\nsprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, (player, foe) => {})';
     assert.throws(() => lowerArcadeProbe(registeredOverlap, 'velocity-game.ts'),
-        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without tilemaps or registered sprite overlaps/);
+        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without registered sprite overlaps/);
     assert.throws(() => lowerArcadeProbe(source.replace('ship.vy = 0', 'ship.vy = false'), 'velocity-game.ts'),
         /velocity-game\.ts:\d+:\d+ Expected an Arcade number value/);
+});
+
+test('Arcade velocity and wall contact coexist without reentrant velocity changes', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/velocity-walls-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'velocity-walls-game.ts');
+    assert.match(result, /game_set_velocity\(0, 160, 70\)/);
+    assert.match(result, /game_set_wall\(5, 3, false\)/);
+    assert.match(result, /game_sprite_velocity\(0, true, __FILE__, __LINE__\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('verticalHit = true', 'target.vx = 0'), 'velocity-walls-game.ts'),
+        /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous wall callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('collected = true', 'target.setVelocity(1, 0)'), 'velocity-walls-game.ts'),
+        /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous tile overlap callback/);
+});
+
+test('Arcade controller movement lowers independent speeds and explicit fractional projections', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/controller-movement-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'controller-movement-game.ts');
+    assert.match(result, /game_control_sprite\(0, 100, 75\)/);
+    assert.match(result, /game_control_sprite\(0, 100, 0\)/);
+    assert.match(result, /game_sprite_velocity_rounded\(0, true, ARCADE_ROUND\)/);
+    assert.match(lowerArcadeProbe(source.replace('controller.moveSprite(hero, 100, 75)', 'controller.moveSprite(hero)')),
+        /game_control_sprite\(0, 100, 100\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('controller.moveSprite(hero, 100, 75)', 'controller.moveSprite(hero, true, 75)'),
+        'controller-movement-game.ts'), /controller-movement-game\.ts:\d+:\d+ Expected an Arcade number value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('controller.moveSprite(hero, 100, 75)', 'controller.moveSprite(0, 100, 75)'),
+        'controller-movement-game.ts'), /controller-movement-game\.ts:\d+:\d+ Expected a named Arcade sprite/);
+});
+
+test('Arcade viewport flags lower for a scene with or without a tilemap', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/screen-edges-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'screen-edges-game.ts');
+    assert.match(result, /game_flag\(0, ARCADE_STAY_IN_SCREEN, true\)/);
+    assert.match(result, /game_flag\(0, ARCADE_STAY_IN_SCREEN, false\)/);
+    assert.match(result, /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(2, ARCADE_AUTO_DESTROY, true\)/);
+    assert.match(lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'screen-edges-game.ts'),
+        /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.doesNotThrow(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` +
+        source.replace('setBounceOnWall(true)', 'setBounceOnWall(false)'), 'screen-edges-game.ts'));
+    assert.throws(() => lowerArcadeProbe(source.replace('setStayInScreen(true)', 'setStayInScreen(1)'), 'screen-edges-game.ts'),
+        /screen-edges-game\.ts:\d+:\d+ Expected an Arcade boolean value/);
+});
+
+test('Arcade tile wall responses lower alongside ghosting and wall callbacks', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-wall-response-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-wall-response-game.ts');
+    assert.match(result, /game_flag\(0, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(2, ARCADE_DESTROY_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(3, ARCADE_GHOST_THROUGH_WALLS, true\)/);
+    assert.match(result, /void arcade_hit_wall\(/);
 });

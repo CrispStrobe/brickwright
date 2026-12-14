@@ -8,6 +8,9 @@ import {validateCodeDocumentRecord} from '../code-source-document-record.js';
 export const APPLICATION_SOURCE_SCHEMA = 'brickwright-app-source-v1';
 export const APPLICATION_SOURCE_LIMITS = Object.freeze({jsonBytes: 8 * 1024 * 1024,
     files: 4096, assetBytes: 64 * 1024 * 1024, blocks: 100000, depth: 64});
+export const APPLICATION_SOURCE_ORIGIN_SCHEMA = 'brickwright-authored-sb3-origin-v1';
+export const APPLICATION_SOURCE_ORIGIN_LIMITS = Object.freeze({archiveBytes: 64 * 1024 * 1024,
+    projectBytes: 8 * 1024 * 1024, documentBytes: 2 * 1024 * 1024});
 
 const encoder = new TextEncoder();
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -281,10 +284,77 @@ const authoredCore = (document, issues) => {
     return Object.fromEntries(fields.filter(key => own(document, key)).map(key => [key, document[key]]));
 };
 
+// Archive context records where the selected document was read. It does not
+// supply executable assets, another source graph or a compiler admission.
+const originRecord = (value, keys, issues, path) => {
+    const invalid = message => issue(issues, 'invalid-source-origin', message, {path});
+    if (!record(value)) {
+        invalid('Source origin metadata must be an object.');
+        return false;
+    }
+    for (const key of Object.keys(value)) {
+        if (!keys.includes(key)) issue(issues, 'invalid-source-origin', `Unknown source origin field ${key}.`,
+            {path: `${path}.${key}`});
+    }
+    for (const key of keys) {
+        if (!own(value, key)) issue(issues, 'invalid-source-origin', `Source origin requires ${key}.`,
+            {path: `${path}.${key}`});
+    }
+    return true;
+};
+
+const auditOrigin = (origin, kind, issues) => {
+    if (kind !== 'authored') issue(issues, 'source-origin-kind',
+        'Archive origin requires an explicitly selected authored document.', {path: 'origin'});
+    if (!originRecord(origin, ['schema', 'archive', 'project', 'document'], issues, 'origin')) return;
+    if (own(origin, 'schema') && origin.schema !== APPLICATION_SOURCE_ORIGIN_SCHEMA) {
+        issue(issues, 'invalid-source-origin', 'Unsupported authored archive origin schema.', {path: 'origin.schema'});
+    }
+    for (const [name, keys, limit] of [
+        ['archive', ['bytes', 'sha256'], APPLICATION_SOURCE_ORIGIN_LIMITS.archiveBytes],
+        ['project', ['path', 'bytes', 'sha256'], APPLICATION_SOURCE_ORIGIN_LIMITS.projectBytes],
+        ['document', ['path', 'section', 'bytes', 'sha256', 'sourceSha256'], APPLICATION_SOURCE_ORIGIN_LIMITS.documentBytes]
+    ]) {
+        if (!own(origin, name)) continue;
+        const member = origin[name], path = `origin.${name}`;
+        if (!originRecord(member, keys, issues, path)) continue;
+        if (own(member, 'bytes') && (!Number.isSafeInteger(member.bytes) || member.bytes < 1 || member.bytes > limit)) {
+            issue(issues, 'invalid-source-origin', `Origin byte length must be a positive integer no greater than ${limit}.`,
+                {path: `${path}.bytes`});
+        }
+        for (const key of name === 'document' ? ['sha256', 'sourceSha256'] : ['sha256']) {
+            if (own(member, key) && (typeof member[key] !== 'string' || !digestPattern.test(member[key]))) {
+                issue(issues, 'invalid-source-origin', 'Origin digests must be lowercase SHA-256 values.',
+                    {path: `${path}.${key}`});
+            }
+        }
+        const expectedPath = {project: 'project.json', document: 'brickwright/state.json'}[name];
+        if (expectedPath && own(member, 'path') && member.path !== expectedPath) {
+            issue(issues, 'invalid-source-origin', `This origin requires archive member ${expectedPath}.`,
+                {path: `${path}.path`});
+        }
+        if (name === 'document' && own(member, 'section') && member.section !== 'state.code') {
+            issue(issues, 'invalid-source-origin', 'This origin selects only the saved state.code document.',
+                {path: `${path}.section`});
+        }
+    }
+};
+
+const auditOriginBinding = (origin, sourceSha256, issues) => {
+    const declared = origin?.document?.sourceSha256;
+    if (typeof declared === 'string' && digestPattern.test(declared) && digestPattern.test(sourceSha256 || '') &&
+        declared !== sourceSha256) {
+        issue(issues, 'source-origin-mismatch', 'Archive origin refers to different authored source bytes.',
+            {path: 'origin.document.sourceSha256'});
+    }
+};
+
 /** Freeze synchronously before any hashing can yield to editor/asset changes. */
-export async function createApplicationSnapshot ({kind, project, document, files = {}, projection} = {}) {
+export async function createApplicationSnapshot ({kind, project, document, files = {}, projection, origin} = {}) {
     const issues = [];
     const copiedFiles = copyFiles(files, issues);
+    const copiedOrigin = origin === undefined ? undefined : cloneJson(origin, issues, 'origin');
+    if (origin !== undefined) auditOrigin(copiedOrigin, kind, issues);
     let source = null;
     if (kind === 'blocks') {
         if (document !== undefined) issue(issues, 'ambiguous-source', 'Blocks snapshots cannot also select an authored document.');
@@ -310,13 +380,16 @@ export async function createApplicationSnapshot ({kind, project, document, files
     }
     if (issues.length) throw new ApplicationSourceError(issues);
     const sourceSha256 = await applicationSha256(canonicalApplicationJson(source));
+    if (copiedOrigin !== undefined) auditOriginBinding(copiedOrigin, sourceSha256, issues);
+    if (issues.length) throw new ApplicationSourceError(issues);
     if (derived && derived.sourceSha256 !== sourceSha256) {
         throw new ApplicationSourceError([{code: 'stale-projection',
             message: 'The projection belongs to different source bytes.', path: 'projection.sourceSha256'}]);
     }
     const entries = await Promise.all(Object.entries(copiedFiles).map(async ([path, bytes]) =>
         ({path, bytes: bytes.byteLength, sha256: await applicationSha256(bytes)})));
-    const body = {schema: APPLICATION_SOURCE_SCHEMA, kind, source, sourceSha256, entries};
+    const body = {schema: APPLICATION_SOURCE_SCHEMA, kind, source, sourceSha256, entries,
+        ...(copiedOrigin === undefined ? {} : {origin: copiedOrigin})};
     const snapshotSha256 = await applicationSha256(canonicalApplicationJson(body));
     if (derived && derived.snapshotSha256 !== snapshotSha256) {
         throw new ApplicationSourceError([{code: 'stale-projection',
@@ -336,8 +409,13 @@ export async function validateApplicationSnapshot (input, {files} = {}) {
         return issues;
     }
     const expectedKeys = ['schema', 'kind', 'source', 'sourceSha256', 'entries', 'snapshotSha256'];
-    if (Object.keys(snapshot).some(key => !expectedKeys.includes(key)) || expectedKeys.some(key => !own(snapshot, key))) {
+    if (Object.keys(snapshot).some(key => key !== 'origin' && !expectedKeys.includes(key)) ||
+        expectedKeys.some(key => !own(snapshot, key))) {
         issue(issues, 'invalid-snapshot', 'Snapshot fields do not match the application source contract.');
+    }
+    if (own(snapshot, 'origin')) {
+        auditOrigin(snapshot.origin, snapshot.kind, issues);
+        auditOriginBinding(snapshot.origin, snapshot.sourceSha256, issues);
     }
     if (!record(snapshot.source)) issue(issues, 'invalid-source', 'The snapshot source must be an object.');
     if (!digestPattern.test(snapshot.sourceSha256 || '') || !digestPattern.test(snapshot.snapshotSha256 || '')) {

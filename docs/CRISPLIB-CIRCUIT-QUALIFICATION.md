@@ -2047,3 +2047,53 @@ CrispBASIC projects also rebuilt and replayed after import. The
 1 MHz G-Pascal programs use a longer replay window for full redraws.
 
 [Named OLED APIs, wiring, and rebuild commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#ssd1306-and-sh1106-on-z80-and-65c02)
+
+### HD44780, SSD1306 and SH1106 text on STC89C52RC
+
+The three shared display cards in **Circuit → Examples** offer
+**STC89C52RC** and all five language choices. The LCD uses a 5 V
+PCF8574 at 0x27. The two OLEDs use 3.3 V at 0x3C and a level
+shifter. Firmware drives P1.6 for SCL and P1.7 for SDA.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs stc89 lcd20 oled-text sh1106-text
+```
+
+The 15 firmware images passed 85 wired simulator cases. The LCD replay
+checks all four rows and the final character in column 20. The OLED replay checks the 1,024-byte clear, the complete visible
+panel, the SH1106 column offset, and the clipped right-edge glyph. Each
+image is cold-booted twice. Faults include an address NACK, a NACK during
+the first OLED page payload, and a held SCL or SDA. The tests verify
+the firmware releases the bus after faults.
+
+The edited CrispBASIC project for each display was exported, built
+with SDCC, imported, and replayed on the same wiring. Chromium tests
+selected the STC89 fixtures from the shared device cards.
+
+[Named display APIs, wiring, sources, and platform limits](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#hd44780-ssd1306-and-sh1106-on-stc89c52rc)
+
+### BMP280 and RC servo on STC89C52RC
+
+The shared BMP280 and RC servo cards offer STC89C52RC in all five
+languages. The BMP280 fixture runs a 3.3 V sensor through a level shifter.
+The servo fixture drives P1.0 from Timer 0, with Timer 1 available to the
+serial console.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs stc89 bmp280 servo
+```
+
+The ten firmware images pass 45 wired simulator cases. Each image boots
+twice. The BMP280 examples check calibrated values of −12.50 °C and
+98,760 Pa and check cached fields after a deliberate address NACK. The
+fixture also injects a wrong chip ID and independently holds SCL and SDA
+to check bus release. The servo examples send 24 measured pulses per
+run, move the model shaft in both directions, and leave the output low.
+The disconnected-signal case keeps the servo centered.
+
+Both editable CrispBASIC projects were rebuilt and imported onto their
+original circuits. Chromium checked the STC89 routes in the chip picker.
+The archived BMP280 host vectors and 20,000 deterministic comparisons
+against the previous fixed-width decoder produced matching results.
+
+[Named APIs, wiring, and complete programs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#bmp280-and-rc-servo-on-stc89c52rc)

@@ -111,6 +111,22 @@ const plugInto = (hub, bindings) => {
     if (refusals.length) throw new Error(refusals.map(d => d.message).join('; '));
 };
 
+/** Release every hub even if one driver's cleanup fails. */
+export const disposeHubs = hubs => {
+    const errors = [];
+    for (const {hub} of hubs) {
+        try { hub.dispose(); } catch (error) { errors.push(error); }
+    }
+    return errors;
+};
+
+const disposeBridge = bridge => {
+    if (bridge.disposed) return;
+    bridge.disposed = true;
+    const errors = disposeHubs(bridge.hubs);
+    if (errors.length) throw new AggregateError(errors, 'Robot Lab hub cleanup failed.');
+};
+
 export class SimHubBridge {
     /**
      * @param {object} options
@@ -291,7 +307,7 @@ export class SimHubBridge {
 
     /** Hand the clock back (sensor/motor authority returns to whoever had it). */
     dispose () {
-        for (const h of this.hubs) h.hub.dispose();
+        disposeBridge(this);
     }
 }
 
@@ -357,6 +373,6 @@ export class HubReplay {
     }
 
     dispose () {
-        for (const h of this.hubs) h.hub.dispose();
+        disposeBridge(this);
     }
 }
