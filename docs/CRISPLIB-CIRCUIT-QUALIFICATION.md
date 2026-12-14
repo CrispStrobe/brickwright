@@ -2399,3 +2399,30 @@ done
 ```
 
 [Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-i2c-device-cards.md)
+
+### Individual I²C sensors on STM32F030 and STM32G030
+
+INA219, MPU6050, VEML7700, SGP30, and BH1750 have dedicated schematics
+and firmware for both STM32 profiles. PA0 is SCL and PA1 is SDA. The
+I²C bus uses 3.3 V pull-ups. A bidirectional level shifter connects the
+SGP30 to its separate 1.8 V rail.
+
+The 50 board and language routes pass 280 wired simulator runs. Each
+route repeats a cold boot, injects an address NACK, and holds each bus
+line low in turn. MPU6050 adds a wrong-ID reply, and SGP30 corrupts each
+CRC byte in a separate run. The replay verifies bus timing, pin release,
+and actual register traffic and returned data. All ten edited CrispBASIC
+projects were rebuilt from ZIP, reimported, and replayed on their saved
+circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in ina219 mpu6050 veml7700 sgp30 bh1750; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-stm32-i2c-sensors.mjs stm32f030 "$device" "$examples/crisplib-stm32-$device/$language.bin"
+    node scripts/verify-crisplib-stm32-i2c-sensors.mjs stm32g030 "$device" "$examples/crisplib-stm32g030-$device/$language.bin"
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-i2c-sensor-cards.md)
