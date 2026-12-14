@@ -1308,6 +1308,38 @@ test('Robot Lab leaves a running model alone until the replacement file is ready
     assert.deepEqual(events, ['pause', 'program', 'Example', 'close']);
 });
 
+for (const outcome of ['loaded', 'refused', 'replaced']) {
+    test(`toolbar Run waits while the dropdown downloads a model and its program, then ${outcome}`, async () => {
+        const program = gate();
+        const {p} = make();
+        let runs = 0;
+        const methods = new Function('fetch', 'modelKey', `return ({${method}});`)(
+            path => path.endsWith('.bw') ? program.promise : Promise.resolve({ok: true, text: async () => 'model text'}),
+            entry => entry.file);
+        Object.assign(p, methods, {
+            setState: applyState, t: (_key, {error}) => error, openSelectedModel: paneMethod('async openSelectedModel', '\n    openExamples ('),
+            runFromToolbar: paneMethod('async runFromToolbar', '\n    /**'),
+            hasRobotProgram: () => true, run: async () => { runs++; }
+        });
+        const opening = p.openSelectedModel('example.ldr');
+        await new Promise(resolve => setImmediate(resolve));
+        await p.runFromToolbar();
+        assert.equal(runs, 0, 'Run would start the robot that is about to be replaced');
+        assert.ok(p.state.modelOpening);
+
+        let newer;
+        if (outcome === 'replaced') {
+            newer = p.openSelectedModel('example.ldr');
+            await new Promise(resolve => setImmediate(resolve));
+        }
+        program.resolve(outcome === 'refused' ? {ok: false, status: 503} : {ok: true, text: async () => 'program'});
+        await Promise.all([opening, newer]);
+        assert.equal(p.state.modelOpening, null);
+        await p.runFromToolbar();
+        assert.equal(runs, 1);
+    });
+}
+
 test('opening a Code example leaves a gallery opened during its download visible', async () => {
     const {p: base, events} = make();
     const download = gate();
