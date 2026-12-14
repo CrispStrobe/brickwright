@@ -1473,7 +1473,7 @@ static void draw_tilemap(SDL_Renderer *renderer) {
 }
 
 /*
- * Numeric glyphs and heart artwork from the pinned MakeCode Arcade SDK.
+ * Glyphs, dialog artwork and heart artwork from the pinned MakeCode Arcade SDK.
  * The small font is derived from the micro:bit DAL font.
  *
  * Copyright (c) Microsoft Corporation. All rights reserved.
@@ -1502,7 +1502,23 @@ static void draw_tilemap(SDL_Renderer *renderer) {
  * SOFTWARE
  */
 enum { HUD_CHARACTER_WIDTH = 6, HUD_CHARACTER_HEIGHT = 8 };
-static const unsigned char hud_font8[][HUD_CHARACTER_WIDTH] = {
+static const unsigned char arcade_font8[][HUD_CHARACTER_WIDTH] = {
+    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+    {0x00, 0x00, 0x5e, 0x00, 0x00, 0x00},
+    {0x00, 0x0e, 0x00, 0x0e, 0x00, 0x00},
+    {0x28, 0xfe, 0x28, 0xfe, 0x28, 0x00},
+    {0x4c, 0x92, 0xff, 0x92, 0x64, 0x00},
+    {0x02, 0x65, 0x12, 0x48, 0xa6, 0x40},
+    {0x6c, 0x92, 0x92, 0x6c, 0xa0, 0x00},
+    {0x00, 0x00, 0x0e, 0x00, 0x00, 0x00},
+    {0x00, 0x00, 0x7c, 0x82, 0x00, 0x00},
+    {0x00, 0x00, 0x82, 0x7c, 0x00, 0x00},
+    {0x54, 0x38, 0x10, 0x38, 0x54, 0x00},
+    {0x10, 0x10, 0x7c, 0x10, 0x10, 0x00},
+    {0x00, 0x00, 0x90, 0x70, 0x00, 0x00},
+    {0x10, 0x10, 0x10, 0x10, 0x10, 0x00},
+    {0x00, 0x00, 0x60, 0x60, 0x00, 0x00},
+    {0x00, 0x60, 0x10, 0x08, 0x06, 0x00},
     {0x00, 0x3c, 0x42, 0x42, 0x3c, 0x00},
     {0x00, 0x44, 0x7e, 0x40, 0x00, 0x00},
     {0x00, 0x44, 0x62, 0x52, 0x4c, 0x00},
@@ -1513,9 +1529,75 @@ static const unsigned char hud_font8[][HUD_CHARACTER_WIDTH] = {
     {0x00, 0x02, 0x62, 0x12, 0x0e, 0x00},
     {0x00, 0x34, 0x4a, 0x4a, 0x34, 0x00},
     {0x00, 0x0c, 0x52, 0x52, 0x3c, 0x00},
-    {0x10, 0x10, 0x10, 0x10, 0x10, 0x00},
-    {0x00, 0x00, 0x60, 0x60, 0x00, 0x00},
     {0x00, 0x00, 0x6c, 0x6c, 0x00, 0x00},
+    {0x00, 0x00, 0x96, 0x76, 0x00, 0x00},
+    {0x10, 0x28, 0x28, 0x44, 0x44, 0x00},
+    {0x28, 0x28, 0x28, 0x28, 0x28, 0x00},
+    {0x44, 0x44, 0x28, 0x28, 0x10, 0x00},
+    {0x00, 0x02, 0x59, 0x09, 0x06, 0x00},
+    {0x3c, 0x42, 0x5a, 0x56, 0x08, 0x00},
+    {0x78, 0x14, 0x12, 0x14, 0x78, 0x00},
+    {0x7e, 0x4a, 0x4a, 0x4a, 0x34, 0x00},
+    {0x00, 0x3c, 0x42, 0x42, 0x24, 0x00},
+    {0x00, 0x7e, 0x42, 0x42, 0x3c, 0x00},
+    {0x00, 0x7e, 0x4a, 0x4a, 0x42, 0x00},
+    {0x00, 0x7e, 0x0a, 0x0a, 0x02, 0x00},
+    {0x00, 0x3c, 0x42, 0x52, 0x34, 0x00},
+    {0x00, 0x7e, 0x08, 0x08, 0x7e, 0x00},
+    {0x00, 0x42, 0x7e, 0x42, 0x00, 0x00},
+    {0x20, 0x40, 0x42, 0x3e, 0x02, 0x00},
+    {0x00, 0x7e, 0x08, 0x14, 0x62, 0x00},
+    {0x00, 0x7e, 0x40, 0x40, 0x40, 0x00},
+    {0x7e, 0x04, 0x18, 0x04, 0x7e, 0x00},
+    {0x00, 0x7e, 0x04, 0x08, 0x7e, 0x00},
+    {0x3c, 0x42, 0x42, 0x42, 0x3c, 0x00},
+    {0x00, 0x7e, 0x12, 0x12, 0x0c, 0x00},
+    {0x00, 0x3c, 0x52, 0x62, 0xbc, 0x00},
+    {0x00, 0x7e, 0x12, 0x12, 0x6c, 0x00},
+    {0x00, 0x24, 0x4a, 0x52, 0x24, 0x00},
+    {0x02, 0x02, 0x7e, 0x02, 0x02, 0x00},
+    {0x00, 0x3e, 0x40, 0x40, 0x3e, 0x00},
+    {0x00, 0x1e, 0x70, 0x70, 0x1e, 0x00},
+    {0x7e, 0x20, 0x18, 0x20, 0x7e, 0x00},
+    {0x42, 0x24, 0x18, 0x24, 0x42, 0x00},
+    {0x06, 0x08, 0x70, 0x08, 0x06, 0x00},
+    {0x00, 0x62, 0x52, 0x4a, 0x46, 0x00},
+    {0x00, 0x7e, 0x42, 0x42, 0x00, 0x00},
+    {0x00, 0x06, 0x08, 0x10, 0x60, 0x00},
+    {0x00, 0x42, 0x42, 0x7e, 0x00, 0x00},
+    {0x08, 0x04, 0x02, 0x04, 0x08, 0x00},
+    {0x80, 0x80, 0x80, 0x80, 0x80, 0x00},
+    {0x00, 0x00, 0x02, 0x04, 0x00, 0x00},
+    {0x00, 0x30, 0x48, 0x48, 0x78, 0x00},
+    {0x00, 0x7e, 0x48, 0x48, 0x30, 0x00},
+    {0x00, 0x30, 0x48, 0x48, 0x48, 0x00},
+    {0x00, 0x30, 0x48, 0x48, 0x7e, 0x00},
+    {0x00, 0x30, 0x68, 0x58, 0x50, 0x00},
+    {0x00, 0x10, 0x7c, 0x12, 0x04, 0x00},
+    {0x00, 0x18, 0xa4, 0xa4, 0x78, 0x00},
+    {0x00, 0x7e, 0x08, 0x08, 0x70, 0x00},
+    {0x00, 0x48, 0x7a, 0x40, 0x00, 0x00},
+    {0x00, 0x40, 0x84, 0x7d, 0x00, 0x00},
+    {0x00, 0x7e, 0x10, 0x28, 0x40, 0x00},
+    {0x00, 0x42, 0x7e, 0x40, 0x00, 0x00},
+    {0x78, 0x08, 0x30, 0x08, 0x70, 0x00},
+    {0x00, 0x78, 0x08, 0x08, 0x70, 0x00},
+    {0x00, 0x30, 0x48, 0x48, 0x30, 0x00},
+    {0x00, 0xfc, 0x24, 0x24, 0x18, 0x00},
+    {0x00, 0x18, 0x24, 0x24, 0xfc, 0x00},
+    {0x00, 0x78, 0x10, 0x08, 0x10, 0x00},
+    {0x00, 0x50, 0x58, 0x68, 0x28, 0x00},
+    {0x00, 0x08, 0x3e, 0x48, 0x20, 0x00},
+    {0x00, 0x38, 0x40, 0x40, 0x78, 0x00},
+    {0x00, 0x18, 0x60, 0x60, 0x18, 0x00},
+    {0x38, 0x40, 0x30, 0x40, 0x38, 0x00},
+    {0x00, 0x48, 0x30, 0x30, 0x48, 0x00},
+    {0x00, 0x5c, 0xa0, 0xa0, 0x7c, 0x00},
+    {0x00, 0x48, 0x68, 0x58, 0x48, 0x00},
+    {0x00, 0x08, 0x36, 0x41, 0x00, 0x00},
+    {0x00, 0x00, 0xfe, 0x00, 0x00, 0x00},
+    {0x00, 0x41, 0x36, 0x08, 0x00, 0x00},
+    {0x00, 0x08, 0x04, 0x08, 0x04, 0x00},
 };
 
 static const unsigned char hud_font5[][HUD_CHARACTER_WIDTH] = {
@@ -1558,16 +1640,16 @@ static void hud_rect(SDL_Renderer *renderer, int x, int width, int height, unsig
 }
 
 static void hud_text(SDL_Renderer *renderer, const char *text, int x, int y, bool small, unsigned ink) {
-    const unsigned char (*glyphs)[HUD_CHARACTER_WIDTH] = small ? hud_font5 : hud_font8;
+    const unsigned char (*glyphs)[HUD_CHARACTER_WIDTH] = small ? hud_font5 : arcade_font8;
     const int height = small ? 5 : HUD_CHARACTER_HEIGHT;
     color(renderer, ink);
     for (; *text; text++, x += HUD_CHARACTER_WIDTH) {
-        int glyph;
-        if (*text >= '0' && *text <= '9') glyph = *text - '0';
-        else if (*text == '-') glyph = 10;
-        else if (!small && *text == '.') glyph = 11;
-        else if (!small && *text == ':') glyph = 12;
-        else continue;
+        int glyph = *text - ' ';
+        if (small) {
+            if (*text >= '0' && *text <= '9') glyph = *text - '0';
+            else if (*text == '-') glyph = 10;
+            else continue;
+        }
         for (int column = 0; column < HUD_CHARACTER_WIDTH; column++) {
             for (int row = 0; row < height; row++) {
                 if ((glyphs[glyph][column] & (1u << row)) &&
@@ -1637,6 +1719,303 @@ static void draw_countdown(SDL_Renderer *renderer, int32_t millis) {
     }
 }
 
+static const unsigned char default_dialog_frame_pixels[] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 0,
+    0, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12,
+    0, 11, 11, 13, 1, 1, 1, 1, 13, 11, 11, 12,
+    0, 11, 11, 1, 1, 1, 1, 1, 1, 11, 11, 12,
+    0, 11, 11, 1, 1, 1, 1, 1, 1, 11, 11, 12,
+    0, 11, 11, 1, 1, 1, 1, 1, 1, 11, 11, 12,
+    0, 11, 11, 1, 1, 1, 1, 1, 1, 11, 11, 12,
+    0, 11, 11, 13, 1, 1, 1, 1, 13, 11, 11, 12,
+    0, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12,
+    0, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12,
+    0, 0, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12
+};
+static const struct arcade_image default_dialog_frame = {12, 12, default_dialog_frame_pixels};
+static const unsigned char default_dialog_cursor_pixels[] = {
+    0, 0, 0, 6, 6, 6, 6, 6, 0, 0, 0,
+    0, 6, 6, 7, 7, 7, 7, 7, 6, 6, 0,
+    0, 6, 7, 7, 1, 1, 1, 7, 7, 6, 0,
+    6, 7, 7, 1, 7, 7, 7, 1, 7, 7, 6,
+    6, 7, 7, 1, 7, 7, 7, 1, 7, 7, 6,
+    6, 7, 7, 1, 1, 1, 1, 1, 7, 7, 6,
+    6, 6, 7, 1, 7, 7, 7, 1, 7, 6, 6,
+    8, 6, 6, 1, 7, 7, 7, 1, 6, 6, 8,
+    8, 6, 6, 7, 6, 6, 6, 7, 6, 6, 8,
+    0, 8, 6, 6, 6, 6, 6, 6, 6, 8, 0,
+    0, 0, 8, 8, 8, 8, 8, 8, 8, 0, 0
+};
+static const struct arcade_image default_dialog_cursor = {11, 11, default_dialog_cursor_pixels};
+static const unsigned char splash_frame_pixels[] = {
+    1, 1, 1,
+    15, 15, 15,
+    1, 1, 1
+};
+static const struct arcade_image splash_frame = {3, 3, splash_frame_pixels};
+
+struct arcade_dialog {
+    const struct arcade_image *frame, *cursor;
+    const char *text, *subtitle;
+    void (*resume)(void);
+    enum arcade_dialog_layout layout;
+    bool splash, active;
+    unsigned page, cursor_tick, ink;
+    bool advance_latched, back_latched;
+    uint64_t opened_at;
+};
+
+static struct arcade_dialog dialog;
+static const struct arcade_image *dialog_frame, *dialog_cursor;
+static unsigned dialog_ink = 15;
+static const char *finish_messages[2];
+static bool show_finish, finish_win;
+
+static void end_arcade_run(void);
+
+bool game_has_ended(void) {
+    return hud.game_over;
+}
+
+void game_finish(bool win) {
+    if (hud.game_over) return;
+    show_finish = true;
+    finish_win = win;
+    end_arcade_run();
+}
+
+void game_set_finish_message(bool win, const char *message) {
+    finish_messages[win] = message;
+}
+
+void game_set_dialog_text_color(int32_t ink) {
+    dialog_ink = ink < 0 ? 0u : ink > 15 ? 15u : (unsigned)ink;
+}
+
+void game_set_dialog_art(bool frame, const struct arcade_image *image) {
+    if (frame) dialog_frame = image;
+    else dialog_cursor = image;
+}
+
+static void open_dialog(const char *text, const char *subtitle, enum arcade_dialog_layout layout,
+    bool splash, void (*resume)(void)) {
+    if (hud.game_over) return;
+    dialog = (struct arcade_dialog){
+        .frame = splash ? &splash_frame : dialog_frame ? dialog_frame : &default_dialog_frame,
+        .cursor = dialog_cursor ? dialog_cursor : &default_dialog_cursor,
+        .text = text, .subtitle = subtitle, .resume = resume, .layout = layout, .splash = splash,
+        .active = true, .ink = splash ? 1u : dialog_ink, .opened_at = clock_millis,
+        .advance_latched = true, .back_latched = true
+    };
+}
+
+void game_dialog_splash(const char *title, const char *subtitle, void (*resume)(void)) {
+    open_dialog(title, subtitle, ARCADE_DIALOG_CENTER, true, resume);
+}
+
+void game_dialog_text(const char *text, enum arcade_dialog_layout layout, void (*resume)(void)) {
+    open_dialog(text, NULL, layout, false, resume);
+}
+
+static SDL_Rect dialog_bounds(void) {
+    const int short_side = WIDTH / 3 + 5;
+    const int short_height = HEIGHT / 3 + 5;
+    if (dialog.splash) {
+        const int height = dialog.subtitle && *dialog.subtitle ? 42 : 35;
+        return (SDL_Rect){0, (HEIGHT - height) / 2, WIDTH, height};
+    }
+    switch (dialog.layout) {
+        case ARCADE_DIALOG_BOTTOM: return (SDL_Rect){2, HEIGHT - short_height, WIDTH - 4, short_height};
+        case ARCADE_DIALOG_TOP: return (SDL_Rect){2, 0, WIDTH - 4, short_height};
+        case ARCADE_DIALOG_LEFT: return (SDL_Rect){0, 0, short_side, HEIGHT};
+        case ARCADE_DIALOG_RIGHT: return (SDL_Rect){WIDTH - short_side, 0, short_side, HEIGHT};
+        case ARCADE_DIALOG_CENTER: {
+            const int size = WIDTH * 2 / 3;
+            return (SDL_Rect){(WIDTH - size) / 2, (HEIGHT - size) / 2, size, size};
+        }
+        case ARCADE_DIALOG_FULL: return (SDL_Rect){0, 0, WIDTH, HEIGHT};
+    }
+    return (SDL_Rect){0, 0, WIDTH, HEIGHT};
+}
+
+struct dialog_area {
+    SDL_Rect bounds;
+    int unit, left, top, width, height;
+};
+
+static struct dialog_area dialog_text_area(void) {
+    const SDL_Rect bounds = dialog_bounds();
+    const int unit = dialog.frame->width / 3;
+    const int left = (bounds.w % unit) / 2, top = (bounds.h % unit) / 2;
+    return (struct dialog_area){bounds, unit, left, top,
+        bounds.w - 2 * (left + unit) - 2, bounds.h - 2 * (top + unit) - 1};
+}
+
+struct dialog_line {const char *text; size_t length;};
+
+enum { DIALOG_LINE_HEIGHT = HUD_CHARACTER_HEIGHT + 1, DIALOG_LINES = HEIGHT / DIALOG_LINE_HEIGHT + 1 };
+
+static bool is_dialog_break(unsigned char byte) {
+    return byte <= 32 || (byte >= 58 && byte <= 64) ||
+        (byte >= 91 && byte <= 96) || (byte >= 123 && byte <= 126);
+}
+
+static struct dialog_line dialog_line(const char *start, size_t length) {
+    while (length && *start == ' ') {
+        start++;
+        length--;
+    }
+    return (struct dialog_line){start, length};
+}
+
+static unsigned dialog_page(struct dialog_area area, unsigned wanted, struct dialog_line lines[DIALOG_LINES], bool *next) {
+    const int columns = area.width / HUD_CHARACTER_WIDTH;
+    const int cursor_columns = (columns * HUD_CHARACTER_WIDTH - dialog.cursor->width) / HUD_CHARACTER_WIDTH;
+    const int rows = area.height / DIALOG_LINE_HEIGHT;
+    const int cursor_rows = (dialog.cursor->height + DIALOG_LINE_HEIGHT - 1) / DIALOG_LINE_HEIGHT;
+    const char *start = dialog.text, *last_break = start;
+    unsigned page = 0, count = 0;
+    *next = false;
+    if (rows < 1 || cursor_columns < 1) return 0;
+    int limit = rows > cursor_rows ? columns : cursor_columns;
+    for (const char *p = start; *p; p++) {
+        if (*p == '\n' || (*p == '\\' && p[1] == 'n')) {
+            if (page == wanted) lines[count] = dialog_line(start, (size_t)(p - start));
+            count++;
+            p += *p == '\n' ? 1 : 2;
+            start = p;
+        } else if (is_dialog_break((unsigned char)*p)) last_break = p;
+
+        if (count < (unsigned)rows && p - start == limit) {
+            const char *end = last_break > start ? last_break : p;
+            if (page == wanted) lines[count] = dialog_line(start, (size_t)(end - start));
+            count++;
+            start = end;
+        }
+        if (count == (unsigned)rows) {
+            if (page == wanted) {
+                *next = *dialog_line(start, strlen(start)).text != '\0';
+                return count;
+            }
+            page++;
+            count = 0;
+        }
+        limit = (int)count < rows - cursor_rows ? columns : cursor_columns;
+        if (!*p) break;
+    }
+    if (page != wanted) return 0;
+    const struct dialog_line rest = dialog_line(start, strlen(start));
+    if (count || rest.length) lines[count++] = rest;
+    return count;
+}
+
+static void dialog_pixels(const struct arcade_image *art, unsigned char *pixels, SDL_Rect bounds,
+    int x, int y, bool transparent) {
+    for (int row = 0; row < art->height && y + row < bounds.h; row++) {
+        if (y + row < 0) continue;
+        for (int col = 0; col < art->width && x + col < bounds.w; col++) {
+            if (x + col < 0) continue;
+            const unsigned ink = art->pixels[row * art->width + col];
+            if (ink || !transparent) pixels[(y + row) * bounds.w + x + col] = ink;
+        }
+    }
+}
+
+static void dialog_glyphs(unsigned char *pixels, SDL_Rect bounds, struct dialog_line line,
+    int x, int y, unsigned ink) {
+    for (size_t index = 0; index < line.length; index++, x += HUD_CHARACTER_WIDTH) {
+        const unsigned char glyph = (unsigned char)line.text[index];
+        if (glyph < ' ' || glyph > '~') continue;
+        for (int col = 0; col < HUD_CHARACTER_WIDTH; col++) {
+            if (x + col < 0 || x + col >= bounds.w) continue;
+            for (int row = 0; row < HUD_CHARACTER_HEIGHT && row + y < bounds.h; row++) {
+                if (y + row >= 0 && (arcade_font8[glyph - ' '][col] & (1u << row))) {
+                    pixels[(y + row) * bounds.w + x + col] = ink;
+                }
+            }
+        }
+    }
+}
+
+static void draw_dialog(SDL_Renderer *renderer) {
+    const struct dialog_area area = dialog_text_area();
+    const SDL_Rect bounds = area.bounds;
+    const int unit = area.unit, columns = bounds.w / unit, rows = bounds.h / unit;
+    unsigned char pixels[WIDTH * HEIGHT] = {0};
+    for (int row = 0; row < rows * unit; row++) {
+        const int tile_y = row < unit ? 0 : row >= (rows - 1) * unit ? 2 : 1;
+        const int art_y = tile_y * unit + row % unit;
+        for (int col = 0; col < columns * unit; col++) {
+            const int tile_x = col < unit ? 0 : col >= (columns - 1) * unit ? 2 : 1;
+            const int art_x = tile_x * unit + col % unit;
+            pixels[(row + area.top) * bounds.w + col + area.left] =
+                dialog.frame->pixels[art_y * dialog.frame->width + art_x];
+        }
+    }
+    if (dialog.splash) {
+        const int title_width = (int)strlen(dialog.text) * HUD_CHARACTER_WIDTH;
+        const int sub_width = dialog.subtitle ? (int)strlen(dialog.subtitle) * HUD_CHARACTER_WIDTH : 0;
+        const int max_scroll = (title_width > sub_width ? title_width : sub_width) - bounds.w + 2 * unit;
+        int offset = 0;
+        if (max_scroll > 0) {
+            const uint64_t travel = (uint64_t)max_scroll * FRAME_PERIOD_MS;
+            const uint64_t cycle = (clock_millis - dialog.opened_at) % (4000 + travel);
+            offset = cycle < 2000 ? 0 : cycle < 2000 + travel ? (int)((cycle - 2000) / FRAME_PERIOD_MS) : max_scroll;
+        }
+        const int title_x = title_width < bounds.w - 2 * unit ? (bounds.w - title_width) / 2 : unit - offset;
+        dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.text, strlen(dialog.text)}, title_x, 10, dialog.ink);
+        if (sub_width) {
+            const int sub_max = sub_width - bounds.w + 2 * unit;
+            const int sub_x = sub_max < 0 ? (bounds.w - sub_width) / 2 : unit - (offset < sub_max ? offset : sub_max);
+            dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.subtitle, strlen(dialog.subtitle)},
+                sub_x, 10 + HUD_CHARACTER_HEIGHT + 2, dialog.ink);
+        }
+    } else {
+        struct dialog_line lines[DIALOG_LINES];
+        bool next;
+        const unsigned count = dialog_page(area, dialog.page, lines, &next);
+        const int x = 1 + area.left + unit + area.width % HUD_CHARACTER_WIDTH / 2;
+        const int y = 1 + bounds.h / 2 - (int)(count * DIALOG_LINE_HEIGHT) / 2;
+        for (unsigned row = 0; row < count; row++) {
+            dialog_glyphs(pixels, bounds, lines[row], x, y + (int)row * DIALOG_LINE_HEIGHT, dialog.ink);
+        }
+    }
+    const int cursor_x = area.left + area.width + unit + (dialog.cursor_tick > 20) - dialog.cursor->width;
+    const int cursor_y = area.top + unit + area.height - dialog.cursor->height;
+    dialog_pixels(dialog.cursor, pixels, bounds, cursor_x, cursor_y, true);
+    dialog.cursor_tick = (dialog.cursor_tick + 1) % 40;
+    draw_image(renderer, bounds.w, bounds.h, pixels, bounds.x, bounds.y, true);
+}
+
+static void draw_finish(SDL_Renderer *renderer) {
+    const char *message = finish_messages[finish_win];
+    if (!message) message = finish_win ? "You win!" : "Game over";
+    const int length = (int)strlen(message);
+    const int columns = (WIDTH - 10) / HUD_CHARACTER_WIDTH - 2;
+    const int lines = (length + columns - 1) / columns;
+    const int height = 14 + (lines + (hud.score_set ? 1 : 0)) * DIALOG_LINE_HEIGHT;
+    const SDL_Rect panel = {5, (HEIGHT - height) / 2, WIDTH - 10, height};
+    unsigned char pixels[WIDTH * HEIGHT];
+    memset(pixels, 15, (size_t)panel.w * panel.h);
+    for (int row = 0; row < lines; row++) {
+        const int remaining = length - row * columns;
+        const int chars = remaining < columns ? remaining : columns;
+        dialog_glyphs(pixels, panel, (struct dialog_line){message + row * columns, (size_t)chars},
+            (panel.w - chars * HUD_CHARACTER_WIDTH) / 2, 7 + row * DIALOG_LINE_HEIGHT, 1);
+    }
+    if (hud.score_set) {
+        char score[32];
+        const int count = snprintf(score, sizeof(score), "Score: %" PRId32, hud.score);
+        dialog_glyphs(pixels, panel, (struct dialog_line){score, (size_t)count},
+            (panel.w - count * HUD_CHARACTER_WIDTH) / 2, 7 + lines * DIALOG_LINE_HEIGHT, 1);
+    }
+    draw_image(renderer, panel.w, panel.h, pixels, panel.x, panel.y, true);
+}
+
+static bool update_dialog_input(void);
+
+
 static void end_arcade_run(void) {
     hud.game_over = true;
     if (audio) SDL_ClearQueuedAudio(audio);
@@ -1645,19 +2024,20 @@ static void end_arcade_run(void) {
 static void draw_hud(SDL_Renderer *renderer) {
     if (hud.score_set && hud.visible[ARCADE_INFO_SCORE]) draw_score(renderer);
     if (hud.life_set && hud.visible[ARCADE_INFO_LIFE]) draw_lives(renderer);
-    if (!hud.game_over && hud.life_set && hud.life <= 0) {
+    if (!dialog.active && !hud.game_over && hud.life_set && hud.life <= 0) {
         hud.life_set = false;
         hud.life_expired = true;
         if (hud.life_zero) hud.life_zero();
-        else end_arcade_run();
+        else game_finish(false);
     }
     if (hud.timer_active && hud.visible[ARCADE_INFO_COUNTDOWN]) {
-        const int64_t remaining = hud.deadline - (int64_t)(hud.game_over ? frame_millis : clock_millis);
+        const uint64_t display_time = hud.game_over ? frame_millis : dialog.active ? dialog.opened_at : clock_millis;
+        const int64_t remaining = hud.deadline - (int64_t)display_time;
         draw_countdown(renderer, remaining > 0 ? (int32_t)remaining : 0);
-        if (!hud.game_over && remaining <= 0) {
+        if (!dialog.active && !hud.game_over && remaining <= 0) {
             hud.timer_active = false;
             if (hud.countdown_end) hud.countdown_end();
-            else end_arcade_run();
+            else game_finish(false);
         }
     }
 }
@@ -1741,8 +2121,15 @@ static void destroy_offscreen_sprites(void) {
 }
 
 static void update(SDL_Renderer *renderer, uint64_t millis) {
+    if (dialog.active && update_dialog_input()) {
+        frame_millis = millis;
+        draw(renderer);
+        draw_dialog(renderer);
+        return;
+    }
     if (hud.game_over) {
         draw(renderer);
+        if (show_finish) draw_finish(renderer);
         return;
     }
     const uint64_t delta = millis - frame_millis;
@@ -1772,6 +2159,11 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     }
     update_animations(delta);
     arcade_tick(millis);
+    if (hud.game_over) {
+        draw(renderer);
+        if (show_finish) draw_finish(renderer);
+        return;
+    }
     update_camera();
     camera.rendered_x = camera.draw_x;
     camera.rendered_y = camera.draw_y;
@@ -1780,6 +2172,10 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
     if (!hud.game_over) dispatch_overlaps();
+    if (hud.game_over && show_finish) {
+        draw(renderer);
+        draw_finish(renderer);
+    }
 }
 
 static const struct controller_button {
@@ -1797,18 +2193,52 @@ static const struct controller_button {
     [ARCADE_BUTTON_B] = {"b", SDLK_x, SDL_CONTROLLER_BUTTON_B, arcade_b, arcade_b_released}
 };
 static bool keyboard_held[ARCADE_BUTTON_COUNT], gamepad_held[ARCADE_BUTTON_COUNT];
+static bool modal_held[ARCADE_BUTTON_COUNT];
 static bool probe_input;
 static SDL_GameController *gamepad;
 static SDL_JoystickID gamepad_id = -1;
 
-bool game_button_pressed(enum arcade_button button) {
+static bool raw_button_pressed(enum arcade_button button) {
     return keyboard_held[button] || gamepad_held[button];
 }
 
+bool game_button_pressed(enum arcade_button button) {
+    return !modal_held[button] && raw_button_pressed(button);
+}
+
+static bool update_dialog_input(void) {
+    const bool advance = raw_button_pressed(ARCADE_BUTTON_A) ||
+        (!dialog.splash && raw_button_pressed(ARCADE_BUTTON_DOWN));
+    const bool back = raw_button_pressed(ARCADE_BUTTON_UP);
+    if (!dialog.splash && back && !dialog.back_latched && dialog.page) dialog.page--;
+    dialog.back_latched = back;
+    if (advance && !dialog.advance_latched) {
+        bool next = false;
+        if (!dialog.splash) {
+            struct dialog_line lines[DIALOG_LINES];
+            dialog_page(dialog_text_area(), dialog.page, lines, &next);
+        }
+        if (next) dialog.page++;
+        else {
+            for (unsigned i = 0; i < ARCADE_BUTTON_COUNT; i++) modal_held[i] = raw_button_pressed(i);
+            void (*resume)(void) = dialog.resume;
+            dialog.active = false;
+            resume();
+            return dialog.active;
+        }
+    }
+    dialog.advance_latched = advance;
+    return true;
+}
+
 static void set_button(unsigned index, bool *held, bool down) {
-    const bool was_pressed = game_button_pressed(index);
+    const bool was_pressed = raw_button_pressed(index);
     held[index] = down;
-    if (hud.game_over || was_pressed == game_button_pressed(index)) return;
+    if (was_pressed == raw_button_pressed(index) || hud.game_over || dialog.active) return;
+    if (modal_held[index]) {
+        modal_held[index] = false;
+        return;
+    }
     if (down) buttons[index].pressed();
     else buttons[index].released();
 }
@@ -1940,7 +2370,11 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
             sprite->flags & ARCADE_GHOST_THROUGH_SPRITES ? "true" : "false",
             sprite->flags & ARCADE_RELATIVE_TO_CAMERA ? "true" : "false");
     }
-    puts(hud.game_over ? "],\"gameOver\":true}" : "]}");
+    fputs("]", stdout);
+    if (hud.game_over) fputs(",\"gameOver\":true", stdout);
+    if (show_finish) printf(",\"win\":%s", finish_win ? "true" : "false");
+    if (dialog.active) printf(",\"dialog\":\"%s\",\"page\":%u", dialog.splash ? "splash" : "text", dialog.page);
+    puts("}");
 }
 
 static unsigned long parse_probe_wait(const char *wait, const char *command) {

@@ -862,3 +862,47 @@ test('Arcade countdown keeps millisecond deadlines and explicit numeric projecti
     assert.throws(() => lowerArcadeProbe(countdownHudSource.replace('info.startCountdown(1.02)', 'info.startCountdown(0.0015)')),
         /Use an Arcade countdown duration representable in signed 32-bit milliseconds/);
 });
+
+test('Arcade modal calls split startup and button callbacks into separate resumable functions', () => {
+    const source = [
+        'game.splash("Start?", "Press A")',
+        'game.showLongText("One\\\\nTwo", DialogLayout.Right)',
+        'controller.B.onEvent(ControllerButtonEvent.Pressed, () => {',
+        '    game.showLongText("Paused", DialogLayout.Full)',
+        '    scene.setBackgroundColor(7)',
+        '})'
+    ].join('\n');
+    const generated = lowerArcadeProbe(source, 'dialogs.ts');
+    assert.match(generated, /game_dialog_splash\("Start\\\?", "Press A", arcade_resume_start_0\)/);
+    assert.match(generated, /game_dialog_text\("One\\\\nTwo", ARCADE_DIALOG_RIGHT, arcade_resume_start_1\)/);
+    assert.match(generated, /game_dialog_text\("Paused", ARCADE_DIALOG_FULL, arcade_b_resume_0\)/);
+    assert.ok(generated.indexOf('static void arcade_b_resume_0') < generated.indexOf('void arcade_b(void)'));
+});
+
+test('Arcade game over terminates callbacks and propagates through authored procedures', () => {
+    const source = [
+        'function finish() { game.gameOver(true) }',
+        'game.setGameOverMessage(false, "Try again")',
+        'controller.A.onEvent(ControllerButtonEvent.Pressed, () => { finish() })',
+        'controller.B.onEvent(ControllerButtonEvent.Pressed, () => { game.over() })'
+    ].join('\n');
+    const generated = lowerArcadeProbe(source, 'finish.ts');
+    assert.match(generated, /game_finish\(true\); goto arcade_script_end;/);
+    assert.match(generated, /game_finish\(false\); goto arcade_script_end;/);
+    assert.match(generated, /game_set_finish_message\(false, "Try again"\)/);
+    assert.match(generated, /if \(game_has_ended\(\)\) goto arcade_script_end;/);
+});
+
+for (const [source, expected] of [
+    ['game.splash("π")', /printable ASCII/],
+    ['game.showLongText("Text", 2)', /DialogLayout member/],
+    ['game.setDialogFrame(img`12`)', /square dialog frame/],
+    ['game.onUpdate(() => { game.splash("Wait") })', /outside the value subset/],
+    ['controller.A.onEvent(ControllerButtonEvent.Pressed, () => { let x = 1; game.splash("Wait") })', /locals after a blocking dialog/],
+    ['game.over(false, effects.melt)', /Expected an Arcade call with 1 argument/]
+]) {
+    test('Arcade rejects unsupported dialog or game over input at its source', () => {
+        assert.throws(() => lowerArcadeProbe(source, 'dialog-boundary.ts'), error =>
+            /dialog-boundary\.ts:1:/.test(error.message) && expected.test(error.message));
+    });
+}

@@ -151,11 +151,13 @@ under `/mnt/storage/brickwright-corpora/native-linux-audit` with the
   results, typed arrays and fractional coordinates. Compare callback order
   and sprite positions as well as RGB, then rerun the same corpus and report
   previous and current first blockers for affected entries.
-- **Game services.** Take HUD score, life and countdown as one group, then
-  dialogs, text and scene effects. Qualify changes during play, countdown
-  expiry, restart, and visual output against pinned PXT. Extension-owned
-  services need a project with exact dependency identity and a repeatable
-  input schedule before they count as qualified.
+- **Game services.** Extend the qualified startup and button dialogs to
+  timed callbacks and nested control flow. Preserve locals across suspension,
+  and qualify dismissal, cancellation and repeated opening against pinned
+  PXT. Reproduce pinned game-over animations, score ranking and restart in a
+  separate fixture with a deterministic clock and a temporary score store.
+  Extension-owned services need a project with exact dependency identity
+  and a repeatable input schedule before they count as qualified.
 
 
 ## Backend decision
@@ -250,8 +252,8 @@ registration for a threshold wins. A write triggers each crossed threshold
 in either direction, in registration order. Life zero dispatches once
 during HUD drawing and a later `setLife` can revive the player. Score,
 life and countdown callbacks run synchronously. An unhandled life-zero or
-countdown event ends the Linux gameplay run. The MakeCode game-over dialog
-and its effects remain a separate runtime feature.
+countdown event ends the Linux gameplay run and shows the Linux result
+panel.
 
 `info.startCountdown` and `info.changeCountdownBy` accept integer seconds
 and decimal literals that represent whole milliseconds. `info.stopCountdown`
@@ -268,6 +270,44 @@ layouts and the pinned final-seconds color alternation.
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-score-life scoreLifeHud
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-countdown countdownHud
+```
+
+### Modal dialogs and terminal outcomes
+
+`game.splash(title[, subtitle])` and `game.showLongText(text, DialogLayout.*)`
+pause the authored startup script or the button callback that opened them.
+The Linux host keeps the underlying scene visible and consumes input while
+the dialog is open. A advances or dismisses either dialog. Down advances
+long text and Up returns to the previous page. The dismissal press and its
+release are consumed before gameplay receives another press. Long text
+supports all six layouts, explicit newlines and the pinned word wrapping.
+Use printable ASCII literals. Title and subtitle are limited to 160
+characters each, and long text to 2,048 characters. Declare direct button
+callback locals after a blocking dialog or put persistent state in a global
+binding. A dialog inside a loop, conditional, procedure or periodic
+callback is still refused at its source.
+
+`game.setDialogTextColor`, `game.setDialogFrame` and `game.setDialogCursor`
+configure subsequent long text dialogs. Splash uses the pinned splash frame
+and white text, and shares the cursor. Custom frames are square with sides
+divisible by three, up to 36 pixels. Custom cursors are at most 24 × 24.
+The default font, art and all six layouts are checked against the pinned
+PXT renderer at the fixture sample points. Splash marquee timing for long
+titles and cursor animation between samples remain unqualified.
+
+`game.gameOver(win)` and the older `game.over([win])` stop the Linux
+simulation. It retains the final scene with a result panel, including the
+current score when present. Use `game.setGameOverMessage(win, message)` for a
+literal message of up to 120 characters. The same loss panel appears when
+life or the countdown reaches zero with no registered handler. The result
+panel uses the Linux presentation. The MakeCode transition effects, ranking,
+saved high score and restart flow remain pending.
+
+Run the dedicated proof with the same SDL2 and pinned Chromium environment
+as the preceding replay:
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-dialogs.mjs /tmp/arcade-linux-dialogs-proof
 ```
 
 ## Periodic updates

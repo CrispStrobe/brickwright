@@ -112,6 +112,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     };
     const name = node => node.getText(file);
     const start = [];
+    const startupDialogs = [];
+    const dialogLayouts = ['Bottom', 'Left', 'Right', 'Top', 'Center', 'Full'];
+    const dialogText = (node, multiline = true, limit = 2048) => {
+        if (!ts.isStringLiteralLike(node) || node.text.length > limit ||
+            !/^[\x20-\x7e\n]*$/.test(node.text) || (!multiline && node.text.includes('\n'))) {
+            refuse(node, 'Use a bounded literal with printable ASCII dialog text.');
+        }
+        // Escape question marks so C implementations with trigraphs preserve the original bytes.
+        return JSON.stringify(node.text).replaceAll('?', '\\?');
+    };
     const handlers = new Map();
     const intervals = [];
     const updates = [];
@@ -146,9 +156,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         visit(node);
         if (draws && draws + cameraReads > 1) refuse(node, 'Evaluate each Arcade random draw in its own statement.');
     };
+    const hasFinishCall = node => (ts.isCallExpression(node) &&
+        ['game.gameOver', 'game.over'].includes(name(node.expression))) ||
+        Boolean(ts.forEachChild(node, child => hasFinishCall(child) || undefined));
+    const authoredFinish = hasFinishCall(file);
     const located = (node, statement) => {
         const location = sourceLocation(node.getStart(file));
-        return `#line ${location.line} ${JSON.stringify(location.filename)}\n${statement}`;
+        // These effects can synchronously invoke a user callback that ends the game.
+        const terminal = authoredFinish && /^\s*(?:game_info_set|game_(?:sprite|destroy|projectile(?:_from)?))\(/m.test(statement) ?
+            ' if (game_has_ended()) goto arcade_script_end;' : '';
+        return `#line ${location.line} ${JSON.stringify(location.filename)}\n${statement}${terminal}`;
     };
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
     const bareCountdown = node => {
@@ -634,6 +651,27 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     };
     const visualCall = (form, scope) => {
         const api = name(form.expression);
+        if (api === 'game.gameOver' || api === 'game.over') {
+            const [win] = call(form, api === 'game.over' && form.arguments.length === 0 ? 0 : 1);
+            return `game_finish(${win ? booleanCondition(win, scope) : 'false'}); goto arcade_script_end;`;
+        }
+        if (api === 'game.setGameOverMessage') {
+            const [win, message] = call(form, 2);
+            return `game_set_finish_message(${booleanCondition(win, scope)}, ${dialogText(message, false, 120)});`;
+        }
+        if (api === 'game.setDialogTextColor') {
+            const [ink] = call(form, 1);
+            return `game_set_dialog_text_color(${integerExpression(ink, scope)});`;
+        }
+        if (api === 'game.setDialogFrame' || api === 'game.setDialogCursor') {
+            const [image] = call(form, 1);
+            const frame = api === 'game.setDialogFrame';
+            const rows = literalImage(image, frame ? 36 : 24, frame ? 36 : 24);
+            if (frame && (rows[0].length !== rows.length || rows.length % 3)) {
+                refuse(image, 'Use a square dialog frame with a width divisible by three.');
+            }
+            return `game_set_dialog_art(${frame}, ${imageRowsReference(rows)});`;
+        }
         if (api === 'tiles.setCurrentTilemap' || api === 'tiles.setTilemap') {
             if (contact) refuse(form, `Switch the tilemap outside the synchronous ${contact.kind} callback.`);
             const [map] = call(form, 1);
@@ -927,7 +965,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported sprite assignment.');
         const api = name(form.expression);
-        if (api === 'sprites.onOverlap') {
+        if (isDialog(form)) {
+            const resume = 'arcade_resume_start_' + startupDialogs.length;
+            start.push(located(statement, dialogCall(form, resume)));
+            startupDialogs.push({resume, next: start.length});
+        } else if (api === 'sprites.onOverlap') {
             if (overlaps.length === 16) refuse(form, 'Use up to 16 sprite overlap registrations.');
             const [a, b, callback] = call(form, 3);
             const kinds = [spriteKind(a), spriteKind(b)];
@@ -1009,6 +1051,24 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     for (const procedure of functions.values()) {
         procedure.scope = new Map(globals);
         procedure.parameters = procedure.definition.parameters.map(node => values.parameter(node, procedure.scope));
+    }
+
+    function isDialog (node) {
+        return ts.isCallExpression(node) && ['game.splash', 'game.showLongText'].includes(name(node.expression));
+    }
+
+    function dialogCall (form, resume) {
+        const splash = name(form.expression) === 'game.splash';
+        const [first, second] = call(form, splash && form.arguments.length === 1 ? 1 : 2);
+        const text = dialogText(first, !splash, splash ? 160 : 2048);
+        let option;
+        if (splash) option = second ? dialogText(second, false, 160) : 'NULL';
+        else {
+            const layout = dialogLayouts.find(value => name(second) === 'DialogLayout.' + value);
+            if (!layout) refuse(second, 'Use an Arcade DialogLayout member.');
+            option = 'ARCADE_DIALOG_' + layout.toUpperCase();
+        }
+        return `game_dialog_${splash ? 'splash' : 'text'}(${text}, ${option}, ${resume});`;
     }
 
     function syncCallback (node, parameterCount = 0) {
@@ -1124,7 +1184,7 @@ ${located(statement.expression, `while (${test});`)}`);
                     if (callbackSprites.size) refuse(operation, 'A collision callback must apply its effects directly.');
                     const args = call(operation, procedure.parameters.length).map((argument, position) =>
                         values.requireType(argument, values.expression(argument, scope), procedure.parameters[position].type));
-                    return located(statement, `${procedure.symbol}(${args.join(', ')});`);
+                    return located(statement, `${procedure.symbol}(${args.join(', ')}); if (game_has_ended()) goto arcade_script_end;`);
                 }
             }
             refuse(operation, 'A callback can move the sprite and end with one literal tone. This Arcade operation is outside the value subset.');
@@ -1139,18 +1199,24 @@ ${located(statement.expression, `while (${test});`)}`);
     function body (lines) {
         return `{\n${lines.map(line => '    ' + line).join('\n')}\n}`;
     }
+    const cleanup = lines => lines.some(line => /goto arcade_script_end;\s*(?:\n|$)/.test(line)) ? ['arcade_script_end:;'] : [];
     const dispatch = lines => [
+        'if (game_has_ended()) return;',
         'if (arcade_script_depth++ == 0) arcade_loop_budget = ARCADE_LOOP_LIMIT;',
         ...lines,
+        ...cleanup(lines),
         'arcade_script_depth--;'
     ];
     const functionCode = (name, lines, parameters = []) =>
         `void ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
     const declared = [...globals.values()].map(value => `static ${values.cType(value.type)} ${value.symbol};`);
-    const procedures = [...functions.values()].map(procedure => functionCode(procedure.symbol, [
-        ...procedure.parameters.map(value => `(void)${value.symbol};`),
-        ...statements(procedure.definition.body, procedure.scope)
-    ], procedure.parameters));
+    const procedures = [...functions.values()].map(procedure => {
+        const effects = statements(procedure.definition.body, procedure.scope);
+        return functionCode(procedure.symbol, [
+            ...procedure.parameters.map(value => `(void)${value.symbol};`),
+            ...effects, ...cleanup(effects)
+        ], procedure.parameters);
+    });
     const ticks = intervals.flatMap(({period, block}, index) => {
         const deadline = 'next_interval_' + index;
         return [`static uint64_t ${deadline};`, `if (millis >= ${deadline}) ${body([
@@ -1160,9 +1226,35 @@ ${located(statement.expression, `while (${test});`)}`);
     });
     const updateCalls = updates.map(block => body(statements(block, new Map(globals), true)));
     const frame = dispatch([...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls]);
-    const controllerHandlers = [...BUTTONS.values()].flatMap(button => [button, button + '_released'])
-        .map(event => functionCode('arcade_' + event,
-            handlers.has(event) ? dispatch(statements(handlers.get(event), new Map(globals), true, true)) : []));
+    const lowerButton = event => {
+        const symbol = 'arcade_' + event;
+        const handler = handlers.get(event);
+        if (!handler) return [functionCode(symbol, [])];
+        const segments = [];
+        let current = [];
+        for (const statement of handler.statements) {
+            if (ts.isExpressionStatement(statement) && isDialog(statement.expression)) {
+                if (current.some(ts.isVariableStatement)) {
+                    refuse(statement, 'Declare button callback locals after a blocking dialog or use global state.');
+                }
+                const resume = symbol + '_resume_' + segments.length;
+                segments.push({current, resume, statement});
+                current = [];
+            } else current.push(statement);
+        }
+        const effects = (list, allowTone) => statements({statements: list}, new Map(globals), true, allowTone);
+        const code = [functionCode(segments.at(-1)?.resume || symbol, dispatch(effects(current, true)))];
+        if (segments.length) code[0] = 'static ' + code[0];
+        for (let index = segments.length - 1; index >= 0; index--) {
+            const {current: preceding, resume, statement} = segments[index];
+            const entry = segments[index - 1]?.resume || symbol;
+            code.push((index ? 'static ' : '') + functionCode(entry, dispatch([
+                ...effects(preceding, false), located(statement, dialogCall(statement.expression, resume))
+            ])));
+        }
+        return code;
+    };
+    const controllerHandlers = [...BUTTONS.values()].flatMap(button => [button, button + '_released']).flatMap(lowerButton);
     const spriteCallback = (definition, symbol) => {
         const slots = definition.parameters.map((parameter, index) => {
             const id = parameter.name;
@@ -1222,9 +1314,13 @@ ${located(statement.expression, `while (${test});`)}`);
     });
     const wallHandlers = contactHandlers(wallHits, 'wall', 'wall', 'wall_hit');
     const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile', 'tile_overlap');
+    const startup = startupDialogs.map(({resume, next}, index) =>
+        'static ' + functionCode(resume, dispatch(start.slice(next, startupDialogs[index + 1]?.next))));
+    startup.reverse();
+    startup.push(functionCode('arcade_start', dispatch(start.slice(0, startupDialogs[0]?.next))));
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,
-        'static unsigned arcade_loop_budget, arcade_script_depth;', ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, functionCode('arcade_start', dispatch(start)),
+        'static unsigned arcade_loop_budget, arcade_script_depth;', ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...startup,
         `void arcade_tick(uint64_t millis) ${body(frame)}`,
         ...controllerHandlers
     ].join('\n\n') + '\n';

@@ -3,7 +3,13 @@
 #define ARCADE_AOT_PROBE_HOST_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+
+enum arcade_dialog_layout {
+    ARCADE_DIALOG_BOTTOM, ARCADE_DIALOG_LEFT, ARCADE_DIALOG_RIGHT,
+    ARCADE_DIALOG_TOP, ARCADE_DIALOG_CENTER, ARCADE_DIALOG_FULL
+};
 
 enum arcade_sprite_flag {
     ARCADE_INVISIBLE = 1u << 0,
@@ -120,6 +126,14 @@ enum arcade_info_field { ARCADE_INFO_SCORE, ARCADE_INFO_LIFE, ARCADE_INFO_COUNTD
 enum arcade_info_color { ARCADE_INFO_BORDER, ARCADE_INFO_BACKGROUND, ARCADE_INFO_FONT };
 int32_t game_info_value(enum arcade_info_field field);
 bool game_info_has(enum arcade_info_field field);
+bool game_has_ended(void);
+void game_finish(bool win);
+void game_set_finish_message(bool win, const char *message);
+void game_set_dialog_text_color(int32_t ink);
+void game_set_dialog_art(bool frame, const struct arcade_image *image);
+void game_dialog_splash(const char *title, const char *subtitle, void (*resume)(void));
+void game_dialog_text(const char *text, enum arcade_dialog_layout layout, void (*resume)(void));
+
 void game_info_set(enum arcade_info_field field, int32_t amount, bool relative);
 void game_info_on_score(int32_t threshold, void (*callback)(void));
 void game_info_on_end(bool countdown, void (*callback)(void));
