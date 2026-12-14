@@ -156,8 +156,9 @@ archive replay and regression receipt are stored in
 ### Cycle 112 after ordered evaluation and legacy galleries
 
 The same 1,199 archived Arcade projects now yield 80 Linux smoke passes.
-All 58 prior passes reproduce their sampled RGB hashes. Of the 22 additions,
-16 previously stopped at the random evaluation guard and six at generated
+All 58 prior passes reproduce their sampled RGB hashes. All 22 additions
+also compile with pinned MakeCode. Sixteen previously stopped at the random
+evaluation guard and six at generated
 gallery preparation or comparison. The remaining outcomes are 460 project
 or asset refusals, 504 lowering refusals and 155 empty programs. The
 33 former random-order verdicts now pass or identify a different blocker.
