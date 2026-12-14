@@ -1227,18 +1227,23 @@ function MonitorConsole({route, interactive, locale}) {
 }
 
 function useMonitorConsole(runtime, name) {
-    const [route, setRoute] = React.useState(null);
-    useEffect(() => {
+    const [snapshot, setSnapshot] = React.useState(null);
+    React.useLayoutEffect(() => {
         if (!runtime || !name) return;
+        let active = true;
         const update = () => {
-            const current = runtime.bw6502Console;
-            setRoute(current?.destination === name ? current : null);
+            if (!active) return;
+            const route = runtime.bw6502Console;
+            setSnapshot(route?.destination === name ? {runtime, name, route} : null);
         };
         runtime.on(CONSOLE_6502_CHANGED, update);
         update();
-        return () => runtime.removeListener(CONSOLE_6502_CHANGED, update);
+        return () => {
+            active = false;
+            runtime.removeListener(CONSOLE_6502_CHANGED, update);
+        };
     }, [runtime, name]);
-    return route;
+    return snapshot && snapshot.runtime === runtime && snapshot.name === name ? snapshot.route : null;
 }
 
 function SimpleVgaWidget({widget, route, interactive, locale}) {
@@ -1658,6 +1663,7 @@ class ControllerPanelView extends React.Component {
         const inputs = createWidgetButtonInputs(panel);
         this._buttonInputs = inputs;
         this._onProgramStop = () => {
+            if (this._buttonInputs !== inputs || this.props.vm?.runtime !== runtime) return;
             inputs.releaseAll();
             releaseMomentaryControls(panel);
         };
@@ -1670,9 +1676,14 @@ class ControllerPanelView extends React.Component {
         const panel = this._observedPanel;
         panel.removeListener(this._onPanelEvent);
         this._finishLayout(true);
-        this._buttonInputs?.dispose();
+        const inputs = this._buttonInputs;
+        this._buttonInputs = null;
+        inputs?.dispose();
         // Keep program-held inputs when a host-owned panel merely closes.
-        if (this._ownsBinding) releaseMomentaryControls(panel);
+        if (this._ownsBinding) {
+            releaseMomentaryControls(panel);
+            if (this._observedRuntime?.controllerPanel === panel) delete this._observedRuntime.controllerPanel;
+        }
         this._observedRuntime?.removeListener?.('PROJECT_STOP_ALL', this._onProgramStop);
         this._unbind();
         this._imageRequest = null;

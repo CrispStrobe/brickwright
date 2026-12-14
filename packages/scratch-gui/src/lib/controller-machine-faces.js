@@ -149,3 +149,24 @@ export function placeClear (panel, widget) {
     if (!others.some(other => overlaps(widget, other))) return widget;
     return panel.setWidgetLayout(widget.name, {y: Math.max(...others.map(widgetBottom)) + 16});
 }
+
+/** A Machines boot can echo its own target back through Code after it starts. */
+export function controllerRouteRetiresSession (detail, vm, media) {
+    if (!vm || detail?.vm !== vm || !detail.deviceChanged) return false;
+    const device = vm.runtime?.bwCodeDebuggerTarget?.device;
+    const bootedByMachines = media?.kind && !media.codeRoute &&
+        (media.kind === device || (device === 'pico' && media.kind === 'rp2040js'));
+    return !bootedByMachines;
+}
+
+const controllerDockDevices = {
+    microbit: ['microbit', 'microbit-v2', 'calliopemini'],
+    cpx: ['cpx'],
+    arduboy: ['arduboy'],
+    arcade: ['arcade', 'pybadge', 'pybadge-lc', 'samd51']
+};
+
+export function controllerDockForDevice (dock, device) {
+    const devices = Object.hasOwn(controllerDockDevices, dock) && controllerDockDevices[dock];
+    return devices && !devices.includes(device) ? 'controller' : dock;
+}

@@ -96,6 +96,7 @@ export default function MachineTerminal({session, title = session.title, isFullS
     const [serialError, setSerialError] = React.useState(null);
     const composing = React.useRef(false);
     const followingOutput = React.useRef(true);
+    const activeSession = React.useRef(null);
     const clearInput = () => {
         setLine('');
         setSerialError(null);
@@ -120,9 +121,11 @@ export default function MachineTerminal({session, title = session.title, isFullS
         };
     }, [session]);
     React.useLayoutEffect(() => {
+        activeSession.current = session;
         clearInput();
         followingOutput.current = true;
         setGraphicsSession(null);
+        return () => { activeSession.current = null; };
     }, [session]);
     React.useLayoutEffect(() => {
         if (output.current && followingOutput.current) output.current.scrollTop = output.current.scrollHeight;
@@ -134,7 +137,7 @@ export default function MachineTerminal({session, title = session.title, isFullS
             <MachineScreenHeader locale={locale} title={title} help={session.help}
                 isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
                 onReset={session.reset && (() => {
-                    if (!cancelExport()) return;
+                    if (activeSession.current !== session || !cancelExport()) return;
                     clearInput();
                     void runExport(() => session.reset());
                 })}
@@ -188,7 +191,7 @@ export default function MachineTerminal({session, title = session.title, isFullS
                     {session.send && (
                         <form onSubmit={event => {
                             event.preventDefault();
-                            if (composing.current) return;
+                            if (activeSession.current !== session || composing.current || event.nativeEvent?.isComposing) return;
                             try {
                                 if (session.send(line)) {
                                     clearInput();
@@ -203,7 +206,8 @@ export default function MachineTerminal({session, title = session.title, isFullS
                                 onCompositionStart={() => { composing.current = true; }}
                                 onCompositionEnd={() => { composing.current = false; }}
                                 onKeyDown={event => {
-                                    if (composing.current || event.nativeEvent?.isComposing || event.keyCode === 229) return;
+                                    if (activeSession.current !== session || composing.current ||
+                                        event.nativeEvent?.isComposing || event.keyCode === 229) return;
                                     if (event.key !== 'Escape' || !session.interrupt) return;
                                     try {
                                         if (!session.interrupt()) return;

@@ -1,5 +1,5 @@
 import {addAceKimFace, addChip8Face, addCp1Face, addScreenFace, CODE_SCREEN_FACE, machineScreenFace, placeClear,
-    placeMachineScreen} from '../../lib/controller-machine-faces.js';
+    placeMachineScreen, controllerDockForDevice, controllerRouteRetiresSession} from '../../lib/controller-machine-faces.js';
 import {ROBOT_LAB_EVENTS, queueRobotLabExample, takeRobotLabExample} from '../../lib/robot-lab-events.js';
 import {createDisplayStore} from '../../lib/screen-session.js';
 import {createKim1PascalWorksheet, prepareKim1WorksheetTerminal} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
@@ -576,37 +576,61 @@ const GUIComponent = props => {
     });
     const circuitOwnsStage = showCircuitStage && (dockMode === 'right' ||
         (props.activeTabIndex !== CIRCUIT_TAB_INDEX && ['top', 'off', 'solo'].includes(dockMode)));
+    const controllerRuntime = props.vm?.runtime;
     const [cardiacCodeSlot, setCardiacCodeSlot] = React.useState(null);
     const [cardiacToolsSlot, setCardiacToolsSlot] = React.useState(null);
     const [cardiacControllerSlot, setCardiacControllerSlot] = React.useState(null);
-    const [cardiacAttached, setCardiacAttached] = React.useState(() => window.__bwMachineExtracted?.kind === 'cardiac');
+    const [controllerTrainer, setControllerTrainer] = React.useState(() => ({
+        runtime: controllerRuntime, kind: window.__bwMachineExtracted?.kind
+    }));
+    const activeTrainer = controllerTrainer.runtime === controllerRuntime ? controllerTrainer.kind : null;
+    const cardiacAttached = activeTrainer === 'cardiac';
+    const cp1Attached = activeTrainer === 'cp1';
     React.useEffect(() => {
-        const selected = event => setCardiacAttached(event.detail?.kind === 'cardiac');
-        const detached = () => setCardiacAttached(false);
+        const current = () => props.vm?.runtime === controllerRuntime;
+        const selected = ({detail}) => {
+            if (current() && (!detail?.vm || detail.vm === props.vm)) {
+                setControllerTrainer({runtime: controllerRuntime, kind: detail?.kind});
+            }
+        };
+        const detached = kind => () => {
+            if (current()) setControllerTrainer(active => active.kind === kind && active.runtime === controllerRuntime ?
+                {runtime: controllerRuntime, kind: null} : active);
+        };
+        const cardiacDetached = detached('cardiac');
+        const cp1Detached = detached('cp1');
+        const projectLoaded = () => {
+            if (current()) setControllerTrainer({runtime: controllerRuntime, kind: null});
+        };
+        const codeChanged = ({detail}) => {
+            if (current() && detail?.vm === props.vm && detail?.deviceChanged) {
+                setControllerTrainer({runtime: controllerRuntime, kind: detail.trainer});
+                const device = controllerRuntime?.bwCodeDebuggerTarget?.device;
+                setDockMode(dock => controllerDockForDevice(dock, device));
+            }
+        };
+        const projectAccepted = ({detail}) => { if (detail?.vm === props.vm) projectLoaded(); };
         window.addEventListener('bw-machine-extracted', selected);
-        window.addEventListener('bw-cardiac-detached', detached);
+        window.addEventListener('bw-project-vm-accepted', projectAccepted);
+        window.addEventListener('bw-cardiac-detached', cardiacDetached);
+        window.addEventListener('bw-cp1-circuit-detached', cp1Detached);
+        window.addEventListener('bw-code-run-route-change', codeChanged);
+        props.vm?.on('PROJECT_LOADED', projectLoaded);
         return () => {
             window.removeEventListener('bw-machine-extracted', selected);
-            window.removeEventListener('bw-cardiac-detached', detached);
+            window.removeEventListener('bw-project-vm-accepted', projectAccepted);
+            window.removeEventListener('bw-cardiac-detached', cardiacDetached);
+            window.removeEventListener('bw-cp1-circuit-detached', cp1Detached);
+            window.removeEventListener('bw-code-run-route-change', codeChanged);
+            props.vm?.removeListener('PROJECT_LOADED', projectLoaded);
         };
-    }, []);
+    }, [props.vm, controllerRuntime]);
     const cardiacSurfaces = React.useMemo(() => ({code: cardiacCodeSlot, tools: cardiacToolsSlot,
         controller: cardiacControllerSlot, Editor: MachineCodeEditor}),
     [cardiacCodeSlot, cardiacToolsSlot, cardiacControllerSlot]);
     const [cp1CodeSlot, setCp1CodeSlot] = React.useState(null);
     const [cp1ToolsSlot, setCp1ToolsSlot] = React.useState(null);
     const [cp1ControllerSlot, setCp1ControllerSlot] = React.useState(null);
-    const [cp1Attached, setCp1Attached] = React.useState(() => window.__bwMachineExtracted?.kind === 'cp1');
-    React.useEffect(() => {
-        const selected = event => setCp1Attached(event.detail?.kind === 'cp1');
-        const detached = () => setCp1Attached(false);
-        window.addEventListener('bw-machine-extracted', selected);
-        window.addEventListener('bw-cp1-circuit-detached', detached);
-        return () => {
-            window.removeEventListener('bw-machine-extracted', selected);
-            window.removeEventListener('bw-cp1-circuit-detached', detached);
-        };
-    }, []);
     const cp1Surfaces = React.useMemo(() => ({code: cp1CodeSlot, tools: cp1ToolsSlot, sharedCode: true,
         controller: cp1ControllerSlot, Editor: MachineCodeEditor}), [cp1CodeSlot, cp1ToolsSlot, cp1ControllerSlot]);
     const [blocksRunError, setBlocksRunError] = React.useState('');
@@ -715,42 +739,67 @@ const GUIComponent = props => {
     if (!controllerPanelRef.current) controllerPanelRef.current = new ControllerPanel();
     const controllerPanel = controllerPanelRef.current;
     const [machineConsole, setMachineConsole] = React.useState(null);
-    const [machineTerminal, setMachineTerminal] = React.useState(null);
+    const [terminalMount, setMachineTerminal] = React.useState(null);
+    const [simulatorTerminal, setSimulatorTerminal] = React.useState(null);
+    const machineTerminal = dockMode === 'microbit' ? simulatorTerminal?.session || null :
+        terminalMount?.runtime === controllerRuntime ? terminalMount?.session : null;
+    const mountSimulatorTerminal = React.useCallback(session => {
+        const mount = {session};
+        setSimulatorTerminal(mount);
+        controllerPanel.setMode('play');
+        return () => setSimulatorTerminal(active => active === mount ? null : active);
+    }, [controllerPanel]);
     const [codeDisplay, setCodeDisplay] = React.useState(null);
     const [aceKimMachine, setAceKimMachine] = React.useState(null);
     const [chip8Session, setChip8Session] = React.useState(null);
     // A running CPC/C64 (or other frame-producing machine) bound to its screen face.
-    const [screenSession, setScreenSession] = React.useState(null);
+    const [screenMount, setScreenSession] = React.useState(null);
+    const screenSession = screenMount?.runtime === controllerRuntime ? screenMount?.session : null;
     const ownedControllerSession = React.useRef(null);
     React.useEffect(() => {
-        const stop = () => {
-            ownedControllerSession.current?.();
+        const releaseOwnedSession = () => {
+            const release = ownedControllerSession.current;
             ownedControllerSession.current = null;
+            release?.();
+        };
+        const stop = event => {
+            if (props.vm?.runtime === controllerRuntime && (!event?.detail?.vm || event.detail.vm === props.vm)) {
+                releaseOwnedSession();
+            }
         };
         const events = ['bw-stop-all', 'bw-cp1-stop-request', 'bw-cardiac-stop-request',
             'bw-machine-media-load', 'bw-machine-extracted', MACHINE_CHANGE_EVENT];
         for (const event of events) window.addEventListener(event, stop);
-        const unsubscribe = subscribeProjectStop(props.vm?.runtime, stop);
+        const unsubscribe = subscribeProjectStop(controllerRuntime, stop);
+        const projectAccepted = ({detail}) => { if (detail?.vm === props.vm) stop(); };
+        props.vm?.on('PROJECT_LOADED', stop);
+        window.addEventListener('bw-project-vm-accepted', projectAccepted);
         return () => {
-            stop();
             unsubscribe();
+            window.removeEventListener('bw-project-vm-accepted', projectAccepted);
+            props.vm?.removeListener('PROJECT_LOADED', stop);
             for (const event of events) window.removeEventListener(event, stop);
+            releaseOwnedSession();
         };
-    }, [props.vm]);
+    }, [props.vm, controllerRuntime]);
     // Expose on vm.runtime so ControllerExtension can find it, and wire the
     // LIVE variable binding: input widgets write program variables, display
     // widgets show them (bindPanelToVariables polls via requestAnimationFrame).
     React.useEffect(() => {
-        if (!props.vm || !props.vm.runtime) return undefined;
-        props.vm.runtime.controllerPanel = controllerPanel;
+        if (!controllerRuntime) return undefined;
+        controllerRuntime.controllerPanel = controllerPanel;
         const varBinding = bindPanelToVariables(controllerPanel, props.vm);
-        return () => varBinding.dispose();
-    }, [props.vm, controllerPanel]);
+        return () => {
+            varBinding.dispose();
+            if (controllerRuntime.controllerPanel === controllerPanel) delete controllerRuntime.controllerPanel;
+        };
+    }, [props.vm, controllerRuntime, controllerPanel]);
     // Restore panel from project data when project loads
     React.useEffect(() => {
         const onProjectLoad = () => {
+            if (props.vm?.runtime !== controllerRuntime) return;
             try {
-                const stc = props.vm?.runtime?.stc;
+                const stc = controllerRuntime?.stc;
                 const stored=localStorage.getItem('bw-ctl-widgets');
                 const layout=stored?JSON.parse(stored):stc?.controller;
                 if (layout) {
@@ -788,7 +837,7 @@ const GUIComponent = props => {
         window.addEventListener('bw-project-bundle-loaded',onBundle);
         onProjectLoad();
         return () => { if (props.vm) props.vm.removeListener('PROJECT_LOADED', onProjectLoad);window.removeEventListener('bw-project-bundle-loaded',onBundle); };
-    }, [props.vm, controllerPanel]);
+    }, [props.vm, controllerRuntime, controllerPanel]);
     React.useEffect(() => {
         if (!cp1Attached || !addCp1Face(controllerPanel)) return;
         controllerPanel.setMode('play');
@@ -904,16 +953,28 @@ const GUIComponent = props => {
     // {videoFn, widget})` once the runner exists; `videoFn` is the runner's
     // `video()` accessor and `widget` the config's declared screen widget
     // (activateConfig's `videoWidget`). Only one machine mirror runs at a time.
-    React.useEffect(() => {
+    React.useLayoutEffect(() => {
         let mirror = null;
         let steer = null;
         let speaker = null;
+        let live = true;
+        const current = () => live && props.vm?.runtime === controllerRuntime;
         const stop = () => {
-            if (mirror) { mirror.stop(); mirror = null; }
+            const previous = mirror;
+            mirror = null;
             setMachineConsole(null);
+            previous?.stop();
         };
-        const stopKbd = () => { if (steer) { steer.stop(); steer = null; } };
-        const stopAudio = () => { if (speaker) { speaker.dispose(); speaker = null; } };
+        const stopKbd = () => {
+            const previous = steer;
+            steer = null;
+            previous?.stop();
+        };
+        const stopAudio = () => {
+            const previous = speaker;
+            speaker = null;
+            previous?.dispose();
+        };
         // Play a machine's audio() (an array of {hz,on} voices) through Web Audio
         // — the machine's sound through the attached speakers (design §4.5). A run
         // path calls window.bwPlayMachineAudio({audioFn}) after the runner exists;
@@ -924,7 +985,7 @@ const GUIComponent = props => {
                 ? p.audioFn
                 : (p.runner && typeof p.runner.audio === 'function'
                     ? () => p.runner.audio() : null);
-            if (!audioFn) return;
+            if (!current() || !audioFn) return;
             stopAudio();
             speaker = createMachineAudioSpeaker({audioFn});
             speaker.start();
@@ -940,7 +1001,7 @@ const GUIComponent = props => {
             const widget = p.widget && typeof p.widget.name === 'string'
                 ? p.widget
                 : (typeof p.name === 'string' ? {name: p.name, type: 'keyboard'} : null);
-            if (!keyIn || !widget) return;
+            if (!current() || !keyIn || !widget) return;
             stopKbd();
             const existing = controllerPanel.getWidget?.(widget.name);
             steer = createKeyboardSteer({panel: controllerPanel, widget, keyIn, transient: p.transient});
@@ -959,7 +1020,7 @@ const GUIComponent = props => {
                 ? p.widget
                 // A run path may pass just a name; default to a simplevga screen.
                 : (typeof p.name === 'string' ? {name: p.name, type: 'simplevga'} : null);
-            if (!videoFn || !widget) return;
+            if (!current() || !videoFn || !widget) return;
             stop();                                 // replace any prior machine mirror
             setCodeDisplay(null);
             setScreenSession(null);
@@ -995,41 +1056,56 @@ const GUIComponent = props => {
             }
         };
         const onStart = e => start(e && e.detail);
-        const onStop = () => stop();
-        const onMachineChange = () => {
+        const onStop = () => { if (current()) stop(); };
+        const retireSurfaces = () => {
+            const previousMirror = mirror;
+            const previousSteer = steer;
+            const previousSpeaker = speaker;
+            mirror = null;
+            steer = null;
+            speaker = null;
             setMachineTerminal(null);
             setCodeDisplay(null);
-            // A machine's program screen belongs to that machine: switching
-            // machine ends its session, so a screen face left in the Controller
-            // from the previous machine (ZX, PC, CPC, C64) unbinds and hides
-            // instead of sitting there unremovable.
             setScreenSession(null);
-            stop();
-            stopKbd();
-            stopAudio();
+            setMachineConsole(null);
+            previousMirror?.stop();
+            previousSteer?.stop();
+            previousSpeaker?.dispose();
+        };
+        const onMachineChange = () => {
+            if (current()) retireSurfaces();
         };
         const onTrainerSelected = ({detail}) => {
-            if (['cp1', 'cardiac', 'kim1'].includes(detail?.kind)) onMachineChange();
+            if ((!detail?.vm || detail.vm === props.vm) && ['cp1', 'cardiac', 'kim1'].includes(detail?.kind)) onMachineChange();
         };
+        const onCodeRouteChange = ({detail}) => {
+            if (controllerRouteRetiresSession(detail, props.vm, window.__bwPendingMedia?.detail)) onMachineChange();
+        };
+        const onProjectAccepted = ({detail}) => { if (detail?.vm === props.vm) onMachineChange(); };
         window.addEventListener(MACHINE_CHANGE_EVENT, onMachineChange);
+        window.addEventListener('bw-project-vm-accepted', onProjectAccepted);
         window.addEventListener('bw-machine-extracted', onTrainerSelected);
+        window.addEventListener('bw-code-run-route-change', onCodeRouteChange);
+        props.vm?.on('PROJECT_LOADED', onMachineChange);
         window.addEventListener('bw-machine-video', onStart);
         window.addEventListener('bw-machine-video-stop', onStop);
         // Imperative API so a run path need not know the event names.
         window.bwMirrorMachineVideo = payload => start(payload);
         window.bwMirrorMachineTerminal = (session, focus) => {
+            if (!current()) return () => {};
+            const mount = session ? {runtime: controllerRuntime, session} : null;
             if (session) {
                 setCodeDisplay(null);
                 controllerPanel.setMode('play');
             }
-            setMachineTerminal(session);
-            if (focus) {
+            setMachineTerminal(mount);
+            if (focus && session) {
                 window.dispatchEvent(new CustomEvent('bw-settings-change',
                     {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
                 window.dispatchEvent(new CustomEvent('bw-settings-change',
                     {detail: {key: 'bw-debug-dock', value: 'controller'}}));
             }
-            return () => setMachineTerminal(active => active === session ? null : active);
+            return () => setMachineTerminal(active => active === mount ? null : active);
         };
         const showScreenFace = face => {
             addScreenFace(controllerPanel, face);
@@ -1045,6 +1121,7 @@ const GUIComponent = props => {
         // A Code-tab program screen: its output streams through a store that
         // only the screen face subscribes to, so output never re-renders the GUI.
         window.bwMountCodeDisplay = display => {
+            if (!current()) return null;
             stop();
             setMachineTerminal(null);
             setScreenSession(null);
@@ -1059,46 +1136,47 @@ const GUIComponent = props => {
         };
         // A frame-producing machine session ({face, title, frames, keyDown, keyUp, …}).
         window.bwMountScreenSession = session => {
+            if (!current()) return null;
             stop();
             setMachineTerminal(null);
             setCodeDisplay(null);
-            setScreenSession(session);
+            const mount = {runtime: controllerRuntime, session};
+            setScreenSession(mount);
             showScreenFace(session.face);
-            return () => setScreenSession(active => active === session ? null : active);
+            return () => setScreenSession(active => active === mount ? null : active);
         };
-        window.bwStopMachineVideo = () => stop();
+        window.bwStopMachineVideo = onStop;
         // "Run this machine config": resolve its media and boot it via the
         // existing media-load path, carrying its declared screen widget so the
         // video mirrors here. The manager UI / quick-picker call this; exposing
         // it also gives run-machine.js a non-test consumer.
         window.bwRunMachine = (config, opts) => runMachineConfig(config, opts);
         window.bwSteerMachineKeyboard = payload => startKbd(payload);
-        window.bwStopMachineKeyboard = () => stopKbd();
+        window.bwStopMachineKeyboard = () => { if (current()) stopKbd(); };
         window.bwPlayMachineAudio = payload => startAudio(payload);
-        window.bwStopMachineAudio = () => stopAudio();
+        window.bwStopMachineAudio = () => { if (current()) stopAudio(); };
         return () => {
+            live = false;
+            props.vm?.removeListener('PROJECT_LOADED', onMachineChange);
             window.removeEventListener(MACHINE_CHANGE_EVENT, onMachineChange);
+            window.removeEventListener('bw-project-vm-accepted', onProjectAccepted);
             window.removeEventListener('bw-machine-extracted', onTrainerSelected);
+            window.removeEventListener('bw-code-run-route-change', onCodeRouteChange);
             window.removeEventListener('bw-machine-video', onStart);
             window.removeEventListener('bw-machine-video-stop', onStop);
             if (window.bwMirrorMachineVideo) delete window.bwMirrorMachineVideo;
             delete window.bwMirrorMachineTerminal;
             delete window.bwMountCodeDisplay;
             delete window.bwMountScreenSession;
-            setCodeDisplay(null);
-            setScreenSession(null);
-            setMachineTerminal(null);
             if (window.bwStopMachineVideo) delete window.bwStopMachineVideo;
             if (window.bwRunMachine) delete window.bwRunMachine;
             if (window.bwSteerMachineKeyboard) delete window.bwSteerMachineKeyboard;
             if (window.bwStopMachineKeyboard) delete window.bwStopMachineKeyboard;
             if (window.bwPlayMachineAudio) delete window.bwPlayMachineAudio;
             if (window.bwStopMachineAudio) delete window.bwStopMachineAudio;
-            stop();
-            stopKbd();
-            stopAudio();
+            retireSurfaces();
         };
-    }, [controllerPanel, props.onActivateTab]);
+    }, [controllerPanel, props.vm, controllerRuntime]);
 
     // Resolve the board instance from the runtime (circuit-tab creates it).
     //
@@ -1260,23 +1338,36 @@ const GUIComponent = props => {
         return () => window.removeEventListener('bw-open-machine-manager', open);
     }, []);
     const startStandaloneTerminal = (session, {autostart = true} = {}) => {
-        props.vm.stopAll();
+        const current = () => props.vm?.runtime === controllerRuntime;
+        if (current()) props.vm.stopAll();
+        if (!current() || !window.bwMirrorMachineTerminal) {
+            session.dispose();
+            return () => {};
+        }
         window.bwStopMachineVideo?.();
         const importFile = session.openBasic && (async (file, signal) => {
             const replacement = await session.openBasic(file, signal);
-            if (signal.aborted || ownedControllerSession.current !== release) {
+            if (!current() || signal.aborted || ownedControllerSession.current !== release) {
                 replacement.dispose();
                 return;
             }
-            release();
             ownedControllerSession.current = null;
-            startStandaloneTerminal(replacement);
+            release();
+            if (ownedControllerSession.current) replacement.dispose();
+            else startStandaloneTerminal(replacement);
         });
-        if (!autostart) ownedControllerSession.current?.();
+        if (!autostart) {
+            const previous = ownedControllerSession.current;
+            ownedControllerSession.current = null;
+            previous?.();
+            if (ownedControllerSession.current || !current()) {
+                session.dispose();
+                return () => {};
+            }
+        }
         const unmirror = window.bwMirrorMachineTerminal(importFile ? {...session, importFile} : session, true);
         const release = () => {
-            session.dispose();
-            unmirror();
+            try { session.dispose(); } finally { unmirror(); }
         };
         ownedControllerSession.current = release;
         window.dispatchEvent(new CustomEvent('bw-settings-change',
@@ -1951,7 +2042,7 @@ const GUIComponent = props => {
                                             machineTerminal={machineTerminal}
                                             codeDisplay={codeDisplay}
                                             microbitWidget={dockMode === 'microbit' ? (
-                                                <React.Suspense fallback={null}><MicrobitSimPane vm={vm} controllerSerial /></React.Suspense>
+                                                <React.Suspense fallback={null}><MicrobitSimPane vm={vm} mountControllerSerial={mountSimulatorTerminal} /></React.Suspense>
                                             ) : null}
                                             simulatorWidget={
                                                 dockMode === 'arcade' ? <ArcadeDevicePane vm={vm} /> :
