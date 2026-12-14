@@ -77,6 +77,11 @@ const fixtures = {
         commands: ['right', 'a', 'right', 'b', 'up', 'b', 'left', 'down'],
         colors: ['e5cdc4', 'e5cdc4', '78dc52', '78dc52', '003fad', 'ff8135', '78dc52', '91463d', 'fff609']
     },
+    projectGameplayBatch: {
+        filename: 'project-gameplay-batch/main.ts',
+        project: 'project-gameplay-batch/pxt.json',
+        commands: Array(6).fill('wait=20')
+    },
     projectAnimations: {
         filename: 'project-animations/main.ts',
         project: 'project-animations/pxt.json',
@@ -212,6 +217,7 @@ const storedLocations = fixture === 'storedLocations';
 const projectImages = fixture === 'projectImages';
 const projectTilemaps = fixture === 'projectTilemaps';
 const projectAnimations = fixture === 'projectAnimations';
+const projectGameplayBatch = fixture === 'projectGameplayBatch';
 const {filename, project, commands, expected, colors} = fixtures[fixture];
 const projectFiles = project ? await readArcadeProbeProject(join(hostDirectory, project)) : null;
 const source = projectFiles ? projectFiles['main.ts'] : await readFile(join(hostDirectory, filename), 'utf8');
@@ -301,6 +307,13 @@ if (lifetime) {
         const walker = index === 2 ? [0, 31, 60, 6, 4] : [0, 30, 60, 4, 4];
         assert.deepEqual(pose, index < 11 ? [walker, marker] : [marker, walker]);
     }
+} else if (projectGameplayBatch) {
+    const walk = [[20, 24], [40, 24], ...Array(5).fill([136, 40])];
+    assert.deepEqual(native.map(positions), walk.map(([x, y], index) => [
+        [0, x, y, 4, 3], [1, 78, 40, 16, 16], [2, 100, 40, 16, 16],
+        ...(index < 4 ? [[3, 8, 8, 2, 2]] : []), ...(index < 3 ? [[4, 30, 50, 2, 2]] : [])
+    ]));
+    assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]), native.map(() => [15, 5]));
 } else if (projectAnimations) {
     const sprites = [[0, 20, 40, 3, 3], [1, 42, 40, 3, 3]];
     assert.deepEqual(native.map(positions), native.map(() => sprites));
@@ -502,7 +515,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !projectAnimations && !projectTilemaps && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
+} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !projectGameplayBatch && !projectAnimations && !projectTilemaps && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -560,7 +573,7 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = projectAnimations || projectImages || cameraShake || storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = projectGameplayBatch || projectAnimations || projectImages || cameraShake || storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
 if (steering || acceleration || movingOverlap || overlapRegistrations || tileRegistrations || storedLocations || projectImages) {
@@ -571,7 +584,7 @@ if (steering || acceleration || movingOverlap || overlapRegistrations || tileReg
             down: edge[1] === '+'});
         anchors.push((index + 1) * 2);
     }
-} else if (projectAnimations || cameraShake || tileWallResponse || wallRegistrations || screenEdges || velocityWalls || velocity || animation || updates) {
+} else if (projectGameplayBatch || projectAnimations || cameraShake || tileWallResponse || wallRegistrations || screenEdges || velocityWalls || velocity || animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -698,6 +711,11 @@ for (const [index, sampleIndex] of anchors.entries()) {
         assert.equal(colorAt(actual, 59, 59), index < 2 ? 'fff609' : '8e2ec4',
             `One-shot animation holds its final image in frame ${index}`);
     }
+    if (projectGameplayBatch) {
+        assert.equal(colorAt(actual, 7, 7), index === 0 ? 'ff8135' : index < 4 ? '78dc52' : '000000');
+        assert.equal(colorAt(actual, 62, 34), '78dc52', 'Direct project tile artwork');
+        assert.equal(colorAt(actual, 14, 44), index < 3 ? '87f2ff' : '000000', 'Lifespan expiry');
+    }
     if (projectAnimations) {
         const colors = ['ff2121', '78dc52', '87f2ff'];
         const changes = [0, 0, 1, 1, 2, 2, 2, 2, 2, 0, 0, 1, 1, 1];
@@ -777,6 +795,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
+    projectGameplayBatch: 'generated project files and Arcade gameplay APIs',
     projectAnimations: 'project JRES animation frames, phase, restart and default cadence',
     projectTilemaps: 'project JRES terrain, walls and fresh versus retained map instances',
     projectImages: 'project JRES artwork in sprites, animations and backdrops',

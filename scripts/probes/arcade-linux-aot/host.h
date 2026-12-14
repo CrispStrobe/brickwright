@@ -49,6 +49,11 @@ struct arcade_tile_location {
 
 struct arcade_tile_location game_tile_location(int32_t column, int32_t row);
 int32_t game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line);
+int32_t game_tile_location_pixel(struct arcade_tile_location location, bool horizontal, const char *source, int line);
+struct arcade_tile_location game_neighbor_tile(struct arcade_tile_location location, int dx, int dy,
+        const char *source, int line);
+struct arcade_tile_location game_sprite_tile(unsigned slot);
+void game_place_on_random_tile(unsigned slot, const struct arcade_image *image);
 void game_set_tile(struct arcade_tile_location location, const struct arcade_image *tile);
 void game_set_wall(struct arcade_tile_location location, bool on);
 bool game_tile_equals(struct arcade_tile_location location, const struct arcade_image *tile);
@@ -57,6 +62,12 @@ void game_place_on_tile(unsigned slot, struct arcade_tile_location location);
 void game_camera_at(int32_t x, int32_t y);
 void game_camera_follow(int slot);
 void game_camera_shake(int32_t amplitude, int32_t duration);
+enum arcade_camera_property {
+    ARCADE_CAMERA_X, ARCADE_CAMERA_Y, ARCADE_CAMERA_LEFT, ARCADE_CAMERA_RIGHT, ARCADE_CAMERA_TOP,
+    ARCADE_CAMERA_BOTTOM, ARCADE_CAMERA_DRAW_LEFT, ARCADE_CAMERA_DRAW_TOP
+};
+int64_t game_camera_property(enum arcade_camera_property property);
+void game_set_lifespan(unsigned slot, int32_t remaining);
 void game_parallax(int width, int height, const unsigned char *pixels, int32_t distance,
     enum arcade_alignment alignment);
 void game_background(int color);

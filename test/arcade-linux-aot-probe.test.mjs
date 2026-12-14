@@ -318,7 +318,7 @@ for (const [label, before, after, diagnostic] of [
     ['too many registrations', 'let hits = 0', 'scene.onHitWall(SpriteKind.Player, (one, two) => {})\n'.repeat(16) + 'let hits = 0', /up to 16 wall hit registrations/],
     ['an absent kind', 'scene.onHitWall(SpriteKind.Player', 'scene.onHitWall(SpriteKind.Projectile', /at least one named sprite/],
     ['a missing location parameter', 'target: Sprite, location: tiles.Location', 'target: Sprite', /sprite and location parameters/],
-    ['an unsupported location member', 'location.column === 4', 'location.x === 4', /Use column or row/],
+    ['an unsupported location member', 'location.column === 4', 'location.address === 4', /Use column or row/],
     ['movement inside the synchronous handler', '    hits += 1', '    target.x += 1', /Move sprites outside the synchronous wall callback/],
 ]) {
     test(`the wall profile refuses ${label} at an authored position`, () => {
@@ -416,8 +416,8 @@ test('Arcade tile overlap binds the watched image and callback location to nativ
         /tile-contact-game\.ts:\d+:\d+ Move sprites outside the synchronous tile overlap callback/);
     assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'player.destroy()'), 'tile-contact-game.ts'),
         /tile-contact-game\.ts:\d+:\d+ Destroy sprites outside the synchronous tile overlap callback/);
-    assert.throws(() => lowerArcadeProbe(source.replace('location.column >= 2', 'location.x >= 2'), 'tile-contact-game.ts'),
-        /tile-contact-game\.ts:\d+:\d+ Use column or row to read the tile overlap location/);
+    assert.throws(() => lowerArcadeProbe(source.replace('location.column >= 2', 'location.address >= 2'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Use column or row/);
 });
 
 test('Arcade image animation lowers named and literal frames with positioned profile checks', async () => {
@@ -609,7 +609,7 @@ test('Arcade resolves project image factory names in sprite, animation and backd
     assert.throws(() => lowerArcadeProbe(oversized, 'main.ts', largerGallery), /image up to 16 × 16 pixels/);
 });
 
-test('Arcade project loader requires manifest-scoped local assets and one executable source', async t => {
+test('Arcade project loader requires manifest-scoped local files', async t => {
     const directory = await mkdtemp(join(tmpdir(), 'bw-arcade-probe-project-'));
     t.after(() => rm(directory, {force: true, recursive: true}));
     const manifest = join(directory, 'pxt.json');
@@ -621,7 +621,11 @@ test('Arcade project loader requires manifest-scoped local assets and one execut
         return readArcadeProbeProject(manifest);
     };
     assert.deepEqual(Object.keys(await read(['main.ts', 'images.g.jres'])), ['main.ts', 'images.g.jres', 'pxt.json']);
-    await assert.rejects(read(['main.ts', 'helpers.ts']), /Unsupported Linux Arcade project file "helpers.ts"/);
+    await writeFile(join(directory, 'helpers.ts'), 'const speed = 3');
+    assert.deepEqual(Object.keys(await read(['helpers.ts', 'main.ts'])), ['helpers.ts', 'main.ts', 'pxt.json']);
+    await writeFile(join(directory, 'images.g.ts'), '// generated');
+    await assert.rejects(read(['main.ts', 'images.g.ts']), /needs a declared matching JRES file/);
+    await assert.rejects(read(['main.ts', 'helpers.js']), /Unsupported Linux Arcade project file/);
     await assert.rejects(read(['main.ts', '../images.g.jres']), /Unsupported Linux Arcade project file/);
     await assert.rejects(read(['main.ts', 'main.ts']), /List main.ts and each project file exactly once/);
     await assert.rejects(read(['main.ts', 'absent.g.jres']), /ENOENT/);
@@ -685,4 +689,28 @@ test('Arcade project animation aliases share frames with independent playback se
         width: 17, height: 1, intervalMs: 180, frames: [{pixels: new Uint8Array(17)}]});
     assert.throws(() => lowerArcadeProbe(source, 'main.ts', {...files, 'images.g.jres': JSON.stringify(gallery)}),
         /Expected Arcade animation frames up to 16 × 16 pixels/);
+});
+
+test('Arcade gameplay batch lowers cross-file references, tile navigation, lifespan and camera queries', async () => {
+    const folder = new URL('../scripts/probes/arcade-linux-aot/project-gameplay-batch/', import.meta.url);
+    const files = Object.fromEntries(await Promise.all(
+        ['helpers.ts', 'main.ts', 'images.g.jres', 'tilemap.g.jres'].map(async name =>
+            [name, await readFile(new URL(name, folder), 'utf8')])));
+    files['pxt.json'] = JSON.stringify({files: ['main.ts', 'images.g.jres', 'tilemap.g.jres', 'helpers.ts']});
+    const source = files['main.ts'];
+    const result = lowerArcadeProbe(source, 'main.ts', files);
+    assert.match(result, /#line \d+ "helpers\.ts"/);
+    assert.match(result, /game_sprite_tile\(0\)/);
+    assert.match(result, /game_neighbor_tile\(value_\d+, 1, 0, __FILE__, __LINE__\)/);
+    assert.match(result, /game_tile_location_pixel\(value_\d+, true, __FILE__, __LINE__\)/);
+    assert.match(result, /game_sprite\(1, 16, 16, pixels\)/);
+    assert.match(result, /game_sprite\(2, 16, 16, pixels\)/);
+    assert.match(result, /game_place_on_random_tile\(0, &arcade_tile_\d+\)/);
+    assert.match(result, /game_camera_property\(ARCADE_CAMERA_TOP\)/);
+    assert.match(result, /game_set_lifespan\(4, 45\)/);
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', {...files,
+        'helpers.ts': files['helpers.ts'].replace('CollisionDirection.Right', 'CollisionDirection.Diagonal')}),
+    /helpers\.ts:\d+:\d+ Use a supported Arcade CollisionDirection/);
+    assert.throws(() => lowerArcadeProbe(source.replace('CameraProperty.Top', 'CameraProperty.Unknown'), 'main.ts', files),
+        /main\.ts:\d+:\d+ Use a supported Arcade CameraProperty/);
 });

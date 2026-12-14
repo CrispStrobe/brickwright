@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {readFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
+import {createRequire} from 'node:module';
 import {createAssetKindLookup} from '../../../overlay/scratch-gui/src/lib/bw-makecode/asset-kind-lookup.js';
 import {parseAnimationJres} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-animation-assets.js';
 import {ANIMATION_JRES_MIME} from '../../../overlay/scratch-gui/src/lib/bw-makecode/animation-jres.js';
@@ -8,6 +9,11 @@ import {decodeMkcdImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/
 import {BUILTIN_IMAGES} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-builtin-images.js';
 import {parseTileAssetEntries} from '../../../overlay/scratch-gui/src/lib/bw-makecode/tile-assets.js';
 
+const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
+const ts = requireGui('typescript');
+
+const SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.ts$/;
+const COMPANION = /\.g\.ts$/;
 const GALLERY = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.g\.jres$/;
 
 function readRecord (text, filename) {
@@ -21,6 +27,29 @@ function readRecord (text, filename) {
         throw new Error(`${filename}: Expected a JSON object.`);
     }
     return record;
+}
+
+function generatedTokens (source) {
+    const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, source.replace(/\r\n/g, '\n'));
+    const tokens = [];
+    let lineBreak = false;
+    for (let kind = scanner.scan(); kind !== ts.SyntaxKind.EndOfFileToken; kind = scanner.scan()) {
+        const text = scanner.getTokenText();
+        if (kind === ts.SyntaxKind.WhitespaceTrivia) continue;
+        if (kind === ts.SyntaxKind.NewLineTrivia) {
+            lineBreak = tokens.length > 0;
+            continue;
+        }
+        if (kind === ts.SyntaxKind.SingleLineCommentTrivia && !/^\/\/\s*(?:[%/@#])/.test(text)) continue;
+        // PXT image literals ignore the padding spaces the gallery emitter adds.
+        const previous = tokens.at(-1);
+        const image = kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral &&
+            previous?.[1] === ts.SyntaxKind.Identifier && previous[2] === 'img';
+        // A line break can change TypeScript's automatic semicolon insertion.
+        tokens.push([lineBreak, kind, image ? text.replace(/[ \t]+(?=\n)/g, '') : text.trimEnd()]);
+        lineBreak = false;
+    }
+    return JSON.stringify(tokens);
 }
 
 export async function readArcadeProbeProject (manifestPath) {
@@ -38,7 +67,8 @@ export async function readArcadeProbeProject (manifestPath) {
     const projectFiles = Object.create(null);
     for (const name of files) {
         const imageResource = typeof name === 'string' && GALLERY.test(name);
-        if (!imageResource && !['main.ts', 'main.blocks', 'README.md'].includes(name)) {
+        const authoredSource = typeof name === 'string' && SOURCE.test(name) && !name.endsWith('.d.ts');
+        if (!imageResource && !authoredSource && !['main.blocks', 'README.md', 'assets.json'].includes(name)) {
             throw new Error(`${manifestPath}: Unsupported Linux Arcade project file ${JSON.stringify(name)}.`);
         }
         const path = join(dirname(manifestPath), name);
@@ -47,7 +77,34 @@ export async function readArcadeProbeProject (manifestPath) {
         projectFiles[name] = text;
     }
     projectFiles['pxt.json'] = raw;
+    const companions = files.filter(name => COMPANION.test(name));
+    if (companions.length) {
+        for (const name of companions) {
+            if (!Object.hasOwn(projectFiles, name.replace(/\.ts$/, '.jres'))) {
+                throw new Error(`${manifestPath}: Generated companion ${name} needs a declared matching JRES file.`);
+            }
+        }
+        const original = {...projectFiles};
+        for (const name of companions) delete original[name];
+        original['pxt.json'] = JSON.stringify({...config, files: files.filter(name => !COMPANION.test(name))});
+        const {resolveProjectInputs} = await import('../../lib/pxt-node.mjs');
+        const {generatedRootFiles} = await resolveProjectInputs('arcade', original);
+        for (const name of companions) {
+            const expected = generatedRootFiles?.[name];
+            if (typeof expected !== 'string' || generatedTokens(projectFiles[name]) !== generatedTokens(expected)) {
+                throw new Error(`${join(dirname(manifestPath), name)}: Generated companion differs from pinned MakeCode output.`);
+            }
+        }
+    }
     return projectFiles;
+}
+
+export function arcadeProjectSources (source, filename, projectFiles) {
+    if (!projectFiles) return [{source, filename}];
+    const {files} = JSON.parse(projectFiles['pxt.json'] || '{"files":["main.ts"]}');
+    // The pinned Arcade compiler places main.ts after the helper scripts.
+    const helpers = files.filter(name => name !== 'main.ts' && SOURCE.test(name) && !COMPANION.test(name));
+    return [...helpers.map(name => ({source: projectFiles[name], filename: name})), {source, filename}];
 }
 
 export function arcadeProjectAssetLookup (projectFiles) {
@@ -55,8 +112,13 @@ export function arcadeProjectAssetLookup (projectFiles) {
     const animationGalleries = [];
     const mapGalleries = Object.create(null);
     const tilemaps = new Map(), tiles = new Map();
-    for (const [filename, source] of Object.entries(projectFiles || {})) {
-        if (!GALLERY.test(filename)) continue;
+    const order = projectFiles?.['pxt.json'] ? JSON.parse(projectFiles['pxt.json']).files : Object.keys(projectFiles || {});
+    const galleriesInOrder = [
+        ...order.filter(name => GALLERY.test(name) && !order.includes(name.replace(/\.jres$/, '.ts'))),
+        ...order.filter(name => COMPANION.test(name)).map(name => name.replace(/\.ts$/, '.jres'))
+    ];
+    for (const filename of galleriesInOrder) {
+        const source = projectFiles[filename];
         const gallery = readRecord(source, filename);
         const maps = Object.values(gallery).filter(entry => entry?.mimeType === 'application/mkcd-tilemap');
         if (maps.length) {

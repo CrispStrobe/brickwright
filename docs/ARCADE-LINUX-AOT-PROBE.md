@@ -507,7 +507,7 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile
 
 ## Project image galleries
 
-Build a single-source MakeCode Arcade project by passing its manifest.
+Build a MakeCode Arcade project by passing its manifest.
 
 ```sh
 node scripts/probes/arcade-linux-aot/build.mjs /path/to/project/pxt.json /tmp/my-arcade-aot
@@ -520,10 +520,17 @@ in sprite and background calls, in animation frames, or as image
 constants. The same size and palette rules apply as for `img` literals.
 A missing image reports the source location.
 
-This project route covers image, animation and tilemap galleries with
-one TypeScript source. Extension packages and additional TypeScript modules
-need further support. The existing `build.mjs game.ts` command continues
-to accept standalone listings that use inline artwork.
+Projects can declare several root TypeScript files in the shared Arcade
+script scope. Helper scripts run in manifest order before `main.ts`, as
+they do in MakeCode. Error messages identify the original file and line. This route covers
+the supported Arcade TypeScript subset and the built-in device dependency.
+
+When a project includes a MakeCode-generated `*.g.ts` companion, the
+builder regenerates the source from the paired `*.g.jres` with pinned PXT
+and checks its tokens and compiler annotations. Install the integrated,
+pinned MakeCode runtime for this check. Stale or hand-edited companions
+report the affected file. Standalone `build.mjs game.ts` continues to
+accept inline artwork without the pinned PXT runtime.
 
 The [fixture](../scripts/probes/arcade-linux-aot/project-images/pxt.json)
 uses asymmetric transparent artwork from a real image gallery. The replay
@@ -578,6 +585,34 @@ re-enters both the edited map and a fresh copy.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-tilemaps projectTilemaps
+```
+
+
+## Project gameplay helpers
+
+Use a direct `myTiles` member from a loaded project gallery, or a built-in
+`sprites` artwork reference from the pinned Arcade catalog. Both can
+initialize a constant or appear directly in an image-taking operation.
+
+A tile location exposes its current-map pixel center as `x` and `y`.
+Use `getNeighboringLocation(CollisionDirection.Right)` and the other
+cardinal directions to navigate from a location. Use
+`sprite.tilemapLocation()` to find the cell containing the sprite's center.
+`tiles.placeOnRandomTile(sprite, image)` chooses a matching cell on the
+current map. A sprite stays put when the map has no matching tile.
+
+`scene.cameraProperty` reads the camera center or an edge of the logical
+viewport. The older `scene.cameraLeft()` and `scene.cameraTop()` calls
+read the rendered offsets, including shake. Assign a duration in
+milliseconds to `sprite.lifespan` to remove it when the countdown expires.
+
+The [combined fixture](../scripts/probes/arcade-linux-aot/project-gameplay-batch/pxt.json)
+uses two authored files, verified image and tile companions, both kinds
+of artwork references, tile navigation, randomized placement, a camera
+query and two independently expiring sprites.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-gameplay-batch projectGameplayBatch
 ```
 
 

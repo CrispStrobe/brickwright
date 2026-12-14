@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "host.h"
+#include "values.h"
 
 #include <SDL.h>
 #include <math.h>
@@ -41,6 +42,8 @@ static struct arcade_sprite {
     const unsigned char *pixels;
     uint64_t generation;
     int32_t z;
+    int32_t lifespan_ms;
+    bool has_lifespan;
     unsigned flags;
     bool alive, clipping;
     struct image_animation animation;
@@ -107,7 +110,7 @@ static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
 static int last_hz;
 static uint64_t frame_millis, clock_millis;
-static uint32_t shake_random_state;
+static uint32_t random_state;
 
 static void fail(const char *action) {
     fprintf(stderr, "%s: %s\n", action, SDL_GetError());
@@ -165,9 +168,9 @@ static void update_camera_follow(void) {
         floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) + half_width - HEIGHT / 2);
 }
 
-static double shake_random(void) {
+static double arcade_random(void) {
     // Match the differential replay's Mulberry32 stream when the seed is 1.
-    uint32_t next = (shake_random_state += UINT32_C(0x6d2b79f5));
+    uint32_t next = (random_state += UINT32_C(0x6d2b79f5));
     next = (next ^ (next >> 15)) * (next | 1u);
     next ^= next + (next ^ (next >> 7)) * (next | 61u);
     return (next ^ (next >> 14)) / 4294967296.0;
@@ -185,8 +188,26 @@ static void update_camera(void) {
     }
     const double progress = (double)elapsed / camera.shake_duration;
     const double amplitude = camera.shake_amplitude * (progress >= 0.75 ? 1 - progress : 1);
-    camera.draw_x += (int32_t)(shake_random() * amplitude);
-    camera.draw_y += (int32_t)(shake_random() * amplitude);
+    camera.draw_x += (int32_t)(arcade_random() * amplitude);
+    camera.draw_y += (int32_t)(arcade_random() * amplitude);
+}
+
+int64_t game_camera_property(enum arcade_camera_property property) {
+    if (property == ARCADE_CAMERA_DRAW_LEFT) return camera.draw_x;
+    if (property == ARCADE_CAMERA_DRAW_TOP) return camera.draw_y;
+    if (camera.follow >= 0) {
+        const struct arcade_sprite *followed = &sprites[camera.follow];
+        if (followed->x_fp != camera.followed_x || followed->y_fp != camera.followed_y) update_camera();
+    }
+    switch (property) {
+    case ARCADE_CAMERA_X: return camera.x + WIDTH / 2;
+    case ARCADE_CAMERA_Y: return camera.y + HEIGHT / 2;
+    case ARCADE_CAMERA_LEFT: return camera.x;
+    case ARCADE_CAMERA_RIGHT: return camera.x + WIDTH;
+    case ARCADE_CAMERA_TOP: return camera.y;
+    case ARCADE_CAMERA_BOTTOM: return camera.y + HEIGHT;
+    default: return 0;
+    }
 }
 
 void game_camera_shake(int32_t amplitude, int32_t duration) {
@@ -225,6 +246,27 @@ int32_t game_tile_location_axis(struct arcade_tile_location location, bool colum
         exit(EXIT_FAILURE);
     }
     return column ? location.column : location.row;
+}
+
+int32_t game_tile_location_pixel(struct arcade_tile_location location, bool horizontal, const char *source, int line) {
+    const int32_t cell = game_tile_location_axis(location, horizontal, source, line);
+    // MakeCode shifts the cell coordinate as signed 32-bit bits before adding half a tile.
+    const uint32_t pixel = (uint32_t)cell * (uint32_t)current_tile_size + (uint32_t)current_tile_size / 2;
+    return (int32_t)(pixel > INT32_MAX ? (int64_t)pixel - INT64_C(4294967296) : pixel);
+}
+
+struct arcade_tile_location game_neighbor_tile(struct arcade_tile_location location, int dx, int dy,
+        const char *source, int line) {
+    const int32_t column = game_tile_location_axis(location, true, source, line);
+    const int32_t row = location.row;
+    return game_tile_location(arcade_checked_number((int64_t)column + dx, source, line),
+        arcade_checked_number((int64_t)row + dy, source, line));
+}
+
+struct arcade_tile_location game_sprite_tile(unsigned slot) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    return game_tile_location((int32_t)floor_divide(sprite->x_fp / SUBPIXELS, current_tile_size),
+        (int32_t)floor_divide(sprite->y_fp / SUBPIXELS, current_tile_size));
 }
 
 void game_place_on_tile(unsigned slot, struct arcade_tile_location location) {
@@ -307,6 +349,11 @@ void game_image(unsigned slot, int width, int height, const unsigned char *pixel
             if (y > sprite->ink_bottom) sprite->ink_bottom = y;
         }
     }
+}
+
+void game_set_lifespan(unsigned slot, int32_t remaining) {
+    sprites[slot].lifespan_ms = remaining;
+    sprites[slot].has_lifespan = true;
 }
 
 void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
@@ -530,6 +577,25 @@ void game_set_wall(struct arcade_tile_location location, bool on) {
     const int64_t x = tile_write_coordinate(location.column, tilemap->size);
     const int64_t y = tile_write_coordinate(location.row, tilemap->size);
     if (!outside_tilemap(tilemap, x, y)) tilemap->walls[y * tilemap->width + x] = on;
+}
+
+void game_place_on_random_tile(unsigned slot, const struct arcade_image *image) {
+    if (!tilemap) return;
+    const int tile = tile_image_index(tilemap, image);
+    if (tile < 0) return;
+    struct arcade_tile_location selected = {0};
+    unsigned matches = 0;
+    // MakeCode samples one location with a reservoir in column-major traversal.
+    for (int32_t column = 0; column < tilemap->width; column++) {
+        for (int32_t row = 0; row < tilemap->height; row++) {
+            if (map_tile_index(tilemap, column, row) != (unsigned)tile) continue;
+            if (!matches || (unsigned)(arcade_random() * (matches + 1)) == 0) {
+                selected = game_tile_location(column, row);
+            }
+            matches++;
+        }
+    }
+    game_place_on_tile(slot, selected);
 }
 
 bool game_tile_equals(struct arcade_tile_location location, const struct arcade_image *image) {
@@ -1102,6 +1168,21 @@ uint64_t game_runtime_ms(void) {
     return frame_millis;
 }
 
+static void expire_sprites(uint64_t delta) {
+    for (unsigned index = 0; index < draw_count;) {
+        const unsigned slot = creation_order[index];
+        struct arcade_sprite *sprite = &sprites[slot];
+        if (sprite->has_lifespan) {
+            if (sprite->lifespan_ms <= 0 || delta >= (uint64_t)sprite->lifespan_ms) {
+                game_destroy(slot);
+                continue;
+            }
+            sprite->lifespan_ms -= (int32_t)delta;
+        }
+        index++;
+    }
+}
+
 static void destroy_offscreen_sprites(void) {
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
@@ -1149,6 +1230,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     update_camera();
     camera.rendered_x = camera.draw_x;
     camera.rendered_y = camera.draw_y;
+    expire_sprites(delta);
     destroy_offscreen_sprites();
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
@@ -1348,7 +1430,7 @@ int main(int argc, char **argv) {
     if (!audio) fail("Open SDL audio");
     if (!probe) SDL_PauseAudioDevice(audio, 0);
 
-    shake_random_state = probe ? 1u : (uint32_t)SDL_GetPerformanceCounter();
+    random_state = probe ? 1u : (uint32_t)SDL_GetPerformanceCounter();
     arcade_start();
     if (probe) {
         uint64_t millis = 0;
