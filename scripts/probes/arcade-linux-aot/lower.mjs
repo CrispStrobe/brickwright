@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createRequire} from 'node:module';
 import {arcadeValues, TILE_LOCATION} from './lower-values.mjs';
+import {arcadeProjectImageLookup} from './project.mjs';
 import {lowerArcadeTilemap, paletteIndex} from './lower-tilemap.mjs';
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
@@ -34,7 +35,7 @@ const LAYER_ALIGNMENTS = new Map([
     ['BackgroundAlignment.Center', 'ARCADE_ALIGN_CENTER']
 ]);
 
-export function lowerArcadeProbe (source, filename = 'game.ts') {
+export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = null) {
     const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const at = position => {
         const {line, character} = file.getLineAndCharacterOfPosition(position);
@@ -80,13 +81,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const emittedImages = new Map();
     const animationFrames = [];
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'hex', 'tiles', 'animation', 'Math', 'TileScale', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'animation', 'Math', 'TileScale', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
     const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
     const sprites = new Map();
     const imageAssets = new Map();
-    const isImageLiteral = node => node && ts.isTaggedTemplateExpression(node) && name(node.tag) === 'img';
+    let projectAssets;
+    const isProjectImage = node => node && ts.isTaggedTemplateExpression(node) && name(node.tag) === 'assets.image';
+    const isImageInitializer = node => node && ts.isTaggedTemplateExpression(node) &&
+        (name(node.tag) === 'img' || isProjectImage(node));
     const imageAssetName = node => {
         if (ts.isIdentifier(node)) return node.text;
         if (ts.isPropertyAccessExpression(node) && !node.questionDotToken && ts.isIdentifier(node.expression)) {
@@ -99,10 +103,26 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         let rows = imageAssets.get(assetName);
         if (!rows) {
             if (assetName) refuse(image, `Unknown Arcade image asset “${assetName}”.`);
-            if (!isImageLiteral(image) || !ts.isNoSubstitutionTemplateLiteral(image.template)) {
-                refuse(image, 'Expected a literal Arcade img image or a constant image name.');
+            if (!isImageInitializer(image) || !ts.isNoSubstitutionTemplateLiteral(image.template)) {
+                refuse(image, 'Expected a literal Arcade img image, a project assets.image template or a constant image name.');
             }
-            rows = image.template.text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, ''));
+            if (isProjectImage(image)) {
+                try {
+                    projectAssets ||= arcadeProjectImageLookup(projectFiles);
+                } catch (error) {
+                    refuse(image, `Could not read Arcade project image galleries. ${error.message}`);
+                }
+                const key = image.template.text.trim();
+                const asset = projectAssets.lookup('image', key);
+                if (!asset) refuse(image, `Unknown Arcade project image “${key}”.`);
+                if (asset.width > maxWidth || asset.height > maxHeight) {
+                    refuse(image, `Expected a rectangular Arcade image up to ${maxWidth} × ${maxHeight} pixels.`);
+                }
+                rows = Array.from({length: asset.height}, (_, y) =>
+                    Array.from(asset.pixels.subarray(y * asset.width, (y + 1) * asset.width), pixel => pixel.toString(16)).join(''));
+            } else {
+                rows = image.template.text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, ''));
+            }
         }
         const width = rows[0].length;
         if (!width || width > maxWidth || rows.length > maxHeight ||
@@ -116,7 +136,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         const modifiers = statement.modifiers || [];
         if (!(statement.declarationList.flags & ts.NodeFlags.Const) ||
             statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(declaration.name) ||
-            (declaration.type && name(declaration.type) !== 'Image') || !isImageLiteral(declaration.initializer) ||
+            (declaration.type && name(declaration.type) !== 'Image') || !isImageInitializer(declaration.initializer) ||
             (namespace ? modifiers.length !== 1 || modifiers[0].kind !== ts.SyntaxKind.ExportKeyword : modifiers.length)) {
             refuse(statement, namespace ? 'Declare each namespace member as an exported const literal Arcade image.' :
                 'Declare each Arcade image as a const literal in its own statement.');
@@ -450,7 +470,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (ts.isVariableStatement(statement)) {
             const [declaration] = statement.declarationList.declarations;
             const initializer = declaration.initializer;
-            if (statement.declarationList.declarations.some(item => isImageLiteral(item.initializer))) {
+            if (statement.declarationList.declarations.some(item => isImageInitializer(item.initializer))) {
                 declareImage(statement);
                 continue;
             }

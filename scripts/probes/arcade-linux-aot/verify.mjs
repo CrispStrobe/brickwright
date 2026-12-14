@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {compile, STATIC} from '../../lib/pxt-node.mjs';
 import {recordOriginal} from '../../lib/arcade-differential/pxt-side.mjs';
 import {buildArcadeProbe, hostDirectory} from './build.mjs';
+import {readArcadeProbeProject} from './project.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const run = (binary, args, options) => execFileSync(binary, args, {encoding: 'utf8', ...options});
@@ -75,6 +76,11 @@ const fixtures = {
         filename: 'tile-edit-game.ts',
         commands: ['right', 'a', 'right', 'b', 'up', 'b', 'left', 'down'],
         colors: ['e5cdc4', 'e5cdc4', '78dc52', '78dc52', '003fad', 'ff8135', '78dc52', '91463d', 'fff609']
+    },
+    projectImages: {
+        filename: 'project-images/main.ts',
+        project: 'project-images/pxt.json',
+        commands: ['wait=20', 'wait=20', 'wait=20', '+b@20', '-b@20']
     },
     namedImages: {
         filename: 'named-images-game.ts',
@@ -193,9 +199,11 @@ const tileEdits = fixture === 'tileEdits' || namedImages;
 const tileContact = fixture === 'tileContact';
 const tileRegistrations = fixture === 'tileRegistrations';
 const storedLocations = fixture === 'storedLocations';
-const {filename, commands, expected, colors} = fixtures[fixture];
-const source = await readFile(join(hostDirectory, filename), 'utf8');
-const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
+const projectImages = fixture === 'projectImages';
+const {filename, project, commands, expected, colors} = fixtures[fixture];
+const projectFiles = project ? await readArcadeProbeProject(join(hostDirectory, project)) : null;
+const source = projectFiles ? projectFiles['main.ts'] : await readFile(join(hostDirectory, filename), 'utf8');
+const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename, projectFiles);
 const header = run('readelf', ['-h', elfPath]);
 assert.match(header, /ELF Header/);
 assert.match(run('readelf', ['-d', elfPath]), /NEEDED.*libSDL2/);
@@ -281,6 +289,11 @@ if (lifetime) {
         const walker = index === 2 ? [0, 31, 60, 6, 4] : [0, 30, 60, 4, 4];
         assert.deepEqual(pose, index < 11 ? [walker, marker] : [marker, walker]);
     }
+} else if (projectImages) {
+    const ship = [0, 20, 40, 4, 3], animated = [0, 19.5, 40.5, 3, 4];
+    const marker = [1, 32, 40, 4, 3], changed = [1, 31.5, 40.5, 3, 4];
+    assert.deepEqual(native.map(positions), [[ship, marker], [animated, marker], [animated, marker],
+        [animated, marker], [animated, changed], [animated, changed]]);
 } else if (storedLocations) {
     const marker = [1, 12, 12, 2, 2];
     assert.deepEqual(native.map(positions), [[8, 24], [20, 12], [20, 12], [10, 6], [10, 6]].map(
@@ -470,7 +483,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
+} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -509,7 +522,7 @@ if (fixture === 'tileEdits') {
     assert.deepEqual(tileCapacity, {lastAdmitted: '91463d', reused: 'e5cdc4'});
 }
 
-const input = {'main.ts': source, 'pxt.json': JSON.stringify({
+const input = projectFiles || {'main.ts': source, 'pxt.json': JSON.stringify({
     name: 'arcade-native-probe', dependencies: {device: '*'}, files: ['main.ts']
 })};
 const firmware = await compile('arcade', input, {native: true, hwVariant: 'samd51'});
@@ -528,10 +541,10 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = cameraShake || storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = projectImages || cameraShake || storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (steering || acceleration || movingOverlap || overlapRegistrations || tileRegistrations || storedLocations) {
+if (steering || acceleration || movingOverlap || overlapRegistrations || tileRegistrations || storedLocations || projectImages) {
     // At 100 samples/s, apply input between the previous and upcoming 20 ms frames.
     for (const [index, command] of commands.entries()) {
         const edge = /^([+-])(left|right|up|down|a|b)@20$/.exec(command);
@@ -666,6 +679,11 @@ for (const [index, sampleIndex] of anchors.entries()) {
         assert.equal(colorAt(actual, 59, 59), index < 2 ? 'fff609' : '8e2ec4',
             `One-shot animation holds its final image in frame ${index}`);
     }
+    if (projectImages) {
+        assert.equal(colorAt(actual, 1, 0), index < 4 ? '249ca3' : '000000', `Project backdrop in frame ${index}`);
+        assert.equal(colorAt(actual, 18, 38), index === 0 ? '000000' : '87f2ff', `Project animation in frame ${index}`);
+        assert.equal(colorAt(actual, 30, 38), index < 4 ? '000000' : '87f2ff', `Project sprite image in frame ${index}`);
+    }
     if (storedLocations) {
         assert.equal(colorAt(actual, 11, 11), index < 3 ? 'ff8135' : '87f2ff', `Saved location marker in frame ${index}`);
         assert.equal(colorAt(actual, 0, 0), '000000', `Null location never edits the origin in frame ${index}`);
@@ -710,6 +728,7 @@ const receipt = {
     hostSha256: sha256(await readFile(join(hostDirectory, 'host.c'))),
     firmware: {variant: 'samd51', uf2Family: '0x55114460', bytes: uf2.length, sha256: sha256(uf2)},
     pxtVersions: pxtTarget.versions,
+    ...(projectFiles && {projectSha256: Object.fromEntries(Object.entries(projectFiles).map(([name, text]) => [name, sha256(text)]))}),
     ...(arithmeticBoundary && {arithmeticBoundary}),
     ...(timingBoundary && {timingBoundary}),
     ...(gamepad && {gamepad}),
@@ -727,6 +746,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
+    projectImages: 'project JRES artwork in sprites, animations and backdrops',
     namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
     velocity: 'fractional velocity, reversal, frame timing and speed limits',
     velocityWalls: 'velocity-driven wall contact, axis stopping and tile pickup',

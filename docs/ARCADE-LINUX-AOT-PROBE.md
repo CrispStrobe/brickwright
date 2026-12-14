@@ -505,6 +505,36 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile
 ```
 
 
+## Project image galleries
+
+Build a single-source MakeCode Arcade project by passing its manifest.
+
+```sh
+node scripts/probes/arcade-linux-aot/build.mjs /path/to/project/pxt.json /tmp/my-arcade-aot
+```
+
+The manifest declares `main.ts`, the project's `*.g.jres` artwork, and
+the built-in `device` dependency. The compiler resolves `assets.image`
+templates by the image's factory name or display name. Use them directly
+in sprite and background calls, in animation frames, or as image
+constants. The same size and palette rules apply as for `img` literals.
+A missing image reports the source location.
+
+This project route covers image galleries with one TypeScript source.
+Extension packages, additional TypeScript modules and named tilemap
+assets need further support. The existing `build.mjs game.ts` command
+continues to accept standalone listings that use inline artwork.
+
+The [fixture](../scripts/probes/arcade-linux-aot/project-images/pxt.json)
+uses asymmetric transparent artwork from a real image gallery. The replay
+compares its sprites, animation and backdrop against pinned PXT and records
+a hash for every project file.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-images projectImages
+```
+
+
 ## Named image constants
 
 The Linux compiler accepts a top-level `const` assigned a literal `img`,
@@ -659,7 +689,7 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Project asset lookup and installable platform packages remain roadmap work.
+Named tilemap assets and installable platform packages remain roadmap work.
 
 
 ## Controller edges and held state

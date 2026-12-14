@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {lowerArcadeProbe} from '../scripts/probes/arcade-linux-aot/lower.mjs';
+import {readArcadeProbeProject} from '../scripts/probes/arcade-linux-aot/project.mjs';
 
 const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/game.ts', import.meta.url), 'utf8');
 
@@ -579,4 +583,48 @@ test('Arcade camera shake lowers defaults, overrides and cancellation', async ()
         /camera-shake-game\.ts:\d+:\d+ Expected an Arcade number value/);
     assert.throws(() => lowerArcadeProbe(source.replace('scene.cameraShake()', 'scene.cameraShake(1, 2, 3)'), filename),
         /camera-shake-game\.ts:\d+:\d+ Expected optional Arcade camera shake amplitude and duration/);
+});
+
+test('Arcade resolves project image factory names in sprite, animation and backdrop inputs', async () => {
+    const manifest = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/project-images/pxt.json', import.meta.url));
+    const files = await readArcadeProbeProject(manifest);
+    const source = files['main.ts'];
+    const result = lowerArcadeProbe(source, 'main.ts', files);
+    assert.match(result, /game_sprite\(0, 4, 3, pixels\)/);
+    assert.match(result, /game_sprite\(1, 4, 3, pixels\)/);
+    assert.match(result, /game_backdrop\(4, 4, pixels\)/);
+    assert.match(result, /game_start_image_animation\(0, arcade_animation_0, 2, 20, false\)/);
+    assert.match(result, /pixels\[\] = \{0, 2, 2, 0, 2, 7, 7, 2, 5, 5, 5, 5\}/);
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts'), /main\.ts:3:\d+ Unknown Arcade project image/);
+
+    const imageGallery = JSON.parse(files['images.g.jres']);
+    const tileOnly = {'images.g.jres': JSON.stringify({...imageGallery, ship: {...imageGallery.ship, tilemapTile: true}})};
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', tileOnly), /Unknown Arcade project image “Scout ship”/);
+
+    const oversized = source.replace('sprites.create(scout', 'sprites.create(assets.image`wide`');
+    const wide = Buffer.alloc(8 + 17 * 4);
+    wide.set([0x87, 4, 17, 0, 1, 0, 0, 0]);
+    const largerGallery = {'images.g.jres': JSON.stringify({...imageGallery, wide: wide.toString('base64')})};
+    assert.throws(() => lowerArcadeProbe(oversized, 'main.ts', largerGallery), /image up to 16 × 16 pixels/);
+});
+
+test('Arcade project loader requires manifest-scoped local assets and one executable source', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'bw-arcade-probe-project-'));
+    t.after(() => rm(directory, {force: true, recursive: true}));
+    const manifest = join(directory, 'pxt.json');
+    await writeFile(join(directory, 'main.ts'), 'scene.setBackgroundColor(15)');
+    await writeFile(join(directory, 'images.g.jres'), '{}');
+    await writeFile(join(directory, 'unlisted.g.jres'), '{}');
+    const read = async (files, dependencies = {device: '*'}) => {
+        await writeFile(manifest, JSON.stringify({files, dependencies}));
+        return readArcadeProbeProject(manifest);
+    };
+    assert.deepEqual(Object.keys(await read(['main.ts', 'images.g.jres'])), ['main.ts', 'images.g.jres', 'pxt.json']);
+    await assert.rejects(read(['main.ts', 'helpers.ts']), /Unsupported Linux Arcade project file "helpers.ts"/);
+    await assert.rejects(read(['main.ts', '../images.g.jres']), /Unsupported Linux Arcade project file/);
+    await assert.rejects(read(['main.ts', 'main.ts']), /List main.ts and each project file exactly once/);
+    await assert.rejects(read(['main.ts', 'absent.g.jres']), /ENOENT/);
+    await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example'}), /built-in device dependency only/);
+    await writeFile(join(directory, 'images.g.jres'), 'bad json');
+    await assert.rejects(read(['main.ts', 'images.g.jres']), /images\.g\.jres:/);
 });
