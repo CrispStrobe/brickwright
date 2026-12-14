@@ -352,3 +352,17 @@ test('a malformed initial worker pose retires that scene before in-thread fallba
     session.tick(25);
     assert.equal(session.time, 25);
 });
+
+test('an in-thread hub disposal error still destroys the physics core', async t => {
+    const {session} = await SimSession.fromText(modelText('driving-base.ldr'),
+        {hubState: new VirtualSpikeHubState(), catalog: CATALOG});
+    const fault = new Error('hub retirement failed');
+    const dispose = session.bridge.dispose.bind(session.bridge);
+    session.bridge.dispose = () => { dispose(); throw fault; };
+    const destroy = session.core.destroy.bind(session.core);
+    let destroyed = false;
+    session.core.destroy = () => { destroyed = true; destroy(); };
+    t.after(() => { if (!destroyed) destroy(); });
+    assert.throws(() => session.dispose(), error => error instanceof AggregateError && error.errors.includes(fault));
+    assert.equal(destroyed, true);
+});

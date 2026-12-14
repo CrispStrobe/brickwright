@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPhysicsHost} from '../overlay/scratch-gui/src/lib/bw-sim/physics/physics-host.js';
+import {SimHubBridge, HubReplay} from '../overlay/scratch-gui/src/lib/bw-sim/hub-bridge.js';
 import {createSimRunner} from '../overlay/scratch-gui/src/lib/bw-sim/sim-worker-protocol.js';
 import {SimSession} from '../overlay/scratch-gui/src/lib/bw-sim/sim-session.js';
 
@@ -184,3 +185,21 @@ test('a later hub factory exception retires already allocated scene hubs', async
     }}), error => error === failure);
     assert.deepEqual(events, ['hub closed']);
 });
+
+for (const Bridge of [SimHubBridge, HubReplay]) {
+    test(`${Bridge.name} releases the later hubs when retiring the first hub throws`, () => {
+        const bridge = Object.create(Bridge.prototype);
+        const first = new Error('hub A could not retire');
+        const third = new Error('hub C could not retire');
+        const stopped = [];
+        bridge.hubs = [
+            {hub: {dispose () { stopped.push('A'); throw first; }}},
+            {hub: {dispose () { stopped.push('B'); }}},
+            {hub: {dispose () { stopped.push('C'); throw third; }}}
+        ];
+        assert.throws(() => bridge.dispose(), error => error instanceof AggregateError &&
+            error.errors[0] === first && error.errors[1] === third);
+        bridge.dispose();
+        assert.deepEqual(stopped, ['A', 'B', 'C']);
+    });
+}
