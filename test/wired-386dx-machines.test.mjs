@@ -1,7 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {openWired386DXBench, WIRED_386DX_LESSON} from '../overlay/scratch-gui/src/lib/bw-machines/wired-386dx.js';
+import {
+    createWired386DXCOM1Terminal, hasWired386DXCOM1, openWired386DXBench, WIRED_386DX_COM1_LESSON, WIRED_386DX_LESSON
+} from '../overlay/scratch-gui/src/lib/bw-machines/wired-386dx.js';
 
 const fixture = {vcc: 5, parts: [{id: 'cpu', kind: 'i80386dx_pga'}], wires: []};
 const loadDocument = async () => fixture;
@@ -85,4 +87,76 @@ test('the host takes Circuit ownership only after the bench acknowledges the wir
     assert.match(circuit, /if \(!benchPath && !providedData\) return;/);
     assert.match(circuit, /this\.retireCircuitDebugger\(wired386DX\);/);
     assert.match(circuit, /createWired386DXBoard=\{this\.state\.createWired386DXBoard\}/);
+});
+
+
+test('the COM1 lesson requires both supplier capabilities and uses its own bench identity', async () => {
+    const board = {createI80386DXCOM1EchoROM: () => new Uint8Array()};
+    const editor = {WIRED_386DX_COM1: 'com1-echo-v1'};
+    assert.equal(hasWired386DXCOM1(board, editor), true);
+    assert.equal(hasWired386DXCOM1({}, editor), false);
+    assert.equal(hasWired386DXCOM1(board, {}), false);
+    const host = new EventTarget();
+    host.addEventListener(benchEvent, event => {
+        event.preventDefault();
+        assert.equal(event.detail.exampleId, WIRED_386DX_COM1_LESSON);
+        assert.equal(event.detail.device, 'i80386');
+        event.detail.onResult({ok: true});
+    });
+    assert.equal(await openWired386DXBench(host, {
+        lesson: WIRED_386DX_COM1_LESSON,
+        loadDocument(lesson) {
+            assert.equal(lesson, WIRED_386DX_COM1_LESSON);
+            return fixture;
+        }
+    }), true);
+});
+
+test('Controller sends UTF-8 lines atomically, decodes the echo and releases retired terminals', () => {
+    let uartOutput;
+    let unsubscribed = 0;
+    let accepting = true;
+    const sent = [];
+    const terminal = createWired386DXCOM1Terminal({
+        onSerial(callback) {
+            uartOutput = callback;
+            return () => { unsubscribed++; };
+        },
+        sendSerialBytes(bytes) {
+            if (!accepting) return false;
+            sent.push([...bytes]);
+            return true;
+        }
+    }, {title: 'COM1', help: 'Run the circuit.'});
+    assert.equal(terminal.send('Gö'), true);
+    assert.deepEqual(sent, [[0x47, 0xc3, 0xb6, 10]]);
+    accepting = false;
+    assert.equal(terminal.send('Rejected'), false);
+    assert.equal(sent.length, 1);
+    const outputs = [];
+    const close = terminal.subscribe(text => outputs.push(text));
+    for (const byte of sent[0]) uartOutput(byte);
+    assert.deepEqual(outputs, ['', 'G', 'Gö', 'Gö\n']);
+    close();
+    const replay = [];
+    terminal.subscribe(text => replay.push(text));
+    terminal.dispose();
+    terminal.dispose();
+    uartOutput(0x41);
+    assert.deepEqual(replay, ['Gö\n']);
+    assert.equal(unsubscribed, 1);
+    assert.equal(terminal.send('Retired'), false);
+});
+
+test('COM1 attaches separately from POST and releases on machine changes', () => {
+    const gui = overlay('components/gui/gui.jsx');
+    assert.match(gui, /onOpenWired386DXCOM1=\{hasWiredCOM1 \? async signal =>/);
+    assert.match(gui, /if \(!opened \|\| signal.aborted \|\| !isCurrent\(\)\) return false;[\s\S]*?setWiredCOM1Selected\(true\);[\s\S]*?setCircuitView\(\{fullWidth: false, dock: 'controller'\}\)/);
+    assert.match(gui, /const onMachineChange = \(\) => \{\s+setWiredCOM1Selected\(false\)/);
+    assert.match(gui, /<CircuitTab onWired386DXTerminal=\{setWiredCOM1Port\}/);
+    assert.match(gui, /machineTerminal=\{wiredCOM1Selected \? wiredCOM1Terminal : machineTerminal\}/);
+    const circuit = overlay('components/tw-pseudocode/circuit-tab.jsx');
+    assert.match(circuit, /onWired386DXTerminal=\{this.props.onWired386DXTerminal\}/);
+    const manager = overlay('components/tw-pseudocode/machine-manager.jsx');
+    assert.match(manager, /wired386COM1: circuit && group.wired386COM1/);
 });

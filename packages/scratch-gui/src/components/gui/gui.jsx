@@ -115,7 +115,9 @@ import { createKeyboardSteer } from '../../lib/bw-machines/keyboard-steer.js';
 import { createMachineAudioSpeaker } from '../../lib/bw-machines/audio-speaker.js';
 import { runMachineConfig } from '../../lib/bw-machines/run-machine.js';
 import { getMachineStore } from '../../lib/bw-machines/machine-store-instance.js';
-import {openWired386DXBench} from '../../lib/bw-machines/wired-386dx.js';
+import {
+    createWired386DXCOM1Terminal, loadWired386DXCOM1Support, openWired386DXBench, WIRED_386DX_COM1_LESSON
+} from '../../lib/bw-machines/wired-386dx.js';
 // The machine library modal — lazy so it costs nothing until "Manage machines…".
 const MachineManager = React.lazy(() =>
     import(/* webpackChunkName: "bw-machine-manager" */ '../tw-pseudocode/machine-manager.jsx'));
@@ -717,6 +719,21 @@ const GUIComponent = props => {
     const controllerPanel = controllerPanelRef.current;
     const [machineConsole, setMachineConsole] = React.useState(null);
     const [machineTerminal, setMachineTerminal] = React.useState(null);
+    const [wiredCOM1Selected, setWiredCOM1Selected] = React.useState(false);
+    const [wiredCOM1Port, setWiredCOM1Port] = React.useState(null);
+    const [wiredCOM1Terminal, setWiredCOM1Terminal] = React.useState(null);
+    React.useLayoutEffect(() => {
+        setWiredCOM1Terminal(null);
+        if (!wiredCOM1Selected || typeof wiredCOM1Port?.sendSerialBytes !== 'function') return;
+        const terminal = createWired386DXCOM1Terminal(wiredCOM1Port, {
+            title: 'Intel386 DX COM1',
+            help: /^de/i.test(props.intl.locale) ?
+                'Starte die Schaltung und sende eine Zeile. Das Gastprogramm sendet sie über COM1 zurück.' :
+                'Run the circuit, then send a line. The guest echoes it through COM1.'
+        });
+        setWiredCOM1Terminal(terminal);
+        return () => terminal.dispose();
+    }, [wiredCOM1Selected, wiredCOM1Port, props.intl.locale]);
     const [codeDisplay, setCodeDisplay] = React.useState(null);
     const [aceKimMachine, setAceKimMachine] = React.useState(null);
     const [chip8Session, setChip8Session] = React.useState(null);
@@ -998,6 +1015,7 @@ const GUIComponent = props => {
         const onStart = e => start(e && e.detail);
         const onStop = () => stop();
         const onMachineChange = () => {
+            setWiredCOM1Selected(false);
             setMachineTerminal(null);
             setCodeDisplay(null);
             // A machine's program screen belongs to that machine: switching
@@ -1243,6 +1261,18 @@ const GUIComponent = props => {
     // a machine from it boots via the shared runMachineConfig bridge — so its
     // screen/keyboard land in the Widgets pane like any other machine.
     const [showMachines, setShowMachines] = React.useState(null);
+    const [hasWiredCOM1, setHasWiredCOM1] = React.useState(false);
+    const machinesOpen = Boolean(showMachines);
+    React.useEffect(() => {
+        if (!machinesOpen) return;
+        let current = true;
+        loadWired386DXCOM1Support().then(supported => {
+            if (current) setHasWiredCOM1(supported);
+        }).catch(() => {
+            if (current) setHasWiredCOM1(false);
+        });
+        return () => { current = false; };
+    }, [machinesOpen]);
     const [standaloneMachine, setStandaloneMachine] = React.useState(false);
     const machineControllerOnly = standaloneMachine && dockMode === 'controller';
     const focusMachineController = () => {
@@ -1345,6 +1375,22 @@ const GUIComponent = props => {
                     props.onActivateTab(CIRCUIT_TAB_INDEX);
                     return true;
                 }}
+                onOpenWired386DXCOM1={hasWiredCOM1 ? async signal => {
+                    const runtime = vm.runtime;
+                    const stage = runtime.getTargetForStage?.();
+                    const isCurrent = () => vm.runtime === runtime && runtime.getTargetForStage?.() === stage;
+                    const opened = await openWired386DXBench(window, {signal, isCurrent, lesson: WIRED_386DX_COM1_LESSON});
+                    if (!opened || signal.aborted || !isCurrent()) return false;
+                    vm.stopAll();
+                    announceMachineChange();
+                    setStandaloneMachine(false);
+                    setWiredCOM1Selected(true);
+                    controllerPanel.setMode('play');
+                    setCircuitView({fullWidth: false, dock: 'controller'});
+                    if (isCollapsed(props.paneLayout?.right?.size)) props.onSetPaneSize?.('right', 'm');
+                    props.onActivateTab(CIRCUIT_TAB_INDEX);
+                    return true;
+                } : undefined}
                 onRunM68k={session => {
                     startStandaloneTerminal(session);
                     focusMachineController();
@@ -1803,7 +1849,9 @@ const GUIComponent = props => {
                                     {codeFirst ? renderBlocksPane() : renderCodePane(activeTabIndex === codeTabIndex)}
                                 </TabPanel>
                                 <TabPanel className={tabClassNames.tabPanel}>
-                                    <EditorErrorBoundary name="Circuit"><CircuitTab /></EditorErrorBoundary>
+                                    <EditorErrorBoundary name="Circuit">
+                                        <CircuitTab onWired386DXTerminal={setWiredCOM1Port} />
+                                    </EditorErrorBoundary>
                                 </TabPanel>
                                 {showFpga ? (
                                     <TabPanel className={tabClassNames.tabPanel}>
@@ -1961,7 +2009,7 @@ const GUIComponent = props => {
                                             manageBoardBinding={false}
                                             vm={vm}
                                             machineConsole={machineConsole}
-                                            machineTerminal={machineTerminal}
+                                            machineTerminal={wiredCOM1Selected ? wiredCOM1Terminal : machineTerminal}
                                             codeDisplay={codeDisplay}
                                             microbitWidget={dockMode === 'microbit' ? (
                                                 <React.Suspense fallback={null}><MicrobitSimPane vm={vm} controllerSerial /></React.Suspense>
