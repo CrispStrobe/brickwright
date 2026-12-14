@@ -113,6 +113,9 @@ test('all rebuilt firmware profiles match their source and exact authored circui
             await assert.rejects(readCrispBasicFirmwareResult(withImage(Buffer.alloc(0xff01)), options),
                 /exceeds the CP\/M memory range/);
         }
+        if (profile.id === 'pico2-gpio-motor') {
+            assert.ok(zip.file('bindings/basic/circuit-arguments.h'));
+        }
         if (profile.id === 'pico2-lcd20') {
             assert.match(await zip.file('build.sh').async('text'), /lcd20 build pico2/);
             const wrong = await readFile(new URL('native-examples/crisplib-pico-lcd20/crispbasic.uf2', overlay));
@@ -139,10 +142,10 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
         ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => `microbit-v2-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico'}]),
-        ['l293d', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo']
+        ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo']
             .map(scenario => `pico-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico', params: {variant: 'pico2'}}]),
-        displaySensorServo.map(scenario => 'pico2-' + scenario));
+        [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 'l293d'].map(scenario => 'pico2-' + scenario));
     for (const board of ['stm32f030', 'stm32g030']) {
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
             ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo']

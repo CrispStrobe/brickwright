@@ -22,19 +22,23 @@ import {parseUF2, FLASH_BASE} from 'bw-board/uf2.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 
-const [profile, path, scenario = 'gpio-peripherals'] = process.argv.slice(2);
+const [profile, path, ...options] = process.argv.slice(2);
+const scenario = options.find(option => !option.startsWith('--')) ?? 'gpio-peripherals';
+const singleBoot = options.includes('--cold-boot');
 const stc89 = profile === 'stc89';
 const z80 = profile === 'z80';
 const viaPreset = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const via = Boolean(viaPreset);
 const retro = stc89 || z80 || via;
+const pico2 = profile === 'pico2';
 const microbit = profile === 'microbit-v2';
 const stm32 = profile === 'stm32f030' || profile === 'stm32g030';
-assert.ok(path && (retro || microbit || stm32 || ['uno', 'nano', 'pico'].includes(profile)) &&
+assert.ok(path && (retro || microbit || pico2 || stm32 || ['uno', 'nano', 'pico'].includes(profile)) &&
     (scenario === 'gpio-peripherals' || ((retro || stm32) && scenario === 'keypad') ||
         (stc89 && ['shift-registers', 'tmp36'].includes(scenario))),
-    'Usage: node scripts/verify-crisplib-gpio-peripherals.mjs uno|nano|pico|stm32f030|stm32g030|microbit-v2|stc89|z80|eater|gpascal FIRMWARE [keypad|shift-registers|tmp36]');
+    'Usage: node scripts/verify-crisplib-gpio-peripherals.mjs uno|nano|pico|pico2|stm32f030|stm32g030|microbit-v2|stc89|z80|eater|gpascal FIRMWARE [keypad|shift-registers|tmp36] [--cold-boot]');
 const pico = profile === 'pico';
+const raspberry = pico || pico2;
 const f030 = profile === 'stm32f030';
 const logic = scenario !== 'keypad';
 const hasShift = logic && scenario !== 'tmp36';
@@ -43,7 +47,7 @@ const keypad = (!retro && !stm32 && !microbit) || !logic;
 const firmware = await readFile(path);
 const image = retro || stm32 ? {image: new Uint8Array(firmware)} :
     microbit ? labwiredFirmwareImage({text: firmware.toString('utf8')}, 'microbit_v2') :
-    pico ? parseUF2(firmware) : {image: parseIntelHex(firmware.toString('utf8'))};
+    pico2 ? labwiredFirmwareImage({bytes: firmware}, 'pico2') : pico ? parseUF2(firmware) : {image: parseIntelHex(firmware.toString('utf8'))};
 if (z80) assert.ok(firmware.length > 0 && firmware.length <= 0xff00);
 if (via) assert.equal(firmware.length, 32768);
 if (stc89) parseIntelHex(firmware.toString('utf8'), 8192);
@@ -54,19 +58,19 @@ if (stm32) {
 }
 const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
 const fixtureName = retro ? 'crisplib-' + (via ? 'via' : profile) + '-' + scenario + '/circuit.json' : microbit ? 'crisplib-microbit-v2-gpio-peripherals/circuit.json' : stm32 ? `crisplib-${f030 ? 'stm32' : profile}-${scenario}/circuit.json` :
-    pico ? 'crisplib-pico-gpio-peripherals/circuit.json' : `crisplib-avr-gpio-peripherals/${profile}.json`;
+    raspberry ? `crisplib-${profile}-gpio-peripherals/circuit.json` : `crisplib-avr-gpio-peripherals/${profile}.json`;
 const fixture = JSON.parse(await readFile(new URL(fixtureName, root), 'utf8'));
-const controller = via ? 'via1' : stc89 ? 'mcu' : z80 ? 'latch' : microbit ? 'mcu' : stm32 ? 'stm32' : pico ? 'pico' : 'avr';
-const pinFor = number => via ? 'pb' + number : stc89 ? 'p1.' + number : z80 ? 'q' + number : stm32 ? 'pa' + number : pico ? 'gp' + number :
+const controller = via ? 'via1' : stc89 ? 'mcu' : z80 ? 'latch' : microbit ? 'mcu' : stm32 ? 'stm32' : raspberry ? 'pico' : 'avr';
+const pinFor = number => via ? 'pb' + number : stc89 ? 'p1.' + number : z80 ? 'q' + number : stm32 ? 'pa' + number : raspberry ? 'gp' + number :
     number >= 14 ? 'a' + (number - 14) : 'd' + number;
 const load = microbit ? 'p8' : pinFor(via ? 6 : retro || stm32 ? 5 : 10);
 const serial = z80 ? 'buffer.1a3' : microbit ? 'p2' : pinFor(via || stc89 || stm32 ? 7 : 18);
 const clock = microbit ? 'p13' : pinFor(via || z80 ? 0 : stc89 || stm32 ? 2 : 7);
-const referenceVolts = pico || stm32 || microbit ? 3.3 : 5;
+const referenceVolts = raspberry || stm32 || microbit ? 3.3 : 5;
 const warmCodes = referenceVolts === 3.3 ? [232, 233] : [153];
 const coldCode = referenceVolts === 3.3 ? 124 : 82;
 const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.meta.url);
-const wasm = microbit ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
+const wasm = microbit || pico2 ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
 if (wasm) wasm.initSync({module: await readFile(new URL('labwired_wasm_bg.wasm', labwiredRoot))});
 const create8051 = stc89 ? (await import('../packages/scratch-gui/static/emu8052/core.mjs')).default : null;
 registerAllDevices();
@@ -117,8 +121,8 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
     const model = Circuit.fromJSON(data);
     assert.equal(model.netlistError, null);
     const {board} = model;
-    const labwired = microbit ? await createDebugTarget('labwired', {
-        wasm, board, firmware: image.image, firmwareAddress: image.address, chipKind: 'microbit_v2'
+    const labwired = microbit || pico2 ? await createDebugTarget('labwired', {
+        wasm, board, firmware: image.image, firmwareAddress: image.address, chipKind: pico2 ? 'pico2' : 'microbit_v2'
     }) : null;
     const core8051 = stc89 ? await create8051() : null;
     const adapter = labwired?.adapter ?? (stc89 ? createEmu8051Adapter(core8051, {
@@ -136,7 +140,7 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
     let lastLatch = 0, lastSample = false, output = '', changed = false, loadHigh = false, clkHigh = false;
     let loadWasLow = false;
     const localPin = pin => pin.toLowerCase().replace(controller + '.', '');
-    const qualifiedPin = pin => microbit || stc89 || pin.toLowerCase().startsWith('buffer.') ? localPin(pin) :
+    const qualifiedPin = pin => pico2 || microbit || stc89 || pin.toLowerCase().startsWith('buffer.') ? localPin(pin) :
         controller + '.' + localPin(pin);
     const read = pin => board.readPin(qualifiedPin(pin));
     const adcNet = terminal => board.nets.find(net => net.terminals.some(end => end.part === 'adc' && end.terminal === terminal))?.id;
@@ -208,7 +212,9 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
             }
         }
     };
+    let halted;
     if (labwired) {
+        labwired.target.onHalt(event => {halted = event.message ?? event.reason;});
         assert.deepEqual(labwired.refusals, []);
         assert.ok(adapter.maxBatchCycles, 'The fixture needs bounded GPIO feedback');
         board.setPin = circuitPins.setPin;
@@ -229,8 +235,11 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
     }
     const step = microbit ? 2 : 1;
     try {
-        for (let ms = 0; ms < (via ? 3500 : pico || retro ? 1400 : 450); ms += step) {
-            if (labwired) labwired.target.runFor(step * 1_000_000);
+        for (let ms = 0; ms < (via ? 3500 : raspberry || retro ? 1400 : 450); ms += step) {
+            if (labwired) {
+                if (labwired.target.runFor(step * 1_000_000) === 'halted' && !output.includes('BUS'))
+                    assert.fail(halted);
+            }
             else if (stc89) adapter.runNs(step * 1_000_000);
             else adapter.advanceNs(step * 1_000_000);
             if (stc89) pollUart();
@@ -304,10 +313,14 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
 }
 
 const coldBoot = await replay();
-assert.deepEqual(await replay(), coldBoot);
-const gallery = await replay({changeInputs: false});
-console.log(JSON.stringify({profile, scenario, coldBoot, gallery,
-    ...(hasShift ? {wrongInput: await replay({badInput: true})} : {}),
-    ...(!logic ? {shortedKey: await replay({shortKey: true, changeInputs: false})} : {}),
-    ...(hasAdc && (pico || stm32 || microbit || retro) ? {groundedMiso: await replay({badMiso: true, changeInputs: false})} : {})
-}));
+if (singleBoot) {
+    console.log(JSON.stringify({profile, scenario, coldBoot}));
+} else {
+    assert.deepEqual(await replay(), coldBoot);
+    const gallery = await replay({changeInputs: false});
+    console.log(JSON.stringify({profile, scenario, coldBoot, gallery,
+        ...(hasShift ? {wrongInput: await replay({badInput: true})} : {}),
+        ...(!logic ? {shortedKey: await replay({shortKey: true, changeInputs: false})} : {}),
+        ...(hasAdc && (raspberry || stm32 || microbit || retro) ? {groundedMiso: await replay({badMiso: true, changeInputs: false})} : {})
+    }));
+}
