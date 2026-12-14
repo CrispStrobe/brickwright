@@ -19,7 +19,7 @@ jobs:
       - name: Check out the exact application candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: e9496d3605b70b92b3415e5ef56e97b722a5eef5
+          ref: c7c5233135e342138093ec2554e4561a1ced7950
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -35,9 +35,9 @@ jobs:
           from pathlib import Path
           def git(*args):
               return subprocess.check_output(['git', *args], text=True).strip()
-          candidate = 'e9496d3605b70b92b3415e5ef56e97b722a5eef5'
-          tree = '2719826cf3c19bf41705a2f23c897a198c0089cd'
-          parents = ['d81fab79929ca8bd2df40a5f0adb7ee9e0cc01a4']
+          candidate = 'c7c5233135e342138093ec2554e4561a1ced7950'
+          tree = 'f9f754557690aedc336de3ed5ee09358862b4404'
+          parents = ['e9496d3605b70b92b3415e5ef56e97b722a5eef5', '7786293f78992d4b2677998430f6bb09c9ed8438']
           assert git('rev-parse', 'HEAD') == candidate
           assert git('rev-parse', 'HEAD^{tree}') == tree
           assert git('show', '-s', '--format=%P', 'HEAD').split() == parents
@@ -48,7 +48,7 @@ jobs:
           original_path = 'docs/receipts/2026-12-14-native-final-record-generation.json'
           archive_path = 'docs/validation/native-app-final-gates-20261214/final-combination/record-generation/original-receipt.json.md'
           base = 'd81fab79929ca8bd2df40a5f0adb7ee9e0cc01a4'
-          changes = sorted(git('diff', '--name-status', base, candidate).splitlines())
+          changes = sorted(git('diff', '--name-status', base, 'e9496d3605b70b92b3415e5ef56e97b722a5eef5').splitlines())
           assert changes == sorted(['M\t' + original_path, 'A\t' + archive_path])
           original = subprocess.check_output(['git', 'show', base + ':' + original_path])
           archived = Path(archive_path).read_bytes()
@@ -66,6 +66,26 @@ jobs:
           assert context['jsonPointer'] == '/ackCircuitCurrentBoardField/before'
           assert context['originalReceiptSha256'] == hashlib.sha256(original).hexdigest()
           assert context['originalReceiptBytes'] == len(original)
+          followup_base = 'e9496d3605b70b92b3415e5ef56e97b722a5eef5'
+          expected_changes = {"docs/NATIVE-APP-COMPILATION-ROADMAP.md":"9d3771e1d41354171c876a50a9525a0261994fe9","docs/validation/native-app-final-gates-20261214/compiler-qualification-original.json.md":"6d68e1ecf4220645e39c3b5e6cee1579926812f0","docs/validation/native-app-final-gates-20261214/compiler-qualification.json":"92e5b3114bc4bcffad88995dfe4d77bb77f1792a","docs/validation/native-app-final-gates-20261214/final-combination/basic-harness/README.md":"f31da26c94cdb3aa6d0592be7443f94641bcf59b","docs/validation/native-app-final-gates-20261214/final-combination/code-ide-fixture/README.md":"ff63033184fd9a8eb9a5fe783e78101e61935d26","docs/validation/native-app-final-gates-20261214/final-combination/controller-fixtures/README.md":"ec03db58c90dcd848c960e3b511cb29de8f5d17f","docs/validation/native-app-final-gates-20261214/final-combination/fetch-pinning/README.md":"d2c9e950eeeb87e1b63de720f8e4d18e00a3b3a0","docs/validation/native-app-final-gates-20261214/final-combination/followup-evidence.zip":"5ea0efa26d4b6d91b8ccf2927c1b9adde41e04e7","docs/validation/native-app-final-gates-20261214/final-combination/kim1-labwired-fixtures/README.md":"a1806f7f1dfafd51d478daa812cd45f0a2204115","docs/validation/native-app-final-gates-20261214/final-combination/lane-metadata/README.md":"d7a0b7d0a11239c9e1268a9a34566f8933b29d80","docs/validation/native-app-final-gates-20261214/final-combination/project-bundle-fixture/README.md":"2b01829465c15e484e825b829fc6ddf630f384f2","docs/validation/native-app-final-gates-20261214/final-combination/README.md":"4e3caf9aac2467ae6c3086d1dd93bd445d57194e","lanes/2026-12-13-native-app-integration-landing.md":"32d5975adfe1188193a80e42abed8afd52bfc0d1","lanes/2026-12-14-arcade-aot-dialogs-and-game-over.md":"049032eb8db8eff8c8ac41b938c1bf3873f12b36","lanes/2026-12-14-arcade-aot-expressions-and-loops.md":"941b2db70779de08a42fde0ae1cd2daa896fc46e","lanes/2026-12-14-arcade-aot-gameplay-hud.md":"27c50dde41c686e4830a1dfeb8231629534fcf42","lanes/2026-12-14-arcade-aot-sprite-lifecycle.md":"d608f2897745944b37ad1758cefff033737cfee9","lanes/2026-12-14-linux-deployment-audit-integration.md":"8fdd55c14e455085db8482345239d5bc1e7e9725","lanes/2026-12-14-native-gate-harness-recovery.md":"ef8c7b783dccbf8b058051449cc4bf4ed270847b","lanes/2026-12-14-wired-386dx-combined-pins.md":"2e922ef01ea103d54d85f5cc84b7c1970c205a09","lanes/2026-12-14-wired-386dx-controller-reconcile.md":"e8de7ad93fd8703a8de826a08d7e23aae6495490","lanes/2026-12-14-wired-386dx-source-recovery.md":"a7b2d80555ef0d37c2bb1b6b62a30d441cce6da3","lanes/2026-12-14-wired-386dx-timer-ci-pin.md":"42aa67b03667df9c4a18e5b2ce42328bf8e6eb0a","scripts/lib/crispbasic-editor-harness.mjs":"6fe4d1d2e4e5a054e934b02c31dc0cb116612221","test/ack-linked-image-code.test.mjs":"8b5f598d24980bcb069fae971b61987ca0deaefb","test/code-ide-editor-integration.test.mjs":"05558776a33615d437e6ae63613bf008c50bb0e9","test/controller-route-lifecycle.test.mjs":"435fc7e6e4f01e72f539c7f08345cf3755f2fd06","test/helpers/controller-gui-effect.mjs":"bdc1254ac9f872739a9d5c37f5b779c91d92118d","test/kim1-tiny-basic.test.mjs":"279eea981508816cb2988cd9825591edcbf00218","test/labwired-display-dock.test.mjs":"18d02f722f1256cec137d3b4df120433087b462e","test/project-bundle-consumers.test.mjs":"dc25906ea9ac8775594d1da908d801bd29617202"}
+          assert sorted(git('diff', '--name-only', followup_base, candidate).splitlines()) == sorted(expected_changes)
+          for path, blob in expected_changes.items():
+              assert git('rev-parse', candidate + ':' + path) == blob, path
+          assert git('ls-tree', '--name-only', candidate) == git('ls-tree', '--name-only', followup_base)
+          assert 'e60984ca4ede743e068547d0852cd480a441a5a1' in git('rev-list', '--first-parent', candidate).splitlines()
+          import zipfile
+          archive_path = 'docs/validation/native-app-final-gates-20261214/final-combination/followup-evidence.zip'
+          archive_bytes = Path(archive_path).read_bytes()
+          assert len(archive_bytes) == 1971104
+          assert hashlib.sha256(archive_bytes).hexdigest() == '348e0861fb14b82afa8bba38d9e39707274ebf9bc554780914d14829fd71ae51'
+          with zipfile.ZipFile(archive_path) as archive:
+              manifest = json.loads(archive.read('manifest.json'))
+              assert len(manifest['files']) == 87
+              assert sorted(archive.namelist()) == sorted(['manifest.json'] + [item['path'] for item in manifest['files']])
+              for item in manifest['files']:
+                  payload = archive.read(item['path'])
+                  assert len(payload) == item['bytes']
+                  assert hashlib.sha256(payload).hexdigest() == item['sha256']
           record = dict(candidate=candidate, tree=tree, parents=parents, rootEntries=43)
           out = Path(os.environ['RUNNER_TEMP']) / 'native-app-history' / 'candidate.json'
           out.write_text(json.dumps(record, indent=2) + '\n')
@@ -78,6 +98,30 @@ jobs:
           git config --global --add url.https://github.com/.insteadOf git@github.com:
           npm ci --ignore-scripts --no-audit --no-fund
           git diff --exit-code
+      - name: Run the complete repaired BASIC and lane fixtures and unchanged fetch prover
+        run: |
+          set -euo pipefail
+          BW_HISTORY_OUTPUT="$RUNNER_TEMP/native-app-history"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 --test-reporter=tap \
+            test/crispbasic-browser-harness.test.mjs test/lanes-claims.test.mjs \
+            | tee "$BW_HISTORY_OUTPUT/repaired-fixtures.tap"
+          node scripts/prove-fetch-pinning.mjs | tee "$BW_HISTORY_OUTPUT/fetch-mutations.log"
+          git diff --exit-code
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          out = Path(os.environ['RUNNER_TEMP']) / 'native-app-history'
+          tap = (out / 'repaired-fixtures.tap').read_text()
+          totals = {key: int(re.findall(r'^# ' + key + r' (\d+)$', tap, re.M)[-1])
+              for key in ['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo']}
+          assert totals == {'tests': 42, 'pass': 42, 'fail': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0}, totals
+          prover = (out / 'fetch-mutations.log').read_text()
+          assert '9 mutated file(s) restored byte-for-byte.' in prover
+          assert '19/19 mutations caught; tree restored, gate green.' in prover
+          record = dict(fixtures=totals, mutationProof=dict(caught=19, restoredFiles=9))
+          (out / 'followup-repair-qualification.json').write_text(json.dumps(record, indent=2) + '\n')
+          print(json.dumps(record, indent=2))
+          PY
       - name: Fetch all four genuine full supplier histories
         run: |
           set -euo pipefail
@@ -172,7 +216,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: native-app-history-e9496d3605b7-attempt-${{ github.run_attempt }}
+          name: native-app-history-c7c5233135e3-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/native-app-history
           if-no-files-found: error
           retention-days: 14

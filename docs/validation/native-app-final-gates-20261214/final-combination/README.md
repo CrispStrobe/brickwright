@@ -81,3 +81,36 @@ source profiles and other platforms keep their independent roadmap criteria.
 The complete hosted CrispBASIC production job must execute ASM, profile-picker
 and matrix-UI commands and its remaining steps successfully. Local checks do
 not replace that production job or the selected native Linux package job.
+
+## Subsequent hosted observations and bounded follow-up
+
+The ordinary PR checks associated with application head `e9496d3605b70b92b3415e5ef56e97b722a5eef5` actually checked out merge `5590fd37525aae971b065c1c756bef68cef1a3a4`. Its application and test inputs match e949; main contributes only coordination documents.
+
+- The [Linux Arcade package run](https://github.com/CrispStrobe/brickwright/actions/runs/49276276609) passed all 139 tests without skips, including relocated ELF, pixel, input, PCM and desktop-entry execution. The [PXT controls run](https://github.com/CrispStrobe/brickwright/actions/runs/49276276621) passed its 26 contracts and actual desktop/mobile game interaction.
+- The [complete source job](https://github.com/CrispStrobe/brickwright/actions/runs/49276276666/job/151611765496) passed 1,217 tests without skips using the unchanged hosted command.
+- The [ordinary Build job](https://github.com/CrispStrobe/brickwright/actions/runs/49276276666/job/151611765550) completed the unmodified installed-package verifier for both suppliers in both roots: Board B has 13,949 files per copy and Circuit UI ac8 has 1,538. All four report `verified=pinned-git-npm-pack-bytes`; the records explicitly retain `dependenciesVerified:false`. The six upstream-notice and nine built-notice files matched. That job still failed its separate fetch-pinning baseline.
+- The [ordinary CrispBASIC integration](https://github.com/CrispStrobe/brickwright/actions/runs/49276276704/job/151607150746) completed all six firmware-export tests, including the two previously interrupted local cases. Its full command had 1,063 tests: 1,046 passes, one harness failure and 16 explicit opt-in skips. The dependent production job did not run.
+
+## Combined repair and current-main intake
+
+The follow-up incorporates main through `7786293f78992d4b2677998430f6bb09c9ed8438` using a genuine merge, preserving the existing first-parent implementation history. That main delta contains only the reviewed roadmap and coordination Markdown files. The resolved roadmap keeps the experimental Linux delivery paragraphs and all incoming independent macOS/Windows CPU, SDK and distribution criteria. Runtime sources, supplier pins, lockfiles, admission rules and ordinary CI workflows remain unchanged from e949.
+
+All eight ordinary Build unit shards at merge5590 have been reviewed. Their ordinary failures are the historical fetch-URL role, stale Controller/Code cleanup fixture bindings, and public machine paths in lane metadata. The complete observations and repairs are separated by their actual source identities:
+
+| Complete focused command | Original result | Corrected result | Record |
+| --- | ---: | ---: | --- |
+| BASIC generated shell | 35 passed, 1 failed | 36/36, no skips | [BASIC harness](basic-harness/README.md) |
+| Code IDE integration | 2 passed, 15 failed | 17/17, no skips | [Code IDE fixture](code-ide-fixture/README.md) |
+| ACK linked images and Controller lifecycle | ACK 14 passed, 1 failed; lifecycle 17/17 | 32/32, no skips | [Shared effect fixture](controller-fixtures/README.md) |
+| Kim-1 and LabWired | 17 passed, 2 failed | 19/19, no skips | [Terminal and display fixtures](kim1-labwired-fixtures/README.md) |
+| Project-bundle consumers | 5 passed, 1 failed | 6/6, no skips | [Restoration fixture](project-bundle-fixture/README.md) |
+| Lane claims at main a1a9 | 5 passed, 1 failed | 6/6, no skips | [Four metadata lines](lane-metadata/README.md) |
+| Fetch pinning | 17 passed, 1 failed | 18/18 plus all 19 mutations caught | [Evidence role correction](fetch-pinning/README.md) |
+
+The extraction lists include the actual `releaseCodeStopRuntime` method. Controller-related tests execute complete production effects and retain real runtime/lifetime ownership guards, original behavior assertions and additional retirement controls. The shared helper supplies only observable video/placement/focus adapters. The historical compiler download remains byte-preserved with its original digest qualification; restoring its original raw active-URL field reproduces the fetch failure. Every lane owner, branch, status and scope remains unchanged by the four metadata line corrections. Gate and refusal rules are unchanged.
+
+These focused observations retain full failures, successful logs and input/dependency identities. They are not a combined production or full installed-package verdict. The repaired candidate requires its own complete 137-case history group with four genuine supplier histories, unchanged fetch mutation proof, and all selected ordinary PR checks. The entire CrispBASIC production job must complete, including all sixteen Code-route commands with ASM gallery, profile picker and matrix UI at the tail, and the later compiled graphics/Electron steps. The e949 production job was skipped and supplies no production qualification.
+
+## Complete repair captures
+
+The seven focused records above index [followup-evidence.zip](followup-evidence.zip), containing 87 original capture files plus a byte-count/SHA-256 manifest. The compressed archive is 1,971,104 bytes; its SHA-256 is `348e0861fb14b82afa8bba38d9e39707274ebf9bc554780914d14829fd71ae51`. All local before/after payloads, source and dependency ledgers, patches and setup refusals retain their original bytes. Referenced full hosted artifacts and bounded excerpt limits remain explicit in the individual records. This packaging changes no observation or source identity.

@@ -16,6 +16,7 @@ export function extractCrispBasicEditorMethods(sourceText) {
         ['    async compileCrispBasic ({runOnBoard = false, chooseTarget = false, download = false} = {}) {', '    async runCrispBasic ('],
         ['    async runCrispBasic (', '    // Fetch examples/index.json once'],
         ['    componentWillUnmount () {', '    // Current-locale string table'],
+        ['    releaseCodeStopRuntime () {', '    bindCodeStopRuntime () {'],
         ['    activeCode () {', '    // Lazily import the compiler'],
         // Editing and teardown consult this production ownership predicate.
         // The BASIC-only shell has no active Academy workspace.

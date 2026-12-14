@@ -17,7 +17,13 @@
       "clang": "19.1.5-wasi-sdk",
       "archive": "wasi-sdk-25.0-x86_64-linux.tar.gz",
       "observedArchiveSha256": "52640dde13599bf127a95499e61d6d640256119456d1af8897ab6725bcf3d89c",
-      "source": "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25/wasi-sdk-25.0-x86_64-linux.tar.gz",
+      "sourceEvidence": {
+        "role": "historical-toolchain-download-observation",
+        "record": "docs/validation/native-app-final-gates-20261214/compiler-qualification-original.json.md",
+        "jsonPointer": "/tools/wasiSDK/source",
+        "originalPayloadSha256": "8ebe891067e645b058fc28ca8f21d36c899d37176c8e444c1335aeebabb1742c",
+        "originalPayloadBytes": 39675
+      },
       "digestQualification": "Digest computed from the downloaded official release asset; release API did not publish an independent digest."
     }
   },
