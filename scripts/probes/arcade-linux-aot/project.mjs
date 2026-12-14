@@ -31,6 +31,23 @@ function readRecord (text, filename) {
     return record;
 }
 
+function omitEmptyLegacyFactories (source) {
+    const file = ts.createSourceFile('generated.ts', source, ts.ScriptTarget.Latest, true);
+    if (file.parseDiagnostics.length) return source;
+    const emptyFactory = /^helpers\._registerFactory\(\s*"(?:song|json)"\s*,\s*function\s*\(\s*name\s*:\s*string\s*\)\s*\{\s*switch\s*\(\s*helpers\.stringTrim\(name\)\s*\)\s*\{\s*\}\s*return\s+null\s*;\s*\}\s*\)\s*;?$/;
+    const spans = [];
+    for (const statement of file.statements) {
+        if (!ts.isModuleDeclaration(statement) || !statement.body || !ts.isModuleBlock(statement.body)) continue;
+        for (const member of statement.body.statements) {
+            if (ts.isExpressionStatement(member) && emptyFactory.test(member.getText(file))) {
+                spans.push([member.getStart(file), member.getEnd()]);
+            }
+        }
+    }
+    for (const [start, end] of spans.reverse()) source = source.slice(0, start) + source.slice(end);
+    return source;
+}
+
 function generatedTokens (source) {
     const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, source.replace(/\r\n/g, '\n'));
     const tokens = [];
@@ -96,12 +113,18 @@ export async function readArcadeProbeProject (manifestPath, readSource) {
         }
         const original = {...projectFiles};
         for (const name of companions) delete original[name];
-        original['pxt.json'] = JSON.stringify({...config, files: files.filter(name => !COMPANION.test(name))});
+        // The native application reads the production file list. An old PXT
+        // target tries to patch absent test files before returning generated
+        // resources if their names are carried into this derived manifest.
+        original['pxt.json'] = JSON.stringify({...config, testFiles: [], files: files.filter(name => !COMPANION.test(name))});
         const {resolveProjectInputs} = await import('../../lib/pxt-node.mjs');
         const {generatedRootFiles} = await resolveProjectInputs('arcade', original);
         for (const name of companions) {
             const expected = generatedRootFiles?.[name];
-            if (typeof expected !== 'string' || generatedTokens(projectFiles[name]) !== generatedTokens(expected)) {
+            // Older pinned exports omit the empty song and JSON factory stubs.
+            // Compare every resource and every nonempty factory as before.
+            if (typeof expected !== 'string' ||
+                generatedTokens(omitEmptyLegacyFactories(projectFiles[name])) !== generatedTokens(omitEmptyLegacyFactories(expected))) {
                 throw new Error(`${join(dirname(manifestPath), name)}: Generated companion differs from pinned MakeCode output.`);
             }
         }

@@ -728,9 +728,8 @@ test('sprite and tile queries lower to the Linux host and use live sprite kinds'
     }
 });
 
-test('the Arcade probe reports ambiguous random order and unsupported destruction effects at source', () => {
+test('the Arcade probe reports unsupported destruction effects at source', () => {
     for (const [original, changed, message] of [
-        ['randint(9, 4)', 'randint(9, 4) + randint(1, 3)', /Evaluate each Arcade random draw/],
         ['destroyAllSpritesOfKind(SpriteKind.Enemy)', 'destroyAllSpritesOfKind(SpriteKind.Enemy, effects.disintegrate)',
             /argument/]
     ]) {
@@ -873,9 +872,9 @@ test('Arcade modal calls split startup and button callbacks into separate resuma
         '})'
     ].join('\n');
     const generated = lowerArcadeProbe(source, 'dialogs.ts');
-    assert.match(generated, /game_dialog_splash\("Start\\\?", "Press A", arcade_resume_start_0\)/);
-    assert.match(generated, /game_dialog_text\("One\\\\nTwo", ARCADE_DIALOG_RIGHT, arcade_resume_start_1\)/);
-    assert.match(generated, /game_dialog_text\("Paused", ARCADE_DIALOG_FULL, arcade_b_resume_0\)/);
+    assert.match(generated, /game_dialog_splash\(u"Start\\\?", u"Press A", arcade_resume_start_0\)/);
+    assert.match(generated, /game_dialog_text\(u"One\\\\nTwo", ARCADE_DIALOG_RIGHT, arcade_resume_start_1\)/);
+    assert.match(generated, /game_dialog_text\(u"Paused", ARCADE_DIALOG_FULL, arcade_b_resume_0\)/);
     assert.ok(generated.indexOf('static void arcade_b_resume_0') < generated.indexOf('void arcade_b(void)'));
 });
 
@@ -889,12 +888,12 @@ test('Arcade game over terminates callbacks and propagates through authored proc
     const generated = lowerArcadeProbe(source, 'finish.ts');
     assert.match(generated, /game_finish\(true\); goto arcade_script_end;/);
     assert.match(generated, /game_finish\(false\); goto arcade_script_end;/);
-    assert.match(generated, /game_set_finish_message\(false, "Try again"\)/);
+    assert.match(generated, /game_set_finish_message\(false, u"Try again"\)/);
     assert.match(generated, /if \(game_has_ended\(\)\) goto arcade_script_end;/);
 });
 
 for (const [source, expected] of [
-    ['game.splash("π")', /printable ASCII/],
+    ['game.splash("π")', /ASCII or Latin/],
     ['game.showLongText("Text", 2)', /DialogLayout member/],
     ['game.setDialogFrame(img`12`)', /square dialog frame/],
     ['game.onUpdate(() => { game.splash("Wait") })', /outside the value subset/],
@@ -906,3 +905,32 @@ for (const [source, expected] of [
             /dialog-boundary\.ts:1:/.test(error.message) && expected.test(error.message));
     });
 }
+
+test('Arcade sequences numeric, tile and projectile operands that draw from the shared random stream', () => {
+    const source = [
+        'const value = randint(1, 15) - randint(1, 9)',
+        'const place = tiles.getTileLocation(randint(0, 3), randint(0, 5))',
+        'const projectile = sprites.createProjectile(img`2`, randint(8, 24), randint(-30, -15), randint(1000, 1002))'
+    ].join('\n');
+    const generated = lowerArcadeProbe(source, 'ordered.ts');
+    assert.match(generated, /arcade_argument_0 = \(game_randint\(1, 15\)\).*arcade_argument_1 = \(game_randint\(1, 9\)\)/);
+    assert.match(generated, /game_tile_location\(arcade_argument_2, arcade_argument_3\)/);
+    assert.match(generated, /arcade_argument_4 = \(game_randint\(8, 24\)\).*arcade_argument_5 = \(game_randint\(-30, -15\)\).*arcade_argument_6 = \(game_randint\(1000, 1002\)\)/);
+    assert.match(generated, /game_projectile\(0, 1, 1, pixels, arcade_argument_6, arcade_argument_4, arcade_argument_5, -1\)/);
+});
+
+test('Arcade leaves guarded draws inside lazy Boolean and conditional expressions', () => {
+    const source = [
+        'const skip = false && randint(2, 8) === 3',
+        'const chosen = skip ? randint(1, 7) : randint(14, 19)'
+    ].join('\n');
+    const generated = lowerArcadeProbe(source, 'guarded.ts');
+    assert.doesNotMatch(generated, /arcade_argument_/);
+    assert.match(generated, /\(false\) && .*game_randint\(2, 8\)/);
+    assert.match(generated, /\? \(game_randint\(1, 7\)\) : \(game_randint\(14, 19\)\)/);
+});
+
+test('Arcade preserves supported Latin characters as C11 code units', () => {
+    const generated = lowerArcadeProbe('game.splash("Útěk", "Straße")', 'latin.ts');
+    assert.match(generated, /game_dialog_splash\(u"\\u00dat\\u011bk", u"Stra\\u00dfe"/);
+});

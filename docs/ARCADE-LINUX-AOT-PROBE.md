@@ -301,7 +301,8 @@ the dialog is open. A advances or dismisses either dialog. Down advances
 long text and Up returns to the previous page. The dismissal press and its
 release are consumed before gameplay receives another press. Long text
 supports all six layouts, explicit newlines and the pinned word wrapping.
-Use printable ASCII literals. Title and subtitle are limited to 160
+Use literal text with the pinned font’s ASCII, Latin-1 or Latin Extended-A glyphs.
+Title and subtitle are limited to 160
 characters each, and long text to 2,048 characters. Declare direct button
 callback locals after a blocking dialog or put persistent state in a global
 binding. A dialog inside a loop, conditional, procedure or periodic
@@ -881,10 +882,20 @@ location operations, or a null location when there are no matches.
 
 `randint` and `Math.randomRange` use the shared seeded random stream with
 inclusive integer bounds. Reversed bounds are sorted and equal bounds return
-without advancing the stream. Put each random draw in its own statement and
-read camera properties separately. `scene.setBackgroundColor` accepts
-calculated integers from 0 to 15 and `scene.backgroundColor()` reads the
-current palette index.
+without advancing the stream. Supported expressions evaluate random draws in
+authored left-to-right order, including arithmetic, comparisons, nested
+random bounds, procedure calls, motion, projectiles and tile coordinates.
+Boolean short-circuiting and conditional expressions still skip untaken
+branches. Camera and tile state reads can occur in the same expression as a
+draw. `scene.setBackgroundColor` accepts calculated integers from 0 to 15 and
+`scene.backgroundColor()` reads the current palette index.
+
+Run the seeded replay against pinned MakeCode and select two C compilers if
+both are installed:
+
+```sh
+BW_ARCADE_EVALUATION_COMPILERS=gcc,clang node scripts/probes/arcade-linux-aot/verify-evaluation.mjs /tmp/arcade-evaluation
+```
 
 Run the fixture against the pinned MakeCode Arcade simulator on Linux to
 check the sprite poses and full RGB frames.

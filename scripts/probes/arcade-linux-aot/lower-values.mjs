@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 export const TILE_LOCATION = 'tile location';
-const TYPES = {number: 'int32_t', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location'};
+const TYPES = {number: 'int32_t', wide: 'int64_t', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location'};
 
-export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
+export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence) {
     const kinds = ts.SyntaxKind;
     const arithmetic = new Map([[kinds.PlusToken, '+'], [kinds.MinusToken, '-'], [kinds.AsteriskToken, '*']]);
     const compound = new Map([[kinds.PlusEqualsToken, '+'], [kinds.MinusEqualsToken, '-'],
@@ -88,15 +88,17 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
             const left = expression(node.left, scope);
             const right = expression(node.right, scope);
             const op = node.operatorToken.kind;
+            const orderedPair = emit => sequence([node.left, node.right], [left, right], emit);
             if (op === kinds.PercentToken) {
-                return {type: 'number', code: remainder(requireType(node.left, left, 'number'),
-                    requireType(node.right, right, 'number'))};
+                requireType(node.left, left, 'number');
+                requireType(node.right, right, 'number');
+                return {type: 'number', code: orderedPair(([a, b]) => remainder(a, b))};
             }
             if (arithmetic.has(op) || ordered.has(op)) {
-                const a = requireType(node.left, left, 'number');
-                const b = requireType(node.right, right, 'number');
-                return arithmetic.has(op) ? {type: 'number', code: checked(a, arithmetic.get(op), b)} :
-                    {type: 'boolean', code: `((${a}) ${ordered.get(op)} (${b}))`};
+                requireType(node.left, left, 'number');
+                requireType(node.right, right, 'number');
+                return arithmetic.has(op) ? {type: 'number', code: orderedPair(([a, b]) => checked(a, arithmetic.get(op), b))} :
+                    {type: 'boolean', code: orderedPair(([a, b]) => `((${a}) ${ordered.get(op)} (${b}))`)};
             }
             if (equality.has(op)) {
                 requireType(node.right, right, left.type);
@@ -105,7 +107,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
                     const present = `(${(left.isNull ? right : left).code}).valid`;
                     return {type: 'boolean', code: equality.get(op) === '==' ? `!${present}` : present};
                 }
-                return {type: 'boolean', code: `((${left.code}) ${equality.get(op)} (${right.code}))`};
+                return {type: 'boolean', code: orderedPair(([a, b]) => `((${a}) ${equality.get(op)} (${b}))`)};
             }
             if (logical.has(op)) {
                 const a = requireType(node.left, left, 'boolean');

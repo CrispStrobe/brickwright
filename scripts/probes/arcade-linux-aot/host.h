@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <uchar.h>
 
 enum arcade_dialog_layout {
     ARCADE_DIALOG_BOTTOM, ARCADE_DIALOG_LEFT, ARCADE_DIALOG_RIGHT,
@@ -128,11 +129,11 @@ int32_t game_info_value(enum arcade_info_field field);
 bool game_info_has(enum arcade_info_field field);
 bool game_has_ended(void);
 void game_finish(bool win);
-void game_set_finish_message(bool win, const char *message);
+void game_set_finish_message(bool win, const char16_t *message);
 void game_set_dialog_text_color(int32_t ink);
 void game_set_dialog_art(bool frame, const struct arcade_image *image);
-void game_dialog_splash(const char *title, const char *subtitle, void (*resume)(void));
-void game_dialog_text(const char *text, enum arcade_dialog_layout layout, void (*resume)(void));
+void game_dialog_splash(const char16_t *title, const char16_t *subtitle, void (*resume)(void));
+void game_dialog_text(const char16_t *text, enum arcade_dialog_layout layout, void (*resume)(void));
 
 void game_info_set(enum arcade_info_field field, int32_t amount, bool relative);
 void game_info_on_score(int32_t threshold, void (*callback)(void));
