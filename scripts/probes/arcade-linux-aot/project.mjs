@@ -15,6 +15,8 @@ const ts = requireGui('typescript');
 const SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.ts$/;
 const COMPANION = /\.g\.ts$/;
 const GALLERY = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.g\.jres$/;
+const BUILTIN_DEPENDENCIES = new Set(['device', 'animation', 'controller']);
+const PROJECT_METADATA = new Set(['pxt.json', 'main.blocks', 'README.md', 'assets.json', 'tutorial.md', 'tutorial-info-cache.json']);
 
 function readRecord (text, filename) {
     let record;
@@ -52,8 +54,8 @@ function generatedTokens (source) {
     return JSON.stringify(tokens);
 }
 
-export async function readArcadeProbeProject (manifestPath) {
-    const raw = await readFile(manifestPath, 'utf8');
+export async function readArcadeProbeInput (manifestPath, readSource = path => readFile(path, 'utf8')) {
+    const raw = await readSource(manifestPath);
     const config = readRecord(raw, manifestPath);
     const files = config.files;
     if (!Array.isArray(files) || !files.includes('main.ts') || new Set(files).size !== files.length) {
@@ -61,22 +63,30 @@ export async function readArcadeProbeProject (manifestPath) {
     }
     const dependencies = config.dependencies ?? {};
     if (typeof dependencies !== 'object' || Array.isArray(dependencies) ||
-        Object.entries(dependencies).some(([name, version]) => name !== 'device' || version !== '*')) {
-        throw new Error(`${manifestPath}: The Linux Arcade probe supports the built-in device dependency only.`);
+        Object.entries(dependencies).some(([name, version]) => !BUILTIN_DEPENDENCIES.has(name) || version !== '*')) {
+        throw new Error(`${manifestPath}: The Linux Arcade probe supports only the bundled device, animation and controller dependencies.`);
     }
     const projectFiles = Object.create(null);
     for (const name of files) {
         const imageResource = typeof name === 'string' && GALLERY.test(name);
         const authoredSource = typeof name === 'string' && SOURCE.test(name) && !name.endsWith('.d.ts');
-        if (!imageResource && !authoredSource && !['main.blocks', 'README.md', 'assets.json'].includes(name)) {
+        if (!imageResource && !authoredSource && !PROJECT_METADATA.has(name)) {
             throw new Error(`${manifestPath}: Unsupported Linux Arcade project file ${JSON.stringify(name)}.`);
         }
+        if (name === 'pxt.json') continue;
         const path = join(dirname(manifestPath), name);
-        const text = await readFile(path, 'utf8');
+        const text = await readSource(path);
         if (imageResource) readRecord(text, path);
         projectFiles[name] = text;
     }
     projectFiles['pxt.json'] = raw;
+    return projectFiles;
+}
+
+export async function readArcadeProbeProject (manifestPath, readSource) {
+    const projectFiles = await readArcadeProbeInput(manifestPath, readSource);
+    const config = JSON.parse(projectFiles['pxt.json']);
+    const files = config.files;
     const companions = files.filter(name => COMPANION.test(name));
     if (companions.length) {
         for (const name of companions) {

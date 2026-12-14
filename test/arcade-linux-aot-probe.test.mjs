@@ -171,7 +171,7 @@ test('Arcade overlap event parameters bind by requested kind, independently of s
 for (const [label, before, after, diagnostic] of [
     ['equal kinds', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Enemy, SpriteKind.Enemy', /two distinct sprite kinds/],
     ['a missing kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Enemy, SpriteKind.Projectile', /exactly one named sprite/],
-    ['a custom kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Custom, SpriteKind.Player', /built-in Arcade sprite kind/],
+    ['an undeclared custom kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Custom, SpriteKind.Player', /declared Arcade sprite kind/],
     ['multiple sprites of the selected kind', 'let hits = 0', 'let more = sprites.create(img`7`, SpriteKind.Player)\nlet hits = 0', /exactly one named sprite/],
     ['too many registrations', 'let hits = 0', 'sprites.onOverlap(SpriteKind.Enemy, SpriteKind.Player, (one, two) => {})\n'.repeat(16) + 'let hits = 0', /up to 16 sprite overlap registrations/],
     ['a missing parameter', 'target: Sprite, player: Sprite', 'target: Sprite', /two named sprite parameters/],
@@ -621,6 +621,10 @@ test('Arcade project loader requires manifest-scoped local files', async t => {
         return readArcadeProbeProject(manifest);
     };
     assert.deepEqual(Object.keys(await read(['main.ts', 'images.g.jres'])), ['main.ts', 'images.g.jres', 'pxt.json']);
+    await writeFile(join(directory, 'tutorial.md'), '# Move a sprite');
+    await writeFile(join(directory, 'tutorial-info-cache.json'), '{}');
+    assert.deepEqual(Object.keys(await read(['main.ts', 'tutorial.md', 'pxt.json', 'tutorial-info-cache.json'],
+        {device: '*', animation: '*', controller: '*'})), ['main.ts', 'tutorial.md', 'tutorial-info-cache.json', 'pxt.json']);
     await writeFile(join(directory, 'helpers.ts'), 'const speed = 3');
     assert.deepEqual(Object.keys(await read(['helpers.ts', 'main.ts'])), ['helpers.ts', 'main.ts', 'pxt.json']);
     await writeFile(join(directory, 'images.g.ts'), '// generated');
@@ -629,7 +633,7 @@ test('Arcade project loader requires manifest-scoped local files', async t => {
     await assert.rejects(read(['main.ts', '../images.g.jres']), /Unsupported Linux Arcade project file/);
     await assert.rejects(read(['main.ts', 'main.ts']), /List main.ts and each project file exactly once/);
     await assert.rejects(read(['main.ts', 'absent.g.jres']), /ENOENT/);
-    await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example'}), /built-in device dependency only/);
+    await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example'}), /supports only the bundled device, animation and controller dependencies/);
     await writeFile(join(directory, 'images.g.jres'), 'bad json');
     await assert.rejects(read(['main.ts', 'images.g.jres']), /images\.g\.jres:/);
 });
@@ -743,4 +747,52 @@ test('the Arcade probe reports ambiguous random order and unsupported destructio
         assert.throws(() => lowerArcadeProbe(spriteTileQuerySource.replace(original, changed), 'queries.ts'),
             error => /^queries\.ts:\d+:\d+ /.test(error.message) && message.test(error.message));
     }
+});
+
+const loopSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/loops-game.ts', import.meta.url), 'utf8');
+
+test('Arcade loops lower to C control flow with one shared event budget', () => {
+    const c = lowerArcadeProbe(loopSource, 'loops.ts');
+    assert.match(c, /for \(int32_t value_1 = 0;/);
+    assert.match(c, /for \(int32_t value_2 = 2;/);
+    assert.equal(c.match(/arcade_loop_step\(&arcade_loop_budget/g)?.length, 6);
+    assert.match(c, /arcade_loop_budget = ARCADE_LOOP_LIMIT;[\s\S]*?while/);
+    assert.match(c, /do \{[\s\S]*?continue;[\s\S]*?while/);
+    assert.match(c, /arcade_remainder\(value_\d+, 4,/);
+    assert.match(c, /arcade_min\(8, arcade_max\(0,/);
+    assert.match(c, /arcade_idiv\(INT32_MIN, -1\)/);
+    assert.match(c, /\? \(4\) : \(15\)/);
+});
+
+for (const [before, after, diagnostic] of [
+    ['while (count > 0) {', 'while (count) {', /Expected an Arcade boolean value/],
+    ['player.x += collected', 'player.x += inner', /“inner” is outside this scope/],
+    ['player.x += collected', 'continue', /inside an Arcade loop/],
+    ['collected += count', '++player.x', /named integer value/],
+    ['let count = 4', 'const count = 4', /“count” is a const value/],
+    ['visits === 8 ? 8 : 2', 'visits === 8 ? 8 : false', /Expected an Arcade number value/]
+]) {
+    test(`Arcade reports an authored diagnostic for ${after}`, () => {
+        assert.ok(loopSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(loopSource.replace(before, after), 'loops.ts'),
+            error => /^loops\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('Arcade initializes typed and const startup sprites and resolves authored sprite kinds', () => {
+    const generated = lowerArcadeProbe(loopSource, 'loops.ts');
+    assert.match(generated, /arcade_kind_Decoration = 2/);
+    assert.match(generated, /game_sprite\(0, 4, 4,/);
+    assert.match(generated, /game_sprite\(1, 1, 1,/);
+    assert.match(generated, /game_count_sprites\(arcade_kind_Decoration\)/);
+    assert.match(generated, /game_destroy_sprites\(arcade_kind_Decoration\)/);
+    assert.throws(() => lowerArcadeProbe(loopSource.replace('export const Decoration', 'export const Player'), 'loops.ts'),
+        /Declare a unique Arcade sprite kind/);
+    assert.throws(() => lowerArcadeProbe(loopSource.replace('player.x += collected',
+        'badge.destroy()\n    badge = sprites.create(img`3`, SpriteKind.Decoration)'), 'loops.ts'),
+    /A const sprite binding cannot be reassigned/);
+});
+
+test('Arcade supports a scene without named sprites', () => {
+    assert.match(lowerArcadeProbe('scene.setBackgroundColor(7)'), /game_background\(7\)/);
 });

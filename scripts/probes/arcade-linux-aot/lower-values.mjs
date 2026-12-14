@@ -6,9 +6,12 @@ const TYPES = {number: 'int32_t', boolean: 'bool', [TILE_LOCATION]: 'struct arca
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
     const kinds = ts.SyntaxKind;
     const arithmetic = new Map([[kinds.PlusToken, '+'], [kinds.MinusToken, '-'], [kinds.AsteriskToken, '*']]);
+    const compound = new Map([[kinds.PlusEqualsToken, '+'], [kinds.MinusEqualsToken, '-'],
+        [kinds.AsteriskEqualsToken, '*'], [kinds.PercentEqualsToken, '%']]);
     const ordered = new Map([[kinds.LessThanToken, '<'], [kinds.LessThanEqualsToken, '<='],
         [kinds.GreaterThanToken, '>'], [kinds.GreaterThanEqualsToken, '>=']]);
-    const equality = new Map([[kinds.EqualsEqualsEqualsToken, '=='], [kinds.ExclamationEqualsEqualsToken, '!=']]);
+    const equality = new Map([[kinds.EqualsEqualsEqualsToken, '=='], [kinds.ExclamationEqualsEqualsToken, '!='],
+        [kinds.EqualsEqualsToken, '=='], [kinds.ExclamationEqualsToken, '!=']]);
     const logical = new Map([[kinds.AmpersandAmpersandToken, '&&'], [kinds.BarBarToken, '||']]);
     let nextSlot = 0;
 
@@ -37,6 +40,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
     }
 
     const checked = (left, op, right) => `arcade_checked_number((int64_t)(${left}) ${op} (${right}), __FILE__, __LINE__)`;
+
+    const remainder = (left, right) => `arcade_remainder(${left}, ${right}, __FILE__, __LINE__)`;
 
     function expression (node, scope) {
         if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope);
@@ -72,10 +77,21 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
                 return {type: 'number', code: checked('0', '-', requireType(node.operand, value, 'number'))};
             }
         }
+        if (ts.isConditionalExpression(node)) {
+            const condition = requireType(node.condition, expression(node.condition, scope), 'boolean');
+            const yes = expression(node.whenTrue, scope);
+            const no = requireType(node.whenFalse, expression(node.whenFalse, scope), yes.type);
+            if (yes.type === TILE_LOCATION) refuse(node, 'Use number or boolean values in an Arcade conditional expression.');
+            return {type: yes.type, code: `((${condition}) ? (${yes.code}) : (${no}))`};
+        }
         if (ts.isBinaryExpression(node)) {
             const left = expression(node.left, scope);
             const right = expression(node.right, scope);
             const op = node.operatorToken.kind;
+            if (op === kinds.PercentToken) {
+                return {type: 'number', code: remainder(requireType(node.left, left, 'number'),
+                    requireType(node.right, right, 'number'))};
+            }
             if (arithmetic.has(op) || ordered.has(op)) {
                 const a = requireType(node.left, left, 'number');
                 const b = requireType(node.right, right, 'number');
@@ -87,7 +103,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
                 if (left.type === TILE_LOCATION) {
                     if (!left.isNull && !right.isNull) refuse(node, 'Compare Arcade tile locations only with null.');
                     const present = `(${(left.isNull ? right : left).code}).valid`;
-                    return {type: 'boolean', code: op === kinds.EqualsEqualsEqualsToken ? `!${present}` : present};
+                    return {type: 'boolean', code: equality.get(op) === '==' ? `!${present}` : present};
                 }
                 return {type: 'boolean', code: `((${left.code}) ${equality.get(op)} (${right.code}))`};
             }
@@ -100,19 +116,24 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
         refuse(node, 'Expected a supported integer or Boolean expression.');
     }
 
-    function declaration (statement, scope) {
-        const [node] = statement.declarationList.declarations;
-        if (statement.modifiers || statement.declarationList.declarations.length !== 1 ||
-            !(statement.declarationList.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
+    function declare (list, scope) {
+        const [node] = list.declarations;
+        if (list.declarations.length !== 1 ||
+            !(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
             !ts.isIdentifier(node.name) || !node.initializer || node.exclamationToken) {
-            refuse(statement, 'Declare one initialized let or const value.');
+            refuse(list, 'Declare one initialized let or const value.');
         }
         const initial = expression(node.initializer, scope);
         const type = declaredType(node.type) || initial.type;
-        const value = {...binding(node.name, scope), type, mutable: !(statement.declarationList.flags & ts.NodeFlags.Const),
+        const value = {...binding(node.name, scope), type, mutable: !(list.flags & ts.NodeFlags.Const),
             initializer: requireType(node.initializer, initial, type)};
         scope.set(value.name, value);
         return value;
+    }
+
+    function declaration (statement, scope) {
+        if (statement.modifiers) refuse(statement, 'Declare one initialized let or const value.');
+        return declare(statement.declarationList, scope);
     }
 
     function parameter (node, scope) {
@@ -124,19 +145,36 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
         return value;
     }
 
+    function mutableValue (node, scope) {
+        const value = lookup(node, scope);
+        if (!value.mutable) refuse(node, `“${value.name}” is a const value.`);
+        return value;
+    }
+
+    function update (node, scope) {
+        if ((!ts.isPrefixUnaryExpression(node) && !ts.isPostfixUnaryExpression(node)) ||
+            (node.operator !== kinds.PlusPlusToken && node.operator !== kinds.MinusMinusToken)) return null;
+        if (!ts.isIdentifier(node.operand)) refuse(node, 'Increment or decrement a named integer value.');
+        const value = mutableValue(node.operand, scope);
+        if (value.type !== 'number') refuse(node, 'Increment or decrement a named integer value.');
+        const op = node.operator === kinds.PlusPlusToken ? '+' : '-';
+        return `${value.symbol} = ${checked(value.symbol, op, '1')};`;
+    }
+
     function assignment (node, scope) {
-        const value = lookup(node.left, scope);
-        if (!value.mutable) refuse(node.left, `“${value.name}” is a const value.`);
+        const value = mutableValue(node.left, scope);
         const op = node.operatorToken.kind;
         const right = expression(node.right, scope);
         if (op === kinds.EqualsToken) return `${value.symbol} = ${requireType(node.right, right, value.type)};`;
-        if (op === kinds.PlusEqualsToken || op === kinds.MinusEqualsToken) {
+        if (compound.has(op)) {
             if (value.type !== 'number') refuse(node.left, 'An arithmetic assignment needs an integer value.');
             const rhs = requireType(node.right, right, 'number');
-            return `${value.symbol} = ${checked(value.symbol, op === kinds.PlusEqualsToken ? '+' : '-', rhs)};`;
+            const symbol = compound.get(op);
+            const result = symbol === '%' ? remainder(value.symbol, rhs) : checked(value.symbol, symbol, rhs);
+            return `${value.symbol} = ${result};`;
         }
-        refuse(node, 'Use =, += or -= for value assignments.');
+        refuse(node, 'Use =, +=, -=, *= or %= for value assignments.');
     }
 
-    return {expression, requireType, declaration, parameter, assignment, cType: type => TYPES[type]};
+    return {expression, requireType, declaration, declare, parameter, assignment, update, cType: type => TYPES[type]};
 }

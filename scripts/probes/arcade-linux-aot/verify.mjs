@@ -77,6 +77,11 @@ const fixtures = {
         commands: ['right', 'a', 'right', 'b', 'up', 'b', 'left', 'down'],
         colors: ['e5cdc4', 'e5cdc4', '78dc52', '78dc52', '003fad', 'ff8135', '78dc52', '91463d', 'fff609']
     },
+    loops: {
+        filename: 'loops-game.ts',
+        commands: ['left', 'a', 'right', 'b'],
+        colors: ['fff609', '78dc52', '003fad', 'ff8135', '249ca3']
+    },
     spriteTileQueries: {
         filename: 'sprite-tile-query-game.ts',
         commands: Array(12).fill('wait=20')
@@ -221,6 +226,7 @@ const storedLocations = fixture === 'storedLocations';
 const projectImages = fixture === 'projectImages';
 const projectTilemaps = fixture === 'projectTilemaps';
 const projectAnimations = fixture === 'projectAnimations';
+const loops = fixture === 'loops';
 const spriteTileQueries = fixture === 'spriteTileQueries';
 const projectGameplayBatch = fixture === 'projectGameplayBatch';
 const {filename, project, commands, expected, colors} = fixtures[fixture];
@@ -312,6 +318,10 @@ if (lifetime) {
         const walker = index === 2 ? [0, 31, 60, 6, 4] : [0, 30, 60, 4, 4];
         assert.deepEqual(pose, index < 11 ? [walker, marker] : [marker, walker]);
     }
+} else if (loops) {
+    const centers = [[38, 30], [42, 30], [42, 38], [25, 38], [25, 38]];
+    assert.deepEqual(native.map(positions), centers.map(([x, y]) => [[0, x, y, 4, 4]]));
+    assert.ok(native.every(frame => frame.tones === 0));
 } else if (spriteTileQueries) {
     const enemies = [[1, 68, 32, 2, 2], [2, 76, 32, 2, 2]];
     const odd = [3, 11, 46, 3, 3];
@@ -527,7 +537,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !spriteTileQueries && !projectGameplayBatch && !projectAnimations && !projectTilemaps && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
+} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !loops && !spriteTileQueries && !projectGameplayBatch && !projectAnimations && !projectTilemaps && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -549,6 +559,29 @@ if (withValues) {
     const diagnostic = `values-overflow.ts:${line}: Arcade integer result is outside the signed 32-bit subset.`;
     assert.equal(result.stderr.trim(), diagnostic);
     arithmeticBoundary = {line, exitStatus: result.status, diagnostic};
+}
+
+let loopBoundaries;
+if (loops) {
+    loopBoundaries = [];
+    for (const [label, before, after, at, command, diagnostic] of [
+        ['loop-budget', 'while (count > 0)', 'while (true)', 'while (true)', 'left', 'Arcade loop budget exceeded in one event.'],
+        ['zero-remainder', 'signed %= 4', 'signed %= 0', 'signed %= 0', 'right',
+            'Arcade remainder by zero is outside the integer subset.'],
+        ['absolute-overflow', 'Math.abs(signed)', 'Math.abs(-2147483648)', 'Math.abs(-2147483648)', 'right',
+            'Arcade integer result is outside the signed 32-bit subset.']
+    ]) {
+        const name = `${label}.ts`;
+        const changed = source.replace(before, after);
+        assert.notEqual(changed, source);
+        const line = changed.split('\n').findIndex(text => text.includes(at)) + 1;
+        const malformed = await buildArcadeProbe(changed, join(work, label), name);
+        const result = spawnSync(malformed.elfPath, ['--probe', malformed.work, command],
+            {encoding: 'utf8', env: headlessEnv, timeout: 5000});
+        assert.equal(result.status, 1, result.error?.message || result.stderr);
+        assert.equal(result.stderr.trim(), `${name}:${line}: ${diagnostic}`);
+        loopBoundaries.push({label, line, exitStatus: result.status, diagnostic});
+    }
 }
 
 let tileCapacity;
@@ -723,6 +756,7 @@ for (const [index, sampleIndex] of anchors.entries()) {
         assert.equal(colorAt(actual, 59, 59), index < 2 ? 'fff609' : '8e2ec4',
             `One-shot animation holds its final image in frame ${index}`);
     }
+    if (loops) assert.equal(colorAt(actual, 0, 0), colors[index], `Loop arithmetic in frame ${index}`);
     if (spriteTileQueries) {
         const backgrounds = ['000000', '78dc52', '003fad', 'ff8135', 'ff8135'];
         assert.equal(colorAt(actual, 0, 0), backgrounds[index] ?? '249ca3', `Query state in frame ${index}`);
@@ -799,6 +833,7 @@ const receipt = {
     ...(gamepad && {gamepad}),
     ...(lifetimeBoundary && {lifetimeBoundary}),
     ...(tileCapacity && {tileCapacity}),
+    ...(loopBoundaries && {loopBoundaries}),
     frames
 };
 await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
@@ -811,6 +846,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
+    loops: 'bounded loops, control flow and integer operations',
     spriteTileQueries: 'sprite geometry, lifespan and kind queries, seeded random values and tile queries',
     projectGameplayBatch: 'generated project files and Arcade gameplay APIs',
     projectAnimations: 'project JRES animation frames, phase, restart and default cadence',

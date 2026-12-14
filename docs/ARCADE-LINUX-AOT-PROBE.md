@@ -57,6 +57,74 @@ This command writes the C and Linux ELF from the supplied listing. Its build dep
 the tone from 440 Hz for 80 ms to 660 Hz for 45 ms changed the result in
 the rebuilt ELF, using the same SDL host.
 
+## Corpus qualification
+
+The corpus audit accepts the local documentation manifest and the Cycle 112
+JSONL manifest with its extracted `projects/*/files.json` maps. The audit
+checks each project's existing manifest and dependency contract. Generated
+companions undergo pinned PXT verification before a candidate becomes an ELF.
+It records the first failure per entry, or RGB hashes for startup, four
+button presses and 200 ms of updates. Use `--pxt-passing` for an independent
+offline MakeCode compile of native smoke passes. Use `--pxt` to compile
+every entry with MakeCode.
+
+```sh
+node scripts/probes/arcade-linux-aot/audit-corpus.mjs path/to/corpus.jsonl /tmp/arcade-corpus-report.json --pxt-passing
+```
+
+The report represents a bounded smoke run. Gameplay and pixel parity are
+qualified by focused differential fixtures with authored inputs. The
+documentation corpus contains snippets as well as examples, and the Cycle 112
+metadata leaves application versus extension classification undetermined.
+Use \`--screen\` for fast manifest and source triage. The screen does not run
+ELFs. Projects lowering to the same executable body as an empty program
+are reported separately. Raw package and provenance data remain on the VPS.
+
+### First Cycle 112 results
+
+The audit used dataset revision
+`7eff4a435f500d3fcf11b5476f8a5c438a0d4727`. All 1,202 archived file maps
+matched their recorded hashes, including 1,199 entries identified as Arcade.
+Of those Arcade entries, 42 produced Linux ELFs that passed the smoke
+schedule. Seven changed RGB frames during the schedule and those seven also
+compiled with pinned MakeCode. The other results
+were 155 empty programs, 462 project or asset preparation refusals, and
+540 source-lowering refusals. The bundled dependency change reduced first
+dependency refusals from 338 to 278 on the same snapshot. Of the remaining
+project refusals, 137 first encountered `main.py`.
+
+The report and grouped first blockers are saved under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-14-cycle112-*`
+on the VPS. The same run against the older documentation corpus found five
+Linux smoke passes across 184 snippets and examples. A comparison of the
+staged documentation copy lowered five sources up from one on the prior
+branch. The collected documentation manifest has 15 source hash mismatches
+and the native report records their observed hashes.
+
+
+- **Package and source authority.** Use the per-project report to rank bundled
+  dependencies and choose recurrent pinned extensions. Keep the offline
+  dependency policy. For each enabled package, qualify a project using its
+  actual APIs against pinned PXT and prove that an unsupported API keeps its
+  authored diagnostic. Classify \`main.py\` projects by the active editor and
+  recorded generated-source identity before choosing an Arcade Python
+  lowering path. Prove a matching Python project and a stale companion case.
+- **Generated project files.** Reproduce observed project file and companion
+  failures using the precise archived \`pxt.json\`, target version and JRES.
+  Qualify art and tile output from each accepted format, including stale
+  companion rejection. Preserve the existing source and asset ownership.
+- **Language and sprite coverage.** Turn recurring source errors into small
+  fixtures. Prioritize sprite collections and dynamic kinds, function
+  results, typed arrays and fractional coordinates. Compare callback order
+  and sprite positions as well as RGB, then rerun the same corpus and report
+  previous and current first blockers for affected entries.
+- **Game services.** Take HUD score, life and countdown as one group, then
+  dialogs, text and scene effects. Qualify changes during play, countdown
+  expiry, restart, and visual output against pinned PXT. Extension-owned
+  services need a project with exact dependency identity and a repeatable
+  input schedule before they count as qualified.
+
+
 ## Backend decision
 
 Retain direct lowering as the first AOT implementation candidate and use
@@ -95,8 +163,7 @@ button handlers. The supported arithmetic is signed 32-bit integer addition,
 subtraction, multiplication and negation. Overflow stops the executable and
 identifies the authored file and line. Comparisons and short-circuit Boolean
 expressions can select a branch. Procedures return no value and can only be
-called from button or periodic callbacks. Division, fractional numbers, and calls between
-procedures are outside this subset.
+called from button or periodic callbacks. The `/` operator, fractional numbers and calls between procedures are outside this subset.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-values values
@@ -108,6 +175,32 @@ and (30, 52) from (30, 60). The A button plays a 440 Hz tone and changes
 the distance of subsequent horizontal moves. The receipt includes the
 SAMD51 UF2 format checks and verifies that a second ELF stops at the
 authored addition when the counter starts at the integer maximum.
+
+## Loops and integer operations
+
+Authored programs can use braced `for`, `while` and `do … while` loops
+during startup and in handlers. A `for` loop takes one initialized
+integer binding, a Boolean condition and an update. Use unlabelled `break`
+and `continue` to control the nearest loop. The Linux probe allows 10,000
+combined loop iterations per startup, frame dispatch, or input or collision
+handler. A procedure shares its caller's budget. A program that exhausts it
+exits with the file and line of the active loop.
+
+Use standalone prefix or postfix `++` and `--` on mutable integer bindings.
+`*=` uses checked multiplication. `%` and `%=` preserve the dividend's
+sign and report division by zero at the authored line. `Math.idiv` uses
+MakeCode's signed 32-bit rule, truncates toward zero and returns zero for
+a zero divisor. `Math.min`, `Math.max` and `Math.abs` work on integers.
+An `abs` result outside that range is diagnosed. The typed conditional
+expression `condition ? yes : no` evaluates only the selected branch.
+
+The [fixture](../scripts/probes/arcade-linux-aot/loops-game.ts) compares SDL
+frames and sprite positions with pinned PXT and checks the positioned native
+diagnostics for a stalled loop, zero remainder divisor and overflow.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-loops loops
+```
 
 ## Periodic updates
 

@@ -8,8 +8,29 @@ import {readArcadeProbeProject} from './project.mjs';
 
 export const hostDirectory = dirname(fileURLToPath(import.meta.url));
 
-export async function buildArcadeProbe (source, outputDirectory, filename, projectFiles) {
+function compilerConfig () {
     if (process.platform !== 'linux') throw new Error('This probe builds Linux executables.');
+    const cc = process.env.BW_ARCADE_PROBE_CC || 'cc';
+    const prefix = process.env.BW_ARCADE_PROBE_SDL_PREFIX;
+    const sdlFlags = kind => execFileSync('pkg-config', [kind, 'sdl2'], {encoding: 'utf8'}).trim().split(/\s+/).filter(Boolean);
+    const includes = prefix ? [
+        '-I' + join(prefix, 'usr/include/SDL2'),
+        '-I' + join(prefix, 'usr/include', execFileSync(cc, ['-dumpmachine'], {encoding: 'utf8'}).trim())
+    ] : sdlFlags('--cflags');
+    const libraries = prefix ? ['-l:libSDL2-2.0.so.0'] : sdlFlags('--libs');
+    return {cc, flags: ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I' + hostDirectory, ...includes], libraries};
+}
+
+const hostSource = join(hostDirectory, 'host.c');
+
+export function compileArcadeProbeHost (object) {
+    const config = compilerConfig();
+    execFileSync(config.cc, [...config.flags, '-c', hostSource, '-o', object]);
+    return {...config, object};
+}
+
+export async function buildArcadeProbe (source, outputDirectory, filename, projectFiles, preparedHost) {
+    const {cc, flags, libraries} = preparedHost || compilerConfig();
     const c = lowerArcadeProbe(source, filename, projectFiles);
     const work = resolve(outputDirectory);
     await mkdir(work);
@@ -17,15 +38,7 @@ export async function buildArcadeProbe (source, outputDirectory, filename, proje
     const elfPath = join(work, 'arcade-probe');
     await writeFile(cPath, c);
 
-    const cc = process.env.BW_ARCADE_PROBE_CC || 'cc';
-    const prefix = process.env.BW_ARCADE_PROBE_SDL_PREFIX;
-    const sdlArgs = prefix ? [
-        '-I' + join(prefix, 'usr/include/SDL2'),
-        '-I' + join(prefix, 'usr/include', execFileSync(cc, ['-dumpmachine'], {encoding: 'utf8'}).trim()),
-        '-l:libSDL2-2.0.so.0'
-    ] : execFileSync('pkg-config', ['--cflags', '--libs', 'sdl2'], {encoding: 'utf8'}).trim().split(/\s+/);
-    execFileSync(cc, ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I' + hostDirectory,
-        cPath, join(hostDirectory, 'host.c'), ...sdlArgs, '-lm', '-o', elfPath]);
+    execFileSync(cc, [...flags, cPath, preparedHost?.object || hostSource, ...libraries, '-lm', '-o', elfPath]);
     return {c, elfPath, cc, work};
 }
 
