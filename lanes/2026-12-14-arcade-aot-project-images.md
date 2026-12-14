@@ -10,3 +10,7 @@
   background images against pinned PXT using the original project files.
 - Landing: stack on the camera shake branch and keep executable changes
   off main during the PR #2759 landing hold.
+- Result: 114 focused tests passed. Six new frames and poses matched
+  pinned MakeCode Arcade 4.2.1 / PXT 13.2.1. Ten prior receipts reproduced
+  86 frames and poses. A gallery-only pixel edit changed generated C
+  and the first SDL frame while the authored TypeScript hash stayed fixed.

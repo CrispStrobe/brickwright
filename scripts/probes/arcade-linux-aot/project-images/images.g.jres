@@ -1,0 +1,23 @@
+{
+  "*": {
+    "namespace": "myImages"
+  },
+  "ship": {
+    "mimeType": "image/x-mkcd-f4",
+    "dataEncoding": "base64",
+    "data": "hwQEAAMAAAAgBQAAcgUAAHIFAAAgBQAA",
+    "displayName": "Scout ship"
+  },
+  "flare": {
+    "mimeType": "image/x-mkcd-f4",
+    "dataEncoding": "base64",
+    "data": "hwQDAAQAAACZAAAAkAYAAGBmAAA=",
+    "displayName": "Engine wake"
+  },
+  "background": {
+    "mimeType": "image/x-mkcd-f4",
+    "dataEncoding": "base64",
+    "data": "hwQEAAQAAAAQBQAAZgAAAGGQAAAJCQAA",
+    "displayName": "Mission backdrop"
+  }
+}

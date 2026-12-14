@@ -34,19 +34,77 @@ export function lowerArcadeTilemap (ts, form, index, {name, call, refuse, litera
 
     const cells = encoded.slice(8).match(/../g).map(byte => parseInt(byte, 16));
     if (cells.some(tile => tile >= images.elements.length)) refuse(data, 'A tile index exceeds the supplied tileset.');
+    const tiles = images.elements.map(image =>
+        literalImage(image, size, size).map(row => Array.from(row, paletteIndex)));
+    const flags = mask.flatMap(row => Array.from(row, pixel => pixel === '2' ? 1 : 0));
+    return emitTilemap({width, height, size, cells, flags, tiles}, index);
+}
+
+export function lowerProjectTilemap (entry, form, index, lookup, refuse, fresh) {
+    // The base64 body encodes hex for five header bytes, 4096 cells and 2048 wall bytes.
+    const maxEncoding = Math.ceil(2 * (5 + 4096 + 2048) / 3) * 4;
+    if (typeof entry.data !== 'string' || entry.data.length > maxEncoding ||
+        !Array.isArray(entry.tileset) || !entry.tileset.length || entry.tileset.length > 64 ||
+        entry.tileset.some(id => typeof id !== 'string' || !id)) {
+        refuse(form, 'Expected project tilemap data and 1 through 64 tileset entries.');
+    }
+    let hex;
+    try {
+        hex = atob(entry.data);
+    } catch {
+        refuse(form, 'Expected a base64-encoded Arcade project tilemap.');
+    }
+    if (hex.length < 10 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) {
+        refuse(form, 'Expected hexadecimal Arcade project tilemap bytes.');
+    }
+    const data = Buffer.from(hex, 'hex');
+    const size = data[0] || 16, width = data.readUInt16LE(1), height = data.readUInt16LE(3);
+    if (![4, 8, 16, 32].includes(size)) refuse(form, 'Expected a project tile size of 4, 8, 16 or 32.');
+    if (width < 1 || height < 1 || width > 64 || height > 64) {
+        refuse(form, 'Expected tilemap dimensions from 1 through 64 cells per axis.');
+    }
+    const cellCount = width * height, end = 5 + cellCount;
+    if (data.length !== end + Math.ceil(cellCount / 2) && data.length !== end) {
+        refuse(form, 'Project tilemap cells and wall mask must match the map dimensions.');
+    }
+    const cells = data.subarray(5, end);
+    if (cells.some(tile => tile >= entry.tileset.length)) refuse(form, 'A tile index exceeds the supplied tileset.');
+    // JRES packs two row-major wall pixels per byte, low nibble first.
+    const flags = Array.from({length: cellCount}, (_, index) =>
+        ((data[end + (index >> 1)] >> (index % 2 * 4)) & 15) === 2 ? 1 : 0);
+    const tiles = entry.tileset.map(id => {
+        const image = lookup.tileImage(id);
+        if (!image) refuse(form, `Unknown Arcade tileset image “${id}”.`);
+        if (image.width > size || image.height > size) refuse(form, `Tileset image “${id}” exceeds the ${size} × ${size} tile size.`);
+        return Array.from({length: image.height}, (_, y) =>
+            image.pixels.subarray(y * image.width, (y + 1) * image.width));
+    });
+    return emitTilemap({width, height, size, cells, flags, tiles}, index, fresh);
+}
+
+function emitTilemap ({width, height, size, cells, flags, tiles}, index, fresh = false) {
     const symbol = 'tilemap_' + index;
-    const bytes = Array.from({length: height}, (_, y) => cells.slice(y * width, (y + 1) * width).join(', '));
-    const declarations = [`static unsigned char ${symbol}_cells[] = {\n    ${bytes.join(',\n    ')}\n};`];
-    const tiles = images.elements.map((image, i) => {
-        const rows = literalImage(image, size, size);
-        const tile = symbol + '_image_' + i;
+    const declarations = [];
+    const storage = (field, values) => {
+        const target = `${symbol}_${field}`;
+        const rows = Array.from({length: height}, (_, y) => values.slice(y * width, (y + 1) * width).join(', '));
+        const valuesC = `{\n    ${rows.join(',\n    ')}\n}`;
+        if (fresh) {
+            declarations.push(`static const unsigned char ${target}_initial[] = ${valuesC};`);
+            declarations.push(`static unsigned char ${target}[${width * height}];`);
+        } else {
+            declarations.push(`static unsigned char ${target}[] = ${valuesC};`);
+        }
+    };
+    storage('cells', cells);
+    const images = tiles.map((rows, index) => {
+        const tile = symbol + '_image_' + index;
         declarations.push(`static const unsigned char ${tile}[] = {\n    ${rows.map(row =>
-            Array.from(row, paletteIndex).join(', ')).join(',\n    ')}\n};`);
+            row.join(', ')).join(',\n    ')}\n};`);
         return `{${rows[0].length}, ${rows.length}, ${tile}}`;
     });
-    declarations.push(`static struct arcade_image ${symbol}_images[ARCADE_TILE_LIMIT] = {\n    ${tiles.join(',\n    ')}\n};`);
-    const flags = mask.map(row => Array.from(row, pixel => pixel === '2' ? 1 : 0).join(', '));
-    declarations.push(`static unsigned char ${symbol}_walls[] = {\n    ${flags.join(',\n    ')}\n};`);
+    declarations.push(`static struct arcade_image ${symbol}_images[ARCADE_TILE_LIMIT] = {\n    ${images.join(',\n    ')}\n};`);
+    storage('walls', flags);
     declarations.push(`static struct arcade_tilemap ${symbol} = {${width}, ${height}, ${size}, ${symbol}_cells, ${symbol}_images, ${symbol}_walls, ${tiles.length}};`);
-    return {symbol, declarations};
+    return {symbol, declarations, fresh, imageCount: tiles.length};
 }
