@@ -73,6 +73,19 @@ const fixtures = {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
     },
+    steering: {
+        filename: 'controller-movement-game.ts',
+        commands: ['+right@20', 'wait=20', 'wait=20', 'wait=20', '+down@20', 'wait=20',
+            '+left@20', '-right@20', '-down@20', 'wait=20', '-left@20', 'wait=20',
+            '+a@20', '+down@20', '-down@20', '+right@20', '+b@20', '-b@20', '-right@20', '+b@20'],
+        expected: [[30, 18, 0], [32, 18, 0], [34, 18, 0], [36, 18, 0], [38, 18, 0],
+            [38, 19.05859375, 0], [38, 20.1171875, 0], [38, 21.6171875, 0],
+            [36.5859375, 22.67578125, 0], [34.5859375, 22.67578125, 0], [32.5859375, 22.67578125, 0],
+            [32.5859375, 22.67578125, 0], [32.5859375, 22.67578125, 0],
+            [32.5859375, 23.47265625, 0], [32.5859375, 24.26953125, 0], [32.5859375, 25.06640625, 0],
+            [34.5859375, 25.86328125, 0], [35.28515625, 26.66015625, 0], [35.984375, 27.45703125, 0],
+            [36.68359375, 28.25390625, 0], [37.3828125, 29.05078125, 0]]
+    },
     velocityWalls: {
         filename: 'velocity-walls-game.ts',
         commands: Array(12).fill('wait=20'),
@@ -130,6 +143,7 @@ const updates = fixture === 'updates';
 const animation = fixture === 'animation';
 const velocity = fixture === 'velocity';
 const velocityWalls = fixture === 'velocityWalls';
+const steering = fixture === 'steering';
 const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
@@ -273,6 +287,23 @@ if (lifetime) {
     await mkdir(delayedDir);
     const delayed = probe(delayedDir, ['wait=5000', 'wait=20']);
     assert.deepEqual(delayed.map(({ms, x, y}) => [ms, x, y]), [[0, 36, 61], [5000, 40, 64], [5020, 41, 67]]);
+} else if (steering) {
+    const padDir = join(work, 'gamepad');
+    await mkdir(padDir);
+    const padCommands = commands.map(command => command.startsWith('wait=') ? command : 'pad:' + command);
+    assert.deepEqual(probe(padDir, padCommands), native);
+    for (const {frame} of native) {
+        const name = `frame-${frame}.rgb`;
+        assert.deepEqual(await readFile(join(padDir, name)), await readFile(join(work, name)));
+    }
+    gamepad = {matchedFrames: native.length};
+
+    const badSource = source.replace('Math.round(hero.vy) === 75', 'hero.vy === 75');
+    const invalid = await buildArcadeProbe(badSource, join(work, 'fractional-speed'), 'fractional-speed.ts');
+    const attempt = spawnSync(invalid.elfPath, ['--probe', invalid.work, ...commands],
+        {encoding: 'utf8', env: headlessEnv, timeout: 20000});
+    assert.equal(attempt.status, 1, attempt.error?.message || attempt.stderr);
+    assert.match(attempt.stderr, /fractional-speed\.ts:\d+: Use Math.floor, Math.ceil or Math.round to read fractional Arcade velocity/);
 } else if (velocity) {
     const delayedDir = join(work, 'late-velocity');
     await mkdir(delayedDir);
@@ -389,10 +420,18 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (velocityWalls || velocity || animation || updates) {
+if (steering) {
+    // At 100 samples/s, apply input between the previous and upcoming 20 ms frames.
+    for (const [index, command] of commands.entries()) {
+        const edge = /^([+-])(left|right|up|down|a|b)@20$/.exec(command);
+        if (edge) edges.set(index * 2 + 1, {button: edge[2].length === 1 ? edge[2].toUpperCase() : edge[2],
+            down: edge[1] === '+'});
+        anchors.push((index + 1) * 2);
+    }
+} else if (velocityWalls || velocity || animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -476,6 +515,10 @@ for (const [index, sampleIndex] of anchors.entries()) {
             assert.deepEqual(colors, ['003fad', '78dc52', '87f2ff']);
         }
     }
+    if (steering) {
+        const color = index === 7 ? 'ff2121' : index === 8 ? '78dc52' : 'ff8135';
+        assert.equal(colorAt(actual, 11, 11), color, `Controller velocity indicator in frame ${index}`);
+    }
     if (velocityWalls) {
         const color = index < 3 ? 'ff8135' : index < 10 ? 'ff2121' : '78dc52';
         assert.equal(colorAt(actual, 11, 11), color, `Wall contact indicator in frame ${index}`);
@@ -536,6 +579,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
     velocity: 'fractional velocity, reversal, frame timing and speed limits',
     velocityWalls: 'velocity-driven wall contact, axis stopping and tile pickup',
+    steering: 'controller steering, digital diagonals, wall contact and release',
     animation: 'image animation timing, stop, replacement and lifecycle',
     tileContact: 'tile collection, stationary contact and ghost flags',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};

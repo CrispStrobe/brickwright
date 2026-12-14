@@ -393,6 +393,31 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velo
 ```
 
 
+### Held-button sprite movement
+
+`controller.moveSprite(sprite, vx, vy)` applies the player-one direction
+buttons before physics. Both speeds default to 100 pixels per second. A zero
+speed leaves that axis available to authored movement. Opposing directions
+cancel. Diagonal movement uses Arcade's fixed-point normalization and the
+same wall response as other sprite velocity.
+
+Use `Math.floor(sprite.vx)`, `Math.ceil(sprite.vx)`, or
+`Math.round(sprite.vx)` to read fractional speed in an integer expression.
+The same projections work for `vy`. An unrounded read is available when the
+velocity is an integer.
+
+The [fixture](../scripts/probes/arcade-linux-aot/controller-movement-game.ts)
+uses a wall, opposing buttons, diagonal movement, keyboard and virtual
+gamepad input, and re-enables steering after disabling both axes. Probe
+inputs such as `+right@20` hold a direction and advance the clock by
+20 milliseconds in the same frame. Use `pad:+right@20` for the virtual
+gamepad.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-steering steering
+```
+
+
 ### Velocity on tilemaps
 
 The [wall fixture](../scripts/probes/arcade-linux-aot/velocity-walls-game.ts)

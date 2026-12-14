@@ -188,7 +188,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             }
             const target = spriteMember(form);
             if (target?.member === 'vx' || target?.member === 'vy') {
-                return {type: 'number', code: `game_sprite_velocity(${target.slot}, ${target.member === 'vx'})`};
+                return {type: 'number', code: `game_sprite_velocity(${target.slot}, ${target.member === 'vx'}, __FILE__, __LINE__)`};
             }
             if (target?.member === 'width' || target?.member === 'height') {
                 return {type: 'number', code: `game_sprite_size(${target.slot}, ${target.member === 'width'})`};
@@ -211,8 +211,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (rounding) {
             const [coordinate] = call(form, 1);
             const target = spriteMember(coordinate);
+            if (target?.member === 'vx' || target?.member === 'vy') {
+                return {type: 'number', code:
+                    `game_sprite_velocity_rounded(${target.slot}, ${target.member === 'vx'}, ${rounding})`};
+            }
             if (target?.member !== 'x' && target?.member !== 'y') {
-                refuse(coordinate, 'Round a named Arcade sprite’s x or y coordinate.');
+                refuse(coordinate, 'Round a named Arcade sprite coordinate or velocity.');
             }
             return {type: 'number', code:
                 `game_sprite_center(${target.slot}, ${target.member === 'x'}, ${rounding})`};
@@ -318,6 +322,17 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             const slot = ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
             if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite to stop animating.');
             return `game_stop_image_animation(${slot});`;
+        }
+        if (api === 'controller.moveSprite') {
+            if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
+            if (form.arguments.length < 1 || form.arguments.length > 3) {
+                refuse(form, 'Expected a sprite and optional horizontal and vertical speeds.');
+            }
+            const [sprite, x, y] = call(form, form.arguments.length);
+            const slot = ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
+            if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite for controller movement.');
+            velocitySource ||= form;
+            return `game_control_sprite(${slot}, ${x ? integerExpression(x, scope) : 100}, ${y ? integerExpression(y, scope) : 100});`;
         }
         if (api === 'scene.setBackgroundColor') {
             const [color] = call(form, 1);

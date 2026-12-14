@@ -31,7 +31,11 @@ static struct arcade_sprite {
     int ink_left, ink_top, ink_right, ink_bottom;
     // Sprite centers use the pinned Arcade Fx8 coordinate resolution.
     int64_t x_fp, y_fp;
-    int32_t vx, vy;
+    int32_t vx_fp, vy_fp;
+    struct {
+        int32_t x, y;
+        bool registered, had_input;
+    } control;
     const unsigned char *pixels;
     uint64_t generation;
     int32_t z;
@@ -456,8 +460,8 @@ static void collide_axis(unsigned slot, const struct arcade_tilemap *map, struct
         arcade_hit_wall(slot, hits[i].column, hits[i].row);
     }
     if (blocks_on_wall(sprite)) {
-        if (horizontal) sprite->vx = 0;
-        else sprite->vy = 0;
+        if (horizontal) sprite->vx_fp = 0;
+        else sprite->vy_fp = 0;
     }
 }
 
@@ -521,11 +525,14 @@ static void move_sprite(unsigned slot, int64_t x_fp, int64_t y_fp) {
     observe_tile_overlap(slot, map);
 }
 
-int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding) {
-    const struct arcade_sprite *sprite = &sprites[slot];
-    const int64_t fixed = horizontal ? sprite->x_fp : sprite->y_fp;
+static int32_t project_fixed(int64_t fixed, enum arcade_rounding rounding) {
     if (rounding == ARCADE_CEIL) return (int32_t)-floor_divide(-fixed, SUBPIXELS);
     return (int32_t)floor_divide(fixed + (rounding == ARCADE_ROUND ? HALF_PIXEL : 0), SUBPIXELS);
+}
+
+int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    return project_fixed(horizontal ? sprite->x_fp : sprite->y_fp, rounding);
 }
 
 int32_t game_sprite_size(unsigned slot, bool horizontal) {
@@ -547,22 +554,70 @@ void game_move(unsigned slot, int64_t dx, int64_t dy) {
     move_sprite(slot, sprite->x_fp + SUBPIXELS * dx, sprite->y_fp + SUBPIXELS * dy);
 }
 
-void game_set_velocity(unsigned slot, int32_t x, int32_t y) {
-    if (x < -POSITION_LIMIT || x > POSITION_LIMIT || y < -POSITION_LIMIT || y > POSITION_LIMIT) {
+static int32_t checked_speed(int32_t speed) {
+    if (speed < -POSITION_LIMIT || speed > POSITION_LIMIT) {
         SDL_SetError("Arcade velocity is outside the guarded fixed-point range");
         fail("Set Arcade sprite velocity");
     }
-    sprites[slot].vx = x;
-    sprites[slot].vy = y;
+    return speed;
+}
+
+void game_set_velocity(unsigned slot, int32_t x, int32_t y) {
+    sprites[slot].vx_fp = SUBPIXELS * checked_speed(x);
+    sprites[slot].vy_fp = SUBPIXELS * checked_speed(y);
 }
 
 void game_set_velocity_axis(unsigned slot, bool horizontal, int32_t speed) {
-    const struct arcade_sprite *sprite = &sprites[slot];
-    game_set_velocity(slot, horizontal ? speed : sprite->vx, horizontal ? sprite->vy : speed);
+    const int32_t fixed = SUBPIXELS * checked_speed(speed);
+    if (horizontal) sprites[slot].vx_fp = fixed;
+    else sprites[slot].vy_fp = fixed;
 }
 
-int32_t game_sprite_velocity(unsigned slot, bool horizontal) {
-    return horizontal ? sprites[slot].vx : sprites[slot].vy;
+static int32_t velocity_fixed(unsigned slot, bool horizontal) {
+    return horizontal ? sprites[slot].vx_fp : sprites[slot].vy_fp;
+}
+
+int32_t game_sprite_velocity(unsigned slot, bool horizontal, const char *source, int line) {
+    const int32_t fixed = velocity_fixed(slot, horizontal);
+    if (fixed % SUBPIXELS) {
+        fprintf(stderr, "%s:%d: Use Math.floor, Math.ceil or Math.round to read fractional Arcade velocity.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return fixed / SUBPIXELS;
+}
+
+int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade_rounding rounding) {
+    return project_fixed(velocity_fixed(slot, horizontal), rounding);
+}
+
+void game_control_sprite(unsigned slot, int32_t x, int32_t y) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    if (sprite->control.x && !x) sprite->vx_fp = 0;
+    if (sprite->control.y && !y) sprite->vy_fp = 0;
+    sprite->control.x = checked_speed(x);
+    sprite->control.y = checked_speed(y);
+    sprite->control.registered = true;
+}
+
+static void update_controlled_sprites(void) {
+    const int x = game_button_pressed(ARCADE_BUTTON_RIGHT) - game_button_pressed(ARCADE_BUTTON_LEFT);
+    const int y = game_button_pressed(ARCADE_BUTTON_DOWN) - game_button_pressed(ARCADE_BUTTON_UP);
+    const int diagonal = 181; // Arcade truncates 256 / sqrt(2) for digital input.
+    for (unsigned index = 0; index < draw_count; index++) {
+        struct arcade_sprite *sprite = &sprites[creation_order[index]];
+        const int32_t horizontal = sprite->control.x, vertical = sprite->control.y;
+        if (!sprite->control.registered) continue;
+        if (sprite->control.had_input) {
+            if (horizontal) sprite->vx_fp = 0;
+            if (vertical) sprite->vy_fp = 0;
+        }
+        sprite->control.had_input = x || y;
+        if (sprite->control.had_input) {
+            const int scale = horizontal && vertical && x && y ? diagonal : SUBPIXELS;
+            if (horizontal) sprite->vx_fp = x * scale * horizontal;
+            if (vertical) sprite->vy_fp = y * scale * vertical;
+        }
+    }
 }
 
 static bool update_velocity(uint64_t delta) {
@@ -580,11 +635,11 @@ static bool update_velocity(uint64_t delta) {
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         struct arcade_sprite *sprite = &sprites[slot];
-        if (!sprite->vx && !sprite->vy && !(tilemap && watched_tile && watched_slot == slot)) continue;
-        sprite->vx = (int32_t)smaller64(larger64(sprite->vx, -MAX_SPEED), MAX_SPEED);
-        sprite->vy = (int32_t)smaller64(larger64(sprite->vy, -MAX_SPEED), MAX_SPEED);
-        const int dx = (2 * SUBPIXELS * sprite->vx * half_millis) / 1000;
-        const int dy = (2 * SUBPIXELS * sprite->vy * half_millis) / 1000;
+        if (!sprite->vx_fp && !sprite->vy_fp && !(tilemap && watched_tile && watched_slot == slot)) continue;
+        sprite->vx_fp = (int32_t)smaller64(larger64(sprite->vx_fp, -MAX_SPEED * SUBPIXELS), MAX_SPEED * SUBPIXELS);
+        sprite->vy_fp = (int32_t)smaller64(larger64(sprite->vy_fp, -MAX_SPEED * SUBPIXELS), MAX_SPEED * SUBPIXELS);
+        const int dx = (2 * sprite->vx_fp * half_millis) / 1000;
+        const int dy = (2 * sprite->vy_fp * half_millis) / 1000;
         int sx = dx, sy = dy;
         while (abs(sx) > MAX_STEP || abs(sy) > MAX_STEP) {
             if (abs(sx) > MIN_STEP) sx /= 2;
@@ -607,8 +662,8 @@ static bool update_velocity(uint64_t delta) {
             const int y = abs(motion->sy) > abs(motion->dy) ? motion->dy : motion->sy;
             move_sprite(motion->slot, sprite->x_fp + x, sprite->y_fp + y);
             if (watched_tile && motion->slot == watched_slot) watched_processed = true;
-            motion->dx = sprite->vx ? motion->dx - x : 0;
-            motion->dy = sprite->vy ? motion->dy - y : 0;
+            motion->dx = sprite->vx_fp ? motion->dx - x : 0;
+            motion->dy = sprite->vy_fp ? motion->dy - y : 0;
             motion->active = abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10;
             remaining |= motion->active;
         }
@@ -762,6 +817,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
             if (sprite->clipping && !is_on_wall(sprite, tilemap)) sprite->clipping = false;
         }
     }
+    update_controlled_sprites();
     const bool watched_processed = update_velocity(delta);
     if (tilemap && !watched_processed) observe_tile_overlap(watched_slot, tilemap);
     arcade_observe_overlap();
@@ -935,6 +991,16 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     puts("]}");
 }
 
+static unsigned long parse_probe_wait(const char *wait, const char *command) {
+    const size_t digits = strspn(wait, "0123456789");
+    const unsigned long duration = digits > 0 && digits <= 5 && !wait[digits] ? strtoul(wait, NULL, 10) : 0;
+    if (!duration || duration > 60000) {
+        SDL_SetError("Expected a wait of 1 to 60000 milliseconds; received %s", command);
+        fail("Read Arcade probe input");
+    }
+    return duration;
+}
+
 int main(int argc, char **argv) {
     const bool probe = argc >= 3 && strcmp(argv[1], "--probe") == 0;
     if (argc != 1 && !probe) {
@@ -972,14 +1038,7 @@ int main(int argc, char **argv) {
         for (int index = 3; index < argc; index++) {
             const char *command = argv[index];
             if (strncmp(command, "wait=", 5) == 0) {
-                const char *wait = command + 5;
-                const size_t digits = strspn(wait, "0123456789");
-                const unsigned long duration = digits > 0 && digits <= 5 && !wait[digits] ? strtoul(wait, NULL, 10) : 0;
-                if (!duration || duration > 60000) {
-                    SDL_SetError("Expected a wait of 1 to 60000 milliseconds; received %s", command);
-                    fail("Read Arcade probe input");
-                }
-                millis += duration;
+                millis += parse_probe_wait(command + 5, command);
             } else if (strcmp(command, "pad:disconnect") == 0) {
                 disconnect_probe_gamepad();
             } else {
@@ -988,12 +1047,19 @@ int main(int argc, char **argv) {
                 const bool down = command[0] == '+';
                 const bool up = command[0] == '-';
                 const char *name = command + (down || up);
+                const char *suffix = strchr(name, '@');
+                const size_t length = suffix ? (size_t)(suffix - name) : strlen(name);
                 unsigned button = 0;
-                while (button < ARCADE_BUTTON_COUNT && strcmp(name, buttons[button].name) != 0) button++;
+                while (button < ARCADE_BUTTON_COUNT) {
+                    const char *candidate = buttons[button].name;
+                    if (strlen(candidate) == length && strncmp(name, candidate, length) == 0) break;
+                    button++;
+                }
                 if (button == ARCADE_BUTTON_COUNT) {
                     SDL_SetError("Expected an Arcade button or wait=MILLISECONDS; received %s", command);
                     fail("Read Arcade probe input");
                 }
+                if (suffix) millis += parse_probe_wait(suffix + 1, command);
                 if (pad) {
                     if (!up) queue_probe_pad(buttons[button].pad, true);
                     if (!down) queue_probe_pad(buttons[button].pad, false);

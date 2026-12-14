@@ -440,7 +440,7 @@ test('Arcade velocity lowers integer setters and reads for an admitted scene', a
     const result = lowerArcadeProbe(source, 'velocity-game.ts');
     assert.match(result, /game_set_velocity\(0, value_\d+, -23\)/);
     assert.match(result, /game_set_velocity_axis\(0, false, 0\)/);
-    assert.match(result, /game_sprite_velocity\(0, true\)/);
+    assert.match(result, /game_sprite_velocity\(0, true, __FILE__, __LINE__\)/);
     assert.doesNotThrow(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'velocity-game.ts'));
     const registeredOverlap = source +
         '\nlet rival = sprites.create(img`2`, SpriteKind.Enemy)' +
@@ -456,9 +456,23 @@ test('Arcade velocity and wall contact coexist without reentrant velocity change
     const result = lowerArcadeProbe(source, 'velocity-walls-game.ts');
     assert.match(result, /game_set_velocity\(0, 160, 70\)/);
     assert.match(result, /game_set_wall\(5, 3, false\)/);
-    assert.match(result, /game_sprite_velocity\(0, true\)/);
+    assert.match(result, /game_sprite_velocity\(0, true, __FILE__, __LINE__\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('verticalHit = true', 'target.vx = 0'), 'velocity-walls-game.ts'),
         /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous wall callback/);
     assert.throws(() => lowerArcadeProbe(source.replace('collected = true', 'target.setVelocity(1, 0)'), 'velocity-walls-game.ts'),
         /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous tile overlap callback/);
+});
+
+test('Arcade controller movement lowers independent speeds and explicit fractional projections', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/controller-movement-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'controller-movement-game.ts');
+    assert.match(result, /game_control_sprite\(0, 100, 75\)/);
+    assert.match(result, /game_control_sprite\(0, 100, 0\)/);
+    assert.match(result, /game_sprite_velocity_rounded\(0, true, ARCADE_ROUND\)/);
+    assert.match(lowerArcadeProbe(source.replace('controller.moveSprite(hero, 100, 75)', 'controller.moveSprite(hero)')),
+        /game_control_sprite\(0, 100, 100\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('controller.moveSprite(hero, 100, 75)', 'controller.moveSprite(hero, true, 75)'),
+        'controller-movement-game.ts'), /controller-movement-game\.ts:\d+:\d+ Expected an Arcade number value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('controller.moveSprite(hero, 100, 75)', 'controller.moveSprite(0, 100, 75)'),
+        'controller-movement-game.ts'), /controller-movement-game\.ts:\d+:\d+ Expected a named Arcade sprite/);
 });
