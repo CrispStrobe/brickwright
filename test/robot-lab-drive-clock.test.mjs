@@ -37,3 +37,16 @@ test('releasing a held Robot Lab drive arrow after Pause leaves the world paused
     assert.equal(pane.driveHold, null);
     assert.deepEqual(stopped, ['A', 'B']);
 });
+
+test('a failing motor stop still releases the other held drive port', () => {
+    const stopped = [];
+    const fault = new Error('left motor would not stop');
+    const motors = {stop (port) {
+        stopped.push(port);
+        if (port === 'A') throw fault;
+    }};
+    const pane = {...methods, driveHold: {ports: ['A', 'B'], hub: {motors}}};
+    assert.throws(() => pane.stopDrive(), error => error instanceof AggregateError && error.errors.includes(fault));
+    assert.deepEqual(stopped, ['A', 'B']);
+    assert.equal(pane.driveHold, null);
+});

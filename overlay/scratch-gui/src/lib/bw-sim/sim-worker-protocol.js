@@ -44,7 +44,7 @@
 
 import {collectFixedObservations, observationSelection} from './measurements/precision.js';
 import {collectStartupDiagnostic, startupDiagnosticSelection} from './measurements/startup-diagnostic.js';
-import {SimHubBridge} from './hub-bridge.js';
+import {SimHubBridge, disposeHubs} from './hub-bridge.js';
 import {hubRegistry} from './hubs/index.js';
 
 const copyObservation = value => value == null ? null : JSON.parse(JSON.stringify(value));
@@ -110,10 +110,7 @@ export const createSimRunner = ({J, createPhysicsCore, mechanism, hubs = [], ste
     const destroy = () => {
         if (destroyed) return;
         destroyed = true;
-        const errors = [];
-        for (const {hub} of mirrors) {
-            try { hub.dispose(); } catch (error) { errors.push(error); }
-        }
+        const errors = disposeHubs(mirrors);
         try { core.destroy(); } catch (error) { errors.push(error); }
         if (errors.length) throw new AggregateError(errors, 'Physics runner cleanup failed.');
     };

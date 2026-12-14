@@ -21,10 +21,11 @@ const glyphs = {
     'Y': [0x33, 0x33, 0x33, 0x1E, 0x0C, 0x0C, 0x1E, 0x00],
 };
 
-export function expectedOledFrame(sh1106 = false) {
+export function expectedOledFrame(sh1106 = false, {pageAligned = false} = {}) {
     const frame = Array(1024).fill(0);
-    const title = sh1106 ? [0, 5, 'SH1106'] : [4, 5, 'CRISPLIB'];
-    for (const [x, y, text] of [title, [20, 23, 'OLED-READY'], [126, 61, 'X']]) {
+    const [first, second, last] = pageAligned ? [8, 24, 56] : [5, 23, 61];
+    const title = sh1106 ? [0, first, 'SH1106'] : [4, first, 'CRISPLIB'];
+    for (const [x, y, text] of [title, [20, second, 'OLED-READY'], [126, last, 'X']]) {
         for (const [index, letter] of Array.from(text).entries()) {
             for (const [row, bits] of glyphs[letter].entries()) {
                 for (let column = 0; column < 8; column++) {

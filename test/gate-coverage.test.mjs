@@ -121,6 +121,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-microbit-keypad.mjs': 'manual/local: runs a supplied micro:bit V2 keypad HEX in the wired simulator.',
     'verify-crisplib-stc89-i2c.mjs': 'manual/local: STC89 I²C wired replay of a locally built Intel HEX image.',
     'verify-crisplib-stc89-sensors.mjs': 'manual/local: STC89 sensor transactions and fault injection with supplied Intel HEX.',
+    'verify-crisplib-stc89-displays.mjs': 'manual/local: replays wired LCD and OLED firmware on the STC89 simulator.',
     'verify-crisplib-stc89-spi-sensors.mjs': 'manual/local: STC89 SPI and I²C devices, electrical traces and faults with supplied Intel HEX.',
     'verify-crisplib-display-sensor-servo-matrix.mjs': 'manual/local: replays the packaged display, BMP280 and servo firmware across all qualified boards.',
     'verify-crisplib-display-sensor-servo.mjs': 'manual/local: wired display, BMP280 and servo regressions using packaged or locally built firmware.',

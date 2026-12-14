@@ -344,6 +344,7 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     }
     for (const part of ['lcd20', 'oled-text', 'sh1106-text']) {
         for (const variant of cardsById.get(`crisplib-${part}`).variants) {
+            assert.ok(variant.nativeByDevice.stc89c52rc.files.rom.endsWith('.ihx'));
             assert.ok(variant.nativeByDevice.z80.files.rom.endsWith('.com'));
             assert.ok(variant.nativeByDevice.eater6502.files.rom.endsWith('.bin'));
             assert.equal(variant.nativeByDevice.eater6502.machinePreset,

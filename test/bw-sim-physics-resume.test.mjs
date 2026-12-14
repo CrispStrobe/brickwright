@@ -221,3 +221,41 @@ test('a synchronous error posting a checkpoint redo settles the original idle wa
     assert.equal(session.time, 0);
     assert.equal(batches.length, 1);
 });
+
+test('a scene still retires worker physics and settles pending idle after a hub teardown error', async t => {
+    const {session, mock, batches, snapshots} = fixture(t);
+    const fault = new Error('hub teardown failed');
+    session.tick(20);
+    const waiting = session.idle();
+    session.bridge = {dispose () { throw fault; }};
+    assert.throws(() => session.dispose(), error => error instanceof AggregateError && error.errors.includes(fault));
+    await waiting;
+    assert.equal(mock.disposals, 1);
+    batches[0].resolve(snapshots(0.02));
+    await setImmediate();
+    assert.equal(session.time, 0);
+});
+
+test('measurement and runner retirement faults cannot skip bridge and worker cleanup', async t => {
+    const {session, mock} = fixture(t);
+    const faults = [new Error('collector failed'), new Error('runner failed')];
+    let bridgeClosed = false;
+    session._measurementCollector = {detach () { throw faults[0]; }};
+    session.runner = {dispose () { throw faults[1]; }};
+    session.bridge = {dispose () { bridgeClosed = true; }};
+    assert.throws(() => session.dispose(), error => error instanceof AggregateError &&
+        faults.every(fault => error.errors.includes(fault)));
+    assert.equal(bridgeClosed, true);
+    assert.equal(mock.disposals, 1);
+});
+
+test('a synchronous worker disposal error never strands idle waiters', async t => {
+    const {session, mock} = fixture(t);
+    const fault = new Error('dispose could not be posted');
+    session.tick(20);
+    const waiting = session.idle();
+    mock.simDispose = () => { throw fault; };
+    assert.throws(() => session.dispose(), error => error instanceof AggregateError && error.errors.includes(fault));
+    await waiting;
+    assert.equal(session.physicsPending, false);
+});

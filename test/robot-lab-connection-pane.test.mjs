@@ -922,3 +922,156 @@ test('falling back after a terminal worker error retires the dead worker', async
     assert.equal(terminated, 1);
     assert.equal(pane.physics, false);
 });
+
+test('model teardown still retires routes, drawings and physics when several callbacks fail', () => {
+    const {pane, events} = fixture();
+    pane.teardown = method('teardown', '    /** Opens a MODELS entry', {}, {});
+    const faults = ['drive', 'clock', 'drawing'].map(label => new Error(label));
+    pane.stopDrive = () => { throw faults[0]; };
+    pane.stopClock = () => { throw faults[1]; };
+    pane.unsubscribeDrawing = () => { throw faults[2]; };
+    pane.connections = {setScene: () => events.push('routes')};
+    pane.observeConnection = callback => callback();
+    pane.unregisterBt = () => events.push('bluetooth');
+    pane.releaseView = () => events.push('view');
+    pane.session = {dispose: () => events.push('physics')};
+    pane.api = {sessionChanged: () => events.push('api')};
+    assert.throws(() => pane.teardown(), error => error instanceof AggregateError &&
+        faults.every(fault => error.errors.includes(fault)));
+    assert.deepEqual(events, ['routes', 'bluetooth', 'view', 'physics', 'api']);
+    assert.equal(pane.session, null);
+    assert.equal(pane.unsubscribeDrawing, null);
+    assert.equal(pane.unregisterBt, null);
+});
+
+test('retiring a scene cannot erase a reentrant successor or its drawing subscription', () => {
+    const {pane} = fixture();
+    pane.teardown = method('teardown', '    /** Opens a MODELS entry', {}, {});
+    const successor = {};
+    const onDrawing = () => {};
+    pane.connections = null;
+    pane.api = {sessionChanged: () => assert.fail('retired scene touched successor API state')};
+    pane.session = {dispose: () => {
+        pane.session = successor;
+        pane.unsubscribeDrawing = onDrawing;
+    }};
+    pane.teardown();
+    assert.equal(pane.session, successor);
+    assert.equal(pane.unsubscribeDrawing, onDrawing);
+});
+
+for (const stage of ['detach', 'probe', 'dispose']) {
+    test(`renderer failure during ${stage} cannot prevent releasing the view and its GPU context`, () => {
+        const {pane, events} = fixture();
+        const fault = new Error(stage);
+        const run = name => {
+            events.push(name);
+            if (name === stage) throw fault;
+        };
+        pane.view = {dispose: () => events.push('view')};
+        pane.viewRenderer = {
+            domElement: {remove: () => run('detach')},
+            getContext: () => { run('probe'); return {isContextLost: () => false}; },
+            dispose: () => run('dispose'),
+            forceContextLoss: () => run('release')
+        };
+        assert.throws(() => pane.releaseView(), error => error instanceof AggregateError && error.errors.includes(fault));
+        assert.deepEqual(events, ['view', 'detach', 'probe', 'dispose', 'release']);
+        assert.equal(pane.view, null);
+        assert.equal(pane.viewRenderer, null);
+    });
+}
+
+test('editor listener failures cannot keep its renderer, thumbnails or pending preview alive', () => {
+    const teardownEditor = method('teardownEditor', '    /** Build mode:', {}, {});
+    const faults = [new Error('undo'), new Error('insight')];
+    const events = [];
+    const pane = {
+        disposed: true, unregisterUndo () { throw faults[0]; }, unsubscribeInsight () { throw faults[1]; },
+        editView: {dispose: () => events.push('editor')}, thumbs: {dispose: () => events.push('thumbs')},
+        cancelCataloguePreviews () { events.push('previews'); }, thumbQueue: new Map([['thumb', 1]])
+    };
+    assert.throws(() => teardownEditor.call(pane), error => error instanceof AggregateError &&
+        faults.every(fault => error.errors.includes(fault)));
+    assert.deepEqual(events, ['editor', 'thumbs', 'previews']);
+    assert.equal(pane.thumbQueue.size, 0);
+    for (const key of ['unregisterUndo', 'unsubscribeInsight', 'editView', 'thumbs']) assert.equal(pane[key], null);
+});
+
+test('unmount releases independent registrations and runtime resources after earlier retirement faults', () => {
+    const start = source.indexOf('    componentWillUnmount () {');
+    const end = source.indexOf('    teardownEditor ()', start);
+    const events = [];
+    const fault = name => { throw new Error(name); };
+    const host = {removeEventListener () {}, dispatchEvent: event => events.push(event.type)};
+    const unmount = new Function('window', 'document', 'CAMERA_PREFERENCES_EVENT', 'ROBOT_LAB_EVENTS', 'cancelAnimationFrame',
+        `return ({${source.slice(start, end)}}).componentWillUnmount`)(host,
+        {removeEventListener () {}}, 'camera', {open: 'open', owner: 'retired'}, () => events.push('frame'));
+    const api = {dispose: () => events.push('API')};
+    const runtime = {robotLab: api, removeListener: () => events.push('VM listener')};
+    const pane = {
+        props: {vm: {runtime}}, state: {status: 'ready'},
+        unregisterMenu: () => fault('menu'), onBundleCollect: () => fault('bundle'),
+        teardown: () => fault('scene'), teardownEditor: () => fault('editor'),
+        connections: {dispose: () => events.push('connections')}, observeConnection: fn => fn(),
+        unregisterRcx: () => fault('RCX'), unregisterBle: () => events.push('BLE'), unregisterBt: () => events.push('Classic'),
+        physics: {terminate: () => events.push('worker')}, api
+    };
+    host.__bwSimLab = {_pane: pane};
+    assert.throws(() => unmount.call(pane), error => error instanceof AggregateError &&
+        error.errors.map(cause => cause.message).join(',') === 'menu,bundle,scene,editor,RCX');
+    assert.deepEqual(events, ['VM listener', 'frame', 'connections', 'BLE', 'Classic', 'worker', 'API', 'retired']);
+    assert.equal(pane.disposed, true);
+    assert.equal(pane.physics, null);
+    assert.equal(runtime.robotLab, undefined);
+    assert.equal(host.__bwSimLab, undefined);
+    unmount.call(pane);
+    assert.equal(events.at(-1), 'retired');
+});
+
+test('a failed old-scene retirement reports the failure and refuses to admit a replacement', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    pane.firmware = {};
+    pane.teardown = () => { throw new Error('old scene retirement failed'); };
+    pane.lib.SimSession.fromText = () => assert.fail('replacement should not be loaded');
+    const result = await openText.call(pane, '0 next', 'next.ldr');
+    assert.equal(result, false);
+    assert.equal(pane.state.status, 'failed');
+    assert.equal(pane.state.message, 'old scene retirement failed');
+    assert.equal(pane.firmware, null);
+});
+
+test('an error closing the Build editor retires the newly prepared scene', async () => {
+    const {pane, openText, session, calls} = modelLoaderFixture();
+    pane.editor = {};
+    pane.teardownEditor = () => { throw new Error('editor retirement failed'); };
+    session.dispose = () => calls.push('discarded');
+    const result = await openText.call(pane, '0 next', 'next.ldr', null, {openInSimulate: true});
+    assert.equal(result, false);
+    assert.equal(pane.session, undefined);
+    assert.equal(pane.state.message, 'editor retirement failed');
+    assert.equal(calls.at(-1), 'discarded');
+});
+
+test('a reentrant scene retirement leaves the newer model loading state untouched', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    pane.teardown = () => { pane.loadToken = {}; pane.state.status = 'new owner'; };
+    let catalogCalls = 0;
+    pane.lib.catalogFor = () => { catalogCalls++; };
+    assert.equal(await openText.call(pane, '0 next', 'next.ldr'), false);
+    assert.equal(pane.state.status, 'new owner');
+    assert.equal(catalogCalls, 0);
+});
+
+test('a renderer cleanup fault still permits the fallback view to open', async () => {
+    const {pane, openText, session} = modelLoaderFixture();
+    pane.viewRenderer = {
+        domElement: {remove () { throw new Error('could not detach'); }},
+        getContext: () => ({isContextLost: () => false}), dispose () {}, forceContextLoss () {}
+    };
+    await openText.call(pane, '0 next', 'next.ldr');
+    assert.equal(pane.session, session);
+    assert.equal(pane.state.status, 'ready');
+    assert.equal(pane.state.view3d, 'fallback');
+    assert.match(pane.state.message, /no drawing context.*renderer cleanup failed/);
+});

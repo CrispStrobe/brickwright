@@ -134,7 +134,10 @@ const stc89Profiles = [
     ['mcp3008', 'MCP3008 ADC', 'MCP3008 ADC'],
     ['bh1750', 'BH1750 light sensor', 'BH1750 Lichtsensor'],
     ['as5600', 'AS5600 angle sensor', 'AS5600 Winkelsensor'],
-    ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige']
+    ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige'],
+    ['lcd20', scenarioNames.en.lcd20, scenarioNames.de.lcd20],
+    ['oled-text', scenarioNames.en['oled-text'], scenarioNames.de['oled-text']],
+    ['sh1106-text', scenarioNames.en['sh1106-text'], scenarioNames.de['sh1106-text']]
 ].map(([scenario, label, labelDe, provider = scenario]) => ({
     id: `stc89-${scenario}`, group: 'stc89', label: `STC89 · ${label}`, labelDe: `STC89 · ${labelDe}`,
     fixture: `crisplib-stc89-${scenario}/circuit.json`, args: ['build', provider], extension: 'ihx'

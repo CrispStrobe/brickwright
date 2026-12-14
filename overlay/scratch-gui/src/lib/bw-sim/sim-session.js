@@ -36,7 +36,7 @@ import {parseModel} from './model/ldraw-model.js';
 import {compile} from './mech/compile.js';
 import {mechanismIssues} from './mech/insight.js';
 import {loadJolt, createPhysicsCore} from './physics/jolt-core.js';
-import {SimHubBridge, HubReplay, STEP_MS} from './hub-bridge.js';
+import {SimHubBridge, HubReplay, STEP_MS, disposeHubs} from './hub-bridge.js';
 import {MirrorCore} from './sim-worker-protocol.js';
 import {hubRegistry, LAB_DIRECT_ID} from './hubs/index.js';
 import {upgradePartMeta, partHubProfile, partDrivenJoints} from './contracts.js';
@@ -207,14 +207,6 @@ export const hubBodyOf = (model, mechanism, catalog) => hubsOf(model, mechanism,
  * firmware's, say; it returns null to take the family's default), and the default
  * adapters wrap `hubState` — which only one hub of a scene can do.
  */
-const disposeHubs = hubs => {
-    const errors = [];
-    for (const {hub} of hubs) {
-        try { hub.dispose(); } catch (error) { errors.push(error); }
-    }
-    return errors;
-};
-
 const makeHubs = ({defs, registry, hubState, createHub}) => {
     const hubs = [];
     let shared = false;
@@ -701,24 +693,31 @@ export class SimSession {
         if (this._disposed) return;
         this._disposed = true;
         this._viewSnapshot = null;
-        this._measurementCollector?.detach();
+        const collector = this._measurementCollector;
+        this._measurementCollector = null;
         this._measurementObservation = null;
         this._lastMeasurementObservations = null;
-        if (this._startupDiagnosticSelection) {
-            this._startupDiagnosticSelection = null;
-            this._lastStartupDiagnosticObservations = null;
-        }
+        this._startupDiagnosticSelection = null;
+        this._lastStartupDiagnosticObservations = null;
         this.listeners.clear();
-        this.runner?.dispose();
-        this.bridge?.dispose();
+
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
         if (this.worker) {
-            this.client.simDispose(this.scene).catch(() => {});
             this._inFlight = null;
             this._steps = 0;
             this._ticks = [];
             this._pendingMs = 0;
             this._settle();
-        } else this.core.destroy();
+        }
+        attempt(() => collector?.detach());
+        attempt(() => this.runner?.dispose());
+        attempt(() => this.bridge?.dispose());
+        if (this.worker) attempt(() => Promise.resolve(this.client.simDispose(this.scene)).catch(() => {}));
+        else attempt(() => this.core.destroy());
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab scene cleanup failed.');
     }
 }
 

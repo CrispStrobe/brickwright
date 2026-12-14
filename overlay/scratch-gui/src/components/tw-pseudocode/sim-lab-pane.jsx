@@ -1026,6 +1026,12 @@ class SimLabPane extends React.Component {
     }
 
     componentWillUnmount () {
+        if (this.unmounting || this.disposed) return;
+        this.unmounting = true;
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
         window.removeEventListener(CAMERA_PREFERENCES_EVENT, this.onCameraPreferences);
         window.removeEventListener('blur', this.onDriveBlur);
         window.removeEventListener('pointerup', this.onDrivePointerEnd, true);
@@ -1033,61 +1039,71 @@ class SimLabPane extends React.Component {
         document.removeEventListener('visibilitychange', this.onDriveVisibility);
         window.removeEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = false;
-        if (this.unregisterMenu) this.unregisterMenu();
-        this.props.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart);
-        // Flush first: a Build-mode edit made just before handing the hub to the
-        // arena must still be in the next save.
-        this.onBundleCollect();
-        // A running program lets go of the hub before the arena takes it.
+        attempt(() => this.unregisterMenu?.());
+        attempt(() => this.props.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart));
+        // Flush the last Build edit before handing control to another pane.
+        attempt(() => this.onBundleCollect());
         if (this.session && (this.state.status === 'running' || this.state.status === 'stopping')) {
-            try { this.pause(); } catch { /* the session may be half gone */ }
+            attempt(() => this.pause());
         }
         window.removeEventListener('bw-project-bundle-collect', this.onBundleCollect);
         window.removeEventListener('bw-project-bundle-loaded', this.onBundleLoaded);
         window.removeEventListener('pointerdown', this.onOutsidePress, true);
-        if (this.resizer) this.resizer.disconnect();
-        if (this.coarseQuery && this.coarseQuery.removeEventListener) this.coarseQuery.removeEventListener('change', this.onPointerKind);
+        attempt(() => this.resizer?.disconnect());
+        attempt(() => this.coarseQuery?.removeEventListener?.('change', this.onPointerKind));
         this.disposed = true;
-        this.shippedRequest?.abort();
-        this.programRequest?.abort();
+        attempt(() => this.shippedRequest?.abort());
+        attempt(() => this.programRequest?.abort());
         cancelAnimationFrame(this.raf);
-        this.stopClock();
-        this.teardown();
-        if (this.connections) this.observeConnection(() => this.connections.dispose());
-        this.teardownEditor();
-        if (this.unregisterRcx) this.unregisterRcx();
-        if (this.unregisterBle) this.unregisterBle();
-        if (this.unregisterBt) this.unregisterBt();
-        if (this.physics) this.physics.terminate();
+        attempt(() => this.teardown());
+        const connections = this.connections;
+        this.connections = null;
+        if (connections) attempt(() => this.observeConnection(() => connections.dispose()));
+        attempt(() => this.teardownEditor());
+        for (const key of ['unregisterRcx', 'unregisterBle', 'unregisterBt']) {
+            const unregister = this[key];
+            this[key] = null;
+            attempt(() => unregister?.());
+        }
+        const {physics, api} = this;
         this.physics = null;
-        const runtime = this.props.vm && this.props.vm.runtime;
-        if (this.api) {
-            if (runtime && runtime.robotLab === this.api) delete runtime.robotLab;
-            this.api.dispose();
+        this.api = null;
+        attempt(() => physics?.terminate());
+        const runtime = this.props.vm?.runtime;
+        if (api) {
+            if (runtime && runtime.robotLab === api) delete runtime.robotLab;
+            attempt(() => api.dispose());
         }
-        if (window.__bwSimLab && window.__bwSimLab._pane === this) {
+        if (window.__bwSimLab?._pane === this) {
             delete window.__bwSimLab;
-            window.dispatchEvent(new CustomEvent(ROBOT_LAB_EVENTS.owner, {detail: {active: false}}));
+            attempt(() => window.dispatchEvent(new CustomEvent(ROBOT_LAB_EVENTS.owner, {detail: {active: false}})));
         }
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab pane cleanup failed.');
     }
 
     teardownEditor () {
+        const {unregisterUndo, unsubscribeInsight, editView, thumbs} = this;
         clearTimeout(this.insightTimer);
-        if (this.unregisterUndo) this.unregisterUndo();
         this.unregisterUndo = null;
-        if (this.unsubscribeInsight) this.unsubscribeInsight();
         this.unsubscribeInsight = null;
-        if (this.editView) { try { this.editView.dispose(); } catch { /* a lost context may already be gone */ } }
         this.editView = null;
         this.editor = null;
         this.editorDrawn = false;
-        if (!this.disposed) this.setState({editGroup: null, pick: null, measurement: null, shortcuts: false});
-        // The pictures stay drawn (part-thumbnails.js keeps them); only the renderer goes.
-        if (this.thumbs) { try { this.thumbs.dispose(); } catch { /* a lost context may already be gone */ } }
         this.thumbs = null;
-        this.cancelCataloguePreviews();
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        attempt(() => unregisterUndo?.());
+        attempt(() => unsubscribeInsight?.());
+        if (editView) { try { editView.dispose(); } catch { /* a lost context may already be gone */ } }
+        if (!this.disposed) attempt(() => this.setState({editGroup: null, pick: null, measurement: null, shortcuts: false}));
+        // The pictures stay drawn (part-thumbnails.js keeps them); only the renderer goes.
+        if (thumbs) { try { thumbs.dispose(); } catch { /* a lost context may already be gone */ } }
+        attempt(() => this.cancelCataloguePreviews());
         this.thumbQueue.clear();
         this.thumbRestores = new Set();
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab editor cleanup failed.');
     }
 
     /** Build mode: the current model (or an empty one) in the editor. */
@@ -1549,33 +1565,48 @@ class SimLabPane extends React.Component {
     }
 
     releaseView (keepRenderer = false) {
-        if (this.view) { try { this.view.dispose(); } catch { /* a lost context may already be gone */ } }
+        const {view, viewRenderer: renderer} = this;
         this.view = null;
-        const renderer = this.viewRenderer;
-        if (!renderer) return;
-        renderer.domElement.remove();
-        const lost = renderer.getContext().isContextLost();
-        if (keepRenderer && !lost) return;
         this.viewRenderer = null;
-        renderer.dispose();
-        if (!lost) renderer.forceContextLoss();
+        if (view) { try { view.dispose(); } catch { /* a lost context may already be gone */ } }
+        if (!renderer) return;
+        const errors = [];
+        try { renderer.domElement.remove(); } catch (error) { errors.push(error); }
+        let lost = false;
+        try { lost = renderer.getContext().isContextLost(); } catch (error) { errors.push(error); }
+        if (keepRenderer && !lost && !errors.length && !this.viewRenderer) {
+            this.viewRenderer = renderer;
+            return;
+        }
+        try { renderer.dispose(); } catch (error) { errors.push(error); }
+        if (!lost) {
+            try { renderer.forceContextLoss(); } catch (error) { errors.push(error); }
+        }
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab renderer cleanup failed.');
     }
 
     teardown ({preserveProgram = false, keepRenderer = false} = {}) {
-        this.manualJogs.clear();
-        this.stopDrive();
+        const {session, unsubscribeDrawing, unregisterBt, connections} = this;
+        this.session = null;
+        this.unsubscribeDrawing = null;
+        this.unregisterBt = null;
         this.manualPolicy = null;
         this.runConnection = null;
-        this.releaseRadioConnection();
-        if (this.connections) this.observeConnection(() => this.connections.setScene(null, {preserveProgram}));
-        if (this.unregisterBt) this.observeConnection(() => this.unregisterBt());
-        this.stopClock();
-        if (this.unsubscribeDrawing) this.unsubscribeDrawing();
-        this.unsubscribeDrawing = null;
-        this.releaseView(keepRenderer);
-        if (this.session) this.session.dispose();
-        this.session = null;
-        if (this.api) this.api.sessionChanged();
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        attempt(() => this.manualJogs.clear());
+        attempt(() => this.stopDrive());
+        attempt(() => this.releaseRadioConnection());
+        if (connections) attempt(() => this.observeConnection(() => connections.setScene(null, {preserveProgram}), session));
+        if (unregisterBt) attempt(() => this.observeConnection(unregisterBt, session));
+        attempt(() => this.stopClock());
+        attempt(() => unsubscribeDrawing?.());
+        attempt(() => this.releaseView(keepRenderer));
+        attempt(() => session?.dispose());
+        if (!this.session) attempt(() => this.api?.sessionChanged());
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab model cleanup failed.');
     }
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
@@ -1959,18 +1990,38 @@ class SimLabPane extends React.Component {
         const current = () => !this.disposed && this.loadToken === token && this.shippedRequest === shippedRequest &&
             this.props?.vm === vm && (sceneCommitted ||
                 (!shippedRequest?.signal.aborted && handoff?.isCurrent() !== false));
+        const reportLoadFailure = error => {
+            if (current()) this.setState({...(sceneCommitted && {status: 'failed'}),
+                programLoading: false, message: this.t('failed', {error: error.message})});
+            return false;
+        };
+        const discardSession = (session, error) => {
+            try { session?.dispose(); } catch (cleanupError) {
+                error = error ? new AggregateError([error, cleanupError], error.message) : cleanupError;
+            }
+            return error ? reportLoadFailure(error) : false;
+        };
         // A reset or mat change rebuilds the same brick. A new model starts without its predecessor's program.
         const rcxImage = preserveRcxProgram ? this.rcxHub()?.image : null;
         const replaceScene = () => {
-            if (shippedRequest && this.session && (programLoading || this.state.status === 'running')) this.pause();
+            let pauseError;
+            if (shippedRequest && this.session && (programLoading || this.state.status === 'running')) {
+                try { this.pause(); } catch (error) { pauseError = error; }
+            }
             if (!current()) return false;
             sceneCommitted = true;
             this.measurementContext = null;
             this.measurementPreview = null; this.measurementPreviewReader = null; this.measurementReader = null;
             this.measurementRows = []; this.measurementSampleTime = null; this.measurementRowsTime = null;
             this.clearReplay();
-            this.teardown({preserveProgram, keepRenderer: true});
             this.firmware = null;
+            try { this.teardown({preserveProgram, keepRenderer: true}); }
+            catch (error) {
+                const failure = pauseError ? new AggregateError([pauseError, error], error.message) : error;
+                return reportLoadFailure(failure);
+            }
+            if (pauseError) return reportLoadFailure(pauseError);
+            if (!current()) return false;
             this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading,
                 runNeedsProgram: false, message: '', issues: [], blockers: [], simMs: 0, rtf: null, view3d: 'loading'});
             return true;
@@ -2027,16 +2078,12 @@ class SimLabPane extends React.Component {
                 if (current()) insight = this.lib.insightOf(result.runModel, result.session.mechanism, CATALOG, result.issues);
             }
         } catch (error) {
-            if (result?.session) result.session.dispose();
-            else firmware?.driver.end().catch(() => {});
-            if (current()) this.setState({
-                ...(sceneCommitted && {status: 'failed'}),
-                programLoading: false, message: this.t('failed', {error: error.message})
-            });
-            return false;
+            if (result?.session) return discardSession(result.session, error);
+            firmware?.driver.end().catch(() => {});
+            return reportLoadFailure(error);
         }
         if (!result.session) firmware?.driver.end().catch(() => {});
-        if (!current()) { result.session?.dispose(); return; }
+        if (!current()) { discardSession(result.session); return; }
         const {session, issues, model, runModel} = result;
         if (!session) {
             this.setState({
@@ -2051,8 +2098,10 @@ class SimLabPane extends React.Component {
                 this.lib.CHALLENGES.find(c => c.id === this.state.challenge)?.mat !== (mat || 'plain');
             if (changedModel || changedMat) this.endChallenge({preserveRequest: Boolean(challengeRequest)});
         }
-        if (openInSimulate && this.editor && current()) this.teardownEditor();
-        if (!current()) { session.dispose(); return; }
+        if (openInSimulate && this.editor && current()) {
+            try { this.teardownEditor(); } catch (error) { return discardSession(session, error); }
+        }
+        if (!current()) { discardSession(session); return; }
         this.opened = {text, name};
         this.session = session;
         this.setState({modelFile: name, shipped, mat, route,
@@ -2135,9 +2184,12 @@ class SimLabPane extends React.Component {
             this.view.render(session.viewSnapshot());
         } catch (error) {
             if (!viewIsCurrent()) return;
-            this.releaseView();
+            let message = error.message;
+            try { this.releaseView(); }
+            catch (cleanupError) { message = `${message} (${cleanupError.message})`; }
+            if (!viewIsCurrent()) return;
             view3d = 'fallback';
-            this.setState({message: this.t('noWebgl', {error: error.message})});
+            this.setState({message: this.t('noWebgl', {error: message})});
         }
         if (!viewIsCurrent()) return;
         this.configureMeasurementObservations();
@@ -3035,7 +3087,12 @@ class SimLabPane extends React.Component {
     stopDrive () {
         const hold = this.driveHold;
         this.driveHold = null;
-        if (hold) for (const port of hold.ports) hold.hub.motors.stop(port);
+        if (!hold) return;
+        const errors = [];
+        for (const port of hold.ports) {
+            try { hold.hub.motors.stop(port); } catch (error) { errors.push(error); }
+        }
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab drive cleanup failed.');
     }
 
     /** Hold-to-drive with the movement pair (left mounted mirrored). */
