@@ -296,3 +296,132 @@ test('a replaced in-flight Bluetooth helper rejects its own waiter after returni
     const refused = assert.rejects(old, {name: 'AbortError'});
     await entered.promise; active = false; gate.resolve(); await refused;
 });
+
+const attachProvider = (vm, extensionId, methods) => {
+    const {runtime} = fixture(extensionId, methods).vm;
+    Object.assign(vm.runtime._primitives, runtime._primitives);
+    if (runtime.peripheralExtensions) {
+        vm.runtime.peripheralExtensions = {...vm.runtime.peripheralExtensions, ...runtime.peripheralExtensions};
+    }
+    return route => createLabExtensionConnection({vm, extensionId, route});
+};
+
+test('a different extension waits for a connected provider to finish closing on the same VM', async () => {
+    const gate = deferredProvider();
+    const entered = deferredProvider();
+    let closes = 0;
+    let connected = 0;
+    const f = fixture('ev3comprehensive', {disconnect: () => {
+        if (++closes === 2) { entered.resolve(); return gate.promise; }
+    }});
+    const old = f.start({route: 'bridge'});
+    await old.ready;
+    const start = attachProvider(f.vm, 'legonxt', {connect () { connected++; }, isConnected: () => true});
+    const next = start('serial');
+    try {
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(closes, 2, 'switching extensions closes the old provider');
+        assert.equal(connected, 0, 'replacement cannot start before the old close settles');
+    } finally { gate.resolve(); await Promise.allSettled([old.cancel(), next.ready]); await next.cancel(); }
+    await entered.promise;
+    assert.equal(connected, 1);
+});
+
+test('a different extension supersedes a pending provider and cannot inherit its connection', async () => {
+    const gate = deferredProvider();
+    const entered = deferredProvider();
+    const f = fixture('legonxt', {connect: async () => { entered.resolve(); await gate.promise; }, isConnected: () => true});
+    const old = f.start({route: 'serial'});
+    const refused = assert.rejects(old.ready, {name: 'AbortError'});
+    const start = attachProvider(f.vm, 'ev3comprehensive', {});
+    await entered.promise;
+    const next = start('bridge');
+    try {
+        gate.resolve();
+        await refused;
+        await next.ready;
+    } finally { await Promise.allSettled([old.cancel(), next.cancel()]); }
+});
+
+test('cross-provider handoff rejects unsafe cleanup and leaves the new extension untouched', async () => {
+    const failure = new Error('NXT disconnect failed');
+    let closes = 0;
+    let replacementCalls = 0;
+    const f = fixture('legonxt', {disconnect () { if (++closes === 2) throw failure; }});
+    const old = f.start({route: 'bridge'});
+    await old.ready;
+    const start = attachProvider(f.vm, 'ev3comprehensive', {disconnect () { replacementCalls++; }});
+    const replacement = start('serial');
+    try {
+        await assert.rejects(replacement.ready, error => error === failure);
+        assert.equal(replacementCalls, 0);
+        await assert.rejects(old.cancel(), error => error === failure);
+    } finally { await Promise.allSettled([old.cancel(), replacement.cancel()]); }
+});
+
+test('virtual admission disconnects a connected legacy radio before touching extension primitives', async () => {
+    const f = fixture('legonxt');
+    const radio = {vm: f.vm, disconnect () { f.calls.push(['radio-close']); }};
+    await serializeLabLegacyConnection({vm: f.vm, radio, connect () {}});
+    const next = f.start({route: 'bridge'});
+    try {
+        await next.ready;
+        assert.deepEqual(f.calls.slice(0, 2).map(([event]) => event), ['radio-close', 'disconnect']);
+        await retireLabLegacyRadio(radio);
+        assert.equal(f.calls.filter(([event]) => event === 'radio-close').length, 1);
+    } finally { await next.cancel(); await retireLabLegacyRadio(radio); }
+});
+
+test('legacy radio retirement joins an ongoing virtual takeover and closes the radio once', async () => {
+    const f = fixture('legonxt');
+    const gate = deferredProvider();
+    let closes = 0;
+    const radio = {vm: f.vm, disconnect () { closes++; return gate.promise; }};
+    await serializeLabLegacyConnection({vm: f.vm, radio, connect () {}});
+    const next = f.start({route: 'serial'});
+    let retired;
+    try {
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(closes, 1);
+        let done = false;
+        retired = retireLabLegacyRadio(radio).then(() => { done = true; });
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(done, false);
+        assert.deepEqual(f.calls, []);
+    } finally {
+        gate.resolve();
+        await Promise.allSettled([next.ready, retired]);
+        await next.cancel();
+        await retireLabLegacyRadio(radio);
+    }
+    assert.equal(closes, 1);
+});
+
+test('a failed legacy-radio retirement blocks virtual setup and further ownership changes', async () => {
+    const f = fixture('legonxt');
+    const failure = new Error('Bluetooth radio would not close');
+    const radio = {vm: f.vm, disconnect () { throw failure; }};
+    await serializeLabLegacyConnection({vm: f.vm, radio, connect () {}});
+    const next = f.start({route: 'serial'});
+    try {
+        await assert.rejects(next.ready, error => error === failure);
+        await assert.rejects(serializeLabLegacyConnection({vm: f.vm, connect () {
+            assert.fail('an unretired radio must quarantine the runtime');
+        }}), error => error === failure);
+        assert.deepEqual(f.calls, []);
+    } finally { await next.cancel(); await retireLabLegacyRadio(radio).catch(() => {}); }
+});
+
+test('unloading the opcode table while a provider connects cancels cleanly using the captured cleanup', async () => {
+    const gate = deferredProvider();
+    const entered = deferredProvider();
+    const f = fixture('ev3comprehensive', {connect: async () => { entered.resolve(); await gate.promise; }});
+    const connection = f.start({route: 'bridge'});
+    const refused = assert.rejects(connection.ready, {name: 'AbortError'});
+    await entered.promise;
+    delete f.vm.runtime._primitives;
+    gate.resolve();
+    await refused;
+    await connection.cancel();
+    assert.equal(f.calls.at(-1)[0], 'disconnect');
+});

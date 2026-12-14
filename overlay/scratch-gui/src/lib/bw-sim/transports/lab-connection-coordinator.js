@@ -110,23 +110,30 @@ export const createLabConnectionCoordinator = ({getVM, stopClock, stopProgram,
         else if (record.profile === 'nxt') ids = ['legonxt'];
         else if (record.profile === 'spike-prime') ids = ['spikeprime'];
         else ids = ['legopoweredup', 'legoboostunified'];
-        const id = ids.find(candidate => typeof vm?.runtime?._primitives[`${candidate}_${
+        const id = ids.find(candidate => typeof vm?.runtime?._primitives?.[`${candidate}_${
             candidate === 'scratchtoev3' ? 'testConnection' : candidate === 'spikeprime' ? 'connectHubAt' : 'connect'}`] === 'function');
         if (!id) throw new Error('Load a program using the matching LEGO extension before connecting.');
         return {vm, id};
     };
-    const current = ticket => !disposed && ticket.active && request === ticket && revision === ticket.revision &&
+    const owns = ticket => !disposed && ticket?.active && request === ticket && revision === ticket.revision;
+    const current = ticket => owns(ticket) && getVM() === ticket.vm && owns(ticket) &&
         scene === ticket.scene && !scene?._disposed && route === ticket.route && hubId === ticket.record.id &&
         scene.hubs.includes(ticket.record) && ticket.record.hub === ticket.hub && ticket.record.profile === ticket.profile &&
-        ticket.hub.hubState === ticket.hubState && getVM() === ticket.vm && labConnectionRoutes(scene, ticket.record).includes(route);
+        ticket.hub.hubState === ticket.hubState && labConnectionRoutes(scene, ticket.record).includes(route) &&
+        ticket.connection?.isActive() !== false;
     const connect = () => {
         live();
         const record = target();
         if (route === 'bluetooth' || !labConnectionRoutes(scene, record).includes(route)) {
             return Promise.reject(new Error('Select a supported virtual connection for this brick.'));
         }
-        if (request && status === 'connecting' && current(request)) return request.ready;
-        const selected = selectedExtension(record);
+        const stamp = revision;
+        let selected;
+        try {
+            if (request && status === 'connecting' && current(request)) return request.ready;
+            selected = selectedExtension(record);
+        } catch (caught) { return Promise.reject(caught); }
+        if (stamp !== revision || disposed) return Promise.reject(canceled());
         const transition = invalidate();
         if (transition.stamp !== revision) return Promise.reject(canceled());
         const ticket = {active: true, revision, scene, record, hub: record.hub, profile: record.profile,
@@ -138,13 +145,14 @@ export const createLabConnectionCoordinator = ({getVM, stopClock, stopProgram,
                 if (ticket.publicationError) throw ticket.publicationError;
                 await drain(() => current(ticket));
                 if (!current(ticket)) throw canceled();
-                if (ticket.profile === 'spike-prime') ticket.hubState.setSimulationEnabled(true);
-                if (!current(ticket)) throw canceled();
-                await joined([observe(() => routing.setScene(ticket.scene, {hubId: ticket.record.id})),
-                    observe(() => routing.setEnabled(true))]);
-                if (!current(ticket)) throw canceled();
                 ticket.connection = createLabExtensionConnection({vm: ticket.vm, extensionId: ticket.id, route: ticket.route,
-                    host, wait, isCurrent: () => current(ticket)});
+                    host, wait, isCurrent: () => current(ticket), beforeConnect: () => {
+                        if (ticket.profile === 'spike-prime') ticket.hubState.setSimulationEnabled(true);
+                        if (!current(ticket)) throw canceled();
+                        const tasks = [observe(() => routing.setScene(ticket.scene, {hubId: ticket.record.id}))];
+                        if (current(ticket)) tasks.push(observe(() => routing.setEnabled(true)));
+                        return joined(tasks);
+                    }});
                 await ticket.connection.ready;
                 if (!current(ticket)) throw canceled();
                 status = 'connected';
@@ -152,7 +160,7 @@ export const createLabConnectionCoordinator = ({getVM, stopClock, stopProgram,
                 if (!current(ticket)) throw canceled();
                 return {hubId: ticket.record.id, route: ticket.route, extensionId: ticket.id};
             } catch (caught) {
-                const active = current(ticket);
+                const active = owns(ticket);
                 ticket.active = false;
                 if (ticket.connection) observe(() => ticket.connection.cancel());
                 if (active) {
@@ -168,7 +176,7 @@ export const createLabConnectionCoordinator = ({getVM, stopClock, stopProgram,
         });
         try { publish(); }
         catch (caught) {
-            const active = current(ticket);
+            const active = owns(ticket);
             ticket.publicationError = caught;
             ticket.active = false;
             if (active) {
@@ -183,10 +191,14 @@ export const createLabConnectionCoordinator = ({getVM, stopClock, stopProgram,
         setScene (next, {hubId: nextId = null, preserveProgram = false} = {}) {
             live();
             if (typeof preserveProgram !== 'boolean') throw new TypeError('preserveProgram must be boolean');
+            const stamp = revision;
+            const candidate = next?._disposed ? null : next;
+            const candidateVM = candidate ? getVM() : null;
+            if (stamp !== revision || disposed) return Promise.reject(canceled());
             const transition = invalidate({preserveProgram});
             if (transition.stamp !== revision) return joined(transition.tasks);
-            scene = next?._disposed ? null : next;
-            sceneVM = scene ? getVM() : null;
+            scene = candidate?._disposed ? null : candidate;
+            sceneVM = scene ? candidateVM : null;
             const offered = bricks();
             const chosen = nextId === null ? offered[0] : offered.find(record => record.id === nextId);
             hubId = chosen?.id || null;
@@ -213,7 +225,11 @@ export const createLabConnectionCoordinator = ({getVM, stopClock, stopProgram,
             const call = ++runCalls;
             const intent = {};
             const ready = connect();
-            if (call !== runCalls) throw canceled();
+            if (call !== runCalls) {
+                // Publication can replace this Run before it can await Connect.
+                ready.catch(() => {});
+                throw canceled();
+            }
             runIntent = intent;
             const ticket = request;
             await ready;
@@ -230,7 +246,7 @@ export const createLabConnectionCoordinator = ({getVM, stopClock, stopProgram,
                 // A failed callback may already have installed the clock or
                 // started a script. Retire those effects only while this Run
                 // still owns them; reentrant replacement belongs to its caller.
-                if (!admitted()) throw caught;
+                if (runIntent !== intent || !owns(ticket)) throw caught;
                 const errors = [caught];
                 const transition = invalidate();
                 if (transition.stamp === revision && !disposed) {
