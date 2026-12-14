@@ -44,3 +44,12 @@ the newly loaded runner; display waits precede complete framebuffer/pixel or
 rendered-text assertions. Preserve every executable statement and timeout,
 all board-state checks, and the unchanged detector and baseline. Verify the
 audit fixtures and the existing serial-session ownership tests.
+
+The complete audit population leaves five additional scoped sites. Tighten
+only the CP/M Stop/input test's fetch fixture to exact expected URLs, and the
+split importer prefetch test to the complete `componentDidMount` body. Prove
+that wrong origins/directories and a neighboring method cannot satisfy those
+fixtures. Explain the two deliberate ELF interpreter-to-SONAME inventory
+lookups in the native package verifier and the Robot Gallery's intentional
+first-batch array comparison with local annotations; preserve all production
+verification and batch assertions. The detector and every ceiling stay fixed.
