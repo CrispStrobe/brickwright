@@ -1,10 +1,12 @@
 import {describe, test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {EventEmitter} from 'node:events';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {bindPanelToBoard} from 'bw-board/controller-binding.js';
 import {clearControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {useProduction} from './helpers/controller-gui-effect.mjs';
 import {codeDocumentEditorClass, codeDocumentLabels} from './helpers/code-document-editor.mjs';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
@@ -121,23 +123,28 @@ describe('mounted project consumers obey replacement outcomes', () => {
             'the GUI no longer routes loaded/legacy bundle outcomes into its Widgets restore');
         assert.match(gui, /window\.addEventListener\('bw-project-bundle-loaded',onBundle\)/,
             'the GUI no longer listens for the bundle announcement');
-        const body = /const onProjectLoad = \(\) => \{([\s\S]*?)\n        \};/.exec(gui);
-        assert.ok(body, 'mounted bundle consumer is present');
         for (const outcome of ['loaded', 'legacy']) {
             const panel = new ControllerPanel();
+            const writes = [];
+            const controllerRuntime = {controllerPanel: panel};
+            const props = {vm: Object.assign(new EventEmitter(), {runtime: controllerRuntime})};
+            const storage = {getItem: () => null, setItem () {}};
+            const window = new EventTarget();
+            const unmount = useProduction('        const onProjectLoad =',
+                '    }, [props.vm, controllerRuntime, controllerPanel]);', {
+                    props, controllerRuntime, localStorage: storage, ControllerPanel, clearControllerPanel,
+                    controllerPanel: panel, window
+                });
+            const apply = () => window.dispatchEvent(new CustomEvent('bw-project-bundle-loaded', {detail: {outcome}}));
+            // Mount restores immediately. Seed the outgoing section afterward
+            // so the bundle announcement must perform the observed clearing.
             panel.addWidget('old-key', 'button', {});
             panel.bindToPart('old-key', 'old-switch');
             panel.setMode('play');
-            const writes = [];
             const binding = bindPanelToBoard(panel, {setControl: (...args) => writes.push(args)});
             panel.setButtonInput('old-key', true);
-            const props = {vm: {runtime: {controllerPanel: panel}}};
-            const storage = {getItem: () => null, setItem () {}};
-            const restore = new Function('props', 'localStorage', 'ControllerPanel', 'clearControllerPanel',
-                'controllerPanel', body[1]);
-            const apply = (event, store) => restore(props, store, ControllerPanel, clearControllerPanel, panel);
             try {
-                apply({detail: {outcome}}, storage, clearControllerPanel);
+                apply();
                 assert.deepEqual(panel.getWidgetNames(), [], 'an absent section removes old widgets');
                 assert.deepEqual(writes.at(-1), ['old-switch', 0], 'replacement releases the old circuit input');
                 if (outcome === 'loaded') {
@@ -146,14 +153,32 @@ describe('mounted project consumers obey replacement outcomes', () => {
                             binding: {target: 'part', partId: 'new-trimmer', param: 'position'}}
                     ]};
                     storage.getItem = key => key === 'bw-ctl-widgets' ? JSON.stringify(data) : null;
-                    apply({detail: {outcome}}, storage, clearControllerPanel);
+                    apply();
                     assert.deepEqual(panel.getWidgetNames(), ['trim1']);
                     assert.equal(panel.getValue('trim1'), .7);
                     assert.equal(panel.mode, 'play');
                     assert.equal(panel.hideBindings, true);
                     assert.deepEqual(panel.getWidget('trim1').binding, data.widgets[0].binding);
                 }
-            } finally { binding.dispose(); }
+                panel.addWidget('retained-key', 'button', {});
+                panel.bindToPart('retained-key', 'retired-switch');
+                panel.setMode('play');
+                panel.setButtonInput('retained-key', true);
+                const retained = panel.toJSON();
+                const retainedWrites = writes.slice();
+                const replacement = new ControllerPanel();
+                replacement.addWidget('current-key', 'button', {});
+                const incoming = replacement.toJSON();
+                props.vm.runtime = {controllerPanel: replacement};
+                let retiredReads = 0;
+                storage.getItem = () => { retiredReads++; return null; };
+                apply();
+                props.vm.emit('PROJECT_LOADED');
+                assert.equal(retiredReads, 0, 'retired callbacks stop at the captured runtime guard');
+                assert.deepEqual(panel.toJSON(), retained, 'a retired consumer does not clear its old panel');
+                assert.deepEqual(replacement.toJSON(), incoming, 'a retired consumer does not alter the replacement panel');
+                assert.deepEqual(writes, retainedWrites, 'retired events do not release an unrelated bound input');
+            } finally { unmount(); binding.dispose(); }
         }
     });
 });
