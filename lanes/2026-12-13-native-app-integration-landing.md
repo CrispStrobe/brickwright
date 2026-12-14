@@ -35,3 +35,17 @@ The subsequent Robot gallery/frame/firmware and Pico 2 GPIO/motor work through `
 ## Reproduced latest-main gallery fixture — 14 December 2026
 
 The combined source through `2609c1159` preserves the qualified native compiler and supplier inputs. Its full source run exposes four late KIM-1/Microtronic panel cases in `test/code-example-selection-handoff.test.mjs`: the fixture replaces `vm.runtime` after construction without synchronizing the production Code route. This integration owns the narrow correction to call the real `syncCodeRunRoute()` after that fixture replacement and before selection. Preserve every late-panel delivery, duplicate, target ownership, cancellation and timing assertion; change no production ownership guard. Require the complete handoff file and full source suite after the correction.
+
+## Completed gate-repair ownership — 14 December 2026
+
+The original PR #2759 integration lane has already reproduced and locally qualified every ordinary unit/integration failure at e949 and merge5590. The later `native-gate-harness-recovery` claim overlaps this completed repair work. Keep alternative changes on their owner branches for reconciliation; this existing lane owns the single combined candidate, full history qualification, guarded PR update and ordinary selected CI.
+
+Qualified repair identities:
+
+- Generated BASIC harness: blob `6fe4d1d2e4e5a054e934b02c31dc0cb116612221`; complete file 36/36.
+- Code IDE cleanup extraction: blob `05558776a33615d437e6ae63613bf008c50bb0e9`; complete file 17/17 after reproducing 15 cleanup failures and two passing controls.
+- Shared actual Controller effect: blob `bdc1254ac9f872739a9d5c37f5b779c91d92118d`; ACK plus lifecycle 32/32, Kim-1 plus LabWired 19/19, project consumers 6/6.
+- Historical compiler-download role: active JSON blob `92e5b3114bc4bcffad88995dfe4d77bb77f1792a` with its full original payload archived. The fetch census, gate and prover are unchanged: baseline 18/18; all 19 mutations caught; restoring the raw active URL reproduces the failure.
+- Four public lane metadata lines: full unchanged lane test 6/6 against all 1,638 claims at main a1a9. Ownership, scope, status and branch text remain intact.
+
+The candidate also retains PR #2785's independent desktop CPU/distribution roadmap cells. Production runtime sources, supplier pins, lockfiles, runner triggers and acceptance heads are unchanged by this follow-up. Complete before/after evidence and source seals are being attached to the candidate. PR head e949 remains unchanged until the new candidate passes the complete 137-case history group with four genuine supplier histories. All selected ordinary checks, including the entire CrispBASIC production job, still govern landing. This coordination ends automatically when #2759 merges.
