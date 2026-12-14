@@ -36,14 +36,23 @@ struct arcade_tilemap {
     int image_count;
 };
 
+typedef void (*arcade_location_callback)(unsigned slot, int32_t column, int32_t row);
+void game_register_wall_hit(unsigned slots, arcade_location_callback callback);
 void game_set_tilemap(struct arcade_tilemap *map);
 void game_register_tile_overlap(unsigned slots, const struct arcade_image *tile,
-        void (*callback)(unsigned, int32_t, int32_t));
-void game_set_tile(int32_t column, int32_t row, const struct arcade_image *tile);
-void game_set_wall(int32_t column, int32_t row, bool on);
-bool game_tile_equals(int32_t column, int32_t row, const struct arcade_image *tile);
-bool game_tile_is_wall(int32_t column, int32_t row);
-void game_place_on_tile(unsigned slot, int32_t column, int32_t row);
+        arcade_location_callback callback);
+struct arcade_tile_location {
+    int32_t column, row;
+    bool valid;
+};
+
+struct arcade_tile_location game_tile_location(int32_t column, int32_t row);
+int32_t game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line);
+void game_set_tile(struct arcade_tile_location location, const struct arcade_image *tile);
+void game_set_wall(struct arcade_tile_location location, bool on);
+bool game_tile_equals(struct arcade_tile_location location, const struct arcade_image *tile);
+bool game_tile_is_wall(struct arcade_tile_location location);
+void game_place_on_tile(unsigned slot, struct arcade_tile_location location);
 void game_camera_at(int32_t x, int32_t y);
 void game_camera_follow(int slot);
 void game_parallax(int width, int height, const unsigned char *pixels, int32_t distance,
@@ -78,7 +87,6 @@ uint64_t game_runtime_ms(void);
 
 void arcade_start(void);
 void arcade_tick(uint64_t millis);
-void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row);
 enum arcade_button {
     ARCADE_BUTTON_LEFT, ARCADE_BUTTON_RIGHT, ARCADE_BUTTON_A,
     ARCADE_BUTTON_UP, ARCADE_BUTTON_DOWN, ARCADE_BUTTON_B, ARCADE_BUTTON_COUNT
