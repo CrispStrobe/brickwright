@@ -7857,5 +7857,177 @@
       "intro": "crisplib-stm32g030-servo/intro.md",
       "introDE": "crisplib-stm32g030-servo/intro.de.md"
     }
+  },
+  {
+    "id": "crisplib-z80-lcd20-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 20×4 text · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M HD44780 20×4-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-lcd20/circuit.json",
+      "rom": "crisplib-z80-lcd20/ack-basic.com",
+      "intro": "crisplib-z80-lcd20/intro.md",
+      "introDE": "crisplib-z80-lcd20/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-lcd20-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 20×4 text · CrispBASIC",
+      "de": "CrispLib Z80/CP/M HD44780 20×4-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-lcd20/circuit.json",
+      "rom": "crisplib-z80-lcd20/crispbasic.com",
+      "intro": "crisplib-z80-lcd20/intro.md",
+      "introDE": "crisplib-z80-lcd20/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-lcd20-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 20×4 text · CrispLogo",
+      "de": "CrispLib Z80/CP/M HD44780 20×4-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-lcd20/circuit.json",
+      "rom": "crisplib-z80-lcd20/logo.com",
+      "intro": "crisplib-z80-lcd20/intro.md",
+      "introDE": "crisplib-z80-lcd20/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-lcd20-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 20×4 text · Cowgol",
+      "de": "CrispLib Z80/CP/M HD44780 20×4-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-lcd20/circuit.json",
+      "rom": "crisplib-z80-lcd20/cowgol.com",
+      "intro": "crisplib-z80-lcd20/intro.md",
+      "introDE": "crisplib-z80-lcd20/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-lcd20-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 20×4 text · ACK Pascal",
+      "de": "CrispLib Z80/CP/M HD44780 20×4-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-lcd20/circuit.json",
+      "rom": "crisplib-z80-lcd20/pascal.com",
+      "intro": "crisplib-z80-lcd20/intro.md",
+      "introDE": "crisplib-z80-lcd20/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-lcd20-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 HD44780 20×4 text · ACK EM BASIC",
+      "de": "CrispLib 65C02 HD44780 20×4-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-lcd20/circuit.json",
+      "rom": "crisplib-via-lcd20/ack-basic.bin",
+      "intro": "crisplib-via-lcd20/intro.md",
+      "introDE": "crisplib-via-lcd20/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-lcd20-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 HD44780 20×4 text · CrispBASIC",
+      "de": "CrispLib 65C02 HD44780 20×4-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-lcd20/circuit.json",
+      "rom": "crisplib-via-lcd20/crispbasic.bin",
+      "intro": "crisplib-via-lcd20/intro.md",
+      "introDE": "crisplib-via-lcd20/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-lcd20-logo",
+    "title": {
+      "en": "CrispLib 65C02 HD44780 20×4 text · CrispLogo",
+      "de": "CrispLib 65C02 HD44780 20×4-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-lcd20/circuit.json",
+      "rom": "crisplib-via-lcd20/logo.bin",
+      "intro": "crisplib-via-lcd20/intro.md",
+      "introDE": "crisplib-via-lcd20/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-lcd20-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 HD44780 20×4 text · Cowgol",
+      "de": "CrispLib 65C02 HD44780 20×4-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-lcd20/circuit.json",
+      "rom": "crisplib-via-lcd20/cowgol.bin",
+      "intro": "crisplib-via-lcd20/intro.md",
+      "introDE": "crisplib-via-lcd20/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-lcd20-pascal",
+    "title": {
+      "en": "CrispLib 65C02 HD44780 20×4 text · ACK Pascal",
+      "de": "CrispLib 65C02 HD44780 20×4-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-lcd20/circuit.json",
+      "rom": "crisplib-via-lcd20/pascal.bin",
+      "intro": "crisplib-via-lcd20/intro.md",
+      "introDE": "crisplib-via-lcd20/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02"
   }
 ]
