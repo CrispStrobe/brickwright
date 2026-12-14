@@ -620,7 +620,9 @@ const GUIComponent = props => {
         };
         const codeChanged = ({detail}) => {
             if (current() && detail?.vm === props.vm && detail?.deviceChanged) {
-                setControllerTrainer({runtime: controllerRuntime, kind: detail.trainer});
+                // Code names the trainer by its machine id; the Controller by the extracted kind.
+                const kind = detail.trainer === 'kosmos-cp1' ? 'cp1' : detail.trainer;
+                setControllerTrainer({runtime: controllerRuntime, kind});
                 const device = controllerRuntime?.bwCodeDebuggerTarget?.device;
                 setDockMode(dock => controllerDockForDevice(dock, device));
             }

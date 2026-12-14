@@ -127,6 +127,9 @@ test('Code detaches a trainer from the Controller without waiting for a legacy d
     assert.equal(f.state.trainer.kind, 'cardiac');
     routeChange(f, {trainer: 'cp1', vm: {}});
     assert.equal(f.state.trainer.kind, 'cardiac');
+    // Selecting the CP1 in Code reports its machine id and has to keep the CP1 widget attached.
+    routeChange(f, {trainer: 'kosmos-cp1'});
+    assert.equal(f.state.trainer.kind, 'cp1');
     routeChange(f, {trainer: null});
     assert.equal(f.state.trainer.kind, null);
     assert.equal(f.state.dock, 'controller');
