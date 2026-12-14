@@ -542,7 +542,7 @@ const gate = () => {
     return {promise, resolve, reject};
 };
 
-const applyState = function (patch) { Object.assign(this.state, patch); };
+const applyState = function (patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); };
 
 test('a replaced Robot Lab model does not open its old Build editor', async () => {
     const catalog = gate();
@@ -577,7 +577,8 @@ for (const stage of ['reload', 'start', 'stop']) {
             openText: () => pending.promise, text: {}, setState: applyState, t: (_key, {error}) => error
         };
         const run = paneMethod('async runFirmware ()', '\n    /**');
-        const stop = paneMethod('pauseFirmware ()', '\n    /**');
+        const stopStart = source.includes('    async pauseFirmware ()') ? 'async pauseFirmware ()' : 'pauseFirmware ()';
+        const stop = paneMethod(stopStart, '\n    /**');
         const work = stage === 'stop' ? stop.call(pane) : run.call(pane);
         const replacement = {key, start: async () => { starts++; }};
         pane.firmware = {program: replacement};
@@ -2396,4 +2397,103 @@ test('toolbar preparation from an older runtime cannot run the new project', asy
     loaded.resolve(true);
     await started;
     assert.deepEqual(effects, []);
+});
+
+test('firmware Run does not send START if the first recording sample switches projects', async () => {
+    const run = paneMethod('async runFirmware ()', '\n    /**');
+    const vm = {runtime: {}};
+    const starts = [];
+    const key = JSON.stringify(['start']);
+    const pane = {
+        props: {vm}, state: {status: 'ready', route: 'firmware'}, session: {},
+        firmware: {program: {key, start: async () => starts.push('start')}},
+        compileFirmware: () => ({program: {instructions: ['start']}}),
+        record () { vm.runtime = {}; }, setState: applyState
+    };
+    await run.call(pane);
+    assert.deepEqual(starts, []);
+    assert.equal(pane.state.status, 'ready');
+});
+
+for (const command of ['Start', 'Stop']) {
+    test(`a delayed firmware ${command} failure leaves the replacement runtime alone`, async () => {
+        const run = paneMethod('async runFirmware ()', '\n    /**');
+        const stopStart = source.includes('    async pauseFirmware ()') ? 'async pauseFirmware ()' : 'pauseFirmware ()';
+        const stop = paneMethod(stopStart, '\n    /**');
+        const waiting = gate();
+        const vm = {runtime: {}};
+        const program = {running: true, key: JSON.stringify(['start']), start: () => waiting.promise, stop: () => waiting.promise};
+        const pane = {
+            props: {vm}, state: {route: 'firmware', status: 'ready'}, firmware: {program}, setState: applyState,
+            compileFirmware: () => ({program: {instructions: ['start']}}), t: (_key, {error}) => error
+        };
+        const action = (command === 'Start' ? run : stop).call(pane);
+        vm.runtime = {};
+        pane.state = {route: 'firmware', status: 'ready', message: 'Replacement'};
+        waiting.reject(new Error('Obsolete command failed'));
+        await action;
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(pane.state, {route: 'firmware', status: 'ready', message: 'Replacement'});
+    });
+}
+
+for (const stateName of ['complete', 'stopped']) {
+    test(`firmware ${stateName} makes Run available once its mailbox is idle`, () => {
+        const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+        const control = {stateName, idle: false, running: false};
+        const pane = {state: {status: 'running'}, firmware: {program: control}, setState: applyState};
+        publish.call(pane, control);
+        assert.equal(pane.state.status, 'running');
+        control.idle = true;
+        publish.call(pane, control);
+        assert.equal(pane.state.status, 'paused');
+    });
+}
+
+test('a firmware snapshot queued before Retry cannot apply to the newer command', () => {
+    const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+    const control = {failed: new Error('Old reply'), idle: true, running: false};
+    const pending = [];
+    const pane = {state: {status: 'running'}, firmware: {program: control}, firmwareControl: {},
+        t: (_key, {error}) => error, setState: value => pending.push(value)};
+    publish.call(pane, control);
+    pane.firmwareControl = {};
+    for (const change of pending) applyState.call(pane, change);
+    assert.deepEqual(pane.state, {status: 'running'});
+});
+
+test('firmware compilation for an earlier model cannot start its replacement', async () => {
+    const run = paneMethod('async runFirmware ()', '\n    /**');
+    const starts = [];
+    const key = JSON.stringify(['start']);
+    const program = {key, start: async () => starts.push('start')};
+    const pane = {
+        state: {status: 'ready', route: 'firmware'}, firmware: {program}, session: {name: 'earlier'},
+        compileFirmware () {
+            this.session = {name: 'replacement'};
+            this.firmware = {program};
+            return {program: {instructions: ['start']}};
+        },
+        record () {}, setState: applyState
+    };
+    await run.call(pane);
+    assert.deepEqual(starts, []);
+    assert.equal(pane.state.status, 'ready');
+});
+
+test('firmware Run reports a sampling failure before sending START', async () => {
+    const run = paneMethod('async runFirmware ()', '\n    /**');
+    const starts = [];
+    const key = JSON.stringify(['start']);
+    const pane = {
+        state: {status: 'ready', route: 'firmware'}, firmware: {program: {key, start: () => starts.push('start')}},
+        session: {}, compileFirmware: () => ({program: {instructions: ['start']}}),
+        record () { throw new Error('Sample unavailable'); },
+        setState: applyState, t: (_key, {error}) => error
+    };
+    const outcome = await run.call(pane).then(() => null, error => error);
+    assert.equal(outcome, null);
+    assert.deepEqual(starts, []);
+    assert.equal(pane.state.status, 'paused');
+    assert.equal(pane.state.message, 'Sample unavailable');
 });

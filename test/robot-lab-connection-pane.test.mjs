@@ -1035,7 +1035,7 @@ test('unmount releases independent registrations and runtime resources after ear
 test('a failed old-scene retirement reports the failure and refuses to admit a replacement', async () => {
     const {pane, openText} = modelLoaderFixture();
     pane.firmware = {};
-    pane.teardown = () => { throw new Error('old scene retirement failed'); };
+    pane.teardown = () => { pane.firmware = null; throw new Error('old scene retirement failed'); };
     pane.lib.SimSession.fromText = () => assert.fail('replacement should not be loaded');
     const result = await openText.call(pane, '0 next', 'next.ldr');
     assert.equal(result, false);
@@ -1078,3 +1078,58 @@ test('a renderer cleanup fault still permits the fallback view to open', async (
     assert.equal(pane.state.view3d, 'fallback');
     assert.match(pane.state.message, /no drawing context.*renderer cleanup failed/);
 });
+
+const firmwareLoaderFixture = () => {
+    const {pane, openText} = modelLoaderFixture();
+    Object.assign(pane, {
+        hub: {}, manualJogs: new Map(), stopDrive () {}, stopClock () {}, releaseRadioConnection () {},
+        renodeCapabilities: () => ({}), teardown: method('teardown', '    /** Opens a MODELS entry', {}, {})
+    });
+    return {pane, openText};
+};
+
+test('rebuilding a firmware scene waits for its previous driver to release the hub', async () => {
+    const {pane, openText} = firmwareLoaderFixture();
+    const stopping = deferred();
+    const events = [];
+    pane.firmware = {driver: {end () { events.push('old driver closing'); return stopping.promise; }}};
+    pane.lib.openFirmwareRoute = async () => {
+        events.push('replacement opened');
+        return {driver: {end: async () => {}}, createHub () {}};
+    };
+    const opening = openText.call(pane, '0 next', 'next.ldr', null, {route: 'firmware'});
+    await new Promise(resolve => setImmediate(resolve));
+    const beforeClose = [...events];
+    stopping.resolve();
+    await opening;
+    assert.deepEqual(beforeClose, ['old driver closing']);
+    assert.deepEqual(events, ['old driver closing', 'replacement opened']);
+    assert.equal(pane.state.modelFile, 'next.ldr');
+});
+
+for (const failed of [false, true]) {
+    test(`replacing a firmware scene during ${failed ? 'failed' : 'in-flight'} startup waits without reusing its driver`, async () => {
+        const {pane, openText} = firmwareLoaderFixture();
+        const starting = deferred();
+        const events = [];
+        const old = {driver: {end: async () => {
+            if (!events.includes('old driver closed')) events.push('old driver closed');
+        }}, createHub () {}};
+        pane.lib.openFirmwareRoute = () => {
+            events.push('opening');
+            return events.filter(event => event === 'opening').length === 1 ? starting.promise :
+                Promise.resolve({driver: {end: async () => {}}, createHub () {}});
+        };
+        const first = openText.call(pane, '0 first', 'first.ldr', null, {route: 'firmware'});
+        await new Promise(resolve => setImmediate(resolve));
+        const latest = openText.call(pane, '0 latest', 'latest.ldr', null, {route: 'firmware'});
+        await new Promise(resolve => setImmediate(resolve));
+        const beforeClose = [...events];
+        if (failed) starting.reject(new Error('old emulator unavailable'));
+        else starting.resolve(old);
+        await Promise.all([first, latest]);
+        assert.deepEqual(beforeClose, ['opening']);
+        assert.deepEqual(events, failed ? ['opening', 'opening'] : ['opening', 'old driver closed', 'opening']);
+        assert.equal(pane.state.modelFile, 'latest.ldr');
+    });
+}

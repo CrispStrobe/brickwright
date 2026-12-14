@@ -2101,20 +2101,23 @@ against the previous fixed-width decoder produced matching results.
 ### Pico 2 (RP2350) display, BMP280, and servo
 
 The shared BMP280, RC servo, HD44780 20×4, SSD1306 text, and SH1106 text
-cards offer **Pico 2** for CrispBASIC, CrispLogo, and Cowgol. The loader
-uses each lesson's RP2350 ARM ELF with its original wiring in LabWired.
-The picker changes the available languages when the chip changes. The
-ACK consumers need an RP2350 ACK runtime.
+cards offer **Pico 2** for ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and
+ACK Pascal. The Circuit picker loads each lesson's RP2350 ARM ELF and its
+authored wiring in LabWired.
 
 ```sh
 node scripts/verify-crisplib-display-sensor-servo-matrix.mjs pico2
 ```
 
-The 15 firmware images passed 78 wired LabWired cases. The replay measures
-the two servo pulse widths and frame period. It
-compares the four LCD rows and both OLED images and checks the BMP280
-compensated readings. The fault scenarios exercise address NACK, a wrong
-BMP280 ID, OLED page-data NACK, held SCL and SDA, and a disconnected
-servo signal. Physical-board qualification remains pending.
+The 25 firmware routes passed 130 wired LabWired cases. The replay measures
+both servo pulse widths and the frame period, compares the four LCD rows
+and each OLED framebuffer, and checks the BMP280 compensated readings.
+It also tests address NACK, a wrong BMP280 ID, OLED page-data NACK, held SCL
+and SDA, and a disconnected servo signal.
+
+Each of the five edited CrispBASIC projects was exported as a ZIP, rebuilt to
+RP2350 ELF and UF2, and reimported into a matching Code Editor project.
+The rebuilt ELF replayed successfully with the saved wiring. Qualification
+covers the simulator.
 
 [Named APIs, Pico 2 wiring, and rebuild commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#pico-2-rp2350)

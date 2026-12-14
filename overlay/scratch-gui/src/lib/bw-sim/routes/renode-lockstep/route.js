@@ -80,11 +80,11 @@ export const openLockstepRoute = async ({transport, hubState = null, backend = '
         // Pause/Reset/close: the program stops before lockstep ends (when it runs, or a START is in line).
         beforeEnd: control || compile ? () => control?.stop() : null});
     if (control || compile) driver.observe(frame => control?.observe(frame));
-    if (hubState) {
-        hubState.configurationOwner = driver;
-        hubState.changed?.();
-    }
     try {
+        if (hubState) {
+            hubState.configurationOwner = driver;
+            hubState.changed?.();
+        }
         await driver.begin();
     } catch (error) {
         await driver.end().catch(() => {});

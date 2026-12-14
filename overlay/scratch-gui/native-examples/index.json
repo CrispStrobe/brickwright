@@ -8800,6 +8800,24 @@
     }
   },
   {
+    "id": "crisplib-pico2-bmp280-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 BMP280 temperature and pressure · ACK EM BASIC",
+      "de": "CrispLib Pico 2 BMP280 Temperatur und Druck · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-bmp280/circuit.json",
+      "rom": "crisplib-pico2-bmp280/ack-basic.elf",
+      "intro": "crisplib-pico2-bmp280/intro.md",
+      "introDE": "crisplib-pico2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
     "id": "crisplib-pico2-bmp280-crispbasic",
     "title": {
       "en": "CrispLib Pico 2 BMP280 temperature and pressure · CrispBASIC",
@@ -8850,6 +8868,42 @@
       "rom": "crisplib-pico2-bmp280/cowgol.elf",
       "intro": "crisplib-pico2-bmp280/intro.md",
       "introDE": "crisplib-pico2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-bmp280-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 BMP280 temperature and pressure · ACK Pascal",
+      "de": "CrispLib Pico 2 BMP280 Temperatur und Druck · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-bmp280/circuit.json",
+      "rom": "crisplib-pico2-bmp280/pascal.elf",
+      "intro": "crisplib-pico2-bmp280/intro.md",
+      "introDE": "crisplib-pico2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-servo-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 RC servo · ACK EM BASIC",
+      "de": "CrispLib Pico 2 RC-Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-servo/circuit.json",
+      "rom": "crisplib-pico2-servo/ack-basic.elf",
+      "intro": "crisplib-pico2-servo/intro.md",
+      "introDE": "crisplib-pico2-servo/intro.de.md"
     },
     "firmwareChip": "rp2350"
   },
@@ -8908,6 +8962,42 @@
     "firmwareChip": "rp2350"
   },
   {
+    "id": "crisplib-pico2-servo-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 RC servo · ACK Pascal",
+      "de": "CrispLib Pico 2 RC-Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-servo/circuit.json",
+      "rom": "crisplib-pico2-servo/pascal.elf",
+      "intro": "crisplib-pico2-servo/intro.md",
+      "introDE": "crisplib-pico2-servo/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-lcd20-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 20×4 LCD text · ACK EM BASIC",
+      "de": "CrispLib Pico 2 Text auf einem 20×4-LCD · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-lcd20/circuit.json",
+      "rom": "crisplib-pico2-lcd20/ack-basic.elf",
+      "intro": "crisplib-pico2-lcd20/intro.md",
+      "introDE": "crisplib-pico2-lcd20/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
     "id": "crisplib-pico2-lcd20-crispbasic",
     "title": {
       "en": "CrispLib Pico 2 20×4 LCD text · CrispBASIC",
@@ -8959,6 +9049,42 @@
       "introDE": "crisplib-pico2-lcd20/intro.de.md"
     },
     "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-lcd20-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 20×4 LCD text · ACK Pascal",
+      "de": "CrispLib Pico 2 Text auf einem 20×4-LCD · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-lcd20/circuit.json",
+      "rom": "crisplib-pico2-lcd20/pascal.elf",
+      "intro": "crisplib-pico2-lcd20/intro.md",
+      "introDE": "crisplib-pico2-lcd20/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-oled-text-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED text · ACK EM BASIC",
+      "de": "CrispLib Pico 2 SSD1306 OLED text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-oled-text/circuit.json",
+      "rom": "crisplib-pico2-oled-text/ack-basic.elf",
+      "intro": "crisplib-pico2-oled-text/intro.md",
+      "introDE": "crisplib-pico2-oled-text/intro.de.md"
+    },
     "firmwareChip": "rp2350"
   },
   {
@@ -9016,6 +9142,42 @@
     "firmwareChip": "rp2350"
   },
   {
+    "id": "crisplib-pico2-oled-text-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED text · ACK Pascal",
+      "de": "CrispLib Pico 2 SSD1306 OLED text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-oled-text/circuit.json",
+      "rom": "crisplib-pico2-oled-text/pascal.elf",
+      "intro": "crisplib-pico2-oled-text/intro.md",
+      "introDE": "crisplib-pico2-oled-text/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sh1106-text-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 SH1106 OLED text · ACK EM BASIC",
+      "de": "CrispLib Pico 2 SH1106 OLED text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-sh1106-text/circuit.json",
+      "rom": "crisplib-pico2-sh1106-text/ack-basic.elf",
+      "intro": "crisplib-pico2-sh1106-text/intro.md",
+      "introDE": "crisplib-pico2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
     "id": "crisplib-pico2-sh1106-text-crispbasic",
     "title": {
       "en": "CrispLib Pico 2 SH1106 OLED text · CrispBASIC",
@@ -9064,6 +9226,24 @@
     "files": {
       "circuit": "crisplib-pico2-sh1106-text/circuit.json",
       "rom": "crisplib-pico2-sh1106-text/cowgol.elf",
+      "intro": "crisplib-pico2-sh1106-text/intro.md",
+      "introDE": "crisplib-pico2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sh1106-text-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 SH1106 OLED text · ACK Pascal",
+      "de": "CrispLib Pico 2 SH1106 OLED text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-sh1106-text/circuit.json",
+      "rom": "crisplib-pico2-sh1106-text/pascal.elf",
       "intro": "crisplib-pico2-sh1106-text/intro.md",
       "introDE": "crisplib-pico2-sh1106-text/intro.de.md"
     },
