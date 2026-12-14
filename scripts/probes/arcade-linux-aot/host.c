@@ -53,7 +53,7 @@ static struct {
     int64_t x, y, rendered_x, rendered_y;
     int follow;
 } camera = {.follow = -1};
-static const struct arcade_tilemap *tilemap;
+static struct arcade_tilemap *tilemap;
 static uint64_t tilemap_generation;
 static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
@@ -120,7 +120,7 @@ void game_camera_at(int32_t x, int32_t y) {
     set_camera_offset((int64_t)x - WIDTH / 2, (int64_t)y - HEIGHT / 2);
 }
 
-void game_set_tilemap(const struct arcade_tilemap *map) {
+void game_set_tilemap(struct arcade_tilemap *map) {
     if (!tilemap_generation) tilemap_generation = ++sprite_generation;
     tilemap = map;
     if (map) current_tile_size = map->size;
@@ -277,8 +277,58 @@ static bool outside_tilemap(const struct arcade_tilemap *map, int64_t column, in
     return column < 0 || column >= map->width || row < 0 || row >= map->height;
 }
 
+static unsigned map_tile_index(const struct arcade_tilemap *map, int64_t column, int64_t row) {
+    return outside_tilemap(map, column, row) ? 0 : map->cells[row * map->width + column];
+}
+
 static bool map_wall(const struct arcade_tilemap *map, int64_t column, int64_t row) {
-    return outside_tilemap(map, column, row) || (map->walls && map->walls[row * map->width + column]);
+    return outside_tilemap(map, column, row) || map->walls[row * map->width + column];
+}
+
+static int tile_image_index(struct arcade_tilemap *map, const struct arcade_tile_image *image) {
+    for (int i = 0; i < map->image_count; i++) {
+        const struct arcade_tile_image *candidate = &map->images[i];
+        if (candidate->width == image->width && candidate->height == image->height &&
+            memcmp(candidate->pixels, image->pixels, (size_t)image->width * image->height) == 0) return i;
+    }
+    if (map->image_count == ARCADE_TILE_LIMIT) return -1;
+    const int index = map->image_count++;
+    map->images[index] = *image;
+    return index;
+}
+
+static int64_t tile_write_coordinate(int32_t coordinate, int size) {
+    // PXT's setters shift the location's signed 32-bit pixel center back to a cell.
+    const uint32_t center = (uint32_t)((int64_t)coordinate * size + size / 2);
+    const int64_t signed_center = center > INT32_MAX ? (int64_t)center - INT64_C(4294967296) : center;
+    return floor_divide(signed_center, size);
+}
+
+void game_set_tile(int32_t column, int32_t row, const struct arcade_tile_image *image) {
+    if (!tilemap) return;
+    const int index = tile_image_index(tilemap, image);
+    const int64_t x = tile_write_coordinate(column, tilemap->size);
+    const int64_t y = tile_write_coordinate(row, tilemap->size);
+    if (index >= 0 && !outside_tilemap(tilemap, x, y)) {
+        tilemap->cells[y * tilemap->width + x] = (unsigned char)index;
+    }
+}
+
+void game_set_wall(int32_t column, int32_t row, bool on) {
+    if (!tilemap) return;
+    const int64_t x = tile_write_coordinate(column, tilemap->size);
+    const int64_t y = tile_write_coordinate(row, tilemap->size);
+    if (!outside_tilemap(tilemap, x, y)) tilemap->walls[y * tilemap->width + x] = on;
+}
+
+bool game_tile_equals(int32_t column, int32_t row, const struct arcade_tile_image *image) {
+    if (!tilemap) return false;
+    const int index = tile_image_index(tilemap, image);
+    return index >= 0 && map_tile_index(tilemap, column, row) == (unsigned)index;
+}
+
+bool game_tile_is_wall(int32_t column, int32_t row) {
+    return tilemap && map_wall(tilemap, column, row);
 }
 
 static bool is_on_wall(const struct arcade_sprite *sprite, const struct arcade_tilemap *map) {
@@ -347,7 +397,7 @@ static void collide_axis(unsigned slot, const struct arcade_tilemap *map, struct
         const int64_t column = horizontal ? axis_cell : cross_cell;
         const int64_t row = horizontal ? cross_cell : axis_cell;
         if (!map_wall(map, column, row)) continue;
-        const unsigned tile = outside_tilemap(map, column, row) ? 0 : map->cells[row * map->width + column];
+        const unsigned tile = map_tile_index(map, column, row);
         if (seen[tile]) continue;
         seen[tile] = true;
         hits[count++] = (struct wall_hit){(int32_t)column, (int32_t)row};
@@ -501,8 +551,7 @@ static void draw_tilemap(SDL_Renderer *renderer) {
     for (int64_t x = first_x; x <= last_x; x++) {
         for (int64_t y = first_y; y <= last_y; y++) {
             // Arcade draws tile zero when it samples the row or column just outside the map.
-            const unsigned index = x < tilemap->width && y < tilemap->height ?
-                tilemap->cells[y * tilemap->width + x] : 0;
+            const unsigned index = map_tile_index(tilemap, x, y);
             const struct arcade_tile_image *image = &tilemap->images[index];
             draw_image(renderer, image->width, image->height, image->pixels,
                 (x - first_x) * size - residual_x, (y - first_y) * size - residual_y, true);

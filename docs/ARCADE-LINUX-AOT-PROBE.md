@@ -348,6 +348,48 @@ positions, axis assignments and a subtractive move with a signed-limit
 operand against the native coordinate guard.
 
 
+## Named image constants
+
+The Linux compiler accepts a top-level `const` assigned a literal `img`,
+or an `export const` image inside a named namespace such as `myTiles`.
+Reference the image by name in sprite creation and image changes,
+backgrounds and parallax layers, tilesets, and tile writes and comparisons.
+Size checks use the consuming API's dimensions. Sprite image references
+are limited to 16 × 16 pixels.
+
+The [fixture](../scripts/probes/arcade-linux-aot/named-images-game.ts)
+uses a named background, sprite, and tileset and compares live tile editing
+with pinned MakeCode Arcade. This subset covers immutable image constants
+declared in the authored TypeScript.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-named-images namedImages
+```
+
+
+## Live tile and wall edits
+
+Pass an inline `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
+`tiles.setWallAt`, `tiles.tileAtLocationEquals`, and
+`tiles.tileAtLocationIsWall`. Use a literal `img` or a named image constant for image edits and
+comparisons. Arcade matches images by dimensions and pixel content. Each
+declared map retains its edited cells, walls and tileset when another map
+becomes active. Image and collision state can be edited independently.
+
+The [fixture](../scripts/probes/arcade-linux-aot/tile-edit-game.ts) blocks the
+player at a closed gate, changes the image and removes the wall, then passes
+through the gate. It also checks map switches, a wall added to an initially
+empty mask, and out-of-map queries. The native stress replay fills all 256
+tile slots and checks the boundary and reuse of a registered image.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-edits tileEdits
+```
+
+Schedule tile writes outside synchronous wall-hit callbacks, where collision
+processing is still in progress.
+
+
 ## Walls and hit callbacks
 
 The [wall fixture](../scripts/probes/arcade-linux-aot/wall-game.ts) moves a
