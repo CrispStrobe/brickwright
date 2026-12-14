@@ -143,8 +143,8 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']
             .map(scenario => `stc89-${scenario}`));
-    assert.deepEqual(options([{kind: 'z80'}]), ['z80-gpio-peripherals', 'z80-keypad', 'z80-lcd20', 'z80-l293d']);
-    assert.deepEqual(options([{kind: 'w65c02'}]), ['via-gpio-peripherals', 'via-keypad', 'via-lcd20', 'via-l293d']);
+    assert.deepEqual(options([{kind: 'z80'}]), ['z80-gpio-peripherals', 'z80-keypad', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text', 'z80-l293d']);
+    assert.deepEqual(options([{kind: 'w65c02'}]), ['via-gpio-peripherals', 'via-keypad', 'via-lcd20', 'via-oled-text', 'via-sh1106-text', 'via-l293d']);
     assert.deepEqual(options([{kind: 'arduino_uno'}, {kind: 'arduino_uno'}]), []);
     assert.deepEqual(options([{kind: 'resistor'}]), []);
     assert.equal(crispBasicFirmwareProfilesForCircuit(undefined), crispBasicFirmwareProfiles);
@@ -153,7 +153,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
 test('Z80 firmware import uses the wired CrispLib I/O map and the complete CP/M RAM range', async () => {
     registerAllDevices();
     setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
-    for (const id of ['z80-gpio-peripherals', 'z80-keypad', 'z80-lcd20', 'z80-l293d']) {
+    for (const id of ['z80-gpio-peripherals', 'z80-keypad', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text', 'z80-l293d']) {
         const profile = crispBasicFirmwareProfiles.find(item => item.id === id);
         const fixture = JSON.parse(await readFile(new URL(`native-examples/${profile.fixture}`, overlay)));
         const map = await crispBasicZ80MachineConfig(profile, Circuit.fromJSON(fixture));

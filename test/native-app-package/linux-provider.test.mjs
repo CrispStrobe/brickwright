@@ -73,7 +73,8 @@ before(async () => {
     work = await mkdtemp(join(tmpdir(), 'brickwright-native-provider-'));
     source = '// Authored λ and ⚑ remain exact.\r\n' +
         (await readFile(join(root, 'scripts/probes/arcade-linux-aot/game.ts'), 'utf8')).replaceAll('\n', '\r\n');
-    original = await request(source);
+    const saved = await json(join(root, 'test/fixtures/native-app/arcade-editor-document.json'));
+    original = await request(source, {documentFields: {generationOptions: saved.generationOptions}});
     const authoring = join(work, 'authoring tree');
     await mkdir(authoring);
     const sourcePath = await jsonFile(authoring, 'source.json', original.snapshot);
@@ -223,6 +224,68 @@ test('a pinned build changes native behavior for a new revision while later call
         sha256(await readFile(join(delivered, 'application.tar.gz'))));
     assert.equal(verifyCli(output).status, 0);
     await replay(output, 'changed native observations', [[30, 60, 0], [43, 60, 0], [43, 52, 1], [30, 52, 1]], 660, 2160);
+});
+
+test('a saved editor document builds through the public CLI without removing its generation preferences', async () => {
+    // The source-only editor regression derives this exact saved record from
+    // the real importer constructor and methods, then saves and reopens it.
+    // Keep this native job independent of the full browser dependency tree.
+    const saved = await json(join(root, 'test/fixtures/native-app/arcade-editor-document.json'));
+    const edited = {...saved, revision: saved.revision + 1,
+        code: saved.code.replace('cursor.x += 8', 'cursor.x += 13').replace('cursor.x += -8', 'cursor.x += -13')
+            .replace('440, 80', '660, 45'), projections: {}};
+    const preferences = {...saved, generationOptions: {...saved.generationOptions, basicLineNumbers: true}};
+    const records = [];
+    for (const [index, document] of [saved, preferences, edited].entries()) {
+        const authoring = join(work, `saved editor input ${index}`);
+        await mkdir(authoring);
+        const documentPath = await jsonFile(authoring, 'document.json', document);
+        const sourcePath = join(authoring, 'source.json');
+        const profilePath = await jsonFile(authoring, 'profile.json', config());
+        const descriptorPath = join(authoring, 'descriptor.json');
+        const snapped = invoke('snapshot', documentPath, '--kind', 'authored', '--out', sourcePath);
+        assert.equal(snapped.status, 0, snapped.stdout + snapped.stderr);
+        const described = invoke('describe', sourcePath, '--config', profilePath, '--out', descriptorPath);
+        assert.equal(described.status, 0, described.stdout + described.stderr);
+        const expectedSource = await json(sourcePath);
+        const expectedDescriptor = await json(descriptorPath);
+        const output = join(work, `saved editor build ${index}`);
+        const built = invoke('build', sourcePath, '--descriptor', descriptorPath, '--provider', provider, '--out', output);
+        assert.equal(built.status, 0, built.stdout + built.stderr);
+        const relocated = join(work, `saved editor relocated ${index}`);
+        await rename(output, relocated);
+        await rm(authoring, {recursive: true});
+
+        const retained = await json(join(relocated, 'source.json'));
+        assert.deepEqual(retained, expectedSource);
+        assert.deepEqual(retained.source.generationOptions, document.generationOptions);
+        assert.equal(retained.source.code, document.code);
+        assert.equal(retained.source.revision, document.revision);
+        assert.deepEqual(await json(join(relocated, 'descriptor.json')), expectedDescriptor);
+        assert.equal(await readFile(join(relocated, 'arcade-app/source/game.ts'), 'utf8'), document.code);
+        const actualReceipt = await json(join(relocated, 'receipt.json'));
+        const map = await json(join(relocated, 'source-map.json'));
+        assert.equal(actualReceipt.source.snapshotSha256, retained.snapshotSha256);
+        assert.equal(actualReceipt.source.revision, document.revision);
+        assert.equal(actualReceipt.descriptorSha256, expectedDescriptor.descriptorSha256);
+        assert.equal(map.snapshotSha256, retained.snapshotSha256);
+        assert.equal(map.sourceRevision, document.revision);
+        const verified = verifyCli(relocated);
+        assert.equal(verified.status, 0, verified.stdout + verified.stderr);
+        const changed = index === 2;
+        const frames = await replay(relocated, `saved editor observations ${index}`, changed ?
+            [[30, 60, 0], [43, 60, 0], [43, 52, 1], [30, 52, 1]] :
+            [[30, 60, 0], [38, 60, 0], [38, 52, 1], [30, 52, 1]], changed ? 660 : 440, changed ? 2160 : 3840);
+        records.push({source: retained, receipt: actualReceipt, frames,
+            programSha256: sha256(await readFile(join(relocated, 'arcade-app/arcade-probe')))});
+    }
+    assert.notEqual(records[0].source.snapshotSha256, records[1].source.snapshotSha256);
+    assert.notEqual(records[0].receipt.receiptSha256, records[1].receipt.receiptSha256);
+    assert.equal(records[0].programSha256, records[1].programSha256,
+        'A BASIC view preference stays in the source identity without changing authored Arcade execution.');
+    assert.deepEqual(records[0].frames, records[1].frames);
+    assert.notEqual(records[0].source.snapshotSha256, records[2].source.snapshotSha256);
+    assert.notEqual(records[0].programSha256, records[2].programSha256);
 });
 
 test('an actual SDK lock mismatch refuses the compiled result and removes unpublished output', async () => {

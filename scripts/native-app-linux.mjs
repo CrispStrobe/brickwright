@@ -14,6 +14,13 @@ import {verifyArcadePackageDirectory} from './probes/arcade-linux-aot/package.mj
 export const LINUX_ARCADE_PROVIDER = Object.freeze({id: 'arcade-linux-x86_64-experimental', version: '1'});
 export const LINUX_ARCADE_HOST_ABI = 'brickwright-arcade-probe-sdl2-v1';
 const operations = ['arcade.probe-v1'];
+// Ordinary Code documents retain preferences for their generated language
+// views. These preferences leave the exact authored Arcade listing authoritative.
+// Admit only this reviewed configuration; another driver or execution mode
+// requires its own semantic qualification. Keep every preference in the
+// snapshot and its digest, including explicitly recorded default values.
+const authoredOptions = Object.freeze({driver: 'shim', async: false, events: false,
+    basicProfile: 'crispbasic', basicLineNumbers: true});
 const packageScript = fileURLToPath(new URL('./probes/arcade-linux-aot/package.mjs', import.meta.url));
 const payload = ['LICENSE', 'README.md', 'arcade-probe', 'generated/game.c', 'manifest.json',
     'runtime/host.c', 'runtime/host.h', 'runtime/values.h', 'source/game.ts'];
@@ -50,9 +57,21 @@ export async function validateLinuxArcadeRequest (snapshot, descriptor) {
             document.execution !== null) {
             add('app-provider-source', 'Select authored JavaScript with runtime javascript, target arcade and no execution override.', 'source');
         }
-        if (!same(document.generationOptions, {}) || ['pascal', 'llvm', 'crisplibFirmwareProfile'].some(key =>
-            Object.hasOwn(document, key))) {
-            add('app-provider-options', 'This experimental provider requires empty generation options and no other compiler selectors.', 'source.generationOptions');
+        for (const [key, value] of Object.entries(document.generationOptions)) {
+            const admitted = key === 'basicLineNumbers' ? typeof value === 'boolean' :
+                Object.hasOwn(authoredOptions, key) && value === authoredOptions[key];
+            if (!admitted) {
+                add('app-provider-options', key === 'basicLineNumbers' ?
+                    'The BASIC line-number preference must be a boolean.' : Object.hasOwn(authoredOptions, key) ?
+                    `The authored Arcade provider requires ${key} to be ${JSON.stringify(authoredOptions[key])}.` :
+                    `The authored Arcade provider does not implement generation option ${key}.`,
+                `source.generationOptions.${key}`);
+            }
+        }
+        for (const key of ['pascal', 'llvm', 'crisplibFirmwareProfile']) {
+            if (Object.hasOwn(document, key)) {
+                add('app-provider-options', 'The authored Arcade provider does not accept another compiler selector.', `source.${key}`);
+            }
         }
         if (Buffer.from(document.code, 'utf8').toString('utf8') !== document.code) {
             add('app-source-encoding', 'Authored text contains an unpaired UTF-16 surrogate and cannot be preserved as UTF-8.', 'source.code');
@@ -205,6 +224,10 @@ It points directly to this installed location; regenerate it after moving.
 Window branding and an OS-wide installation are not implemented.
 
 source.json preserves the authored JavaScript document, whose target is Arcade.
+It also retains reviewed editor preferences: the shim driver, synchronous
+generation without event wrappers, the CrispBASIC projection profile and
+either BASIC line-number setting. Preferences remain part of the source hash;
+they do not rewrite the authored program. Other options refuse before building.
 The provider feeds its exact UTF-8 text to the bounded Arcade TypeScript parser;
 the generated source/game.ts filename does not change source ownership.
 source-map.json contains C statement anchors, not expression or block maps.
@@ -216,8 +239,8 @@ libraries and optional SDL device plugins retain the exclusions in manifest.json
 Unknown system-library licenses/versions use NOASSERTION and content identity;
 consult the supplying Linux distribution. No system libraries are redistributed.
 Physical graphics/audio, saved state and a distribution-wide OS floor are not
-qualified by this experimental provider. Blocks, pseudocode, BASIC and ordinary
-editor generation options require their own explicit adapters.
+qualified by this experimental provider. Blocks, pseudocode, BASIC, external
+assets, other editor modes and complete saved projects need separate adapters.
 `;
 
 /** Return a complete directory; failed/cancelled builds never publish a result. */

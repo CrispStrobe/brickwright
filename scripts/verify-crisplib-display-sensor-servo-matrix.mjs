@@ -8,7 +8,8 @@ import {fileURLToPath} from 'node:url';
 const examples = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
 const verifier = fileURLToPath(new URL('./verify-crisplib-display-sensor-servo.mjs', import.meta.url));
 const index = JSON.parse(await readFile(new URL('index.json', examples), 'utf8'));
-const parts = ['bmp280', 'servo', 'lcd20', 'oled-text', 'sh1106-text'];
+const displays = ['lcd20', 'oled-text', 'sh1106-text'];
+const parts = ['bmp280', 'servo', ...displays];
 const platforms = {
     uno: 'avr',
     nano: 'avr',
@@ -20,14 +21,18 @@ const platforms = {
     via: 'via'
 };
 const selected = process.argv.slice(2);
-assert.ok(selected.every(profile => Object.hasOwn(platforms, profile)),
-    `Usage: node ${process.argv[1]} [${Object.keys(platforms).join('|')} ...]`);
+const boards = Object.keys(platforms);
+assert.ok(selected.every(value => boards.includes(value) || parts.includes(value)),
+    `Usage: node ${process.argv[1]} [${boards.join('|')} ...] [${parts.join('|')} ...]`);
+const selectedBoards = selected.filter(value => boards.includes(value));
+const selectedParts = selected.filter(value => parts.includes(value));
 let routes = 0;
 let cases = 0;
 let failures = 0;
-for (const profile of new Set(selected.length ? selected : Object.keys(platforms))) {
+for (const profile of new Set(selectedBoards.length ? selectedBoards : boards)) {
     const platform = platforms[profile];
-    for (const device of ['z80', 'via'].includes(profile) ? ['lcd20'] : parts) {
+    for (const device of ['z80', 'via'].includes(profile) ? displays : parts) {
+        if (selectedParts.length && !selectedParts.includes(device)) continue;
         const name = `crisplib-${platform}-${device}`;
         const entries = index.filter(entry => entry.id.startsWith(`${name}-`) && entry.files?.rom);
         assert.equal(entries.length, 5, name);
@@ -47,5 +52,6 @@ for (const profile of new Set(selected.length ? selected : Object.keys(platforms
         }
     }
 }
+assert.ok(routes, 'No packaged firmware matches the selected boards and devices');
 console.log(JSON.stringify({routes, cases, failures}));
 process.exitCode = failures ? 1 : 0;

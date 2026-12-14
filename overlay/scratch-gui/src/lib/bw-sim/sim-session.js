@@ -352,8 +352,9 @@ export class SimSession {
      * the poses when it comes back (idle() waits for that).
      */
     tick (ms) {
+        if (this._disposed || this.failed) return;
+        if (!Number.isFinite(ms) || ms < 0) throw new RangeError('Physics step must be a finite, non-negative duration.');
         if (this.worker) {
-            if (this._disposed || this.failed) return;
             this._pendingMs += ms;
             if (this.bridge) this._steps += this.bridge.due(ms);
             else this._ticks.push(ms);
@@ -364,7 +365,6 @@ export class SimSession {
             this.runner.tick(ms);
             return;
         }
-        if (this.failed) return;
         if (this.bridge) this.bridge.tick(ms);
         else this.core.step(ms / 1000);
         const snap = this.core.snapshot();
@@ -379,10 +379,17 @@ export class SimSession {
         this._advanced();
     }
 
-    /** Resolves when every tick so far has reached the hub (at once on this thread). */
+    /** Worker work still awaiting admission, including publication to the hub and observers. */
+    get physicsPending () {
+        return this.worker && !this._disposed && !this.failed &&
+            Boolean(this._inFlight || this._due() || this._pendingMs > 0);
+    }
+
+    /** Resolves when pending ticks have reached the hub or the scene is disposed. */
     idle () {
+        if (this.failed) return Promise.reject(this.failed);
         if (this.runner) return this.runner.idle();
-        if (!this.worker || (!this._inFlight && !this._due())) return Promise.resolve();
+        if (!this.physicsPending) return Promise.resolve();
         return new Promise((resolve, reject) => this._idle.push({resolve, reject}));
     }
 
@@ -470,6 +477,11 @@ export class SimSession {
 
     _send () {
         if (this._inFlight || this._disposed || this.failed) return;
+        try { this._sendPending(); }
+        catch (error) { this._fail(error); }
+    }
+
+    _sendPending () {
         if (!this._due()) {
             // Ticks too short for a step still count as simulated time, as on this thread.
             if (this._pendingMs > 0 && !this._inFlight) { this.time += this._pendingMs; this._pendingMs = 0; this._advanced(); }
@@ -504,10 +516,17 @@ export class SimSession {
 
     _post (batch, redo) {
         const sent = this._inFlight = {batch, at: now()};
-        this.client.simBatch({scene: this.scene, steps: batch.steps, ticks: batch.ticks, hubs: batch.hubs, redo, observation: batch.observation,
-            ...(batch.startupDiagnostic ? {startupDiagnostic: batch.startupDiagnostic} : {})}).then(
-            reply => { if (this._inFlight === sent) this._receive(sent, reply); },
-            error => { if (this._inFlight === sent) this._fail(error); });
+        const fail = error => { if (this._inFlight === sent) this._fail(error); };
+        try {
+            const response = this.client.simBatch({scene: this.scene, steps: batch.steps, ticks: batch.ticks,
+                hubs: batch.hubs, redo, observation: batch.observation,
+                ...(batch.startupDiagnostic ? {startupDiagnostic: batch.startupDiagnostic} : {})});
+            Promise.resolve(response).then(reply => {
+                if (this._inFlight === sent) this._receive(sent, reply);
+            }).catch(fail);
+        } catch (error) {
+            fail(error);
+        }
     }
 
     _receive (sent, reply) {
@@ -533,7 +552,11 @@ export class SimSession {
                 return;
             }
         }
-        // A diverged batch reaches neither the hubs nor the mirror: they keep the last finite step.
+        // A malformed or diverged batch reaches neither the hubs nor the mirror.
+        if (!Number.isFinite(reply.t) || reply.bodies?.length !== this.core.bodyIds.length * 7 ||
+            reply.joints?.length !== this.core.jointIds.length * 2 || !Array.prototype.every.call(reply.joints, Number.isFinite)) {
+            throw new Error('The physics worker returned an invalid scene snapshot.');
+        }
         const bad = nonFiniteBody(reply.bodies);
         if (bad >= 0) {
             stats.mainMs += now() - start;
@@ -550,9 +573,10 @@ export class SimSession {
         stats.batches++;
         stats.steps += batch.steps || 0;
         this.time += batch.ms;
-        this._inFlight = null;
         stats.mainMs += now() - start;
         this._advanced();
+        if (this._inFlight !== sent) return;
+        this._inFlight = null;
         this._send();
     }
 
@@ -569,16 +593,22 @@ export class SimSession {
     }
 
     _settle () {
-        if (this._inFlight || this._due()) return;
+        if (this.physicsPending) return;
         const waiting = this._idle;
         this._idle = [];
         for (const w of waiting) w.resolve();
     }
 
     _fail (error) {
+        if (this._disposed || this.failed) return;
         this.failed = error;
         this._viewSnapshot = null;
         this._inFlight = null;
+        if (this.worker) {
+            this._steps = 0;
+            this._ticks = [];
+            this._pendingMs = 0;
+        }
         const waiting = this._idle || [];
         this._idle = [];
         for (const w of waiting) w.reject(error);
@@ -600,6 +630,7 @@ export class SimSession {
     }
 
     dispose () {
+        if (this._disposed) return;
         this._disposed = true;
         this._viewSnapshot = null;
         this._measurementCollector?.detach();
@@ -617,6 +648,7 @@ export class SimSession {
             this._inFlight = null;
             this._steps = 0;
             this._ticks = [];
+            this._pendingMs = 0;
             this._settle();
         } else this.core.destroy();
     }

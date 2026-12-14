@@ -8029,5 +8029,349 @@
       "introDE": "crisplib-via-lcd20/intro.de.md"
     },
     "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-z80-oled-text-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED text · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-oled-text/circuit.json",
+      "rom": "crisplib-z80-oled-text/ack-basic.com",
+      "intro": "crisplib-z80-oled-text/intro.md",
+      "introDE": "crisplib-z80-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-oled-text-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED text · CrispBASIC",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-oled-text/circuit.json",
+      "rom": "crisplib-z80-oled-text/crispbasic.com",
+      "intro": "crisplib-z80-oled-text/intro.md",
+      "introDE": "crisplib-z80-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-oled-text-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED text · CrispLogo",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-oled-text/circuit.json",
+      "rom": "crisplib-z80-oled-text/logo.com",
+      "intro": "crisplib-z80-oled-text/intro.md",
+      "introDE": "crisplib-z80-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-oled-text-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED text · Cowgol",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-oled-text/circuit.json",
+      "rom": "crisplib-z80-oled-text/cowgol.com",
+      "intro": "crisplib-z80-oled-text/intro.md",
+      "introDE": "crisplib-z80-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-oled-text-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED text · ACK Pascal",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-oled-text/circuit.json",
+      "rom": "crisplib-z80-oled-text/pascal.com",
+      "intro": "crisplib-z80-oled-text/intro.md",
+      "introDE": "crisplib-z80-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-sh1106-text-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M SH1106 OLED text · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M SH1106 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-sh1106-text/circuit.json",
+      "rom": "crisplib-z80-sh1106-text/ack-basic.com",
+      "intro": "crisplib-z80-sh1106-text/intro.md",
+      "introDE": "crisplib-z80-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-sh1106-text-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M SH1106 OLED text · CrispBASIC",
+      "de": "CrispLib Z80/CP/M SH1106 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-sh1106-text/circuit.json",
+      "rom": "crisplib-z80-sh1106-text/crispbasic.com",
+      "intro": "crisplib-z80-sh1106-text/intro.md",
+      "introDE": "crisplib-z80-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-sh1106-text-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M SH1106 OLED text · CrispLogo",
+      "de": "CrispLib Z80/CP/M SH1106 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-sh1106-text/circuit.json",
+      "rom": "crisplib-z80-sh1106-text/logo.com",
+      "intro": "crisplib-z80-sh1106-text/intro.md",
+      "introDE": "crisplib-z80-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-sh1106-text-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M SH1106 OLED text · Cowgol",
+      "de": "CrispLib Z80/CP/M SH1106 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-sh1106-text/circuit.json",
+      "rom": "crisplib-z80-sh1106-text/cowgol.com",
+      "intro": "crisplib-z80-sh1106-text/intro.md",
+      "introDE": "crisplib-z80-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-sh1106-text-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M SH1106 OLED text · ACK Pascal",
+      "de": "CrispLib Z80/CP/M SH1106 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-sh1106-text/circuit.json",
+      "rom": "crisplib-z80-sh1106-text/pascal.com",
+      "intro": "crisplib-z80-sh1106-text/intro.md",
+      "introDE": "crisplib-z80-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-oled-text-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 SSD1306 OLED text · ACK EM BASIC",
+      "de": "CrispLib 65C02 SSD1306 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-oled-text/circuit.json",
+      "rom": "crisplib-via-oled-text/ack-basic.bin",
+      "intro": "crisplib-via-oled-text/intro.md",
+      "introDE": "crisplib-via-oled-text/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-oled-text-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 SSD1306 OLED text · CrispBASIC",
+      "de": "CrispLib 65C02 SSD1306 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-oled-text/circuit.json",
+      "rom": "crisplib-via-oled-text/crispbasic.bin",
+      "intro": "crisplib-via-oled-text/intro.md",
+      "introDE": "crisplib-via-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-oled-text-logo",
+    "title": {
+      "en": "CrispLib 65C02 SSD1306 OLED text · CrispLogo",
+      "de": "CrispLib 65C02 SSD1306 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-oled-text/circuit.json",
+      "rom": "crisplib-via-oled-text/logo.bin",
+      "intro": "crisplib-via-oled-text/intro.md",
+      "introDE": "crisplib-via-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-oled-text-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 SSD1306 OLED text · Cowgol",
+      "de": "CrispLib 65C02 SSD1306 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-oled-text/circuit.json",
+      "rom": "crisplib-via-oled-text/cowgol.bin",
+      "intro": "crisplib-via-oled-text/intro.md",
+      "introDE": "crisplib-via-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-oled-text-pascal",
+    "title": {
+      "en": "CrispLib 65C02 SSD1306 OLED text · ACK Pascal",
+      "de": "CrispLib 65C02 SSD1306 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-oled-text/circuit.json",
+      "rom": "crisplib-via-oled-text/pascal.bin",
+      "intro": "crisplib-via-oled-text/intro.md",
+      "introDE": "crisplib-via-oled-text/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-sh1106-text-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 SH1106 OLED text · ACK EM BASIC",
+      "de": "CrispLib 65C02 SH1106 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-sh1106-text/circuit.json",
+      "rom": "crisplib-via-sh1106-text/ack-basic.bin",
+      "intro": "crisplib-via-sh1106-text/intro.md",
+      "introDE": "crisplib-via-sh1106-text/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-sh1106-text-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 SH1106 OLED text · CrispBASIC",
+      "de": "CrispLib 65C02 SH1106 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-sh1106-text/circuit.json",
+      "rom": "crisplib-via-sh1106-text/crispbasic.bin",
+      "intro": "crisplib-via-sh1106-text/intro.md",
+      "introDE": "crisplib-via-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-sh1106-text-logo",
+    "title": {
+      "en": "CrispLib 65C02 SH1106 OLED text · CrispLogo",
+      "de": "CrispLib 65C02 SH1106 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-sh1106-text/circuit.json",
+      "rom": "crisplib-via-sh1106-text/logo.bin",
+      "intro": "crisplib-via-sh1106-text/intro.md",
+      "introDE": "crisplib-via-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-sh1106-text-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 SH1106 OLED text · Cowgol",
+      "de": "CrispLib 65C02 SH1106 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-sh1106-text/circuit.json",
+      "rom": "crisplib-via-sh1106-text/cowgol.bin",
+      "intro": "crisplib-via-sh1106-text/intro.md",
+      "introDE": "crisplib-via-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-sh1106-text-pascal",
+    "title": {
+      "en": "CrispLib 65C02 SH1106 OLED text · ACK Pascal",
+      "de": "CrispLib 65C02 SH1106 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-sh1106-text/circuit.json",
+      "rom": "crisplib-via-sh1106-text/pascal.bin",
+      "intro": "crisplib-via-sh1106-text/intro.md",
+      "introDE": "crisplib-via-sh1106-text/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02"
   }
 ]

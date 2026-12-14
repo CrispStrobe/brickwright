@@ -17,7 +17,7 @@ enum arcade_alignment {
     ARCADE_ALIGN_LEFT, ARCADE_ALIGN_RIGHT, ARCADE_ALIGN_TOP, ARCADE_ALIGN_BOTTOM, ARCADE_ALIGN_CENTER
 };
 
-struct arcade_tile_image {
+struct arcade_image {
     int width, height;
     const unsigned char *pixels;
 };
@@ -27,16 +27,16 @@ enum { ARCADE_TILE_LIMIT = 256 };
 struct arcade_tilemap {
     int width, height, size;
     unsigned char *cells;
-    struct arcade_tile_image *images;
+    struct arcade_image *images;
     unsigned char *walls;
     int image_count;
 };
 
 void game_set_tilemap(struct arcade_tilemap *map);
-void game_watch_tile(unsigned slot, const struct arcade_tile_image *tile);
-void game_set_tile(int32_t column, int32_t row, const struct arcade_tile_image *tile);
+void game_watch_tile(unsigned slot, const struct arcade_image *tile);
+void game_set_tile(int32_t column, int32_t row, const struct arcade_image *tile);
 void game_set_wall(int32_t column, int32_t row, bool on);
-bool game_tile_equals(int32_t column, int32_t row, const struct arcade_tile_image *tile);
+bool game_tile_equals(int32_t column, int32_t row, const struct arcade_image *tile);
 bool game_tile_is_wall(int32_t column, int32_t row);
 void game_place_on_tile(unsigned slot, int32_t column, int32_t row);
 void game_camera_at(int32_t x, int32_t y);
@@ -50,6 +50,9 @@ void game_destroy(unsigned slot);
 void game_z(unsigned slot, int32_t z);
 void game_flag(unsigned slot, enum arcade_sprite_flag flag, bool enabled);
 void game_image(unsigned slot, int width, int height, const unsigned char *pixels);
+void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
+    unsigned count, unsigned interval, bool loop);
+void game_stop_image_animation(unsigned slot);
 bool game_overlaps(unsigned first, unsigned second);
 void game_observe_overlap(unsigned first, unsigned second);
 bool game_overlap_ready(void);
@@ -58,6 +61,9 @@ int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding 
 int32_t game_sprite_size(unsigned slot, bool horizontal);
 void game_position(unsigned slot, int32_t x, int32_t y);
 void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate);
+void game_set_velocity(unsigned slot, int32_t x, int32_t y);
+void game_set_velocity_axis(unsigned slot, bool horizontal, int32_t speed);
+int32_t game_sprite_velocity(unsigned slot, bool horizontal);
 void game_move(unsigned slot, int64_t dx, int64_t dy);
 void game_tone(int hz, int milliseconds);
 uint64_t game_runtime_ms(void);

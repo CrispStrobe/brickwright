@@ -416,3 +416,38 @@ test('Arcade tile overlap binds the watched image and callback location to nativ
     assert.throws(() => lowerArcadeProbe(source.replace('location.column >= 2', 'location.x >= 2'), 'tile-contact-game.ts'),
         /tile-contact-game\.ts:\d+:\d+ Use column or row to read the tile overlap location/);
 });
+
+test('Arcade image animation lowers named and literal frames with positioned profile checks', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/image-animation-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'image-animation-game.ts');
+    assert.match(result, /struct arcade_image \*const arcade_animation_0\[\]/);
+    assert.match(result, /game_start_image_animation\(0, arcade_animation_0, 3, 40, true\)/);
+    assert.match(result, /game_stop_image_animation\(0\)/);
+    assert.match(lowerArcadeProbe(source.replace('[red, cyanWide, green], 40, true', '[red]')),
+        /game_start_image_animation\(0, arcade_animation_0, 1, 500, false\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('[red, cyanWide, green]', '[]'), 'animation.ts'),
+        /animation\.ts:\d+:\d+ Expected a literal array of 1 through 32 Arcade image frames/);
+    assert.throws(() => lowerArcadeProbe(source.replace(', 40, true)', ', -1, true)'), 'animation.ts'),
+        /animation\.ts:\d+:\d+ Integer must be between 0 and 60000/);
+    assert.throws(() => lowerArcadeProbe(source.replace(', 40, true)', ', 40, 1)'), 'animation.ts'),
+        /animation\.ts:\d+:\d+ Expected an Arcade boolean value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('AnimationTypes.ImageAnimation', 'AnimationTypes.MovementAnimation'),
+        'animation.ts'), /animation\.ts:\d+:\d+ Use ImageAnimation or All/);
+});
+
+test('Arcade velocity lowers integer setters and reads in the collision-free profile', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/velocity-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'velocity-game.ts');
+    assert.match(result, /game_set_velocity\(0, value_\d+, -23\)/);
+    assert.match(result, /game_set_velocity_axis\(0, false, 0\)/);
+    assert.match(result, /game_sprite_velocity\(0, true\)/);
+    assert.throws(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'velocity-game.ts'),
+        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without tilemaps or registered sprite overlaps/);
+    const registeredOverlap = source +
+        '\nlet rival = sprites.create(img`2`, SpriteKind.Enemy)' +
+        '\nsprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, (player, foe) => {})';
+    assert.throws(() => lowerArcadeProbe(registeredOverlap, 'velocity-game.ts'),
+        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without tilemaps or registered sprite overlaps/);
+    assert.throws(() => lowerArcadeProbe(source.replace('ship.vy = 0', 'ship.vy = false'), 'velocity-game.ts'),
+        /velocity-game\.ts:\d+:\d+ Expected an Arcade number value/);
+});

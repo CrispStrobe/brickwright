@@ -43,7 +43,9 @@ import {readFile, writeFile} from 'node:fs/promises';
 const code = await readFile('scripts/probes/arcade-linux-aot/game.ts', 'utf8');
 const document = {
   version: 1, lang: 'javascript', selectedLang: 'javascript', code, revision: 1,
-  runtime: 'javascript', target: 'arcade', generationOptions: {},
+  runtime: 'javascript', target: 'arcade',
+  generationOptions: {driver: 'shim', async: false, events: false,
+    basicProfile: 'crispbasic', basicLineNumbers: false},
   execution: null, projections: {}
 };
 await writeFile('arcade-document.json', JSON.stringify(document, null, 2) + '\n');
@@ -52,12 +54,35 @@ NODE
 node bin/bwlite.mjs app snapshot arcade-document.json --kind authored --out source.json
 ```
 
-This first adapter requires empty generation options, no compiler selectors
-and no external assets. Inline image literals are compiled with the listing.
-Existing editor records normally contain generation options; exporting those
-records needs a future explicit adapter. Do not delete options from an
-existing document merely to make admission succeed: their semantics must be
-understood and preserved by that adapter.
+Saved authored Code documents can retain the following reviewed preferences.
+An empty object or a subset of these keys also remains supported.
+
+| Preference | Admitted value | Meaning for this authored Arcade build |
+| --- | --- | --- |
+| `driver` | `"shim"` | Retains the reviewed editor driver selection |
+| `async` | `false` | Does not request asynchronous generated wrappers |
+| `events` | `false` | Does not request generated event wrappers |
+| `basicProfile` | `"crispbasic"` | Retains the BASIC projection preference; the authored program remains Arcade |
+| `basicLineNumbers` | `false` or `true` | Retains the BASIC view's line-number preference |
+
+The live editor initially stores `basicLineNumbers: false`; older or partial
+editor state can store `true`. Both values remain in `source.json` and its
+source/snapshot hashes. Changing this preference changes the source identity
+without changing the compiled Arcade program. The provider passes the exact
+authored text to the compiler and never regenerates it from these preferences.
+
+Unknown keys, other values or types, execution overrides and other compiler
+selectors refuse with a diagnostic at the relevant option path. Keep the saved
+options intact when passing a record to `app snapshot`; do not remove settings
+to bypass a refusal. Inline image literals are compiled with the listing.
+External assets and complete `.sb3` project extraction remain separate work:
+this provider does not discard stage media or choose another authored source
+from an archive. Editor export controls are also still pending.
+
+The checked [saved editor document](../test/fixtures/native-app/arcade-editor-document.json)
+is another complete input for the same commands. Its source test derives it
+from the real editor constructor, authored-document methods and save/reopen
+path, rather than inventing a native-only document shape.
 
 The snapshot retains the exact text, including Unicode, line endings and the
 authored revision. Unpaired UTF-16 surrogates refuse because they cannot be
@@ -193,6 +218,13 @@ The receipt identifies the provider and host ABI and records three locks:
 | Runtime | The exact compiled host and value-helper source files |
 | SDK | Observed build headers/tool drivers and Linux dynamic-library inventory |
 
+The provider's version identifies its admission contract. The compiler lock
+covers the underlying probe compiler and package sources; it does not hash
+the application adapter or shared contract modules. Source preferences remain
+bound through the snapshot, descriptor and receipt digests. These are distinct
+identity boundaries, not a claim that the entire build service is hermetically
+locked.
+
 An optional descriptor `build` record can require the exact `{provider,
 locks, hostAbi}` from a prior receipt. A different observed identity refuses
 publication. Without that optional pin, the descriptor requests the admitted
@@ -243,6 +275,15 @@ cancellation. Run it on the configured Linux build host:
 node --test test/native-app-package/linux-provider.test.mjs
 ```
 
+The saved-document replay also runs the public `snapshot`, `describe` and
+`build` commands on the editor-produced fixture. It relocates and runs the
+original, a BASIC preference-only change, and an authored source edit with
+an empty `PATH`. Independent full-frame pixels, controller events and PCM
+observations verify the result. The preference-only change keeps identical
+ELF bytes while changing the source and receipt identities; the authored edit
+changes both the native behavior and the executable. The default source suite
+checks the actual editor producer, retained preferences and precise refusals.
+
 The desktop entry tests require Python 3, libgio and desktop-file-utils on
 the test host. They validate the entry and ask GIO to start it, then check
 the actual process executable and arguments under Linux. These test tools
@@ -253,7 +294,8 @@ runs these tests with the existing package and lowering checks. SDL dummy
 drivers exercise rendering, input and audio queues. Physical display/audio,
 saved data, menu presentation, an OS floor and additional CPUs remain open
 under NA-05a. NA-10 also remains open for Blocks/pseudocode/BASIC adapters,
-ordinary editor documents and editor export controls.
+external-resource and project-archive adapters, other editor modes and editor
+export controls.
 
 Hosted artifacts include `provider-result.tar.gz` and
 `provider-result.sha256`. Extract this transport archive to preserve executable

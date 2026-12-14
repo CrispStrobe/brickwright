@@ -50,6 +50,7 @@
   "native-app-contract.test.mjs",
   "native-app-artifact.test.mjs",
   "native-app-cli.test.mjs",
+  "native-app-editor-document.test.mjs",
   "wedo2-scratchlink-session.test.mjs",
   "kim1-tape-launch-ownership.test.mjs",
   "sound-tab-deferral.test.mjs",

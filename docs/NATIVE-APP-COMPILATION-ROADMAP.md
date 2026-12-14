@@ -28,9 +28,42 @@ maps, build locks and verified receipts. Build/link/package are separate from
 execution/signing, and cancellation preserves existing destinations.
 The public verifier checks Unix executable permissions separately from binary
 digests, including a permission-only corruption and repair of the delivered ELF.
-Blocks/pseudocode/BASIC adapters, ordinary editor document options, production
-source-profile admission, portable SDL lifecycle and platform qualification
+Blocks/pseudocode/BASIC adapters, other editor modes, external-resource and
+project-archive adapters, production source-profile admission, portable SDL
+lifecycle and platform qualification
 remain open. No new platform cell is qualified by the contract itself.
+
+### Saved editor document delivery — 14 December 2026
+
+The Linux provider now accepts the ordinary authored JavaScript/Arcade Code
+document with its reviewed generation preferences retained. The shim driver,
+synchronous generation without event wrappers, CrispBASIC projection
+preference and either BASIC line-number setting have explicit admission.
+Unknown, mistyped or other settings refuse at their option paths. The selected
+authored text, revision and complete preference object remain in the snapshot;
+the provider never deletes options or regenerates the source to admit it.
+
+The source regression constructs the actual editor state and exercises its
+authored-source, autosave and reopen methods. Its complete saved fixture is
+also the input to the native CLI replay: snapshot, describe, build, relocate
+and execute with no development tools on `PATH`. A BASIC preference-only
+change keeps identical program bytes and native observations while changing
+the source and receipt identities. An authored edit changes the executable,
+movement and tone. Stale descriptors and selected generated views still fail.
+
+This is a bounded NA-00/10 source handoff. Whole `.sb3` extraction, external
+assets, editor build/export controls and general Blocks/pseudocode/BASIC
+applications remain open. The [provider guide](NATIVE-APP-LINUX-PROVIDER.md)
+lists the exact admitted options and build-identity boundary. The source
+producer check runs in the default source suite; the Linux workflow executes
+the native consumer and retains the tested package.
+
+Local qualification passed 6 actual-editor producer tests, the complete
+1,116-test source suite, 131 Linux lowering/package/provider checks and 15
+integration policy/mirror checks, all with zero skips. The combined native
+run includes the landed image-animation and Fx8 velocity implementations.
+Fresh hosted qualification and the independent integration blockers below
+still govern PR #2759; this local result does not mark its merge complete.
 
 ## Goal and architectural decision
 
@@ -545,7 +578,10 @@ editor coverage.
 
 The CLI input/descriptor/receipt boundary is implemented as `brickwright app`.
 The Linux provider returns the requested artifact before reporting build
-success. Editor provider controls, progress and cancellation remain
+success. Saved authored Arcade documents now retain their reviewed editor
+preferences through that same CLI path, with actual editor persistence and
+native replay coverage. Archive/resource adapters and editor provider
+controls, progress and cancellation remain
 part of this task; the existing standalone export actions keep their own scope.
 
 - [ ] Expose target/profile, actual capability, required build provider and

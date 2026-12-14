@@ -54,6 +54,7 @@ export class PhysicsClient {
         this._port = port;
         this._nextId = 1;
         this._pending = new Map();
+        this.failed = null;
         const onMessage = e => {
             const msg = e?.data ?? e;
             if (!msg || typeof msg.id === 'undefined') return;
@@ -70,12 +71,7 @@ export class PhysicsClient {
         // every request instead of leaving it pending (the session then falls back).
         // Unreadable replies likewise cannot be correlated to a request, so a
         // messageerror must fail the whole connection rather than strand a batch.
-        const onError = e => {
-            const error = new Error(e?.message || 'the physics worker failed');
-            for (const pending of this._pending.values()) pending.reject(error);
-            this._pending.clear();
-            this.failed = error;
-        };
+        const onError = e => this._fail(new Error(e?.message || 'the physics worker failed'));
         if (typeof port.addEventListener === 'function') {
             port.addEventListener('message', onMessage);
             port.addEventListener('error', onError);
@@ -89,7 +85,16 @@ export class PhysicsClient {
             port.onerror = onError;
             port.onmessageerror = onError;
         }
-        this.failed = null;
+        if (typeof port.on === 'function') {
+            port.on('exit', code => this._fail(new Error(`the physics worker exited (code ${code})`)));
+        }
+    }
+
+    _fail(error) {
+        if (this.failed) return;
+        this.failed = error;
+        for (const pending of this._pending.values()) pending.reject(error);
+        this._pending.clear();
     }
 
     _request(msg, transfer) {
@@ -175,9 +180,9 @@ export class PhysicsClient {
 
     /** Stop the worker (the pane does, when it goes away). */
     terminate() {
-        for (const pending of this._pending.values()) pending.reject(new Error('the physics worker was stopped'));
-        this._pending.clear();
-        this.failed = new Error('the physics worker was stopped');
+        if (this._terminated) return;
+        this._terminated = true;
+        this._fail(new Error('the physics worker was stopped'));
         if (typeof this._port.terminate === 'function') this._port.terminate();
     }
 

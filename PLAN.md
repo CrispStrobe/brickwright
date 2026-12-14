@@ -44,6 +44,13 @@ build tree or development tools on PATH. The [experimental NA-10 CLI
 provider](docs/NATIVE-APP-LINUX-PROVIDER.md) now connects an explicitly admitted
 authored JavaScript/Arcade snapshot to this builder through `brickwright app
 build`, with shared receipts, statement maps, progress and cancellation.
+Ordinary authored Arcade Code documents can now keep their reviewed editor
+preferences, including either BASIC line-number setting, in that build input.
+The actual editor save/reopen path and the public CLI-to-ELF replay share one
+complete fixture. Preference-only edits keep the native program unchanged but
+change the source/receipt identity; authored edits change native behavior.
+Unknown modes and external assets still refuse. See the
+[saved document milestone](docs/NATIVE-APP-COMPILATION-ROADMAP.md#saved-editor-document-delivery--14-december-2026).
 After relocation, `brickwright app desktop my-app --out launchers` checks
 the delivery and generates a Linux desktop entry for its installed path.
 The general Blocks/pseudocode/BASIC and editor export, qualified platform floor,

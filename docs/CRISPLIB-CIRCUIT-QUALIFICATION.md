@@ -2015,7 +2015,7 @@ with the G-Pascal VIA at `$7FF0`. Both 65C02 configurations drive the
 LCD over PB6 and PB7.
 
 ```sh
-node scripts/verify-crisplib-display-sensor-servo-matrix.mjs z80 via
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs z80 via lcd20
 ```
 
 The ten board and language routes passed 50 wired simulator cases.
@@ -2026,3 +2026,24 @@ The edited CrispBASIC export for each board was rebuilt and imported
 before its wired replay.
 
 [HD44780 API, wiring, and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#hd44780-on-z80-and-65c02)
+
+### SSD1306 and SH1106 text on Z80 and 65C02
+
+The two OLED text cards offer the same Z80/CP/M and 6502 Breadboard
+chip choices. The Z80 latch drives two open-drain sinks and its input
+buffer reads the bus. The two 65C02 configurations use W65C22 PB6 and
+PB7. All four wired fixtures supply 3.3 V to the panel at I²C address
+0x3C. Each draws a full 1,024-byte frame before sending eight pages.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs z80 via oled-text sh1106-text
+```
+
+The 20 firmware images pass 120 wired simulator cases. Each route
+checks two cold boots, address NACK, a NACK on the first page byte,
+held SCL, and held SDA. The tests compare the visible framebuffer,
+page payloads, and SSD1306/SH1106 column offsets. Four edited
+CrispBASIC projects also rebuilt and replayed after import. The
+1 MHz G-Pascal programs use a longer replay window for full redraws.
+
+[Named OLED APIs, wiring, and rebuild commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#ssd1306-and-sh1106-on-z80-and-65c02)

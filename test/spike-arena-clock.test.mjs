@@ -194,3 +194,61 @@ test('clear() re-arms the inert detector so a fresh run is judged on its own fra
     clock.clear();
     assert.equal(clock.isInert(), false, 'a restart must not inherit the last run s verdict');
 });
+
+test('a detached hook beneath a newer wrapper never gates or counts the VM', () => {
+    const rt = fakeRuntime(20);
+    const clock = new VmStepClock({beforeStep: () => false, afterStep: () => assert.fail('detached clock counted')});
+    clock.install(rt);
+    const previous = rt._step;
+    rt._step = () => previous();
+    clock.uninstall();
+    assert.equal(rt._step(), 'original');
+    assert.equal(rt.ran, 1);
+    assert.equal(clock.take(), 0);
+});
+
+test('uninstall inside the original step leaves the finished step with its old generation', () => {
+    const next = fakeRuntime(20);
+    const clock = new VmStepClock({afterStep: () => assert.fail('retired step ran its after hook')});
+    const old = {_step () { clock.uninstall(); clock.install(next); }};
+    clock.install(old);
+    old._step();
+    assert.equal(clock.take(), 0);
+});
+
+test('switching runtimes drops unspent time and re-arms bypass detection', () => {
+    const first = fakeRuntime(20);
+    const second = fakeRuntime(30);
+    const originalSecond = second._step.bind(second);
+    const clock = new VmStepClock();
+    clock.install(first);
+    first._step();
+    clock.install(second);
+    const inherited = clock.take();
+    for (let frame = 0; frame < INERT_AFTER_FRAMES; frame++) {
+        originalSecond();
+        clock.take();
+    }
+    assert.equal(inherited, 0);
+    assert.equal(clock.isInert(), true);
+});
+
+test('an inherited step method is inherited again after uninstall', () => {
+    const original = fakeRuntime(20);
+    const rt = Object.create(original);
+    const clock = new VmStepClock();
+    clock.install(rt);
+    clock.uninstall();
+    assert.equal(Object.hasOwn(rt, '_step'), false);
+    assert.equal(rt._step, original._step);
+});
+
+test('negative and infinite runtime intervals use the nominal program step', () => {
+    const rt = fakeRuntime(-5);
+    const clock = new VmStepClock({nominalMs: 20});
+    clock.install(rt);
+    rt._step();
+    rt.currentStepTime = Infinity;
+    rt._step();
+    assert.equal(clock.take(), 40);
+});

@@ -32,7 +32,8 @@ const pico = profile === 'pico';
 const z80 = profile === 'z80';
 const via = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const retro = z80 || via;
-const supported = retro ? ['lcd20'] : ['bmp280', 'servo', 'lcd20', 'oled-text', 'sh1106-text'];
+const displayParts = ['lcd20', 'oled-text', 'sh1106-text'];
+const supported = retro ? displayParts : ['bmp280', 'servo', ...displayParts];
 assert.ok(path && (retro || avr || microbit || pico || g030 || profile === 'stm32f030') && supported.includes(part),
     'Usage: node scripts/verify-crisplib-display-sensor-servo.mjs BOARD DEVICE FIRMWARE [CASE ...]');
 const platform = z80 ? 'z80' : via ? 'via' :
@@ -174,9 +175,11 @@ async function replay(scenario) {
     }
     adapter.onSerial(byte => {output += String.fromCharCode(byte);});
     sample();
+    // G-Pascal's 1 MHz ACK firmware takes several seconds to draw and send all eight OLED pages.
+    const deadlineMs = profile === 'gpascal' && !lcd ? 10000 : 3000;
     try {
         lab?.target.run();
-        for (let ms = 0; ms < 3000; ms += 5) {
+        for (let ms = 0; ms < deadlineMs; ms += 5) {
             if (lab) lab.target.runFor(5_000_000);
             else adapter.advanceNs(5_000_000);
             if (servo) {
@@ -215,9 +218,10 @@ async function replay(scenario) {
         return {output: output.trim(), pulses, minAngle, maxAngle};
     }
     if (held) {
-        const state = board.getDeviceState('lcd');
-        assert.equal(state.displayOn, false);
-        assert.ok(state.text.every(row => !row.trim()));
+        const display = board.getDeviceState(lcd ? 'lcd' : id);
+        assert.equal(display.displayOn, false);
+        if (lcd) assert.ok(display.text.every(row => !row.trim()));
+        else assert.ok(display.fb.every(pixel => !pixel));
         board.setControl('hold', 0);
         assert.deepEqual([board.readPin(sclPin), board.readPin(sdaPin)], [1, 1], details);
         return {fault: scenario, released: true};
@@ -261,6 +265,7 @@ async function replay(scenario) {
     }
     const pages = frames.filter(frame => frame.values[1] === 64);
     const expected = expectedOledFrame(sh1106);
+    if (retro) assert.ok(Math.abs(voltage(id, 'vcc') - 3.3) < 0.05, details);
     assert.ok(state.displayOn && !state.inverted, details);
     assert.deepEqual(Array.from(state.fb), expected, details);
     assert.equal(pages.length, 8);

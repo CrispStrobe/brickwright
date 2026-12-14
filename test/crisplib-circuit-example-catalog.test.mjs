@@ -71,7 +71,8 @@ test('the Circuit gallery serves five native ROMs and artwork for each wired W65
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     for (const prefix of ['crisplib-via-spi-sensors', 'crisplib-via-l293d',
-        'crisplib-via-gpio-peripherals', 'crisplib-via-keypad', 'crisplib-via-lcd20']) {
+        'crisplib-via-gpio-peripherals', 'crisplib-via-keypad', 'crisplib-via-lcd20',
+        'crisplib-via-oled-text', 'crisplib-via-sh1106-text']) {
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         assert.equal(rows.length, languages.size);
@@ -341,12 +342,13 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.ok(card.variants.every(variant => variant.nativeByDevice[chip]), `${card.id} / ${chip}`);
         }
     }
-    const lcd20 = cardsById.get('crisplib-lcd20');
-    for (const variant of lcd20.variants) {
-        assert.ok(variant.nativeByDevice.z80.files.rom.endsWith('.com'));
-        assert.ok(variant.nativeByDevice.eater6502.files.rom.endsWith('.bin'));
-        assert.equal(variant.nativeByDevice.eater6502.machinePreset,
-            ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
+    for (const part of ['lcd20', 'oled-text', 'sh1106-text']) {
+        for (const variant of cardsById.get(`crisplib-${part}`).variants) {
+            assert.ok(variant.nativeByDevice.z80.files.rom.endsWith('.com'));
+            assert.ok(variant.nativeByDevice.eater6502.files.rom.endsWith('.bin'));
+            assert.equal(variant.nativeByDevice.eater6502.machinePreset,
+                ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
+        }
     }
     const motor = cardsById.get('crisplib-motor');
     for (const chip of ['arduino-uno', 'arduino-nano', 'pico', 'microbit', 'stm32f030', 'stm32g030', 'stc89c52rc', 'z80', 'eater6502'])
