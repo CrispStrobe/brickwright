@@ -10,7 +10,10 @@ enum arcade_sprite_flag {
     ARCADE_GHOST_THROUGH_SPRITES = 1u << 1,
     ARCADE_RELATIVE_TO_CAMERA = 1u << 2,
     ARCADE_GHOST_THROUGH_WALLS = 1u << 3,
-    ARCADE_GHOST_THROUGH_TILES = 1u << 4
+    ARCADE_GHOST_THROUGH_TILES = 1u << 4,
+    ARCADE_STAY_IN_SCREEN = 1u << 5,
+    ARCADE_BOUNCE_ON_WALL = 1u << 6,
+    ARCADE_AUTO_DESTROY = 1u << 7
 };
 
 enum arcade_alignment {

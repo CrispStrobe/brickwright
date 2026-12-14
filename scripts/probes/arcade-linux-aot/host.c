@@ -620,6 +620,40 @@ static void update_controlled_sprites(void) {
     }
 }
 
+static bool has_screen_edges(const struct arcade_sprite *sprite) {
+    return (sprite->flags & ARCADE_STAY_IN_SCREEN) ||
+        ((sprite->flags & ARCADE_BOUNCE_ON_WALL) && !tilemap);
+}
+
+static int64_t screen_edge_offset(int64_t start, int64_t end, int64_t viewport, int size) {
+    const int64_t before = start - viewport;
+    return before < 0 ? before : larger64(end - viewport - size * SUBPIXELS, 0);
+}
+
+static void constrain_to_screen(unsigned slot) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    const struct wall_bounds ink = ink_bounds(sprite);
+    update_camera();
+    const int64_t left = sprite->x_fp - sprite->width * HALF_PIXEL;
+    const int64_t horizontal = screen_edge_offset(left + SUBPIXELS * ink.left, left + SUBPIXELS * ink.right,
+        camera.x * SUBPIXELS, WIDTH);
+    if (horizontal) {
+        move_sprite(slot, sprite->x_fp - horizontal, sprite->y_fp);
+        if (sprite->flags & ARCADE_BOUNCE_ON_WALL) sprite->vx_fp = -sprite->vx_fp;
+    }
+    const int64_t top = sprite->y_fp - sprite->height * HALF_PIXEL;
+    const int64_t vertical = screen_edge_offset(top + SUBPIXELS * ink.top, top + SUBPIXELS * ink.bottom,
+        camera.y * SUBPIXELS, HEIGHT);
+    if (vertical) {
+        move_sprite(slot, sprite->x_fp, sprite->y_fp - vertical);
+        if (sprite->flags & ARCADE_BOUNCE_ON_WALL) sprite->vy_fp = -sprite->vy_fp;
+    }
+}
+
+static bool reversed_velocity(int32_t before, int32_t after) {
+    return before && after && (before < 0) != (after < 0);
+}
+
 static bool update_velocity(uint64_t delta) {
     enum { MAX_SPEED = 500, MAX_TIME_STEP = 100, MIN_STEP = 2 * SUBPIXELS, MAX_STEP = 4 * SUBPIXELS };
     // Arcade truncates half the capped frame duration for its velocity integrator.
@@ -635,7 +669,8 @@ static bool update_velocity(uint64_t delta) {
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         struct arcade_sprite *sprite = &sprites[slot];
-        if (!sprite->vx_fp && !sprite->vy_fp && !(tilemap && watched_tile && watched_slot == slot)) continue;
+        if (!sprite->vx_fp && !sprite->vy_fp && !has_screen_edges(sprite) &&
+            !(tilemap && watched_tile && watched_slot == slot)) continue;
         sprite->vx_fp = (int32_t)smaller64(larger64(sprite->vx_fp, -MAX_SPEED * SUBPIXELS), MAX_SPEED * SUBPIXELS);
         sprite->vy_fp = (int32_t)smaller64(larger64(sprite->vy_fp, -MAX_SPEED * SUBPIXELS), MAX_SPEED * SUBPIXELS);
         const int dx = (2 * sprite->vx_fp * half_millis) / 1000;
@@ -660,10 +695,20 @@ static bool update_velocity(uint64_t delta) {
             if (!motion->active || !sprite->alive) continue;
             const int x = abs(motion->sx) > abs(motion->dx) ? motion->dx : motion->sx;
             const int y = abs(motion->sy) > abs(motion->dy) ? motion->dy : motion->sy;
+            const int32_t vx = sprite->vx_fp, vy = sprite->vy_fp;
             move_sprite(motion->slot, sprite->x_fp + x, sprite->y_fp + y);
+            if (sprite->alive && has_screen_edges(sprite)) constrain_to_screen(motion->slot);
             if (watched_tile && motion->slot == watched_slot) watched_processed = true;
             motion->dx = sprite->vx_fp ? motion->dx - x : 0;
             motion->dy = sprite->vy_fp ? motion->dy - y : 0;
+            if (reversed_velocity(vx, sprite->vx_fp)) {
+                motion->dx = -motion->dx;
+                motion->sx = -motion->sx;
+            }
+            if (reversed_velocity(vy, sprite->vy_fp)) {
+                motion->dy = -motion->dy;
+                motion->sy = -motion->sy;
+            }
             motion->active = abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10;
             remaining |= motion->active;
         }
@@ -808,6 +853,22 @@ uint64_t game_runtime_ms(void) {
     return frame_millis;
 }
 
+static void destroy_offscreen_sprites(void) {
+    for (unsigned index = 0; index < draw_count; index++) {
+        const unsigned slot = creation_order[index];
+        const struct arcade_sprite *sprite = &sprites[slot];
+        if (!(sprite->flags & ARCADE_AUTO_DESTROY)) continue;
+        const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
+        const int64_t x = sprite->x_fp - (relative ? 0 : camera.x * SUBPIXELS);
+        const int64_t y = sprite->y_fp - (relative ? 0 : camera.y * SUBPIXELS);
+        const int half_width = sprite->width * HALF_PIXEL, half_height = sprite->height * HALF_PIXEL;
+        if (x + half_width < 0 || y + half_height < 0 ||
+            x - half_width > WIDTH * SUBPIXELS || y - half_height > HEIGHT * SUBPIXELS) {
+            game_destroy(slot);
+        }
+    }
+}
+
 static void update(SDL_Renderer *renderer, uint64_t millis) {
     const uint64_t delta = millis - frame_millis;
     frame_millis = millis;
@@ -826,6 +887,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     update_camera();
     camera.rendered_x = camera.x;
     camera.rendered_y = camera.y;
+    destroy_offscreen_sprites();
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
     arcade_overlap();

@@ -21,7 +21,10 @@ const SPRITE_FLAGS = new Map([
     ['SpriteFlag.GhostThroughSprites', 'ARCADE_GHOST_THROUGH_SPRITES'],
     ['SpriteFlag.RelativeToCamera', 'ARCADE_RELATIVE_TO_CAMERA'],
     ['SpriteFlag.GhostThroughWalls', 'ARCADE_GHOST_THROUGH_WALLS'],
-    ['SpriteFlag.GhostThroughTiles', 'ARCADE_GHOST_THROUGH_TILES']
+    ['SpriteFlag.GhostThroughTiles', 'ARCADE_GHOST_THROUGH_TILES'],
+    ['SpriteFlag.StayInScreen', 'ARCADE_STAY_IN_SCREEN'],
+    ['SpriteFlag.BounceOnWall', 'ARCADE_BOUNCE_ON_WALL'],
+    ['SpriteFlag.AutoDestroy', 'ARCADE_AUTO_DESTROY']
 ]);
 
 const LAYER_ALIGNMENTS = new Map([
@@ -65,7 +68,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const intervals = [];
     const updates = [];
     let layerCount = 0;
-    let overlap, wallHandler, tileHandler, contact, velocitySource;
+    let overlap, wallHandler, tileHandler, contact, velocitySource, bounceSource;
     const callbackSprites = new Map();
     const globals = new Map();
     const tilemaps = new Map();
@@ -371,10 +374,19 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             const [image] = call(form, 1);
             return imageCall(image, 'game_image', target.slot);
         }
-        if (target?.member === 'setFlag') {
-            const [flag, enabled] = call(form, 2);
-            const constant = SPRITE_FLAGS.get(name(flag));
-            if (!constant) refuse(flag, 'Use a supported SpriteFlag such as Invisible, GhostThroughSprites, RelativeToCamera or GhostThroughWalls.');
+        if (target?.member === 'setFlag' || target?.member === 'setStayInScreen' ||
+            target?.member === 'setBounceOnWall') {
+            let constant, enabled;
+            if (target.member === 'setFlag') {
+                const [flag, value] = call(form, 2);
+                constant = SPRITE_FLAGS.get(name(flag));
+                if (!constant) refuse(flag, 'Use a supported SpriteFlag.');
+                enabled = value;
+            } else {
+                [enabled] = call(form, 1);
+                constant = target.member === 'setStayInScreen' ? 'ARCADE_STAY_IN_SCREEN' : 'ARCADE_BOUNCE_ON_WALL';
+            }
+            if (constant === 'ARCADE_BOUNCE_ON_WALL' && enabled.kind !== ts.SyntaxKind.FalseKeyword) bounceSource ||= form;
             const value = values.requireType(enabled, values.expression(enabled, scope), 'boolean');
             return `game_flag(${target.slot}, ${constant}, ${value});`;
         }
@@ -675,6 +687,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     if (wall) wallArguments.push(`if (slot == ${wall.slot}) ${body(wall.effects)}`);
     if (velocitySource && overlap) {
         refuse(velocitySource, 'Use sprite velocity in a scene without registered sprite overlaps.');
+    }
+    if (bounceSource && mapDefinitions.some(map => map.used)) {
+        refuse(bounceSource, 'Use screen-edge bounce in a scene without tilemaps.');
     }
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,

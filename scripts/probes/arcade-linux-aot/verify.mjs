@@ -73,6 +73,10 @@ const fixtures = {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
     },
+    screenEdges: {
+        filename: 'screen-edges-game.ts',
+        commands: Array(9).fill('wait=20')
+    },
     steering: {
         filename: 'controller-movement-game.ts',
         commands: ['+right@20', 'wait=20', 'wait=20', 'wait=20', '+down@20', 'wait=20',
@@ -144,6 +148,7 @@ const animation = fixture === 'animation';
 const velocity = fixture === 'velocity';
 const velocityWalls = fixture === 'velocityWalls';
 const steering = fixture === 'steering';
+const screenEdges = fixture === 'screenEdges';
 const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
@@ -236,6 +241,17 @@ if (lifetime) {
 } else if (tileEdits) {
     const centers = [20, 22, 22, 25, 25, 25, 25, 25, 25];
     assert.deepEqual(native.map(positions), centers.map(x => [[0, x, 12, 4, 4], [1, 10, 40, 2, 2]]));
+} else if (screenEdges) {
+    const bounded = [[22,12], [21.5,11.5], [21.5,11.5], [21.5,11.5], [21.5,11.5],
+        [25.5,16.5], [25.5,16.5], [23.90234375,14.703125], [22.3046875,12.90625], [20.70703125,11.109375]];
+    const ball = [177, 176, 170, 164, 158, 152, 146, 140, 134, 128];
+    assert.deepEqual(native.map(positions), bounded.map(([x, y], i) => [
+        [0, x, y, 5, 5], [1, ball[i], 40, 4, 4],
+        ...(i < 3 ? [[2, 176 + i * 3, 89, 4, 4]] : []),
+        ...(i < 4 ? [[3, 156 + i * 2, 100, 2, 2]] : [])
+    ]));
+    assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
+        bounded.map((_, i) => i < 4 ? [20,10] : [24,15]));
 } else if (coordinates) {
     const hero = [[-14, -10, 4, 4], [-14.5, -9.5, 3, 5], [-14.5, 6, 3, 5],
         [-17.5, 6, 3, 5], [-17.5, 6, 3, 5], [163, 135, 3, 5], [-12, -8, 3, 5]];
@@ -362,7 +378,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !velocityWalls) {
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !velocityWalls && !screenEdges) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -420,7 +436,7 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
 if (steering) {
@@ -431,7 +447,7 @@ if (steering) {
             down: edge[1] === '+'});
         anchors.push((index + 1) * 2);
     }
-} else if (velocityWalls || velocity || animation || updates) {
+} else if (screenEdges || velocityWalls || velocity || animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -580,6 +596,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     velocity: 'fractional velocity, reversal, frame timing and speed limits',
     velocityWalls: 'velocity-driven wall contact, axis stopping and tile pickup',
     steering: 'controller steering, digital diagonals, wall contact and release',
+    screenEdges: 'screen containment, bounce, camera movement and off-screen cleanup',
     animation: 'image animation timing, stop, replacement and lifecycle',
     tileContact: 'tile collection, stationary contact and ghost flags',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};

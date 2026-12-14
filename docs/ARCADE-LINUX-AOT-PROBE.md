@@ -431,6 +431,27 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velo
 ```
 
 
+### Screen containment, bounce and cleanup
+
+Use `setStayInScreen(true)` or `SpriteFlag.StayInScreen` to constrain the
+sprite's hitbox to the viewport during physics. In a scene without a tilemap,
+`setBounceOnWall(true)` or `SpriteFlag.BounceOnWall` reflects velocity at a
+screen edge and uses the rest of the substep. Tilemap wall bounce is outside
+this profile.
+
+`SpriteFlag.AutoDestroy` removes a sprite once its full image leaves the
+viewport. The cleanup runs after authored frame callbacks and the camera
+update. A sprite flagged as relative to the camera uses screen coordinates.
+
+The [fixture](../scripts/probes/arcade-linux-aot/screen-edges-game.ts)
+checks a sprite with transparent edges, a bounce with fractional movement
+remaining, a camera pan and separate world- and screen-space cleanup.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-screen-edges screenEdges
+```
+
+
 ## Named image constants
 
 The Linux compiler accepts a top-level `const` assigned a literal `img`,
@@ -519,8 +540,8 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven sprite collisions, acceleration, wall bounce and automatic
-destruction, general tile overlap handlers, stored tile locations, project asset lookup, camera
+Velocity-driven sprite collisions, acceleration, tilemap bounce and destruction on
+wall impact, general tile overlap handlers, stored tile locations, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.
 
