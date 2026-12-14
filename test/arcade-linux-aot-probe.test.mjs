@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {lowerArcadeProbe} from '../scripts/probes/arcade-linux-aot/lower.mjs';
+import {readArcadeProbeProject} from '../scripts/probes/arcade-linux-aot/project.mjs';
+import {encodeAnimationJres} from '../overlay/scratch-gui/src/lib/bw-makecode/animation-jres.js';
 
 const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/game.ts', import.meta.url), 'utf8');
 
@@ -262,8 +267,8 @@ test('Arcade tilemaps lower named and inline maps, tile placement, and removal',
     assert.match(emitted, /struct arcade_tilemap tilemap_1 = \{5, 4, 16, tilemap_1_cells, tilemap_1_images, tilemap_1_walls, \d+\};/);
     assert.match(emitted, /game_set_tilemap\(&tilemap_1\);/);
     assert.match(emitted, /game_set_tilemap\(0\);/);
-    assert.match(emitted, /game_place_on_tile\(2, 3, 2\);/);
-    assert.match(emitted, /game_place_on_tile\(2, value_\d+, value_\d+\);/);
+    assert.match(emitted, /game_place_on_tile\(2, game_tile_location\(3, 2\)\);/);
+    assert.match(emitted, /game_place_on_tile\(2, game_tile_location\(value_\d+, value_\d+\)\);/);
     assert.match(lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n`+source), /game_set_tilemap\(&tilemap_0\);/);
     assert.doesNotMatch(lowerArcadeProbe(`const unused = ${oneTile}\n`+source), /struct arcade_tilemap tilemap_0/);
 });
@@ -289,13 +294,13 @@ for (const [label, before, after, diagnostic] of [
 
 test('Arcade tile placement refuses a number used as a tile location', () => {
     assert.throws(() => lowerArcadeProbe(source + '\ntiles.placeOnTile(cursor, 1)', 'tilemap.ts'),
-        /tilemap\.ts:\d+:\d+ Expected tiles.getTileLocation/);
+        /tilemap\.ts:\d+:\d+ Expected an Arcade tile location value/);
 });
 
 test('the Arcade probe bounds literal tilemap storage', () => {
     const set = `\ntiles.setCurrentTilemap(${oneTile})\n`;
     assert.doesNotThrow(() => lowerArcadeProbe(source + set.repeat(8)));
-    assert.throws(() => lowerArcadeProbe(source + set.repeat(9)), /up to eight literal tilemaps/);
+    assert.throws(() => lowerArcadeProbe(source + set.repeat(9)), /up to eight tilemap instances/);
 });
 
 const wallSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/wall-game.ts', import.meta.url), 'utf8');
@@ -304,14 +309,14 @@ test('Arcade wall masks and synchronous location fields lower into the native mo
     const emitted = lowerArcadeProbe(wallSource, 'wall-game.ts');
     assert.match(emitted, /static unsigned char tilemap_0_walls\[\] = \{/);
     assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{12, 10, 8, tilemap_0_cells, tilemap_0_images, tilemap_0_walls, \d+\};/);
-    assert.match(emitted, /arcade_hit_wall\(unsigned slot, int32_t wall_column, int32_t wall_row\)/);
+    assert.match(emitted, /arcade_wall_hit_0\(unsigned wall_slot, int32_t wall_column, int32_t wall_row\)/);
     assert.match(emitted, /wall_column[\s\S]*?wall_row/);
     assert.match(emitted, /game_flag\(0, ARCADE_GHOST_THROUGH_WALLS, true\);/);
 });
 
 for (const [label, before, after, diagnostic] of [
-    ['a duplicate registration', 'let hits = 0', 'scene.onHitWall(SpriteKind.Player, (one, two) => {})\nlet hits = 0', /one sprite wall registration/],
-    ['an absent kind', 'scene.onHitWall(SpriteKind.Player', 'scene.onHitWall(SpriteKind.Projectile', /exactly one named sprite/],
+    ['too many registrations', 'let hits = 0', 'scene.onHitWall(SpriteKind.Player, (one, two) => {})\n'.repeat(16) + 'let hits = 0', /up to 16 wall hit registrations/],
+    ['an absent kind', 'scene.onHitWall(SpriteKind.Player', 'scene.onHitWall(SpriteKind.Projectile', /at least one named sprite/],
     ['a missing location parameter', 'target: Sprite, location: tiles.Location', 'target: Sprite', /sprite and location parameters/],
     ['an unsupported location member', 'location.column === 4', 'location.x === 4', /Use column or row/],
     ['movement inside the synchronous handler', '    hits += 1', '    target.x += 1', /Move sprites outside the synchronous wall callback/],
@@ -339,7 +344,7 @@ test('controller events retain their edge and held-state queries in generated C'
 test('Arcade intervals precede frame callbacks and frame callbacks keep registration order', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/frame-update-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'frame-update-game.ts');
-    const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_hit_wall')[0];
+    const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_left')[0];
     assert.match(tick, /next_interval_0[\s\S]*?game_move\(0,[^;]*, 0\);[\s\S]*?game_move\(0, 0, 1\);/);
     assert.match(tick, /arcade_checked_number\(game_runtime_ms\(\), __FILE__, __LINE__\)/);
     assert.match(result.split('void arcade_tick')[0], /game_runtime_ms\(\)/);
@@ -372,11 +377,11 @@ test('Arcade coordinate expressions preserve half-pixel state until the authored
 test('literal Arcade tile edits use matching image bytes and typed, inline locations', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-edit-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'tile-edit-game.ts');
-    assert.match(result, /game_set_tile\(value_\d+, 1, &(arcade_tile_\d+)\);[\s\S]*?game_tile_equals\(value_\d+, 1, &\1\)/);
-    assert.match(result, /game_set_wall\(4, 1, true\)/);
-    assert.match(result, /game_tile_is_wall\(-1, 1\)/);
+    assert.match(result, /game_set_tile\(game_tile_location\(value_\d+, 1\), &(arcade_tile_\d+)\);[\s\S]*?game_tile_equals\(game_tile_location\(value_\d+, 1\), &\1\)/);
+    assert.match(result, /game_set_wall\(game_tile_location\(4, 1\), true\)/);
+    assert.match(result, /game_tile_is_wall\(game_tile_location\(-1, 1\)\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('tiles.getTileLocation(4, 1), true', '4, true'),
-        'tile-edit-game.ts'), /tile-edit-game\.ts:\d+:\d+ Expected tiles.getTileLocation/);
+        'tile-edit-game.ts'), /tile-edit-game\.ts:\d+:\d+ Expected an Arcade tile location value/);
     assert.throws(() => lowerArcadeProbe(source.replace('tiles.getTileLocation(4, 1), true', 'tiles.getTileLocation(4, 1), 1'),
         'tile-edit-game.ts'), /tile-edit-game\.ts:\d+:\d+ Expected an Arcade boolean value/);
     assert.throws(() => lowerArcadeProbe(wallSource.replace('hits += 1', 'tiles.setWallAt(location, false)'),
@@ -389,7 +394,7 @@ test('named Arcade images resolve in tilemaps, edits, sprites and backdrops', as
     assert.match(result, /game_backdrop\(1, 1, pixels\)/);
     assert.match(result, /game_sprite\(0, 4, 4, pixels\)/);
     assert.match(result, /game_image\(1, 2, 2, pixels\)/);
-    assert.match(result, /game_set_tile\(value_\d+, 1, &arcade_tile_\d+\)/);
+    assert.match(result, /game_set_tile\(game_tile_location\(value_\d+, 1\), &arcade_tile_\d+\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('const heroImage', 'let heroImage'), 'named-images-game.ts'),
         /named-images-game\.ts:\d+:1 Declare each Arcade image as a const literal/);
     assert.throws(() => lowerArcadeProbe(source.replace('myTiles.closedGate]', 'myTiles.missing]'), 'named-images-game.ts'),
@@ -405,7 +410,7 @@ test('Arcade tile overlap binds the watched image and callback location to nativ
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-contact-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'tile-contact-game.ts');
     assert.match(result, /game_register_tile_overlap\(1, &arcade_tile_\d+, arcade_tile_overlap_0\)/);
-    assert.match(result, /arcade_tile_overlap_0\(unsigned tile_slot, int32_t tile_column, int32_t tile_row\)[\s\S]*?game_set_tile\(tile_column, tile_row,/);
+    assert.match(result, /arcade_tile_overlap_0\(unsigned tile_slot, int32_t tile_column, int32_t tile_row\)[\s\S]*?game_set_tile\(\(struct arcade_tile_location\)\{tile_column, tile_row, true\},/);
     assert.match(result, /ARCADE_GHOST_THROUGH_TILES/);
     assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'hero.x += 1'), 'tile-contact-game.ts'),
         /tile-contact-game\.ts:\d+:\d+ Move sprites outside the synchronous tile overlap callback/);
@@ -452,7 +457,7 @@ test('Arcade velocity and wall contact coexist without reentrant velocity change
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/velocity-walls-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'velocity-walls-game.ts');
     assert.match(result, /game_set_velocity\(0, 160, 70\)/);
-    assert.match(result, /game_set_wall\(5, 3, false\)/);
+    assert.match(result, /game_set_wall\(game_tile_location\(5, 3\), false\)/);
     assert.match(result, /game_sprite_velocity\(0, true, __FILE__, __LINE__\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('verticalHit = true', 'target.vx = 0'), 'velocity-walls-game.ts'),
         /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous wall callback/);
@@ -496,7 +501,7 @@ test('Arcade tile wall responses lower alongside ghosting and wall callbacks', a
     assert.match(result, /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
     assert.match(result, /game_flag\(2, ARCADE_DESTROY_ON_WALL, true\)/);
     assert.match(result, /game_flag\(3, ARCADE_GHOST_THROUGH_WALLS, true\)/);
-    assert.match(result, /void arcade_hit_wall\(/);
+    assert.match(result, /game_register_wall_hit\(4, arcade_wall_hit_0\)/);
 });
 
 test('Arcade acceleration and friction lower integer reads, writes and guards', async () => {
@@ -541,4 +546,143 @@ test('Arcade tile handlers receive the triggering sprite and support repeated re
     const extra = '\nscene.onOverlapTile(SpriteKind.Player, coin, (runner, contact) => {})';
     assert.throws(() => lowerArcadeProbe(source + extra.repeat(14), 'tile-registrations-game.ts'),
         /tile-registrations-game\.ts:\d+:\d+ Use up to 16 tile overlap registrations/);
+});
+
+test('Arcade wall handlers receive the triggering sprite and preserve multiple registrations', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/wall-registrations-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'wall-registrations-game.ts');
+    const registrations = [...result.matchAll(/game_register_wall_hit\((\d+), arcade_wall_hit_(\d+)\)/g)];
+    assert.deepEqual(registrations.map(match => match.slice(1).map(Number)), [[7, 0], [7, 1], [8, 2], [8, 3]]);
+    assert.match(result, /game_sprite_velocity\(wall_slot, true, __FILE__, __LINE__\)/);
+    assert.match(result, /game_image\(wall_slot, 4, 4, pixels\)/);
+    assert.match(result, /game_destroy\(wall_slot\)/);
+});
+
+test('Arcade tile locations can be copied, captured, passed and compared with null', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/stored-tile-locations-game.ts', import.meta.url), 'utf8');
+    const filename = 'stored-tile-locations-game.ts';
+    const result = lowerArcadeProbe(source, filename);
+    assert.match(result, /struct arcade_tile_location value_\d+ = \(struct arcade_tile_location\)\{tile_column, tile_row, true\}/);
+    assert.match(result, /void arcade_procedure_\d+\(struct arcade_tile_location value_\d+\)/);
+    assert.match(result, /game_tile_location_axis\(value_\d+, (?:true|false), __FILE__, __LINE__\)/);
+    assert.match(result, /game_place_on_tile\(0, value_\d+\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('target = firstCell', 'target = 42'), filename),
+        /stored-tile-locations-game\.ts:\d+:\d+ Expected an Arcade tile location value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('saved === null', 'saved === firstCell'), filename),
+        /stored-tile-locations-game\.ts:\d+:\d+ Compare Arcade tile locations only with null/);
+});
+
+test('Arcade camera shake lowers defaults, overrides and cancellation', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/camera-shake-game.ts', import.meta.url), 'utf8');
+    const filename = 'camera-shake-game.ts';
+    const result = lowerArcadeProbe(source, filename);
+    assert.match(result, /game_camera_shake\(12, 100\)/);
+    assert.match(result, /game_camera_shake\(4, 500\)/);
+    assert.match(result, /game_camera_shake\(0, 500\)/);
+    assert.match(result, /game_camera_shake\(9, 0\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('scene.cameraShake()', 'scene.cameraShake(true)'), filename),
+        /camera-shake-game\.ts:\d+:\d+ Expected an Arcade number value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('scene.cameraShake()', 'scene.cameraShake(1, 2, 3)'), filename),
+        /camera-shake-game\.ts:\d+:\d+ Expected optional Arcade camera shake amplitude and duration/);
+});
+
+test('Arcade resolves project image factory names in sprite, animation and backdrop inputs', async () => {
+    const manifest = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/project-images/pxt.json', import.meta.url));
+    const files = await readArcadeProbeProject(manifest);
+    const source = files['main.ts'];
+    const result = lowerArcadeProbe(source, 'main.ts', files);
+    assert.match(result, /game_sprite\(0, 4, 3, pixels\)/);
+    assert.match(result, /game_sprite\(1, 4, 3, pixels\)/);
+    assert.match(result, /game_backdrop\(4, 4, pixels\)/);
+    assert.match(result, /game_start_image_animation\(0, arcade_animation_0, 2, 20, false\)/);
+    assert.match(result, /pixels\[\] = \{0, 2, 2, 0, 2, 7, 7, 2, 5, 5, 5, 5\}/);
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts'), /main\.ts:3:\d+ Unknown Arcade project image/);
+
+    const imageGallery = JSON.parse(files['images.g.jres']);
+    const tileOnly = {'images.g.jres': JSON.stringify({...imageGallery, ship: {...imageGallery.ship, tilemapTile: true}})};
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', tileOnly), /Unknown Arcade project image “Scout ship”/);
+
+    const oversized = source.replace('sprites.create(scout', 'sprites.create(assets.image`wide`');
+    const wide = Buffer.alloc(8 + 17 * 4);
+    wide.set([0x87, 4, 17, 0, 1, 0, 0, 0]);
+    const largerGallery = {'images.g.jres': JSON.stringify({...imageGallery, wide: wide.toString('base64')})};
+    assert.throws(() => lowerArcadeProbe(oversized, 'main.ts', largerGallery), /image up to 16 × 16 pixels/);
+});
+
+test('Arcade project loader requires manifest-scoped local assets and one executable source', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'bw-arcade-probe-project-'));
+    t.after(() => rm(directory, {force: true, recursive: true}));
+    const manifest = join(directory, 'pxt.json');
+    await writeFile(join(directory, 'main.ts'), 'scene.setBackgroundColor(15)');
+    await writeFile(join(directory, 'images.g.jres'), '{}');
+    await writeFile(join(directory, 'unlisted.g.jres'), '{}');
+    const read = async (files, dependencies = {device: '*'}) => {
+        await writeFile(manifest, JSON.stringify({files, dependencies}));
+        return readArcadeProbeProject(manifest);
+    };
+    assert.deepEqual(Object.keys(await read(['main.ts', 'images.g.jres'])), ['main.ts', 'images.g.jres', 'pxt.json']);
+    await assert.rejects(read(['main.ts', 'helpers.ts']), /Unsupported Linux Arcade project file "helpers.ts"/);
+    await assert.rejects(read(['main.ts', '../images.g.jres']), /Unsupported Linux Arcade project file/);
+    await assert.rejects(read(['main.ts', 'main.ts']), /List main.ts and each project file exactly once/);
+    await assert.rejects(read(['main.ts', 'absent.g.jres']), /ENOENT/);
+    await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example'}), /built-in device dependency only/);
+    await writeFile(join(directory, 'images.g.jres'), 'bad json');
+    await assert.rejects(read(['main.ts', 'images.g.jres']), /images\.g\.jres:/);
+});
+
+test('Arcade project maps use the pinned gallery names and generate fresh inline loads', async () => {
+    const manifest = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/project-tilemaps/pxt.json', import.meta.url));
+    const files = await readArcadeProbeProject(manifest);
+    const source = files['main.ts'];
+    const result = lowerArcadeProbe(source, 'main.ts', files);
+    assert.match(result, /struct arcade_tilemap tilemap_0 = \{8, 4, 16, tilemap_0_cells, tilemap_0_images, tilemap_0_walls, 3\}/);
+    assert.match(result, /game_set_tilemap\(&tilemap_0\)/);
+    assert.match(result, /game_set_tilemap\(&tilemap_1\)/);
+    assert.match(result, /game_set_fresh_tilemap\(&tilemap_2, tilemap_2_cells_initial, tilemap_2_walls_initial, 3\)/);
+    assert.match(result, /tilemap_2_walls_initial\[\] = \{\s+0, 0, 0, 0, 0, 0, 0, 0,\s+0, 0, 0, 1, 0, 0, 0, 0/);
+    assert.match(result, /game_set_tile\(value_\d+, &arcade_tile_\d+\)/);
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts'), /main\.ts:4:\d+ Unknown Arcade project tilemap “Workshop”/);
+    assert.throws(() => lowerArcadeProbe(source.replace('assets.tile', 'assets.image'), 'main.ts', files),
+        /Unknown Arcade project image “Open gate”/);
+    const updateGallery = update => {
+        const gallery = JSON.parse(files['tilemap.g.jres']);
+        update(gallery);
+        return {...files, 'tilemap.g.jres': JSON.stringify(gallery)};
+    };
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', updateGallery(g => { g.levelA.tileset[1] = 'myTiles.absent'; })),
+        /Unknown Arcade tileset image “myTiles.absent”/);
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', updateGallery(g => { g.levelA.data = 'bad base64!'; })),
+        /Expected a base64-encoded Arcade project tilemap/);
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', updateGallery(g => {
+        const bytes = Buffer.from(Buffer.from(g.levelA.data, 'base64').toString('utf8'), 'hex');
+        g.levelA.data = Buffer.from(bytes.subarray(0, -1).toString('hex')).toString('base64');
+    })), /Project tilemap cells and wall mask must match the map dimensions/);
+});
+
+test('Arcade project animation aliases share frames with independent playback settings', async () => {
+    const manifest = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/project-animations/pxt.json', import.meta.url));
+    const files = await readArcadeProbeProject(manifest);
+    const source = files['main.ts'];
+    const result = lowerArcadeProbe(source, 'main.ts', files);
+    assert.deepEqual([...result.matchAll(/game_start_image_animation\((\d+), (arcade_animation_\d+), (\d+), (\d+), (true|false)\)/g)]
+        .map(match => match.slice(1)), [
+        ['0', 'arcade_animation_0', '3', '40', 'true'],
+        ['1', 'arcade_animation_0', '3', '500', 'false'],
+        ['0', 'arcade_animation_0', '3', '60', 'false']
+    ]);
+    assert.doesNotMatch(result, /struct arcade_image \*const arcade_animation_1/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Trail cycle', 'myAnimations.walk'), 'main.ts', files),
+        /Unknown Arcade project animation “myAnimations.walk”/);
+    assert.throws(() => lowerArcadeProbe(source.replace('const trail', 'let trail'), 'main.ts', files),
+        /Declare each named Arcade animation in its own const statement/);
+
+    const gallery = JSON.parse(files['images.g.jres']);
+    const asset = gallery['myAnimations.walk'];
+    gallery['myAnimations.walk'] = {...asset, data: 'invalid'};
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', {...files, 'images.g.jres': JSON.stringify(gallery)}),
+        /main\.ts:4:\d+ Invalid Arcade project animation “Trail cycle”/);
+    gallery['myAnimations.walk'] = encodeAnimationJres({id: 'walk', name: 'Trail cycle', namespace: 'myAnimations',
+        width: 17, height: 1, intervalMs: 180, frames: [{pixels: new Uint8Array(17)}]});
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', {...files, 'images.g.jres': JSON.stringify(gallery)}),
+        /Expected Arcade animation frames up to 16 × 16 pixels/);
 });
