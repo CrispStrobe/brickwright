@@ -61,6 +61,9 @@ int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding 
 int32_t game_sprite_size(unsigned slot, bool horizontal);
 void game_position(unsigned slot, int32_t x, int32_t y);
 void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate);
+void game_set_velocity(unsigned slot, int32_t x, int32_t y);
+void game_set_velocity_axis(unsigned slot, bool horizontal, int32_t speed);
+int32_t game_sprite_velocity(unsigned slot, bool horizontal);
 void game_move(unsigned slot, int64_t dx, int64_t dy);
 void game_tone(int hz, int milliseconds);
 uint64_t game_runtime_ms(void);

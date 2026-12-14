@@ -349,7 +349,7 @@ outside the map edge, and manual camera repositioning after a map swap.
 Use integer expressions with `sprite.setPosition(x, y)`, or change one axis
 with `=`, `+=` or `-=`. Positions are in world coordinates and may be
 outside the viewport. An axis assignment preserves the other axis, including
-its half-pixel position after an image resize. `sprite.width` and
+its fractional position after an image resize. `sprite.width` and
 `sprite.height` read the current image dimensions.
 
 Use `Math.floor(sprite.x)`, `Math.ceil(sprite.x)` or `Math.round(sprite.x)`
@@ -367,6 +367,29 @@ negative centers, resizing, single-axis motion and camera offsets at negative
 and off-screen world positions. The verifier also runs invalid absolute
 positions, axis assignments and a subtractive move with a signed-limit
 operand against the native coordinate guard.
+
+
+## Sprite velocity
+
+Use `sprite.setVelocity(vx, vy)` or assign `sprite.vx` and `sprite.vy`
+in integer pixels per second. Read either speed in an integer expression.
+Physics updates positions before authored frame callbacks and retains the
+Arcade Fx8 precision of 1/256 pixel. The step uses the Arcade speed limit
+of 500 pixels per second per axis and caps elapsed physics time at 100 ms.
+
+The compiler admits velocity in scenes without tilemaps or registered sprite
+overlap callbacks. It reports an authored source location when a program
+combines those features. This keeps collision response separate from the
+qualified movement semantics.
+
+The [fixture](../scripts/probes/arcade-linux-aot/velocity-game.ts) reads and
+reverses horizontal speed, changes both axes, then stops the sprite. Its late
+frame replay checks the elapsed-time cap and rejects values outside the
+guarded fixed-point range.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velocity velocity
+```
 
 
 ## Named image constants
@@ -457,8 +480,8 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven physics, wall bounce and automatic destruction, general tile
-overlap handlers, stored tile locations, project asset lookup, camera
+Velocity-driven collision response, acceleration, wall bounce and automatic
+destruction, general tile overlap handlers, stored tile locations, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.
 

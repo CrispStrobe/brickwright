@@ -434,3 +434,20 @@ test('Arcade image animation lowers named and literal frames with positioned pro
     assert.throws(() => lowerArcadeProbe(source.replace('AnimationTypes.ImageAnimation', 'AnimationTypes.MovementAnimation'),
         'animation.ts'), /animation\.ts:\d+:\d+ Use ImageAnimation or All/);
 });
+
+test('Arcade velocity lowers integer setters and reads in the collision-free profile', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/velocity-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'velocity-game.ts');
+    assert.match(result, /game_set_velocity\(0, value_\d+, -23\)/);
+    assert.match(result, /game_set_velocity_axis\(0, false, 0\)/);
+    assert.match(result, /game_sprite_velocity\(0, true\)/);
+    assert.throws(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'velocity-game.ts'),
+        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without tilemaps or registered sprite overlaps/);
+    const registeredOverlap = source +
+        '\nlet rival = sprites.create(img`2`, SpriteKind.Enemy)' +
+        '\nsprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, (player, foe) => {})';
+    assert.throws(() => lowerArcadeProbe(registeredOverlap, 'velocity-game.ts'),
+        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without tilemaps or registered sprite overlaps/);
+    assert.throws(() => lowerArcadeProbe(source.replace('ship.vy = 0', 'ship.vy = false'), 'velocity-game.ts'),
+        /velocity-game\.ts:\d+:\d+ Expected an Arcade number value/);
+});

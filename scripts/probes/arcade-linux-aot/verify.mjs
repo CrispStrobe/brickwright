@@ -73,6 +73,13 @@ const fixtures = {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
     },
+    velocity: {
+        filename: 'velocity-game.ts',
+        commands: Array(7).fill('wait=20'),
+        expected: [[30, 60, 0], [30.73828125, 59.54296875, 0], [31.4765625, 59.0859375, 0],
+            [30.73828125, 58.62890625, 0], [40.73828125, 48.62890625, 0], [50.73828125, 48.62890625, 0],
+            [50.73828125, 48.62890625, 0], [50.73828125, 48.62890625, 0]]
+    },
     animation: {
         filename: 'image-animation-game.ts',
         commands: Array(12).fill('wait=20'),
@@ -112,6 +119,7 @@ const walls = fixture === 'walls';
 const controller = fixture === 'controller';
 const updates = fixture === 'updates';
 const animation = fixture === 'animation';
+const velocity = fixture === 'velocity';
 const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
@@ -255,6 +263,17 @@ if (lifetime) {
     await mkdir(delayedDir);
     const delayed = probe(delayedDir, ['wait=5000', 'wait=20']);
     assert.deepEqual(delayed.map(({ms, x, y}) => [ms, x, y]), [[0, 36, 61], [5000, 40, 64], [5020, 41, 67]]);
+} else if (velocity) {
+    const delayedDir = join(work, 'late-velocity');
+    await mkdir(delayedDir);
+    const delayed = probe(delayedDir, ['wait=5031', 'wait=1']);
+    assert.deepEqual(delayed.map(({ms, x, y}) => [ms, x, y]),
+        [[0, 30, 60], [5031, 33.69921875, 57.703125], [5032, 33.69921875, 57.703125]]);
+    const invalid = await buildArcadeProbe(source.replace('ship.setVelocity(horizontal, -23)',
+        'ship.setVelocity(2147483647, -23)'), join(work, 'invalid-speed'), 'velocity-out-of-range.ts');
+    const result = spawnSync(invalid.elfPath, ['--probe', invalid.work], {encoding: 'utf8', env: headlessEnv, timeout: 20000});
+    assert.equal(result.status, 1, result.error?.message || result.stderr);
+    assert.match(result.stderr, /Arcade velocity is outside the guarded fixed-point range/);
 } else if (animation) {
     const delayedDir = join(work, 'late-animation');
     await mkdir(delayedDir);
@@ -360,10 +379,10 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = animation || updates || events || phase ? 100 : 20;
+const fps = velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (animation || updates) {
+if (velocity || animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -500,6 +519,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
     namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
+    velocity: 'fractional velocity, reversal, frame timing and speed limits',
     animation: 'image animation timing, stop, replacement and lifecycle',
     tileContact: 'tile collection, stationary contact and ghost flags',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};
