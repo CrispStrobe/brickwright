@@ -2,6 +2,8 @@
 import {readFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {createAssetKindLookup} from '../../../overlay/scratch-gui/src/lib/bw-makecode/asset-kind-lookup.js';
+import {parseAnimationJres} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-animation-assets.js';
+import {ANIMATION_JRES_MIME} from '../../../overlay/scratch-gui/src/lib/bw-makecode/animation-jres.js';
 import {decodeMkcdImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
 import {BUILTIN_IMAGES} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-builtin-images.js';
 import {parseTileAssetEntries} from '../../../overlay/scratch-gui/src/lib/bw-makecode/tile-assets.js';
@@ -50,6 +52,7 @@ export async function readArcadeProbeProject (manifestPath) {
 
 export function arcadeProjectAssetLookup (projectFiles) {
     const galleries = Object.create(null);
+    const animationGalleries = [];
     const mapGalleries = Object.create(null);
     const tilemaps = new Map(), tiles = new Map();
     for (const [filename, source] of Object.entries(projectFiles || {})) {
@@ -74,11 +77,33 @@ export function arcadeProjectAssetLookup (projectFiles) {
         if (filename === 'images.g.jres' || Object.entries(gallery).some(([id, entry]) =>
             id !== '*' && entry && !entry.tilemapTile && entry.mimeType && entry.mimeType !== 'application/mkcd-tilemap')) {
             galleries[filename] = source;
+            // PXT emits animation factories for explicitly typed entries.
+            const entries = Object.entries(gallery).filter(([id, entry]) => id === '*' || entry?.mimeType === ANIMATION_JRES_MIME);
+            if (entries.some(([id]) => id !== '*')) animationGalleries.push(Object.fromEntries(entries));
         }
     }
     const images = createAssetKindLookup(galleries);
     const tileFactories = createAssetKindLookup(mapGalleries);
+    let animations;
+    const diagnostics = [];
     return {
+        animation(key) {
+            if (!animations) {
+                animations = new Map();
+                for (const gallery of animationGalleries) {
+                    const result = parseAnimationJres(JSON.stringify(gallery));
+                    diagnostics.push(...result.unsupported);
+                    for (const resource of result.animations) {
+                        for (const alias of resource.aliases) {
+                            if (!animations.has(alias)) animations.set(alias, resource);
+                        }
+                    }
+                }
+            }
+            const asset = animations.get(key);
+            if (!asset && diagnostics.length) throw new Error(diagnostics.join(' '));
+            return asset;
+        },
         lookup: (kind, key) => (kind === 'tile' ? tileFactories : images).lookup(kind, key),
         tilemap: key => tilemaps.get(key),
         tileImage: id => tiles.get(id) || (Object.hasOwn(BUILTIN_IMAGES, id) ? decodeMkcdImage(BUILTIN_IMAGES[id]) : null)

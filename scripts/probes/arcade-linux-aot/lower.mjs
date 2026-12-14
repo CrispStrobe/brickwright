@@ -80,6 +80,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const mapDefinitions = [];
     const emittedImages = new Map();
     const animationFrames = [];
+    const namedAnimations = new Map();
+    const emittedAnimations = new Map();
     const functions = new Map();
     const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
     const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression);
@@ -92,6 +94,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         ['assets.image', 'assets.tile'].includes(name(node.tag));
     const isImageInitializer = node => node && ts.isTaggedTemplateExpression(node) &&
         (name(node.tag) === 'img' || isProjectImage(node));
+    const isProjectAnimation = node => node && ts.isTaggedTemplateExpression(node) && name(node.tag) === 'assets.animation';
     const isProjectMap = node => node && ts.isTaggedTemplateExpression(node) && name(node.tag) === 'tilemap';
     const assetLookup = node => {
         try {
@@ -107,6 +110,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         return null;
     };
+    const indexedRows = ({width, height, pixels}) => Array.from({length: height}, (_, y) =>
+        Array.from(pixels.subarray(y * width, (y + 1) * width), pixel => pixel.toString(16)).join(''));
     const literalImage = (image, maxWidth, maxHeight) => {
         const assetName = imageAssetName(image);
         let rows = imageAssets.get(assetName);
@@ -123,8 +128,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 if (asset.width > maxWidth || asset.height > maxHeight) {
                     refuse(image, `Expected a rectangular Arcade image up to ${maxWidth} × ${maxHeight} pixels.`);
                 }
-                rows = Array.from({length: asset.height}, (_, y) =>
-                    Array.from(asset.pixels.subarray(y * asset.width, (y + 1) * asset.width), pixel => pixel.toString(16)).join(''));
+                rows = indexedRows(asset);
             } else {
                 rows = image.template.text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, ''));
             }
@@ -187,8 +191,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (ts.isIdentifier(form)) return form.text === contact?.name || scope.get(form.text)?.type === TILE_LOCATION;
         return ts.isCallExpression(form) && name(form.expression) === 'tiles.getTileLocation';
     };
-    const imageReference = (node, maxSize = 32) => {
-        const rows = literalImage(node, maxSize, maxSize);
+    const imageRowsReference = rows => {
         const pixels = rows.map(row => Array.from(row, paletteIndex));
         const key = JSON.stringify(pixels);
         let image = emittedImages.get(key);
@@ -205,6 +208,43 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             emittedImages.set(key, image);
         }
         return '&' + image.symbol;
+    };
+    const imageReference = (node, maxSize = 32) => imageRowsReference(literalImage(node, maxSize, maxSize));
+    const projectAnimation = node => {
+        if (!ts.isNoSubstitutionTemplateLiteral(node.template)) refuse(node, 'Expected a literal Arcade project animation name.');
+        const key = node.template.text.trim();
+        const lookup = assetLookup(node);
+        let resource;
+        try {
+            resource = lookup.animation(key);
+        } catch (error) {
+            refuse(node, `Invalid Arcade project animation “${key}”. ${error.message}`);
+        }
+        if (!resource) refuse(node, `Unknown Arcade project animation “${key}”.`);
+        if (resource.width > 16 || resource.height > 16) {
+            refuse(node, 'Expected Arcade animation frames up to 16 × 16 pixels.');
+        }
+        return resource;
+    };
+    const emitAnimation = frames => {
+        const symbol = `arcade_animation_${animationFrames.length}`;
+        animationFrames.push(`static const struct arcade_image *const ${symbol}[] = {${frames.join(', ')}};`);
+        return {symbol, count: frames.length};
+    };
+    const animationReference = node => {
+        const resource = isProjectAnimation(node) ? projectAnimation(node) :
+            ts.isIdentifier(node) ? namedAnimations.get(node.text) : null;
+        if (resource) {
+            if (!emittedAnimations.has(resource)) {
+                emittedAnimations.set(resource, emitAnimation(resource.frames.map(({pixels}) =>
+                    imageRowsReference(indexedRows({width: resource.width, height: resource.height, pixels})))));
+            }
+            return emittedAnimations.get(resource);
+        }
+        if (!ts.isArrayLiteralExpression(node) || !node.elements.length || node.elements.length > 32) {
+            refuse(node, 'Expected a literal array of 1 through 32 Arcade image frames or a project animation.');
+        }
+        return emitAnimation(node.elements.map(image => imageReference(image, 16)));
     };
     function arcadeExpression (form, scope) {
         if (ts.isIdentifier(form)) {
@@ -361,20 +401,15 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (api === 'animation.runImageAnimation') {
             if (form.arguments.length < 2 || form.arguments.length > 4) {
-                refuse(form, 'Expected a sprite, literal frames, and optional interval and loop settings.');
+                refuse(form, 'Expected a sprite, animation frames, and optional interval and loop settings.');
             }
             const [sprite, frames, interval, loop] = call(form, form.arguments.length);
             const slot = ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
             if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite to animate.');
-            if (!ts.isArrayLiteralExpression(frames) || !frames.elements.length || frames.elements.length > 32) {
-                refuse(frames, 'Expected a literal array of 1 through 32 Arcade image frames.');
-            }
+            const {symbol, count} = animationReference(frames);
             const period = interval ? integer(interval, 0, 60000) || 500 : 500;
             const repeat = loop ? values.requireType(loop, values.expression(loop, scope), 'boolean') : 'false';
-            const name = `arcade_animation_${animationFrames.length}`;
-            const images = frames.elements.map(image => imageReference(image, 16));
-            animationFrames.push(`static const struct arcade_image *const ${name}[] = {${images.join(', ')}};`);
-            return `game_start_image_animation(${slot}, ${name}, ${images.length}, ${period}, ${repeat});`;
+            return `game_start_image_animation(${slot}, ${symbol}, ${count}, ${period}, ${repeat});`;
         }
         if (api === 'animation.stopAnimation') {
             const [type, sprite] = call(form, 2);
@@ -489,6 +524,19 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             const initializer = declaration.initializer;
             if (statement.declarationList.declarations.some(item => isImageInitializer(item.initializer))) {
                 declareImage(statement);
+                continue;
+            }
+            if (statement.declarationList.declarations.some(item => isProjectAnimation(item.initializer))) {
+                const type = declaration.type;
+                if (statement.modifiers || !(statement.declarationList.flags & ts.NodeFlags.Const) ||
+                    statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(declaration.name) ||
+                    (type && (!ts.isArrayTypeNode(type) || name(type.elementType) !== 'Image')) ||
+                    reserved.has(declaration.name.text) || globals.has(declaration.name.text)) {
+                    refuse(statement, 'Declare each named Arcade animation in its own const statement.');
+                }
+                const animationName = declaration.name.text;
+                namedAnimations.set(animationName, projectAnimation(initializer));
+                reserved.add(animationName);
                 continue;
             }
             if (isProjectMap(initializer) ||

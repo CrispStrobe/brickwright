@@ -520,8 +520,8 @@ in sprite and background calls, in animation frames, or as image
 constants. The same size and palette rules apply as for `img` literals.
 A missing image reports the source location.
 
-This project route covers artwork and tilemap galleries with one
-TypeScript source. Extension packages and additional TypeScript modules
+This project route covers image, animation and tilemap galleries with
+one TypeScript source. Extension packages and additional TypeScript modules
 need further support. The existing `build.mjs game.ts` command continues
 to accept standalone listings that use inline artwork.
 
@@ -532,6 +532,29 @@ a hash for every project file.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-images projectImages
+```
+
+
+## Project animation galleries
+
+Use `assets.animation` directly in `animation.runImageAnimation`, or
+assign the template to a top-level `const` and pass that name as the
+frame array. The compiler resolves MakeCode's factory name or display
+name from the project's `*.g.jres` files. Gallery animations can contain
+up to 64 frames, each up to 16 × 16 pixels.
+
+The template supplies the frames. Playback uses the interval in the
+`animation.runImageAnimation` call, with the Arcade default of 500 ms
+when the interval is omitted or zero. Sprites that use the same gallery
+animation keep their own playback position, timing and loop settings.
+
+The [fixture](../scripts/probes/arcade-linux-aot/project-animations/pxt.json)
+uses a gallery animation by display name and factory name. Its replay
+checks independent timing, a stop and restart, a one-shot ending,
+and default cadence.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-animations projectAnimations
 ```
 
 

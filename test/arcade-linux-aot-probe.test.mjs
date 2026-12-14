@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {lowerArcadeProbe} from '../scripts/probes/arcade-linux-aot/lower.mjs';
 import {readArcadeProbeProject} from '../scripts/probes/arcade-linux-aot/project.mjs';
+import {encodeAnimationJres} from '../overlay/scratch-gui/src/lib/bw-makecode/animation-jres.js';
 
 const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/game.ts', import.meta.url), 'utf8');
 
@@ -656,4 +657,32 @@ test('Arcade project maps use the pinned gallery names and generate fresh inline
         const bytes = Buffer.from(Buffer.from(g.levelA.data, 'base64').toString('utf8'), 'hex');
         g.levelA.data = Buffer.from(bytes.subarray(0, -1).toString('hex')).toString('base64');
     })), /Project tilemap cells and wall mask must match the map dimensions/);
+});
+
+test('Arcade project animation aliases share frames with independent playback settings', async () => {
+    const manifest = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/project-animations/pxt.json', import.meta.url));
+    const files = await readArcadeProbeProject(manifest);
+    const source = files['main.ts'];
+    const result = lowerArcadeProbe(source, 'main.ts', files);
+    assert.deepEqual([...result.matchAll(/game_start_image_animation\((\d+), (arcade_animation_\d+), (\d+), (\d+), (true|false)\)/g)]
+        .map(match => match.slice(1)), [
+        ['0', 'arcade_animation_0', '3', '40', 'true'],
+        ['1', 'arcade_animation_0', '3', '500', 'false'],
+        ['0', 'arcade_animation_0', '3', '60', 'false']
+    ]);
+    assert.doesNotMatch(result, /struct arcade_image \*const arcade_animation_1/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Trail cycle', 'myAnimations.walk'), 'main.ts', files),
+        /Unknown Arcade project animation “myAnimations.walk”/);
+    assert.throws(() => lowerArcadeProbe(source.replace('const trail', 'let trail'), 'main.ts', files),
+        /Declare each named Arcade animation in its own const statement/);
+
+    const gallery = JSON.parse(files['images.g.jres']);
+    const asset = gallery['myAnimations.walk'];
+    gallery['myAnimations.walk'] = {...asset, data: 'invalid'};
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', {...files, 'images.g.jres': JSON.stringify(gallery)}),
+        /main\.ts:4:\d+ Invalid Arcade project animation “Trail cycle”/);
+    gallery['myAnimations.walk'] = encodeAnimationJres({id: 'walk', name: 'Trail cycle', namespace: 'myAnimations',
+        width: 17, height: 1, intervalMs: 180, frames: [{pixels: new Uint8Array(17)}]});
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', {...files, 'images.g.jres': JSON.stringify(gallery)}),
+        /Expected Arcade animation frames up to 16 × 16 pixels/);
 });
