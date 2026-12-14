@@ -188,6 +188,18 @@ The corpus and delta reports are under
 `/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS with the
 `2026-12-14-cycle112-spawn-and-maps` prefix.
 
+### Cycle 112 after Arcade music
+
+The same 1,199 archived Arcade projects now yield 107 Linux smoke passes.
+The previous 93 reproduce their sampled frame hashes. The 14 additions
+advance past previously unsupported music calls. There are 460 project or
+asset refusals, 476 lowering refusals, 155 empty programs and the existing
+runtime error in the archive that stops an animation on a null sprite.
+
+The corpus report and per-project transition report are under
+`/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS with the
+`2026-12-14-cycle112-arcade-music` prefix.
+
 ### Corpus follow-up
 
 - **Package and source authority.** Use the per-project report to rank bundled
