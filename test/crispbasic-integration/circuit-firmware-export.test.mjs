@@ -162,7 +162,8 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
             ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo',
                 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
-                'ina219', 'mpu6050', 'veml7700', 'sgp30', 'bh1750']
+                'ina219', 'mpu6050', 'veml7700', 'sgp30',
+                'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']
                 .map(scenario => `${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),

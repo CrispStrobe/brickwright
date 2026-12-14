@@ -17723,5 +17723,685 @@
     "devices": [
       "microbit"
     ]
+  },
+  {
+    "id": "crisplib-stm32-max7219-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 MAX7219 LED matrix \u00b7 ACK EM BASIC",
+      "de": "CrispLib STM32F030 MAX7219 LED-Matrix \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219/circuit.json",
+      "rom": "crisplib-stm32-max7219/ack-basic.bin",
+      "intro": "crisplib-stm32-max7219/intro.md",
+      "introDE": "crisplib-stm32-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-max7219-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 MAX7219 LED matrix \u00b7 CrispBASIC",
+      "de": "CrispLib STM32F030 MAX7219 LED-Matrix \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219/circuit.json",
+      "rom": "crisplib-stm32-max7219/crispbasic.bin",
+      "intro": "crisplib-stm32-max7219/intro.md",
+      "introDE": "crisplib-stm32-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-max7219-logo",
+    "title": {
+      "en": "CrispLib STM32F030 MAX7219 LED matrix \u00b7 CrispLogo",
+      "de": "CrispLib STM32F030 MAX7219 LED-Matrix \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219/circuit.json",
+      "rom": "crisplib-stm32-max7219/logo.bin",
+      "intro": "crisplib-stm32-max7219/intro.md",
+      "introDE": "crisplib-stm32-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-max7219-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 MAX7219 LED matrix \u00b7 Cowgol",
+      "de": "CrispLib STM32F030 MAX7219 LED-Matrix \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219/circuit.json",
+      "rom": "crisplib-stm32-max7219/cowgol.bin",
+      "intro": "crisplib-stm32-max7219/intro.md",
+      "introDE": "crisplib-stm32-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-max7219-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 MAX7219 LED matrix \u00b7 ACK Pascal",
+      "de": "CrispLib STM32F030 MAX7219 LED-Matrix \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219/circuit.json",
+      "rom": "crisplib-stm32-max7219/pascal.bin",
+      "intro": "crisplib-stm32-max7219/intro.md",
+      "introDE": "crisplib-stm32-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp3008-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 MCP3008 ADC \u00b7 ACK EM BASIC",
+      "de": "CrispLib STM32F030 MCP3008 ADC \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp3008/circuit.json",
+      "rom": "crisplib-stm32-mcp3008/ack-basic.bin",
+      "intro": "crisplib-stm32-mcp3008/intro.md",
+      "introDE": "crisplib-stm32-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp3008-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 MCP3008 ADC \u00b7 CrispBASIC",
+      "de": "CrispLib STM32F030 MCP3008 ADC \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp3008/circuit.json",
+      "rom": "crisplib-stm32-mcp3008/crispbasic.bin",
+      "intro": "crisplib-stm32-mcp3008/intro.md",
+      "introDE": "crisplib-stm32-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp3008-logo",
+    "title": {
+      "en": "CrispLib STM32F030 MCP3008 ADC \u00b7 CrispLogo",
+      "de": "CrispLib STM32F030 MCP3008 ADC \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp3008/circuit.json",
+      "rom": "crisplib-stm32-mcp3008/logo.bin",
+      "intro": "crisplib-stm32-mcp3008/intro.md",
+      "introDE": "crisplib-stm32-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp3008-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 MCP3008 ADC \u00b7 Cowgol",
+      "de": "CrispLib STM32F030 MCP3008 ADC \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp3008/circuit.json",
+      "rom": "crisplib-stm32-mcp3008/cowgol.bin",
+      "intro": "crisplib-stm32-mcp3008/intro.md",
+      "introDE": "crisplib-stm32-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp3008-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 MCP3008 ADC \u00b7 ACK Pascal",
+      "de": "CrispLib STM32F030 MCP3008 ADC \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp3008/circuit.json",
+      "rom": "crisplib-stm32-mcp3008/pascal.bin",
+      "intro": "crisplib-stm32-mcp3008/intro.md",
+      "introDE": "crisplib-stm32-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-as5600-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 AS5600 angle sensor \u00b7 ACK EM BASIC",
+      "de": "CrispLib STM32F030 AS5600 Winkelsensor \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-as5600/circuit.json",
+      "rom": "crisplib-stm32-as5600/ack-basic.bin",
+      "intro": "crisplib-stm32-as5600/intro.md",
+      "introDE": "crisplib-stm32-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-as5600-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 AS5600 angle sensor \u00b7 CrispBASIC",
+      "de": "CrispLib STM32F030 AS5600 Winkelsensor \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-as5600/circuit.json",
+      "rom": "crisplib-stm32-as5600/crispbasic.bin",
+      "intro": "crisplib-stm32-as5600/intro.md",
+      "introDE": "crisplib-stm32-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-as5600-logo",
+    "title": {
+      "en": "CrispLib STM32F030 AS5600 angle sensor \u00b7 CrispLogo",
+      "de": "CrispLib STM32F030 AS5600 Winkelsensor \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-as5600/circuit.json",
+      "rom": "crisplib-stm32-as5600/logo.bin",
+      "intro": "crisplib-stm32-as5600/intro.md",
+      "introDE": "crisplib-stm32-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-as5600-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 AS5600 angle sensor \u00b7 Cowgol",
+      "de": "CrispLib STM32F030 AS5600 Winkelsensor \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-as5600/circuit.json",
+      "rom": "crisplib-stm32-as5600/cowgol.bin",
+      "intro": "crisplib-stm32-as5600/intro.md",
+      "introDE": "crisplib-stm32-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-as5600-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 AS5600 angle sensor \u00b7 ACK Pascal",
+      "de": "CrispLib STM32F030 AS5600 Winkelsensor \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-as5600/circuit.json",
+      "rom": "crisplib-stm32-as5600/pascal.bin",
+      "intro": "crisplib-stm32-as5600/intro.md",
+      "introDE": "crisplib-stm32-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ssd1306-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 SSD1306 OLED display \u00b7 ACK EM BASIC",
+      "de": "CrispLib STM32F030 SSD1306 OLED-Anzeige \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ssd1306/circuit.json",
+      "rom": "crisplib-stm32-ssd1306/ack-basic.bin",
+      "intro": "crisplib-stm32-ssd1306/intro.md",
+      "introDE": "crisplib-stm32-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ssd1306-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 SSD1306 OLED display \u00b7 CrispBASIC",
+      "de": "CrispLib STM32F030 SSD1306 OLED-Anzeige \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ssd1306/circuit.json",
+      "rom": "crisplib-stm32-ssd1306/crispbasic.bin",
+      "intro": "crisplib-stm32-ssd1306/intro.md",
+      "introDE": "crisplib-stm32-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ssd1306-logo",
+    "title": {
+      "en": "CrispLib STM32F030 SSD1306 OLED display \u00b7 CrispLogo",
+      "de": "CrispLib STM32F030 SSD1306 OLED-Anzeige \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ssd1306/circuit.json",
+      "rom": "crisplib-stm32-ssd1306/logo.bin",
+      "intro": "crisplib-stm32-ssd1306/intro.md",
+      "introDE": "crisplib-stm32-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ssd1306-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 SSD1306 OLED display \u00b7 Cowgol",
+      "de": "CrispLib STM32F030 SSD1306 OLED-Anzeige \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ssd1306/circuit.json",
+      "rom": "crisplib-stm32-ssd1306/cowgol.bin",
+      "intro": "crisplib-stm32-ssd1306/intro.md",
+      "introDE": "crisplib-stm32-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ssd1306-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 SSD1306 OLED display \u00b7 ACK Pascal",
+      "de": "CrispLib STM32F030 SSD1306 OLED-Anzeige \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ssd1306/circuit.json",
+      "rom": "crisplib-stm32-ssd1306/pascal.bin",
+      "intro": "crisplib-stm32-ssd1306/intro.md",
+      "introDE": "crisplib-stm32-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 MAX7219 LED matrix \u00b7 ACK EM BASIC",
+      "de": "CrispLib STM32G030 MAX7219 LED-Matrix \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219/circuit.json",
+      "rom": "crisplib-stm32g030-max7219/ack-basic.bin",
+      "intro": "crisplib-stm32g030-max7219/intro.md",
+      "introDE": "crisplib-stm32g030-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 MAX7219 LED matrix \u00b7 CrispBASIC",
+      "de": "CrispLib STM32G030 MAX7219 LED-Matrix \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219/circuit.json",
+      "rom": "crisplib-stm32g030-max7219/crispbasic.bin",
+      "intro": "crisplib-stm32g030-max7219/intro.md",
+      "introDE": "crisplib-stm32g030-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-logo",
+    "title": {
+      "en": "CrispLib STM32G030 MAX7219 LED matrix \u00b7 CrispLogo",
+      "de": "CrispLib STM32G030 MAX7219 LED-Matrix \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219/circuit.json",
+      "rom": "crisplib-stm32g030-max7219/logo.bin",
+      "intro": "crisplib-stm32g030-max7219/intro.md",
+      "introDE": "crisplib-stm32g030-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 MAX7219 LED matrix \u00b7 Cowgol",
+      "de": "CrispLib STM32G030 MAX7219 LED-Matrix \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219/circuit.json",
+      "rom": "crisplib-stm32g030-max7219/cowgol.bin",
+      "intro": "crisplib-stm32g030-max7219/intro.md",
+      "introDE": "crisplib-stm32g030-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 MAX7219 LED matrix \u00b7 ACK Pascal",
+      "de": "CrispLib STM32G030 MAX7219 LED-Matrix \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219/circuit.json",
+      "rom": "crisplib-stm32g030-max7219/pascal.bin",
+      "intro": "crisplib-stm32g030-max7219/intro.md",
+      "introDE": "crisplib-stm32g030-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp3008-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 MCP3008 ADC \u00b7 ACK EM BASIC",
+      "de": "CrispLib STM32G030 MCP3008 ADC \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp3008/circuit.json",
+      "rom": "crisplib-stm32g030-mcp3008/ack-basic.bin",
+      "intro": "crisplib-stm32g030-mcp3008/intro.md",
+      "introDE": "crisplib-stm32g030-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp3008-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 MCP3008 ADC \u00b7 CrispBASIC",
+      "de": "CrispLib STM32G030 MCP3008 ADC \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp3008/circuit.json",
+      "rom": "crisplib-stm32g030-mcp3008/crispbasic.bin",
+      "intro": "crisplib-stm32g030-mcp3008/intro.md",
+      "introDE": "crisplib-stm32g030-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp3008-logo",
+    "title": {
+      "en": "CrispLib STM32G030 MCP3008 ADC \u00b7 CrispLogo",
+      "de": "CrispLib STM32G030 MCP3008 ADC \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp3008/circuit.json",
+      "rom": "crisplib-stm32g030-mcp3008/logo.bin",
+      "intro": "crisplib-stm32g030-mcp3008/intro.md",
+      "introDE": "crisplib-stm32g030-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp3008-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 MCP3008 ADC \u00b7 Cowgol",
+      "de": "CrispLib STM32G030 MCP3008 ADC \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp3008/circuit.json",
+      "rom": "crisplib-stm32g030-mcp3008/cowgol.bin",
+      "intro": "crisplib-stm32g030-mcp3008/intro.md",
+      "introDE": "crisplib-stm32g030-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp3008-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 MCP3008 ADC \u00b7 ACK Pascal",
+      "de": "CrispLib STM32G030 MCP3008 ADC \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp3008/circuit.json",
+      "rom": "crisplib-stm32g030-mcp3008/pascal.bin",
+      "intro": "crisplib-stm32g030-mcp3008/intro.md",
+      "introDE": "crisplib-stm32g030-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-as5600-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 AS5600 angle sensor \u00b7 ACK EM BASIC",
+      "de": "CrispLib STM32G030 AS5600 Winkelsensor \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-as5600/circuit.json",
+      "rom": "crisplib-stm32g030-as5600/ack-basic.bin",
+      "intro": "crisplib-stm32g030-as5600/intro.md",
+      "introDE": "crisplib-stm32g030-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-as5600-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 AS5600 angle sensor \u00b7 CrispBASIC",
+      "de": "CrispLib STM32G030 AS5600 Winkelsensor \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-as5600/circuit.json",
+      "rom": "crisplib-stm32g030-as5600/crispbasic.bin",
+      "intro": "crisplib-stm32g030-as5600/intro.md",
+      "introDE": "crisplib-stm32g030-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-as5600-logo",
+    "title": {
+      "en": "CrispLib STM32G030 AS5600 angle sensor \u00b7 CrispLogo",
+      "de": "CrispLib STM32G030 AS5600 Winkelsensor \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-as5600/circuit.json",
+      "rom": "crisplib-stm32g030-as5600/logo.bin",
+      "intro": "crisplib-stm32g030-as5600/intro.md",
+      "introDE": "crisplib-stm32g030-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-as5600-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 AS5600 angle sensor \u00b7 Cowgol",
+      "de": "CrispLib STM32G030 AS5600 Winkelsensor \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-as5600/circuit.json",
+      "rom": "crisplib-stm32g030-as5600/cowgol.bin",
+      "intro": "crisplib-stm32g030-as5600/intro.md",
+      "introDE": "crisplib-stm32g030-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-as5600-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 AS5600 angle sensor \u00b7 ACK Pascal",
+      "de": "CrispLib STM32G030 AS5600 Winkelsensor \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-as5600/circuit.json",
+      "rom": "crisplib-stm32g030-as5600/pascal.bin",
+      "intro": "crisplib-stm32g030-as5600/intro.md",
+      "introDE": "crisplib-stm32g030-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ssd1306-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED display \u00b7 ACK EM BASIC",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Anzeige \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ssd1306/circuit.json",
+      "rom": "crisplib-stm32g030-ssd1306/ack-basic.bin",
+      "intro": "crisplib-stm32g030-ssd1306/intro.md",
+      "introDE": "crisplib-stm32g030-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ssd1306-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED display \u00b7 CrispBASIC",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Anzeige \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ssd1306/circuit.json",
+      "rom": "crisplib-stm32g030-ssd1306/crispbasic.bin",
+      "intro": "crisplib-stm32g030-ssd1306/intro.md",
+      "introDE": "crisplib-stm32g030-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ssd1306-logo",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED display \u00b7 CrispLogo",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Anzeige \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ssd1306/circuit.json",
+      "rom": "crisplib-stm32g030-ssd1306/logo.bin",
+      "intro": "crisplib-stm32g030-ssd1306/intro.md",
+      "introDE": "crisplib-stm32g030-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ssd1306-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED display \u00b7 Cowgol",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Anzeige \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ssd1306/circuit.json",
+      "rom": "crisplib-stm32g030-ssd1306/cowgol.bin",
+      "intro": "crisplib-stm32g030-ssd1306/intro.md",
+      "introDE": "crisplib-stm32g030-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ssd1306-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED display \u00b7 ACK Pascal",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Anzeige \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ssd1306/circuit.json",
+      "rom": "crisplib-stm32g030-ssd1306/pascal.bin",
+      "intro": "crisplib-stm32g030-ssd1306/intro.md",
+      "introDE": "crisplib-stm32g030-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

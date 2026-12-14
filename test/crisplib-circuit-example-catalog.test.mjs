@@ -238,7 +238,11 @@ test('the Circuit gallery packages each native MCU bench with five flash images 
         ['crisplib-stm32g030-tcs34725', 'stm32g030', 32 * 1024, 0x20002000],
         ['crisplib-stm32g030-lcd20', 'stm32g030', 32 * 1024, 0x20002000],
         ['crisplib-stm32g030-oled-text', 'stm32g030', 32 * 1024, 0x20002000],
-        ['crisplib-stm32g030-sh1106-text', 'stm32g030', 32 * 1024, 0x20002000]
+        ['crisplib-stm32g030-sh1106-text', 'stm32g030', 32 * 1024, 0x20002000],
+        ...['max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].flatMap(part => [
+            [`crisplib-stm32-${part}`, 'stm32f030', 16 * 1024, 0x20001000],
+            [`crisplib-stm32g030-${part}`, 'stm32g030', 32 * 1024, 0x20002000]
+        ])
     ];
     for (const [prefix, device, flashBytes, stackTop] of profiles) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
@@ -396,7 +400,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         }
     }
     for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',
-        'ina219', 'mpu6050', 'veml7700', 'sgp30', 'bh1750']) {
+        'ina219', 'mpu6050', 'veml7700', 'sgp30',
+        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {

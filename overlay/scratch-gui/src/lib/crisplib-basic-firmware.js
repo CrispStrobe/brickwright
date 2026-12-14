@@ -140,11 +140,6 @@ const microbitProfiles = [
     fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
 }));
 
-const stm32StandaloneSensors = [
-    ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'),
-    ...standaloneSpiAndI2cDevices.filter(([scenario]) => scenario === 'bh1750')
-];
-
 const stm32Profiles = [
     ['stm32f030', 'STM32F030', 'stm32'],
     ['stm32g030', 'STM32G030', 'stm32g030']
@@ -153,7 +148,7 @@ const stm32Profiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels(name) : profileLabels(name, scenario))
     })),
-    ...[...standaloneI2cDevices, ...stm32StandaloneSensors].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'), ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
         scenario, label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({

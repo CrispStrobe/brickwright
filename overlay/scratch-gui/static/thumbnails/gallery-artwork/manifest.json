@@ -6947,6 +6947,41 @@
       "artwork": "0592cf121de3e5841b7346e8f47f01f8f7cbd8a10f159d0794672c0890912448.svg",
       "bytes": 9116
     },
+    "crisplib-stm32-as5600-ack-basic": {
+      "source": "crisplib-stm32-as5600/circuit.json",
+      "input": "140336c776fcf1de5a7e25de51b6a9cf4a33516f025b8367ec184a3605804dd8",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dfde1cb4cab707bec441afd7f9c01ba91ad9d66675270dbb201437e1d3a8a193.svg",
+      "bytes": 7128
+    },
+    "crisplib-stm32-as5600-cowgol": {
+      "source": "crisplib-stm32-as5600/circuit.json",
+      "input": "140336c776fcf1de5a7e25de51b6a9cf4a33516f025b8367ec184a3605804dd8",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dfde1cb4cab707bec441afd7f9c01ba91ad9d66675270dbb201437e1d3a8a193.svg",
+      "bytes": 7128
+    },
+    "crisplib-stm32-as5600-crispbasic": {
+      "source": "crisplib-stm32-as5600/circuit.json",
+      "input": "140336c776fcf1de5a7e25de51b6a9cf4a33516f025b8367ec184a3605804dd8",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dfde1cb4cab707bec441afd7f9c01ba91ad9d66675270dbb201437e1d3a8a193.svg",
+      "bytes": 7128
+    },
+    "crisplib-stm32-as5600-logo": {
+      "source": "crisplib-stm32-as5600/circuit.json",
+      "input": "140336c776fcf1de5a7e25de51b6a9cf4a33516f025b8367ec184a3605804dd8",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dfde1cb4cab707bec441afd7f9c01ba91ad9d66675270dbb201437e1d3a8a193.svg",
+      "bytes": 7128
+    },
+    "crisplib-stm32-as5600-pascal": {
+      "source": "crisplib-stm32-as5600/circuit.json",
+      "input": "140336c776fcf1de5a7e25de51b6a9cf4a33516f025b8367ec184a3605804dd8",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dfde1cb4cab707bec441afd7f9c01ba91ad9d66675270dbb201437e1d3a8a193.svg",
+      "bytes": 7128
+    },
     "crisplib-stm32-at24c02-ack-basic": {
       "source": "crisplib-stm32-at24c02/circuit.json",
       "input": "0964c476cc3536cafdb6315e75f58017686010834ccacae305096da4bfd54fd7",
@@ -7367,6 +7402,76 @@
       "artwork": "2d50d76221c11c2f092c2a488360edbb7ae1d5454845878448786f68aa4480c6.svg",
       "bytes": 17609
     },
+    "crisplib-stm32-max7219-ack-basic": {
+      "source": "crisplib-stm32-max7219/circuit.json",
+      "input": "981adb19736108360a335a83ff531892b9428e8ba5d91c1fe49a5ab969ae2844",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "4f335226d7cf7ad0b34af19ebc8f7c4b9dc49b8dac1291ce3f202dbd3a5391cb.svg",
+      "bytes": 12440
+    },
+    "crisplib-stm32-max7219-cowgol": {
+      "source": "crisplib-stm32-max7219/circuit.json",
+      "input": "981adb19736108360a335a83ff531892b9428e8ba5d91c1fe49a5ab969ae2844",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "4f335226d7cf7ad0b34af19ebc8f7c4b9dc49b8dac1291ce3f202dbd3a5391cb.svg",
+      "bytes": 12440
+    },
+    "crisplib-stm32-max7219-crispbasic": {
+      "source": "crisplib-stm32-max7219/circuit.json",
+      "input": "981adb19736108360a335a83ff531892b9428e8ba5d91c1fe49a5ab969ae2844",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "4f335226d7cf7ad0b34af19ebc8f7c4b9dc49b8dac1291ce3f202dbd3a5391cb.svg",
+      "bytes": 12440
+    },
+    "crisplib-stm32-max7219-logo": {
+      "source": "crisplib-stm32-max7219/circuit.json",
+      "input": "981adb19736108360a335a83ff531892b9428e8ba5d91c1fe49a5ab969ae2844",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "4f335226d7cf7ad0b34af19ebc8f7c4b9dc49b8dac1291ce3f202dbd3a5391cb.svg",
+      "bytes": 12440
+    },
+    "crisplib-stm32-max7219-pascal": {
+      "source": "crisplib-stm32-max7219/circuit.json",
+      "input": "981adb19736108360a335a83ff531892b9428e8ba5d91c1fe49a5ab969ae2844",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "4f335226d7cf7ad0b34af19ebc8f7c4b9dc49b8dac1291ce3f202dbd3a5391cb.svg",
+      "bytes": 12440
+    },
+    "crisplib-stm32-mcp3008-ack-basic": {
+      "source": "crisplib-stm32-mcp3008/circuit.json",
+      "input": "c0dcf21b8f2f963e6350900d10e03b5c9624140b5aea18b408db5b5a3b079fc3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a6205ca51e98dc3cf803ef8f37fcdd71ac004d67fe3bc233d56982c67a48ea61.svg",
+      "bytes": 13347
+    },
+    "crisplib-stm32-mcp3008-cowgol": {
+      "source": "crisplib-stm32-mcp3008/circuit.json",
+      "input": "c0dcf21b8f2f963e6350900d10e03b5c9624140b5aea18b408db5b5a3b079fc3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a6205ca51e98dc3cf803ef8f37fcdd71ac004d67fe3bc233d56982c67a48ea61.svg",
+      "bytes": 13347
+    },
+    "crisplib-stm32-mcp3008-crispbasic": {
+      "source": "crisplib-stm32-mcp3008/circuit.json",
+      "input": "c0dcf21b8f2f963e6350900d10e03b5c9624140b5aea18b408db5b5a3b079fc3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a6205ca51e98dc3cf803ef8f37fcdd71ac004d67fe3bc233d56982c67a48ea61.svg",
+      "bytes": 13347
+    },
+    "crisplib-stm32-mcp3008-logo": {
+      "source": "crisplib-stm32-mcp3008/circuit.json",
+      "input": "c0dcf21b8f2f963e6350900d10e03b5c9624140b5aea18b408db5b5a3b079fc3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a6205ca51e98dc3cf803ef8f37fcdd71ac004d67fe3bc233d56982c67a48ea61.svg",
+      "bytes": 13347
+    },
+    "crisplib-stm32-mcp3008-pascal": {
+      "source": "crisplib-stm32-mcp3008/circuit.json",
+      "input": "c0dcf21b8f2f963e6350900d10e03b5c9624140b5aea18b408db5b5a3b079fc3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a6205ca51e98dc3cf803ef8f37fcdd71ac004d67fe3bc233d56982c67a48ea61.svg",
+      "bytes": 13347
+    },
     "crisplib-stm32-mcp4725-ack-basic": {
       "source": "crisplib-stm32-mcp4725/circuit.json",
       "input": "c7a428a040884b12d6276d84390a756f111ed7860463b076d7c4f122d559d87f",
@@ -7682,6 +7787,41 @@
       "artwork": "7e926d194e589c08ba442c765fd7834983f5be54978a381081083e98881ef7b2.svg",
       "bytes": 32573
     },
+    "crisplib-stm32-ssd1306-ack-basic": {
+      "source": "crisplib-stm32-ssd1306/circuit.json",
+      "input": "87f8bd75c9b2e9761d259a526098c33fdc5f9d56d4e055c9b6406d94137d9d68",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "83ae067a69cb51844447373677cac8c6b260ce4ae3a63ed455aa4877b69c8c3d.svg",
+      "bytes": 6761
+    },
+    "crisplib-stm32-ssd1306-cowgol": {
+      "source": "crisplib-stm32-ssd1306/circuit.json",
+      "input": "87f8bd75c9b2e9761d259a526098c33fdc5f9d56d4e055c9b6406d94137d9d68",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "83ae067a69cb51844447373677cac8c6b260ce4ae3a63ed455aa4877b69c8c3d.svg",
+      "bytes": 6761
+    },
+    "crisplib-stm32-ssd1306-crispbasic": {
+      "source": "crisplib-stm32-ssd1306/circuit.json",
+      "input": "87f8bd75c9b2e9761d259a526098c33fdc5f9d56d4e055c9b6406d94137d9d68",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "83ae067a69cb51844447373677cac8c6b260ce4ae3a63ed455aa4877b69c8c3d.svg",
+      "bytes": 6761
+    },
+    "crisplib-stm32-ssd1306-logo": {
+      "source": "crisplib-stm32-ssd1306/circuit.json",
+      "input": "87f8bd75c9b2e9761d259a526098c33fdc5f9d56d4e055c9b6406d94137d9d68",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "83ae067a69cb51844447373677cac8c6b260ce4ae3a63ed455aa4877b69c8c3d.svg",
+      "bytes": 6761
+    },
+    "crisplib-stm32-ssd1306-pascal": {
+      "source": "crisplib-stm32-ssd1306/circuit.json",
+      "input": "87f8bd75c9b2e9761d259a526098c33fdc5f9d56d4e055c9b6406d94137d9d68",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "83ae067a69cb51844447373677cac8c6b260ce4ae3a63ed455aa4877b69c8c3d.svg",
+      "bytes": 6761
+    },
     "crisplib-stm32-tcs34725-ack-basic": {
       "source": "crisplib-stm32-tcs34725/circuit.json",
       "input": "672ae134edf2f0fa711d1297bd8df919ad2d1f70d31c9cdd8a5405364c026529",
@@ -7751,6 +7891,41 @@
       "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
       "artwork": "1baa45c06117d0cfc15ee30622280debd0d167a1558274846223774b892e298f.svg",
       "bytes": 6763
+    },
+    "crisplib-stm32g030-as5600-ack-basic": {
+      "source": "crisplib-stm32g030-as5600/circuit.json",
+      "input": "5eab6992efb3860436eece6e0bce098ceb2d36267b5e50e0739183279208bf5d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bdd6d8549f2706a765872342b7fc60fd9803b541251145008782d519468a78de.svg",
+      "bytes": 7126
+    },
+    "crisplib-stm32g030-as5600-cowgol": {
+      "source": "crisplib-stm32g030-as5600/circuit.json",
+      "input": "5eab6992efb3860436eece6e0bce098ceb2d36267b5e50e0739183279208bf5d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bdd6d8549f2706a765872342b7fc60fd9803b541251145008782d519468a78de.svg",
+      "bytes": 7126
+    },
+    "crisplib-stm32g030-as5600-crispbasic": {
+      "source": "crisplib-stm32g030-as5600/circuit.json",
+      "input": "5eab6992efb3860436eece6e0bce098ceb2d36267b5e50e0739183279208bf5d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bdd6d8549f2706a765872342b7fc60fd9803b541251145008782d519468a78de.svg",
+      "bytes": 7126
+    },
+    "crisplib-stm32g030-as5600-logo": {
+      "source": "crisplib-stm32g030-as5600/circuit.json",
+      "input": "5eab6992efb3860436eece6e0bce098ceb2d36267b5e50e0739183279208bf5d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bdd6d8549f2706a765872342b7fc60fd9803b541251145008782d519468a78de.svg",
+      "bytes": 7126
+    },
+    "crisplib-stm32g030-as5600-pascal": {
+      "source": "crisplib-stm32g030-as5600/circuit.json",
+      "input": "5eab6992efb3860436eece6e0bce098ceb2d36267b5e50e0739183279208bf5d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bdd6d8549f2706a765872342b7fc60fd9803b541251145008782d519468a78de.svg",
+      "bytes": 7126
     },
     "crisplib-stm32g030-at24c02-ack-basic": {
       "source": "crisplib-stm32g030-at24c02/circuit.json",
@@ -8172,6 +8347,76 @@
       "artwork": "ffaaeefa162bd7e10d53b1e14bda45682f25b6b5ff654a112510d54133a0d05b.svg",
       "bytes": 17607
     },
+    "crisplib-stm32g030-max7219-ack-basic": {
+      "source": "crisplib-stm32g030-max7219/circuit.json",
+      "input": "ffe3a01f21c03e9bf49b414b1477e857221bb8512458a6a6031aa50db75025d3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "11bedc62d8aba096959ccd3ac9f4d25806c04f99cc6604d352ee8adab94b5b30.svg",
+      "bytes": 12438
+    },
+    "crisplib-stm32g030-max7219-cowgol": {
+      "source": "crisplib-stm32g030-max7219/circuit.json",
+      "input": "ffe3a01f21c03e9bf49b414b1477e857221bb8512458a6a6031aa50db75025d3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "11bedc62d8aba096959ccd3ac9f4d25806c04f99cc6604d352ee8adab94b5b30.svg",
+      "bytes": 12438
+    },
+    "crisplib-stm32g030-max7219-crispbasic": {
+      "source": "crisplib-stm32g030-max7219/circuit.json",
+      "input": "ffe3a01f21c03e9bf49b414b1477e857221bb8512458a6a6031aa50db75025d3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "11bedc62d8aba096959ccd3ac9f4d25806c04f99cc6604d352ee8adab94b5b30.svg",
+      "bytes": 12438
+    },
+    "crisplib-stm32g030-max7219-logo": {
+      "source": "crisplib-stm32g030-max7219/circuit.json",
+      "input": "ffe3a01f21c03e9bf49b414b1477e857221bb8512458a6a6031aa50db75025d3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "11bedc62d8aba096959ccd3ac9f4d25806c04f99cc6604d352ee8adab94b5b30.svg",
+      "bytes": 12438
+    },
+    "crisplib-stm32g030-max7219-pascal": {
+      "source": "crisplib-stm32g030-max7219/circuit.json",
+      "input": "ffe3a01f21c03e9bf49b414b1477e857221bb8512458a6a6031aa50db75025d3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "11bedc62d8aba096959ccd3ac9f4d25806c04f99cc6604d352ee8adab94b5b30.svg",
+      "bytes": 12438
+    },
+    "crisplib-stm32g030-mcp3008-ack-basic": {
+      "source": "crisplib-stm32g030-mcp3008/circuit.json",
+      "input": "a55a2a843c349d7b2ed24e27c2fce9d72a6979dfa15044e9a48bcff9d8c1385d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3a5b98103d15ffab7255f67688b7d646564bddff355bd5c26aaf42450eacc370.svg",
+      "bytes": 13345
+    },
+    "crisplib-stm32g030-mcp3008-cowgol": {
+      "source": "crisplib-stm32g030-mcp3008/circuit.json",
+      "input": "a55a2a843c349d7b2ed24e27c2fce9d72a6979dfa15044e9a48bcff9d8c1385d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3a5b98103d15ffab7255f67688b7d646564bddff355bd5c26aaf42450eacc370.svg",
+      "bytes": 13345
+    },
+    "crisplib-stm32g030-mcp3008-crispbasic": {
+      "source": "crisplib-stm32g030-mcp3008/circuit.json",
+      "input": "a55a2a843c349d7b2ed24e27c2fce9d72a6979dfa15044e9a48bcff9d8c1385d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3a5b98103d15ffab7255f67688b7d646564bddff355bd5c26aaf42450eacc370.svg",
+      "bytes": 13345
+    },
+    "crisplib-stm32g030-mcp3008-logo": {
+      "source": "crisplib-stm32g030-mcp3008/circuit.json",
+      "input": "a55a2a843c349d7b2ed24e27c2fce9d72a6979dfa15044e9a48bcff9d8c1385d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3a5b98103d15ffab7255f67688b7d646564bddff355bd5c26aaf42450eacc370.svg",
+      "bytes": 13345
+    },
+    "crisplib-stm32g030-mcp3008-pascal": {
+      "source": "crisplib-stm32g030-mcp3008/circuit.json",
+      "input": "a55a2a843c349d7b2ed24e27c2fce9d72a6979dfa15044e9a48bcff9d8c1385d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3a5b98103d15ffab7255f67688b7d646564bddff355bd5c26aaf42450eacc370.svg",
+      "bytes": 13345
+    },
     "crisplib-stm32g030-mcp4725-ack-basic": {
       "source": "crisplib-stm32g030-mcp4725/circuit.json",
       "input": "b46f8c605a6ecb7c9567f9223c7f8db1f3de41edc220558eae38d65278f87e45",
@@ -8486,6 +8731,41 @@
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
       "artwork": "45f30cd9141aab332c608975e7b8444ea2b59eb88826bc9c34f43472f7d92226.svg",
       "bytes": 32571
+    },
+    "crisplib-stm32g030-ssd1306-ack-basic": {
+      "source": "crisplib-stm32g030-ssd1306/circuit.json",
+      "input": "0d1a25bbc696ab66877e3211d8b87c568f23a7000016ec7161ad39ff32c70863",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3eeb725d662139587010f329904ae21b411d457a2219bda0b278ee49332af451.svg",
+      "bytes": 6759
+    },
+    "crisplib-stm32g030-ssd1306-cowgol": {
+      "source": "crisplib-stm32g030-ssd1306/circuit.json",
+      "input": "0d1a25bbc696ab66877e3211d8b87c568f23a7000016ec7161ad39ff32c70863",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3eeb725d662139587010f329904ae21b411d457a2219bda0b278ee49332af451.svg",
+      "bytes": 6759
+    },
+    "crisplib-stm32g030-ssd1306-crispbasic": {
+      "source": "crisplib-stm32g030-ssd1306/circuit.json",
+      "input": "0d1a25bbc696ab66877e3211d8b87c568f23a7000016ec7161ad39ff32c70863",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3eeb725d662139587010f329904ae21b411d457a2219bda0b278ee49332af451.svg",
+      "bytes": 6759
+    },
+    "crisplib-stm32g030-ssd1306-logo": {
+      "source": "crisplib-stm32g030-ssd1306/circuit.json",
+      "input": "0d1a25bbc696ab66877e3211d8b87c568f23a7000016ec7161ad39ff32c70863",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3eeb725d662139587010f329904ae21b411d457a2219bda0b278ee49332af451.svg",
+      "bytes": 6759
+    },
+    "crisplib-stm32g030-ssd1306-pascal": {
+      "source": "crisplib-stm32g030-ssd1306/circuit.json",
+      "input": "0d1a25bbc696ab66877e3211d8b87c568f23a7000016ec7161ad39ff32c70863",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3eeb725d662139587010f329904ae21b411d457a2219bda0b278ee49332af451.svg",
+      "bytes": 6759
     },
     "crisplib-stm32g030-tcs34725-ack-basic": {
       "source": "crisplib-stm32g030-tcs34725/circuit.json",
