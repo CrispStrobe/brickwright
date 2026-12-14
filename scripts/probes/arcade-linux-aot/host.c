@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "host.h"
+#include "values.h"
 
 #include <SDL.h>
+#include <inttypes.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -39,8 +41,10 @@ static struct arcade_sprite {
         bool registered, had_input;
     } control;
     const unsigned char *pixels;
-    uint64_t generation;
-    int32_t z;
+    uint64_t generation, membership;
+    int32_t kind, z;
+    int32_t lifespan_ms;
+    bool has_lifespan;
     unsigned flags;
     bool alive, clipping;
     struct image_animation animation;
@@ -49,14 +53,25 @@ static struct arcade_sprite {
 static unsigned creation_order[MAX_SPRITES], draw_count;
 static uint64_t sprite_generation;
 enum { MAX_OVERLAP_HANDLERS = 16, MAX_PHYSICS_STEPS = MAX_TIME_STEP * MAX_SPEED / 2000 };
+enum { MAX_OVERLAP_EVENTS = MAX_OVERLAP_HANDLERS * MAX_SPRITES * (MAX_SPRITES - 1) / 2 };
 static struct overlap_handler {
-    void (*callback)(void);
-    unsigned first, second;
-    uint64_t first_generation, second_generation;
-    bool queued;
+    void (*callback)(unsigned, unsigned);
+    int32_t first_kind, second_kind;
 } overlap_handlers[MAX_OVERLAP_HANDLERS];
-static unsigned overlap_count, overlap_slots, overlap_queue_count;
-static unsigned overlap_queue[MAX_OVERLAP_HANDLERS];
+static struct overlap_event {
+    unsigned handler, first, second;
+    uint64_t first_generation, second_generation;
+} overlap_queue[MAX_OVERLAP_EVENTS];
+static uint16_t observed_overlaps[MAX_SPRITES][MAX_SPRITES];
+static unsigned overlap_count, overlap_queue_count;
+
+enum { MAX_LIFECYCLE_HANDLERS = 16 };
+static struct lifecycle_handler {
+    int32_t kind;
+    void (*callback)(unsigned);
+} created_handlers[MAX_LIFECYCLE_HANDLERS], destroyed_handlers[MAX_LIFECYCLE_HANDLERS];
+static unsigned created_count, destroyed_count;
+static uint64_t membership_order;
 
 // Each substep places at most 5 × 5 distinct keys per sprite. Cells are at
 // least 8 pixels across, or the area divides into four cells on a small map.
@@ -82,23 +97,50 @@ static struct arcade_layer {
 } layers[MAX_LAYERS];
 static unsigned layer_count;
 static struct {
-    int64_t x, y, rendered_x, rendered_y;
+    int64_t x, y, draw_x, draw_y, rendered_x, rendered_y;
+    int64_t followed_x, followed_y;
     int follow;
+    uint64_t shake_start;
+    int32_t shake_amplitude, shake_duration;
 } camera = {.follow = -1};
 static struct arcade_tilemap *tilemap;
 static uint64_t tilemap_generation;
-enum { MAX_TILE_OVERLAP_HANDLERS = 16 };
+enum { MAX_LOCATION_HANDLERS = 16 };
+static struct wall_handler {
+    int32_t kind;
+    arcade_location_callback callback;
+} wall_handlers[MAX_LOCATION_HANDLERS];
+static unsigned wall_handler_count;
 static struct tile_overlap_handler {
-    unsigned slots;
+    int32_t kind;
     const struct arcade_image *tile;
-    void (*callback)(unsigned, int32_t, int32_t);
-} tile_overlap_handlers[MAX_TILE_OVERLAP_HANDLERS];
-static unsigned tile_overlap_count, tile_overlap_slots;
+    arcade_location_callback callback;
+} tile_overlap_handlers[MAX_LOCATION_HANDLERS];
+static unsigned tile_overlap_count;
 static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
 static int last_hz;
-static uint64_t frame_millis;
+static uint64_t frame_millis, clock_millis;
+static uint32_t random_state;
+
+enum { HUD_Z = 100, MAX_SCORE_HANDLERS = 16, MAX_SCORE_CALLBACK_DEPTH = 32 };
+static struct arcade_hud {
+    uint64_t generation;
+    int64_t deadline;
+    int32_t score, life;
+    bool score_set, life_set, life_expired, timer_active, game_over;
+    bool visible[3], visibility_set[2];
+    int32_t colors[3];
+    const struct arcade_image *heart;
+    void (*life_zero)(void);
+    void (*countdown_end)(void);
+    struct score_handler {
+        int32_t threshold;
+        void (*callback)(void);
+    } score_handlers[MAX_SCORE_HANDLERS];
+    unsigned score_count, score_depth;
+} hud = {.colors = {3, 1, 3}};
 
 static void fail(const char *action) {
     fprintf(stderr, "%s: %s\n", action, SDL_GetError());
@@ -107,6 +149,22 @@ static void fail(const char *action) {
 
 void game_background(int color) {
     background = color;
+}
+
+int32_t game_background_color(void) {
+    return background;
+}
+
+void game_set_background_number(int32_t value, const char *source, int line) {
+    if (value < 0 || value > 15) {
+        fprintf(stderr, "%s:%d: Arcade background color must be between 0 and 15.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    game_background(value);
+}
+
+int32_t game_screen_dimension(bool horizontal) {
+    return horizontal ? WIDTH : HEIGHT;
 }
 
 void game_backdrop(int width, int height, const unsigned char *pixels) {
@@ -128,6 +186,147 @@ static int64_t floor_divide(int64_t value, int divisor) {
     return value / divisor - (value < 0 && value % divisor != 0);
 }
 
+static void init_hud(void) {
+    if (!hud.generation) hud.generation = ++sprite_generation;
+}
+
+static int32_t wrap_int32(int64_t value) {
+    const uint32_t bits = (uint32_t)value;
+    return (int32_t)(bits <= INT32_MAX ? bits : (int64_t)bits - INT64_C(4294967296));
+}
+
+int32_t game_info_value(enum arcade_info_field field) {
+    init_hud();
+    if (field == ARCADE_INFO_SCORE) {
+        hud.score_set = true;
+        return hud.score;
+    }
+    if (!hud.life_set && !hud.life_expired) {
+        hud.life = 3;
+        hud.life_set = true;
+    }
+    return hud.life_set ? hud.life : 0;
+}
+
+bool game_info_has(enum arcade_info_field field) {
+    init_hud();
+    return field == ARCADE_INFO_SCORE ? hud.score_set : hud.life_set;
+}
+
+void game_info_set(enum arcade_info_field field, int32_t amount, bool relative) {
+    init_hud();
+    if (!hud.visibility_set[field]) hud.visible[field] = true;
+    const int32_t before = game_info_value(field);
+    const int32_t next = relative ? wrap_int32((int64_t)before + amount) : amount;
+    if (field == ARCADE_INFO_LIFE) {
+        hud.life_set = true;
+        hud.life_expired = false;
+        hud.life = next;
+        return;
+    }
+    hud.score = next;
+    if (hud.score_depth++ == MAX_SCORE_CALLBACK_DEPTH) {
+        SDL_SetError("Arcade score callbacks exceeded the nesting limit");
+        fail("Dispatch Arcade score event");
+    }
+    for (unsigned index = 0; index < hud.score_count; index++) {
+        const struct score_handler *entry = &hud.score_handlers[index];
+        const int32_t target = entry->threshold;
+        if ((before < target && hud.score >= target) || (before > target && hud.score <= target)) {
+            entry->callback();
+        }
+    }
+    hud.score_depth--;
+}
+
+void game_info_on_score(int32_t threshold, void (*callback)(void)) {
+    init_hud();
+    for (unsigned index = 0; index < hud.score_count; index++) {
+        if (hud.score_handlers[index].threshold == threshold) {
+            hud.score_handlers[index].callback = callback;
+            return;
+        }
+    }
+    if (hud.score_count == MAX_SCORE_HANDLERS) {
+        SDL_SetError("Too many Arcade score thresholds");
+        fail("Register Arcade score event");
+    }
+    hud.score_handlers[hud.score_count++] = (struct score_handler){threshold, callback};
+}
+
+void game_info_on_end(bool countdown, void (*callback)(void)) {
+    init_hud();
+    if (countdown) hud.countdown_end = callback;
+    else hud.life_zero = callback;
+}
+
+void game_info_show(enum arcade_info_field field, bool visible) {
+    init_hud();
+    hud.visible[field] = visible;
+    if (field != ARCADE_INFO_COUNTDOWN) hud.visibility_set[field] = true;
+}
+
+void game_info_color(enum arcade_info_color target, int32_t ink) {
+    init_hud();
+    hud.colors[target] = ink < 0 ? 0 : ink > 15 ? 15 : ink;
+}
+
+int32_t game_info_get_color(enum arcade_info_color target) {
+    init_hud();
+    const int32_t defaults[] = {3, 1, 3};
+    return hud.colors[target] ? hud.colors[target] : defaults[target];
+}
+
+void game_info_heart(const struct arcade_image *heart) {
+    init_hud();
+    hud.heart = heart;
+}
+
+int64_t game_info_countdown_ms(void) {
+    init_hud();
+    return hud.timer_active && hud.deadline ? hud.deadline - (int64_t)clock_millis : 0;
+}
+
+void game_info_timer(int64_t milliseconds, bool relative) {
+    init_hud();
+    const int64_t duration = (relative ? game_info_countdown_ms() : 0) + milliseconds;
+    if (duration < INT32_MIN || duration > INT32_MAX) {
+        SDL_SetError("Arcade countdown must fit in signed 32-bit milliseconds");
+        fail("Set Arcade countdown");
+    }
+    hud.deadline = (int64_t)clock_millis + duration;
+    hud.timer_active = true;
+    hud.visible[ARCADE_INFO_COUNTDOWN] = true;
+}
+
+void game_info_stop_timer(void) {
+    init_hud();
+    hud.timer_active = false;
+    hud.visible[ARCADE_INFO_COUNTDOWN] = false;
+}
+
+int32_t game_info_countdown(enum arcade_rounding rounding, const char *source, int line) {
+    const int64_t millis = game_info_countdown_ms();
+    switch (rounding) {
+    case ARCADE_TRUNC:
+        return arcade_checked_number(millis / 1000, source, line);
+    case ARCADE_FLOOR:
+        return arcade_checked_number(floor_divide(millis, 1000), source, line);
+    case ARCADE_CEIL:
+        return arcade_checked_number(-floor_divide(-millis, 1000), source, line);
+    case ARCADE_ROUND:
+        return arcade_checked_number(floor_divide(millis + 500, 1000), source, line);
+    default:
+        if (millis % 1000) {
+            fprintf(stderr, "%s:%d: Round a fractional Arcade countdown with Math.floor, Math.ceil or Math.round.\n",
+                source, line);
+            exit(EXIT_FAILURE);
+        }
+        return arcade_checked_number(millis / 1000, source, line);
+    }
+}
+
+
 static int64_t smaller64(int64_t a, int64_t b) {
     return a < b ? a : b;
 }
@@ -145,13 +344,69 @@ static void set_camera_offset(int64_t x, int64_t y) {
     camera.y = y;
 }
 
-static void update_camera(void) {
+static void update_camera_follow(void) {
     if (camera.follow < 0) return;
     const struct arcade_sprite *sprite = &sprites[camera.follow];
     const int half_width = sprite->width / 2;
+    camera.followed_x = sprite->x_fp;
+    camera.followed_y = sprite->y_fp;
     // Pinned Arcade uses half the followed sprite's width on both axes.
     set_camera_offset(floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) + half_width - WIDTH / 2,
         floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) + half_width - HEIGHT / 2);
+}
+
+static double arcade_random(void) {
+    // Match the differential replay's Mulberry32 stream when the seed is 1.
+    uint32_t next = (random_state += UINT32_C(0x6d2b79f5));
+    next = (next ^ (next >> 15)) * (next | 1u);
+    next ^= next + (next ^ (next >> 7)) * (next | 61u);
+    return (next ^ (next >> 14)) / 4294967296.0;
+}
+
+int32_t game_randint(int32_t first, int32_t second) {
+    if (first == second) return first;
+    const int64_t minimum = smaller64(first, second), maximum = larger64(first, second);
+    return (int32_t)(minimum + (int64_t)(arcade_random() * (maximum - minimum + 1)));
+}
+
+static void update_camera(void) {
+    update_camera_follow();
+    camera.draw_x = camera.x;
+    camera.draw_y = camera.y;
+    if (!camera.shake_duration) return;
+    const uint64_t elapsed = clock_millis - camera.shake_start;
+    if (elapsed >= (uint64_t)camera.shake_duration) {
+        camera.shake_duration = 0;
+        return;
+    }
+    const double progress = (double)elapsed / camera.shake_duration;
+    const double amplitude = camera.shake_amplitude * (progress >= 0.75 ? 1 - progress : 1);
+    camera.draw_x += (int32_t)(arcade_random() * amplitude);
+    camera.draw_y += (int32_t)(arcade_random() * amplitude);
+}
+
+int64_t game_camera_property(enum arcade_camera_property property) {
+    if (property == ARCADE_CAMERA_DRAW_LEFT) return camera.draw_x;
+    if (property == ARCADE_CAMERA_DRAW_TOP) return camera.draw_y;
+    if (camera.follow >= 0) {
+        const struct arcade_sprite *followed = &sprites[camera.follow];
+        if (followed->x_fp != camera.followed_x || followed->y_fp != camera.followed_y) update_camera();
+    }
+    switch (property) {
+    case ARCADE_CAMERA_X: return camera.x + WIDTH / 2;
+    case ARCADE_CAMERA_Y: return camera.y + HEIGHT / 2;
+    case ARCADE_CAMERA_LEFT: return camera.x;
+    case ARCADE_CAMERA_RIGHT: return camera.x + WIDTH;
+    case ARCADE_CAMERA_TOP: return camera.y;
+    case ARCADE_CAMERA_BOTTOM: return camera.y + HEIGHT;
+    default: return 0;
+    }
+}
+
+void game_camera_shake(int32_t amplitude, int32_t duration) {
+    camera.shake_start = clock_millis;
+    camera.shake_amplitude = amplitude;
+    camera.shake_duration = amplitude > 0 && duration > 0 ? duration : 0;
 }
 
 void game_camera_at(int32_t x, int32_t y) {
@@ -165,10 +420,52 @@ void game_set_tilemap(struct arcade_tilemap *map) {
     if (map) current_tile_size = map->size;
 }
 
-void game_place_on_tile(unsigned slot, int32_t column, int32_t row) {
-    if (!tilemap_generation) return;
-    const int64_t x = (int64_t)column * current_tile_size + current_tile_size / 2;
-    const int64_t y = (int64_t)row * current_tile_size + current_tile_size / 2;
+void game_set_fresh_tilemap(struct arcade_tilemap *map, const unsigned char *cells, const unsigned char *walls, int image_count) {
+    const size_t count = (size_t)map->width * (size_t)map->height;
+    memcpy(map->cells, cells, count);
+    memcpy(map->walls, walls, count);
+    map->image_count = image_count;
+    game_set_tilemap(map);
+}
+
+struct arcade_tile_location game_tile_location(int32_t column, int32_t row) {
+    // MakeCode keeps the TileMap object after a level is cleared.
+    return (struct arcade_tile_location){column, row, tilemap_generation != 0};
+}
+
+int32_t game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line) {
+    if (!location.valid) {
+        fprintf(stderr, "%s:%d: Cannot read a field of a null Arcade tile location.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return column ? location.column : location.row;
+}
+
+int32_t game_tile_location_pixel(struct arcade_tile_location location, bool horizontal, const char *source, int line) {
+    const int32_t cell = game_tile_location_axis(location, horizontal, source, line);
+    // MakeCode shifts the cell coordinate as signed 32-bit bits before adding half a tile.
+    const uint32_t pixel = (uint32_t)cell * (uint32_t)current_tile_size + (uint32_t)current_tile_size / 2;
+    return (int32_t)(pixel > INT32_MAX ? (int64_t)pixel - INT64_C(4294967296) : pixel);
+}
+
+struct arcade_tile_location game_neighbor_tile(struct arcade_tile_location location, int dx, int dy,
+        const char *source, int line) {
+    const int32_t column = game_tile_location_axis(location, true, source, line);
+    const int32_t row = location.row;
+    return game_tile_location(arcade_checked_number((int64_t)column + dx, source, line),
+        arcade_checked_number((int64_t)row + dy, source, line));
+}
+
+struct arcade_tile_location game_sprite_tile(unsigned slot) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    return game_tile_location((int32_t)floor_divide(sprite->x_fp / SUBPIXELS, current_tile_size),
+        (int32_t)floor_divide(sprite->y_fp / SUBPIXELS, current_tile_size));
+}
+
+void game_place_on_tile(unsigned slot, struct arcade_tile_location location) {
+    if (!location.valid || !tilemap_generation) return;
+    const int64_t x = (int64_t)location.column * current_tile_size + current_tile_size / 2;
+    const int64_t y = (int64_t)location.row * current_tile_size + current_tile_size / 2;
     if (x < -POSITION_LIMIT || x > POSITION_LIMIT || y < -POSITION_LIMIT || y > POSITION_LIMIT) {
         SDL_SetError("Arcade tile location is outside the guarded fixed-point range");
         fail("Place Arcade sprite");
@@ -195,25 +492,57 @@ void game_parallax(int width, int height, const unsigned char *pixels, int32_t d
     layers[index] = (struct arcade_layer){width, height, pixels, distance, alignment};
 }
 
-void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels) {
+void game_register_sprite_event(int32_t kind, bool created, void (*callback)(unsigned)) {
+    unsigned *count = created ? &created_count : &destroyed_count;
+    struct lifecycle_handler *handlers = created ? created_handlers : destroyed_handlers;
+    if (*count == MAX_LIFECYCLE_HANDLERS) {
+        SDL_SetError("Too many Arcade sprite lifecycle callbacks");
+        fail("Register Arcade lifecycle callback");
+    }
+    handlers[(*count)++] = (struct lifecycle_handler){kind, callback};
+}
+
+static void dispatch_sprite_event(unsigned slot, const struct lifecycle_handler *handlers, unsigned count) {
+    const int32_t kind = sprites[slot].kind;
+    for (unsigned index = 0; index < count; index++) {
+        if (handlers[index].kind == kind) handlers[index].callback(slot);
+    }
+}
+
+void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind) {
     if (slot >= MAX_SPRITES || sprites[slot].alive || draw_count == MAX_SPRITES) {
         SDL_SetError("Arcade sprite slot cannot be reused while live");
         fail("Create Arcade sprite");
     }
     // A replacement in the same slot leaves the camera with the old sprite's coordinates.
     if (camera.follow == (int)slot) {
-        update_camera();
+        update_camera_follow();
         camera.follow = -1;
     }
     sprites[slot] = (struct arcade_sprite){
         .alive = true,
         .generation = ++sprite_generation,
+        .membership = ++membership_order,
+        .kind = kind,
         .x_fp = SUBPIXELS * ((WIDTH - width) / 2),
         .y_fp = SUBPIXELS * ((HEIGHT - height) / 2)
     };
     game_image(slot, width, height, pixels);
     creation_order[draw_count++] = slot;
+    dispatch_sprite_event(slot, created_handlers, created_count);
 }
+
+int32_t game_sprite_kind(unsigned slot) {
+    return sprites[slot].kind;
+}
+
+void game_set_sprite_kind(unsigned slot, int32_t kind) {
+    if (sprites[slot].kind != kind) {
+        sprites[slot].kind = kind;
+        sprites[slot].membership = ++membership_order;
+    }
+}
+
 
 void game_destroy(unsigned slot) {
     if (!sprites[slot].alive) return;
@@ -222,6 +551,43 @@ void game_destroy(unsigned slot) {
     while (creation_order[index] != slot) index++;
     draw_count--;
     memmove(&creation_order[index], &creation_order[index + 1], (draw_count - index) * sizeof(*creation_order));
+    dispatch_sprite_event(slot, destroyed_handlers, destroyed_count);
+}
+
+unsigned game_count_sprites(int32_t kind) {
+    unsigned count = 0;
+    for (unsigned index = 0; index < draw_count; index++) {
+        if (sprites[creation_order[index]].kind == kind && kind >= 0) count++;
+    }
+    return count;
+}
+
+void game_destroy_sprites(int32_t kind) {
+    if (kind < 0) return;
+    unsigned order[MAX_SPRITES], count = 0;
+    for (unsigned index = 0; index < draw_count; index++) {
+        const unsigned slot = creation_order[index];
+        if (sprites[slot].kind != kind) continue;
+        unsigned position = count++;
+        while (position && sprites[order[position - 1]].membership > sprites[slot].membership) {
+            order[position] = order[position - 1];
+            position--;
+        }
+        order[position] = slot;
+    }
+    for (unsigned index = 0; index < count; index++) game_destroy(order[index]);
+}
+
+int32_t game_sprite_z(unsigned slot) {
+    return sprites[slot].z;
+}
+
+int32_t game_sprite_lifespan(unsigned slot, const char *source, int line) {
+    if (!sprites[slot].has_lifespan) {
+        fprintf(stderr, "%s:%d: Arcade sprite lifespan is unset.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return sprites[slot].lifespan_ms;
 }
 
 void game_image(unsigned slot, int width, int height, const unsigned char *pixels) {
@@ -245,6 +611,11 @@ void game_image(unsigned slot, int width, int height, const unsigned char *pixel
             if (y > sprite->ink_bottom) sprite->ink_bottom = y;
         }
     }
+}
+
+void game_set_lifespan(unsigned slot, int32_t remaining) {
+    sprites[slot].lifespan_ms = remaining;
+    sprites[slot].has_lifespan = true;
 }
 
 void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
@@ -305,20 +676,32 @@ bool game_overlaps(unsigned first, unsigned second) {
     return false;
 }
 
-void game_register_overlap(unsigned first, unsigned second, void (*callback)(void)) {
+void game_register_overlap(int32_t first, int32_t second, void (*callback)(unsigned, unsigned)) {
     if (overlap_count == MAX_OVERLAP_HANDLERS) {
         SDL_SetError("Too many Arcade sprite overlap callbacks");
         fail("Register Arcade overlap");
     }
-    overlap_handlers[overlap_count++] = (struct overlap_handler){
-        .callback = callback, .first = first, .second = second
-    };
-    overlap_slots |= (1u << first) | (1u << second);
+    overlap_handlers[overlap_count++] = (struct overlap_handler){callback, first, second};
+}
+
+static bool watches_overlap(int32_t kind) {
+    for (unsigned index = 0; index < overlap_count; index++) {
+        if (overlap_handlers[index].first_kind == kind || overlap_handlers[index].second_kind == kind) return true;
+    }
+    return false;
+}
+
+static bool watches_tile_overlap(int32_t kind) {
+    for (unsigned index = 0; index < tile_overlap_count; index++) {
+        if (tile_overlap_handlers[index].kind == kind) return true;
+    }
+    return false;
 }
 
 static void begin_overlap_grid(void) {
     overlap_grid.count = 0;
     if (!overlap_count) return;
+    memset(observed_overlaps, 0, sizeof(observed_overlaps));
     int64_t width = 0, height = 0;
     for (unsigned index = 0; index < draw_count; index++) {
         const struct arcade_sprite *sprite = &sprites[creation_order[index]];
@@ -352,20 +735,20 @@ static void insert_overlap_key(int key, unsigned slot) {
 }
 
 static void insert_overlap_sprite(unsigned slot, int64_t x, int64_t y) {
-    if (!(overlap_slots & (1u << slot)) || !accepts_contact(&sprites[slot])) return;
+    if (!watches_overlap(sprites[slot].kind) || !accepts_contact(&sprites[slot])) return;
     const struct arcade_sprite *sprite = &sprites[slot];
     const int64_t left = x - sprite->width * HALF_PIXEL;
     const int64_t top = y - sprite->height * HALF_PIXEL;
     const int width = overlap_grid.width, height = overlap_grid.height;
-    const int columns = (sprite->width + width - 1) / width;
-    const int rows = (sprite->height + height - 1) / height;
-    for (int column = 0; column <= columns; column++) {
-        const int64_t px = left + SUBPIXELS * smaller64(sprite->width, column * width);
-        const int cell_x = (int)smaller64(overlap_grid.columns, larger64(0, px / (SUBPIXELS * width)));
-        for (int row = 0; row <= rows; row++) {
-            const int64_t py = top + SUBPIXELS * smaller64(sprite->height, row * height);
-            const int cell_y = (int)smaller64(overlap_grid.rows, larger64(0, py / (SUBPIXELS * height)));
-            insert_overlap_key(cell_x + cell_y * overlap_grid.columns, slot);
+    const int first_column = (int)smaller64(overlap_grid.columns, larger64(0, left / (SUBPIXELS * width)));
+    const int last_column = (int)smaller64(overlap_grid.columns,
+        larger64(0, (left + SUBPIXELS * sprite->width) / (SUBPIXELS * width)));
+    const int first_row = (int)smaller64(overlap_grid.rows, larger64(0, top / (SUBPIXELS * height)));
+    const int last_row = (int)smaller64(overlap_grid.rows,
+        larger64(0, (top + SUBPIXELS * sprite->height) / (SUBPIXELS * height)));
+    for (int column = first_column; column <= last_column; column++) {
+        for (int row = first_row; row <= last_row; row++) {
+            insert_overlap_key(column + row * overlap_grid.columns, slot);
         }
     }
 }
@@ -385,13 +768,17 @@ static void observe_overlaps(void) {
                 if (!(first_is_newer ? game_overlaps(first, second) : game_overlaps(second, first))) continue;
 
                 for (unsigned h = 0; h < overlap_count; h++) {
-                    struct overlap_handler *event = &overlap_handlers[h];
-                    if (event->queued || !((event->first == first && event->second == second) ||
-                        (event->first == second && event->second == first))) continue;
-                    event->queued = true;
-                    event->first_generation = sprites[event->first].generation;
-                    event->second_generation = sprites[event->second].generation;
-                    overlap_queue[overlap_queue_count++] = h;
+                    const struct overlap_handler *handler = &overlap_handlers[h];
+                    const int32_t left = sprites[first].kind, right = sprites[second].kind;
+                    const bool ordered = handler->first_kind == left && handler->second_kind == right;
+                    const bool reversed = handler->first_kind == right && handler->second_kind == left;
+                    const uint16_t bit = (uint16_t)(1u << h);
+                    if ((!ordered && !reversed) || (observed_overlaps[first][second] & bit)) continue;
+                    observed_overlaps[first][second] |= bit;
+                    observed_overlaps[second][first] |= bit;
+                    const unsigned a_slot = ordered ? first : second, b_slot = ordered ? second : first;
+                    overlap_queue[overlap_queue_count++] = (struct overlap_event){h, a_slot, b_slot,
+                        sprites[a_slot].generation, sprites[b_slot].generation};
                 }
             }
         }
@@ -400,11 +787,12 @@ static void observe_overlaps(void) {
 
 static void dispatch_overlaps(void) {
     for (unsigned index = 0; index < overlap_queue_count; index++) {
-        struct overlap_handler *event = &overlap_handlers[overlap_queue[index]];
-        event->queued = false;
+        const struct overlap_event *event = &overlap_queue[index];
         const struct arcade_sprite *first = &sprites[event->first], *second = &sprites[event->second];
         if (accepts_contact(first) && accepts_contact(second) && first->generation == event->first_generation &&
-            second->generation == event->second_generation) event->callback();
+            second->generation == event->second_generation) {
+            overlap_handlers[event->handler].callback(event->first, event->second);
+        }
     }
     overlap_queue_count = 0;
 }
@@ -453,31 +841,64 @@ static int64_t tile_write_coordinate(int32_t coordinate, int size) {
     return floor_divide(signed_center, size);
 }
 
-void game_set_tile(int32_t column, int32_t row, const struct arcade_image *image) {
-    if (!tilemap) return;
+void game_set_tile(struct arcade_tile_location location, const struct arcade_image *image) {
+    if (!location.valid || !tilemap) return;
     const int index = tile_image_index(tilemap, image);
-    const int64_t x = tile_write_coordinate(column, tilemap->size);
-    const int64_t y = tile_write_coordinate(row, tilemap->size);
+    const int64_t x = tile_write_coordinate(location.column, tilemap->size);
+    const int64_t y = tile_write_coordinate(location.row, tilemap->size);
     if (index >= 0 && !outside_tilemap(tilemap, x, y)) {
         tilemap->cells[y * tilemap->width + x] = (unsigned char)index;
     }
 }
 
-void game_set_wall(int32_t column, int32_t row, bool on) {
-    if (!tilemap) return;
-    const int64_t x = tile_write_coordinate(column, tilemap->size);
-    const int64_t y = tile_write_coordinate(row, tilemap->size);
+void game_set_wall(struct arcade_tile_location location, bool on) {
+    if (!location.valid || !tilemap) return;
+    const int64_t x = tile_write_coordinate(location.column, tilemap->size);
+    const int64_t y = tile_write_coordinate(location.row, tilemap->size);
     if (!outside_tilemap(tilemap, x, y)) tilemap->walls[y * tilemap->width + x] = on;
 }
 
-bool game_tile_equals(int32_t column, int32_t row, const struct arcade_image *image) {
-    if (!tilemap) return false;
-    const int index = tile_image_index(tilemap, image);
-    return index >= 0 && map_tile_index(tilemap, column, row) == (unsigned)index;
+struct arcade_tile_location game_random_tile(const struct arcade_image *image) {
+    struct arcade_tile_location selected = {0};
+    if (!tilemap) return selected;
+    const int tile = tile_image_index(tilemap, image);
+    if (tile < 0) return selected;
+    unsigned matches = 0;
+    // MakeCode samples one location with a reservoir in column-major traversal.
+    for (int32_t column = 0; column < tilemap->width; column++) {
+        for (int32_t row = 0; row < tilemap->height; row++) {
+            if (map_tile_index(tilemap, column, row) != (unsigned)tile) continue;
+            if (!matches || (unsigned)(arcade_random() * (matches + 1)) == 0) {
+                selected = game_tile_location(column, row);
+            }
+            matches++;
+        }
+    }
+    return selected;
 }
 
-bool game_tile_is_wall(int32_t column, int32_t row) {
-    return tilemap && map_wall(tilemap, column, row);
+void game_place_on_random_tile(unsigned slot, const struct arcade_image *image) {
+    game_place_on_tile(slot, game_random_tile(image));
+}
+
+unsigned game_tile_count(const struct arcade_image *image) {
+    if (!tilemap) return 0;
+    const int tile = tile_image_index(tilemap, image);
+    if (tile < 0) return 0;
+    unsigned count = 0;
+    const size_t cells = (size_t)tilemap->width * (size_t)tilemap->height;
+    for (size_t index = 0; index < cells; index++) if (tilemap->cells[index] == (unsigned)tile) count++;
+    return count;
+}
+
+bool game_tile_equals(struct arcade_tile_location location, const struct arcade_image *image) {
+    if (!location.valid || !tilemap) return false;
+    const int index = tile_image_index(tilemap, image);
+    return index >= 0 && map_tile_index(tilemap, location.column, location.row) == (unsigned)index;
+}
+
+bool game_tile_is_wall(struct arcade_tile_location location) {
+    return location.valid && tilemap && map_wall(tilemap, location.column, location.row);
 }
 
 static bool is_on_wall(const struct arcade_sprite *sprite, const struct arcade_tilemap *map) {
@@ -528,6 +949,23 @@ static bool blocks_on_wall(const struct arcade_sprite *sprite) {
 enum axis_wall_response { WALL_NONE, WALL_STOP, WALL_BOUNCE };
 struct motion_wall_response { enum axis_wall_response x, y; };
 
+void game_register_wall_hit(int32_t kind, arcade_location_callback callback) {
+    if (wall_handler_count == MAX_LOCATION_HANDLERS) {
+        SDL_SetError("Too many Arcade wall hit callbacks");
+        fail("Register Arcade wall hit");
+    }
+    wall_handlers[wall_handler_count++] = (struct wall_handler){kind, callback};
+}
+
+static void dispatch_wall_hits(unsigned slot, int32_t column, int32_t row) {
+    // The pinned runtime selects every handler for this hit before running any of them.
+    const int32_t kind = sprites[slot].kind;
+    for (unsigned index = 0; index < wall_handler_count; index++) {
+        const struct wall_handler *handler = &wall_handlers[index];
+        if (handler->kind == kind) handler->callback(slot, column, row);
+    }
+}
+
 static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_tilemap *map, struct wall_bounds ink,
         bool horizontal, bool forward, int64_t other_delta) {
     struct arcade_sprite *sprite = &sprites[slot];
@@ -541,8 +979,7 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
     const int64_t cross_start = (horizontal ? y + SUBPIXELS * ink.top : x + SUBPIXELS * ink.left) - other_delta;
     const int64_t cross_end = (horizontal ? y + SUBPIXELS * ink.bottom : x + SUBPIXELS * ink.right) - other_delta;
     bool seen[256] = {false};
-    // A sprite is at most 16 pixels across and the smallest tile is 4 pixels.
-    struct wall_hit {int32_t column, row;} hits[6];
+    struct wall_hit {int32_t column, row;} hits[ARCADE_MAX_SPRITE_IMAGE / 4 + 2];
     unsigned count = 0;
     for (int64_t p = cross_start; p < cross_end + span; p += span) {
         const int64_t cross_cell = floor_divide(smaller64(p, cross_end) + HALF_PIXEL, span);
@@ -559,7 +996,7 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
     if (horizontal) sprite->x_fp = SUBPIXELS * start + sprite->width * HALF_PIXEL;
     else sprite->y_fp = SUBPIXELS * start + sprite->height * HALF_PIXEL;
     for (unsigned i = 0; i < count && blocks_on_wall(sprite); i++) {
-        arcade_hit_wall(slot, hits[i].column, hits[i].row);
+        dispatch_wall_hits(slot, hits[i].column, hits[i].row);
     }
     if (sprite->flags & ARCADE_DESTROY_ON_WALL) game_destroy(slot);
     if (!blocks_on_wall(sprite)) return WALL_NONE;
@@ -575,21 +1012,20 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
     return WALL_STOP;
 }
 
-void game_register_tile_overlap(unsigned slots, const struct arcade_image *tile,
-        void (*callback)(unsigned, int32_t, int32_t)) {
-    if (tile_overlap_count == MAX_TILE_OVERLAP_HANDLERS) {
+void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
+        arcade_location_callback callback) {
+    if (tile_overlap_count == MAX_LOCATION_HANDLERS) {
         SDL_SetError("Too many Arcade tile overlap callbacks");
         fail("Register Arcade tile overlap");
     }
-    tile_overlap_handlers[tile_overlap_count++] = (struct tile_overlap_handler){slots, tile, callback};
-    tile_overlap_slots |= slots;
+    tile_overlap_handlers[tile_overlap_count++] = (struct tile_overlap_handler){kind, tile, callback};
 }
 
 static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row, const struct arcade_image *tile) {
     unsigned matches = 0;
     for (unsigned index = 0; index < tile_overlap_count; index++) {
         const struct tile_overlap_handler *handler = &tile_overlap_handlers[index];
-        if ((handler->slots & (1u << slot)) && tile_images_equal(tile, handler->tile)) matches |= 1u << index;
+        if ((handler->kind == sprites[slot].kind) && tile_images_equal(tile, handler->tile)) matches |= 1u << index;
     }
     // PXT filters handlers before invoking any callback for the current location.
     for (unsigned index = 0; index < tile_overlap_count; index++) {
@@ -598,7 +1034,7 @@ static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row, c
 }
 
 static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map) {
-    if (!(tile_overlap_slots & (1u << slot))) return;
+    if (!watches_tile_overlap(sprites[slot].kind)) return;
     const struct arcade_sprite *sprite = &sprites[slot];
     if (!sprite->alive || sprite->flags & (ARCADE_RELATIVE_TO_CAMERA | ARCADE_GHOST_THROUGH_TILES)) return;
     const struct wall_bounds ink = ink_bounds(sprite);
@@ -608,8 +1044,8 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
     const int64_t right = floor_divide(x + SUBPIXELS * ink.right + HALF_PIXEL, size);
     const int64_t top = floor_divide(y + SUBPIXELS * ink.top + HALF_PIXEL, size);
     const int64_t bottom = floor_divide(y + SUBPIXELS * ink.bottom + HALF_PIXEL, size);
-    // A sprite is at most 16 pixels across and a tile is at least 4 pixels.
-    struct { int32_t column, row; } contacts[25];
+    enum { MAX_CONTACT_AXIS = ARCADE_MAX_SPRITE_IMAGE / 4 + 1 };
+    struct { int32_t column, row; } contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
     unsigned count = 0;
     for (int64_t column = left; column <= right; column++) {
         for (int64_t row = top; row <= bottom; row++) {
@@ -662,8 +1098,59 @@ int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding 
     return project_fixed(horizontal ? sprite->x_fp : sprite->y_fp, rounding);
 }
 
+static bool horizontal_edge(enum arcade_edge edge) {
+    return edge == ARCADE_EDGE_LEFT || edge == ARCADE_EDGE_RIGHT;
+}
+
+static int64_t sprite_edge_offset(const struct arcade_sprite *sprite, enum arcade_edge edge) {
+    const int size = horizontal_edge(edge) ? sprite->width : sprite->height;
+    return (edge == ARCADE_EDGE_LEFT || edge == ARCADE_EDGE_TOP ? -size : size) * HALF_PIXEL;
+}
+
+static int64_t sprite_edge_fixed(unsigned slot, enum arcade_edge edge) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    return (horizontal_edge(edge) ? sprite->x_fp : sprite->y_fp) + sprite_edge_offset(sprite, edge);
+}
+
+int32_t game_sprite_edge(unsigned slot, enum arcade_edge edge, const char *source, int line) {
+    const int64_t fixed = sprite_edge_fixed(slot, edge);
+    if (fixed % SUBPIXELS) {
+        fprintf(stderr, "%s:%d: Use Math.floor, Math.ceil or Math.round to read a fractional Arcade sprite edge.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return (int32_t)(fixed / SUBPIXELS);
+}
+
+int32_t game_sprite_edge_rounded(unsigned slot, enum arcade_edge edge, enum arcade_rounding rounding) {
+    return project_fixed(sprite_edge_fixed(slot, edge), rounding);
+}
+
+void game_set_edge(unsigned slot, enum arcade_edge edge, int32_t coordinate) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    const int64_t center = SUBPIXELS * (int64_t)coordinate - sprite_edge_offset(sprite, edge);
+    const bool horizontal = horizontal_edge(edge);
+    move_sprite(slot, horizontal ? center : sprite->x_fp, horizontal ? sprite->y_fp : center);
+}
+
 int32_t game_sprite_size(unsigned slot, bool horizontal) {
     return horizontal ? sprites[slot].width : sprites[slot].height;
+}
+
+void game_projectile(unsigned slot, int width, int height, const unsigned char *pixels,
+        int32_t kind, int32_t vx, int32_t vy, int from) {
+    game_sprite(slot, width, height, pixels, kind ? kind : 1);
+    game_set_velocity(slot, vx, vy);
+    if (from >= 0) {
+        move_sprite(slot, sprites[from].x_fp, sprites[from].y_fp);
+    } else {
+        const int half_width = sprites[slot].width / 2, half_height = sprites[slot].height / 2;
+        const int x_offset = tilemap ? -half_width : half_width - 1;
+        const int y_offset = tilemap ? -half_height : half_height - 1;
+        const int64_t x = camera.draw_x + (vx < 0 ? WIDTH + x_offset : vx > 0 ? -x_offset : 0);
+        const int64_t y = camera.draw_y + (vy < 0 ? HEIGHT + y_offset : vy > 0 ? -y_offset : 0);
+        move_sprite(slot, x * SUBPIXELS, y * SUBPIXELS);
+    }
+    sprites[slot].flags |= ARCADE_AUTO_DESTROY | ARCADE_DESTROY_ON_WALL;
 }
 
 void game_position(unsigned slot, int32_t x, int32_t y) {
@@ -781,7 +1268,10 @@ static int64_t screen_edge_offset(int64_t start, int64_t end, int64_t viewport, 
 static void constrain_to_screen(unsigned slot) {
     struct arcade_sprite *sprite = &sprites[slot];
     const struct wall_bounds ink = ink_bounds(sprite);
-    update_camera();
+    if (camera.follow >= 0) {
+        const struct arcade_sprite *followed = &sprites[camera.follow];
+        if (followed->x_fp != camera.followed_x || followed->y_fp != camera.followed_y) update_camera();
+    }
     const int64_t left = sprite->x_fp - sprite->width * HALF_PIXEL;
     const int64_t horizontal = screen_edge_offset(left + SUBPIXELS * ink.left, left + SUBPIXELS * ink.right,
         camera.x * SUBPIXELS, WIDTH);
@@ -833,7 +1323,7 @@ static unsigned update_velocity(uint64_t delta) {
         const unsigned slot = creation_order[index];
         struct arcade_sprite *sprite = &sprites[slot];
         if (!sprite->vx_fp && !sprite->vy_fp && !sprite->ax_fp && !sprite->ay_fp && !has_screen_edges(sprite) &&
-            !(overlap_slots & (1u << slot)) && !(tilemap && (tile_overlap_slots & (1u << slot)))) continue;
+            !watches_overlap(sprite->kind) && !(tilemap && watches_tile_overlap(sprite->kind))) continue;
         const int dx = integrate_axis(&sprite->vx_fp, sprite->ax_fp, sprite->fx_fp, millis);
         const int dy = integrate_axis(&sprite->vy_fp, sprite->ay_fp, sprite->fy_fp, millis);
         int sx = dx, sy = dy;
@@ -936,8 +1426,8 @@ static int smaller(int a, int b) {
 
 static void draw_parallax(SDL_Renderer *renderer, const struct arcade_layer *layer) {
     const double scale = 1.0 + layer->distance;
-    int64_t start_x = -(int64_t)floor(camera.x / scale + 0.5);
-    int64_t start_y = -(int64_t)floor(camera.y / scale + 0.5);
+    int64_t start_x = -(int64_t)floor(camera.rendered_x / scale + 0.5);
+    int64_t start_y = -(int64_t)floor(camera.rendered_y / scale + 0.5);
     const int w = layer->width, h = layer->height;
     const enum arcade_alignment alignment = layer->alignment;
     const bool repeat_x = alignment != ARCADE_ALIGN_LEFT && alignment != ARCADE_ALIGN_RIGHT;
@@ -966,11 +1456,11 @@ static void draw_parallax(SDL_Renderer *renderer, const struct arcade_layer *lay
 
 static void draw_tilemap(SDL_Renderer *renderer) {
     const int size = tilemap->size;
-    const int64_t first_x = larger64(floor_divide(camera.x, size), 0);
-    const int64_t first_y = larger64(floor_divide(camera.y, size), 0);
-    const int64_t last_x = smaller64(tilemap->width, floor_divide(camera.x + WIDTH, size) + 1);
-    const int64_t last_y = smaller64(tilemap->height, floor_divide(camera.y + HEIGHT, size) + 1);
-    const int residual_x = wrap_screen(camera.x, size), residual_y = wrap_screen(camera.y, size);
+    const int64_t first_x = larger64(floor_divide(camera.rendered_x, size), 0);
+    const int64_t first_y = larger64(floor_divide(camera.rendered_y, size), 0);
+    const int64_t last_x = smaller64(tilemap->width, floor_divide(camera.rendered_x + WIDTH, size) + 1);
+    const int64_t last_y = smaller64(tilemap->height, floor_divide(camera.rendered_y + HEIGHT, size) + 1);
+    const int residual_x = wrap_screen(camera.rendered_x, size), residual_y = wrap_screen(camera.rendered_y, size);
     for (int64_t x = first_x; x <= last_x; x++) {
         for (int64_t y = first_y; y <= last_y; y++) {
             // Arcade draws tile zero when it samples the row or column just outside the map.
@@ -982,6 +1472,196 @@ static void draw_tilemap(SDL_Renderer *renderer) {
     }
 }
 
+/*
+ * Numeric glyphs and heart artwork from the pinned MakeCode Arcade SDK.
+ * The small font is derived from the micro:bit DAL font.
+ *
+ * Copyright (c) Microsoft Corporation. All rights reserved.
+ * Copyright (c) 2016 British Broadcasting Corporation.
+ * The micro:bit font was provided by Lancaster University by arrangement with the BBC.
+ *
+ * MIT License
+ *
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE
+ */
+enum { HUD_CHARACTER_WIDTH = 6, HUD_CHARACTER_HEIGHT = 8 };
+static const unsigned char hud_font8[][HUD_CHARACTER_WIDTH] = {
+    {0x00, 0x3c, 0x42, 0x42, 0x3c, 0x00},
+    {0x00, 0x44, 0x7e, 0x40, 0x00, 0x00},
+    {0x00, 0x44, 0x62, 0x52, 0x4c, 0x00},
+    {0x00, 0x42, 0x4a, 0x4e, 0x32, 0x00},
+    {0x30, 0x28, 0x24, 0x7e, 0x20, 0x00},
+    {0x00, 0x4e, 0x4a, 0x4a, 0x32, 0x00},
+    {0x00, 0x3c, 0x4a, 0x4a, 0x30, 0x00},
+    {0x00, 0x02, 0x62, 0x12, 0x0e, 0x00},
+    {0x00, 0x34, 0x4a, 0x4a, 0x34, 0x00},
+    {0x00, 0x0c, 0x52, 0x52, 0x3c, 0x00},
+    {0x10, 0x10, 0x10, 0x10, 0x10, 0x00},
+    {0x00, 0x00, 0x60, 0x60, 0x00, 0x00},
+    {0x00, 0x00, 0x6c, 0x6c, 0x00, 0x00},
+};
+
+static const unsigned char hud_font5[][HUD_CHARACTER_WIDTH] = {
+    {0x0e, 0x11, 0x11, 0x0e, 0x00, 0x00},
+    {0x00, 0x12, 0x1f, 0x10, 0x00, 0x00},
+    {0x19, 0x15, 0x15, 0x12, 0x00, 0x00},
+    {0x09, 0x11, 0x15, 0x0b, 0x00, 0x00},
+    {0x0c, 0x0a, 0x09, 0x1f, 0x08, 0x00},
+    {0x17, 0x15, 0x15, 0x15, 0x09, 0x00},
+    {0x08, 0x14, 0x16, 0x15, 0x08, 0x00},
+    {0x11, 0x09, 0x05, 0x03, 0x01, 0x00},
+    {0x0a, 0x15, 0x15, 0x15, 0x0a, 0x00},
+    {0x02, 0x15, 0x0d, 0x05, 0x02, 0x00},
+    {0x00, 0x04, 0x04, 0x04, 0x00, 0x00},
+};
+
+static const unsigned char hud_heart_pixels[] = {
+    0, 12, 2, 2, 0, 2, 2, 0,
+    12, 2, 2, 2, 2, 2, 4, 2,
+    12, 2, 2, 2, 2, 4, 2, 2,
+    12, 2, 2, 2, 2, 2, 2, 2,
+    0, 12, 2, 2, 2, 2, 2, 0,
+    0, 0, 12, 2, 2, 2, 0, 0,
+    0, 0, 0, 12, 2, 0, 0, 0,
+};
+
+static const struct arcade_image default_heart = {8, 7, hud_heart_pixels};
+static const unsigned char hud_multiplier[] = {
+    1, 0, 0, 0, 1,
+    0, 1, 0, 1, 0,
+    0, 0, 1, 0, 0,
+    0, 1, 0, 1, 0,
+    1, 0, 0, 0, 1
+};
+
+static void hud_rect(SDL_Renderer *renderer, int x, int width, int height, unsigned ink) {
+    SDL_Rect rect = {x, 0, width, height};
+    color(renderer, ink);
+    if (SDL_RenderFillRect(renderer, &rect) < 0) fail("Draw Arcade HUD rectangle");
+}
+
+static void hud_text(SDL_Renderer *renderer, const char *text, int x, int y, bool small, unsigned ink) {
+    const unsigned char (*glyphs)[HUD_CHARACTER_WIDTH] = small ? hud_font5 : hud_font8;
+    const int height = small ? 5 : HUD_CHARACTER_HEIGHT;
+    color(renderer, ink);
+    for (; *text; text++, x += HUD_CHARACTER_WIDTH) {
+        int glyph;
+        if (*text >= '0' && *text <= '9') glyph = *text - '0';
+        else if (*text == '-') glyph = 10;
+        else if (!small && *text == '.') glyph = 11;
+        else if (!small && *text == ':') glyph = 12;
+        else continue;
+        for (int column = 0; column < HUD_CHARACTER_WIDTH; column++) {
+            for (int row = 0; row < height; row++) {
+                if ((glyphs[glyph][column] & (1u << row)) &&
+                    SDL_RenderDrawPoint(renderer, x + column, y + row) < 0) fail("Draw Arcade HUD text");
+            }
+        }
+    }
+}
+
+static void draw_score(SDL_Renderer *renderer) {
+    const bool small = hud.score >= 1000000;
+    char text[16];
+    const int width = HUD_CHARACTER_WIDTH * snprintf(text, sizeof(text), "%" PRId32, hud.score);
+    hud_rect(renderer, WIDTH - width - 2, width + 2, HUD_CHARACTER_HEIGHT + 3, hud.colors[ARCADE_INFO_BORDER]);
+    hud_rect(renderer, WIDTH - width - 1, width + 1, HUD_CHARACTER_HEIGHT + 2, hud.colors[ARCADE_INFO_BACKGROUND]);
+    hud_text(renderer, text, WIDTH - width, small ? 2 : 1, small, hud.colors[ARCADE_INFO_FONT]);
+}
+
+static void draw_lives(SDL_Renderer *renderer) {
+    const struct arcade_image *heart = hud.heart ? hud.heart : &default_heart;
+    const int step = heart->width + 1;
+    const int32_t life = hud.life;
+    if (life < 0) return;
+    if (life <= 4) {
+        const int width = life * step + 3;
+        hud_rect(renderer, 0, width, heart->height + 4, hud.colors[ARCADE_INFO_BORDER]);
+        hud_rect(renderer, 0, width - 1, heart->height + 3, hud.colors[ARCADE_INFO_BACKGROUND]);
+        for (int index = 0; index < life; index++) {
+            draw_image(renderer, heart->width, heart->height, heart->pixels, 1 + index * step, 1, true);
+        }
+    } else {
+        enum { MULTIPLIER_SIZE = 5 };
+        char text[16];
+        const int text_width = HUD_CHARACTER_WIDTH * snprintf(text, sizeof(text), "%" PRId32, life) - 1;
+        const int width = heart->width + MULTIPLIER_SIZE + text_width + 5;
+        hud_rect(renderer, 0, width, heart->height + 4, hud.colors[ARCADE_INFO_BORDER]);
+        hud_rect(renderer, 0, width - 1, heart->height + 3, hud.colors[ARCADE_INFO_BACKGROUND]);
+        draw_image(renderer, heart->width, heart->height, heart->pixels, 1, 1, true);
+        unsigned char multiplier[sizeof(hud_multiplier)];
+        for (unsigned index = 0; index < sizeof(hud_multiplier); index++) {
+            multiplier[index] = hud_multiplier[index] ? hud.colors[ARCADE_INFO_FONT] : 0;
+        }
+        draw_image(renderer, MULTIPLIER_SIZE, MULTIPLIER_SIZE, multiplier,
+            heart->width + 2, HUD_CHARACTER_HEIGHT - MULTIPLIER_SIZE - 1, true);
+        hud_text(renderer, text, heart->width + 3 + MULTIPLIER_SIZE, 1, false, hud.colors[ARCADE_INFO_FONT]);
+    }
+}
+
+static void draw_countdown(SDL_Renderer *renderer, int32_t millis) {
+    const int seconds = millis / 1000;
+    const int width = HUD_CHARACTER_WIDTH * 5 - 2;
+    const int left = WIDTH / 2 - width / 2 + 1;
+    const bool blink = seconds < 10 && (seconds & 1);
+    const unsigned ink = hud.colors[blink ? ARCADE_INFO_BACKGROUND : ARCADE_INFO_FONT];
+    const unsigned panel = hud.colors[blink ? ARCADE_INFO_FONT : ARCADE_INFO_BACKGROUND];
+    hud_rect(renderer, left - 3, width + 6, HUD_CHARACTER_HEIGHT + 3, hud.colors[ARCADE_INFO_BORDER]);
+    hud_rect(renderer, left - 2, width + 4, HUD_CHARACTER_HEIGHT + 2, panel);
+    char text[16];
+    if (seconds < 60) {
+        snprintf(text, sizeof(text), "%02d.", seconds);
+        hud_text(renderer, text, left, 1, false, ink);
+        snprintf(text, sizeof(text), "%02d", millis % 1000 / 10);
+        hud_text(renderer, text, left + 3 * HUD_CHARACTER_WIDTH, 3, true, ink);
+    } else {
+        snprintf(text, sizeof(text), "%02d:%02d", seconds / 60, seconds % 60);
+        hud_text(renderer, text, left, 1, false, ink);
+    }
+}
+
+static void end_arcade_run(void) {
+    hud.game_over = true;
+    if (audio) SDL_ClearQueuedAudio(audio);
+}
+
+static void draw_hud(SDL_Renderer *renderer) {
+    if (hud.score_set && hud.visible[ARCADE_INFO_SCORE]) draw_score(renderer);
+    if (hud.life_set && hud.visible[ARCADE_INFO_LIFE]) draw_lives(renderer);
+    if (!hud.game_over && hud.life_set && hud.life <= 0) {
+        hud.life_set = false;
+        hud.life_expired = true;
+        if (hud.life_zero) hud.life_zero();
+        else end_arcade_run();
+    }
+    if (hud.timer_active && hud.visible[ARCADE_INFO_COUNTDOWN]) {
+        const int64_t remaining = hud.deadline - (int64_t)(hud.game_over ? frame_millis : clock_millis);
+        draw_countdown(renderer, remaining > 0 ? (int32_t)remaining : 0);
+        if (!hud.game_over && remaining <= 0) {
+            hud.timer_active = false;
+            if (hud.countdown_end) hud.countdown_end();
+            else end_arcade_run();
+        }
+    }
+}
+
 static void draw(SDL_Renderer *renderer) {
     color(renderer, (unsigned)background);
     if (SDL_RenderClear(renderer) < 0) fail("Clear Arcade screen");
@@ -989,36 +1669,59 @@ static void draw(SDL_Renderer *renderer) {
     for (unsigned index = 0; index < layer_count; index++) draw_parallax(renderer, &layers[index]);
 
     // Keep creation order intact for contact checks. Sort the visible subset by depth.
-    unsigned ordered[MAX_SPRITES], visible = 0;
+    struct render_entry {unsigned slot; uint64_t generation;} ordered[MAX_SPRITES];
+    unsigned visible = 0;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
         if (sprite->flags & ARCADE_INVISIBLE) continue;
         unsigned position = visible++;
-        while (position > 0 && sprites[ordered[position - 1]].z > sprite->z) {
+        while (position > 0 && sprites[ordered[position - 1].slot].z > sprite->z) {
             ordered[position] = ordered[position - 1];
             position--;
         }
-        ordered[position] = slot;
+        ordered[position] = (struct render_entry){slot, sprite->generation};
     }
     bool draw_map = tilemap != NULL;
+    bool draw_info = hud.generation != 0;
     for (unsigned index = 0; index < visible; index++) {
-        const struct arcade_sprite *sprite = &sprites[ordered[index]];
+        const struct arcade_sprite *sprite = &sprites[ordered[index].slot];
         if (draw_map && (sprite->z > TILEMAP_Z ||
             (sprite->z == TILEMAP_Z && sprite->generation > tilemap_generation))) {
             draw_tilemap(renderer);
             draw_map = false;
         }
+        if (draw_info && (sprite->z > HUD_Z || (sprite->z == HUD_Z && sprite->generation > hud.generation))) {
+            draw_hud(renderer);
+            draw_info = false;
+        }
+        if (!sprite->alive || sprite->generation != ordered[index].generation) continue;
         const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
-        const int64_t x = floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.x);
-        const int64_t y = floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.y);
+        const int64_t x = floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.rendered_x);
+        const int64_t y = floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.rendered_y);
         draw_image(renderer, sprite->width, sprite->height, sprite->pixels, x, y, true);
     }
     if (draw_map) draw_tilemap(renderer);
+    if (draw_info) draw_hud(renderer);
 }
 
 uint64_t game_runtime_ms(void) {
     return frame_millis;
+}
+
+static void expire_sprites(uint64_t delta) {
+    for (unsigned index = 0; index < draw_count;) {
+        const unsigned slot = creation_order[index];
+        struct arcade_sprite *sprite = &sprites[slot];
+        if (sprite->has_lifespan) {
+            if (sprite->lifespan_ms <= 0 || delta >= (uint64_t)sprite->lifespan_ms) {
+                game_destroy(slot);
+                continue;
+            }
+            sprite->lifespan_ms -= (int32_t)delta;
+        }
+        index++;
+    }
 }
 
 static void destroy_offscreen_sprites(void) {
@@ -1027,8 +1730,8 @@ static void destroy_offscreen_sprites(void) {
         const struct arcade_sprite *sprite = &sprites[slot];
         if (!(sprite->flags & ARCADE_AUTO_DESTROY)) continue;
         const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
-        const int64_t x = sprite->x_fp - (relative ? 0 : camera.x * SUBPIXELS);
-        const int64_t y = sprite->y_fp - (relative ? 0 : camera.y * SUBPIXELS);
+        const int64_t x = sprite->x_fp - (relative ? 0 : camera.rendered_x * SUBPIXELS);
+        const int64_t y = sprite->y_fp - (relative ? 0 : camera.rendered_y * SUBPIXELS);
         const int half_width = sprite->width * HALF_PIXEL, half_height = sprite->height * HALF_PIXEL;
         if (x + half_width < 0 || y + half_height < 0 ||
             x - half_width > WIDTH * SUBPIXELS || y - half_height > HEIGHT * SUBPIXELS) {
@@ -1038,6 +1741,10 @@ static void destroy_offscreen_sprites(void) {
 }
 
 static void update(SDL_Renderer *renderer, uint64_t millis) {
+    if (hud.game_over) {
+        draw(renderer);
+        return;
+    }
     const uint64_t delta = millis - frame_millis;
     frame_millis = millis;
     if (tilemap) {
@@ -1049,7 +1756,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     update_controlled_sprites();
     begin_overlap_grid();
     const unsigned processed = update_velocity(delta);
-    if (tilemap && (tile_overlap_slots & ~processed)) {
+    if (tilemap && tile_overlap_count) {
         for (unsigned index = 0; index < draw_count; index++) {
             const unsigned slot = creation_order[index];
             if (!(processed & (1u << slot))) observe_tile_overlap(slot, tilemap);
@@ -1066,12 +1773,13 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     update_animations(delta);
     arcade_tick(millis);
     update_camera();
-    camera.rendered_x = camera.x;
-    camera.rendered_y = camera.y;
+    camera.rendered_x = camera.draw_x;
+    camera.rendered_y = camera.draw_y;
+    expire_sprites(delta);
     destroy_offscreen_sprites();
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
-    dispatch_overlaps();
+    if (!hud.game_over) dispatch_overlaps();
 }
 
 static const struct controller_button {
@@ -1100,7 +1808,7 @@ bool game_button_pressed(enum arcade_button button) {
 static void set_button(unsigned index, bool *held, bool down) {
     const bool was_pressed = game_button_pressed(index);
     held[index] = down;
-    if (was_pressed == game_button_pressed(index)) return;
+    if (hud.game_over || was_pressed == game_button_pressed(index)) return;
     if (down) buttons[index].pressed();
     else buttons[index].released();
 }
@@ -1205,6 +1913,7 @@ static void queue_probe_pad(SDL_GameControllerButton button, bool down) {
 }
 
 static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, uint64_t millis) {
+    clock_millis = millis;
     if (!dispatch()) fail("Probe window closed");
     update(renderer, millis);
     unsigned char rgb[WIDTH * HEIGHT * 3];
@@ -1231,7 +1940,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
             sprite->flags & ARCADE_GHOST_THROUGH_SPRITES ? "true" : "false",
             sprite->flags & ARCADE_RELATIVE_TO_CAMERA ? "true" : "false");
     }
-    puts("]}");
+    puts(hud.game_over ? "],\"gameOver\":true}" : "]}");
 }
 
 static unsigned long parse_probe_wait(const char *wait, const char *command) {
@@ -1266,6 +1975,7 @@ int main(int argc, char **argv) {
     if (!audio) fail("Open SDL audio");
     if (!probe) SDL_PauseAudioDevice(audio, 0);
 
+    random_state = probe ? 1u : (uint32_t)SDL_GetPerformanceCounter();
     arcade_start();
     if (probe) {
         uint64_t millis = 0;
@@ -1316,9 +2026,11 @@ int main(int argc, char **argv) {
 
     } else {
         const uint64_t start = SDL_GetTicks64();
-        while (dispatch()) {
+        for (;;) {
             const uint64_t frame_start = SDL_GetTicks64();
-            update(renderer, frame_start - start);
+            clock_millis = frame_start - start;
+            if (!dispatch()) break;
+            update(renderer, clock_millis);
             SDL_RenderPresent(renderer);
             const uint64_t spent = SDL_GetTicks64() - frame_start;
             SDL_Delay(spent < FRAME_PERIOD_MS ? (Uint32)(FRAME_PERIOD_MS - spent) : 1);
