@@ -899,17 +899,23 @@ class SimLabPane extends React.Component {
     }
 
     selectConnection (selection) {
-        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
+        const {session} = this;
         this.runConnection = null;
+        if (this.toolbarStarting) this.cancelToolbarStart();
+        if (this.session !== session || this.runConnection !== null) return;
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.releaseRadioConnection();
         this.stopClock();
         this.setState({status: 'paused'});
         this.observeConnection(() => this.connections.select(selection));
     }
 
-    disconnectConnection () {
-        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
+    disconnectConnection ({programRequest} = {}) {
+        const {session} = this;
         this.runConnection = null;
+        if (this.toolbarStarting) this.cancelToolbarStart(programRequest);
+        if (this.session !== session || this.runConnection !== null) return;
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.releaseRadioConnection();
         this.stopClock();
         this.setState({status: 'paused'});
@@ -942,16 +948,24 @@ class SimLabPane extends React.Component {
 
     /** start from a block: run the world (never the green flag: the program asking is already running). */
     async apiStart () {
-        if (!this.session || this.state.status === 'running') return;
+        const {session} = this;
+        if (this.disposed || !session || this.state.status === 'running' || this.state.programLoading) return;
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
         // Resume an already connected virtual SPIKE world without admitting a
         // new provider. Reconnecting disconnects that hub and clears its holds.
         const virtual = this.hub.data;
-        if (this.state.status === 'paused' && !this.session.lockstep && !this.state.manualOverride &&
+        if (this.state.status === 'paused' && !session.lockstep && !this.state.manualOverride &&
             virtual.simulationEnabled && virtual.connected && this.spikeLoaded() &&
             !this.rcxHub() && !this.radioHub() && !this.btProfile() &&
-            this.props.vm.getPeripheralIsConnected('spikeprime')) {
+            vm.getPeripheralIsConnected('spikeprime')) {
+            if (this.disposed || this.session !== session || this.props.vm !== vm || vm?.runtime !== runtime) return;
+            const request = this.runConnection = {};
+            const current = () => !this.disposed && this.session === session && this.props.vm === vm &&
+                vm?.runtime === runtime && this.runConnection === request;
             this.startClock();
-            this.setState({status: 'running'});
+            this.setState(state => current() && !state.programLoading && !state.manualOverride &&
+                state.status === 'paused' ? {status: 'running'} : null);
             return;
         }
         await this.run({greenFlag: false});
@@ -959,9 +973,11 @@ class SimLabPane extends React.Component {
 
     /** stop from a block: pause the world, leave the program running (it may start it again). */
     apiStop () {
-        if (!this.session) return;
-        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
+        const {session} = this;
         this.runConnection = null;
+        if (this.toolbarStarting) this.cancelToolbarStart();
+        if (!session || this.session !== session || this.runConnection !== null) return;
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.connections?.pauseRun();
         if (this.session.lockstep) { this.pauseFirmware(); return; }
         this.stopClock();
@@ -1056,23 +1072,32 @@ class SimLabPane extends React.Component {
     /** Run for a radio hub: the program's extension connects to it, then the green flag. */
     async runRadioHub (hub, {greenFlag = true} = {}) {
         const vm = this.props.vm;
-        this.stopClock();
-        const session = this.session;
+        const runtime = vm?.runtime;
+        const {session} = this;
+        if (this.disposed || !session || this.state.programLoading) return;
         const request = this.runConnection = {};
-        const current = () => !this.disposed && this.props.vm === vm && this.session === session && this.runConnection === request &&
-            this.state.status === 'running' && !this.state.manualOverride;
+        const ownsRun = () => !this.disposed && this.props.vm === vm && vm?.runtime === runtime &&
+            this.session === session && this.runConnection === request && this.radioHub() === hub;
+        const current = () => ownsRun() && this.state.status === 'running' &&
+            !this.state.manualOverride && !this.state.programLoading;
+        if (!ownsRun()) return;
+        this.stopClock();
+        if (!ownsRun()) return;
         // A fast virtual connection can resolve before React flushes setState.
         // Commit Run first; an intervening Stop or replacement still wins.
-        await new Promise(resolve => this.setState({status: 'running', message: ''}, resolve));
+        await new Promise(resolve => this.setState(state =>
+            ownsRun() && !state.manualOverride && !state.programLoading ? {status: 'running', message: ''} : null, resolve));
         if (!current()) return;
         const id = this.hubExtension(hub);
         if (!id) {
             this.startClock();
+            if (!current()) return;
             const none = this.t('noProgramHub', {extensions: (HUB_EXTENSIONS[hub.protocol] || []).join(', ')});
             this.setState({info: this.shippedModel()?.example ? `${none} ${this.text.exampleOffer}` : none});
             return;
         }
         this.setState({info: ''});
+        if (!current()) return;
         const peripherals = new Set();
         const radio = this.radioConnection = {vm, disconnect: () => {
             for (const peripheral of peripherals) peripheral.dispose();
@@ -1087,7 +1112,7 @@ class SimLabPane extends React.Component {
         }
         if (current()) {
             this.startClock();
-            if (greenFlag) vm.greenFlag();
+            if (greenFlag && current()) vm.greenFlag();
         }
     }
 
@@ -1643,13 +1668,17 @@ class SimLabPane extends React.Component {
      * hub runs the program and paces the scene itself (routes/renode-lockstep).
      */
     startClock () {
+        const {session, runConnection} = this;
         const vm = this.props.vm;
-        if (!this.session || this.session.lockstep || !vm || !vm.runtime || this.clockInert) return;
+        const runtime = vm?.runtime;
+        if (this.disposed || !session || session.lockstep || !runtime || this.clockInert) return;
         // The VM can step and pause before the pane gets an animation frame.
         this.record(true);
+        if (this.disposed || this.session !== session || this.props.vm !== vm || vm.runtime !== runtime ||
+            this.runConnection !== runConnection) return;
         if (!this.clock) this.clock = new this.lib.SimLabClock({paceNominal: true});
         this.clock.timeScale = this.timeScale || 1;
-        this.clock.install(vm.runtime, this.session);
+        this.clock.install(runtime, session);
     }
 
     /** Back to wall time (Pause, a new model, the pane closing). */
@@ -1959,7 +1988,7 @@ class SimLabPane extends React.Component {
             this.setState({programLoading: false, runNeedsProgram: true});
             return false;
         }
-        if (this.state.status === 'running') this.pause();
+        if (this.state.status === 'running') this.pause({programRequest: request});
         if (!current()) return false;
         const publishSource = async lang => {
             let cancel;
@@ -2728,14 +2757,20 @@ class SimLabPane extends React.Component {
     /** Run with an RCX: its program starts (again) on the Lab's clock. */
     runRcx () {
         const hub = this.rcxHub();
+        const {session} = this;
+        if (this.disposed || !session || !hub) return;
+        const vm = this.props.vm;
+        const runtime = vm?.runtime;
+        const request = this.runConnection = {};
+        const current = () => !this.disposed && this.session === session && this.props.vm === vm &&
+            vm?.runtime === runtime && this.rcxHub() === hub && this.runConnection === request;
         this.stopClock();
-        if (hub.status === 'empty') this.setState({info: this.text.rcxNoProgram});
-        else {
-            hub.run();
-            this.setState({info: ''});
-        }
+        if (!current()) return;
+        const empty = hub.status === 'empty';
+        if (!empty) hub.run();
+        if (!current()) return;
         this.startClock();
-        this.setState({status: 'running'});
+        this.setState(() => current() ? {status: 'running', info: empty ? this.text.rcxNoProgram : ''} : null);
     }
 
     /** An NQC example: into the NQC tab, compiled, and downloaded to the Lab's RCX (the target chosen for it). */
@@ -2865,21 +2900,30 @@ class SimLabPane extends React.Component {
         const brick = profile === 'ev3' ? 'EV3' : 'NXT';
         const ids = profile === 'ev3' ? ['ev3comprehensive', 'ev3'] : ['legonxt'];
         const extensionId = ids.find(id => vm && vm.extensionManager && vm.extensionManager.isExtensionLoaded(id));
-        this.stopClock();
-        const session = this.session;
+        const runtime = vm?.runtime;
+        const {session} = this;
+        if (this.disposed || !session || this.state.programLoading) return;
         const request = this.runConnection = {};
-        const current = () => !this.disposed && this.props.vm === vm && this.session === session && this.runConnection === request &&
-            this.state.status === 'running' && !this.state.manualOverride;
+        const ownsRun = () => !this.disposed && this.props.vm === vm && vm?.runtime === runtime &&
+            this.session === session && this.runConnection === request && this.btProfile() === profile;
+        const current = () => ownsRun() && this.state.status === 'running' &&
+            !this.state.manualOverride && !this.state.programLoading;
+        if (!ownsRun()) return;
+        this.stopClock();
+        if (!ownsRun()) return;
         // A fast virtual connection can resolve before React flushes setState.
         // Commit Run first; an intervening Stop or replacement still wins.
-        await new Promise(resolve => this.setState({status: 'running', message: ''}, resolve));
+        await new Promise(resolve => this.setState(state =>
+            ownsRun() && !state.manualOverride && !state.programLoading ? {status: 'running', message: ''} : null, resolve));
         if (!current()) return;
         if (!extensionId) {
             this.startClock();
+            if (!current()) return;
             this.setState({info: this.t('noProgramBt', {brick})});
             return;
         }
         this.setState({info: ''});
+        if (!current()) return;
         try {
             await this.connectLegacy(vm, () => this.lib.connectVirtualHub({vm, extensionId,
                 peripheralId: profile === 'ev3' ? this.lib.EV3_PERIPHERAL_ID : this.lib.NXT_PERIPHERAL_ID}), current);
@@ -2890,7 +2934,7 @@ class SimLabPane extends React.Component {
         }
         if (current()) {
             this.startClock();
-            if (greenFlag) vm.greenFlag();
+            if (greenFlag && current()) vm.greenFlag();
         }
     }
 
@@ -2944,38 +2988,58 @@ class SimLabPane extends React.Component {
         catch { return false; }
     }
 
+    cancelToolbarStart (preserveProgram) {
+        const pending = this.toolbarStarting;
+        if (!pending || (preserveProgram && pending.program === preserveProgram)) return;
+        this.toolbarStarting = null;
+        pending.program.abort();
+    }
+
     /** Toolbar Run can prepare the bundled example in an empty workspace. */
     async runFromToolbar ({loadExample = false} = {}) {
         const {session, shippedRequest} = this;
-        if (!session || this.state.programLoading || this.toolbarStarting?.session === session) return;
-        this.toolbarStarting = null;
-        if (!loadExample && (this.session.lockstep || !this.api?.motors()?.length || this.hasRobotProgram() ||
-            this.connections && this.connections.snapshot().route !== 'bluetooth')) {
-            this.setState({runNeedsProgram: false});
-            await this.run();
-            return;
-        }
-        const entry = this.shippedModel();
-        if (!entry?.example || !loadExample && !this.blankProgramWorkspace()) {
-            this.setState({runNeedsProgram: true});
-            return;
-        }
-        const vm = this.props.vm;
-        const request = this.toolbarStarting = {session};
-        const current = () => !this.disposed && this.toolbarStarting === request &&
-            this.props.vm === vm && this.shippedModel() === entry;
-        this.setState({runNeedsProgram: false, message: ''});
+        if (this.disposed || !session || this.state.programLoading || this.toolbarStarting?.session === session) return;
+        const previous = this.toolbarStarting;
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
+        const program = new AbortController();
+        const request = this.toolbarStarting = {session, program};
+        const ownsStart = () => !this.disposed && !program.signal.aborted && this.toolbarStarting === request &&
+            this.props.vm === vm && vm?.runtime === runtime;
         try {
-            let ready;
-            const loaded = await this.loadExample({onlyIfEmpty: !loadExample, onReady: context => { ready = context; }});
-            if (loaded && ready && current() && this.session === ready.session && this.loadToken === ready.loadToken &&
-                this.shippedRequest === ready.shippedRequest && this.programRequest === ready.programRequest) {
-                if (this.hasRobotProgram()) await this.run();
-                else this.setState({runNeedsProgram: true});
+            previous?.program.abort();
+            if (!ownsStart() || this.session !== session) return;
+            if (!loadExample && (session.lockstep || !this.api?.motors()?.length || this.hasRobotProgram() ||
+                this.connections && this.connections.snapshot().route !== 'bluetooth')) {
+                this.setState({runNeedsProgram: false});
+                if (ownsStart() && this.session === session) await this.run();
+                return;
             }
-        } catch (error) {
-            if (current() && this.session === session && this.shippedRequest === shippedRequest)
-                this.setState({programLoading: false, message: this.t('exampleFailed', {error: error.message})});
+            const entry = this.shippedModel();
+            if (!entry?.example || !loadExample && !this.blankProgramWorkspace()) {
+                this.setState({runNeedsProgram: true});
+                return;
+            }
+            const current = () => ownsStart() && this.shippedModel() === entry;
+            this.setState({runNeedsProgram: false, message: ''});
+            if (!current() || this.session !== session) return;
+            try {
+                let ready;
+                const loaded = await this.loadExample({onlyIfEmpty: !loadExample, request: program,
+                    onReady: context => { ready = context; }});
+                const readyToRun = () => ready && current() && this.session === ready.session &&
+                    this.loadToken === ready.loadToken && this.shippedRequest === ready.shippedRequest &&
+                    this.programRequest === ready.programRequest;
+                if (loaded && readyToRun()) {
+                    const hasProgram = this.hasRobotProgram();
+                    if (!readyToRun()) return;
+                    if (hasProgram) await this.run();
+                    else this.setState({runNeedsProgram: true});
+                }
+            } catch (error) {
+                if (current() && this.session === session && this.shippedRequest === shippedRequest)
+                    this.setState({programLoading: false, message: this.t('exampleFailed', {error: error.message})});
+            }
         } finally {
             if (this.toolbarStarting === request) this.toolbarStarting = null;
         }
@@ -2983,52 +3047,59 @@ class SimLabPane extends React.Component {
 
     /** As the arena's Start: connect the spikeprime blocks to the shared virtual hub, then green flag. */
     async run ({greenFlag = true} = {}) {
-        if (!this.session || this.state.programLoading) return;
+        const {session, hub: hubState} = this;
+        if (this.disposed || !session || this.state.programLoading) return;
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
+        const request = this.runConnection = {};
+        const ownsRun = () => !this.disposed && this.props.vm === vm && vm?.runtime === runtime &&
+            this.session === session && this.hub === hubState && this.runConnection === request;
         if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
-        if (this.session.lockstep) { await this.runFirmware(); return; }
+        if (!ownsRun()) return;
+        if (session.lockstep) { await this.runFirmware(); return; }
         if (this.connections && this.connections.snapshot().route !== 'bluetooth') {
             // A Robot Lab start block is already executing: only resume its
             // world. A toolbar Run owns a fresh provider/green-flag admission.
             if (!greenFlag) { this.apiEnsureRunning(); return; }
-            this.runConnection = null;
-            this.hub.setSimulationEnabled(true);
-            await this.connectConnection({run: true});
+            hubState.setSimulationEnabled(true);
+            if (ownsRun()) await this.connectConnection({run: true});
             return;
         }
         if (this.rcxHub()) { this.runRcx(); return; }
         if (this.radioHub()) { await this.runRadioHub(this.radioHub(), {greenFlag}); return; }
         if (this.btProfile()) { await this.runBt({greenFlag}); return; }
-        const vm = this.props.vm;
-        const hubState = this.hub;
         hubState.setSimulationEnabled(true);
+        if (!ownsRun()) return;
         // Connecting runs on wall time (its timeouts are the browser's); the program clock goes in
         // just before the green flag, so the program's first `wait` starts on the world's clock.
         this.stopClock();
-        const session = this.session;
-        const request = this.runConnection = {};
-        const current = () => !this.disposed && this.props.vm === vm && this.session === session && this.runConnection === request &&
-            this.state.status === 'running' && !this.state.manualOverride;
+        if (!ownsRun()) return;
+        const current = () => ownsRun() && this.state.status === 'running' &&
+            !this.state.manualOverride && !this.state.programLoading;
         // A fast virtual connection can resolve before React flushes setState.
         // Commit Run first; an intervening Stop or replacement still wins.
-        await new Promise(resolve => this.setState({status: 'running', message: ''}, resolve));
+        await new Promise(resolve => this.setState(state =>
+            ownsRun() && !state.manualOverride && !state.programLoading ? {status: 'running', message: ''} : null, resolve));
         if (!current()) return;
         // Without a SPIKE or Robot Lab program the clock still runs (the arrows below drive the
         // motors), but say plainly why nothing moves on its own.
         const spike = this.spikeLoaded();
         if (!spike && !this.robotLabLoaded()) {
             this.startClock();
+            if (!current()) return;
             const none = this.spikeScene() ? this.text.noProgram : this.text.noProgramLab;
             this.setState({info: this.shippedModel()?.example ? `${none} ${this.text.exampleOffer}` : none});
             return;
         }
         this.setState({info: ''});
+        if (!current()) return;
         // A Robot Lab program alone (robotlab blocks, `lab` words): no hub to connect, the flag starts it.
         if (!spike) {
             this.startClock();
-            if (greenFlag) vm.greenFlag();
+            if (greenFlag && current()) vm.greenFlag();
             return;
         }
-        const peripheral = vm.runtime.peripheralExtensions && vm.runtime.peripheralExtensions.spikeprime;
+        const peripheral = runtime?.peripheralExtensions?.spikeprime;
         try {
             const {connectVirtualSpike} = this.lib;
             await this.connectLegacy(vm, () => connectVirtualSpike({host: window, hubState,
@@ -3045,7 +3116,7 @@ class SimLabPane extends React.Component {
         }
         if (current()) {
             this.startClock();
-            if (greenFlag) vm.greenFlag();
+            if (greenFlag && current()) vm.greenFlag();
         }
     }
     /** Puts the current model on another mat (its start pose, if the mat has one) and reloads it. */
@@ -3055,7 +3126,7 @@ class SimLabPane extends React.Component {
         const {modelFile, shipped, mat: originalMat} = this.state;
         const text = this.lib.serializeModel(session.model, {name: modelFile || 'model.ldr', precision: 12});
         const request = this.matRequest = {};
-        this.pause();
+        this.pause({programRequest});
         const nextMat = mat || null;
         await new Promise(resolve => this.setState({}, resolve));
         if (this.disposed || this.matRequest !== request || this.session !== session || this.loadToken !== loadToken ||
@@ -3323,14 +3394,16 @@ class SimLabPane extends React.Component {
         this.drive(hold.direction, hold.owner, speed);
     }
 
-    pause () {
-        if (!this.session) return;
+    pause ({programRequest} = {}) {
+        const {session} = this;
+        this.runConnection = null;
+        if (this.toolbarStarting) this.cancelToolbarStart(programRequest);
+        if (!session || this.session !== session || this.runConnection !== null) return;
         if (this.session.lockstep) { this.pauseFirmware(); return; }
         const rcx = this.rcxHub();
         if (rcx?.status === 'running') rcx.stop();
-        this.runConnection = null;
         if (this.connections && this.connections.snapshot().route !== 'bluetooth') {
-            this.disconnectConnection();
+            this.disconnectConnection({programRequest});
             return;
         }
         if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);

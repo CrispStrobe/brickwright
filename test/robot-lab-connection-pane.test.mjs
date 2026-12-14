@@ -37,7 +37,7 @@ const fixture = () => {
     }}, stopAll: () => events.push('stop'), greenFlag: () => events.push('flag')};
     const pane = {manualJogs: new Map(), manualPolicy: null, state: {status: 'ready'}, session: scene, props: {vm}, lib: {createLabConnectionCoordinator, labConnectionRoutes, serializeLabLegacyConnection, labProviderRetirementFailure},
         stopClock: () => events.push('clock-stop'), startClock: () => events.push('clock-start'),
-        setState (value, done) {Object.assign(this.state, value); done?.();},
+        setState (value, done) {Object.assign(this.state, typeof value === 'function' ? value(this.state) : value); done?.();},
         t: (_key, {error}) => error};
     for (const [name, end] of [
         ['installConnections', '    observeConnection ('], ['observeConnection', '    releaseRadioConnection ('],

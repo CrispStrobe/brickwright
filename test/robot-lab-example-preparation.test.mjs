@@ -2293,3 +2293,107 @@ test('closing a lesson cannot abort a newer standalone program started during it
     loading.resolve(false);
     assert.equal(await opening, false);
 });
+
+for (const action of ['Pause', 'block Stop', 'change route', 'disconnect']) {
+    test(`${action} cancels the exact program being prepared by toolbar Run`, async () => {
+        const run = paneMethod('async runFromToolbar', '\n    /**');
+        const cancel = source.includes('    cancelToolbarStart (') ? paneMethod('cancelToolbarStart (', '\n    /**') : undefined;
+        const stop = {
+            Pause: ['pause (', '\n    async reset ('],
+            'block Stop': ['apiStop (', '\n    /**'],
+            'change route': ['selectConnection (', '\n    disconnectConnection ('],
+            disconnect: ['disconnectConnection (', '\n    /**']
+        }[action];
+        const done = gate();
+        const entry = {example: 'bot.bw'};
+        const session = {};
+        const starts = [];
+        let controller;
+        const pane = {
+            state: {}, session, props: {vm: {}}, rcxHub: () => null, shippedModel: () => entry,
+            setState: applyState, stopClock () {}, hub: {backend: {cancel () {}}},
+            spikeLoaded: () => false, robotLabLoaded: () => false, hubExtension: () => null, btProfile: () => null,
+            observeConnection () {}, releaseRadioConnection () {}, cancelToolbarStart: cancel,
+            hasRobotProgram: () => true, run: () => starts.push('run'),
+            loadExample ({request, onReady}) {
+                controller = this.programRequest = request ?? new AbortController();
+                onReady({session, programRequest: controller});
+                return done.promise;
+            }
+        };
+        const starting = run.call(pane, {loadExample: true});
+        paneMethod(...stop).call(pane, {});
+        done.resolve(true);
+        await starting;
+        assert.equal(controller.signal.aborted, true);
+        assert.deepEqual(starts, []);
+    });
+}
+
+test('preparing the toolbar program can pause an old running program and still start the new one', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const load = paneMethod('async loadExample (', '\n    /**', {
+        fetch: async () => ({ok: true, text: async () => '{}'})
+    });
+    const pause = paneMethod('pause (', '\n    async reset (');
+    const cancel = source.includes('    cancelToolbarStart (') ? paneMethod('cancelToolbarStart (', '\n    /**') : undefined;
+    const effects = [];
+    const entry = {example: 'bot.blocks.json'};
+    const pane = {
+        props: {vm: {editingTarget: {}}}, state: {status: 'running'}, session: {},
+        lib: {PROGRAMS_BASE: ''}, text: {exampleGoal: {}}, hub: {backend: {cancel () {}}},
+        setState (change, done) { applyState.call(this, change); done?.(); },
+        rcxHub: () => null, radioHub: () => null, spikeLoaded: () => false,
+        robotLabLoaded: () => false, hubExtension: () => null, btProfile: () => null,
+        shippedModel: () => entry, withIntro: text => text, hasRobotProgram: () => true,
+        pause, cancelToolbarStart: cancel, loadExample: load,
+        stopClock: () => effects.push('stopped previous program'),
+        loadBlocksExample: async () => { effects.push('imported new program'); return true; },
+        run: () => effects.push('started new program')
+    };
+    await run.call(pane, {loadExample: true});
+    assert.deepEqual(effects, ['stopped previous program', 'imported new program', 'started new program']);
+    assert.equal(pane.programRequest.signal.aborted, false);
+});
+
+test('Stop preserves the newer Run scheduled by cancellation of an earlier toolbar program', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const cancel = source.includes('    cancelToolbarStart (') ? paneMethod('cancelToolbarStart (', '\n    /**') : undefined;
+    const stop = paneMethod('apiStop (', '\n    /**');
+    const loading = gate();
+    const newer = {};
+    const effects = [];
+    const entry = {example: 'bot.bw'};
+    const pane = {
+        state: {status: 'ready'}, session: {}, props: {vm: {}}, shippedModel: () => entry,
+        setState: applyState, cancelToolbarStart: cancel, stopClock: () => effects.push('stopped newer clock'),
+        loadExample ({request}) {
+            request?.signal.addEventListener('abort', () => { this.runConnection = newer; });
+            return loading.promise;
+        }
+    };
+    const started = run.call(pane, {loadExample: true});
+    stop.call(pane);
+    loading.resolve(false);
+    await started;
+    assert.equal(pane.runConnection, newer);
+    assert.deepEqual(effects, []);
+    assert.equal(pane.state.status, 'ready');
+});
+
+test('toolbar preparation from an older runtime cannot run the new project', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const loaded = gate();
+    const effects = [];
+    const entry = {example: 'robot.blocks.json'};
+    const pane = {
+        state: {}, session: {}, props: {vm: {runtime: {}}}, shippedModel: () => entry, setState: applyState,
+        loadExample ({onReady}) { onReady({session: this.session}); return loaded.promise; },
+        hasRobotProgram: () => true, run: () => effects.push('green flag')
+    };
+    const started = run.call(pane, {loadExample: true});
+    pane.props.vm.runtime = {};
+    loaded.resolve(true);
+    await started;
+    assert.deepEqual(effects, []);
+});
