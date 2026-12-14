@@ -1,0 +1,13 @@
+{
+ "files": {
+  "test/crispbasic-integration/circuit-firmware-export.test.mjs": {
+   "tests": 5,
+   "passed": 4,
+   "failed": 1,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  }
+ },
+ "events": 5
+}

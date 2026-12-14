@@ -1,0 +1,80 @@
+TAP version 13
+# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/agent/brickwright-work-17864bbddc93/overlay/scratch-gui/src/lib/controller-inputs.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/agent/brickwright-work-17864bbddc93/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the real editor defaults and save/reopen path produce the native delivery fixture
+ok 1 - the real editor defaults and save/reopen path produce the native delivery fixture
+  ---
+  duration_ms: 52.838932
+  type: 'test'
+  ...
+# Subtest: an actual authored edit survives persistence and invalidates the previous build descriptor
+ok 2 - an actual authored edit survives persistence and invalidates the previous build descriptor
+  ---
+  duration_ms: 33.789982
+  type: 'test'
+  ...
+# Subtest: a BASIC numbering preference retains authored Arcade text while changing its bound request identity
+ok 3 - a BASIC numbering preference retains authored Arcade text while changing its bound request identity
+  ---
+  duration_ms: 59.87619
+  type: 'test'
+  ...
+# Subtest: nondefault editor runtime and generation choices remain positioned refusals
+ok 4 - nondefault editor runtime and generation choices remain positioned refusals
+  ---
+  duration_ms: 178.644451
+  type: 'test'
+  ...
+# Subtest: unknown, mistyped and compiler-specific options are reported together without dropping metadata
+ok 5 - unknown, mistyped and compiler-specific options are reported together without dropping metadata
+  ---
+  duration_ms: 32.448425
+  type: 'test'
+  ...
+# Subtest: accepting editor preferences does not promote generated views or admit external assets
+ok 6 - accepting editor preferences does not promote generated views or admit external assets
+  ---
+  duration_ms: 28.99255
+  type: 'test'
+  ...
+# Subtest: real Code and GUI collectors produce the deterministic saved-project native fixture
+ok 7 - real Code and GUI collectors produce the deterministic saved-project native fixture
+  ---
+  duration_ms: 42.064481
+  type: 'test'
+  ...
+# Subtest: saved Scratch media and Blocks changes remain independent context of the selected authored application
+ok 8 - saved Scratch media and Blocks changes remain independent context of the selected authored application
+  ---
+  duration_ms: 30.209762
+  type: 'test'
+  ...
+# Subtest: the actual save collector flushes current authored edits and preferences before extracting their SB3 source
+ok 9 - the actual save collector flushes current authored edits and preferences before extracting their SB3 source
+  ---
+  duration_ms: 29.01205
+  type: 'test'
+  ...
+# Subtest: real empty Controllers are accepted while saved widgets and unadmitted panel settings remain explicit refusals
+ok 10 - real empty Controllers are accepted while saved widgets and unadmitted panel settings remain explicit refusals
+  ---
+  duration_ms: 32.493061
+  type: 'test'
+  ...
+# Subtest: an SB3 save keeps a selected generated view visible and the native adapter still refuses to promote it
+ok 11 - an SB3 save keeps a selected generated view visible and the native adapter still refuses to promote it
+  ---
+  duration_ms: 15.934259
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1825.841449

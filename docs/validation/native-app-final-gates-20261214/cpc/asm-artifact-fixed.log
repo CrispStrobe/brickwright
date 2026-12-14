@@ -1,0 +1,26 @@
+i8086 ran “Copy a string with REP MOVSB” from the built ASM picker.
+{"request":"https://stc-compiler.vercel.app/assemble","failure":"net::ERR_CERT_AUTHORITY_INVALID"}
+file:///home/agent/brickwright-work-17864bbddc93/scripts/verify-asm-profile-gallery.mjs:94
+    if (failures.length) throw new AggregateError(failures, 'ASM gallery regressions');
+                               ^
+
+AggregateError: ASM gallery regressions
+    at file:///home/agent/brickwright-work-17864bbddc93/scripts/verify-asm-profile-gallery.mjs:94:32 {
+  [errors]: [
+    Error: eater6502: page.waitForFunction: Timeout 25000ms exceeded.
+    {"state":{"operation":"Assembler unreachable (by the hosted assembler): Failed to fetch","observations":[["led0",0],["led1",0],["led2",0],["led3",0],["led4",0],["led5",0],["led6",0],["led7",0]],"phase":[],"mode":"off","originallyLoadedLed0":0,"attachedLed0":0,"attachedIsLoaded":true,"programCounter":32768,"boardSource":"designer board attached (24 parts)","designerBoardIsActive":true},"errors":[]}
+        at runExample (file:///home/agent/brickwright-work-17864bbddc93/scripts/verify-asm-profile-gallery.mjs:67:15)
+        at async Promise.allSettled (index 0)
+        at async file:///home/agent/brickwright-work-17864bbddc93/scripts/verify-asm-profile-gallery.mjs:92:21 {
+      [cause]: page.waitForFunction: Timeout 25000ms exceeded.
+          at check (/home/agent/brickwright-work-17864bbddc93/scripts/verify-asm-profile-gallery.mjs:75:20)
+          at runExample (/home/agent/brickwright-work-17864bbddc93/scripts/verify-asm-profile-gallery.mjs:48:15)
+          at async file:///home/agent/brickwright-work-17864bbddc93/scripts/verify-asm-profile-gallery.mjs:92:21 {
+        log: [],
+        name: 'TimeoutError'
+      }
+    }
+  ]
+}
+
+Node.js v24.24.0

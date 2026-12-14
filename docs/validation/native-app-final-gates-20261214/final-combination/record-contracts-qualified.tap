@@ -1,0 +1,443 @@
+TAP version 13
+# Subtest: the recorded pins are for the commit the map names
+ok 1 - the recorded pins are for the commit the map names
+  ---
+  duration_ms: 4.345139
+  type: 'test'
+  ...
+# Subtest: every bundle is classified — upstream, Lite-only, or neither
+ok 2 - every bundle is classified — upstream, Lite-only, or neither
+  ---
+  duration_ms: 61.934305
+  type: 'test'
+  ...
+# Subtest: the map and the Lite-only list name bundles that exist
+ok 3 - the map and the Lite-only list name bundles that exist
+  ---
+  duration_ms: 8.206235
+  type: 'test'
+  ...
+# Subtest: every mapped bundle has a pin
+ok 4 - every mapped bundle has a pin
+  ---
+  duration_ms: 0.781227
+  type: 'test'
+  ...
+# Subtest: every mapped bundle is byte-identical to its upstream file
+ok 5 - every mapped bundle is byte-identical to its upstream file
+  ---
+  duration_ms: 189.185674
+  type: 'test'
+  ...
+# Subtest: an allowed divergence must carry a reason
+ok 6 - an allowed divergence must carry a reason
+  ---
+  duration_ms: 0.201839
+  type: 'test'
+  ...
+# Subtest: a Lite-only declaration must carry a reason
+ok 7 - a Lite-only declaration must carry a reason
+  ---
+  duration_ms: 0.281577
+  type: 'test'
+  ...
+# Subtest: the gate fails on a planted divergence
+ok 8 - the gate fails on a planted divergence
+  ---
+  duration_ms: 2.930982
+  type: 'test'
+  ...
+# Subtest: the pins describe real files at a plausible size
+ok 9 - the pins describe real files at a plausible size
+  ---
+  duration_ms: 0.613149
+  type: 'test'
+  ...
+# Subtest: the generated pin file is not hand-edited into agreement
+ok 10 - the generated pin file is not hand-edited into agreement
+  ---
+  duration_ms: 0.465689
+  type: 'test'
+  ...
+# Subtest: a bundle that is not a makeExt wrapper is Lite-only, not silently skipped
+ok 11 - a bundle that is not a makeExt wrapper is Lite-only, not silently skipped
+  ---
+  duration_ms: 35.374489
+  type: 'test'
+  ...
+# Subtest: a bundle vendored from another repository is pinned there, not here
+ok 12 - a bundle vendored from another repository is pinned there, not here
+  ---
+  duration_ms: 0.475885
+  type: 'test'
+  ...
+# (node:49) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://overlay/scratch-gui/src/lib/bw-matrix/census-snapshot.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the snapshot is bw-board's census, schema 1, at the sha lite pins
+ok 13 - the snapshot is bw-board's census, schema 1, at the sha lite pins
+  ---
+  duration_ms: 2.380266
+  type: 'test'
+  ...
+# Subtest: a service row is reachability, never probed: present is false by design
+ok 14 - a service row is reachability, never probed: present is false by design
+  ---
+  duration_ms: 0.218344
+  type: 'test'
+  ...
+# Subtest: every `needs` in the matrix names a census row id, so a tier rests on something measured
+ok 15 - every `needs` in the matrix names a census row id, so a tier rests on something measured
+  ---
+  duration_ms: 0.715209
+  type: 'test'
+  ...
+# Subtest: a 2a tier whose oracle CI does not run is recorded or absent, not standing -- and the doc says which
+ok 16 - a 2a tier whose oracle CI does not run is recorded or absent, not standing -- and the doc says which
+  ---
+  duration_ms: 3.444422
+  type: 'test'
+  ...
+# Subtest: the snapshot is current against the bw-board checkout, when BW_BOARD_DIR names one
+ok 17 - the snapshot is current against the bw-board checkout, when BW_BOARD_DIR names one
+  ---
+  duration_ms: 126.080562
+  type: 'test'
+  ...
+# Subtest: a census script without --snapshot is refused BY NAME, not run into an empty file
+ok 18 - a census script without --snapshot is refused BY NAME, not run into an empty file
+  ---
+  duration_ms: 0.796189
+  type: 'test'
+  ...
+# Subtest: the GUI snapshot module is exactly what the generator renders from the JSON, in overlay and tracked mirror (T8)
+ok 19 - the GUI snapshot module is exactly what the generator renders from the JSON, in overlay and tracked mirror (T8)
+  ---
+  duration_ms: 0.393603
+  type: 'test'
+  ...
+# Subtest: explain() shows the tier and each oracle's census status, so the GUI and the doc read the same truth (T8)
+ok 20 - explain() shows the tier and each oracle's census status, so the GUI and the doc read the same truth (T8)
+  ---
+  duration_ms: 0.806064
+  type: 'test'
+  ...
+# Subtest: public census omits local locations while preserving observations and stable facts
+ok 21 - public census omits local locations while preserving observations and stable facts
+  ---
+  duration_ms: 0.529274
+  type: 'test'
+  ...
+# Subtest: assignment-prefixed discovery locations are omitted from the public census
+ok 22 - assignment-prefixed discovery locations are omitted from the public census
+  ---
+  duration_ms: 0.954774
+  type: 'test'
+  ...
+# Subtest: committed public census carries no local location and refuses a planted one
+ok 23 - committed public census carries no local location and refuses a planted one
+  ---
+  duration_ms: 0.961209
+  type: 'test'
+  ...
+# (node:67) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://overlay/scratch-gui/src/lib/bw-matrix/capabilities.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the generated matrix document matches the table
+ok 24 - the generated matrix document matches the table
+  ---
+  duration_ms: 17.89006
+  type: 'test'
+  ...
+# Subtest: the document carries the things a reader must not have to look up
+ok 25 - the document carries the things a reader must not have to look up
+  ---
+  duration_ms: 2.757825
+  type: 'test'
+  ...
+# Subtest: the preset list is actually parsed — a parse that finds nothing cannot pass
+ok 26 - the preset list is actually parsed — a parse that finds nothing cannot pass
+  ---
+  duration_ms: 11.97692
+  type: 'test'
+  ...
+# Subtest: every preset ROM resolves the way the loader builds the path
+ok 27 - every preset ROM resolves the way the loader builds the path
+  ---
+  duration_ms: 17.322049
+  type: 'test'
+  ...
+# Subtest: the loader honors explicit example paths and still checks the default ROM directory
+ok 28 - the loader honors explicit example paths and still checks the default ROM directory
+  ---
+  duration_ms: 11.219579
+  type: 'test'
+  ...
+# Subtest: a generated four-bit LCD preset supplies bytes without a static ROM file
+ok 29 - a generated four-bit LCD preset supplies bytes without a static ROM file
+  ---
+  duration_ms: 4.777617
+  type: 'test'
+  ...
+# Subtest: the vendored demo ROMs carry provenance naming their upstream and bytes
+ok 30 - the vendored demo ROMs carry provenance naming their upstream and bytes
+  ---
+  duration_ms: 0.777632
+  type: 'test'
+  ...
+# Subtest: every vendored i8086 demo ROM is reachable from a preset
+ok 31 - every vendored i8086 demo ROM is reachable from a preset
+  ---
+  duration_ms: 2.360436
+  type: 'test'
+  ...
+# Subtest: Controller provenance
+    # Subtest: the extension this test imports is the one the app ships
+    ok 1 - the extension this test imports is the one the app ships
+      ---
+      duration_ms: 1.993703
+      type: 'test'
+      ...
+    1..1
+ok 32 - Controller provenance
+  ---
+  duration_ms: 3.303724
+  type: 'suite'
+  ...
+# Subtest: Controller E2E — a running program reads a live widget
+    # Subtest: joystick: operating it changes what controllerX/Y report
+    ok 1 - joystick: operating it changes what controllerX/Y report
+      ---
+      duration_ms: 1.7212
+      type: 'test'
+      ...
+    # Subtest: slider: controllerValue tracks the slider live
+    ok 2 - slider: controllerValue tracks the slider live
+      ---
+      duration_ms: 0.33755
+      type: 'test'
+      ...
+    # Subtest: button: controllerPressed tracks the button live
+    ok 3 - button: controllerPressed tracks the button live
+      ---
+      duration_ms: 0.288607
+      type: 'test'
+      ...
+    # Subtest: no panel → blocks return safe defaults, never throw
+    ok 4 - no panel → blocks return safe defaults, never throw
+      ---
+      duration_ms: 0.178344
+      type: 'test'
+      ...
+    1..4
+ok 33 - Controller E2E — a running program reads a live widget
+  ---
+  duration_ms: 2.897862
+  type: 'suite'
+  ...
+# Subtest: Controller E2E — a program drives a widget (animation)
+    # Subtest: setWidget moves the slider the panel reports
+    ok 1 - setWidget moves the slider the panel reports
+      ---
+      duration_ms: 0.320003
+      type: 'test'
+      ...
+    1..1
+ok 34 - Controller E2E — a program drives a widget (animation)
+  ---
+  duration_ms: 0.511107
+  type: 'suite'
+  ...
+# Subtest: Controller E2E — the GUI handoff (vm.runtime.controllerPanel)
+    # Subtest: the extension resolves the panel the host tab writes to the runtime
+    ok 1 - the extension resolves the panel the host tab writes to the runtime
+      ---
+      duration_ms: 0.239685
+      type: 'test'
+      ...
+    1..1
+ok 35 - Controller E2E — the GUI handoff (vm.runtime.controllerPanel)
+  ---
+  duration_ms: 0.504758
+  type: 'suite'
+  ...
+# Subtest: Controller E2E — the complete two-way loop
+    # Subtest: one slider: read by a program AND driving a hardware part at once
+    ok 1 - one slider: read by a program AND driving a hardware part at once
+      ---
+      duration_ms: 0.695581
+      type: 'test'
+      ...
+    1..1
+ok 36 - Controller E2E — the complete two-way loop
+  ---
+  duration_ms: 0.833705
+  type: 'suite'
+  ...
+# Subtest: the CrispLib Circuit bundle matches its compiler pins and asset inventory
+ok 37 - the CrispLib Circuit bundle matches its compiler pins and asset inventory
+  ---
+  duration_ms: 101.098136
+  type: 'test'
+  ...
+# Subtest: the bundled Circuit manifest is mirrored for the GUI build
+ok 38 - the bundled Circuit manifest is mirrored for the GUI build
+  ---
+  duration_ms: 4.895472
+  type: 'test'
+  ...
+# Subtest: the 8086 BIOS carries a provenance manifest at all
+ok 39 - the 8086 BIOS carries a provenance manifest at all
+  ---
+  duration_ms: 1.102073
+  type: 'test'
+  ...
+# Subtest: the committed ROM is the file the manifest describes
+ok 40 - the committed ROM is the file the manifest describes
+  ---
+  duration_ms: 0.981223
+  type: 'test'
+  ...
+# Subtest: the manifest names the assembler that is actually vendored here
+ok 41 - the manifest names the assembler that is actually vendored here
+  ---
+  duration_ms: 0.556044
+  type: 'test'
+  ...
+# Subtest: the pin has not moved out from under the ROM
+ok 42 - the pin has not moved out from under the ROM
+  ---
+  duration_ms: 0.251943
+  type: 'test'
+  ...
+# Subtest: the ROM is not NEWER than the pin, and its staleness is stated out loud
+ok 43 - the ROM is not NEWER than the pin, and its staleness is stated out loud
+  ---
+  duration_ms: 0.253315
+  type: 'test'
+  ...
+# Subtest: the ancestry claim is re-checked live when a bw-board checkout is available
+ok 44 - the ancestry claim is re-checked live when a bw-board checkout is available
+  ---
+  duration_ms: 20.504543
+  type: 'test'
+  ...
+# Subtest: the ROM source is vendored and the manifest re-derives its sha256
+ok 45 - the ROM source is vendored and the manifest re-derives its sha256
+  ---
+  duration_ms: 2.152549
+  type: 'test'
+  ...
+# Subtest: the vendored assembler matches the manifest (so a mismatch names the assembler, not the ROM)
+ok 46 - the vendored assembler matches the manifest (so a mismatch names the assembler, not the ROM)
+  ---
+  duration_ms: 0.72925
+  type: 'test'
+  ...
+# Subtest: the committed ROM is exactly what lite's assembler makes from the vendored source
+ok 47 - the committed ROM is exactly what lite's assembler makes from the vendored source
+  ---
+  duration_ms: 107.108985
+  type: 'test'
+  ...
+# Subtest: the generated 8086 capability report matches shipped source and test evidence
+ok 48 - the generated 8086 capability report matches shipped source and test evidence
+  ---
+  duration_ms: 36.725519
+  type: 'test'
+  ...
+# Subtest: the report distinguishes pinned vector evidence, local tests, and timing limits
+ok 49 - the report distinguishes pinned vector evidence, local tests, and timing limits
+  ---
+  duration_ms: 10.67691
+  type: 'test'
+  ...
+# Subtest: overlay/packages dual-tracked pairs are identical at HEAD
+ok 50 - overlay/packages dual-tracked pairs are identical at HEAD
+  ---
+  duration_ms: 99.285823
+  type: 'test'
+  ...
+# Subtest: real tree: every static record matches the pin, its asset bytes and its tracked mirror
+ok 51 - real tree: every static record matches the pin, its asset bytes and its tracked mirror
+  ---
+  duration_ms: 14.655944
+  type: 'test'
+  ...
+# Subtest: registry covers every overlay static record that declares a bw-board pin
+ok 52 - registry covers every overlay static record that declares a bw-board pin
+  ---
+  duration_ms: 0.228329
+  type: 'test'
+  ...
+# Subtest: admission re-admits all records to the new pin, changing only bwBoardPin
+ok 53 - admission re-admits all records to the new pin, changing only bwBoardPin
+  ---
+  duration_ms: 22.774634
+  type: 'test'
+  ...
+# Subtest: omission control: a pinned static record missing from the registry refuses by name
+ok 54 - omission control: a pinned static record missing from the registry refuses by name
+  ---
+  duration_ms: 8.297701
+  type: 'test'
+  ...
+# Subtest: omission control: a registered record that is absent refuses by name
+ok 55 - omission control: a registered record that is absent refuses by name
+  ---
+  duration_ms: 7.180115
+  type: 'test'
+  ...
+# Subtest: changed-byte control: a vendored asset that differs from its record refuses
+ok 56 - changed-byte control: a vendored asset that differs from its record refuses
+  ---
+  duration_ms: 7.385549
+  type: 'test'
+  ...
+# Subtest: changed-byte control: a supplier blob that differs at the target pin refuses
+ok 57 - changed-byte control: a supplier blob that differs at the target pin refuses
+  ---
+  duration_ms: 7.241286
+  type: 'test'
+  ...
+# Subtest: changed-input control: a DOS construction input changed between pins refuses
+ok 58 - changed-input control: a DOS construction input changed between pins refuses
+  ---
+  duration_ms: 15.703046
+  type: 'test'
+  ...
+# Subtest: stale control: a record hash edited without its bytes refuses
+ok 59 - stale control: a record hash edited without its bytes refuses
+  ---
+  duration_ms: 7.09546
+  type: 'test'
+  ...
+# Subtest: mirror control: a stale tracked mirror refuses before writing
+ok 60 - mirror control: a stale tracked mirror refuses before writing
+  ---
+  duration_ms: 2.748611
+  type: 'test'
+  ...
+# Subtest: missing supplier file refuses (no fetch, no rebuild)
+ok 61 - missing supplier file refuses (no fetch, no rebuild)
+  ---
+  duration_ms: 2.36258
+  type: 'test'
+  ...
+# Subtest: targeted vendor adoption fetches one immutable source and preserves unrelated bundles and pin records
+ok 62 - targeted vendor adoption fetches one immutable source and preserves unrelated bundles and pin records
+  ---
+  duration_ms: 262.502671
+  type: 'test'
+  ...
+1..62
+# tests 65
+# suites 5
+# pass 65
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2740.964802

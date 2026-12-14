@@ -1,0 +1,96 @@
+{
+  "schema": "bw.native-pico2-gpio-qualification.v1",
+  "board": "af38f0f266724f9b13e557e9f12afa7bafdeb387",
+  "circuitUi": "ac8a1d98774287d2abf284420059e7f02f4a38cf",
+  "boardTree": "0d93ccac60a86d1f42d33cb7bb0d4c4faed77317",
+  "boardSourceTree": "63ce021e0437e9fa9cda79068848540ee115c953",
+  "sourceClean": true,
+  "node": "v24.24.0",
+  "sourceFiles": {
+    "src/debug-target-factory.js": {
+      "bytes": 40561,
+      "sha256": "123ff9fe3fb9727e02caa44cdf998b5f18de5271dbff8df53eaa377520607c40",
+      "gitBlob": "4cb4ee35c23ddd9cb5560160bb601cff5898fdbb"
+    },
+    "src/labwired-adapter.js": {
+      "bytes": 47938,
+      "sha256": "c6a1cc540f15df549bdb2deff07d8ab7dc93d5081da7c6acbbaf835bb2d02b49",
+      "gitBlob": "7149faa4cee5f2d2bbf9598ebc8a2fafffd0da86"
+    },
+    "src/nmos6502.js": {
+      "bytes": 6266,
+      "sha256": "8fe97022e6289f2468714c564abccfacdf563a3a062cda7d838512e6a947acb7",
+      "gitBlob": "69b7509c6a8f76d39dea2651417248db0b2444bb"
+    },
+    "src/w65c02.js": {
+      "bytes": 23784,
+      "sha256": "6a4582af2bcc7feb7a3807a1061d387d2216f113b726c5020788232a076b5340",
+      "gitBlob": "0da494fce5ea5d8e7e4be42418e4e6e78fe0629b"
+    },
+    "test/labwired-pico2.test.mjs": {
+      "bytes": 11140,
+      "sha256": "1c95ebb3aed63fff6beaf4b987e60496c131da04a8bb1691be03ae13707dd5f3",
+      "gitBlob": "9ab37485c664ba3fc22ad8daf23c9858636fb32c"
+    }
+  },
+  "rollbackSourceBytes": {
+    "old-debug-target-factory.js": {
+      "bytes": 40265,
+      "sha256": "ba3bc0a2aced2c324c233d9a3ca970c8b8b2e3b0604c193a38fd360c65d0de53"
+    },
+    "old-labwired-adapter.js": {
+      "bytes": 46822,
+      "sha256": "32ad6c68984d1a4c4bf05989dbaeebd4b93799dd4176e8307de8099ed9f4106c"
+    }
+  },
+  "wasm": {
+    "bytes": 19605959,
+    "sha256": "d8f4ffb060a50730edb1fb1eabc20d445688c7c9ea5dac2cb479f4fa3b85b6fa"
+  },
+  "wasmGlue": {
+    "bytes": 160223,
+    "sha256": "f837bd86eb9c09abd119733a9201aebd584d11742f5ed459b1ad03027f395d3a"
+  },
+  "contracts": {
+    "pass": 168,
+    "fail": 0,
+    "skip": 0
+  },
+  "rollbackContracts": {
+    "pass": 6,
+    "fail": 4,
+    "skip": 0,
+    "expectedFailures": 4
+  },
+  "originalMatrix": {
+    "routes": 15,
+    "scenarios": 78,
+    "failures": 0
+  },
+  "currentMatrix": {
+    "routes": 25,
+    "scenarios": 130,
+    "failures": 0
+  },
+  "newGpioMotorMatrix": {
+    "routes": 20,
+    "scenarios": 75,
+    "failures": 0
+  },
+  "currentDistinctTotal": {
+    "routes": 45,
+    "scenarios": 205,
+    "failures": 0
+  },
+  "actualRollback": {
+    "exit": 1,
+    "observed": "LabWired stopped during cold-boot-1: Drove I\u00b2C gp4 high"
+  },
+  "resourceInterruption": {
+    "route": "pico2-gpio-peripherals",
+    "language": "crispbasic",
+    "firstExit": -9,
+    "serialRetryExit": 0,
+    "qualificationClaim": "Only the completed serial result counts as execution proof."
+  }
+}

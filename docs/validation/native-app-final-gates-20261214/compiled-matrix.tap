@@ -1,0 +1,926 @@
+TAP version 13
+# (node:11) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/code-example-electron.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: wasm32-wasi starter-patterns-en
+ok 1 - wasm32-wasi starter-patterns-en
+  ---
+  duration_ms: 2547.146968
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-patterns-en
+ok 2 - wasm32-brickwright starter-patterns-en
+  ---
+  duration_ms: 1959.229271
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-sketch-en
+ok 3 - wasm32-wasi starter-sketch-en
+  ---
+  duration_ms: 1817.931466
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-sketch-en
+ok 4 - wasm32-brickwright starter-sketch-en
+  ---
+  duration_ms: 1912.567535
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-clock-en
+ok 5 - wasm32-wasi starter-clock-en
+  ---
+  duration_ms: 2512.925085
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-clock-en
+ok 6 - wasm32-brickwright starter-clock-en
+  ---
+  duration_ms: 1966.933879
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-turtle-en
+ok 7 - wasm32-wasi starter-turtle-en
+  ---
+  duration_ms: 3519.170094
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-turtle-en
+ok 8 - wasm32-brickwright starter-turtle-en
+  ---
+  duration_ms: 3027.288726
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-greeter-en
+ok 9 - wasm32-wasi starter-greeter-en
+  ---
+  duration_ms: 2013.201548
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-greeter-en
+ok 10 - wasm32-brickwright starter-greeter-en
+  ---
+  duration_ms: 1563.095456
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-solver-en
+ok 11 - wasm32-wasi starter-solver-en
+  ---
+  duration_ms: 3458.467038
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-solver-en
+ok 12 - wasm32-brickwright starter-solver-en
+  ---
+  duration_ms: 2657.342508
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-planets-en
+ok 13 - wasm32-wasi starter-planets-en
+  ---
+  duration_ms: 2130.662591
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-planets-en
+ok 14 - wasm32-brickwright starter-planets-en
+  ---
+  duration_ms: 1872.025447
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-piano-en
+ok 15 - wasm32-wasi starter-piano-en
+  ---
+  duration_ms: 1338.464188
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-piano-en
+ok 16 - wasm32-brickwright starter-piano-en
+  ---
+  duration_ms: 1119.875323
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-keyboard-en
+ok 17 - wasm32-wasi starter-keyboard-en
+  ---
+  duration_ms: 1398.401333
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-keyboard-en
+ok 18 - wasm32-brickwright starter-keyboard-en
+  ---
+  duration_ms: 1198.470191
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-biorhythms-en
+ok 19 - wasm32-wasi starter-biorhythms-en
+  ---
+  duration_ms: 1999.049581
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-biorhythms-en
+ok 20 - wasm32-brickwright starter-biorhythms-en
+  ---
+  duration_ms: 1625.678072
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-island-en
+ok 21 - wasm32-wasi starter-island-en
+  ---
+  duration_ms: 3233.513521
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-island-en
+ok 22 - wasm32-brickwright starter-island-en
+  ---
+  duration_ms: 2650.152236
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-message-en
+ok 23 - wasm32-wasi starter-message-en
+  ---
+  duration_ms: 814.589416
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-message-en
+ok 24 - wasm32-brickwright starter-message-en
+  ---
+  duration_ms: 640.623058
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-rivergame-en
+ok 25 - wasm32-wasi starter-rivergame-en
+  ---
+  duration_ms: 2575.961818
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-rivergame-en
+ok 26 - wasm32-brickwright starter-rivergame-en
+  ---
+  duration_ms: 2237.413592
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-bugzap-en
+ok 27 - wasm32-wasi starter-bugzap-en
+  ---
+  duration_ms: 1777.474216
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-bugzap-en
+ok 28 - wasm32-brickwright starter-bugzap-en
+  ---
+  duration_ms: 1550.531874
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-dodgems-en
+ok 29 - wasm32-wasi starter-dodgems-en
+  ---
+  duration_ms: 2553.627668
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-dodgems-en
+ok 30 - wasm32-brickwright starter-dodgems-en
+  ---
+  duration_ms: 2151.086942
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-marslander-en
+ok 31 - wasm32-wasi starter-marslander-en
+  ---
+  duration_ms: 2586.199752
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-marslander-en
+ok 32 - wasm32-brickwright starter-marslander-en
+  ---
+  duration_ms: 2363.153677
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-gomoku-en
+ok 33 - wasm32-wasi starter-gomoku-en
+  ---
+  duration_ms: 3176.073303
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-gomoku-en
+ok 34 - wasm32-brickwright starter-gomoku-en
+  ---
+  duration_ms: 2259.410518
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-bye-en
+ok 35 - wasm32-wasi starter-bye-en
+  ---
+  duration_ms: 2549.080817
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-bye-en
+ok 36 - wasm32-brickwright starter-bye-en
+  ---
+  duration_ms: 2310.246443
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-intro-en
+ok 37 - wasm32-wasi starter-intro-en
+  ---
+  duration_ms: 1518.963022
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-intro-en
+ok 38 - wasm32-brickwright starter-intro-en
+  ---
+  duration_ms: 1625.809054
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-patterns-de
+ok 39 - wasm32-wasi starter-patterns-de
+  ---
+  duration_ms: 2172.188207
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-patterns-de
+ok 40 - wasm32-brickwright starter-patterns-de
+  ---
+  duration_ms: 1905.46261
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-sketch-de
+ok 41 - wasm32-wasi starter-sketch-de
+  ---
+  duration_ms: 1836.419658
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-sketch-de
+ok 42 - wasm32-brickwright starter-sketch-de
+  ---
+  duration_ms: 2203.637186
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-clock-de
+ok 43 - wasm32-wasi starter-clock-de
+  ---
+  duration_ms: 1741.968663
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-clock-de
+ok 44 - wasm32-brickwright starter-clock-de
+  ---
+  duration_ms: 1439.732104
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-turtle-de
+ok 45 - wasm32-wasi starter-turtle-de
+  ---
+  duration_ms: 2537.324025
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-turtle-de
+ok 46 - wasm32-brickwright starter-turtle-de
+  ---
+  duration_ms: 2166.365984
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-greeter-de
+ok 47 - wasm32-wasi starter-greeter-de
+  ---
+  duration_ms: 1547.703668
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-greeter-de
+ok 48 - wasm32-brickwright starter-greeter-de
+  ---
+  duration_ms: 1001.754956
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-solver-de
+ok 49 - wasm32-wasi starter-solver-de
+  ---
+  duration_ms: 2733.473505
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-solver-de
+ok 50 - wasm32-brickwright starter-solver-de
+  ---
+  duration_ms: 2839.974037
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-planets-de
+ok 51 - wasm32-wasi starter-planets-de
+  ---
+  duration_ms: 1359.031453
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-planets-de
+ok 52 - wasm32-brickwright starter-planets-de
+  ---
+  duration_ms: 1643.438571
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-piano-de
+ok 53 - wasm32-wasi starter-piano-de
+  ---
+  duration_ms: 1204.876693
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-piano-de
+ok 54 - wasm32-brickwright starter-piano-de
+  ---
+  duration_ms: 1672.353117
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-keyboard-de
+ok 55 - wasm32-wasi starter-keyboard-de
+  ---
+  duration_ms: 1554.778153
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-keyboard-de
+ok 56 - wasm32-brickwright starter-keyboard-de
+  ---
+  duration_ms: 890.041937
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-biorhythms-de
+ok 57 - wasm32-wasi starter-biorhythms-de
+  ---
+  duration_ms: 1624.655236
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-biorhythms-de
+ok 58 - wasm32-brickwright starter-biorhythms-de
+  ---
+  duration_ms: 1305.473167
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-island-de
+ok 59 - wasm32-wasi starter-island-de
+  ---
+  duration_ms: 1725.435317
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-island-de
+ok 60 - wasm32-brickwright starter-island-de
+  ---
+  duration_ms: 1998.877141
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-message-de
+ok 61 - wasm32-wasi starter-message-de
+  ---
+  duration_ms: 766.462168
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-message-de
+ok 62 - wasm32-brickwright starter-message-de
+  ---
+  duration_ms: 732.454831
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-rivergame-de
+ok 63 - wasm32-wasi starter-rivergame-de
+  ---
+  duration_ms: 1644.629062
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-rivergame-de
+ok 64 - wasm32-brickwright starter-rivergame-de
+  ---
+  duration_ms: 1794.871974
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-bugzap-de
+ok 65 - wasm32-wasi starter-bugzap-de
+  ---
+  duration_ms: 1578.760682
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-bugzap-de
+ok 66 - wasm32-brickwright starter-bugzap-de
+  ---
+  duration_ms: 1112.283464
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-dodgems-de
+ok 67 - wasm32-wasi starter-dodgems-de
+  ---
+  duration_ms: 1671.218884
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-dodgems-de
+ok 68 - wasm32-brickwright starter-dodgems-de
+  ---
+  duration_ms: 1525.139095
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-marslander-de
+ok 69 - wasm32-wasi starter-marslander-de
+  ---
+  duration_ms: 1910.057863
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-marslander-de
+ok 70 - wasm32-brickwright starter-marslander-de
+  ---
+  duration_ms: 1492.194541
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-gomoku-de
+ok 71 - wasm32-wasi starter-gomoku-de
+  ---
+  duration_ms: 2176.344006
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-gomoku-de
+ok 72 - wasm32-brickwright starter-gomoku-de
+  ---
+  duration_ms: 1750.756201
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-bye-de
+ok 73 - wasm32-wasi starter-bye-de
+  ---
+  duration_ms: 2190.594542
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-bye-de
+ok 74 - wasm32-brickwright starter-bye-de
+  ---
+  duration_ms: 2019.25412
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-intro-de
+ok 75 - wasm32-wasi starter-intro-de
+  ---
+  duration_ms: 1388.412586
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-intro-de
+ok 76 - wasm32-brickwright starter-intro-de
+  ---
+  duration_ms: 1556.834363
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-clock-en-expanded
+ok 77 - wasm32-wasi starter-clock-en-expanded
+  ---
+  duration_ms: 3065.985027
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-clock-en-expanded
+ok 78 - wasm32-brickwright starter-clock-en-expanded
+  ---
+  duration_ms: 2576.237873
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-sketch-en-expanded
+ok 79 - wasm32-wasi starter-sketch-en-expanded
+  ---
+  duration_ms: 5599.411057
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-sketch-en-expanded
+ok 80 - wasm32-brickwright starter-sketch-en-expanded
+  ---
+  duration_ms: 4415.404632
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-piano-en-expanded
+ok 81 - wasm32-wasi starter-piano-en-expanded
+  ---
+  duration_ms: 6638.650014
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-piano-en-expanded
+ok 82 - wasm32-brickwright starter-piano-en-expanded
+  ---
+  duration_ms: 4948.955979
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-marslander-en-expanded
+ok 83 - wasm32-wasi starter-marslander-en-expanded
+  ---
+  duration_ms: 13533.058666
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-marslander-en-expanded
+ok 84 - wasm32-brickwright starter-marslander-en-expanded
+  ---
+  duration_ms: 11749.841818
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-keyboard-en-expanded
+ok 85 - wasm32-wasi starter-keyboard-en-expanded
+  ---
+  duration_ms: 12077.381723
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-keyboard-en-expanded
+ok 86 - wasm32-brickwright starter-keyboard-en-expanded
+  ---
+  duration_ms: 10867.880642
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-dodgems-en-expanded
+ok 87 - wasm32-wasi starter-dodgems-en-expanded
+  ---
+  duration_ms: 8719.067424
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-dodgems-en-expanded
+ok 88 - wasm32-brickwright starter-dodgems-en-expanded
+  ---
+  duration_ms: 7717.924827
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-biorhythms-en-expanded
+ok 89 - wasm32-wasi starter-biorhythms-en-expanded
+  ---
+  duration_ms: 6639.203674
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-biorhythms-en-expanded
+ok 90 - wasm32-brickwright starter-biorhythms-en-expanded
+  ---
+  duration_ms: 6151.445118
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-gomoku-en-expanded
+ok 91 - wasm32-wasi starter-gomoku-en-expanded
+  ---
+  duration_ms: 8824.182524
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-gomoku-en-expanded
+ok 92 - wasm32-brickwright starter-gomoku-en-expanded
+  ---
+  duration_ms: 5848.863897
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-message-en-expanded
+ok 93 - wasm32-wasi starter-message-en-expanded
+  ---
+  duration_ms: 3065.299091
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-message-en-expanded
+ok 94 - wasm32-brickwright starter-message-en-expanded
+  ---
+  duration_ms: 2388.364296
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-patterns-en-expanded
+ok 95 - wasm32-wasi starter-patterns-en-expanded
+  ---
+  duration_ms: 5226.763793
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-patterns-en-expanded
+ok 96 - wasm32-brickwright starter-patterns-en-expanded
+  ---
+  duration_ms: 4423.997994
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-bugzap-en-expanded
+ok 97 - wasm32-wasi starter-bugzap-en-expanded
+  ---
+  duration_ms: 7238.673316
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-bugzap-en-expanded
+ok 98 - wasm32-brickwright starter-bugzap-en-expanded
+  ---
+  duration_ms: 6519.881288
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-island-en-expanded
+ok 99 - wasm32-wasi starter-island-en-expanded
+  ---
+  duration_ms: 9465.83876
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-island-en-expanded
+ok 100 - wasm32-brickwright starter-island-en-expanded
+  ---
+  duration_ms: 10302.872288
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-planets-en-expanded
+ok 101 - wasm32-wasi starter-planets-en-expanded
+  ---
+  duration_ms: 8016.673273
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-planets-en-expanded
+ok 102 - wasm32-brickwright starter-planets-en-expanded
+  ---
+  duration_ms: 6813.720444
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-greeter-en-expanded
+ok 103 - wasm32-wasi starter-greeter-en-expanded
+  ---
+  duration_ms: 9262.151162
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-greeter-en-expanded
+ok 104 - wasm32-brickwright starter-greeter-en-expanded
+  ---
+  duration_ms: 7600.547354
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-rivergame-en-expanded
+ok 105 - wasm32-wasi starter-rivergame-en-expanded
+  ---
+  duration_ms: 9490.522592
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-rivergame-en-expanded
+ok 106 - wasm32-brickwright starter-rivergame-en-expanded
+  ---
+  duration_ms: 6901.422365
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-turtle-en-expanded
+ok 107 - wasm32-wasi starter-turtle-en-expanded
+  ---
+  duration_ms: 11953.347586
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-turtle-en-expanded
+ok 108 - wasm32-brickwright starter-turtle-en-expanded
+  ---
+  duration_ms: 11508.846736
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-solver-en-expanded
+ok 109 - wasm32-wasi starter-solver-en-expanded
+  ---
+  duration_ms: 10972.413462
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-solver-en-expanded
+ok 110 - wasm32-brickwright starter-solver-en-expanded
+  ---
+  duration_ms: 11582.470429
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-bye-en-expanded
+ok 111 - wasm32-wasi starter-bye-en-expanded
+  ---
+  duration_ms: 5353.112629
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-bye-en-expanded
+ok 112 - wasm32-brickwright starter-bye-en-expanded
+  ---
+  duration_ms: 4420.647767
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-intro-en-expanded
+ok 113 - wasm32-wasi starter-intro-en-expanded
+  ---
+  duration_ms: 6912.261803
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-intro-en-expanded
+ok 114 - wasm32-brickwright starter-intro-en-expanded
+  ---
+  duration_ms: 5952.135181
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-clock-de-expanded
+ok 115 - wasm32-wasi starter-clock-de-expanded
+  ---
+  duration_ms: 2720.652809
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-clock-de-expanded
+ok 116 - wasm32-brickwright starter-clock-de-expanded
+  ---
+  duration_ms: 2579.973836
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-sketch-de-expanded
+ok 117 - wasm32-wasi starter-sketch-de-expanded
+  ---
+  duration_ms: 6026.151831
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-sketch-de-expanded
+ok 118 - wasm32-brickwright starter-sketch-de-expanded
+  ---
+  duration_ms: 4660.322746
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-piano-de-expanded
+ok 119 - wasm32-wasi starter-piano-de-expanded
+  ---
+  duration_ms: 6636.273415
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-piano-de-expanded
+ok 120 - wasm32-brickwright starter-piano-de-expanded
+  ---
+  duration_ms: 4881.493903
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-marslander-de-expanded
+ok 121 - wasm32-wasi starter-marslander-de-expanded
+  ---
+  duration_ms: 11790.739395
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-marslander-de-expanded
+ok 122 - wasm32-brickwright starter-marslander-de-expanded
+  ---
+  duration_ms: 10018.684313
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-keyboard-de-expanded
+ok 123 - wasm32-wasi starter-keyboard-de-expanded
+  ---
+  duration_ms: 11350.012732
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-keyboard-de-expanded
+ok 124 - wasm32-brickwright starter-keyboard-de-expanded
+  ---
+  duration_ms: 11077.905629
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-dodgems-de-expanded
+ok 125 - wasm32-wasi starter-dodgems-de-expanded
+  ---
+  duration_ms: 8760.132597
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-dodgems-de-expanded
+ok 126 - wasm32-brickwright starter-dodgems-de-expanded
+  ---
+  duration_ms: 9672.629145
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-biorhythms-de-expanded
+ok 127 - wasm32-wasi starter-biorhythms-de-expanded
+  ---
+  duration_ms: 5894.56202
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-biorhythms-de-expanded
+ok 128 - wasm32-brickwright starter-biorhythms-de-expanded
+  ---
+  duration_ms: 6805.944475
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-gomoku-de-expanded
+ok 129 - wasm32-wasi starter-gomoku-de-expanded
+  ---
+  duration_ms: 11011.084276
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-gomoku-de-expanded
+ok 130 - wasm32-brickwright starter-gomoku-de-expanded
+  ---
+  duration_ms: 7269.501033
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-message-de-expanded
+ok 131 - wasm32-wasi starter-message-de-expanded
+  ---
+  duration_ms: 5009.792882
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-message-de-expanded
+ok 132 - wasm32-brickwright starter-message-de-expanded
+  ---
+  duration_ms: 5420.462382
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-patterns-de-expanded
+ok 133 - wasm32-wasi starter-patterns-de-expanded
+  ---
+  duration_ms: 9393.656215
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-patterns-de-expanded
+ok 134 - wasm32-brickwright starter-patterns-de-expanded
+  ---
+  duration_ms: 6160.709462
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-bugzap-de-expanded
+ok 135 - wasm32-wasi starter-bugzap-de-expanded
+  ---
+  duration_ms: 9836.855017
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-bugzap-de-expanded
+ok 136 - wasm32-brickwright starter-bugzap-de-expanded
+  ---
+  duration_ms: 7644.283556
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-island-de-expanded
+ok 137 - wasm32-wasi starter-island-de-expanded
+  ---
+  duration_ms: 11062.263504
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-island-de-expanded
+ok 138 - wasm32-brickwright starter-island-de-expanded
+  ---
+  duration_ms: 9841.020028
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-planets-de-expanded
+ok 139 - wasm32-wasi starter-planets-de-expanded
+  ---
+  duration_ms: 8103.907318
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-planets-de-expanded
+ok 140 - wasm32-brickwright starter-planets-de-expanded
+  ---
+  duration_ms: 5997.656713
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-greeter-de-expanded
+ok 141 - wasm32-wasi starter-greeter-de-expanded
+  ---
+  duration_ms: 7721.847992
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-greeter-de-expanded
+ok 142 - wasm32-brickwright starter-greeter-de-expanded
+  ---
+  duration_ms: 7438.774394
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-rivergame-de-expanded
+ok 143 - wasm32-wasi starter-rivergame-de-expanded
+  ---
+  duration_ms: 9644.390922
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-rivergame-de-expanded
+ok 144 - wasm32-brickwright starter-rivergame-de-expanded
+  ---
+  duration_ms: 7717.926672
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-turtle-de-expanded
+ok 145 - wasm32-wasi starter-turtle-de-expanded
+  ---
+  duration_ms: 10063.02311
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-turtle-de-expanded
+ok 146 - wasm32-brickwright starter-turtle-de-expanded
+  ---
+  duration_ms: 9625.505714
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-solver-de-expanded
+ok 147 - wasm32-wasi starter-solver-de-expanded
+  ---
+  duration_ms: 10214.851303
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-solver-de-expanded
+ok 148 - wasm32-brickwright starter-solver-de-expanded
+  ---
+  duration_ms: 8567.402472
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-bye-de-expanded
+ok 149 - wasm32-wasi starter-bye-de-expanded
+  ---
+  duration_ms: 4493.743071
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-bye-de-expanded
+ok 150 - wasm32-brickwright starter-bye-de-expanded
+  ---
+  duration_ms: 3520.904074
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi starter-intro-de-expanded
+ok 151 - wasm32-wasi starter-intro-de-expanded
+  ---
+  duration_ms: 5278.850809
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright starter-intro-de-expanded
+ok 152 - wasm32-brickwright starter-intro-de-expanded
+  ---
+  duration_ms: 5113.595379
+  type: 'test'
+  ...
+1..152
+# tests 152
+# suites 0
+# pass 152
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 718716.490076

@@ -44,6 +44,12 @@
  *   npm run sync:makecode -- --built-bases    # serve ONLY our from-source builds, all of them, or fail
  *   npm run sync:makecode -- --emu-bases      # and fail unless every pinned micro:bit emulator base is served
  *   npm run sync:makecode -- --no-emu-fetch   # serve only LOCALLY built emulator bases (the workflow that builds them)
+ *   npm run sync:makecode -- --target arcade --simulator-only # only Arcade compiler/simulator assets, no MCU firmware
+ *
+ * A selected sync replaces the served runtime tree with exactly its requested
+ * target set. --check uses the same selection; omit selection for the complete
+ * default installation. Simulator-only preparation retains the pinned compiler
+ * and simulator files but makes no firmware targets available.
  */
 // WHAT THIS SHIPS, for THIRD-PARTY-NOTICES.md: test/notices-drift.test.mjs reads this
 // declaration (strict JSON) from every sync script that places an artifact under static/,
@@ -373,25 +379,25 @@ export function arcadeHardwareList (targetconfig, bundle, servedVariants) {
     return out;
 }
 
-const tgzPath = id => path.join(CACHE_DIR, id.replace('@', '-') + '.tgz');
+const tgzPath = (id, cacheDir = CACHE_DIR) => path.join(cacheDir, id.replace('@', '-') + '.tgz');
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
 /** The pinned tarball's bytes: from the cache (re-verified) or fetched (verified before written). */
-async function tarball (id, {offline}) {
-    const pin = TARBALLS[id];
-    const file = tgzPath(id);
+async function tarball (id, {offline, cacheDir = CACHE_DIR, pins = TARBALLS, fetch: fetchImpl = globalThis.fetch}) {
+    const pin = pins[id];
+    const file = tgzPath(id, cacheDir);
     if (fs.existsSync(file)) {
         const bytes = fs.readFileSync(file);
         if (sha256(bytes) === pin.sha256) return bytes;
         if (offline) throw new Error(`${id}: cached ${file} does not match the pinned sha256`);
     }
     if (offline) throw new Error(`${id}: not cached at ${file} — run \`npm run sync:makecode\``);
-    const res = await fetch(pin.url);
+    const res = await fetchImpl(pin.url);
     if (!res.ok) throw new Error(`${id}: ${pin.url} -> HTTP ${res.status}`);
     const bytes = Buffer.from(await res.arrayBuffer());
     const got = sha256(bytes);
     if (got !== pin.sha256) throw new Error(`${id}: sha256 ${got} is not the pinned ${pin.sha256} — refusing it`);
-    fs.mkdirSync(CACHE_DIR, {recursive: true});
+    fs.mkdirSync(cacheDir, {recursive: true});
     fs.writeFileSync(file, bytes);
     return bytes;
 }
@@ -460,29 +466,31 @@ function pinNames (bundle) {
 }
 
 /** A CDN firmware base: from the cache (re-verified) or fetched (verified before written). */
-async function base (target, pin, {offline}) {
-    const file = path.join(CACHE_DIR, `base-${target}-${pin.sha}.hex`);
+async function base (target, pin, {offline, cacheDir = CACHE_DIR, fetch: fetchImpl = globalThis.fetch}) {
+    const file = path.join(cacheDir, `base-${target}-${pin.sha}.hex`);
     if (fs.existsSync(file)) {
         const bytes = fs.readFileSync(file);
         if (sha256(bytes) === pin.sha256) return bytes;
         if (offline) throw new Error(`${target} base ${pin.sha}: cached copy does not match its sha256`);
     }
     if (offline) throw new Error(`${target} base ${pin.sha}: not cached — run \`npm run sync:makecode\``);
-    const res = await fetch(baseUrl(pin.sha));
+    const res = await fetchImpl(baseUrl(pin.sha));
     if (!res.ok) throw new Error(`${target} base: ${baseUrl(pin.sha)} -> HTTP ${res.status}`);
     const bytes = Buffer.from(await res.arrayBuffer());
     const got = sha256(bytes);
     if (got !== pin.sha256) throw new Error(`${target} base ${pin.sha}: sha256 ${got} is not the pinned ${pin.sha256} — refusing it`);
-    fs.mkdirSync(CACHE_DIR, {recursive: true});
+    fs.mkdirSync(cacheDir, {recursive: true});
     fs.writeFileSync(file, bytes);
     return bytes;
 }
 
 /** Every file the served runtime must hold, relative to STATIC_DIR. */
-function plan (entries) {
+function plan (entries, {targets, simulatorOnly}) {
     const files = new Map();
-    for (const [target, spec] of Object.entries(TARGETS)) {
+    for (const target of targets) {
+        const spec = TARGETS[target];
         for (const [id, from, to] of spec.files) {
+            if (simulatorOnly && to.startsWith('hexcache/')) continue;
             const tar = entries.get(id);
             if (from.endsWith('/')) {
                 const hits = [...tar.keys()].filter(k => k.startsWith(from));
@@ -494,7 +502,8 @@ function plan (entries) {
             }
         }
     }
-    for (const [target, spec] of Object.entries(TARGETS)) {
+    for (const target of targets) {
+        const spec = TARGETS[target];
         if (spec.sim === 'ours') {
             // pxt-arcade ships no simulator page (MakeCode generates it inside
             // its own build); ours is committed beside this script.
@@ -508,7 +517,7 @@ function plan (entries) {
     // The app's side: one host page per target, beside that target's pxtsim.js
     // (see its header), and the simulator block of target.json it needs —
     // a few hundred bytes instead of the multi-MB bundle.
-    for (const target of Object.keys(TARGETS)) {
+    for (const target of targets) {
         files.set(`${target}/sim/host.html`, fs.readFileSync(HOST_PAGE));
         const bundle = JSON.parse(files.get(`${target}/target.json`).toString('utf8'));
         const sim = bundle.simulator || {};
@@ -519,7 +528,7 @@ function plan (entries) {
         }) + '\n'));
     }
     files.set('VERSIONS.json', Buffer.from(JSON.stringify(Object.fromEntries(
-        Object.entries(TARGETS).map(([t, s]) => [t, {target: s.target, core: s.core}])), null, 2) + '\n'));
+        targets.map(target => [target, {target: TARGETS[target].target, core: TARGETS[target].core}])), null, 2) + '\n'));
     return files;
 }
 
@@ -533,7 +542,8 @@ function plan (entries) {
  * one fatal, and `requireBuilt` accepts only our own build (the
  * makecode-arcade-bases workflow proves the from-source route with it).
  */
-export async function arcadeBases ({offline, strict = false, requireBuilt = false, dir = ARCADE_BASES_DIR, log = console.log} = {}) {
+export async function arcadeBases ({offline, strict = false, requireBuilt = false, dir = ARCADE_BASES_DIR, log = console.log,
+    fetch: fetchImpl = globalThis.fetch} = {}) {
     const files = new Map();
     const missing = [];
     const refused = [];
@@ -550,7 +560,7 @@ export async function arcadeBases ({offline, strict = false, requireBuilt = fals
         }
         if (!bytes && !requireBuilt && !offline && pin.url) {
             try {
-                const res = await fetch(pin.url);
+                const res = await fetchImpl(pin.url);
                 if (res.ok) {
                     const b = Buffer.from(await res.arrayBuffer());
                     const got = sha256(b);
@@ -576,50 +586,95 @@ export async function arcadeBases ({offline, strict = false, requireBuilt = fals
     return files;
 }
 
-async function main () {
-    const check = process.argv.includes('--check');
-    const entries = new Map();
-    for (const id of Object.keys(TARBALLS)) entries.set(id, untar(await tarball(id, {offline: check})));
-    const files = plan(entries);
-    for (const [target, pins] of Object.entries(BASES)) {
-        for (const pin of pins) files.set(`${target}/hexcache/${pin.sha}.hex`, await base(target, pin, {offline: check}));
+function syncOptions (argv) {
+    const options = {check: false, simulatorOnly: false, strictBases: false, builtBases: false,
+        emuBases: false, noEmuFetch: false, target: null};
+    const flags = new Map([['--check', 'check'], ['--simulator-only', 'simulatorOnly'],
+        ['--strict-bases', 'strictBases'], ['--built-bases', 'builtBases'],
+        ['--emu-bases', 'emuBases'], ['--no-emu-fetch', 'noEmuFetch']]);
+    for (let index = 0; index < argv.length; index++) {
+        const arg = argv[index];
+        if (arg === '--target' || arg.startsWith('--target=')) {
+            if (options.target !== null) throw new Error('--target may be specified only once');
+            const target = arg === '--target' ? argv[++index] : arg.slice('--target='.length);
+            if (!Object.hasOwn(TARGETS, target || '')) throw new Error(`--target needs one of: ${Object.keys(TARGETS).join(', ')}`);
+            options.target = target;
+        } else if (flags.has(arg)) options[flags.get(arg)] = true;
+        else throw new Error(`Unknown MakeCode sync option: ${arg}`);
     }
-    const strict = process.argv.includes('--strict-bases') || process.argv.includes('--built-bases');
-    const arcade = await arcadeBases({offline: check, strict, requireBuilt: process.argv.includes('--built-bases')});
-    for (const [rel, bytes] of arcade) files.set(rel, bytes);
-    // The Arcade board picker's list: pxt-arcade's own names, only for boards whose base is served.
-    const servedVariants = Object.entries(ARCADE_BASES).filter(([, pin]) => arcade.has(`arcade/hexcache/${pin.sha}.hex`)).map(([v]) => v);
-    const tconf = entries.get(TARGETS.arcade.target).get('targetconfig.json');
-    if (!tconf) throw new Error(`${TARGETS.arcade.target}: no targetconfig.json in the tarball`);
-    files.set('arcade/hardware.json', Buffer.from(JSON.stringify(arcadeHardwareList(JSON.parse(tconf.toString('utf8')),
-        JSON.parse(files.get('arcade/target.json').toString('utf8')), servedVariants), null, 1) + '\n'));
-    for (const [rel, bytes] of await emuBases({offline: check, strict: process.argv.includes('--emu-bases'),
-        release: process.argv.includes('--no-emu-fetch') ? null : EMU_BASES_RELEASE})) files.set(rel, bytes);
+    options.targets = options.target === null ? Object.keys(TARGETS) : [options.target];
+    if (options.simulatorOnly && (options.strictBases || options.builtBases || options.emuBases)) {
+        throw new Error('--simulator-only cannot satisfy required firmware bases');
+    }
+    if ((options.strictBases || options.builtBases) && !options.targets.includes('arcade')) {
+        throw new Error('Required Arcade firmware bases need the arcade target');
+    }
+    if (options.emuBases && !options.targets.includes('microbit')) {
+        throw new Error('Required micro:bit emulator bases need the microbit target');
+    }
+    return options;
+}
+
+// The CLI always uses the production pins. Explicit I/O inputs let offline
+// qualification exercise real fetch, hash and publication behavior in isolation.
+export async function syncMakecodeRuntime (argv = [], {cacheDir = CACHE_DIR, staticDir = STATIC_DIR,
+    tarballPins = TARBALLS, fetch: fetchImpl = globalThis.fetch, log = console.log} = {}) {
+    const options = syncOptions(argv);
+    const {check, targets, simulatorOnly} = options;
+    const tarballIds = [...new Set(targets.flatMap(target => TARGETS[target].files.map(([id]) => id)))];
+    const entries = new Map();
+    for (const id of tarballIds) entries.set(id, untar(await tarball(id,
+        {offline: check, cacheDir, pins: tarballPins, fetch: fetchImpl})));
+    const files = plan(entries, options);
+    if (!simulatorOnly) {
+        for (const [target, pins] of Object.entries(BASES).filter(([target]) => targets.includes(target))) {
+            for (const pin of pins) files.set(`${target}/hexcache/${pin.sha}.hex`, await base(target, pin,
+                {offline: check, cacheDir, fetch: fetchImpl}));
+        }
+    }
+    if (targets.includes('arcade')) {
+        const arcade = simulatorOnly ? new Map() : await arcadeBases({offline: check,
+            strict: options.strictBases || options.builtBases, requireBuilt: options.builtBases,
+            dir: path.join(cacheDir, 'arcade-bases'), fetch: fetchImpl, log});
+        for (const [rel, bytes] of arcade) files.set(rel, bytes);
+        // The Arcade board picker's list only names boards with a served base.
+        const servedVariants = Object.entries(ARCADE_BASES).filter(([, pin]) => arcade.has(`arcade/hexcache/${pin.sha}.hex`)).map(([v]) => v);
+        const tconf = entries.get(TARGETS.arcade.target).get('targetconfig.json');
+        if (!tconf) throw new Error(`${TARGETS.arcade.target}: no targetconfig.json in the tarball`);
+        files.set('arcade/hardware.json', Buffer.from(JSON.stringify(arcadeHardwareList(JSON.parse(tconf.toString('utf8')),
+            JSON.parse(files.get('arcade/target.json').toString('utf8')), servedVariants), null, 1) + '\n'));
+    }
+    if (targets.includes('microbit') && !simulatorOnly) {
+        for (const [rel, bytes] of await emuBases({offline: check, strict: options.emuBases,
+            dir: path.join(cacheDir, 'emu-bases'), fetch: fetchImpl, log,
+            release: options.noEmuFetch ? null : EMU_BASES_RELEASE})) files.set(rel, bytes);
+    }
     if (check) {
         const wrong = [...files].filter(([rel, bytes]) => {
-            const p = path.join(STATIC_DIR, rel);
+            const p = path.join(staticDir, rel);
             return !fs.existsSync(p) || !fs.readFileSync(p).equals(bytes);
         }).map(([rel]) => rel);
         if (wrong.length) {
-            console.error(`[sync:makecode] ${wrong.length} served file(s) missing or stale, e.g. ${wrong.slice(0, 3).join(', ')}`);
-            console.error('  run `npm run sync:makecode`');
-            process.exit(1);
+            throw new Error(`${wrong.length} served file(s) missing or stale, e.g. ${wrong.slice(0, 3).join(', ')}\n` +
+                '  run `npm run sync:makecode` with the same target selection');
         }
-        console.log(`[sync:makecode] OK — ${files.size} files match the pinned tarballs`);
-        return;
+        log(`[sync:makecode] OK — ${files.size} files match the pinned tarballs (${targets.join(', ')}` +
+            `${simulatorOnly ? '; simulator only' : ''})`);
+        return {targets, simulatorOnly, checked: true, files: [...files.keys()]};
     }
-    fs.rmSync(STATIC_DIR, {recursive: true, force: true});
+    fs.rmSync(staticDir, {recursive: true, force: true});
     let bytes = 0;
     for (const [rel, data] of files) {
-        const p = path.join(STATIC_DIR, rel);
+        const p = path.join(staticDir, rel);
         fs.mkdirSync(path.dirname(p), {recursive: true});
         fs.writeFileSync(p, data);
         bytes += data.length;
     }
-    console.log(`[sync:makecode] ${files.size} files, ${(bytes / 1048576).toFixed(1)} MB under ` +
-        `${path.relative(ROOT, STATIC_DIR)} (${Object.keys(TARGETS).join(', ')})`);
+    log(`[sync:makecode] ${files.size} files, ${(bytes / 1048576).toFixed(1)} MB under ` +
+        `${path.relative(ROOT, staticDir)} (${targets.join(', ')}${simulatorOnly ? '; simulator only' : ''})`);
+    return {targets, simulatorOnly, checked: false, files: [...files.keys()]};
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    main().catch(e => { console.error(`[sync:makecode] ${e.message}`); process.exit(1); });
+    syncMakecodeRuntime(process.argv.slice(2)).catch(e => { console.error(`[sync:makecode] ${e.message}`); process.exit(1); });
 }

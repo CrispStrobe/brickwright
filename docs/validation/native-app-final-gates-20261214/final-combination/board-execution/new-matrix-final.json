@@ -1,0 +1,283 @@
+[
+  {
+    "route": "pico-gpio-motor",
+    "language": "ack-basic",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 7.41,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/ack-basic.uf2"
+    ]
+  },
+  {
+    "route": "pico2-gpio-motor",
+    "language": "ack-basic",
+    "cases": 4,
+    "exit": 0,
+    "seconds": 17.966,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/ack-basic.elf",
+      "pico2"
+    ]
+  },
+  {
+    "route": "pico2-l293d",
+    "language": "ack-basic",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 17.894,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-l293d-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/ack-basic.elf",
+      "pico2"
+    ]
+  },
+  {
+    "route": "pico2-gpio-peripherals",
+    "language": "ack-basic",
+    "cases": 5,
+    "exit": 0,
+    "seconds": 28.997,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-peripherals.mjs",
+      "pico2",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/ack-basic.elf"
+    ]
+  },
+  {
+    "route": "pico-gpio-motor",
+    "language": "crispbasic",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 8.934,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/crispbasic.uf2"
+    ]
+  },
+  {
+    "route": "pico2-gpio-motor",
+    "language": "crispbasic",
+    "cases": 4,
+    "exit": 0,
+    "seconds": 21.923,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/crispbasic.elf",
+      "pico2"
+    ]
+  },
+  {
+    "route": "pico2-l293d",
+    "language": "crispbasic",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 20.5,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-l293d-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/crispbasic.elf",
+      "pico2"
+    ]
+  },
+  {
+    "route": "pico2-gpio-peripherals",
+    "language": "crispbasic",
+    "cases": 5,
+    "exit": 0,
+    "seconds": 24.268,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-peripherals.mjs",
+      "pico2",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/crispbasic.elf"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-peripherals-crispbasic.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-peripherals-crispbasic.log"
+  },
+  {
+    "route": "pico-gpio-motor",
+    "language": "logo",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 8.678,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/logo.uf2"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico-gpio-motor-logo.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico-gpio-motor-logo.log"
+  },
+  {
+    "route": "pico2-gpio-motor",
+    "language": "logo",
+    "cases": 4,
+    "exit": 0,
+    "seconds": 23.059,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/logo.elf",
+      "pico2"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-motor-logo.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-motor-logo.log"
+  },
+  {
+    "route": "pico2-l293d",
+    "language": "logo",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 18.257,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-l293d-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/logo.elf",
+      "pico2"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-l293d-logo.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-l293d-logo.log"
+  },
+  {
+    "route": "pico2-gpio-peripherals",
+    "language": "logo",
+    "cases": 5,
+    "exit": 0,
+    "seconds": 26.038,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-peripherals.mjs",
+      "pico2",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/logo.elf"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-peripherals-logo.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-peripherals-logo.log"
+  },
+  {
+    "route": "pico-gpio-motor",
+    "language": "cowgol",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 7.722,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/cowgol.uf2"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico-gpio-motor-cowgol.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico-gpio-motor-cowgol.log"
+  },
+  {
+    "route": "pico2-gpio-motor",
+    "language": "cowgol",
+    "cases": 4,
+    "exit": 0,
+    "seconds": 22.598,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/cowgol.elf",
+      "pico2"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-motor-cowgol.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-motor-cowgol.log"
+  },
+  {
+    "route": "pico2-l293d",
+    "language": "cowgol",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 18.591,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-l293d-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/cowgol.elf",
+      "pico2"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-l293d-cowgol.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-l293d-cowgol.log"
+  },
+  {
+    "route": "pico2-gpio-peripherals",
+    "language": "cowgol",
+    "cases": 5,
+    "exit": 0,
+    "seconds": 26.344,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-peripherals.mjs",
+      "pico2",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/cowgol.elf"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-peripherals-cowgol.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-peripherals-cowgol.log"
+  },
+  {
+    "route": "pico-gpio-motor",
+    "language": "pascal",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 7.575,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/pascal.uf2"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico-gpio-motor-pascal.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico-gpio-motor-pascal.log"
+  },
+  {
+    "route": "pico2-gpio-motor",
+    "language": "pascal",
+    "cases": 4,
+    "exit": 0,
+    "seconds": 17.139,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/pascal.elf",
+      "pico2"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-motor-pascal.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-motor-pascal.log"
+  },
+  {
+    "route": "pico2-l293d",
+    "language": "pascal",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 15.537,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-l293d-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/pascal.elf",
+      "pico2"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-l293d-pascal.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-l293d-pascal.log"
+  },
+  {
+    "route": "pico2-gpio-peripherals",
+    "language": "pascal",
+    "cases": 5,
+    "exit": 0,
+    "seconds": 23.376,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-peripherals.mjs",
+      "pico2",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/pascal.elf"
+    ],
+    "stdout": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-peripherals-pascal.json",
+    "stderr": "/home/agent/bw-pico2-gpio-proof-17864/gpio-routes/serial-pico2-gpio-peripherals-pascal.log"
+  }
+]

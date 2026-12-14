@@ -28,7 +28,7 @@ Everything else waits for a label.
 | `ci:cowgol` | Cowgol EM integration |
 | `ci:debugger` | debugger-focused `focused` |
 | `ci:cycle-core` | cycle-core `qualify` |
-| `ci:arcade` | PXT Arcade controls |
+| `ci:arcade` | PXT Arcade controls and Linux Arcade AOT package qualification |
 | `ci:service-worker` | service-worker browser scenarios |
 | `ci:tauri` | tauri `test` and `e2e` |
 | `ci:robot-model` | Robot model WebKit comparison |

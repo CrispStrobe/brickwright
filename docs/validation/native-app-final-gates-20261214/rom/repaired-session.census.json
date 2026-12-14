@@ -1,0 +1,21 @@
+{
+  "files": {
+    "test/crispbasic-electron-session.test.mjs": {
+      "tests": 69,
+      "passed": 69,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-wave-frame.test.mjs": {
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    }
+  },
+  "events": 75
+}

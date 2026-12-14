@@ -1,0 +1,220 @@
+{
+  "brickwrightCommit": "835933d83a931ed125563bf729475b1c89c7cde0",
+  "files": {
+    "scripts/lib/crisplib-pico2-replay.mjs": {
+      "bytes": 1648,
+      "sha256": "4d91976bc39a6ce311272fe3ec79057972f1cae7a6a9129cbd5e65ae91a606f7",
+      "gitBlob": "236f0cb5e25a27a91cb5f23c4f36f619b0a60fae"
+    },
+    "scripts/verify-crisplib-gpio-motor-firmware.mjs": {
+      "bytes": 12030,
+      "sha256": "e4e9f4f0662473bfa5cd7fd15f96395198962a6fbb7056ade4af1a9aa8e398da",
+      "gitBlob": "453963d8cec8cb23657bacb76d7f9954bc083c30"
+    },
+    "scripts/verify-crisplib-gpio-peripherals.mjs": {
+      "bytes": 17704,
+      "sha256": "89340924d4d4e38410ae35504eac16647bb06b050d56bf461585d11b8c156b60",
+      "gitBlob": "5f4cf0b9420b80ecd729ace376de781c96c75b66"
+    },
+    "scripts/verify-crisplib-l293d-firmware.mjs": {
+      "bytes": 6519,
+      "sha256": "774a80a3642e958add77925b6746a69a56c1b24650017216cf01e16022d74786",
+      "gitBlob": "8ddabca5b8ca90312decdc9e2adf0c263e5d5a5f"
+    },
+    "overlay/scratch-gui/src/lib/crisplib-basic-firmware.js": {
+      "bytes": 24426,
+      "sha256": "d6561e11b18010690f86984a49f8539579402f4cf3d5b42fc6d925dfc60eff8a",
+      "gitBlob": "eaec4f03589ef8eac0bbd6115d3bb38402a31242"
+    },
+    "overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js": {
+      "bytes": 9232,
+      "sha256": "22ab86814fff789e1ea5b1b0e1ec94aca8096880aa8df01ffb8cdedc947a6684",
+      "gitBlob": "ad8c8a43a6766eb820f2f200c6f7068dc6510db9"
+    },
+    "overlay/scratch-gui/static/code-examples/crisplib-pico-gpio-motor-bench.json": {
+      "bytes": 11710,
+      "sha256": "733f58db6a801688f1673f08a4a61d4541301241d6d885c0aeb0d38c7b9fc016",
+      "gitBlob": "522ab117086a899e2c1de8cedbe56c393ee0e983"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/ack-basic.uf2": {
+      "bytes": 141312,
+      "sha256": "24914b215784a564b16a9bcea457a5974d1618d9d4af224a164aadef48ac2b5e",
+      "gitBlob": "373ffdaa1402d8eb2bfd055c80d68b8684a1772f"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/circuit.json": {
+      "bytes": 12306,
+      "sha256": "0e882a143afeb219bf1c97bf2bb16eb552721f30eb772bbe07a71e846b9a7f2c",
+      "gitBlob": "3a75ba63208b119213cef46c61ba6b7897a0618c"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/cowgol.uf2": {
+      "bytes": 35840,
+      "sha256": "e7be92765adeceeeb599e2733c7c16f9c28bf781043a0af41b6bb33e80ddec37",
+      "gitBlob": "655bafdeb9184f33b74b85775cc8bf3e8a67c905"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/crispbasic.uf2": {
+      "bytes": 34816,
+      "sha256": "2a8329fd2467ba43ccd7b4d8cdb7d88f9e5aaad537443e09056c1657f8787d98",
+      "gitBlob": "0fe2e6fb839c7c880df2f5df8605d355e862a5fa"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/intro.de.md": {
+      "bytes": 602,
+      "sha256": "fa38806da61d7ff5c5c9aab0b3493b2cb718260c7cad53a2b9e8bcdc0a71691d",
+      "gitBlob": "9b2c30c87aa14de6265e6974ea327f7107689955"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/intro.md": {
+      "bytes": 606,
+      "sha256": "2c3c87b3dda296535cb12966a5cbb475a69a03661d344aa1cf2d7ea5ca8b8c67",
+      "gitBlob": "fd8b21b8ac18c1cb7c1204f59e0262258bd3d537"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/logo.uf2": {
+      "bytes": 69632,
+      "sha256": "8011242feba636656bca8fc50723f094a355c6c5fc33ba91d08550828734e700",
+      "gitBlob": "68e2be45ca280173d4e3c82bf307f46ad8e00905"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/pascal.uf2": {
+      "bytes": 95232,
+      "sha256": "f6c22b91f2565092ce2e3d9d0cd380458ac7b5c380578237afbb1acfbbef7a44",
+      "gitBlob": "cd1662774d6c2fe92a14abef009808a3cb5d9ff0"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/ack-basic.elf": {
+      "bytes": 100908,
+      "sha256": "bf8f72d0e9f47003cf542b6032b05d7ee5fedc7fd07356983638c241b788d483",
+      "gitBlob": "3a9c2806b788ca9eb4baaf66a9abfd2cf174c5a2"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/circuit.json": {
+      "bytes": 12340,
+      "sha256": "e69466168aadb3a56d953cd2673be3a64ae0cebebf24602e93bea53c0b16e798",
+      "gitBlob": "eeb5cf179854f42a1f4b3f421dc74b1b86d92014"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/cowgol.elf": {
+      "bytes": 46392,
+      "sha256": "c88cd0fc6c862bd7e23da34fcd2e2a11a475f01993b14d3c0b59be9eba4017a2",
+      "gitBlob": "4b9cdffea0083b88203a50e8ebd488dc89e1fbb7"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/crispbasic.elf": {
+      "bytes": 45624,
+      "sha256": "5a9570dd2f076f78a8b02c43638490c7ea112477a44ae0c15c05c76135a35b00",
+      "gitBlob": "a7b84f465a54ad044054d303c7d600cd8eb88b5a"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/intro.de.md": {
+      "bytes": 604,
+      "sha256": "53417fec2c3e0a94be08d6a8412c892832a739db62106528e02edeb4b79ee551",
+      "gitBlob": "9380d14ad95a8238b6e74c536d32fd6f58d44392"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/intro.md": {
+      "bytes": 608,
+      "sha256": "a5fedc1c30dd833fd870fe630e269ec983a4780335d5f718627c2ada73e20eb5",
+      "gitBlob": "4cf4b49c9c0104d2329c55ff66b974d7c463f872"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/logo.elf": {
+      "bytes": 68248,
+      "sha256": "d36b6c452d0049143637164b12b5a3a4da5174d93ff8ae72c8a209ee54555967",
+      "gitBlob": "989b78b9868ba2f74d454200468400216cb9ccc7"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/pascal.elf": {
+      "bytes": 77872,
+      "sha256": "e2b87ac8a9a1c40e05d864d08db127962c2c2f8b2949ada589b155c1d6339713",
+      "gitBlob": "d977dab01663d8e34a2e9382833d2e91e576fb10"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/ack-basic.elf": {
+      "bytes": 91716,
+      "sha256": "18cd149ec37ba8954e41fd039a9af381a3bd60b36bc9ff200c68e7dacf3c61df",
+      "gitBlob": "5780dc2e48692067eef56ef956d03bd5d4ad06c5"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/circuit.json": {
+      "bytes": 4652,
+      "sha256": "6fbb90623eaa9170cd49e2361361588ad102c4e3a61716da67de1220feb4ac7d",
+      "gitBlob": "4081e28399cd283d52a10692b5435bb38cb02da8"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/cowgol.elf": {
+      "bytes": 45460,
+      "sha256": "11096543c37d3bfdfb1a82b03a14c4b58fba5d6ff7cd4e49b22ac65bde7923e4",
+      "gitBlob": "977a994074d4675c0f142353d894b52c90d43809"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/crispbasic.elf": {
+      "bytes": 44644,
+      "sha256": "8219ddbd9e928e03cbc8ac5e213a9dc7b6df586ceccd5022556d2d51f34bc5c3",
+      "gitBlob": "60a230c1c8bb351caa792dcdcb96bb499092eab5"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/intro.de.md": {
+      "bytes": 472,
+      "sha256": "09910e57d02b67cef5e06e0164eeebc687a8bd39668d687bb1e2c6ec1bd45254",
+      "gitBlob": "e1e04b872a6583116fcb986a05900687b3c745e8"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/intro.md": {
+      "bytes": 445,
+      "sha256": "bf827adb4795ec9071841a8a599095a4d0013be27b839f497293395a25d6862e",
+      "gitBlob": "cd7a89b7341b38368ece48da960f8fbca647b8a7"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/logo.elf": {
+      "bytes": 63356,
+      "sha256": "958c021fbc6557e6220886765f755d1e619b19f8a946afc5bc8e934f6ba849c8",
+      "gitBlob": "94e0b3fb2ceffa01018a13d741a4bb0198035b7b"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/pascal.elf": {
+      "bytes": 83288,
+      "sha256": "797ba3366d68bbcbb15f7bff6d578c8b462b7c04cdbf8e823ecdf4f170659c80",
+      "gitBlob": "aca7e6dfd29c6e01eaeda1899cd944df8b822a36"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/ack-basic.elf": {
+      "bytes": 110276,
+      "sha256": "f745bf4f7f92f310484adfddcfd8f6bfc63f7a73bf2c52ab52c88c7699b4e4b3",
+      "gitBlob": "df9ec1c72046f964d1c69f64d92be092101afc81"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/circuit.json": {
+      "bytes": 19633,
+      "sha256": "7abb65ff006490a9f05390c0808913362f5609096590655e1b257cc0f04e9fac",
+      "gitBlob": "a47dcd5541ae464146a3a8474df78d0ee429374d"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/cowgol.elf": {
+      "bytes": 46120,
+      "sha256": "2f89bba518f607e84cba4af28d76f60d10bed9c93c8a51d5495328e61c1e3c88",
+      "gitBlob": "4e5bd5dedaae0f8a44643772d4c523614b585cc2"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/crispbasic.elf": {
+      "bytes": 45392,
+      "sha256": "153826cd7db2087489f2b7e747754de941c8dc5f4161d27618c61e62920f12dd",
+      "gitBlob": "c1b9f09e1d558dd0a5dc668efd6175b895f620a7"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/intro.de.md": {
+      "bytes": 482,
+      "sha256": "b594097af86b4210c4c1829fe05138cb76ad85b787f1a9e174a0aec137ac31dd",
+      "gitBlob": "273fe30072c3e6e9fcdf1a6b292114d3c971d92c"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/intro.md": {
+      "bytes": 489,
+      "sha256": "e9251a9e0868bf1011c02ea36bd189abf3968b12ae189739835db985f7db7ffe",
+      "gitBlob": "c95a392c71201f4f2c30cdf10c00c8f31cd8a5e3"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/logo.elf": {
+      "bytes": 69332,
+      "sha256": "f4ecc12ca5ddb6b784558c966aa5f4813879ee87404652ec868e0bedfbecab0d",
+      "gitBlob": "302893a6a1c9d62fa3bc415b1e3e931b9da26f7d"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/pascal.elf": {
+      "bytes": 90964,
+      "sha256": "d7aeccb46e28fdc57444f9647b0a0ee612fc8ae0ed6aefaa401657a659f99336",
+      "gitBlob": "1de5b1d208037c1edfdbb51873f338bcc4b22aaf"
+    },
+    "overlay/scratch-gui/src/lib/example-bench.js": {
+      "bytes": 5837,
+      "sha256": "d3a61b46ddc3fa40fe5a6749ada8209575839770e2dc19fc4256e9a9b2d92914",
+      "gitBlob": "6b492317c53cde9f2685ef0728bf3f7bbb4db12b"
+    },
+    "overlay/scratch-gui/src/lib/code-source-document-record.js": {
+      "bytes": 8497,
+      "sha256": "75b267ccc3ceeba9d7a8040539fa6a7923536e38020f22fd56c388741f0d11ce",
+      "gitBlob": "a18905dc9a65de66f9fbea5aec76d3a6cd51da6d"
+    },
+    "overlay/scratch-gui/src/lib/bw-lang/ack-ids.js": {
+      "bytes": 681,
+      "sha256": "59b78dd4817f7285110d2ec811b854573e881253f045ac0ac0f9d78c9c6dbf48",
+      "gitBlob": "e0fabad8a97d06fb3bf74c3b3d690a147e2bdf6c"
+    },
+    "overlay/scratch-gui/src/lib/bw-diagnostic-log.js": {
+      "bytes": 10377,
+      "sha256": "b07bee4fe032fe4bfbc38311e69886d997ec09063d4d274615ee39fe8025d969",
+      "gitBlob": "3f541207f9925bd490e8f5c7599340ce9d32dad3"
+    }
+  }
+}

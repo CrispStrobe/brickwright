@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "qualificationDate": "2026-12-14",
+  "originalCandidate": "23e3af1143847b8b57452c57f1f15c784a6ae7c6",
+  "headAtEvidenceRecording": "2e21192ac0886a4f6cb0a7a6579bab7c737c2f91",
+  "environment": {
+    "node": "v24.24.0",
+    "browser": "Chromium 158.0.8127.0",
+    "os": "Linux"
+  },
+  "sourceFileSha256": {
+    "scripts/verify-asm-profile-gallery.mjs": "e4ae286fcaa5f1b58f26dd80e1215348cc0a5b53bc0ace170f69a3dd74fe04f0",
+    "scripts/lib-code-actions.mjs": "889997ab0904cbb458dd1280b6af9ea077245e18c9f6af342f3d9cc2d3439f90",
+    "test/electron-cpc.test.mjs": "65506a4d613574fbeff45322c30d129e571db3700114b4a6e931c44a8d6c5cdb",
+    "test/robot-editor-menu.test.mjs": "8e2ca68e33bfb18e67ef8f1f7d4cf8ee3ae809022ec2c73accdd70f17fd38971",
+    "test/robot-lab-connection-pane.test.mjs": "1cfc90783884d3fe33ecfc2b41aa95a65f8b96691215e636c67a21878b453a16",
+    "test/code-asm-profiles.test.mjs": "978f7b6c8280e489b0659a81b0a0b8d38509928b1c6e073e1a8307eedd2d10a4",
+    "test/crisplib-benches-seated.test.mjs": "82b1891b85ae6c49c848f312b20dba2570d147a09823c343756376c1f7c6c318",
+    "test/fixtures/crisplib-peripheral-topology.json": "87dd2c18eff05446ff7aaa2913d2bebf1efc6a7f13377874ba328411ef092f1d",
+    "test/helpers/electron-wave-frame.mjs": "06fe976d421edbc02b039ddb7ef6791c356b98067331e66b2b182e5208a78e73",
+    "test/electron-wave-frame.test.mjs": "dedcd91c6bd615cc452e6cbf530cae5f21ba757a5884024812490de086475564",
+    "docs/validation/native-app-final-gates-20261214/cpc/asm-startup-browser.test.mjs": "d82799e5cdfdc975c2bc563d46689d13e10ea1b22938f1762262a1ecbf9833de"
+  },
+  "artifacts": [
+    {
+      "run": 49229106907,
+      "artifact": 16725495096,
+      "name": "github-pages",
+      "archiveSha256": "f35c388337383efae9b71791b38403f31254a675b759d472f4cb889d91668854",
+      "buildCommit": "ffafb4e",
+      "use": "real assembled GUI for browser controls"
+    },
+    {
+      "run": 49229107001,
+      "job": 151455596670,
+      "artifact": 16725069982,
+      "name": "crispbasic-production-ffafb4e00f569cb24ca30116c44f73779327067a",
+      "archiveSha256": "92cbd110e78d1bf154dd53fe94280f6a8a74b9bda2c769e2bf290f1171d45c65",
+      "use": "original hosted ASM failure log"
+    }
+  ],
+  "outcomes": {
+    "cpc": {
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "rawStdoutBytes": 0,
+      "auditExitCode": 0
+    },
+    "cpcOriginalEnglishControl": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "rawStdoutBytes": 1859,
+      "auditExitCode": 1,
+      "expectedAuditRefusal": true
+    },
+    "robotMenuAndConnectionPane": {
+      "passed": 68,
+      "failed": 0,
+      "skipped": 0
+    },
+    "asmProfiles": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "asmStartupBrowserControls": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "completeLocalAsmGallery": {
+      "i8086": "passed",
+      "eater6502": "environment-blocked at actual hosted assembly request",
+      "browserError": "net::ERR_CERT_AUTHORITY_INVALID",
+      "fullyQualified": false
+    },
+    "independentSeatingReview": {
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "allFiveOriginalHashesAndPartitionsVerified": true
+    },
+    "independentCursorHelperReview": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "evidenceSha256": {
+    "README.md": "8ef3f70cff57e90696e9df28b3c9ed60ffe3d77dff8d9a6c537a5d65e9d738ed",
+    "asm-artifact-fixed.log": "20970c0a133ca7a5a521dffc2f4adaa98f2e653341a298bdd74ac13e3b318464",
+    "asm-artifact-original.log": "e6b04e82a5e78e9c4348469ab8d4acd34afcbfe2f4db47482300412263a361fd",
+    "asm-hosted-original.log": "760ef24f24108d246cbe9afdf91264bac3638234d378c1cb2e20476bf48ec7d9",
+    "asm-profiles.tap": "03c69a8efdb665c0d4e4cb4d9566cac74a9396b2a262230b7a942890a482047e",
+    "asm-startup-browser.log": "4c431c26cd116dd858991502893f0f7fbfa3a5a09e8d11c3e27caec785d81344",
+    "asm-startup-browser.test.mjs": "d82799e5cdfdc975c2bc563d46689d13e10ea1b22938f1762262a1ecbf9833de",
+    "cpc-raw-control.audit.txt": "1f6bd537749e498ed9c71cb6a4a1c54ce40d8f14b9c6f8107de221a7a30f42c2",
+    "cpc-raw-control.census.json": "eff423beb07408a8474a0a2717b8c1479560e34eb24d06ae3c0749dc7d36168d",
+    "cpc-raw-control.tap": "1e3156fbd7544eb486ff71fb335fce8b3dfc16205d4a119b6c7cdfe40c99ce95",
+    "cpc-report-comparison.json": "f74b901586a5908cbf6dcc449dc775f308e906419606bb6cfe0f1fcb3e401c54",
+    "cpc.audit.txt": "6c7438052f4e3df2aff1a1fe7380adb9d84a920096ec4cbfb2a903f0ec16348a",
+    "cpc.census.json": "bb2355c30a3549c3ae86d27b2d831a9ea5c3183f0e7a4479765b0d032d747b5a",
+    "cpc.tap": "c761165bcdd657708c1fae740f36f21e7b91c7389b6d0a9e64035e5b263f7558",
+    "robot-menu-mutation-controls.json": "72fcfec5a95a0c427800700711a6fbfa968859f80d2f8d02260618a1ed997e48",
+    "robot-menu.tap": "c3df095b878c0df27ad2668054f49822928b9d9fdef241feaf3c00064f751dab"
+  }
+}

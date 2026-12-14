@@ -1,0 +1,47 @@
+{
+  "command": "NODE_PATH=/tmp/native-app-post-main-babel/node_modules:/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules node --import /tmp/native-app-locked-gui-resolver.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=/tmp/brickwright-controller-lifecycle-17864/controller-handoff.tap --test-reporter=./scripts/lib/test-census-reporter.mjs --test-reporter-destination=/tmp/brickwright-controller-lifecycle-17864/controller-handoff.census.json test/controller-route-lifecycle.test.mjs test/controller-machine-screen-faces.test.mjs test/controller-screen-faces.test.mjs test/machine-terminal-ui.test.mjs test/microbit-controller-board.test.mjs test/code-example-selection-handoff.test.mjs",
+  "exitCode": 0,
+  "completedAt": "2026-12-14T10:24:47.310864+00:00",
+  "results": {
+    "tests": 185,
+    "suites": 0,
+    "pass": 185,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "files": [
+    "test/controller-route-lifecycle.test.mjs",
+    "test/controller-machine-screen-faces.test.mjs",
+    "test/controller-screen-faces.test.mjs",
+    "test/machine-terminal-ui.test.mjs",
+    "test/microbit-controller-board.test.mjs",
+    "test/code-example-selection-handoff.test.mjs"
+  ],
+  "unchangedInputFileCount": 1686,
+  "inputChangesDuringRun": {},
+  "inputRecordSha256": "1d64e5be2ac399466e4e5fcf94e386b75aa5e2760007eded0853f8bd1f1c2f9c",
+  "tapSha256": "1c2bb43a02add1a69d5df51e74a3100f0c5f7fe1f0dad57c0ff2bc8e977cce22",
+  "censusSha256": "483211e81986498d37e2b44d4895e8090be2d2e8c929d06862f9d726d0fb7693",
+  "repositoryEditsByThisRun": false,
+  "includedMain": "011d926798859e7f1363932ae05c0afdcb912e1c",
+  "supplierPins": {
+    "bw-circuit-ui": "ac8a1d98774287d2abf284420059e7f02f4a38cf",
+    "bw-board": "af38f0f266724f9b13e557e9f12afa7bafdeb387",
+    "sb3-creator": "204cfc87e4f160f7c22103ee7c1c1665297bbf39",
+    "stc-compiler-flasher": "30f43384a9f226de3c3cb753e119dd93ca2e81ff",
+    "devices": "624cd047851e4434df5d99432dc4f1fe4035d505",
+    "stc12": "65257390341f6af333ae45af6a1fcb44ffdbd041",
+    "arrays-values": "035ab22a4d946fe5b8e367013caf898cd763e5f4",
+    "microbitplus": "3dc133320c2b9c3725bfc69b0f2d2406c4e8900f",
+    "circuitplayground": "0c4e3b4a0cee57d65474082938c352818426eebb",
+    "wedo2unified": "61cce197384885e33e0905780868b484057a49d4",
+    "spikeprime": "ff74f1309b8807713508884048292182a369f8f5",
+    "ev3comprehensive": "61cce197384885e33e0905780868b484057a49d4",
+    "legoboostunified": "61cce197384885e33e0905780868b484057a49d4",
+    "legonxt": "cc7b802cd4c149d401ef0d289baa975aed6ea443",
+    "legopoweredup": "61cce197384885e33e0905780868b484057a49d4",
+    "crispbasic": "a0bc96da41df4d617cfd82eeaec6bb41b1680a47"
+  }
+}

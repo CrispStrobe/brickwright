@@ -1,0 +1,104 @@
+[
+  {
+    "route": "pico-gpio-motor",
+    "language": "ack-basic",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 7.41,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/ack-basic.uf2"
+    ]
+  },
+  {
+    "route": "pico2-gpio-motor",
+    "language": "ack-basic",
+    "cases": 4,
+    "exit": 0,
+    "seconds": 17.966,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/ack-basic.elf",
+      "pico2"
+    ]
+  },
+  {
+    "route": "pico2-l293d",
+    "language": "ack-basic",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 17.894,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-l293d-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/ack-basic.elf",
+      "pico2"
+    ]
+  },
+  {
+    "route": "pico2-gpio-peripherals",
+    "language": "ack-basic",
+    "cases": 5,
+    "exit": 0,
+    "seconds": 28.997,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-peripherals.mjs",
+      "pico2",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/ack-basic.elf"
+    ]
+  },
+  {
+    "route": "pico-gpio-motor",
+    "language": "crispbasic",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 8.934,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico-gpio-motor/crispbasic.uf2"
+    ]
+  },
+  {
+    "route": "pico2-gpio-motor",
+    "language": "crispbasic",
+    "cases": 4,
+    "exit": 0,
+    "seconds": 21.923,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-motor-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-motor/crispbasic.elf",
+      "pico2"
+    ]
+  },
+  {
+    "route": "pico2-l293d",
+    "language": "crispbasic",
+    "cases": 3,
+    "exit": 0,
+    "seconds": 20.5,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-l293d-firmware.mjs",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-l293d/crispbasic.elf",
+      "pico2"
+    ]
+  },
+  {
+    "route": "pico2-gpio-peripherals",
+    "language": "crispbasic",
+    "cases": 5,
+    "exit": -9,
+    "seconds": 28.018,
+    "command": [
+      "node",
+      "scripts/verify-crisplib-gpio-peripherals.mjs",
+      "pico2",
+      "overlay/scratch-gui/native-examples/crisplib-pico2-gpio-peripherals/crispbasic.elf"
+    ]
+  }
+]

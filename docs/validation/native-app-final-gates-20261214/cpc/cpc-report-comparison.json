@@ -1,0 +1,11 @@
+{
+  "correctedReports": 36,
+  "originalEnglishReports": 18,
+  "allEnglishReportsIdentical": true,
+  "fieldsCompared": [
+    "frames",
+    "minGap",
+    "peakHeapEnd",
+    "audioSpan"
+  ]
+}

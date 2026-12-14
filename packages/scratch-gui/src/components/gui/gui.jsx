@@ -65,7 +65,23 @@ import {MACHINE_CHANGE_EVENT, subscribeProjectStop} from '../../lib/project-stop
 import Renderer from 'scratch-render';
 
 import Blocks from '../../containers/blocks.jsx';
-import CostumeTab from '../../containers/costume-tab.jsx';
+// Only fetch the tab shell on intent. The paint reducer and editor still load
+// in their existing order when the selected tab actually mounts.
+const loadCostumeTab = () => import(/* webpackChunkName: "costume-tab" */ '../../containers/costume-tab.jsx');
+const preloadCostumeTab = () => {
+    // A speculative failure must not poison the next activation.
+    loadCostumeTab().catch(() => {});
+};
+const LazyCostumeTab = props => {
+    // React.lazy retains a rejected import. The boundary's Retry remounts this
+    // child, so retry gets a fresh type while ordinary updates keep editor state.
+    const [CostumeTab] = React.useState(() => React.lazy(loadCostumeTab));
+    return (
+        <React.Suspense fallback={<div data-costume-tab-loading aria-busy="true" />}>
+            <CostumeTab {...props} />
+        </React.Suspense>
+    );
+};
 const TargetPane = React.lazy(() => import(/* webpackChunkName: "sprite-target-pane" */ '../../containers/target-pane.jsx'));
 import LazySoundTab, {preloadSoundTab} from '../../containers/lazy-sound-tab.jsx';
 import LazyPseudocodeImporter, {
@@ -1821,6 +1837,7 @@ const GUIComponent = props => {
                                     <ChromeToggle className={chromeStyles.chromeToggle} hidden={stageFullScreen} />
                                     {renderProgramTab(codeFirst)}
                                     <Tab className={tabClassNames.tab} onClick={onActivateCostumesTab}
+                                        onFocus={preloadCostumeTab} onMouseEnter={preloadCostumeTab}
                                         title={intl.formatMessage(targetIsStage ? {id: 'gui.gui.backdropsTab', defaultMessage: 'Backdrops'} : {id: 'gui.gui.costumesTab', defaultMessage: 'Costumes'})}
                                         aria-label={intl.formatMessage(targetIsStage ? {id: 'gui.gui.backdropsTab', defaultMessage: 'Backdrops'} : {id: 'gui.gui.costumesTab', defaultMessage: 'Costumes'})}>
                                         <img aria-hidden="true" data-bw-tab-icon="" draggable={false} src={costumesIcon} />
@@ -1874,7 +1891,11 @@ const GUIComponent = props => {
                                     {codeFirst ? renderCodePane(activeTabIndex === codeTabIndex) : renderBlocksPane()}
                                 </TabPanel>
                                 <TabPanel className={tabClassNames.tabPanel}>
-                                    {costumesTabVisible ? <CostumeTab vm={vm} /> : null}
+                                    {costumesTabVisible ? (
+                                        <EditorErrorBoundary name={targetIsStage ? 'Backdrops' : 'Costumes'}>
+                                            <LazyCostumeTab vm={vm} />
+                                        </EditorErrorBoundary>
+                                    ) : null}
                                 </TabPanel>
                                 <TabPanel className={tabClassNames.tabPanel}>
                                     {soundsTabVisible ? <LazySoundTab vm={vm} /> : null}

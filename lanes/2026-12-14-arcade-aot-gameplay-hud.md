@@ -2,7 +2,7 @@
 
 - Owner: Codex.
 - Branch: feat/arcade-aot-gameplay-hud.
-- Isolated VPS worktree: /mnt/volume1/brickwright-microbit-uart-integration.
+- Worktree: isolated VPS checkout.
 - Base: d6776231.
 - Status: CLAIMED.
 - Scope: the single-player HUD, score/life/countdown values and events

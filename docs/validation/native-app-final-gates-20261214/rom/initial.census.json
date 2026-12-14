@@ -1,0 +1,141 @@
+{
+  "files": {
+    "test/crispbasic-electron-machine.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/crispbasic-electron-session.test.mjs": {
+      "tests": 69,
+      "passed": 64,
+      "failed": 5,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-6502-sessions.test.mjs": {
+      "tests": 16,
+      "passed": 16,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-basic-ii-gallery.test.mjs": {
+      "tests": 8,
+      "passed": 8,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-cassette.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-drawing.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-gomoku.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-historical.test.mjs": {
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-keyboard.test.mjs": {
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-learner-capacity.test.mjs": {
+      "tests": 16,
+      "passed": 15,
+      "failed": 1,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-memory.test.mjs": {
+      "tests": 14,
+      "passed": 14,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-motion-6502.test.mjs": {
+      "tests": 8,
+      "passed": 8,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-projection.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-projects.test.mjs": {
+      "tests": 12,
+      "passed": 12,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-solver.test.mjs": {
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-tape.test.mjs": {
+      "tests": 25,
+      "passed": 25,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    },
+    "test/electron-wave-6502.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    }
+  },
+  "events": 206
+}
