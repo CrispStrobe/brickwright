@@ -166,6 +166,34 @@ notarization, provisioning and store delivery are separate receipts from a
 local runnable build. Native user packages must run without development tools;
 web packages may require a declared static/local HTTP origin and browser.
 
+## Desktop application priority and independent completion cells
+
+For the first modern desktop packages, use generated C/C++ (or CrispBASIC C99)
+and the pinned **platform Clang + SDK + SDL host**. ACK's separate
+[native64 desktop backend plan](https://github.com/CrispStrobe/ack/blob/main/doc/WIDE-MODEL-TASKS.md#native64-desktop-implementation-slices-open-unless-cited-as-qualified)
+does **not** gate NA-05 or NA-10. A compiler hosted on macOS/Windows, a C
+source ZIP, an interpreter bundle, a native AOT console executable, an actual
+graphical package and a signed installer are distinct output profiles.
+
+The initial vertical path is **NA-00/01 → admitted NA-03/04 or pinned
+CBAPP-00–03 → one platform-specific NA-05/09/10/11 execution cell**. Start
+Linux x86-64 as the shared host/ABI fixture, then progress **Apple Silicon
+(NA-05b.1) and Windows x64 (NA-05c.1) in parallel** as soon as the shared
+host contract is stable. Intel macOS and Windows ARM64 retain separate DoDs;
+the first supported per-OS/CPU/profile package does not need every other CPU,
+source language or signing option to ship. Pin compiler/SDK, minimum OS,
+SDL provider, CRT/framework/DLL policy and link mode in each first platform
+implementation PR. User code must be compiled, never silently interpreted.
+
+For every **advertised** source-profile and OS/CPU pair, record emitted source
+and source-map checks, actual compiler/linker flags, app assets and dependency
+closure, native execution of graphics/input/sound/files/start-stop, package
+relocation/offline replay, and source/SDK/runtime/package hashes. Other source
+profiles and CPU cells remain explicitly unsupported/pending. A queued or
+cancelled GitHub runner is **missing native execution evidence**, not a
+successful test and not a reason to block unrelated implementation, review
+or narrower qualified host tests.
+
 ## Scoped tasks
 
 All tasks are open. Names below identify owning components, not permission to
@@ -325,23 +353,56 @@ for each claimed SDL or web backend.
 
 ### NA-05 — Deliver desktop packages, one OS/CPU at a time
 
-**P1 · desktop build/package integration · depends on NA-01/03/04.**
+**P1 · desktop build/package integration · depends on NA-01/03/04 for the
+chosen source profile, or on pinned CBAPP-00–03 through NA-09 for BASIC.**
+Each platform build/qualification cell can close independently without
+broad Scratch/Arcade/IDE parity. The parent stays open until its named CPU
+cells and required profile-specific acceptance pass.
 
-- [ ] **NA-05a, Linux:** package a relocatable ELF app with its declared
-  libraries/resources and desktop entry, pin libc/OS floor, qualify x86-64
-  then AArch64 and the advertised display/audio providers.
-- [ ] **NA-05b, macOS:** build ARM64 and x86-64 `.app` bundles with appropriate
-  resource/user-data paths and SDL main-thread handling; add universal
-  packaging, signing and notarization as separately verified distribution steps.
-- [ ] **NA-05c, Windows:** build x64 then ARM64 GUI executables with declared
-  DLL closure, Unicode paths and DPI/input handling; portable ZIP first,
-  installer and Authenticode as separate distribution steps.
+- [ ] **NA-05a, Linux:** first relocate an x86-64 ELF graphical app using
+  the admitted host, libraries/assets and declared X11/Wayland/audio paths.
+  Pin libc/OS floor. AArch64 and other display/audio profiles are separate
+  native acceptance cells and do not hold up an x86-64-only package.
+- [ ] **NA-05b.1, Apple Silicon macOS:** using Apple Clang and pinned Xcode/
+  SDK, deliver a genuine ARM64 Mach-O .app with resources and declared
+  frameworks/SDL libraries. Observe SDL main-thread/event handling,
+  keyboard/IME, Retina/DPI scaling, resize, audio, save/reopen, error exit,
+  repeated start/stop and bundle-vs-user-data paths. Relocate the package to
+  a path with spaces/non-ASCII, hide build tools/tree, run offline on a real
+  ARM64 Mac and retain artifact and architecture/SDK hashes.
+- [ ] **NA-05b.2, Intel macOS:** build a separate x86-64 Mach-O .app with
+  the same admitted semantic fixture and platform-specific SDK/minimum OS.
+  Execute on actual Intel macOS, with equivalent resource, event, audio,
+  filesystem, lifecycle and relocation checks; Rosetta/ARM64 is not enough.
+- [ ] **NA-05b.3, optional distribution:** universal .app only after
+  independent ARM64 and x86-64 execution; Developer ID signatures, nested
+  code, notarization/stapling and downloaded quarantine verification are
+  separately reported outcomes, not a local ad-hoc app prerequisite.
+- [ ] **NA-05c.1, Windows x64:** select/pin the Clang/Windows SDK/CRT and
+  SDL/runtime ABI, build an actual x86-64 GUI-subsystem PE executable with
+  manifest/icons and complete non-system DLLs. Verify machine/subsystem,
+  imports, UTF-16 paths, DPI, keyboard/IME, mouse, audio, resize, file
+  storage and clean shutdown. Deliver a portable ZIP first, extract to a
+  new directory with spaces/non-ASCII, remove Node/Brickwright/compiler
+  access, run offline on native Windows x64 and verify source/assets/hashes.
+- [ ] **NA-05c.2, Windows ARM64:** independently qualify actual ARM64 PE,
+  CRT/DLL closure and native Windows ARM64 execution with the same fixture;
+  an x64 executable under emulation is not a native ARM64 receipt.
+- [ ] **NA-05c.3, optional distribution:** installer upgrade/uninstall,
+  shortcuts/permissions, Authenticode and downloaded signed-package tests
+  are separate from an unsigned but verified portable x64 app ZIP.
 
-**Done per cell:** download/relocate the actual package and run it on the
-native CPU without development tools or the build tree. Record graphics,
-controls, sound, save/reopen and clean exit. Cross-linking or CPU emulation
-alone does not close native execution. NA-10 must return this artifact to
-the requesting user before the editor export cell is complete.
+**Done per advertised cell:** start with a real Blocks, pseudocode or BASIC
+source revision admitted for *that exact* frontend/backend; download the
+actual package returned by NA-10, relocate it and execute native compiled
+user logic outside Brickwright and the build tree. Record graphics, controls,
+audio, required assets, save/reopen, cancellation and clean exit with
+independent behavior checks and source/artifact identities. Unsupported
+operations refuse before packaging. Cross-linking, a generated project ZIP,
+an interpreter-backed fallback or CPU emulation alone never closes AOT
+execution. NA-11 holds the release receipts. The overall NA-05 parent
+requires the stated CPU cells; a passing subset can ship with an explicit
+target/profile claim.
 
 ### NA-06 — Deliver Android native applications
 
@@ -500,10 +561,13 @@ release evidence.
 
 ## Delivery order and maintenance
 
-Start NA-00/01 and NA-02 together, then deliver one Linux graphical AOT slice
-through NA-03/04/05a/10. Use that shared contract for macOS and Windows; start
-mobile and web lifecycle probes early, then close their package cells
-individually. In parallel, start NA-03d with the Scratch model and one headless
+Start NA-00/01 and NA-02 together, then prove one Linux x86-64 graphical
+AOT slice through NA-03/04/05a/10 (or the admitted CBAPP/NA-09 BASIC path).
+Once the host contract is stable, progress NA-05b.1 **macOS ARM64** and
+NA-05c.1 **Windows x64** independently and in parallel. Qualify Intel macOS
+and Windows ARM64 as distinct later CPU cells; unassigned runners do not
+block implementation but cannot close the native execution DoD. Start mobile
+and web lifecycle probes early, then close their packages independently. In parallel, start NA-03d with the Scratch model and one headless
 replay. Attach its C output to NA-04 once the headless behavior matches the
 admitted Scratch contract. CrispBASIC's supplier work progresses in parallel
 and converges through NA-09. Keep native compiler delivery on the independent
