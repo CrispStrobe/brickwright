@@ -505,6 +505,146 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile
 ```
 
 
+## Project image galleries
+
+Build a MakeCode Arcade project by passing its manifest.
+
+```sh
+node scripts/probes/arcade-linux-aot/build.mjs /path/to/project/pxt.json /tmp/my-arcade-aot
+```
+
+The manifest declares `main.ts`, the project's `*.g.jres` artwork, and
+the built-in `device` dependency. The compiler resolves `assets.image`
+templates by the image's factory name or display name. Use them directly
+in sprite and background calls, in animation frames, or as image
+constants. The same size and palette rules apply as for `img` literals.
+A missing image reports the source location.
+
+Projects can declare several root TypeScript files in the shared Arcade
+script scope. Helper scripts run in manifest order before `main.ts`, as
+they do in MakeCode. Error messages identify the original file and line. This route covers
+the supported Arcade TypeScript subset and the built-in device dependency.
+
+When a project includes a MakeCode-generated `*.g.ts` companion, the
+builder regenerates the source from the paired `*.g.jres` with pinned PXT
+and checks its tokens and compiler annotations. Install the integrated,
+pinned MakeCode runtime for this check. Stale or hand-edited companions
+report the affected file. Standalone `build.mjs game.ts` continues to
+accept inline artwork without the pinned PXT runtime.
+
+The [fixture](../scripts/probes/arcade-linux-aot/project-images/pxt.json)
+uses asymmetric transparent artwork from a real image gallery. The replay
+compares its sprites, animation and backdrop against pinned PXT and records
+a hash for every project file.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-images projectImages
+```
+
+
+## Project animation galleries
+
+Use `assets.animation` directly in `animation.runImageAnimation`, or
+assign the template to a top-level `const` and pass that name as the
+frame array. The compiler resolves MakeCode's factory name or display
+name from the project's `*.g.jres` files. Gallery animations can contain
+up to 64 frames, each up to 16 × 16 pixels.
+
+The template supplies the frames. Playback uses the interval in the
+`animation.runImageAnimation` call, with the Arcade default of 500 ms
+when the interval is omitted or zero. Sprites that use the same gallery
+animation keep their own playback position, timing and loop settings.
+
+The [fixture](../scripts/probes/arcade-linux-aot/project-animations/pxt.json)
+uses a gallery animation by display name and factory name. Its replay
+checks independent timing, a stop and restart, a one-shot ending,
+and default cadence.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-animations projectAnimations
+```
+
+
+## Project tilemaps and tiles
+
+Include `tilemap.g.jres` in the project manifest alongside `main.ts`.
+Use a `tilemap` tagged template with the map's display name or ID. The
+compiler reads the cells, wall mask, and tileset from the gallery. The
+tileset can use project tiles and images from the pinned Arcade catalog.
+Use an `assets.tile` template to refer to a project tile by name, including
+when replacing a tile at runtime.
+
+A top-level `const` assigned a map template keeps its edited cells and
+walls when you leave and re-enter it. An inline template in
+`tiles.setCurrentTilemap` or `tiles.setTilemap` loads a fresh copy each
+time. The same map dimensions and tile sizes apply as for inline maps.
+
+The [fixture](../scripts/probes/arcade-linux-aot/project-tilemaps/pxt.json)
+loads project and built-in terrain, opens a wall, switches levels, then
+re-enters both the edited map and a fresh copy.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-tilemaps projectTilemaps
+```
+
+
+## Project gameplay helpers
+
+Use a direct `myTiles` member from a loaded project gallery, or a built-in
+`sprites` artwork reference from the pinned Arcade catalog. Both can
+initialize a constant or appear directly in an image-taking operation.
+
+A tile location exposes its current-map pixel center as `x` and `y`.
+Use `getNeighboringLocation(CollisionDirection.Right)` and the other
+cardinal directions to navigate from a location. Use
+`sprite.tilemapLocation()` to find the cell containing the sprite's center.
+`tiles.placeOnRandomTile(sprite, image)` chooses a matching cell on the
+current map. A sprite stays put when the map has no matching tile.
+
+`scene.cameraProperty` reads the camera center or an edge of the logical
+viewport. The older `scene.cameraLeft()` and `scene.cameraTop()` calls
+read the rendered offsets, including shake. Assign a duration in
+milliseconds to `sprite.lifespan` to remove it when the countdown expires.
+
+The [combined fixture](../scripts/probes/arcade-linux-aot/project-gameplay-batch/pxt.json)
+uses two authored files, verified image and tile companions, both kinds
+of artwork references, tile navigation, randomized placement, a camera
+query and two independently expiring sprites.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-gameplay-batch projectGameplayBatch
+```
+
+
+## Sprite and tile queries
+
+`scene.screenWidth()` and `scene.screenHeight()` return the active viewport
+dimensions. Sprite `left`, `right`, `top` and `bottom` can be read or assigned.
+Use `Math.floor`, `Math.ceil` or `Math.round` when an edge can be fractional.
+The probe also reads sprite `z` and the remaining lifespan of a sprite with a
+finite lifespan.
+
+Use `sprites.allOfKind(kind).length` to count live sprites of a built-in kind.
+`sprites.destroyAllSpritesOfKind(kind)` destroys those sprites without effects.
+`tiles.getTilesByType(image).length` counts matching cells in the current map.
+These two count expressions operate directly on the sprite or tile state.
+`tiles.getRandomTileByType(image)` returns a location usable with the existing
+location operations, or a null location when there are no matches.
+
+`randint` and `Math.randomRange` use the shared seeded random stream with
+inclusive integer bounds. Reversed bounds are sorted and equal bounds return
+without advancing the stream. Put each random draw in its own statement and
+read camera properties separately. `scene.setBackgroundColor` accepts
+calculated integers from 0 to 15 and `scene.backgroundColor()` reads the
+current palette index.
+
+Run the fixture against the pinned MakeCode Arcade simulator on Linux to
+check the sprite poses and full RGB frames.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-sprite-tile-queries spriteTileQueries
+```
+
 ## Named image constants
 
 The Linux compiler accepts a top-level `const` assigned a literal `img`,
@@ -526,7 +666,7 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-name
 
 ## Live tile and wall edits
 
-Pass an inline `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
+Pass a stored location or `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
 `tiles.setWallAt`, `tiles.tileAtLocationEquals`, and
 `tiles.tileAtLocationIsWall`. Use a literal `img` or a named image constant for image edits and
 comparisons. Arcade matches images by dimensions and pixel content. Each
@@ -545,6 +685,49 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile
 
 Schedule tile writes outside synchronous wall-hit callbacks, where collision
 processing is still in progress.
+
+
+## Camera shake
+
+Call `scene.cameraShake(amplitude, duration)` with an integer pixel
+amplitude and a duration in milliseconds. The defaults are 4 pixels
+and 500 milliseconds. A new shake replaces the active one. A
+nonpositive amplitude or duration cancels it. The shake applies to
+world sprites, the tilemap and parallax layers. Screen-relative sprites
+stay in place, and physics continues to use the logical camera bounds.
+
+The [fixture](../scripts/probes/arcade-linux-aot/camera-shake-game.ts)
+uses a seeded replay to compare exact offsets and pixels with pinned
+Arcade through damping, expiry, replacement and cancellation. The
+interactive Linux executable seeds the shake stream when it starts.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-camera-shake cameraShake
+```
+
+
+## Stored tile locations
+
+Save a `tiles.Location` in a `let` or `const`, assign it to another
+location variable, or pass it to a synchronous procedure. Wall-hit and
+tile-overlap callbacks can save the location they receive. Read
+`column` and `row` as integers, and check optional locations with
+`=== null` or `!== null`.
+
+A stored location keeps its column and row across a map switch. Tile
+queries, edits and sprite placement use those coordinates on the current
+map. Before any tilemap is installed, `tiles.getTileLocation` returns
+`null`. Queries on a null location return false and edits or placement
+have no effect. Reading a field of a null location stops with a source
+line diagnostic.
+
+The [fixture](../scripts/probes/arcade-linux-aot/stored-tile-locations-game.ts)
+saves a pickup location, switches to a map with a smaller tile size, and
+uses the stored value to edit and place a sprite on the new map.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-stored-tile-locations storedLocations
+```
 
 
 ## Tile overlap events
@@ -589,11 +772,13 @@ checks and resolves clipping at its destination. It can cross walls
 between those positions. Map edges are solid.
 
 Set `SpriteFlag.GhostThroughWalls` to let a sprite pass walls. This flag
-is independent of sprite-to-sprite overlap. An optional top-level
-`scene.onHitWall` registration can observe a uniquely named sprite of a
-built-in kind. The synchronous callback receives the sprite and a location
-with integer `column` and `row` fields. The callback can update values and
-apply visual effects. Movement and map switches happen outside the
+is independent of sprite-to-sprite overlap. Register up to 16 synchronous
+`scene.onHitWall` handlers. Each receives the sprite of the registered
+kind that hit the wall and a location with integer `column` and `row`
+fields. Handlers for a hit run in registration order. A handler can read
+the pre-impact velocity, apply visual effects, or destroy the sprite.
+Destroying it ends later contacts while leaving the remaining handlers for
+the current hit eligible. Movement and map changes happen outside the
 callback. Touching several cells with the same tile index gives one hit
 for that tile index on the checked axis.
 
@@ -601,13 +786,20 @@ for that tile index on the checked axis.
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-walls walls
 ```
 
+The [wall registration fixture](../scripts/probes/arcade-linux-aot/wall-registrations-game.ts)
+checks separate impacts by sprites of the same kind, handler order,
+callback effects after destruction, and a sprite that ghosts through
+the same wall.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-wall-registrations wallRegistrations
+```
+
 Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Stored tile locations, project asset lookup, camera shake, multiple wall
-registrations and installable platform packages remain
-roadmap work.
+Installable platform packages remain roadmap work.
 
 
 ## Controller edges and held state

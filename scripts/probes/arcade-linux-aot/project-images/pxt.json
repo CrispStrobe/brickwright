@@ -1,0 +1,10 @@
+{
+  "name": "Native Arcade project artwork",
+  "dependencies": {
+    "device": "*"
+  },
+  "files": [
+    "main.ts",
+    "images.g.jres"
+  ]
+}
