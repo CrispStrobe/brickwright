@@ -29,3 +29,10 @@ package qualification and example-matrix provenance using the existing audit
 mechanism. The global audit ceiling stays unchanged. Physical fixture seating
 and the supplier's missing keypad footprint remain separate implementation
 work, with their tests kept failing until the assets are corrected.
+
+The supplementary live wired replay exposed another concrete split-module
+failure: `resolveCodeTarget` is used without an import in the owned
+`pseudocode-importer-actions.jsx` module. This claim also covers restoring that
+binding and its tracked mirror, adding an actual-route regression that fails
+when it is removed, and repeating the wired source/browser checks. Keep the
+source assertions and target semantics unchanged.
