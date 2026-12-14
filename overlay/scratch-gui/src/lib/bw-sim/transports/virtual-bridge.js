@@ -19,6 +19,7 @@
 // the same records the BT-classic registry serves, so the brick behind the bridge is the scene's.
 
 import {createHostPropertyLeases} from './host-property-lease.js';
+import {findVirtualEndpoint} from './virtual-endpoint-scope.js';
 import {copyStreamBytes} from './virtual-stream-bytes.js';
 
 const endpoints = [];
@@ -42,13 +43,14 @@ const loopback = host => ['localhost', '127.0.0.1', '[::1]', '::1'].includes(hos
  * Registers a virtual bridge endpoint. Returns its removal.
  * @param {{port: number, host?: string, framing: 'binary'|'base64'|'text', peripheral: object,
  *          onStatus?: (request: object) => object|null}} endpoint host defaults to loopback
+ * @param {{scopeHost?: object}} [options] restrict this endpoint to wrappers on one host
  */
-export const registerVirtualBridge = endpoint => {
+export const registerVirtualBridge = (endpoint, {scopeHost} = {}) => {
     if (!endpoint || !Number.isInteger(endpoint.port)) throw new TypeError('a virtual bridge needs a port');
     if (!['binary', 'base64', 'text'].includes(endpoint.framing)) throw new TypeError(`unknown bridge framing ${endpoint.framing}`);
     if (!endpoint.peripheral || typeof endpoint.peripheral.open !== 'function') throw new TypeError('a virtual bridge needs a peripheral');
     if (endpoint.matches !== undefined && typeof endpoint.matches !== 'function') throw new TypeError('a virtual bridge path matcher must be a function');
-    const entry = {endpoint, active: true, sockets: new Set()};
+    const entry = {endpoint, scopeHost, active: true, sockets: new Set()};
     endpoints.push(entry);
     return () => removeEndpoint(entry);
 };
@@ -62,18 +64,18 @@ export const clearVirtualBridgesForTest = () => {
 };
 
 /** The endpoint a ws:// URL reaches, or null. */
-const bridgeEntryFor = value => {
+const bridgeEntryFor = (value, scopeHost) => {
     let url;
     try { url = new URL(String(value)); } catch { return null; }
     if (!['ws:', 'wss:'].includes(url.protocol)) return null;
     const port = Number(url.port || (url.protocol === 'wss:' ? 443 : 80));
-    return endpoints.find(({endpoint: e}) => e.port === port &&
+    return findVirtualEndpoint(endpoints, scopeHost, e => e.port === port &&
         (e.host ? e.host === url.hostname : loopback(url.hostname)) &&
         (!e.matches || e.matches(url)) &&
-        (e.claimUnavailable === true || typeof e.peripheral.available !== 'function' || e.peripheral.available())) || null;
+        (e.claimUnavailable === true || typeof e.peripheral.available !== 'function' || e.peripheral.available()));
 };
 
-export const bridgeEndpointFor = value => bridgeEntryFor(value)?.endpoint || null;
+export const bridgeEndpointFor = (value, scopeHost) => bridgeEntryFor(value, scopeHost)?.endpoint || null;
 
 const base64Encode = bytes => {
     let s = '';
@@ -267,7 +269,7 @@ export class VirtualBridgeSocket {
 export const installVirtualBridge = ({host = typeof window === 'undefined' ? globalThis : window} = {}) => {
     return acquireBridge(host, 'WebSocket', (Before, active) => {
         const Wrapped = function WebSocket (url, protocols) {
-            const entry = active() ? bridgeEntryFor(url) : null;
+            const entry = active() ? bridgeEntryFor(url, host) : null;
             if (entry) return new VirtualBridgeSocket(url, entry.endpoint, entry);
             if (typeof Before !== 'function') throw new Error('no WebSocket');
             return protocols === undefined ? new Before(url) : new Before(url, protocols);
