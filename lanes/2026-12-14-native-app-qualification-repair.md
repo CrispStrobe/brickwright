@@ -1,0 +1,9 @@
+# Repair native app integration qualification
+
+- Owner: Codex native application continuation.
+- Branch and integration: `feat/native-app-contracts`, PR #2759; isolated checkout.
+- Base: main at `fe4fe9022`; integration head `bf6d181f7f2af8e7af230a7038f8676ea2e0a24b`.
+- Status: CLAIMED.
+- Scope: continue the existing integration after its scoped CI repairs. Reconcile browser qualification with the shipped BASIC/Electron and wired-example routes, repair directly related gallery and Controller test harnesses, and audit the historical pin gate against the actual immutable supplier and manifest history. Update only demonstrated stale expectations while preserving current pin identity, sealed historical bodies and negative controls. Fold current qualified Arcade main changes into the existing provider and rerun its package checks.
+- Paths: affected `scripts/verify-code-*.mjs` and their focused tests; Code gallery and S040 Controller test harnesses; `scripts/lib/pin-move-chain.mjs`, `test/pin-move-chain*.test.mjs` and directly referenced historical gate records only after origin verification; native application qualification notes and this claim. Supplier source, probe semantic extensions, device wiring and unrelated product changes remain with their owners.
+- Qualification: reproduce each corrected failure, test the real current route and preserve meaningful refusal/mutation checks. Retain the Linux generated-binary/package evidence. Require selected current-head integration CI before merging PR #2759; report unavailable evidence and remaining failures without waiving gates.
