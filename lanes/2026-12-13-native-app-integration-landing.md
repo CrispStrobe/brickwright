@@ -3,9 +3,9 @@
 - Owner: native application integration continuation.
 - Branch and integration: `feat/native-app-contracts`, PR #2759.
 - Base: `cbe497a0c7605f51e37e127f119b59d8a9517d7c`.
-- Status: BLOCKED on repository-wide integration failures; the landing hold is released.
+- Status: FINAL INTEGRATION — local execution repairs are qualified; concurrent supplier and main changes are being combined for the selected hosted candidate.
 - Scope: carry the existing source/build contracts, authored Arcade Linux provider, filesystem/ELF verification, Arcade simulator preparation and exact board supplier adoption through one selected hosted qualification and guarded landing. This coordinates the existing named implementation lanes; it does not claim their next semantic extensions.
-- Landing coordination: RELEASED. Independent work can proceed. The first full qualification found failing checks outside the app provider; there is no project-wide hold while these are resolved. Keep work on the app contracts and provider coordinated through #2759.
+- Landing coordination: ACTIVE for overlapping executable inputs. Keep further native Arcade probe/provider, shared GUI runtime and supplier-pin changes on their branches while PR #2759 finishes the combined candidate and its selected hosted checks. Documentation-only and disjoint work may proceed. The integration includes main through df76e896e; preserve the Pico 2 supplier branches together with the qualified keypad carrier. Release this coordination when #2759 lands or if an unresolved blocker prevents landing.
 - Qualification: include current main, preserve every tracked path and prior lane, run the focused native/provider and preparation checks, retain exact supplier evidence and package identity, and require the selected current-head hosted checks including full pin-move-chain coverage. Never use a skipped or older-head check as a successful verdict for the candidate.
 - Boundaries: the supported new build route is bounded authored Arcade to Linux x86-64. Broader Blocks/pseudocode/BASIC/editor and platform roadmap items remain independently scoped.
 
@@ -14,3 +14,7 @@ passed 125/125 tests. The actual downloaded ELF independently reproduced all
 four frames and sound observations. The [full integration](https://github.com/CrispStrobe/brickwright/actions/runs/49172200030)
 found additional failures, including frozen pin history, debugger and external
 ROM test coverage. Exact-head CI remains required before merge.
+
+## Final candidate coordination — 14 December 2026
+
+The CPC, physical-seat, ROM/matrix execution-reference and current-pin failures have bounded local repairs with original failures and rejection controls retained. The complete historical/provenance group passes with all four genuine supplier histories. The keypad carrier owner has landed in Circuit UI #235. Main subsequently added Pico 2 supplier changes and further Arcade/Robot behavior; combine those exact owner changes, regenerate supplier-derived records and rerun affected native/source checks before publishing one final candidate. Earlier local totals remain evidence only for their recorded sources. Selected hosted checks still govern landing.
