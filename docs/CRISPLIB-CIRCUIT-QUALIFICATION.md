@@ -2259,3 +2259,32 @@ done
 ```
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)
+
+### Individual SPI and I²C devices on Pico and Pico 2
+
+The MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page-mode Circuit cards
+offer both Pico boards in ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and
+ACK Pascal. Each card opens its own schematic with the selected firmware.
+MAX7219 has a 5 V rail and a 74HCT245. MCP3008 and the three I²C devices
+use 3.3 V.
+
+The 50 images pass 210 wired simulator runs. All images repeat a cold boot.
+The MAX7219 replay checks every row and opens the LOAD wire for a separate
+shutdown test. The MCP3008 replay checks mode-0 framing, both conversion
+modes, conversion time, and an open MISO connection. Each I²C card checks
+actual device transactions, idle voltage and pin release, address NACK,
+and either line held low. The SSD1306 replay checks the rendered glyph
+and the final display byte. All ten edited CrispBASIC ZIPs rebuild and
+replay on their original circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-pico-spi-devices.mjs "$device" "$examples/crisplib-pico-$device/$lang.uf2" --pico
+    node scripts/verify-crisplib-pico-spi-devices.mjs "$device" "$examples/crisplib-pico2-$device/$lang.elf"
+  done
+done
+```
+
+[Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-device-cards.md)

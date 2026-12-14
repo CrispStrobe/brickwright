@@ -11623,5 +11623,880 @@
     },
     "kind": "circuit",
     "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico-max7219-ack-basic",
+    "title": {
+      "en": "CrispLib Pico MAX7219 LED matrix · ACK EM BASIC",
+      "de": "CrispLib Pico MAX7219 LED-Matrix · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219/circuit.json",
+      "rom": "crisplib-pico-max7219/ack-basic.uf2",
+      "intro": "crisplib-pico-max7219/intro.md",
+      "introDE": "crisplib-pico-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-max7219-crispbasic",
+    "title": {
+      "en": "CrispLib Pico MAX7219 LED matrix · CrispBASIC",
+      "de": "CrispLib Pico MAX7219 LED-Matrix · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219/circuit.json",
+      "rom": "crisplib-pico-max7219/crispbasic.uf2",
+      "intro": "crisplib-pico-max7219/intro.md",
+      "introDE": "crisplib-pico-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-max7219-logo",
+    "title": {
+      "en": "CrispLib Pico MAX7219 LED matrix · CrispLogo",
+      "de": "CrispLib Pico MAX7219 LED-Matrix · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219/circuit.json",
+      "rom": "crisplib-pico-max7219/logo.uf2",
+      "intro": "crisplib-pico-max7219/intro.md",
+      "introDE": "crisplib-pico-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-max7219-cowgol",
+    "title": {
+      "en": "CrispLib Pico MAX7219 LED matrix · Cowgol",
+      "de": "CrispLib Pico MAX7219 LED-Matrix · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219/circuit.json",
+      "rom": "crisplib-pico-max7219/cowgol.uf2",
+      "intro": "crisplib-pico-max7219/intro.md",
+      "introDE": "crisplib-pico-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-max7219-pascal",
+    "title": {
+      "en": "CrispLib Pico MAX7219 LED matrix · ACK Pascal",
+      "de": "CrispLib Pico MAX7219 LED-Matrix · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219/circuit.json",
+      "rom": "crisplib-pico-max7219/pascal.uf2",
+      "intro": "crisplib-pico-max7219/intro.md",
+      "introDE": "crisplib-pico-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp3008-ack-basic",
+    "title": {
+      "en": "CrispLib Pico MCP3008 ADC · ACK EM BASIC",
+      "de": "CrispLib Pico MCP3008 ADC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp3008/circuit.json",
+      "rom": "crisplib-pico-mcp3008/ack-basic.uf2",
+      "intro": "crisplib-pico-mcp3008/intro.md",
+      "introDE": "crisplib-pico-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp3008-crispbasic",
+    "title": {
+      "en": "CrispLib Pico MCP3008 ADC · CrispBASIC",
+      "de": "CrispLib Pico MCP3008 ADC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp3008/circuit.json",
+      "rom": "crisplib-pico-mcp3008/crispbasic.uf2",
+      "intro": "crisplib-pico-mcp3008/intro.md",
+      "introDE": "crisplib-pico-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp3008-logo",
+    "title": {
+      "en": "CrispLib Pico MCP3008 ADC · CrispLogo",
+      "de": "CrispLib Pico MCP3008 ADC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp3008/circuit.json",
+      "rom": "crisplib-pico-mcp3008/logo.uf2",
+      "intro": "crisplib-pico-mcp3008/intro.md",
+      "introDE": "crisplib-pico-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp3008-cowgol",
+    "title": {
+      "en": "CrispLib Pico MCP3008 ADC · Cowgol",
+      "de": "CrispLib Pico MCP3008 ADC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp3008/circuit.json",
+      "rom": "crisplib-pico-mcp3008/cowgol.uf2",
+      "intro": "crisplib-pico-mcp3008/intro.md",
+      "introDE": "crisplib-pico-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp3008-pascal",
+    "title": {
+      "en": "CrispLib Pico MCP3008 ADC · ACK Pascal",
+      "de": "CrispLib Pico MCP3008 ADC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp3008/circuit.json",
+      "rom": "crisplib-pico-mcp3008/pascal.uf2",
+      "intro": "crisplib-pico-mcp3008/intro.md",
+      "introDE": "crisplib-pico-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-bh1750-ack-basic",
+    "title": {
+      "en": "CrispLib Pico BH1750 light sensor · ACK EM BASIC",
+      "de": "CrispLib Pico BH1750 Lichtsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-bh1750/circuit.json",
+      "rom": "crisplib-pico-bh1750/ack-basic.uf2",
+      "intro": "crisplib-pico-bh1750/intro.md",
+      "introDE": "crisplib-pico-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-bh1750-crispbasic",
+    "title": {
+      "en": "CrispLib Pico BH1750 light sensor · CrispBASIC",
+      "de": "CrispLib Pico BH1750 Lichtsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-bh1750/circuit.json",
+      "rom": "crisplib-pico-bh1750/crispbasic.uf2",
+      "intro": "crisplib-pico-bh1750/intro.md",
+      "introDE": "crisplib-pico-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-bh1750-logo",
+    "title": {
+      "en": "CrispLib Pico BH1750 light sensor · CrispLogo",
+      "de": "CrispLib Pico BH1750 Lichtsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-bh1750/circuit.json",
+      "rom": "crisplib-pico-bh1750/logo.uf2",
+      "intro": "crisplib-pico-bh1750/intro.md",
+      "introDE": "crisplib-pico-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-bh1750-cowgol",
+    "title": {
+      "en": "CrispLib Pico BH1750 light sensor · Cowgol",
+      "de": "CrispLib Pico BH1750 Lichtsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-bh1750/circuit.json",
+      "rom": "crisplib-pico-bh1750/cowgol.uf2",
+      "intro": "crisplib-pico-bh1750/intro.md",
+      "introDE": "crisplib-pico-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-bh1750-pascal",
+    "title": {
+      "en": "CrispLib Pico BH1750 light sensor · ACK Pascal",
+      "de": "CrispLib Pico BH1750 Lichtsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-bh1750/circuit.json",
+      "rom": "crisplib-pico-bh1750/pascal.uf2",
+      "intro": "crisplib-pico-bh1750/intro.md",
+      "introDE": "crisplib-pico-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-as5600-ack-basic",
+    "title": {
+      "en": "CrispLib Pico AS5600 angle sensor · ACK EM BASIC",
+      "de": "CrispLib Pico AS5600 Winkelsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-as5600/circuit.json",
+      "rom": "crisplib-pico-as5600/ack-basic.uf2",
+      "intro": "crisplib-pico-as5600/intro.md",
+      "introDE": "crisplib-pico-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-as5600-crispbasic",
+    "title": {
+      "en": "CrispLib Pico AS5600 angle sensor · CrispBASIC",
+      "de": "CrispLib Pico AS5600 Winkelsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-as5600/circuit.json",
+      "rom": "crisplib-pico-as5600/crispbasic.uf2",
+      "intro": "crisplib-pico-as5600/intro.md",
+      "introDE": "crisplib-pico-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-as5600-logo",
+    "title": {
+      "en": "CrispLib Pico AS5600 angle sensor · CrispLogo",
+      "de": "CrispLib Pico AS5600 Winkelsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-as5600/circuit.json",
+      "rom": "crisplib-pico-as5600/logo.uf2",
+      "intro": "crisplib-pico-as5600/intro.md",
+      "introDE": "crisplib-pico-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-as5600-cowgol",
+    "title": {
+      "en": "CrispLib Pico AS5600 angle sensor · Cowgol",
+      "de": "CrispLib Pico AS5600 Winkelsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-as5600/circuit.json",
+      "rom": "crisplib-pico-as5600/cowgol.uf2",
+      "intro": "crisplib-pico-as5600/intro.md",
+      "introDE": "crisplib-pico-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-as5600-pascal",
+    "title": {
+      "en": "CrispLib Pico AS5600 angle sensor · ACK Pascal",
+      "de": "CrispLib Pico AS5600 Winkelsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-as5600/circuit.json",
+      "rom": "crisplib-pico-as5600/pascal.uf2",
+      "intro": "crisplib-pico-as5600/intro.md",
+      "introDE": "crisplib-pico-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ssd1306-ack-basic",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED display · ACK EM BASIC",
+      "de": "CrispLib Pico SSD1306 OLED-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ssd1306/circuit.json",
+      "rom": "crisplib-pico-ssd1306/ack-basic.uf2",
+      "intro": "crisplib-pico-ssd1306/intro.md",
+      "introDE": "crisplib-pico-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ssd1306-crispbasic",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED display · CrispBASIC",
+      "de": "CrispLib Pico SSD1306 OLED-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ssd1306/circuit.json",
+      "rom": "crisplib-pico-ssd1306/crispbasic.uf2",
+      "intro": "crisplib-pico-ssd1306/intro.md",
+      "introDE": "crisplib-pico-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ssd1306-logo",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED display · CrispLogo",
+      "de": "CrispLib Pico SSD1306 OLED-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ssd1306/circuit.json",
+      "rom": "crisplib-pico-ssd1306/logo.uf2",
+      "intro": "crisplib-pico-ssd1306/intro.md",
+      "introDE": "crisplib-pico-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ssd1306-cowgol",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED display · Cowgol",
+      "de": "CrispLib Pico SSD1306 OLED-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ssd1306/circuit.json",
+      "rom": "crisplib-pico-ssd1306/cowgol.uf2",
+      "intro": "crisplib-pico-ssd1306/intro.md",
+      "introDE": "crisplib-pico-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ssd1306-pascal",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED display · ACK Pascal",
+      "de": "CrispLib Pico SSD1306 OLED-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ssd1306/circuit.json",
+      "rom": "crisplib-pico-ssd1306/pascal.uf2",
+      "intro": "crisplib-pico-ssd1306/intro.md",
+      "introDE": "crisplib-pico-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico2-max7219-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 MAX7219 LED matrix · ACK EM BASIC",
+      "de": "CrispLib Pico 2 MAX7219 LED-Matrix · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219/circuit.json",
+      "rom": "crisplib-pico2-max7219/ack-basic.elf",
+      "intro": "crisplib-pico2-max7219/intro.md",
+      "introDE": "crisplib-pico2-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-max7219-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 MAX7219 LED matrix · CrispBASIC",
+      "de": "CrispLib Pico 2 MAX7219 LED-Matrix · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219/circuit.json",
+      "rom": "crisplib-pico2-max7219/crispbasic.elf",
+      "intro": "crisplib-pico2-max7219/intro.md",
+      "introDE": "crisplib-pico2-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-max7219-logo",
+    "title": {
+      "en": "CrispLib Pico 2 MAX7219 LED matrix · CrispLogo",
+      "de": "CrispLib Pico 2 MAX7219 LED-Matrix · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219/circuit.json",
+      "rom": "crisplib-pico2-max7219/logo.elf",
+      "intro": "crisplib-pico2-max7219/intro.md",
+      "introDE": "crisplib-pico2-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-max7219-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 MAX7219 LED matrix · Cowgol",
+      "de": "CrispLib Pico 2 MAX7219 LED-Matrix · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219/circuit.json",
+      "rom": "crisplib-pico2-max7219/cowgol.elf",
+      "intro": "crisplib-pico2-max7219/intro.md",
+      "introDE": "crisplib-pico2-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-max7219-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 MAX7219 LED matrix · ACK Pascal",
+      "de": "CrispLib Pico 2 MAX7219 LED-Matrix · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219/circuit.json",
+      "rom": "crisplib-pico2-max7219/pascal.elf",
+      "intro": "crisplib-pico2-max7219/intro.md",
+      "introDE": "crisplib-pico2-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp3008-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 MCP3008 ADC · ACK EM BASIC",
+      "de": "CrispLib Pico 2 MCP3008 ADC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp3008/circuit.json",
+      "rom": "crisplib-pico2-mcp3008/ack-basic.elf",
+      "intro": "crisplib-pico2-mcp3008/intro.md",
+      "introDE": "crisplib-pico2-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp3008-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 MCP3008 ADC · CrispBASIC",
+      "de": "CrispLib Pico 2 MCP3008 ADC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp3008/circuit.json",
+      "rom": "crisplib-pico2-mcp3008/crispbasic.elf",
+      "intro": "crisplib-pico2-mcp3008/intro.md",
+      "introDE": "crisplib-pico2-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp3008-logo",
+    "title": {
+      "en": "CrispLib Pico 2 MCP3008 ADC · CrispLogo",
+      "de": "CrispLib Pico 2 MCP3008 ADC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp3008/circuit.json",
+      "rom": "crisplib-pico2-mcp3008/logo.elf",
+      "intro": "crisplib-pico2-mcp3008/intro.md",
+      "introDE": "crisplib-pico2-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp3008-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 MCP3008 ADC · Cowgol",
+      "de": "CrispLib Pico 2 MCP3008 ADC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp3008/circuit.json",
+      "rom": "crisplib-pico2-mcp3008/cowgol.elf",
+      "intro": "crisplib-pico2-mcp3008/intro.md",
+      "introDE": "crisplib-pico2-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp3008-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 MCP3008 ADC · ACK Pascal",
+      "de": "CrispLib Pico 2 MCP3008 ADC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp3008/circuit.json",
+      "rom": "crisplib-pico2-mcp3008/pascal.elf",
+      "intro": "crisplib-pico2-mcp3008/intro.md",
+      "introDE": "crisplib-pico2-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-bh1750-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 BH1750 light sensor · ACK EM BASIC",
+      "de": "CrispLib Pico 2 BH1750 Lichtsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-bh1750/circuit.json",
+      "rom": "crisplib-pico2-bh1750/ack-basic.elf",
+      "intro": "crisplib-pico2-bh1750/intro.md",
+      "introDE": "crisplib-pico2-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-bh1750-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 BH1750 light sensor · CrispBASIC",
+      "de": "CrispLib Pico 2 BH1750 Lichtsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-bh1750/circuit.json",
+      "rom": "crisplib-pico2-bh1750/crispbasic.elf",
+      "intro": "crisplib-pico2-bh1750/intro.md",
+      "introDE": "crisplib-pico2-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-bh1750-logo",
+    "title": {
+      "en": "CrispLib Pico 2 BH1750 light sensor · CrispLogo",
+      "de": "CrispLib Pico 2 BH1750 Lichtsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-bh1750/circuit.json",
+      "rom": "crisplib-pico2-bh1750/logo.elf",
+      "intro": "crisplib-pico2-bh1750/intro.md",
+      "introDE": "crisplib-pico2-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-bh1750-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 BH1750 light sensor · Cowgol",
+      "de": "CrispLib Pico 2 BH1750 Lichtsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-bh1750/circuit.json",
+      "rom": "crisplib-pico2-bh1750/cowgol.elf",
+      "intro": "crisplib-pico2-bh1750/intro.md",
+      "introDE": "crisplib-pico2-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-bh1750-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 BH1750 light sensor · ACK Pascal",
+      "de": "CrispLib Pico 2 BH1750 Lichtsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-bh1750/circuit.json",
+      "rom": "crisplib-pico2-bh1750/pascal.elf",
+      "intro": "crisplib-pico2-bh1750/intro.md",
+      "introDE": "crisplib-pico2-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-as5600-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 AS5600 angle sensor · ACK EM BASIC",
+      "de": "CrispLib Pico 2 AS5600 Winkelsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-as5600/circuit.json",
+      "rom": "crisplib-pico2-as5600/ack-basic.elf",
+      "intro": "crisplib-pico2-as5600/intro.md",
+      "introDE": "crisplib-pico2-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-as5600-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 AS5600 angle sensor · CrispBASIC",
+      "de": "CrispLib Pico 2 AS5600 Winkelsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-as5600/circuit.json",
+      "rom": "crisplib-pico2-as5600/crispbasic.elf",
+      "intro": "crisplib-pico2-as5600/intro.md",
+      "introDE": "crisplib-pico2-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-as5600-logo",
+    "title": {
+      "en": "CrispLib Pico 2 AS5600 angle sensor · CrispLogo",
+      "de": "CrispLib Pico 2 AS5600 Winkelsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-as5600/circuit.json",
+      "rom": "crisplib-pico2-as5600/logo.elf",
+      "intro": "crisplib-pico2-as5600/intro.md",
+      "introDE": "crisplib-pico2-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-as5600-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 AS5600 angle sensor · Cowgol",
+      "de": "CrispLib Pico 2 AS5600 Winkelsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-as5600/circuit.json",
+      "rom": "crisplib-pico2-as5600/cowgol.elf",
+      "intro": "crisplib-pico2-as5600/intro.md",
+      "introDE": "crisplib-pico2-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-as5600-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 AS5600 angle sensor · ACK Pascal",
+      "de": "CrispLib Pico 2 AS5600 Winkelsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-as5600/circuit.json",
+      "rom": "crisplib-pico2-as5600/pascal.elf",
+      "intro": "crisplib-pico2-as5600/intro.md",
+      "introDE": "crisplib-pico2-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ssd1306-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED display · ACK EM BASIC",
+      "de": "CrispLib Pico 2 SSD1306 OLED-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ssd1306/circuit.json",
+      "rom": "crisplib-pico2-ssd1306/ack-basic.elf",
+      "intro": "crisplib-pico2-ssd1306/intro.md",
+      "introDE": "crisplib-pico2-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ssd1306-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED display · CrispBASIC",
+      "de": "CrispLib Pico 2 SSD1306 OLED-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ssd1306/circuit.json",
+      "rom": "crisplib-pico2-ssd1306/crispbasic.elf",
+      "intro": "crisplib-pico2-ssd1306/intro.md",
+      "introDE": "crisplib-pico2-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ssd1306-logo",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED display · CrispLogo",
+      "de": "CrispLib Pico 2 SSD1306 OLED-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ssd1306/circuit.json",
+      "rom": "crisplib-pico2-ssd1306/logo.elf",
+      "intro": "crisplib-pico2-ssd1306/intro.md",
+      "introDE": "crisplib-pico2-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ssd1306-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED display · Cowgol",
+      "de": "CrispLib Pico 2 SSD1306 OLED-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ssd1306/circuit.json",
+      "rom": "crisplib-pico2-ssd1306/cowgol.elf",
+      "intro": "crisplib-pico2-ssd1306/intro.md",
+      "introDE": "crisplib-pico2-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ssd1306-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED display · ACK Pascal",
+      "de": "CrispLib Pico 2 SSD1306 OLED-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ssd1306/circuit.json",
+      "rom": "crisplib-pico2-ssd1306/pascal.elf",
+      "intro": "crisplib-pico2-ssd1306/intro.md",
+      "introDE": "crisplib-pico2-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
   }
 ]

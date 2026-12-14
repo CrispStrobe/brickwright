@@ -121,6 +121,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-microbit-keypad.mjs': 'manual/local: runs a supplied micro:bit V2 keypad HEX in the wired simulator.',
     'verify-crisplib-pico-i2c-device.mjs': 'manual/local: wired Pico and Pico 2 device replays against the selected compiled firmware.',
     'verify-crisplib-pico-i2c-sensors.mjs': 'manual/local: wired Pico and Pico 2 sensor replays against the selected compiled firmware.',
+    'verify-crisplib-pico-spi-devices.mjs': 'manual/local: wired Pico and Pico 2 SPI and I²C device replays against the selected compiled firmware.',
     'verify-crisplib-stc89-i2c.mjs': 'manual/local: STC89 I²C wired replay of a locally built Intel HEX image.',
     'verify-crisplib-stc89-sensors.mjs': 'manual/local: STC89 sensor transactions and fault injection with supplied Intel HEX.',
     'verify-crisplib-stc89-sensor-servo.mjs': 'manual/local: replays wired BMP280 snapshots and servo timing on the STC89 simulator.',

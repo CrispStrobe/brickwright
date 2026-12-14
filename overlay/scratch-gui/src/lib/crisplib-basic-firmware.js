@@ -133,10 +133,18 @@ const standaloneI2cDevices = [
     ['sgp30', 'SGP30 raw gas readings', 'SGP30-Gasrohwerte']
 ];
 
-const picoI2cProfiles = [
+const standaloneSpiAndI2cDevices = [
+    ['max7219', 'MAX7219 LED matrix', 'MAX7219 LED-Matrix'],
+    ['mcp3008', 'MCP3008 ADC', 'MCP3008 ADC'],
+    ['bh1750', 'BH1750 light sensor', 'BH1750 Lichtsensor'],
+    ['as5600', 'AS5600 angle sensor', 'AS5600 Winkelsensor'],
+    ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige']
+];
+
+const picoDeviceProfiles = [
     ['pico', 'Pico RP2040', 'uf2'],
     ['pico2', 'Pico 2 (RP2350)', 'elf']
-].flatMap(([board, name, extension]) => standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+].flatMap(([board, name, extension]) => [...standaloneI2cDevices, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
     id: `${board}-${scenario}`, group: 'rp2040',
     label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`,
     fixture: `crisplib-${board}-${scenario}/circuit.json`, args: [scenario, 'build', board], extension
@@ -164,11 +172,7 @@ const stc89Profiles = [
     ['tmp36', 'TMP36 temperature', 'TMP36-Temperatur'],
     ['keypad', '4×4 keypad', '4×4-Tastenfeld'],
     ...standaloneI2cDevices,
-    ['max7219', 'MAX7219 LED matrix', 'MAX7219 LED-Matrix'],
-    ['mcp3008', 'MCP3008 ADC', 'MCP3008 ADC'],
-    ['bh1750', 'BH1750 light sensor', 'BH1750 Lichtsensor'],
-    ['as5600', 'AS5600 angle sensor', 'AS5600 Winkelsensor'],
-    ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige'],
+    ...standaloneSpiAndI2cDevices,
     ['bmp280', scenarioNames.en.bmp280, scenarioNames.de.bmp280],
     ['servo', scenarioNames.en.servo, scenarioNames.de.servo],
     ['lcd20', scenarioNames.en.lcd20, scenarioNames.de.lcd20],
@@ -195,7 +199,7 @@ const viaProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
 }));
 
 export const crispBasicFirmwareProfiles = Object.freeze([
-    ...stm32Profiles, ...picoProfiles, ...pico2Profiles, ...picoI2cProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
+    ...stm32Profiles, ...picoProfiles, ...pico2Profiles, ...picoDeviceProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
     ...retroDisplays.map(scenario => ({
         id: `via-${scenario}`, ...profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22'),
         group: 'w65c22', builder: 'w65c22-i2c', fixture: `crisplib-via-${scenario}/circuit.json`,
