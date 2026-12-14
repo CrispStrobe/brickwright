@@ -72,3 +72,29 @@ for (const [kind, makePort] of Object.entries(ports)) {
         assert.equal((await batch).t, 0.005);
     });
 }
+
+test('a clean Node worker exit rejects unanswered requests and prevents further posts', async () => {
+    const port = ports.node();
+    const client = new PhysicsClient(port);
+    const pending = client.simBatch({scene: 1, steps: 1});
+    const result = pending.then(() => null, error => error);
+    port.emit('exit', 0);
+    const refused = await Promise.race([result, setImmediate(null)]);
+    assert.match(refused?.message, /exited.*0/);
+    await assert.rejects(client.simBatch({scene: 1, steps: 1}), error => error === refused);
+    assert.equal(port.sent.length, 1);
+});
+
+test('worker termination is idempotent and preserves the original stopped error', async () => {
+    const port = ports.node();
+    let stops = 0;
+    port.terminate = () => { stops++; };
+    const client = new PhysicsClient(port);
+    const pending = client.simBatch({scene: 1, steps: 1}).catch(error => error);
+    client.terminate();
+    const stopped = await pending;
+    port.decodeError();
+    client.terminate();
+    assert.equal(stops, 1);
+    await assert.rejects(client.simBatch({scene: 1, steps: 1}), error => error === stopped);
+});

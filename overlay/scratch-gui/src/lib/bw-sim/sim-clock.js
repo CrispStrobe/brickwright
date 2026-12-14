@@ -146,7 +146,7 @@ export class SimLabClock {
                 this.owedMs = 0;
                 this.deferred = false;
                 this.session = session;
-                this.simStart = session ? session.time - this.programMs : 0;
+                this._alignSession();
             }
             return false;
         }
@@ -157,7 +157,7 @@ export class SimLabClock {
         this.session = session;
         // Continuous with the wall clock at install: a wait already running does not jump.
         this.epoch = Date.now();
-        this.simStart = session ? session.time : 0;
+        this._alignSession();
         this._ownUpdate = Object.getOwnPropertyDescriptor(runtime, 'updateCurrentMSecs');
         this._ownClock = Object.getOwnPropertyDescriptor(runtime, 'bwProgramClock');
         try {
@@ -177,6 +177,11 @@ export class SimLabClock {
             throw error;
         }
         return true;
+    }
+
+    _alignSession () {
+        this._rebasePhysics = this.session?.physicsPending === true;
+        this.simStart = this.session ? this.session.time - this.programMs : 0;
     }
 
     /**
@@ -247,7 +252,9 @@ export class SimLabClock {
     now () { return this.epoch + this.programMs; }
 
     /** Simulated ms the session has applied since install (equals programMs whenever a step may run). */
-    get simulatedMs () { return this.session ? this.session.time - this.simStart : this.programMs; }
+    get simulatedMs () {
+        return this.session && !this._rebasePhysics ? this.session.time - this.simStart : this.programMs;
+    }
 
     /** True when the step hook is installed but the runtime steps around it (arena-clock.js isInert). */
     get inert () { return this.steps.isInert(); }
@@ -274,11 +281,20 @@ export class SimLabClock {
 
     _beforeStep () {
         if (this.session?.failed || this.session?._disposed) return false;
-        if (this.owedMs > 0) {
-            // The world has not caught up with the last step: hold this one back.
+        const earlierPhysics = this.owedMs === 0 && this.session?.physicsPending;
+        if (earlierPhysics) this._rebasePhysics = true;
+        if (this.owedMs > 0 || earlierPhysics) {
+            // After Pause or a manual tick, the shared session can still owe
+            // physics from outside this run. Wait before the VM reads the world.
             if (!this.deferred) this.stats.heldBack += 1;
             this.deferred = true;
             return false;
+        }
+        if (this._rebasePhysics) {
+            this._alignSession();
+            this._pace = null;
+            this._samples = [];
+            this._sample();
         }
         this.deferred = false;
         this._stepGeneration = this._generation;

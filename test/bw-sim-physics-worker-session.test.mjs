@@ -319,3 +319,19 @@ test('completed-step analysis preserves native trajectories and is identical thr
         p.there.setMeasurementObservation();
     } finally { await p.close(); }
 });
+
+test('disposing in-thread physics twice keeps its core retired and ignores later steps', async t => {
+    const {session} = await SimSession.fromText(modelText('driving-base.ldr'),
+        {hubState: new VirtualSpikeHubState(), catalog: CATALOG});
+    assert.ok(session);
+    let destroyed = 0;
+    const destroy = session.core.destroy.bind(session.core);
+    session.core.destroy = () => { if (++destroyed === 1) destroy(); };
+    t.after(() => { if (!session._disposed) session.dispose(); });
+    const time = session.time;
+    session.dispose();
+    session.dispose();
+    assert.equal(destroyed, 1);
+    session.tick(25);
+    assert.equal(session.time, time);
+});
