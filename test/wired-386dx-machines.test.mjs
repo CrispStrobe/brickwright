@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createRequire} from 'node:module';
+import {createRequire, registerHooks} from 'node:module';
 import {
-    createWired386DXCOM1Terminal, hasWired386DXCOM1, openWired386DXBench, selectWired386DXProfile, wired386DXSupport,
+    createWired386DXCOM1Terminal, hasWired386DXCOM1, loadWired386DXBoardModule, loadWired386DXSupport,
+    openWired386DXBench, selectWired386DXProfile, wired386DXEchoROM, wired386DXInterruptROM, wired386DXSupport,
     WIRED_386DX_COM1_LESSON, WIRED_386DX_IRQ_LESSON, WIRED_386DX_LESSON
 } from '../overlay/scratch-gui/src/lib/bw-machines/wired-386dx.js';
 
@@ -433,4 +434,52 @@ test('a later machine switch during docking keeps the old launch from activating
     f.parked[0].resolve(true);
     assert.equal(await opening, false);
     assert.equal(f.calls.some(call => call[0] === 'tab'), false);
+});
+
+test('the installed supplier pair opens and runs all three wired 386DX lessons', async t => {
+    // Match webpack's handling of the Circuit UI's JSON sidecars for this Node-only test.
+    const hook = registerHooks({resolve (specifier, context, next) {
+        const resolved = next(specifier, context);
+        if (resolved.url.includes('/node_modules/bw-circuit-ui/src/parts-data/') && resolved.url.endsWith('.json')) {
+            return {...resolved, importAttributes: {...resolved.importAttributes, type: 'json'}};
+        }
+        return resolved;
+    }});
+    t.after(() => hook.deregister());
+    assert.deepEqual(await loadWired386DXSupport(), {memory: true, com1: true, irq: true});
+    const board = await loadWired386DXBoardModule();
+    const {startI80386DXLessonExecution} = await import('bw-circuit-ui/model/i80386dx-lesson-execution.js');
+    const encoder = new TextEncoder();
+    for (const [lesson, post] of [[WIRED_386DX_LESSON, 0x5a], [WIRED_386DX_COM1_LESSON, null], [WIRED_386DX_IRQ_LESSON, 0x86]]) {
+        const host = new EventTarget();
+        let document;
+        host.addEventListener(benchEvent, event => {
+            assert.equal(event.detail.exampleId, lesson);
+            document = JSON.parse(JSON.stringify(event.detail.data));
+            event.detail.onResult({ok: true});
+        });
+        assert.equal(await openWired386DXBench(host, {lesson}), true);
+        assert.ok(document.parts.length > 1 && document.wires.length > 0);
+        const queue = [];
+        const output = [];
+        let receipt;
+        const stop = startI80386DXLessonExecution(document, board.createI80386DXMemoryBoard, next => { receipt = next; }, {
+            schedule: step => queue.push(step), cancel: () => { queue.length = 0; },
+            createEchoROM: wired386DXEchoROM(board), createInterruptROM: wired386DXInterruptROM(board),
+            onSerial: byte => output.push(byte)
+        });
+        try {
+            if (lesson === WIRED_386DX_COM1_LESSON) assert.equal(stop.sendSerialBytes(encoder.encode('Gö\n')), true);
+            for (let steps = 0; steps < 1000 && queue.length; steps++) queue.shift()();
+            assert.equal(queue.length, 0, 'the wired lesson finishes or waits for new serial input');
+            if (lesson === WIRED_386DX_COM1_LESSON) {
+                assert.equal(receipt.status, 'running');
+                assert.equal(new TextDecoder().decode(Uint8Array.from(output)), 'Gö\n');
+            } else {
+                assert.equal(receipt.status, 'halted');
+                assert.equal(receipt.postByte, post);
+                if (lesson === WIRED_386DX_IRQ_LESSON) assert.equal(receipt.irq.count, 1);
+            }
+        } finally { stop(); }
+    }
 });
