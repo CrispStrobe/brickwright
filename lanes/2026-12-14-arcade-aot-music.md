@@ -15,11 +15,15 @@
   instructions and a packed melodic and drum score, and verifies native
   SDL output through notes, rests, loop boundaries and cancellation.
 - Cycle 112 increases from 93 to 107 smoke passes on the same 1,199 projects.
-  The original 93 retain all sampled RGB hashes.
+  The original 93 retain all sampled RGB hashes. All 14 additions compile
+  with pinned MakeCode. Three archived programs produced audible native PCM.
+- GCC and Clang reproduce all 83 native audio trace frames from the melody replay.
 - Evidence directory: `/mnt/storage/brickwright-corpora/native-linux-audit`.
 - Reports: `2026-12-14-arcade-music-release-proof/receipt.json`,
   `2026-12-14-arcade-music-regression.json`,
   `2026-12-14-cycle112-arcade-music-verified.json` and
-  `2026-12-14-cycle112-arcade-music-delta.json`.
+  `2026-12-14-cycle112-arcade-music-delta.json`,
+  `2026-12-14-cycle112-arcade-music-new-pxt.json` and
+  `2026-12-14-arcade-music-archive-qualified/receipt.json`.
 - Nested blocking music, full sound-expression modulation and arbitrary
   Playable objects remain outside this slice.

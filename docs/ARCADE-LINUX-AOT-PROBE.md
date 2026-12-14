@@ -191,8 +191,10 @@ The corpus and delta reports are under
 ### Cycle 112 after Arcade music
 
 The same 1,199 archived Arcade projects now yield 107 Linux smoke passes.
-The previous 93 reproduce their sampled frame hashes. The 14 additions
-advance past previously unsupported music calls. There are 460 project or
+The previous 93 reproduce their sampled frame hashes. All 14 additions
+compile with pinned MakeCode. Three archived programs reached audible PCM
+in an extended replay covering an embedded song, a looping editor melody,
+and a short sound sweep. There are 460 project or
 asset refusals, 476 lowering refusals, 155 empty programs and the existing
 runtime error in the archive that stops an animation on a null sprite.
 
