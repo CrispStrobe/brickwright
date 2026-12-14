@@ -167,7 +167,7 @@ const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Na
             scenario,
             ...profileLabels(name, scenario, nameDe)
         })),
-        ...standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+        ...[...standaloneI2cDevices, ...standaloneI2cSensors].map(([scenario, label, labelDe]) => ({
             scenario,
             label: `${name} · ${label}`, labelDe: `${nameDe ?? name} · ${labelDe}`
         }))

@@ -2315,3 +2315,31 @@ done
 ```
 
 [Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-i2c-device-cards.md)
+
+### Individual I²C sensors on Uno R3 and classic Nano
+
+TCS34725, INA219, MPU6050, VEML7700, and SGP30 each have an Uno and a Nano
+schematic. The 25 ATmega328P HEX images run on both boards. The 5 V controller
+bus uses A5 for SCL and A4 for SDA. A bidirectional level shifter connects to
+a 3.3 V sensor rail, or 1.8 V for SGP30.
+
+The 50 board and language routes pass 300 wired simulator runs. Each route
+repeats a cold boot, injects address NACK, and holds each bus line low in turn.
+TCS34725 adds wrong ID and not-ready replies, MPU6050 adds a wrong ID, and
+SGP30 corrupts each CRC byte in a separate run. The replay checks bus timing,
+pin release, sensor voltage, and actual register traffic and returned data.
+All ten edited CrispBASIC projects were rebuilt from ZIP, reimported, and
+replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-avr-i2c-sensors.mjs "$board" "$device" "$examples/crisplib-avr-$device/$language.hex"
+    done
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-i2c-sensor-cards.md)

@@ -27,7 +27,7 @@ export const sensorProfiles = {
         writes: [[0x20, 0x50]], between: [25], reads: []
     }
 };
-export const sensorComplete = /^SENSOR(?:[ -](?:OK|ERROR|ID|READY|CRC)| +[-]?\d+ *)\r?\n/m;
+export const sensorComplete = /^SENSOR(?:[ -](?:OK|ERROR|ID|READY|CRC)|(?: FAULT)? +-?\d+ *)\r?\n/m;
 
 export function sensorCases(device) {
     return ['cold-boot-1', 'cold-boot-2', 'missing', ...sensorProfiles[device].faults];
@@ -72,7 +72,7 @@ export function assertSensorReceipt(device, scenario, {board, output, frames, tr
     const profile = sensorProfiles[device];
     const details = JSON.stringify({output, frames});
     assertStandardMode(trace);
-    const numericStatus = /^SENSOR +(-?\d+) *\r?\n/m.exec(output);
+    const numericStatus = /^SENSOR(?: FAULT)? +(-?\d+) *\r?\n/m.exec(output);
     const fault = {id: 'ID', ready: 'READY', 'crc-first': 'CRC', 'crc-second': 'CRC', missing: 'ERROR'}[scenario];
     if (fault) {
         if (numericStatus) assert.equal(Number(numericStatus[1]), {ERROR: -3, ID: -7, READY: -8, CRC: -9}[fault], details);
