@@ -52,7 +52,7 @@ test('overlay and draft render reads cannot advance the committed sampling strea
     const install=new Function('measurementWords','session',source.slice(start,end));
     const session={time:100};
     let previewReads=0;
-    const committed=[{kind:'speed',label:'speed',value:4}], pane={locale:'en',
+    const committed=[{kind:'speed',label:'speed',value:4}], pane={locale:'en', session,
         state:{replayAt:null,showMeasurements:true,measurementsOpen:true},measurements:[{kind:'acceleration'}],
         measurementRows:committed,measurementPreview:{kind:'distance'},
         measurementReader:{read(){throw Error('render advanced committed sample stream');}},
@@ -74,4 +74,45 @@ test('overlay and draft render reads cannot advance the committed sampling strea
     assert.equal(pane.measurementRows,committed);
     pane.state.replayAt=0;assert.deepEqual(display(),[]);
     pane.state.replayAt=null;assert.equal(display()[0].label,'Geschwindigkeit');
+});
+
+for (const time of [NaN, Infinity, -1]) {
+    test(`an invalid measurement time (${time}) leaves the last published sample intact`, () => {
+        const pane = paneAt('paused', time);
+        frame.call(pane, 10);
+        assert.equal(pane.reads, 0);
+        assert.equal(pane.measurementRowsTime, 0);
+        assert.equal(pane.measurementRows[0].value, 'old');
+    });
+}
+
+for (const replacement of ['session', 'definitions', 'reader']) {
+    test(`a live sample is discarded if its ${replacement} is replaced during the read`, () => {
+        const pane = paneAt('paused', 100);
+        pane.measurementReader.read = () => {
+            if (replacement === 'session') pane.session = null;
+            if (replacement === 'definitions') pane.measurements = [{id: 'new'}];
+            if (replacement === 'reader') pane.measurementReader = {read: () => []};
+            return [{value: 'stale'}];
+        };
+        assert.doesNotThrow(() => frame.call(pane, 12));
+        assert.equal(pane.measurementRows[0].value, 'old');
+        assert.equal(pane.measurementRowsTime, 0);
+    });
+}
+
+test('a retired measurement overlay does not sample the replacement scene', () => {
+    const start = source.indexOf('            const noMeasurements = [];');
+    const end = source.indexOf('\n            this.view.render(session.viewSnapshot());', start);
+    const install = new Function('measurementWords', 'session', source.slice(start, end));
+    let display;
+    const session = {time: 100};
+    const sampled = [];
+    const pane = {session, state: {replayAt: null, measurementsOpen: true}, measurementReader: {},
+        measurementPreview: {kind: 'distance'}, measurementPreviewReader: {read: () => { sampled.push('draft'); return []; }},
+        view: {setMeasurements: callback => { display = callback; }}};
+    install.call(pane, () => ({kinds: {}}), session);
+    pane.session = {};
+    assert.deepEqual(display(), []);
+    assert.deepEqual(sampled, []);
 });
