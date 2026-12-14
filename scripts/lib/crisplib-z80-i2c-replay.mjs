@@ -18,9 +18,43 @@ const drivers = ['latch.Q5', 'latch.Q4'];
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
-export function z80I2cReplayFactory(program) {
+export function z80WiredReplayFactory(program) {
     assert.ok(program.length > 8 && program.length <= 0xfeff);
-    return function replayWired(fixture, {complete, configure, held}) {
+    return function replayWired(data, {complete, configure, observe, outputs, inputs}) {
+        const extracted = extractMachine(data, {extractZ80Machine});
+        assert.ok(extracted.ok, extracted.reasons.join('\n'));
+        assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]);
+        const {board, netlistError} = Circuit.fromJSON(data);
+        assert.equal(netlistError, null);
+        const config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
+        const adapter = createZ80Adapter({config, cpm: {com: new Uint8Array(program)}});
+        let output = '';
+        let initialized = false;
+        board.setPower(true);
+        configure?.(board);
+        const onPin = observe?.(board);
+        adapter.onSerial(byte => {output += String.fromCharCode(byte);});
+        adapter.attachBoard({
+            advanceTo: time => board.advanceTo(time),
+            dueDeviceDeadline: time => board.dueDeviceDeadline(time),
+            readPin: name => inputs.includes(name) ? board.readPin(name) : 0,
+            setPin(name, mode, high) {
+                if (name === 'latch.Q2' && high) initialized = true;
+                if (!outputs.includes(name)) return;
+                board.setPin(name, mode, high);
+                onPin?.();
+            }
+        });
+        for (let ms = 0; ms < 5000 && !complete.test(output) && !adapter.machine.cpu.halted; ms += 2)
+            adapter.advanceNs(2_000_000);
+        assert.ok(initialized, 'Firmware did not initialize the latch');
+        return {board, output};
+    };
+}
+
+export function z80I2cReplayFactory(program) {
+    const replayWired = z80WiredReplayFactory(program);
+    return function replayI2c(fixture, {complete, configure, held}) {
         const data = structuredClone(fixture);
         if (held) {
             data.parts.push({id: 'hold', kind: 'switch', x: 200, y: 120, params: {}});
@@ -29,41 +63,24 @@ export function z80I2cReplayFactory(program) {
                 {id: 'hold-low', from: {part: 'GND', terminal: 'gnd'}, to: {part: 'hold', terminal: 'b'}}
             );
         }
-        const extracted = extractMachine(data, {extractZ80Machine});
-        assert.ok(extracted.ok, extracted.reasons.join('\n'));
-        assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]);
-        const {board, netlistError} = Circuit.fromJSON(data);
-        assert.equal(netlistError, null);
-        const config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
-        const adapter = createZ80Adapter({config, cpm: {com: new Uint8Array(program)}});
         const trace = [];
-        let output = '';
-        let initialized = false;
-        board.setPower(true);
-        if (held) board.setControl('hold', 1);
-        configure?.(board);
-        function sample() {
-            const [scl, sda] = pins.map(pin => board.readPin(pin));
-            const last = trace.at(-1);
-            if (!last || scl !== last.scl || sda !== last.sda)
-                trace.push({scl, sda, time: Number(board.getTime()) / 1000});
-        }
-        sample();
-        adapter.onSerial(byte => {output += String.fromCharCode(byte);});
-        adapter.attachBoard({
-            advanceTo: time => board.advanceTo(time),
-            dueDeviceDeadline: time => board.dueDeviceDeadline(time),
-            readPin: name => pins.includes(name) ? board.readPin(name) : 0,
-            setPin(name, mode, high) {
-                if (name === 'latch.Q2' && high) initialized = true;
-                if (!drivers.includes(name)) return;
-                board.setPin(name, mode, high);
+        const {board, output} = replayWired(data, {
+            complete, outputs: drivers, inputs: pins,
+            configure(board) {
+                if (held) board.setControl('hold', 1);
+                configure?.(board);
+            },
+            observe(board) {
+                function sample() {
+                    const [scl, sda] = pins.map(pin => board.readPin(pin));
+                    const last = trace.at(-1);
+                    if (!last || scl !== last.scl || sda !== last.sda)
+                        trace.push({scl, sda, time: Number(board.getTime()) / 1000});
+                }
                 sample();
+                return sample;
             }
         });
-        for (let ms = 0; ms < 5000 && !complete.test(output) && !adapter.machine.cpu.halted; ms += 2)
-            adapter.advanceNs(2_000_000);
-        assert.ok(initialized, 'Firmware did not initialize the latch');
         assert.ok(drivers.every(pin => board.readPin(pin) === 0), 'The latch left a bus sink enabled');
         const frames = clockFrames(trace, true);
         return {board, output, frames, trace};

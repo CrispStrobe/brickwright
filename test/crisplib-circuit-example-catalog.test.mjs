@@ -191,8 +191,8 @@ test('the Circuit gallery packages five Z80 COM images and artwork for each wire
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     for (const prefix of ['crisplib-z80-spi-sensors', 'crisplib-z80-l293d', 'crisplib-z80-sensor-snapshots', 'crisplib-z80-i2c-peripherals',
         'crisplib-z80-gpio-peripherals', 'crisplib-z80-keypad',
-        ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30']
-            .map(part => `crisplib-z80-${part}`)]) {
+        ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].map(part => `crisplib-z80-${part}`)]) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         assert.equal(rows.length, languages.size);
@@ -432,7 +432,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         }
     }
     for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',
-        'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30']) {
+        'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {

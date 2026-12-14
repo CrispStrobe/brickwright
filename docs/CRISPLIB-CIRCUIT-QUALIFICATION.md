@@ -2580,3 +2580,27 @@ done
 ```
 
 [Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-i2c-sensor-cards.md)
+
+### Individual SPI and I²C devices on Z80 / CP/M
+
+MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page mode each have a
+dedicated schematic and CP/M firmware in all five languages. The
+Z80 fixture uses the latch at port `$40` and the buffer at port `$41`.
+Both SPI devices run on 5 V. The I²C devices use 3.3 V pull-ups.
+
+The 25 routes pass 105 wired simulator runs. Each route repeats a
+cold boot. The matrix stays in shutdown with LOAD disconnected. The
+ADC fails its value check when MISO is disconnected. The I²C routes
+test an address NACK, held clock, and held data. The five edited
+CrispBASIC projects were rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-z80-spi-devices.mjs "$device" "$examples/crisplib-z80-$device/$language.com"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-spi-device-cards.md)
