@@ -295,8 +295,8 @@ static bool event_pair_overlaps(unsigned first, unsigned second) {
 }
 
 void game_observe_overlap(unsigned first, unsigned second) {
-    overlap_event.queued = event_pair_overlaps(first, second);
-    if (!overlap_event.queued) return;
+    if (overlap_event.queued || !event_pair_overlaps(first, second)) return;
+    overlap_event.queued = true;
     overlap_event.first = first;
     overlap_event.second = second;
     overlap_event.first_generation = sprites[first].generation;
@@ -764,6 +764,8 @@ static bool update_velocity(uint64_t delta) {
                 (abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10);
             remaining |= motion->active;
         }
+        // Check the completed substep before fast sprites can separate again.
+        arcade_observe_overlap();
     }
     return watched_processed;
 }

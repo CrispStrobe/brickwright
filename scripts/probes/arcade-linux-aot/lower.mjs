@@ -69,7 +69,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const intervals = [];
     const updates = [];
     let layerCount = 0;
-    let overlap, wallHandler, tileHandler, contact, velocitySource;
+    let overlap, wallHandler, tileHandler, contact;
     const callbackSprites = new Map();
     const globals = new Map();
     const tilemaps = new Map();
@@ -255,13 +255,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (target.member === 'vx' || target.member === 'vy') {
             if (contact) refuse(operation, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
             if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite velocity with =.');
-            velocitySource ||= operation;
             return `game_set_velocity_axis(${target.slot}, ${target.member === 'vx'}, ${integerExpression(operation.right, scope)});`;
         }
         if (/^[af][xy]$/.test(target.member)) {
             if (contact) refuse(operation, `Change sprite acceleration or friction outside the synchronous ${contact.kind} callback.`);
             if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite acceleration or friction with =.');
-            velocitySource ||= operation;
             return `game_set_motion_rate(${target.slot}, ${target.member.endsWith('x')}, ${target.member.startsWith('f')}, ${integerExpression(operation.right, scope)});`;
         }
         if (target.member !== 'x' && target.member !== 'y') return null;
@@ -344,7 +342,6 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             const [sprite, x, y] = call(form, form.arguments.length);
             const slot = ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
             if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite for controller movement.');
-            velocitySource ||= form;
             return `game_control_sprite(${slot}, ${x ? integerExpression(x, scope) : 100}, ${y ? integerExpression(y, scope) : 100});`;
         }
         if (api === 'scene.setBackgroundColor') {
@@ -372,7 +369,6 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (target?.member === 'setVelocity') {
             if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
             const [x, y] = call(form, 2);
-            velocitySource ||= form;
             return `game_set_velocity(${target.slot}, ${integerExpression(x, scope)}, ${integerExpression(y, scope)});`;
         }
         if (target?.member === 'setPosition') {
@@ -694,9 +690,6 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const tile = locationCallback(tileHandler, 'tile overlap', 'tile');
     const wallArguments = ['(void)slot;', '(void)wall_column;', '(void)wall_row;'];
     if (wall) wallArguments.push(`if (slot == ${wall.slot}) ${body(wall.effects)}`);
-    if (velocitySource && overlap) {
-        refuse(velocitySource, 'Use sprite velocity in a scene without registered sprite overlaps.');
-    }
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,
         ...(tile ? [`static const unsigned tile_overlap_slot = ${tile.slot};`] : []),

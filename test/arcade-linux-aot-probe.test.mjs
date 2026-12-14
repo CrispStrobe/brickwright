@@ -444,8 +444,7 @@ test('Arcade velocity lowers integer setters and reads for an admitted scene', a
     const registeredOverlap = source +
         '\nlet rival = sprites.create(img`2`, SpriteKind.Enemy)' +
         '\nsprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, (player, foe) => {})';
-    assert.throws(() => lowerArcadeProbe(registeredOverlap, 'velocity-game.ts'),
-        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without registered sprite overlaps/);
+    assert.match(lowerArcadeProbe(registeredOverlap, 'velocity-game.ts'), /game_observe_overlap\(0, 1\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('ship.vy = 0', 'ship.vy = false'), 'velocity-game.ts'),
         /velocity-game\.ts:\d+:\d+ Expected an Arcade number value/);
 });
@@ -512,4 +511,14 @@ test('Arcade acceleration and friction lower integer reads, writes and guards', 
         /acceleration-game\.ts:\d+:\d+ Assign an integer Arcade sprite acceleration or friction with =/);
     assert.throws(() => lowerArcadeProbe(source.replace('falling.ax = 73', 'falling.ax = 0.1'), 'acceleration-game.ts'),
         /acceleration-game\.ts:\d+:\d+/);
+});
+
+test('Arcade deferred overlap can change both moving sprites after contact', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/moving-overlap-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'moving-overlap-game.ts');
+    const handler = result.split('void arcade_overlap(void)')[1].split('void arcade_hit_wall')[0];
+    assert.match(handler, /if \(game_overlap_ready\(\)\)/);
+    assert.match(handler, /game_set_velocity_axis\(0, true, -100\)/);
+    assert.match(handler, /game_set_velocity_axis\(1, true, 0\)/);
+    assert.match(handler, /game_destroy\(1\)/);
 });

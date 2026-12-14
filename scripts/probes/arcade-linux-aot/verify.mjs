@@ -73,6 +73,10 @@ const fixtures = {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
     },
+    movingOverlap: {
+        filename: 'moving-overlap-game.ts',
+        commands: ['wait=20', 'wait=20', '+a@20', '-a@20', '+b@20', '-b@20', 'wait=20']
+    },
     acceleration: {
         filename: 'acceleration-game.ts',
         commands: ['+right@20', 'wait=20', 'wait=20', '-right@20', ...Array(6).fill('wait=20')]
@@ -159,6 +163,7 @@ const steering = fixture === 'steering';
 const screenEdges = fixture === 'screenEdges';
 const tileWallResponse = fixture === 'tileWallResponse';
 const acceleration = fixture === 'acceleration';
+const movingOverlap = fixture === 'movingOverlap';
 const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
@@ -251,6 +256,14 @@ if (lifetime) {
 } else if (tileEdits) {
     const centers = [20, 22, 22, 25, 25, 25, 25, 25, 25];
     assert.deepEqual(native.map(positions), centers.map(x => [[0, x, 12, 4, 4], [1, 10, 40, 2, 2]]));
+} else if (movingOverlap) {
+    const hero = [28, 34, 32, 34, 40, 34, 32, 30];
+    const enemy = [34, 28, 28, 28, 22];
+    assert.deepEqual(native.map(positions), hero.map((x, index) => [
+        [0, x, 60, 2, 2], ...(index < enemy.length ? [[1, enemy[index], 60, 2, 2]] : []), [2, 12, 12, 2, 2]
+    ]));
+    assert.deepEqual(native.map(frame => frame.sprites.find(sprite => sprite.slot === 1)?.ghost === true),
+        [false, false, false, true, true, false, false, false]);
 } else if (acceleration) {
     const poses = native.map(positions);
     assert.deepEqual(poses.map(pose => pose[1]),
@@ -403,7 +416,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !velocityWalls && !screenEdges && !tileWallResponse && !acceleration) {
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !velocityWalls && !screenEdges && !tileWallResponse && !acceleration && !movingOverlap) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -461,10 +474,10 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = acceleration || tileWallResponse || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = movingOverlap || acceleration || tileWallResponse || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (steering || acceleration) {
+if (steering || acceleration || movingOverlap) {
     // At 100 samples/s, apply input between the previous and upcoming 20 ms frames.
     for (const [index, command] of commands.entries()) {
         const edge = /^([+-])(left|right|up|down|a|b)@20$/.exec(command);
@@ -560,6 +573,10 @@ for (const [index, sampleIndex] of anchors.entries()) {
         const color = index === 7 ? 'ff2121' : index === 8 ? '78dc52' : 'ff8135';
         assert.equal(colorAt(actual, 11, 11), color, `Controller velocity indicator in frame ${index}`);
     }
+    if (movingOverlap) {
+        const color = index < 2 ? 'ff8135' : index < 6 ? 'fff609' : '249ca3';
+        assert.equal(colorAt(actual, 11, 11), color, `Deferred moving overlap indicator in frame ${index}`);
+    }
     if (acceleration) {
         const color = index < 3 ? 'ff8135' : index < 7 ? '78dc52' : '249ca3';
         assert.equal(colorAt(actual, 11, 11), color, `Acceleration and friction indicator in frame ${index}`);
@@ -631,6 +648,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     steering: 'controller steering, digital diagonals, wall contact and release',
     screenEdges: 'screen containment, bounce, camera movement and off-screen cleanup',
     tileWallResponse: 'tile wall reflections, projectile destruction and ghosting',
+    movingOverlap: 'transient sprite contacts, deferred effects and ghost filtering',
     acceleration: 'fixed-point acceleration, friction, controller steering and wall response',
     animation: 'image animation timing, stop, replacement and lifecycle',
     tileContact: 'tile collection, stationary contact and ghost flags',

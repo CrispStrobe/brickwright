@@ -238,9 +238,11 @@ suspension, plays no tone, and cannot replace a binding or call another
 procedure. A button or periodic callback can recreate a sprite with its
 declared kind.
 
-The host detects contact, runs periodic callbacks, draws the frame, and
-then dispatches the pending overlap callback. Its visible effects appear
-on the following frame. The receipt records the sprite state after the
+The host checks contact after each movement substep, so a pair that
+touches and separates within one frame can still trigger the callback.
+Only the first contact queues a callback for that frame. The host then
+runs periodic callbacks, draws the frame, and dispatches the pending
+overlap callback. Its visible effects appear on the following frame. The receipt records the sprite state after the
 callback and the pixels drawn just before it. If an interval destroys
 or replaces either participant before dispatch, the queued callback is
 discarded. A new contact is checked on the next frame.
@@ -253,8 +255,14 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-phas
 The events fixture compares nine frames through repeated contact, removal
 and recreation. The [phase fixture](../scripts/probes/arcade-linux-aot/overlap-phase-game.ts)
 compares three frames when an interval replaces the overlapping sprite
-before dispatch. Both fixtures check sprite positions and exact pixels
-against pinned PXT.
+before dispatch. The [moving fixture](../scripts/probes/arcade-linux-aot/moving-overlap-game.ts)
+checks two sprites that cross between frames, a ghosted crossing, and a
+later callback that destroys one of the moving sprites. The fixtures
+check sprite positions and exact pixels against pinned PXT.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-moving-overlap movingOverlap
+```
 
 ## Backdrops, layers and sprite flags
 
@@ -379,9 +387,8 @@ of 500 pixels per second per axis and caps elapsed physics time at 100 ms.
 
 Velocity can cross an open tilemap or stop at a wall. Wall contact stops
 the blocked axis and lets the other axis continue. The wall callback can
-inspect the incoming velocity. Change velocity from a frame or input
-callback. The compiler reports a positioned diagnostic when velocity is
-combined with registered sprite-to-sprite overlap events.
+inspect the incoming velocity. Change velocity from a frame, input or
+deferred sprite overlap callback.
 
 The [fixture](../scripts/probes/arcade-linux-aot/velocity-game.ts) reads and
 reverses horizontal speed, changes both axes, then stops the sprite. Its late
@@ -574,8 +581,7 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven sprite collisions, general tile overlap handlers,
-stored tile locations, project asset lookup, camera
+General tile overlap handlers, stored tile locations, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.
 
