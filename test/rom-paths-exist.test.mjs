@@ -26,8 +26,8 @@
 // `rom: 'NAME'` (or "rom": "NAME") property in the SAME FILE is taken as a name
 // the constructed path can produce. That is the load-bearing depth of what
 // this file can see: a name that arrives from a prop, a JSON fixture, another
-// module or a runtime string is out of reach. A template using a literal local
-// const is resolved through its actual lexical binding; a constructed path with
+// module or a runtime string is out of reach. A template or concatenation using
+// a literal local const resolves through its lexical binding; a constructed path with
 // neither that binding nor rom: entries is refused rather than silently omitted.
 // The same limit is stated, not solved: a ROM name assembled from parts
 // ('i8086-' + kind + '-demo.bin') is invisible here.
@@ -91,6 +91,16 @@ export function censusRomRefs (text) {
     return {literal, constructed, listNames, examplePaths};
 }
 
+// A literal choice has a finite filename set even when its condition is dynamic.
+// Every branch must be known: retaining only the literal side of a dynamic
+// alternative would hide a missing ROM behind the other branch.
+function literalRomNames (node) {
+    if (node?.type === 'StringLiteral') return /^[A-Za-z0-9_.-]+$/.test(node.value) ? [node.value] : null;
+    if (node?.type !== 'ConditionalExpression') return null;
+    const yes = literalRomNames(node.consequent), no = literalRomNames(node.alternate);
+    return yes && no ? [...new Set([...yes, ...no])] : null;
+}
+
 // A locally bound filename is as finite as a preset entry. Resolve the actual
 // lexical const binding, not a same-spelled variable elsewhere in the file.
 // Anything dynamic, reassigned, shadowed by a parameter or declared after the
@@ -104,16 +114,37 @@ function constantRomNames(text) {
     } catch {
         return names;
     }
+    const record = (path, identifier) => {
+        const {node} = path;
+        const key = `${node.loc.start.line}:${node.loc.start.column}`;
+        const binding = path.scope.getBinding(identifier.name);
+        if (!binding) return;
+        // A known lexical binding owns this filename, including its refusal.
+        // An unrelated rom: preset cannot make a dynamic local value finite.
+        names.set(key, null);
+        // A filename prefix is not the final requested path. Do not certify a
+        // known fragment while concatenation or a string method changes it.
+        if (path.parentPath.isBinaryExpression({operator: '+'}) || path.parentPath.isMemberExpression() ||
+            path.parentPath.isOptionalMemberExpression()) return;
+        const declarator = binding.path.node;
+        if (declarator.type !== 'VariableDeclarator' || declarator.id.type !== 'Identifier' ||
+            declarator.id.name !== identifier.name) return;
+        const init = binding?.path.node.init;
+        if (binding?.kind !== 'const' || !binding.constant || binding.path.node.start >= node.start) return;
+        const values = literalRomNames(init);
+        if (values) names.set(key, values);
+    };
     babel.traverse(ast, {TemplateLiteral(path) {
         const {node} = path;
         if (node.quasis.length !== 2 || node.expressions.length !== 1 ||
             !/^(?:\.?\/)?static\/roms\/$/.test(node.quasis[0].value.cooked) ||
             node.quasis[1].value.cooked !== '' || node.expressions[0].type !== 'Identifier') return;
-        const binding = path.scope.getBinding(node.expressions[0].name);
-        const init = binding?.path.node.init;
-        if (binding?.kind !== 'const' || !binding.constant || init?.type !== 'StringLiteral' ||
-            binding.path.node.start >= node.start || !/^[A-Za-z0-9_.-]+$/.test(init.value)) return;
-        names.set(`${node.loc.start.line}:${node.loc.start.column}`, init.value);
+        record(path, node.expressions[0]);
+    }, BinaryExpression(path) {
+        const {node} = path;
+        if (node.operator !== '+' || node.left.type !== 'StringLiteral' || node.right.type !== 'Identifier' ||
+            !/^(?:\.?\/)?static\/roms\/$/.test(node.left.value)) return;
+        record(path, node.right);
     }});
     return names;
 }
@@ -126,9 +157,10 @@ export function resolveRomNames (text) {
     if (constructed.length) {
         const constants = constantRomNames(text);
         for (const ref of constructed) {
-            const local = constants.get(`${ref.line}:${ref.column}`);
-            if (local) names.add(local);
-            else if (listNames.length === 0) unresolvable.push(ref);
+            const key = `${ref.line}:${ref.column}`;
+            const local = constants.get(key);
+            if (local) for (const name of local) names.add(name);
+            else if (constants.has(key) || listNames.length === 0) unresolvable.push(ref);
             else for (const n of listNames) names.add(n);
         }
     }
@@ -209,6 +241,42 @@ test('immutable local ROM names resolve by lexical binding and dynamic names sti
     assert.deepEqual(resolveRomNames(sameLine).names, ['outer.bin']);
     assert.equal(resolveRomNames(sameLine).unresolvable.length, 1,
         'a resolved sibling expression cannot hide the shadowed use on the same line');
+});
+
+test('immutable ROM alternatives retain every literal branch and refuse any unknown branch', () => {
+    const choices = "const filename = isBbc ? 'bbcbasic.com' : 'basic.rom'; return `static/roms/${filename}`;";
+    const wrap = source => `function load(isBbc) { ${source} }`;
+    assert.deepEqual(resolveRomNames(wrap(choices)).names.sort(), ['basic.rom', 'bbcbasic.com']);
+    const concatenate = source => source.replace('`static/roms/${filename}`', "'static/roms/' + filename");
+    assert.deepEqual(resolveRomNames(wrap(concatenate(choices))).names.sort(), ['basic.rom', 'bbcbasic.com']);
+    const missing = resolveRomNames(wrap(choices.replace('basic.rom', 'absent-native-qualification.rom')));
+    assert.ok(missing.names.includes('absent-native-qualification.rom'));
+    assert.ok(!existsSync(join(romDir, 'absent-native-qualification.rom')),
+        'a missing alternative remains visible to the filesystem gate');
+    const nested = choices.replace("'basic.rom'", "other ? 'third.rom' : 'bbcbasic.com'");
+    assert.deepEqual(resolveRomNames(wrap(nested)).names.sort(), ['bbcbasic.com', 'third.rom']);
+    for (const source of [
+        choices.replace("'basic.rom'", 'getName()'),
+        choices.replace("'bbcbasic.com'", 'getName()'),
+        choices.replace("'basic.rom'", "'../basic.rom'"),
+        choices.replace('`static/roms/${filename}`', '`static/roms/${filename}` + suffix'),
+        choices.replace('`static/roms/${filename}`', "(`static/roms/${filename}`).concat('.missing')"),
+        choices.replace('`static/roms/${filename}`', "(`static/roms/${filename}`).replace('.rom', '.missing')"),
+        choices.replace('const filename', 'const [filename]'),
+        choices.replace('const filename', "const {filename = 'absent.rom'}"),
+        choices.replace('const filename', 'let filename'),
+        choices.replace('return', "filename = 'other.rom'; return"),
+        choices.replace('return', 'function inner(filename) { return') + ' }'
+    ]) {
+        for (const expression of [source, concatenate(source)]) {
+            const result = resolveRomNames(wrap(expression));
+            assert.deepEqual(result.names, [], expression);
+            assert.equal(result.unresolvable.length, 1, expression);
+            const withPreset = resolveRomNames(wrap("const unrelated = {rom: 'bbcbasic.com'}; " + expression));
+            assert.deepEqual(withPreset.names, [], 'an unrelated preset cannot certify a rejected local binding');
+            assert.equal(withPreset.unresolvable.length, 1, expression);
+        }
+    }
 });
 
 test('the four 8086 ROMs are present and are the size their load address assumes', () => {

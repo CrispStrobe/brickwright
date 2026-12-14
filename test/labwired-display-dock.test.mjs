@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
+import {controllerFixture} from './helpers/controller-gui-effect.mjs';
 import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
 import {createCodeDebugAdapter} from '../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js';
 import {codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
@@ -11,55 +12,79 @@ const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'
 const gui = read('overlay/scratch-gui/src/components/gui/gui.jsx');
 const panel = read('overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx');
 
-test('machine mirror preserves default focus and permits a live background widget', () => {
+test('machine mirror preserves default focus and permits a live background widget', t => {
     assert.equal(read('packages/scratch-gui/src/components/gui/gui.jsx'), gui);
-    const anchor = gui.indexOf('// Mirror a running MACHINE');
-    const start = gui.indexOf('        const start = payload => {', anchor);
-    const end = gui.indexOf('        const onStart = e => start', start);
-    assert.ok(anchor >= 0 && start > anchor && end > start, 'actual machine mirror start exists');
     const calls = [];
     const widget = {name: 'display', type: 'simplevga'};
-    const win = {dispatchEvent(event) { calls.push(['dock', event.detail.value]); }};
-    class Event { constructor(type, options) { this.type = type; this.detail = options.detail; } }
-    const activateCodeTab = () => calls.push('Code');
     const captures = [];
     const attachments = [];
-    // setCodeDisplay is the component's React state setter (2abdae1c2: a machine mirror replaces a
-    // CrispBASIC Code display); recording its argument is all a setter does in this scope.
-    // setScreenSession unbinds a CPC/C64 screen face; the machine screen is laid out
-    // into the screen slot (placeMachineScreen) and named by its face (machineScreenFace).
     const placed = [];
-    const factory = new Function('stop', 'createMachineVideoMirror', 'controllerPanel', 'setMachineConsole',
-        'window', 'CustomEvent', 'activateCodeTab', 'setCodeDisplay', 'setScreenSession', 'machineScreenFace',
-        'placeMachineScreen',
-        `let mirror; ${gui.slice(start, end)} return start;`);
-    const run = factory(() => calls.push('stop'), ({videoFn}) => {
-        assert.equal(videoFn(), 'frame');
-        return {widget, start() { calls.push('start'); }};
-    },
-        {setMode(mode) { calls.push(['mode', mode]); }}, state => {
-            assert.equal(state.widget, widget);
-            calls.push(['console', state.widget.name]);
-            captures.push(state.captureDisk);
-            attachments.push(state);
-        }, win, Event, activateCodeTab,
-        value => calls.push(['code-display', value]), value => calls.push(['screen-session', value]),
-        payload => payload.face || null, (_panel, placedWidget) => placed.push(placedWidget));
+    const f = controllerFixture(t, {
+        createMachineVideoMirror: ({videoFn}) => {
+            assert.equal(videoFn(), 'frame');
+            return {widget, start () { calls.push('start'); }, stop () { calls.push('stop'); }};
+        },
+        placeMachineScreen: (_panel, placedWidget) => placed.push(placedWidget),
+        activateCodeTab: () => calls.push('Code')
+    });
+    const observe = (key, record) => {
+        let value = f.state[key];
+        Object.defineProperty(f.state, key, {
+            configurable: true, enumerable: true, get: () => value,
+            set (next) { value = next; record(next); }
+        });
+    };
+    observe('display', value => calls.push(['code-display', value]));
+    observe('screen', value => calls.push(['screen-session', value]));
+    observe('video', state => {
+        calls.push(['console', state?.widget.name ?? null]);
+        if (!state) return;
+        assert.equal(state.widget, widget);
+        captures.push(state.captureDisk);
+        attachments.push(state);
+    });
+    f.panel.setMode = mode => calls.push(['mode', mode]);
+    f.window.addEventListener('bw-settings-change', event => calls.push(['dock', event.detail.value]));
+    const run = f.window.bwMirrorMachineVideo;
     const payload = {widget: {name: 'display'}, videoFn: () => 'frame'};
     run(payload);
-    assert.deepEqual(calls, ['stop', ['code-display', null], ['screen-session', null], 'start', ['console', 'display'],
+    assert.deepEqual(calls, [['console', null], ['code-display', null], ['screen-session', null], 'start', ['console', 'display'],
         ['mode', 'play'], ['dock', 'controller'], 'Code']);
+    assert.deepEqual(f.settings, ['controller']);
     assert.deepEqual(placed, [widget], 'a screen the mirror creates goes into the screen slot');
     calls.length = 0;
     const captureDisk = () => Uint8Array.of(42);
     run({...payload, captureDisk, focusController: false});
-    assert.deepEqual(calls, ['stop', ['code-display', null], ['screen-session', null], 'start', ['console', 'display'], ['mode', 'play']],
+    assert.deepEqual(calls, [['console', null], 'stop', ['code-display', null], ['screen-session', null], 'start',
+        ['console', 'display'], ['mode', 'play']],
         'the display still starts and remains available without changing the visible dock');
+    assert.deepEqual(f.settings, ['controller'], 'background attachment does not emit another focus change');
+    assert.deepEqual(placed, [widget, widget]);
     assert.deepEqual(captures, [null, captureDisk]);
+    assert.equal(f.state.video, attachments[1]);
     attachments[0].detach();
     assert.equal(calls.at(-1)?.[0], 'mode', 'closing an old monitor does not stop the replacement');
+    assert.equal(f.state.video, attachments[1]);
     attachments[1].detach();
     assert.equal(calls.at(-1), 'stop');
+    assert.equal(f.state.video, null);
+
+    run({...payload, focusController: false});
+    const active = f.state.video;
+    const runtime = f.vm.runtime;
+    f.vm.runtime = {};
+    const retiredCalls = calls.slice();
+    run(payload);
+    assert.deepEqual(calls, retiredCalls, 'a retired runtime callback cannot mount another display');
+    assert.equal(f.state.video, active);
+    f.unmount();
+    assert.equal(f.state.video, null);
+    assert.equal(calls.at(-1), 'stop');
+    f.vm.runtime = runtime;
+    const unmountedCalls = calls.slice();
+    run(payload);
+    assert.deepEqual(calls, unmountedCalls, 'an unmounted effect stays retired even if its runtime returns');
+    assert.equal(f.state.video, null);
 });
 
 test('the interactive Controller console stays on its renamed display', () => {

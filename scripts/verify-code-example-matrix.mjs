@@ -66,7 +66,9 @@ const verbose = flag('verbose');
 
 // ---------------------------------------------------------------- inventory
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
+// gate-shapes-allow: git supplies this checkout's provenance, not a runtime; require a full commit and refuse resumed results from another revision below.
 const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: ROOT, encoding: 'utf8'}).trim();
+assert.match(sourceRevision, /^[0-9a-f]{40}$/, 'Git must identify the exact source revision.');
 const inventory = value('cases') ? readJson(value('cases')) : JSON.parse(execFileSync(process.execPath,
     [join(ROOT, 'scripts/audit-code-example-coverage.mjs'), '--cases'], {cwd: ROOT, maxBuffer: 1 << 28,
         stdio: ['ignore', 'pipe', 'ignore']}).toString());

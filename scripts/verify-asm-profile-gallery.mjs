@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeAfterProjectLoad, selectCodeLanguage, selectCodeMachine} from './lib-code-actions.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
@@ -21,11 +21,12 @@ async function runExample ({machine, title, source, check}) {
         await page.addInitScript(() => {
             localStorage.setItem('bw-starter-v1-complete', '1');
             localStorage.setItem('bw-right-pane-hidden', '0');
+            localStorage.setItem('bw-diagnostic-capture', '1');
         });
         await page.goto(url, {waitUntil: 'domcontentloaded'});
-        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await openCodeAfterProjectLoad(page);
         const device = page.getByTestId('bw-device-select');
-        await device.selectOption(machine);
+        await selectCodeMachine(page, machine);
         await selectCodeLanguage(page, '🔩 ASM');
         await page.getByTestId('bw-code-examples-trigger').click();
         const picker = page.getByTestId('bw-code-examples-picker');

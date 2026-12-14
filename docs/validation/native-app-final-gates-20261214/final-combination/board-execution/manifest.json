@@ -1,0 +1,264 @@
+{
+  "schema": "bw.native-pico2-gpio-evidence-manifest.v1",
+  "board": "af38f0f266724f9b13e557e9f12afa7bafdeb387",
+  "sourceQualificationComplete": true,
+  "hostedQualificationClaim": "Mandatory hosted CI is tracked separately in Board PR #883. The first source attempt stopped before tests on an apt repository HTTP 403.",
+  "files": {
+    "README.md": {
+      "bytes": 6525,
+      "sha256": "a3484ebb8cb2568585f543ecc5e571cd5fcfdb4c7c38ef64e5f24d6eff9ee0bf"
+    },
+    "board-loader.mjs": {
+      "bytes": 1319,
+      "sha256": "7293edcdd1c7f9103ce475778ace96324a557a4a49f31b95a8676cce1169aa25"
+    },
+    "ci-install-failure.md": {
+      "bytes": 45265,
+      "sha256": "dc890da966710c3e6399813693a68c1324bc52716e9fbbd0de0bd4683a2bc20a"
+    },
+    "contracts.tap": {
+      "bytes": 41081,
+      "sha256": "d9fcbae1c41066143a91bb5429178c517dc7ebcb6f24750d254fc8df2bba74bb"
+    },
+    "current-inputs.json": {
+      "bytes": 10880,
+      "sha256": "b4a4016655200801f676ff61a2ee772bbb9a2ba02ae8adbf2b52b464e6743621"
+    },
+    "current-matrix-exit.json": {
+      "bytes": 297,
+      "sha256": "c30f8fc193a40da1c82eb2d4916d414a51549e2c3c83389632a43fbc9e92ae83"
+    },
+    "current-matrix.jsonl": {
+      "bytes": 26365,
+      "sha256": "84f544da82f3449cc1cf8bde2ddab8c53f7fb2e504e687ed93548e1ed65d1356"
+    },
+    "current-matrix.log": {
+      "bytes": 387,
+      "sha256": "b65640813f1eec83ed20552acbd33f47c3e03d5a416ee7f96479de41c9e6a1e3"
+    },
+    "gpio-routes/pico-gpio-motor-ack-basic.json": {
+      "bytes": 2326,
+      "sha256": "ce7155ff8e63c857f901ebc63622f459c4237372d72e15ba48a6b9ac7e716a39"
+    },
+    "gpio-routes/pico-gpio-motor-ack-basic.log": {
+      "bytes": 385,
+      "sha256": "ae1c1942e73098ce7ba61f2b976fc7bccb8b6bf5ac01f895dce790b865e06ec0"
+    },
+    "gpio-routes/pico-gpio-motor-crispbasic.json": {
+      "bytes": 2348,
+      "sha256": "8bf9b5e35dfbc99f55d8122e07bade88a211261964973c6b043e58ab87cb9ec5"
+    },
+    "gpio-routes/pico-gpio-motor-crispbasic.log": {
+      "bytes": 386,
+      "sha256": "7e1c34276aa183617d15c835f29b0aeb98dade918b717d35bf999baa95a0d3aa"
+    },
+    "gpio-routes/pico2-gpio-motor-ack-basic.json": {
+      "bytes": 2382,
+      "sha256": "561d9d555bf54a56dcb9db8da26eeacace1d057bbf63ce84a43467fe302520fc"
+    },
+    "gpio-routes/pico2-gpio-motor-ack-basic.log": {
+      "bytes": 386,
+      "sha256": "e1a328d0e1ca9d585f9ef51dc933bdfbaa3f5b1ca21a19b7f645c96d4624fb58"
+    },
+    "gpio-routes/pico2-gpio-motor-crispbasic.json": {
+      "bytes": 2380,
+      "sha256": "ff1a262cec2743b6196930530e334c89d97b59e6f1ff4a149eb173fc10ea0254"
+    },
+    "gpio-routes/pico2-gpio-motor-crispbasic.log": {
+      "bytes": 386,
+      "sha256": "2a4c005ce71d6604293fabff970cad66beb4ad1faf9ce51079e27a72e41eac2b"
+    },
+    "gpio-routes/pico2-gpio-peripherals-ack-basic.json": {
+      "bytes": 988,
+      "sha256": "980a6fcda7225060828cf0a4aef1ace59fa7e1f1418b6614e523c981f7c4b6ad"
+    },
+    "gpio-routes/pico2-gpio-peripherals-ack-basic.log": {
+      "bytes": 386,
+      "sha256": "c7bde6755e522a81d072ae048f5f78f745cab1df615c2c1b89d3fe2b8959b228"
+    },
+    "gpio-routes/pico2-gpio-peripherals-crispbasic.json": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gpio-routes/pico2-gpio-peripherals-crispbasic.log": {
+      "bytes": 386,
+      "sha256": "3df10212d39db8025e114151cbc353de6d02c238a139d9297a7390b0e8302f28"
+    },
+    "gpio-routes/pico2-l293d-ack-basic.json": {
+      "bytes": 1568,
+      "sha256": "4532794427ef34e843c9c7ddf97d2c1285e77678d2aab16a6a1610dbcd8e6d4e"
+    },
+    "gpio-routes/pico2-l293d-ack-basic.log": {
+      "bytes": 386,
+      "sha256": "000e267b3c0f25879a9d6154b02ba71edefff4d6e863860b41b6d7ecb9ed1aef"
+    },
+    "gpio-routes/pico2-l293d-crispbasic.json": {
+      "bytes": 1576,
+      "sha256": "96a7882df35304db36640f05ede005acc58a24552fa0a385de2c99dfccf10afc"
+    },
+    "gpio-routes/pico2-l293d-crispbasic.log": {
+      "bytes": 386,
+      "sha256": "80a0f566f1a443b13b2b569a1ba1676194abb309310a4b558dc9838600fdc98e"
+    },
+    "gpio-routes/serial-pico-gpio-motor-cowgol.json": {
+      "bytes": 2350,
+      "sha256": "84ef4de03040cee71f5c029e16ba872df29e34ec0de2022733ce5a66289e005e"
+    },
+    "gpio-routes/serial-pico-gpio-motor-cowgol.log": {
+      "bytes": 386,
+      "sha256": "d225cd172b936e79711570a6e11597aa55bd6d1d4a7f7ed1ac0206787d8cd635"
+    },
+    "gpio-routes/serial-pico-gpio-motor-logo.json": {
+      "bytes": 2332,
+      "sha256": "1df6e91aa2013e633912ca35e342f6d5570127001a529ddaae320c53eb15927e"
+    },
+    "gpio-routes/serial-pico-gpio-motor-logo.log": {
+      "bytes": 386,
+      "sha256": "25c3890e07a524628d72dfa3e12a90c2a762ff5f31d44e9081d2c4f47ba9ac83"
+    },
+    "gpio-routes/serial-pico-gpio-motor-pascal.json": {
+      "bytes": 2320,
+      "sha256": "8d0f9c56f3e239cf3da14b633002240291007d85444ab4b624ce3099157dd428"
+    },
+    "gpio-routes/serial-pico-gpio-motor-pascal.log": {
+      "bytes": 387,
+      "sha256": "70bad3acbd404dbef23b65e2bc55ab26adb93826892e96c94ccbe8997b317b1f"
+    },
+    "gpio-routes/serial-pico2-gpio-motor-cowgol.json": {
+      "bytes": 2380,
+      "sha256": "15421251decd900f3baf81f7032239c0cb58b3ec0b2c054efd582e17bd1d83cf"
+    },
+    "gpio-routes/serial-pico2-gpio-motor-cowgol.log": {
+      "bytes": 386,
+      "sha256": "f56e4c3fe8f6ffa22da5aebdfb2cb9dd77ef7247052b002e438ccc4fece49bb6"
+    },
+    "gpio-routes/serial-pico2-gpio-motor-logo.json": {
+      "bytes": 2408,
+      "sha256": "38b2b3292940b415cab8e2cfa3fd5944591631eb6a2eb8e8c4f21dd9b29bc635"
+    },
+    "gpio-routes/serial-pico2-gpio-motor-logo.log": {
+      "bytes": 386,
+      "sha256": "ada32e968320f36cbee09a207f44e483f691a67676e5a2368037fcf6673f787f"
+    },
+    "gpio-routes/serial-pico2-gpio-motor-pascal.json": {
+      "bytes": 2364,
+      "sha256": "ec0a765fcf5d6e783b144f5120d7fbcfcfbb40972c04d879bbddde00b4b9afb5"
+    },
+    "gpio-routes/serial-pico2-gpio-motor-pascal.log": {
+      "bytes": 387,
+      "sha256": "d6ba01967bb3f4b29249c87de61c7bb687a47ca66afaeb749c916bdf2537ec73"
+    },
+    "gpio-routes/serial-pico2-gpio-peripherals-cowgol.json": {
+      "bytes": 981,
+      "sha256": "f0fd1b69e132ae1d961a66f8f3f6588f652d7140bacc38e6bc4fbe0510a78b95"
+    },
+    "gpio-routes/serial-pico2-gpio-peripherals-cowgol.log": {
+      "bytes": 387,
+      "sha256": "cf9f78cad236658d493b05f36bf73db4239c77241f02fccb99147e9e1bfa5e74"
+    },
+    "gpio-routes/serial-pico2-gpio-peripherals-crispbasic.json": {
+      "bytes": 993,
+      "sha256": "f4a99d85f3f473e1f45ace53702a3ad4cadeae5d120f56b9137fa069c556e332"
+    },
+    "gpio-routes/serial-pico2-gpio-peripherals-crispbasic.log": {
+      "bytes": 385,
+      "sha256": "c9b7cfb78dd7424330b35c06164f025c0659916d5c66da13792cdecc58f41a58"
+    },
+    "gpio-routes/serial-pico2-gpio-peripherals-logo.json": {
+      "bytes": 990,
+      "sha256": "f880f5eeafd5082190fb28b2df275370ccdf5fff072d38c9ec362f3086b01b97"
+    },
+    "gpio-routes/serial-pico2-gpio-peripherals-logo.log": {
+      "bytes": 386,
+      "sha256": "dc345ad74be28efca618adb3b62dded59188a3a69269968a838aa8e05a0850da"
+    },
+    "gpio-routes/serial-pico2-gpio-peripherals-pascal.json": {
+      "bytes": 982,
+      "sha256": "4aac51539f8e19a60c88700fa5316afb429c5bcc8a09ca5898bbffa52e2a2138"
+    },
+    "gpio-routes/serial-pico2-gpio-peripherals-pascal.log": {
+      "bytes": 387,
+      "sha256": "1959919702df4eb124307006e92c9d3dadf71ba1f140fd653a50f254c3adec24"
+    },
+    "gpio-routes/serial-pico2-l293d-cowgol.json": {
+      "bytes": 1576,
+      "sha256": "d09b2ea4fb70eeee34f7f729c88c598fbba5fa641936d2fda718e020ae1cfdfc"
+    },
+    "gpio-routes/serial-pico2-l293d-cowgol.log": {
+      "bytes": 386,
+      "sha256": "b0c9b5bd30b65a1dbbd3c7c507603027adb549b91a43249ea1803c951e738fbf"
+    },
+    "gpio-routes/serial-pico2-l293d-logo.json": {
+      "bytes": 1578,
+      "sha256": "32ec498a3330a911dfc768b402812c0cd03f46caf51d6eaacd021109516c544a"
+    },
+    "gpio-routes/serial-pico2-l293d-logo.log": {
+      "bytes": 386,
+      "sha256": "a7a7de83f864b50a5394aad7b1f78e477200c924f4f67dcdef31922e3bc04f05"
+    },
+    "gpio-routes/serial-pico2-l293d-pascal.json": {
+      "bytes": 1578,
+      "sha256": "2584433e65a18817a6325024ebc24f1a2791199c26657371a065fc63e47ffc0a"
+    },
+    "gpio-routes/serial-pico2-l293d-pascal.log": {
+      "bytes": 387,
+      "sha256": "8eb4b1a095e111353ad33bfba95c4f6943742b88e8bba078c03957148bf5f4c7"
+    },
+    "labwired-pico2.test.mjs": {
+      "bytes": 11140,
+      "sha256": "1c95ebb3aed63fff6beaf4b987e60496c131da04a8bb1691be03ae13707dd5f3"
+    },
+    "new-inputs.json": {
+      "bytes": 10816,
+      "sha256": "e6282b5fc5970470710ffcef5ff5dd2167ec68dc17176a331cd35a16f537ac6f"
+    },
+    "new-matrix-final.json": {
+      "bytes": 8829,
+      "sha256": "d6944d7ccffa297e832cbb306cede7c1bd58bd5ffbdd0d982b26b82e1a4141b8"
+    },
+    "new-matrix-results.json": {
+      "bytes": 2505,
+      "sha256": "5e9ee73981f7b15293296bdf2ce65beeca6b46e528dd3dc79cdedbc44bcacc58"
+    },
+    "old-adapter-bmp280-exit.json": {
+      "bytes": 387,
+      "sha256": "c6a0649db546bd56e57f623695e536fbb9d979b95b1c3ec326c1339312fc55d4"
+    },
+    "old-adapter-bmp280.json": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "old-adapter-bmp280.log": {
+      "bytes": 940,
+      "sha256": "bc216aea93f7ede21265e5bf6111db7cc48a77a3a591074fbf1396fab48c9ea9"
+    },
+    "original-inputs.json": {
+      "bytes": 7347,
+      "sha256": "4343e689e3ee8791e18ae80fc24a3d8ac56dedf22654634038dbfb46b1e5c994"
+    },
+    "original-matrix.jsonl": {
+      "bytes": 15834,
+      "sha256": "d21888727775ff7d4fc11fd219fc4e9875ad187a95b8fe61b5d1d0899c15309e"
+    },
+    "original-matrix.log": {
+      "bytes": 385,
+      "sha256": "ae1c1942e73098ce7ba61f2b976fc7bccb8b6bf5ac01f895dce790b865e06ec0"
+    },
+    "qualification.json": {
+      "bytes": 2825,
+      "sha256": "d6c6ec99634255873119926393168b21164b1592b1aa07f595e12b9095ab1860"
+    },
+    "rollback-contracts.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rollback-contracts.tap": {
+      "bytes": 5711,
+      "sha256": "7e36b2a459b7939ab6227823ce3cc06f8a663f4ef3285c4fd695ffacab956ea2"
+    },
+    "run-remaining.py": {
+      "bytes": 3546,
+      "sha256": "ba14119d455383756bda9805ebefac588be07109a790e911083fe0f1c6a273e4"
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 - Owner: Codex.
 - Branch: feat/arcade-aot-expressions-and-loops.
-- Isolated VPS worktree: /mnt/volume1/brickwright-microbit-uart-integration.
+- Worktree: isolated VPS checkout.
 - Base: a46f7bab.
 - Status: CLAIMED.
 - Scope: structured loops and iteration control, integer operations and typed

@@ -1,0 +1,38 @@
+TAP version 13
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/crispbasic-wasm-build.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CrispBASIC toolchain contract and artifact validation over HTTP
+ok 1 - CrispBASIC toolchain contract and artifact validation over HTTP
+  ---
+  duration_ms: 177.966629
+  type: 'test'
+  ...
+# Subtest: Electron requires isolation before uploading and restricts builds to its guest and display
+ok 2 - Electron requires isolation before uploading and restricts builds to its guest and display
+  ---
+  duration_ms: 27.959549
+  type: 'test'
+  ...
+# Subtest: Electron HTTP builds run in a real worker on both Wasm targets
+ok 3 - Electron HTTP builds run in a real worker on both Wasm targets
+  ---
+  duration_ms: 1277.92176
+  type: 'test'
+  ...
+# Subtest: both HTTP debug builds stop at USR, inspect an array, step through the guest and return to BASIC
+ok 4 - both HTTP debug builds stop at USR, inspect an array, step through the guest and return to BASIC
+  ---
+  duration_ms: 3422.735737
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5173.921364

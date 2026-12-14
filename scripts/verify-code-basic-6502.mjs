@@ -1031,6 +1031,7 @@ try {
             await screenshot(page, 'failure');
             console.error({profile: await profile(page).evaluateAll(selects => selects[0]?.value),
                 output: await output(page).allTextContents(), problems: await page.locator('.bw-code-problem').allTextContents(),
+                editorError: await page.locator('[data-pseudocode-importer-load-error]').allTextContents(),
                 errors, serviceRequests});
         } catch (captureError) {
             console.error('Could not inspect the failed page', captureError.message);

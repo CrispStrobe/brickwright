@@ -112,9 +112,13 @@ try {
     await see('CHOOSE AN ACTIVITY');
     await press('3', 'Enter');
     await see('P I A N O');
-    await press('a');
-    await see('Note C4   Pitch 53');
-    await page.waitForFunction(() => window.peak() > 0.005);
+    // Sample while the note plays. Waiting for the canvas first can miss the
+    // entire sound, especially when the emulator and renderer share a CPU.
+    await page.waitForFunction(() => window.peak() === 0);
+    await Promise.all([
+        page.waitForFunction(() => window.peak() > 0.005),
+        press('a').then(() => see('Note C4   Pitch 53'))
+    ]);
     await press('s');
     await see('Pitch 61');
     assert.deepEqual(await canvas.evaluate(el => [el.width, el.height]), [640, 512]);

@@ -1,0 +1,70 @@
+{
+  "schema": "bw.native-app-current-pin-alignment-evidence.v1",
+  "recordedDate": "2026-12-14",
+  "candidateBase": "a1f30e5bdb36e76adb1956acbdb2bc9096fe888b",
+  "candidateDescription": "base plus exactly five live CUI reference substitutions in three files; supplier inputs are recorded in supplier-histories.md",
+  "node": "v24.24.0",
+  "exitCode": 0,
+  "summary": {
+    "tests": 137,
+    "pass": 136,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 1,
+    "todo": 0
+  },
+  "supplierHistoryPortionsExecuted": 4,
+  "supplierHistoryPortionsSkipped": 0,
+  "rawStdoutBytes": 0,
+  "selectedFiles": [
+    "test/crispbasic-vendor-identity.test.mjs",
+    "test/i80386-freedos-circuits-source.test.mjs",
+    "test/package-provenance.test.mjs",
+    "test/package-source-authority.test.mjs",
+    "test/package-upstream-notices.test.mjs",
+    "test/pin-file-integrity.test.mjs",
+    "test/pin-move-chain-absence.test.mjs",
+    "test/pin-move-chain.test.mjs",
+    "test/pin-only-moves-with-flag.test.mjs",
+    "test/pinned-packages.test.mjs",
+    "test/static-provenance.test.mjs"
+  ],
+  "files": {
+    "README.md": {
+      "bytes": 6777,
+      "sha256": "6f1686d2bb67f31e42de712f647be9ce3e7fa0f64ec4fe8da4c47805cf075405"
+    },
+    "after-hashes.json": {
+      "bytes": 2261,
+      "sha256": "d0a6a9929c1781ec884488cf7c403ce71a19c2a2378d28a05774e19054c3cd9e"
+    },
+    "baseline-results.md": {
+      "bytes": 76989,
+      "sha256": "dc15b2919955b8f4745bbbfafc104975eb5581e3a4c3c4711d769f14b9a567a3"
+    },
+    "baseline.census.json": {
+      "bytes": 2112,
+      "sha256": "d0b6bc7bd90a144250cdd2bd4bbaaa011659e8aa79282faacee92e75b4f0eecd"
+    },
+    "before-hashes.json": {
+      "bytes": 2262,
+      "sha256": "d813f0b527a95f836100bf2a5f1f7ea66cba04f9770dd53ccbb067886939ee0b"
+    },
+    "history-provenance.census.json": {
+      "bytes": 2311,
+      "sha256": "b5794ea1d3e5fd0a4ede7542790c4724643f6fb07de4353702176e366a3c469c"
+    },
+    "history-provenance.runner.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "history-provenance.tap": {
+      "bytes": 33651,
+      "sha256": "838ddf06ef27427e4ac18708bda80d92468aa42404d1669a8c7138b9a9ad169a"
+    },
+    "supplier-histories.md": {
+      "bytes": 937,
+      "sha256": "0a34126aefb0e0351fb163afbd686ca2fc235e27b1490e1c6b4819637237b466"
+    }
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "files": {
+    "scripts/verify-crisplib-display-sensor-servo-matrix.mjs": {
+      "bytes": 3100,
+      "sha256": "a0eb1da10f945b69040d3783826d2cf3bef7f7fc767463b4bd6b3ae25c0a5ae1"
+    },
+    "scripts/verify-crisplib-display-sensor-servo.mjs": {
+      "bytes": 14981,
+      "sha256": "91d789dce545e5d30d6e9aa2da0fef4ac33ca57e89af590cec58364c89a4aec7"
+    },
+    "packages/scratch-gui/static/labwired/labwired_wasm_bg.wasm": {
+      "bytes": 19605959,
+      "sha256": "d8f4ffb060a50730edb1fb1eabc20d445688c7c9ea5dac2cb479f4fa3b85b6fa"
+    },
+    "packages/scratch-gui/static/labwired/labwired_wasm.js": {
+      "bytes": 160223,
+      "sha256": "f837bd86eb9c09abd119733a9201aebd584d11742f5ed459b1ad03027f395d3a"
+    },
+    "overlay/scratch-gui/native-examples/index.json": {
+      "bytes": 285857,
+      "sha256": "8d880bbf9937d5aba34decdc36d8743a86d9aa330493a89b61606bb49fa82639"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-sh1106-text/circuit.json": {
+      "bytes": 3225,
+      "sha256": "3e13c18572a266bb1536f31c3b2d7d7ba04969c65d8d5d629b4f2e63f1b572fa"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-sh1106-text/cowgol.elf": {
+      "bytes": 50428,
+      "sha256": "9d925be6f30cff153901be941705d7e96d2f30aa71e0b48c9ee6b83d3f0e731d"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-sh1106-text/crispbasic.elf": {
+      "bytes": 49424,
+      "sha256": "f1f45186b8c8971fb9745129d83666b16e86826721d535cdf4c2d3772e623fac"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-sh1106-text/intro.de.md": {
+      "bytes": 216,
+      "sha256": "9739eb7c751cbc2555d09319871e032847a117178fc0fde611971ca3b4f051c6"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-sh1106-text/intro.md": {
+      "bytes": 224,
+      "sha256": "f4e986aea1408ed41577951cb6330a6fef7d44032a1e7b757b2c37f0ed4f4b75"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-sh1106-text/logo.elf": {
+      "bytes": 66912,
+      "sha256": "12b33c4d626da8c217ea7c3553ad142a3c854a6f4a1d98c7fa5e78d9032ae563"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-servo/circuit.json": {
+      "bytes": 2958,
+      "sha256": "67341828e0b68dae80cbcf521926d33ab89c0c89bc1ebf9c36a1f714405779d4"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-servo/cowgol.elf": {
+      "bytes": 44840,
+      "sha256": "32130a02b880ec4128fd4f4358b4a30b6edc5b976737e5d438cd469edc6a4a5b"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-servo/crispbasic.elf": {
+      "bytes": 44124,
+      "sha256": "60b7ed58eea3b381ca0be1085c023141cbeabd52ddbcc521546ce9e38ee4673e"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-servo/intro.de.md": {
+      "bytes": 440,
+      "sha256": "d40260a007fd331afcbfbd0dd34d90880cd291073bd71f86075f476a51a4d1ac"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-servo/intro.md": {
+      "bytes": 394,
+      "sha256": "6c89efc58c362059a0ac43e34b765e5dea6649bab9ee8d2a67417dce9f8f29be"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-servo/logo.elf": {
+      "bytes": 61144,
+      "sha256": "43881c30b6ae374b10df7b118d8b87800f8cd952bfddc512cbd75a492146a887"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-oled-text/circuit.json": {
+      "bytes": 3193,
+      "sha256": "05c6f6b377a9796c65ac7c7e23b3af5eb5e2c7f8cb4dfc89ae94b434dc06ab4a"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-oled-text/cowgol.elf": {
+      "bytes": 50416,
+      "sha256": "504aeae91b242b9a42de1abb25afac6368e27c449526ea3cb2ae757bd764221a"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-oled-text/crispbasic.elf": {
+      "bytes": 49428,
+      "sha256": "57884b86eb5f47b3f2a24e1729c9b9da493d492cc7e0a7c1c20c5c9e0fb1e5cf"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-oled-text/intro.de.md": {
+      "bytes": 217,
+      "sha256": "bec3ae82729be4bd63adf28fb8f51c19883dccf5939a6484d29efb62f1621d4d"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-oled-text/intro.md": {
+      "bytes": 225,
+      "sha256": "3fe3771ddfc21c82535406c950ee256b37cc3321d5074c5cc97db1bd1de017d8"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-oled-text/logo.elf": {
+      "bytes": 66856,
+      "sha256": "3ea676f522f6219be434f4c04cebad9e7384ac2494803ccfd06aba791ef0c731"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-lcd20/circuit.json": {
+      "bytes": 8195,
+      "sha256": "951ee84501b4b726ccd512b5cb64e05cdcb2c3ddb19b945ab8a7f178e236e42f"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-lcd20/cowgol.elf": {
+      "bytes": 48156,
+      "sha256": "f89ec7b99be349d3f50ced344dbfd084dbd7ad0c1a7c42f59d989c596f3ee7fe"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-lcd20/crispbasic.elf": {
+      "bytes": 47144,
+      "sha256": "dd57d78866e872b600cb7ecd8a572088f32c279544048a34ae43a21de99bb63d"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-lcd20/intro.de.md": {
+      "bytes": 379,
+      "sha256": "c36424a787268adde342b2887c71cef2d44c1150adc90265ad1363a0b9006f71"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-lcd20/intro.md": {
+      "bytes": 475,
+      "sha256": "84aac370ad502481312f47cabd4c4a3c27e70c7d5baf5b5a47bd45a9198d7f64"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-lcd20/logo.elf": {
+      "bytes": 64828,
+      "sha256": "1033047aea35ef0cb8532ac14f9f2052ef23d4ed8beb8d89493afefad95295a2"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-bmp280/circuit.json": {
+      "bytes": 7323,
+      "sha256": "edb3e2631c57a38f993d66dac5074b3b47c551b20d69cc9ea0e69ca218bbe28e"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-bmp280/cowgol.elf": {
+      "bytes": 47140,
+      "sha256": "4e1bc8ccaab1e8e1e8ede7b4fb04b186827017dab35ce9983f353e699f5db276"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-bmp280/crispbasic.elf": {
+      "bytes": 46120,
+      "sha256": "474bec201b27cfde52e7527724131b6aa9d60b9cbf1dd6b657abb91539fc17f6"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-bmp280/intro.de.md": {
+      "bytes": 423,
+      "sha256": "3e7c4a9a8bf4f6693cc2bc0cd806dd810aeccc4cf5b1c32dcb595e16f5d074c0"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-bmp280/intro.md": {
+      "bytes": 400,
+      "sha256": "35232dff7aa16f039d1528a896ce8a783801faedc31d04a1cd8d34ef8763e2e0"
+    },
+    "overlay/scratch-gui/native-examples/crisplib-pico2-bmp280/logo.elf": {
+      "bytes": 64172,
+      "sha256": "1d5cfde447c5f44ecf133d5f991cfce0f68147946cdea67edc774288aac573e0"
+    },
+    "overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js": {
+      "bytes": 9232,
+      "sha256": "22ab86814fff789e1ea5b1b0e1ec94aca8096880aa8df01ffb8cdedc947a6684"
+    },
+    "scripts/lib/crisplib-oled-frame.mjs": {
+      "bytes": 2028,
+      "sha256": "8c07ae29ec8aef4f20f019ac0083fd242f727d436d790986fd7914477c614c5d"
+    },
+    "scripts/lib/crisplib-i2c-trace.mjs": {
+      "bytes": 1375,
+      "sha256": "6656277ab5dbf94b38e224f7675a744a0c43927c625529a7bfab9c0422a19143"
+    }
+  },
+  "notes": [
+    {
+      "file": "overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js",
+      "role": "current loader adds validatePico2Elf; the labwiredFirmwareImage function used by the preserved verifier is unchanged"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "exit": 0,
+  "seconds": 365.324,
+  "command": [
+    "node",
+    "scripts/verify-crisplib-display-sensor-servo-matrix.mjs",
+    "pico2"
+  ],
+  "stdout": "/home/agent/bw-pico2-current-proof-17864/current-matrix.jsonl",
+  "stderr": "/home/agent/bw-pico2-current-proof-17864/current-matrix.log"
+}

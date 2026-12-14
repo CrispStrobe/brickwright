@@ -1,0 +1,9 @@
+  ok    i8086-blink-demo.bin  32768 bytes  4f9d09331bdf37c6
+  ok    i8086-cga-gfx-demo.bin  32768 bytes  39fe4f6e277180f5
+  ok    i8086-desk-demo.bin  32768 bytes  51b8940c9c5234b6
+  ok    i8086-ega-demo.bin  32768 bytes  9b35f9e4a4492cbd
+  ok    i8086-hercules-demo.bin  32768 bytes  dd6399cbcce5afa3
+  ok    i8086-keyboard-demo.bin  32768 bytes  88d66b132eff501e
+  ok    i8086-vga-demo.bin  32768 bytes  803cd82a0be9e661
+
+Manifest written: overlay/scratch-gui/static/roms/i8086-demos.provenance.json (7 ROMs at af38f0f26)

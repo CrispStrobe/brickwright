@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-14",
+  "node": "v24.24.0",
+  "candidate": "c83564784b567a859cb72704413057282cd91962",
+  "reference": "ff123355407f79a91f808e31222dcca5d51ea87f",
+  "runtimeSha256": "31160f93e4d4bb5a4a0ea4fbfa362cec5e6a8069da1d963048b43d1a2217f107",
+  "osSha256": "b63f851d79498f598999d923b7c9f62e2525c34f0b9cd2d4b328b89d622dcda4",
+  "basicSha256": "45bd55dc0f6f0f8f1fe9e2481de7def206565eec8f600ba3068b849ca4132079",
+  "supplier": {
+    "repository": "CrispStrobe/bw-board",
+    "commit": "c584734bbe72fc962e8a089b7de97614262afad9",
+    "verifiedBlobs": {
+      "src/nmos6502.js": "69b7509c6a8f76d39dea2651417248db0b2444bb",
+      "src/w65c02.js": "0da494fce5ea5d8e7e4be42418e4e6e78fe0629b"
+    }
+  },
+  "files": [
+    "test/electron-6502-sessions.test.mjs",
+    "test/electron-basic-ii-gallery.test.mjs",
+    "test/electron-cassette.test.mjs",
+    "test/electron-drawing.test.mjs",
+    "test/electron-gomoku.test.mjs",
+    "test/electron-historical.test.mjs",
+    "test/electron-keyboard.test.mjs",
+    "test/electron-learner-capacity.test.mjs",
+    "test/electron-memory.test.mjs",
+    "test/electron-wave-6502.test.mjs",
+    "test/electron-projects.test.mjs",
+    "test/electron-solver.test.mjs",
+    "test/electron-tape.test.mjs",
+    "test/electron-projection.test.mjs",
+    "test/crispbasic-electron-machine.test.mjs",
+    "test/crispbasic-electron-session.test.mjs",
+    "test/electron-motion-6502.test.mjs"
+  ],
+  "invocation": {
+    "environment": {
+      "ELKJS": "<pinned-reference>",
+      "ELECTRON_ROMS": "<pinned-reference>"
+    },
+    "argv": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-reporter=tap",
+      "--test-reporter-destination=<evidence>/run.tap",
+      "--test-reporter=./scripts/lib/test-census-reporter.mjs",
+      "--test-reporter-destination=<evidence>/census.json",
+      "test/electron-6502-sessions.test.mjs",
+      "test/electron-basic-ii-gallery.test.mjs",
+      "test/electron-cassette.test.mjs",
+      "test/electron-drawing.test.mjs",
+      "test/electron-gomoku.test.mjs",
+      "test/electron-historical.test.mjs",
+      "test/electron-keyboard.test.mjs",
+      "test/electron-learner-capacity.test.mjs",
+      "test/electron-memory.test.mjs",
+      "test/electron-wave-6502.test.mjs",
+      "test/electron-projects.test.mjs",
+      "test/electron-solver.test.mjs",
+      "test/electron-tape.test.mjs",
+      "test/electron-projection.test.mjs",
+      "test/crispbasic-electron-machine.test.mjs",
+      "test/crispbasic-electron-session.test.mjs",
+      "test/electron-motion-6502.test.mjs"
+    ]
+  },
+  "testFilesSha256": {
+    "test/electron-6502-sessions.test.mjs": "415bc098397ccdeb0d74fd462eb2b511fed0bf1322a9000a04c82559386bbbdd",
+    "test/electron-basic-ii-gallery.test.mjs": "8717ae51d38965c40ad450f30a1bc43347a145ce434fb97083e47cbba3218e3c",
+    "test/electron-cassette.test.mjs": "0ddb514e437520b56ad4ce876d45793ae9be83d7d9c2de1317118f2e6947e8d4",
+    "test/electron-drawing.test.mjs": "143a3387e49b6d03ca2684de032bc53524e84b23cf7324e115064dcdad034933",
+    "test/electron-gomoku.test.mjs": "60249d57768c83666c942c6bbd8adbb64e0e6677209ac7f2f339950f67873e88",
+    "test/electron-historical.test.mjs": "4178931b58994346a7c36298adf66dc6aad48069d6a0bac476be7ed573fd2ee9",
+    "test/electron-keyboard.test.mjs": "6627882d26b83052074a22d2ac79619d16b0f9b3583ecbcf27469d07430f2bcb",
+    "test/electron-learner-capacity.test.mjs": "3ea60dad7f3b18d83f8629acdcd12e61d58d157b7da6d3654eba4e1a5e1f5dd1",
+    "test/electron-memory.test.mjs": "dba2bc32bf0a7dba756f7b0d708072d44c4d99793d9d0d5f580ecbaf8c8f1706",
+    "test/electron-wave-6502.test.mjs": "417520f9f06ca750c959739303bf0b9bbb0249a4e10a9fca2e7158843ceea2c6",
+    "test/electron-projects.test.mjs": "0664316cafa78fe725beffb843b752c1d7ba65a4308c8f3932b90b513c1eaeb5",
+    "test/electron-solver.test.mjs": "483db605feca843a186387f07c97d282b3225bdfdd9156d4c14ba4971ff86af3",
+    "test/electron-tape.test.mjs": "e77a6bf5fc9c50914e7f82995f182f7aa4880c5c81549942dc5cd97231c16468",
+    "test/electron-projection.test.mjs": "46476e683894a54872992e1462f2cfb6d661dedee182a2e9ad6c153cc9cf13af",
+    "test/crispbasic-electron-machine.test.mjs": "3bdaafea2aad8b7dfd372ded89e69b6277a05f330253f387bbd2fcd84f499c74",
+    "test/crispbasic-electron-session.test.mjs": "22f5293e423128e41a0c79a9751c969f69dedd74e13a23e766f5f5a0f9a5695b",
+    "test/electron-motion-6502.test.mjs": "83414e8c31df23d60145e241a8e63d361ca4fbe4b0d62dde22589409f9c63b0c"
+  }
+}
