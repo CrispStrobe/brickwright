@@ -19,6 +19,7 @@ if (sdkPath) {
     const read = name => readFile(resolve(sdkPath, name), 'utf8');
     const providerPaths = {
         'provider/circuit_devices.c': 'c/core/circuit_devices.c',
+        'provider/oled-init.h': 'c/core/oled-init.h',
         'provider/gpio.c': 'c/core/gpio.c',
         'provider/pcf8574.c': 'c/core/pcf8574.c',
         'provider/hd44780.c': 'c/core/hd44780.c',
@@ -75,7 +76,7 @@ if (sdkPath) {
         ...['gpio.c', 'l293d_circuit.c', 'circuit_api.c', 'circuit_text.c', 'circuit_devices.c', 'i2c_gpio.c',
             'hd44780.c', 'pcf8574.c', 'i2c_peripherals.c', 'i2c_sensors.c', 'spi_peripherals.c',
             'ssd1306_canvas.c', 'ssd1306_circuit.c', 'ssd1306_font.h', 'lcd_circuit.c',
-            'lcd-console.h', 'oled-canvas-circuit.h', 'bmp280-circuit.h', 'i2c-peripheral-circuit.h',
+            'lcd-console.h', 'oled-init.h', 'oled-canvas-circuit.h', 'bmp280-circuit.h', 'i2c-peripheral-circuit.h',
             'i2c-snapshot-circuit.h', 'spi-sensor-circuit.h']
             .map(name => `c/core/${name}`)
     ]);
