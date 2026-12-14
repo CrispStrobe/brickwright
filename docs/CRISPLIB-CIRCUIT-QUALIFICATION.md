@@ -2233,3 +2233,29 @@ done
 ```
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-device-cards.md)
+
+### Individual I²C sensors on Pico and Pico 2
+
+The TCS34725, INA219, MPU6050, VEML7700, and SGP30 Circuit cards each offer
+**Pico** and **Pico 2** for ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and
+ACK Pascal. The first four devices share the controller's 3.3 V rail. The
+SGP30 runs at 1.8 V behind a bidirectional level shifter.
+
+The 50 firmware routes pass 200 wired replay cases, including two cold boots
+and address NACK for each image. TCS34725 adds wrong ID and not-ready cases,
+MPU6050 adds a wrong ID, and SGP30 corrupts the two CRC bytes separately.
+The replay checks the data bytes, I²C timing, open-drain pin release, and idle
+sensor-side voltage. The ten edited CrispBASIC ZIPs were rebuilt, reimported,
+and replayed on the saved circuits. Testing covers the wired simulators.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-pico-i2c-sensors.mjs "$device" "$examples/crisplib-pico-$device/$lang.uf2" --pico
+    node scripts/verify-crisplib-pico-i2c-sensors.mjs "$device" "$examples/crisplib-pico2-$device/$lang.elf"
+  done
+done
+```
+
+[Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)

@@ -364,7 +364,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.ok(variant.nativeByDevice.pico.files.rom.endsWith('.uf2'));
         }
     }
-    const dedicatedI2c = ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02'];
+    const dedicatedI2c = ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',
+        'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30'];
     for (const family of ['i2c-peripherals', 'spi-sensors', 'sensor-snapshots',
         ...dedicatedI2c]) {
         const card = cardsById.get(`crisplib-${family}`);
@@ -385,7 +386,9 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     const ack = color.variants.find(variant => variant.label === 'ACK EM BASIC');
     assert.equal(ack.nativeByDevice.stc89c52rc.authored, 'stc89c52rc');
     assert.equal(ack.nativeByDevice.stm32g030.authored, 'stm32g030');
-    assert.equal(resolveCrispLibGalleryChoice(color, {device: 'pico', variant: ack.id}).example, color);
+    const picoColor = resolveCrispLibGalleryChoice(color, {device: 'pico', variant: ack.id});
+    assert.equal(picoColor.example.files.circuit, 'crisplib-pico-tcs34725/circuit.json');
+    assert.equal(picoColor.example.files.rom, 'crisplib-pico-tcs34725/ack-basic.uf2');
     assert.equal(resolveCrispLibGalleryChoice(color).options.device, color.authored);
     assert.ok(resolveCrispLibGalleryChoice(color, {device: 'z80'}).error);
 });

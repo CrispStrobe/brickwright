@@ -1,0 +1,192 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 190,
+      "y": 235,
+      "params": {
+        "variant": "pico2"
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 290,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 410,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "color",
+      "kind": "tcs34725",
+      "x": 675,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "int",
+        "led"
+      ],
+      "params": {
+        "clear": 50000,
+        "red": 256,
+        "green": 30219,
+        "blue": 65535
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "supply-pos-color-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-color-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "level-lv1-color-scl",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullScl-b-MCU-P1.6",
+      "from": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gp5"
+      }
+    },
+    {
+      "id": "level-lv2-color-sda",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullSda-b-MCU-P1.7",
+      "from": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gp4"
+      }
+    },
+    {
+      "id": "pico-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      }
+    },
+    {
+      "id": "pico-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      }
+    }
+  ]
+}

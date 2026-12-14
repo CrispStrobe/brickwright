@@ -10748,5 +10748,880 @@
       "introDE": "crisplib-pico-at24c02/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tcs34725-ack-basic",
+    "title": {
+      "en": "CrispLib Pico TCS34725 color sensor · ACK EM BASIC",
+      "de": "CrispLib Pico TCS34725-Farbsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tcs34725/circuit.json",
+      "rom": "crisplib-pico-tcs34725/ack-basic.uf2",
+      "intro": "crisplib-pico-tcs34725/intro.md",
+      "introDE": "crisplib-pico-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tcs34725-crispbasic",
+    "title": {
+      "en": "CrispLib Pico TCS34725 color sensor · CrispBASIC",
+      "de": "CrispLib Pico TCS34725-Farbsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tcs34725/circuit.json",
+      "rom": "crisplib-pico-tcs34725/crispbasic.uf2",
+      "intro": "crisplib-pico-tcs34725/intro.md",
+      "introDE": "crisplib-pico-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tcs34725-logo",
+    "title": {
+      "en": "CrispLib Pico TCS34725 color sensor · CrispLogo",
+      "de": "CrispLib Pico TCS34725-Farbsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tcs34725/circuit.json",
+      "rom": "crisplib-pico-tcs34725/logo.uf2",
+      "intro": "crisplib-pico-tcs34725/intro.md",
+      "introDE": "crisplib-pico-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tcs34725-cowgol",
+    "title": {
+      "en": "CrispLib Pico TCS34725 color sensor · Cowgol",
+      "de": "CrispLib Pico TCS34725-Farbsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tcs34725/circuit.json",
+      "rom": "crisplib-pico-tcs34725/cowgol.uf2",
+      "intro": "crisplib-pico-tcs34725/intro.md",
+      "introDE": "crisplib-pico-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tcs34725-pascal",
+    "title": {
+      "en": "CrispLib Pico TCS34725 color sensor · ACK Pascal",
+      "de": "CrispLib Pico TCS34725-Farbsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tcs34725/circuit.json",
+      "rom": "crisplib-pico-tcs34725/pascal.uf2",
+      "intro": "crisplib-pico-tcs34725/intro.md",
+      "introDE": "crisplib-pico-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ina219-ack-basic",
+    "title": {
+      "en": "CrispLib Pico INA219 current monitor · ACK EM BASIC",
+      "de": "CrispLib Pico INA219-Stromsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ina219/circuit.json",
+      "rom": "crisplib-pico-ina219/ack-basic.uf2",
+      "intro": "crisplib-pico-ina219/intro.md",
+      "introDE": "crisplib-pico-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ina219-crispbasic",
+    "title": {
+      "en": "CrispLib Pico INA219 current monitor · CrispBASIC",
+      "de": "CrispLib Pico INA219-Stromsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ina219/circuit.json",
+      "rom": "crisplib-pico-ina219/crispbasic.uf2",
+      "intro": "crisplib-pico-ina219/intro.md",
+      "introDE": "crisplib-pico-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ina219-logo",
+    "title": {
+      "en": "CrispLib Pico INA219 current monitor · CrispLogo",
+      "de": "CrispLib Pico INA219-Stromsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ina219/circuit.json",
+      "rom": "crisplib-pico-ina219/logo.uf2",
+      "intro": "crisplib-pico-ina219/intro.md",
+      "introDE": "crisplib-pico-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ina219-cowgol",
+    "title": {
+      "en": "CrispLib Pico INA219 current monitor · Cowgol",
+      "de": "CrispLib Pico INA219-Stromsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ina219/circuit.json",
+      "rom": "crisplib-pico-ina219/cowgol.uf2",
+      "intro": "crisplib-pico-ina219/intro.md",
+      "introDE": "crisplib-pico-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ina219-pascal",
+    "title": {
+      "en": "CrispLib Pico INA219 current monitor · ACK Pascal",
+      "de": "CrispLib Pico INA219-Stromsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ina219/circuit.json",
+      "rom": "crisplib-pico-ina219/pascal.uf2",
+      "intro": "crisplib-pico-ina219/intro.md",
+      "introDE": "crisplib-pico-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mpu6050-ack-basic",
+    "title": {
+      "en": "CrispLib Pico MPU6050 motion sensor · ACK EM BASIC",
+      "de": "CrispLib Pico MPU6050-Bewegungssensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mpu6050/circuit.json",
+      "rom": "crisplib-pico-mpu6050/ack-basic.uf2",
+      "intro": "crisplib-pico-mpu6050/intro.md",
+      "introDE": "crisplib-pico-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mpu6050-crispbasic",
+    "title": {
+      "en": "CrispLib Pico MPU6050 motion sensor · CrispBASIC",
+      "de": "CrispLib Pico MPU6050-Bewegungssensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mpu6050/circuit.json",
+      "rom": "crisplib-pico-mpu6050/crispbasic.uf2",
+      "intro": "crisplib-pico-mpu6050/intro.md",
+      "introDE": "crisplib-pico-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mpu6050-logo",
+    "title": {
+      "en": "CrispLib Pico MPU6050 motion sensor · CrispLogo",
+      "de": "CrispLib Pico MPU6050-Bewegungssensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mpu6050/circuit.json",
+      "rom": "crisplib-pico-mpu6050/logo.uf2",
+      "intro": "crisplib-pico-mpu6050/intro.md",
+      "introDE": "crisplib-pico-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mpu6050-cowgol",
+    "title": {
+      "en": "CrispLib Pico MPU6050 motion sensor · Cowgol",
+      "de": "CrispLib Pico MPU6050-Bewegungssensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mpu6050/circuit.json",
+      "rom": "crisplib-pico-mpu6050/cowgol.uf2",
+      "intro": "crisplib-pico-mpu6050/intro.md",
+      "introDE": "crisplib-pico-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mpu6050-pascal",
+    "title": {
+      "en": "CrispLib Pico MPU6050 motion sensor · ACK Pascal",
+      "de": "CrispLib Pico MPU6050-Bewegungssensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mpu6050/circuit.json",
+      "rom": "crisplib-pico-mpu6050/pascal.uf2",
+      "intro": "crisplib-pico-mpu6050/intro.md",
+      "introDE": "crisplib-pico-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-veml7700-ack-basic",
+    "title": {
+      "en": "CrispLib Pico VEML7700 light sensor · ACK EM BASIC",
+      "de": "CrispLib Pico VEML7700-Lichtsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-veml7700/circuit.json",
+      "rom": "crisplib-pico-veml7700/ack-basic.uf2",
+      "intro": "crisplib-pico-veml7700/intro.md",
+      "introDE": "crisplib-pico-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-veml7700-crispbasic",
+    "title": {
+      "en": "CrispLib Pico VEML7700 light sensor · CrispBASIC",
+      "de": "CrispLib Pico VEML7700-Lichtsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-veml7700/circuit.json",
+      "rom": "crisplib-pico-veml7700/crispbasic.uf2",
+      "intro": "crisplib-pico-veml7700/intro.md",
+      "introDE": "crisplib-pico-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-veml7700-logo",
+    "title": {
+      "en": "CrispLib Pico VEML7700 light sensor · CrispLogo",
+      "de": "CrispLib Pico VEML7700-Lichtsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-veml7700/circuit.json",
+      "rom": "crisplib-pico-veml7700/logo.uf2",
+      "intro": "crisplib-pico-veml7700/intro.md",
+      "introDE": "crisplib-pico-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-veml7700-cowgol",
+    "title": {
+      "en": "CrispLib Pico VEML7700 light sensor · Cowgol",
+      "de": "CrispLib Pico VEML7700-Lichtsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-veml7700/circuit.json",
+      "rom": "crisplib-pico-veml7700/cowgol.uf2",
+      "intro": "crisplib-pico-veml7700/intro.md",
+      "introDE": "crisplib-pico-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-veml7700-pascal",
+    "title": {
+      "en": "CrispLib Pico VEML7700 light sensor · ACK Pascal",
+      "de": "CrispLib Pico VEML7700-Lichtsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-veml7700/circuit.json",
+      "rom": "crisplib-pico-veml7700/pascal.uf2",
+      "intro": "crisplib-pico-veml7700/intro.md",
+      "introDE": "crisplib-pico-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-sgp30-ack-basic",
+    "title": {
+      "en": "CrispLib Pico SGP30 gas sensor · ACK EM BASIC",
+      "de": "CrispLib Pico SGP30-Gassensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sgp30/circuit.json",
+      "rom": "crisplib-pico-sgp30/ack-basic.uf2",
+      "intro": "crisplib-pico-sgp30/intro.md",
+      "introDE": "crisplib-pico-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-sgp30-crispbasic",
+    "title": {
+      "en": "CrispLib Pico SGP30 gas sensor · CrispBASIC",
+      "de": "CrispLib Pico SGP30-Gassensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sgp30/circuit.json",
+      "rom": "crisplib-pico-sgp30/crispbasic.uf2",
+      "intro": "crisplib-pico-sgp30/intro.md",
+      "introDE": "crisplib-pico-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-sgp30-logo",
+    "title": {
+      "en": "CrispLib Pico SGP30 gas sensor · CrispLogo",
+      "de": "CrispLib Pico SGP30-Gassensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sgp30/circuit.json",
+      "rom": "crisplib-pico-sgp30/logo.uf2",
+      "intro": "crisplib-pico-sgp30/intro.md",
+      "introDE": "crisplib-pico-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-sgp30-cowgol",
+    "title": {
+      "en": "CrispLib Pico SGP30 gas sensor · Cowgol",
+      "de": "CrispLib Pico SGP30-Gassensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sgp30/circuit.json",
+      "rom": "crisplib-pico-sgp30/cowgol.uf2",
+      "intro": "crisplib-pico-sgp30/intro.md",
+      "introDE": "crisplib-pico-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-sgp30-pascal",
+    "title": {
+      "en": "CrispLib Pico SGP30 gas sensor · ACK Pascal",
+      "de": "CrispLib Pico SGP30-Gassensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sgp30/circuit.json",
+      "rom": "crisplib-pico-sgp30/pascal.uf2",
+      "intro": "crisplib-pico-sgp30/intro.md",
+      "introDE": "crisplib-pico-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico2-tcs34725-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 TCS34725 color sensor · ACK EM BASIC",
+      "de": "CrispLib Pico 2 TCS34725-Farbsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tcs34725/circuit.json",
+      "rom": "crisplib-pico2-tcs34725/ack-basic.elf",
+      "intro": "crisplib-pico2-tcs34725/intro.md",
+      "introDE": "crisplib-pico2-tcs34725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-tcs34725-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 TCS34725 color sensor · CrispBASIC",
+      "de": "CrispLib Pico 2 TCS34725-Farbsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tcs34725/circuit.json",
+      "rom": "crisplib-pico2-tcs34725/crispbasic.elf",
+      "intro": "crisplib-pico2-tcs34725/intro.md",
+      "introDE": "crisplib-pico2-tcs34725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-tcs34725-logo",
+    "title": {
+      "en": "CrispLib Pico 2 TCS34725 color sensor · CrispLogo",
+      "de": "CrispLib Pico 2 TCS34725-Farbsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tcs34725/circuit.json",
+      "rom": "crisplib-pico2-tcs34725/logo.elf",
+      "intro": "crisplib-pico2-tcs34725/intro.md",
+      "introDE": "crisplib-pico2-tcs34725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-tcs34725-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 TCS34725 color sensor · Cowgol",
+      "de": "CrispLib Pico 2 TCS34725-Farbsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tcs34725/circuit.json",
+      "rom": "crisplib-pico2-tcs34725/cowgol.elf",
+      "intro": "crisplib-pico2-tcs34725/intro.md",
+      "introDE": "crisplib-pico2-tcs34725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-tcs34725-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 TCS34725 color sensor · ACK Pascal",
+      "de": "CrispLib Pico 2 TCS34725-Farbsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tcs34725/circuit.json",
+      "rom": "crisplib-pico2-tcs34725/pascal.elf",
+      "intro": "crisplib-pico2-tcs34725/intro.md",
+      "introDE": "crisplib-pico2-tcs34725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ina219-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 INA219 current monitor · ACK EM BASIC",
+      "de": "CrispLib Pico 2 INA219-Stromsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ina219/circuit.json",
+      "rom": "crisplib-pico2-ina219/ack-basic.elf",
+      "intro": "crisplib-pico2-ina219/intro.md",
+      "introDE": "crisplib-pico2-ina219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ina219-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 INA219 current monitor · CrispBASIC",
+      "de": "CrispLib Pico 2 INA219-Stromsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ina219/circuit.json",
+      "rom": "crisplib-pico2-ina219/crispbasic.elf",
+      "intro": "crisplib-pico2-ina219/intro.md",
+      "introDE": "crisplib-pico2-ina219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ina219-logo",
+    "title": {
+      "en": "CrispLib Pico 2 INA219 current monitor · CrispLogo",
+      "de": "CrispLib Pico 2 INA219-Stromsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ina219/circuit.json",
+      "rom": "crisplib-pico2-ina219/logo.elf",
+      "intro": "crisplib-pico2-ina219/intro.md",
+      "introDE": "crisplib-pico2-ina219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ina219-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 INA219 current monitor · Cowgol",
+      "de": "CrispLib Pico 2 INA219-Stromsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ina219/circuit.json",
+      "rom": "crisplib-pico2-ina219/cowgol.elf",
+      "intro": "crisplib-pico2-ina219/intro.md",
+      "introDE": "crisplib-pico2-ina219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ina219-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 INA219 current monitor · ACK Pascal",
+      "de": "CrispLib Pico 2 INA219-Stromsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ina219/circuit.json",
+      "rom": "crisplib-pico2-ina219/pascal.elf",
+      "intro": "crisplib-pico2-ina219/intro.md",
+      "introDE": "crisplib-pico2-ina219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mpu6050-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 MPU6050 motion sensor · ACK EM BASIC",
+      "de": "CrispLib Pico 2 MPU6050-Bewegungssensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mpu6050/circuit.json",
+      "rom": "crisplib-pico2-mpu6050/ack-basic.elf",
+      "intro": "crisplib-pico2-mpu6050/intro.md",
+      "introDE": "crisplib-pico2-mpu6050/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mpu6050-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 MPU6050 motion sensor · CrispBASIC",
+      "de": "CrispLib Pico 2 MPU6050-Bewegungssensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mpu6050/circuit.json",
+      "rom": "crisplib-pico2-mpu6050/crispbasic.elf",
+      "intro": "crisplib-pico2-mpu6050/intro.md",
+      "introDE": "crisplib-pico2-mpu6050/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mpu6050-logo",
+    "title": {
+      "en": "CrispLib Pico 2 MPU6050 motion sensor · CrispLogo",
+      "de": "CrispLib Pico 2 MPU6050-Bewegungssensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mpu6050/circuit.json",
+      "rom": "crisplib-pico2-mpu6050/logo.elf",
+      "intro": "crisplib-pico2-mpu6050/intro.md",
+      "introDE": "crisplib-pico2-mpu6050/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mpu6050-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 MPU6050 motion sensor · Cowgol",
+      "de": "CrispLib Pico 2 MPU6050-Bewegungssensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mpu6050/circuit.json",
+      "rom": "crisplib-pico2-mpu6050/cowgol.elf",
+      "intro": "crisplib-pico2-mpu6050/intro.md",
+      "introDE": "crisplib-pico2-mpu6050/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mpu6050-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 MPU6050 motion sensor · ACK Pascal",
+      "de": "CrispLib Pico 2 MPU6050-Bewegungssensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mpu6050/circuit.json",
+      "rom": "crisplib-pico2-mpu6050/pascal.elf",
+      "intro": "crisplib-pico2-mpu6050/intro.md",
+      "introDE": "crisplib-pico2-mpu6050/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-veml7700-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 VEML7700 light sensor · ACK EM BASIC",
+      "de": "CrispLib Pico 2 VEML7700-Lichtsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-veml7700/circuit.json",
+      "rom": "crisplib-pico2-veml7700/ack-basic.elf",
+      "intro": "crisplib-pico2-veml7700/intro.md",
+      "introDE": "crisplib-pico2-veml7700/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-veml7700-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 VEML7700 light sensor · CrispBASIC",
+      "de": "CrispLib Pico 2 VEML7700-Lichtsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-veml7700/circuit.json",
+      "rom": "crisplib-pico2-veml7700/crispbasic.elf",
+      "intro": "crisplib-pico2-veml7700/intro.md",
+      "introDE": "crisplib-pico2-veml7700/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-veml7700-logo",
+    "title": {
+      "en": "CrispLib Pico 2 VEML7700 light sensor · CrispLogo",
+      "de": "CrispLib Pico 2 VEML7700-Lichtsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-veml7700/circuit.json",
+      "rom": "crisplib-pico2-veml7700/logo.elf",
+      "intro": "crisplib-pico2-veml7700/intro.md",
+      "introDE": "crisplib-pico2-veml7700/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-veml7700-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 VEML7700 light sensor · Cowgol",
+      "de": "CrispLib Pico 2 VEML7700-Lichtsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-veml7700/circuit.json",
+      "rom": "crisplib-pico2-veml7700/cowgol.elf",
+      "intro": "crisplib-pico2-veml7700/intro.md",
+      "introDE": "crisplib-pico2-veml7700/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-veml7700-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 VEML7700 light sensor · ACK Pascal",
+      "de": "CrispLib Pico 2 VEML7700-Lichtsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-veml7700/circuit.json",
+      "rom": "crisplib-pico2-veml7700/pascal.elf",
+      "intro": "crisplib-pico2-veml7700/intro.md",
+      "introDE": "crisplib-pico2-veml7700/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sgp30-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 SGP30 gas sensor · ACK EM BASIC",
+      "de": "CrispLib Pico 2 SGP30-Gassensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sgp30/circuit.json",
+      "rom": "crisplib-pico2-sgp30/ack-basic.elf",
+      "intro": "crisplib-pico2-sgp30/intro.md",
+      "introDE": "crisplib-pico2-sgp30/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sgp30-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 SGP30 gas sensor · CrispBASIC",
+      "de": "CrispLib Pico 2 SGP30-Gassensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sgp30/circuit.json",
+      "rom": "crisplib-pico2-sgp30/crispbasic.elf",
+      "intro": "crisplib-pico2-sgp30/intro.md",
+      "introDE": "crisplib-pico2-sgp30/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sgp30-logo",
+    "title": {
+      "en": "CrispLib Pico 2 SGP30 gas sensor · CrispLogo",
+      "de": "CrispLib Pico 2 SGP30-Gassensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sgp30/circuit.json",
+      "rom": "crisplib-pico2-sgp30/logo.elf",
+      "intro": "crisplib-pico2-sgp30/intro.md",
+      "introDE": "crisplib-pico2-sgp30/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sgp30-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 SGP30 gas sensor · Cowgol",
+      "de": "CrispLib Pico 2 SGP30-Gassensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sgp30/circuit.json",
+      "rom": "crisplib-pico2-sgp30/cowgol.elf",
+      "intro": "crisplib-pico2-sgp30/intro.md",
+      "introDE": "crisplib-pico2-sgp30/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sgp30-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 SGP30 gas sensor · ACK Pascal",
+      "de": "CrispLib Pico 2 SGP30-Gassensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sgp30/circuit.json",
+      "rom": "crisplib-pico2-sgp30/pascal.elf",
+      "intro": "crisplib-pico2-sgp30/intro.md",
+      "introDE": "crisplib-pico2-sgp30/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
   }
 ]

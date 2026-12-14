@@ -125,7 +125,12 @@ const standaloneI2cDevices = [
     ['mcp4725', 'MCP4725 DAC', 'MCP4725-DAC'],
     ['at24c02', 'AT24C02 EEPROM', 'AT24C02-EEPROM'],
     ['ds3231', 'DS3231 clock', 'DS3231-Uhr'],
-    ['hd44780', 'HD44780 16×2 display', 'HD44780-16×2-Anzeige']
+    ['hd44780', 'HD44780 16×2 display', 'HD44780-16×2-Anzeige'],
+    ['tcs34725', 'TCS34725 color sensor', 'TCS34725-Farbsensor'],
+    ['ina219', 'INA219 current and bus voltage', 'INA219 Strom und Busspannung'],
+    ['mpu6050', 'MPU6050 motion sensor', 'MPU6050-Bewegungssensor'],
+    ['veml7700', 'VEML7700 ambient light sensor', 'VEML7700-Umgebungslichtsensor'],
+    ['sgp30', 'SGP30 raw gas readings', 'SGP30-Gasrohwerte']
 ];
 
 const picoI2cProfiles = [
@@ -159,11 +164,6 @@ const stc89Profiles = [
     ['tmp36', 'TMP36 temperature', 'TMP36-Temperatur'],
     ['keypad', '4×4 keypad', '4×4-Tastenfeld'],
     ...standaloneI2cDevices,
-    ['tcs34725', 'TCS34725 color sensor', 'TCS34725-Farbsensor'],
-    ['ina219', 'INA219 current and bus voltage', 'INA219 Strom und Busspannung'],
-    ['mpu6050', 'MPU6050 motion sensor', 'MPU6050-Bewegungssensor'],
-    ['veml7700', 'VEML7700 ambient light sensor', 'VEML7700-Umgebungslichtsensor'],
-    ['sgp30', 'SGP30 raw gas readings', 'SGP30-Gasrohwerte'],
     ['max7219', 'MAX7219 LED matrix', 'MAX7219 LED-Matrix'],
     ['mcp3008', 'MCP3008 ADC', 'MCP3008 ADC'],
     ['bh1750', 'BH1750 light sensor', 'BH1750 Lichtsensor'],

@@ -2,17 +2,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {BoardImpl} from 'bw-board/board.js';
-import {registerAllDevices} from 'bw-board/register-all.js';
-import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
-import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
-import {parseUF2, FLASH_BASE} from 'bw-board/uf2.js';
-import {getDevice} from 'bw-board/devices.js';
-import {setEngine} from 'bw-circuit-ui/engine.js';
-import {Circuit} from 'bw-circuit-ui/model/circuit.js';
-import {clockFrames, assertStandardMode} from './lib/crisplib-i2c-trace.mjs';
+import {assertStandardMode} from './lib/crisplib-i2c-trace.mjs';
 import {i2cDevices, assertI2cDevice} from './lib/crisplib-i2c-device-receipt.mjs';
-import {pico2ReplayFactory} from './lib/crisplib-pico2-replay.mjs';
+import {picoI2cReplayFactory} from './lib/crisplib-pico-i2c-replay.mjs';
 
 const [profile, path, ...options] = process.argv.slice(2);
 const pico = options.includes('--pico');
@@ -24,22 +16,8 @@ assert.ok(path && Object.hasOwn(i2cDevices, profile) && requested.every(name => 
 const fixture = JSON.parse(await readFile(new URL(
     `../overlay/scratch-gui/native-examples/crisplib-${platform}-${profile}/circuit.json`, import.meta.url), 'utf8'));
 const firmware = await readFile(path);
-const attach = pico ? picoReplayFactory(firmware) : await pico2ReplayFactory(firmware);
-
-function picoReplayFactory(bytes) {
-    const {image, base} = parseUF2(bytes);
-    assert.equal(base, FLASH_BASE);
-    return (_board, pins, serial) => {
-        const adapter = createRp2040jsAdapter();
-        adapter.onSerial(serial);
-        adapter.bootFromFlash(image);
-        adapter.attachBoard(pins);
-        return {...adapter, free() {}};
-    };
-}
-const pins = ['GP5', 'GP4'];
-registerAllDevices();
-setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
+const replayWired = await picoI2cReplayFactory(firmware, platform);
+const complete = /^BUS[ -](OK|ERROR)\r?\n/m;
 
 async function replay(scenario) {
     const data = structuredClone(fixture);
@@ -57,45 +35,9 @@ async function replay(scenario) {
             {id: 'hold-low', from: {part: 'GND', terminal: 'gnd'}, to: {part: 'hold', terminal: 'b'}}
         );
     }
-    const {board, netlistError} = Circuit.fromJSON(data);
-    assert.equal(netlistError, null);
-    board.setPower(true);
-    if (held) board.setControl('hold', 1);
-    const trace = [];
-    let output = '';
-    function sample() {
-        const [scl, sda] = pins.map(pin => board.readPin(pin));
-        const last = trace.at(-1);
-        if (!last || scl !== last.scl || sda !== last.sda)
-            trace.push({scl, sda, time: Number(board.getTime()) / 1000});
-    }
-    sample();
-    const adapter = await attach(board, {
-        advanceTo: time => board.advanceTo(time),
-        dueDeviceDeadline: time => board.dueDeviceDeadline(time),
-        readPin: name => board.readPin(name),
-        setPin(name, mode, high) {
-            assert.ok(!pins.includes(name) || mode !== 'pushpull' || !high, `Drove I²C ${name} high`);
-            board.setPin(name, mode, high);
-            if (pins.includes(name)) sample();
-        }
-    }, byte => {output += String.fromCharCode(byte);});
-    const complete = /^BUS[ -](OK|ERROR)\r?\n/m;
-    try {
-        for (let ms = 0; ms < 300; ms += 2) {
-            const halted = adapter.advanceNs(2_000_000);
-            if (complete.test(output)) break;
-            if (halted) assert.fail(halted);
-        }
-    } finally {
-        adapter.free();
-    }
-    const frames = clockFrames(trace, true);
+    const {board, output, frames, trace} = await replayWired(data, {complete, held});
     assert.match(output, held || missing ? /^BUS[ -]ERROR\r?\n/m : /^BUS[ -]OK\r?\n/m,
         JSON.stringify({output, lastFrames: frames.slice(-4)}));
-    const states = board.getPinStates().filter(({pin}) => pins.includes(pin.toUpperCase()));
-    assert.equal(states.length, 2);
-    assert.ok(states.every(({mode}) => mode === 'input'), JSON.stringify(states));
     if (held) {
         assert.equal(board.readPin(held), 0);
         assert.ok(frames.every(frame => frame.ack[0] !== 0), 'A device acknowledged the held bus');
