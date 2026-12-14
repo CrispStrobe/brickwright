@@ -29,6 +29,7 @@ const [path, profile, option] = process.argv.slice(2);
 const preset = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const avr = profile === 'uno' || profile === 'nano';
 const z80 = profile === 'z80';
+const pico2 = profile === 'pico2';
 const microbit = profile === 'microbit-v2';
 const stm32g0 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || stm32g0;
@@ -36,16 +37,16 @@ const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
 const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
 const gallery = option === '--gallery';
 const viaGallery = Boolean(preset) && gallery;
-assert.ok(path && (!profile || preset || avr || z80 || stm32 || microbit) && (!option || (gallery && (preset || avr))),
-    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030 | FIRMWARE.hex microbit-v2');
+assert.ok(path && (!profile || preset || avr || z80 || stm32 || microbit || pico2) && (!option || (gallery && (preset || avr))),
+    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030 | FIRMWARE.hex microbit-v2 | FIRMWARE.elf pico2');
 const firmware = await readFile(path);
 let image;
 if (z80 || stm32) {
     assert.ok(firmware.length > 0 && firmware.length <= (stm32 ? (stm32g0 ? 32 : 16) * 1024 : 0xff00));
 } else if (preset) {
     assert.equal(firmware.length, 32768);
-} else if (microbit) {
-    image = labwiredFirmwareImage({bytes: firmware}, 'microbit_v2').image;
+} else if (microbit || pico2) {
+    image = labwiredFirmwareImage({bytes: firmware}, pico2 ? 'pico2' : 'microbit_v2').image;
     assert.ok(image.length > 8 && image.length <= 512 * 1024);
 } else if (avr) {
     image = parseIntelHex(firmware.toString('utf8'));
@@ -55,7 +56,7 @@ if (z80 || stm32) {
     image = uf2.image;
 }
 const platform = preset ? 'via' : avr ? 'atmega328p' : 'pico';
-const nativeFixture = microbit ? 'microbit-v2' : stm32 ? stm32Fixture : z80 ? 'z80' : viaGallery ? 'via' : null;
+const nativeFixture = pico2 ? 'pico2' : microbit ? 'microbit-v2' : stm32 ? stm32Fixture : z80 ? 'z80' : viaGallery ? 'via' : null;
 const fixturePath = avr && gallery ? `native-examples/crisplib-avr-spi-sensors/${profile}.json` :
     nativeFixture ? `native-examples/crisplib-${nativeFixture}-spi-sensors/circuit.json` :
         `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
@@ -81,7 +82,7 @@ const i2cDrivers = new Set(z80 ? ['latch.Q4', 'latch.Q5'] : [pins.scl, pins.sda]
 const wired = new Set([...i2cDrivers, ...pins.spi]);
 const readable = new Set([...wired, pins.scl, pins.sda, `${pins.part}.${pins.miso}`]);
 const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.meta.url);
-const wasm = microbit ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
+const wasm = microbit || pico2 ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
 if (wasm) wasm.initSync({module: await readFile(new URL('labwired_wasm_bg.wasm', labwiredRoot))});
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
@@ -152,8 +153,8 @@ async function replay(disconnectMiso = false, hold, release = false) {
     const matrix = recordSpi(pin => Number(matrixSignals[pin]() > 3.5), 'cs');
     const adc = recordSpi(pin => Number(adcSignals[pin]() > adcHigh), 'csb');
     const i2c = [];
-    const labwired = microbit ? await createDebugTarget('labwired', {
-        wasm, board, firmware: image, firmwareAddress: 0, chipKind: 'microbit_v2', clockHz: 64_000_000
+    const labwired = microbit || pico2 ? await createDebugTarget('labwired', {
+        wasm, board, firmware: image, ...(pico2 ? {chipKind: 'pico2'} : {firmwareAddress: 0, chipKind: 'microbit_v2', clockHz: 64_000_000})
     }) : null;
     if (labwired) assert.deepEqual(labwired.refusals, []);
     const adapter = labwired?.adapter ?? (stm32 ? createStm32Adapter({program: new Uint8Array(firmware)}) :
@@ -164,7 +165,7 @@ async function replay(disconnectMiso = false, hold, release = false) {
             createRp2040jsAdapter());
     let output = '';
     adapter.onSerial(byte => {output += String.fromCharCode(byte);});
-    if (!config && !avr && !z80 && !stm32 && !microbit) adapter.bootFromFlash(image);
+    if (!config && !avr && !z80 && !stm32 && !microbit && !pico2) adapter.bootFromFlash(image);
     board.setPower(true);
     if (hold) board.setControl('hold', 1);
     function sampleI2c(time) {
@@ -195,9 +196,12 @@ async function replay(disconnectMiso = false, hold, release = false) {
             }
         }
     };
+    let halted;
     if (labwired) {
+        labwired.target.onHalt(event => {halted = event.message ?? event.reason;});
         assert.ok(adapter.maxBatchCycles, 'The fixture needs bounded GPIO feedback');
-        board.setPin = circuitPins.setPin;
+        board.setPin = pico2 ? (pin, mode, high) =>
+            circuitPins.setPin(pin.toUpperCase(), mode, high) : circuitPins.setPin;
         labwired.target.run();
     } else adapter.attachBoard(circuitPins);
     try {
@@ -207,9 +211,12 @@ async function replay(disconnectMiso = false, hold, release = false) {
             board.setControl('hold', 0);
             sampleI2c(Number(board.getTime()) / 1000);
         }
-        const deadlineMs = z80 ? 3500 : microbit ? 400 : config || avr || stm32 ? 2500 : 300;
+        const deadlineMs = z80 ? 3500 : microbit || pico2 ? 400 : config || avr || stm32 ? 2500 : 300;
         for (let ms = 0; ms < deadlineMs; ms += 5) {
-            if (labwired) labwired.target.runFor(5_000_000);
+            if (labwired) {
+                if (labwired.target.runFor(5_000_000) === 'halted' && !output.includes('BUS'))
+                    assert.fail(halted);
+            }
             else adapter.advanceNs(5_000_000);
             if (/(?:BUS[ -](?:OK|ERROR)|I2C (?:OK|ERROR|INIT ERROR))[^\r\n]*\r?\n/.test(output)) break;
         }
@@ -301,12 +308,12 @@ async function replay(disconnectMiso = false, hold, release = false) {
         }
     }
     if (config) assert.equal(adapter.machine.chips.via1.ddrb, 0x0f);
-    if (config || avr || z80 || microbit) {
+    if (config || avr || z80 || microbit || pico2) {
         assert.equal(board.readPin(pins.sda), 1);
         assert.equal(board.readPin(pins.scl), 1);
         assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > adcHigh);
     }
-    if ((avr || z80 || stm32 || microbit) && !release) {
+    if ((avr || z80 || stm32 || microbit || pico2) && !release) {
         let lastEdge;
         for (const edge of i2c) {
             if (edge.scl === lastEdge?.scl) continue;

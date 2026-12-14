@@ -9603,5 +9603,275 @@
     },
     "kind": "circuit",
     "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 5 V I²C expansion, LCD, clock, DAC and EEPROM · ACK EM BASIC",
+      "de": "CrispLib Pico 2 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico2-i2c-peripherals/ack-basic.elf",
+      "intro": "crisplib-pico2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 5 V I²C expansion, LCD, clock, DAC and EEPROM · CrispBASIC",
+      "de": "CrispLib Pico 2 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico2-i2c-peripherals/crispbasic.elf",
+      "intro": "crisplib-pico2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib Pico 2 5 V I²C expansion, LCD, clock, DAC and EEPROM · CrispLogo",
+      "de": "CrispLib Pico 2 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico2-i2c-peripherals/logo.elf",
+      "intro": "crisplib-pico2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 5 V I²C expansion, LCD, clock, DAC and EEPROM · Cowgol",
+      "de": "CrispLib Pico 2 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico2-i2c-peripherals/cowgol.elf",
+      "intro": "crisplib-pico2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-i2c-peripherals-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 5 V I²C expansion, LCD, clock, DAC and EEPROM · ACK Pascal",
+      "de": "CrispLib Pico 2 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico2-i2c-peripherals/pascal.elf",
+      "intro": "crisplib-pico2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 SPI matrix and ADC with I²C light, angle and OLED · ACK EM BASIC",
+      "de": "CrispLib Pico 2 SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-spi-sensors/circuit.json",
+      "rom": "crisplib-pico2-spi-sensors/ack-basic.elf",
+      "intro": "crisplib-pico2-spi-sensors/intro.md",
+      "introDE": "crisplib-pico2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 SPI matrix and ADC with I²C light, angle and OLED · CrispBASIC",
+      "de": "CrispLib Pico 2 SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-spi-sensors/circuit.json",
+      "rom": "crisplib-pico2-spi-sensors/crispbasic.elf",
+      "intro": "crisplib-pico2-spi-sensors/intro.md",
+      "introDE": "crisplib-pico2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib Pico 2 SPI matrix and ADC with I²C light, angle and OLED · CrispLogo",
+      "de": "CrispLib Pico 2 SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-spi-sensors/circuit.json",
+      "rom": "crisplib-pico2-spi-sensors/logo.elf",
+      "intro": "crisplib-pico2-spi-sensors/intro.md",
+      "introDE": "crisplib-pico2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 SPI matrix and ADC with I²C light, angle and OLED · Cowgol",
+      "de": "CrispLib Pico 2 SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-spi-sensors/circuit.json",
+      "rom": "crisplib-pico2-spi-sensors/cowgol.elf",
+      "intro": "crisplib-pico2-spi-sensors/intro.md",
+      "introDE": "crisplib-pico2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-spi-sensors-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 SPI matrix and ADC with I²C light, angle and OLED · ACK Pascal",
+      "de": "CrispLib Pico 2 SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-spi-sensors/circuit.json",
+      "rom": "crisplib-pico2-spi-sensors/pascal.elf",
+      "intro": "crisplib-pico2-spi-sensors/intro.md",
+      "introDE": "crisplib-pico2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sensor-snapshots-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 I²C color, current, motion, light and air-quality snapshots · ACK EM BASIC",
+      "de": "CrispLib Pico 2 I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico2-sensor-snapshots/ack-basic.elf",
+      "intro": "crisplib-pico2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sensor-snapshots-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 I²C color, current, motion, light and air-quality snapshots · CrispBASIC",
+      "de": "CrispLib Pico 2 I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico2-sensor-snapshots/crispbasic.elf",
+      "intro": "crisplib-pico2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sensor-snapshots-logo",
+    "title": {
+      "en": "CrispLib Pico 2 I²C color, current, motion, light and air-quality snapshots · CrispLogo",
+      "de": "CrispLib Pico 2 I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico2-sensor-snapshots/logo.elf",
+      "intro": "crisplib-pico2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sensor-snapshots-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 I²C color, current, motion, light and air-quality snapshots · Cowgol",
+      "de": "CrispLib Pico 2 I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico2-sensor-snapshots/cowgol.elf",
+      "intro": "crisplib-pico2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sensor-snapshots-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 I²C color, current, motion, light and air-quality snapshots · ACK Pascal",
+      "de": "CrispLib Pico 2 I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico2-sensor-snapshots/pascal.elf",
+      "intro": "crisplib-pico2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
   }
 ]

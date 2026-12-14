@@ -57,6 +57,9 @@ writeFileSync('build/crispbasic-result.json', JSON.stringify(result) + '\\n');
 const scenarioNames = {
     en: {
         'gpio-motor': 'GPIO, button, LED PWM and motor',
+        'i2c-peripherals': '5 V I²C peripherals',
+        'spi-sensors': 'SPI and I²C peripherals',
+        'sensor-snapshots': 'I²C sensor snapshots',
         l293d: 'L293D motor',
         'gpio-peripherals': 'Shift registers, keypad and TMP36',
         'keypad': '4×4 keypad',
@@ -69,6 +72,9 @@ const scenarioNames = {
     },
     de: {
         'gpio-motor': 'GPIO, Taster, LED-PWM und Motor',
+        'i2c-peripherals': '5-V-I²C-Peripherie',
+        'spi-sensors': 'SPI- und I²C-Peripherie',
+        'sensor-snapshots': 'I²C-Sensormessungen',
         l293d: 'L293D-Motor',
         'gpio-peripherals': 'Schieberegister, Tastenfeld und TMP36',
         'keypad': '4×4-Tastenfeld',
@@ -114,10 +120,11 @@ const picoProfiles = ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-
     fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
 }));
 
-const pico2Profiles = [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 'l293d'].map(scenario => ({
+const pico2Profiles = [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 'l293d',
+    'i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].map(scenario => ({
     id: 'pico2-' + scenario, group: 'rp2040',
     ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Pico 2 (RP2350)') : profileLabels('Pico 2 (RP2350)', scenario)),
-    fixture: 'crisplib-pico2-' + scenario + '/circuit.json', args: [scenario, 'build', 'pico2'], extension: 'elf'
+    fixture: 'crisplib-pico2-' + scenario + '/circuit.json', args: [scenario === 'i2c-peripherals' ? 'peripherals' : scenario, 'build', 'pico2'], extension: 'elf'
 }));
 
 const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']]

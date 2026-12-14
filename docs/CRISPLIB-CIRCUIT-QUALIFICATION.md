@@ -2163,3 +2163,41 @@ done
 [GPIO and PWM](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-motor.md) ·
 [L293D](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-l293d.md) ·
 [Shift registers, keypad, display, and TMP36](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-peripherals.md)
+
+### Pico 2 I²C peripherals, mixed SPI and I²C, and sensor snapshots
+
+The shared Circuit cards offer **Pico 2** for ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. They load an ARM ELF in LabWired with
+the authored wiring and schematic artwork.
+
+| Circuit card | Firmware routes | Wired replay cases |
+| --- | ---: | ---: |
+| I²C peripherals | 5 | 30 |
+| SPI and I²C peripherals | 5 | 15 |
+| I²C sensor snapshots | 5 | 30 |
+
+The 5 V I²C bench checks the PCF8574 GPIO output, HD44780 text, DS3231
+seconds, MCP4725 voltage, and EEPROM write delay and protection. It also
+checks held SCL and SDA, followed by recovery once either line is
+released. The mixed bench checks each MAX7219 row, MCP3008 conversions
+and disconnected MISO, BH1750 integration time, AS5600 data, and SSD1306
+page writes. The snapshot bench checks TCS34725, INA219, MPU6050,
+VEML7700, and SGP30 transfers, including wrong ID, not-ready, and both
+bad-CRC cases.
+
+All three edited CrispBASIC projects were exported as ZIPs, rebuilt,
+and reimported into their saved circuits for replay. Testing covers the
+wired simulator.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for lang in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-stm32-i2c-peripherals.mjs "$examples/crisplib-pico2-i2c-peripherals/$lang.elf" pico2
+  node scripts/verify-crisplib-spi-sensors-firmware.mjs "$examples/crisplib-pico2-spi-sensors/$lang.elf" pico2
+  node scripts/verify-crisplib-sensor-snapshots.mjs pico2 "$examples/crisplib-pico2-sensor-snapshots/$lang.elf"
+done
+```
+
+[5 V I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md) ·
+[SPI and I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md) ·
+[Sensor snapshot APIs and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#use-the-examples)

@@ -364,6 +364,13 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.ok(variant.nativeByDevice.pico.files.rom.endsWith('.uf2'));
         }
     }
+    for (const family of ['i2c-peripherals', 'spi-sensors', 'sensor-snapshots']) {
+        const card = cardsById.get(`crisplib-${family}`);
+        for (const variant of card.variants) {
+            assert.equal(variant.nativeByDevice.pico2.firmwareChip, 'rp2350');
+            assert.ok(variant.nativeByDevice.pico2.files.rom.endsWith('.elf'));
+        }
+    }
     const motor = cardsById.get('crisplib-motor');
     for (const chip of ['arduino-uno', 'arduino-nano', 'pico', 'microbit', 'stm32f030', 'stm32g030', 'stc89c52rc', 'z80', 'eater6502'])
         assert.ok(motor.targets.includes(chip), chip);
