@@ -2,7 +2,7 @@
   "schema": 1,
   "source": {
     "repo": "https://github.com/CrispStrobe/bw-board",
-    "sha": "417569fcb5dc3555befa85d7c4271bd300a2d145",
+    "sha": "083b98fc1085773b1c8ae6793ff0d3d4a35d35e8",
     "read": "2026-12-14"
   },
   "rows": [
@@ -21,10 +21,10 @@
     {
       "id": "386-native-ram-coherence-report",
       "kind": "fixture",
-      "present": true,
+      "present": false,
       "ciAvailable": true,
       "ci": "yes — the committed fixture runs in ordinary CI without a native Bochs build.",
-      "via": "test/fixtures/i80386-native-ram-coherence-capture.json.gz",
+      "via": "tried test/fixtures/i80386-native-ram-coherence-capture.json.gz",
       "gates": [
         "test/i80386-native-ram-coherence-report.test.mjs"
       ],
@@ -33,10 +33,10 @@
     {
       "id": "386-native-cold-reset-report",
       "kind": "fixture",
-      "present": true,
+      "present": false,
       "ciAvailable": true,
       "ci": "yes — the committed fixture runs in ordinary CI without a native Bochs build.",
-      "via": "test/fixtures/i80386-native-cold-reset-capture.json.gz",
+      "via": "tried test/fixtures/i80386-native-cold-reset-capture.json.gz",
       "gates": [
         "test/i80386-native-cold-reset-report.test.mjs"
       ],
