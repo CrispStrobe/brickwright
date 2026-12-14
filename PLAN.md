@@ -1,5 +1,9 @@
 # Brickwright improvement plan
 
+## NES and Amiga — scoped native guest roadmap, 14 December 2026
+
+The [cross-project NES/Amiga roadmap](docs/NES-AMIGA-ROADMAP.md) scopes RETRO-00–04, NES-01–07 and AMIGA-01–09 with exact owners, dependencies and measurable gates. All new guest tasks open. Reuse released LLVM-MOS, revived ACK 6502 and 68000/Musashi, CrispBASIC and CrispLogo C generation, existing SDL/Arcade AOT and Code source-stepper; do not redo them. P0: NROM/OCS machine and artifact contracts, TetaNES/vAmiga core audits, base-68000 bare image/minimal ROM, extend existing MOS pack, split portable Arcade runtime and add shared debugger adapters. Then qualify CrispLib services, compact BASIC/Logo and constrained Arcade guest output; HUNK/OS and expanded mappers/other languages separately. Scratch C backend stays NA-03d; modern NA/CBAPP packages remain independent. Original media only, no proprietary ROMs or silent license expansion. Supplier plans are linked from the shared roadmap.
+
 ## Native graphical applications — 13 December 2026
 
 The [native application compilation roadmap](docs/NATIVE-APP-COMPILATION-ROADMAP.md)
