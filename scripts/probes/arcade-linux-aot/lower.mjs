@@ -344,7 +344,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const arity = initializer.arguments.length;
         const managed = !actor || actor.managed;
         const slot = managed ? undefined : actor.slot;
-        const location = managed ? ['__FILE__', '__LINE__'] : [];
+        const source = sourceLocation(initializer.getStart(file));
+        const location = managed ? [JSON.stringify(source.filename), source.line] : [];
         const bind = actor?.managed ? actor.slot + ' = ' : '';
         if (api === 'sprites.create' && arity >= 1 && arity <= 2) {
             const [image, kind] = call(initializer, arity);
