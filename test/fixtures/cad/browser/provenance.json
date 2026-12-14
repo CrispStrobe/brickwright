@@ -3,7 +3,7 @@
   "cadSdk": {
     "repository": "https://github.com/CrispStrobe/CrispCAD",
     "previousRepositoryName": "CrispStrobe/brickwright-cad",
-    "commit": "674e05153ed652e8b5e76a9bc97eec6bae389844",
+    "commit": "0f57f95c8b385a6f38a5576d4769fcf580586b66",
     "consumerManifest": "overlay/scratch-gui/static/cad-sdk/manifest.json",
     "previousCommit": "3d2cc5f40da8239462e68036104f34a029d1bf5b"
   },

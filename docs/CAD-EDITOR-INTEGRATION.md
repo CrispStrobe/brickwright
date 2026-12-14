@@ -160,7 +160,7 @@ launching the installed TestFlight simulator was not tested in this delivery.
 
 ## Licences and credits, LDraw, fillets in kernelCAD scripts, stable face names (14 December 2026)
 
-Lite pins CrispCAD SDK `674e05153ed652e8b5e76a9bc97eec6bae389844` (previously `3d2cc5f`). No host code change.
+Lite pins CrispCAD SDK `0f57f95c8b385a6f38a5576d4769fcf580586b66` (previously `3d2cc5f`). No host code change.
 
 - **Licences.** Imported parts keep their source and licence; **File › Source and licence…** shows and records them.
   Exports carry the credits: STL in a JSON file beside it, 3MF inside, STEP, OBJ and LDraw as comment lines. CC BY, CC BY-SA
@@ -181,8 +181,8 @@ Lite pins CrispCAD SDK `674e05153ed652e8b5e76a9bc97eec6bae389844` (previously `3
 
 Document version 59 (previously 54). Files of version 54 and older open unchanged and keep their version until a newer feature
 is used. The previous SDK refuses files of version 55 and later. The exact kernel goes from 0.1.12 to 0.1.13. It still loads on first use
-only, now also when a kernelCAD script has a fillet, chamfer or shell: 3.7 MB gzipped. Opening the CAD tab takes 4.62 MB gzipped
-(4.44 MB before); the SDK directory is 65.2 MB (64.5 MB).
+only, now also when a kernelCAD script has a fillet, chamfer or shell: 3.7 MB gzipped. Opening the CAD tab takes 4.61 MB gzipped
+(4.44 MB before); the SDK directory is 65.3 MB (64.5 MB).
 
 ## Kernel lab catalog, importers and exporters, typed commands, drawing tools (10 December 2026)
 

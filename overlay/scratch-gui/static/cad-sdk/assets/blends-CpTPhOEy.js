@@ -1,5 +1,6 @@
-import { f as h, g as p, t as x } from "./geometry.worker-CnyBvn5e.js";
-import { buildExactModel as M, edgeBreaks as k, faceMark as D, faceCentre as E } from "./manufacturing-CQMFOMbL.js";
+import { e as h, f as p, t as x } from "./geometry.worker-B9zynb_2.js";
+import { buildExactModel as M, edgeBreaks as k, faceMark as D, faceCentre as E } from "./manufacturing-wt3QPCtN.js";
+import "./printability-CV3l6WYJ.js";
 const v = 1;
 function w(e, o) {
   const c = [], d = /* @__PURE__ */ new Set(), t = (i) => {
@@ -75,7 +76,7 @@ function R(e, o) {
   }), t;
 }
 const m = (e, o) => Math.abs(e - o) <= 1e-5 * Math.max(1, Math.abs(o));
-function N(e) {
+function _(e) {
   const o = e.bodies?.length ? new Set(e.bodies) : void 0, c = e.exact.bodies.filter((t) => !o || o.has(t.id)).map((t) => {
     const i = M(t), r = R(i, !!e.marks), n = e.document.roots.includes(t.id) ? w(e.document, t.id).map((a) => ({
       ...a,
@@ -86,5 +87,5 @@ function N(e) {
   return { version: v, bodies: c, failures: d, tangentDeg: b, ...e.kernel && c.length ? { kernel: e.kernel } : {} };
 }
 export {
-  N as inspectSurfaceBlends
+  _ as inspectSurfaceBlends
 };

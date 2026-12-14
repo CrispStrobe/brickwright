@@ -1,7 +1,35 @@
 var u8 = Object.defineProperty;
 var p8 = (e, n, t) => n in e ? u8(e, n, { enumerable: !0, configurable: !0, writable: !0, value: t }) : e[n] = t;
 var t1 = (e, n, t) => p8(e, typeof n != "symbol" ? n + "" : n, t);
-const f8 = (e) => e / 4294967296 | 0, g8 = (e) => e >>> 0;
+function y0(e) {
+  const n = /* @__PURE__ */ new Map(), t = new Int32Array(e.positions.length / 3), i = [];
+  for (let r = 0; r < t.length; r++) {
+    const l = e.positions[3 * r], a = e.positions[3 * r + 1], q = e.positions[3 * r + 2], d = `${l},${a},${q}`;
+    let m = n.get(d);
+    m === void 0 && (m = i.length / 3, i.push(l, a, q), n.set(d, m)), t[r] = m;
+  }
+  return { vertices: i, triangles: Array.from(e.indices, (r) => t[r]) };
+}
+function v0(e) {
+  const n = /* @__PURE__ */ new Map();
+  let t = 0;
+  for (let l = 0; l < e.triangles.length; l += 3) {
+    const a = [e.triangles[l], e.triangles[l + 1], e.triangles[l + 2]];
+    if (a[0] === a[1] || a[1] === a[2] || a[2] === a[0]) {
+      t++;
+      continue;
+    }
+    for (let q = 0; q < 3; q++) {
+      const d = a[q], m = a[(q + 1) % 3], s = d < m ? `${d},${m}` : `${m},${d}`, u = n.get(s) ?? [0, 0];
+      u[d < m ? 0 : 1]++, n.set(s, u);
+    }
+  }
+  let i = 0, r = 0;
+  for (const [l, a] of n.values())
+    l + a === 1 ? i++ : (l !== 1 || a !== 1) && r++;
+  return { watertight: i === 0 && r === 0 && t === 0, openEdges: i, nonManifoldEdges: r, degenerateTriangles: t };
+}
+const f8 = (e) => e / 2 ** 32 | 0, g8 = (e) => e >>> 0;
 function x8(e, n, t, i) {
   const r = f8(t), l = g8(t);
   e.setUint32(n, i ? l : r, i), e.setUint32(n + 4, i ? r : l, i);
@@ -270,7 +298,7 @@ const k6 = /* @__PURE__ */ D8(
   () => new T8(),
   /* @__PURE__ */ A8(1)
 );
-async function y0(e) {
+async function _0(e) {
   let n;
   if (globalThis.crypto?.subtle)
     try {
@@ -5453,15 +5481,15 @@ function W4(e) {
       return { faces: a };
     const { index: q, of: d } = l;
     return !Number.isInteger(d) || !Number.isInteger(q) || d < 2 || d > 1e4 || q < 0 || q >= d ? n() : { faces: a, index: q, of: d };
-  }), r = i.map(v0);
+  }), r = i.map(S0);
   if (new Set(r).size !== r.length)
     throw new Error(c("Each edge may be selected once."));
   return { references: i };
 }
-function v0(e) {
+function S0(e) {
   return `${e.faces[0]}+${e.faces[1]}${e.ends ? `@~${e.ends}` : e.of ? `@${(e.index ?? 0) + 1}/${e.of}` : ""}`;
 }
-function _0(e) {
+function D0(e) {
   const n = /^([^+@\s]+)\+([^+@\s]+)(?:@(\d{1,5})\/(\d{1,5})|@~([0-9a-f]{8}))?$/.exec(e.trim());
   if (!n)
     throw new Error(c`Not an edge reference: ${e}. Use an edge number from the edges command or faceA+faceB.`);
@@ -5498,12 +5526,12 @@ function Y7(e) {
   if (!n.includes("+"))
     return !1;
   try {
-    return _0(n), !0;
+    return D0(n), !0;
   } catch {
     return !1;
   }
 }
-const v1 = (e) => !!e && typeof e == "object" && !Array.isArray(e), u1 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), S0 = (e) => typeof e == "string" && /^vertex:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}$/.test(e) && e.split(":").slice(1).every(u1), D4 = (e) => typeof e == "string" && /^arc:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}$/.test(e) && e.split(":").slice(1).every(u1), z5 = (e) => e.startsWith("circle:") && u1(e.slice(7)), n3 = (e) => typeof e == "string" && (/^bounds:(sw|se|nw|ne)$/.test(e) || z5(e) || S0(e));
+const v1 = (e) => !!e && typeof e == "object" && !Array.isArray(e), u1 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), A0 = (e) => typeof e == "string" && /^vertex:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}$/.test(e) && e.split(":").slice(1).every(u1), D4 = (e) => typeof e == "string" && /^arc:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}$/.test(e) && e.split(":").slice(1).every(u1), z5 = (e) => e.startsWith("circle:") && u1(e.slice(7)), n3 = (e) => typeof e == "string" && (/^bounds:(sw|se|nw|ne)$/.test(e) || z5(e) || A0(e));
 function m5(e, n) {
   return Number.isFinite(e) && Number.isFinite(n) && e >= 10 && e <= 265 && n >= 28 && n <= 176;
 }
@@ -5513,14 +5541,14 @@ const y3 = (e) => Array.isArray(e) && e.length === 3 && Array.from(e).every((n) 
 }), e9 = (e) => typeof e == "string" && e.length <= 6200 && e.split("&").every((n) => {
   const t = n.split("+");
   return t.length === 2 && t.every(I7);
-}), D0 = (e, n) => (e.faces === void 0 || n >= S4 && Q7(e.faces)) && (e.origin === void 0 && e.shape === void 0 || n >= V7 && (e.origin === void 0 || e.faces !== void 0 && e9(e.origin)) && (e.shape === void 0 || typeof e.shape == "string" && /^[0-9a-f]{16}$/.test(e.shape))), A0 = (e, n, t, i) => K3(e, [...n, ...t.filter((r) => Object.hasOwn(e, r))]) && t.every((r) => !Object.hasOwn(e, r) || e[r] !== void 0) && D0(e, i), E0 = (e, n) => v1(e) && A0(e, ["center", "radius"], ["faces", "origin"], n) && y3(e.center) && J7(e.radius), n9 = (e) => v1(e) && K3(e, ["sketchId", "profileId", "anchor"]) && u1(e.sketchId) && u1(e.profileId) && typeof e.anchor == "string" && (D4(e.anchor) || z5(e.anchor));
+}), E0 = (e, n) => (e.faces === void 0 || n >= S4 && Q7(e.faces)) && (e.origin === void 0 && e.shape === void 0 || n >= V7 && (e.origin === void 0 || e.faces !== void 0 && e9(e.origin)) && (e.shape === void 0 || typeof e.shape == "string" && /^[0-9a-f]{16}$/.test(e.shape))), z0 = (e, n, t, i) => K3(e, [...n, ...t.filter((r) => Object.hasOwn(e, r))]) && t.every((r) => !Object.hasOwn(e, r) || e[r] !== void 0) && E0(e, i), M0 = (e, n) => v1(e) && z0(e, ["center", "radius"], ["faces", "origin"], n) && y3(e.center) && J7(e.radius), n9 = (e) => v1(e) && K3(e, ["sketchId", "profileId", "anchor"]) && u1(e.sketchId) && u1(e.profileId) && typeof e.anchor == "string" && (D4(e.anchor) || z5(e.anchor));
 function A6(e, n) {
   if (!v1(e) || !u1(e.bodyId))
     return !1;
   if (!Object.hasOwn(e, "edge"))
-    return K3(e, ["bodyId", "curve"]) && (e.curve === "cylinder" || E0(e.curve, n) || n9(e.curve));
+    return K3(e, ["bodyId", "curve"]) && (e.curve === "cylinder" || M0(e.curve, n) || n9(e.curve));
   const t = e.edge;
-  return A0(e, ["bodyId", "edge"], ["faces", "origin", "shape"], n) && Array.isArray(t) && t.length === 2 && Array.from(t).every(y3) && t[0].some((i, r) => i !== t[1][r]);
+  return z0(e, ["bodyId", "edge"], ["faces", "origin", "shape"], n) && Array.isArray(t) && t.length === 2 && Array.from(t).every(y3) && t[0].some((i, r) => i !== t[1][r]);
 }
 const A4 = (e) => typeof e == "number" ? Number.isFinite(e) && Math.abs(e) <= 1e5 : typeof e == "string" && !!e.trim() && e.length <= 160 && !/[\u0000-\u001f]/.test(e), E6 = (e) => v1(e) && A4(e.at) && A4(e.position);
 function t9(e) {
@@ -5561,7 +5589,7 @@ function t9(e) {
         throw t();
       const r = /* @__PURE__ */ new Set();
       for (const l of i.edgeDimensions) {
-        if (!v1(l) || !u1(l.id) || r.has(l.id) || !u1(l.bodyId) || l.view !== 0 && l.view !== 1 && l.view !== 2 || !Array.isArray(l.endpoints) || l.endpoints.length !== 2 || !Array.isArray(l.at) || l.at.length !== 2 || !m5(l.at[0], l.at[1]) || !D0(l, e.version))
+        if (!v1(l) || !u1(l.id) || r.has(l.id) || !u1(l.bodyId) || l.view !== 0 && l.view !== 1 && l.view !== 2 || !Array.isArray(l.endpoints) || l.endpoints.length !== 2 || !Array.isArray(l.at) || l.at.length !== 2 || !m5(l.at[0], l.at[1]) || !E0(l, e.version))
           throw t();
         const [a, q] = l.endpoints;
         if (!y3(a) || !y3(q) || a.every((d, m) => d === q[m]))
@@ -5577,7 +5605,7 @@ function t9(e) {
         if (!v1(l) || !u1(l.id) || r.has(l.id) || !u1(l.bodyId) || l.view !== 0 && l.view !== 1 && l.view !== 2 || !Array.isArray(l.at) || l.at.length !== 2 || !m5(l.at[0], l.at[1]))
           throw t();
         const a = l.source, q = v1(a) && Object.hasOwn(a, "center");
-        if (q && (e.version < S4 || !E0(a, e.version) || l.kind !== "radius" && l.kind !== "diameter"))
+        if (q && (e.version < S4 || !M0(a, e.version) || l.kind !== "radius" && l.kind !== "diameter"))
           throw t();
         const d = v1(a) && D4(a.anchor);
         if (!q && a !== "cylinder" && (!v1(a) || !u1(a.sketchId) || !u1(a.profileId) || typeof a.anchor != "string" || !d && !z5(a.anchor)) || l.kind !== "radius" && (d ? l.kind !== "arc-length" : l.kind !== "diameter"))
@@ -5601,7 +5629,7 @@ function t9(e) {
         throw t();
       const r = /* @__PURE__ */ new Set();
       for (const l of i.annotations) {
-        if (!v1(l) || !u1(l.id) || r.has(l.id) || !u1(l.sketchId) || typeof l.from != "string" || !Array.isArray(l.at) || l.at.length !== 2 || !m5(l.at[0], l.at[1]) || l.kind === "aligned" && e.version < 19 || e.version < 18 && [l.from, l.to].some(S0))
+        if (!v1(l) || !u1(l.id) || r.has(l.id) || !u1(l.sketchId) || typeof l.from != "string" || !Array.isArray(l.at) || l.at.length !== 2 || !m5(l.at[0], l.at[1]) || l.kind === "aligned" && e.version < 19 || e.version < 18 && [l.from, l.to].some(A0))
           throw t();
         if (l.kind === "radius" || l.kind === "arc-length") {
           const a = D4(l.from) || l.kind === "radius" && z5(l.from);
@@ -5722,7 +5750,7 @@ function o9(e, n, t = !1) {
   }
   return [i, r, l];
 }
-const d9 = (e, n) => o9(e.map((t, i) => t * n.scale[i]), n.rotation).map((t, i) => t + n.position[i]), K5 = (e) => !!e && typeof e == "object" && !Array.isArray(e), E2 = (e, n) => K5(e) && Object.keys(e).length === n.split(" ").length && n.split(" ").every((t) => Object.hasOwn(e, t)), $2 = (e, n) => Array.isArray(e) ? Array.isArray(n) && e.length === n.length && e.every((t, i) => $2(t, n[i])) : K5(e) ? K5(n) && Object.keys(e).length === Object.keys(n).length && Object.keys(e).every((t) => Object.hasOwn(n, t) && $2(e[t], n[t])) : e === n, z0 = (e) => typeof e == "number" && Number.isFinite(e) && e >= 0, t3 = (e) => z0(e) && e > 0, m9 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), M6 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => typeof n == "number" && Number.isFinite(n));
+const d9 = (e, n) => o9(e.map((t, i) => t * n.scale[i]), n.rotation).map((t, i) => t + n.position[i]), K5 = (e) => !!e && typeof e == "object" && !Array.isArray(e), E2 = (e, n) => K5(e) && Object.keys(e).length === n.split(" ").length && n.split(" ").every((t) => Object.hasOwn(e, t)), $2 = (e, n) => Array.isArray(e) ? Array.isArray(n) && e.length === n.length && e.every((t, i) => $2(t, n[i])) : K5(e) ? K5(n) && Object.keys(e).length === Object.keys(n).length && Object.keys(e).every((t) => Object.hasOwn(n, t) && $2(e[t], n[t])) : e === n, C0 = (e) => typeof e == "number" && Number.isFinite(e) && e >= 0, t3 = (e) => C0(e) && e > 0, m9 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), M6 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => typeof n == "number" && Number.isFinite(n));
 function c9(e, n) {
   if (!E2(e, "format version selectedFile quality evidence") || e.format !== "brickwright-library-collision-report" || e.version !== 1)
     return !1;
@@ -5745,12 +5773,12 @@ function c9(e, n) {
   if (!(E2(s, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 relativeError boundsErrorMm tolerance") || E2(s, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 numericalResidualVolumeMm3 relativeError boundsErrorMm tolerance")) || s.sourceSHA256 !== m.geometrySha256 || s.algorithm !== "manifold-compound/v1" || s.strategy !== "bsp" || !Number.isSafeInteger(s.maxHulls) || s.maxHulls < 1 || s.maxHulls > 2048 || !Number.isSafeInteger(m.hulls) || m.hulls < 1 || m.hulls > s.maxHulls)
     return !1;
   const u = s.tolerance;
-  if (!E2(u, "volumeFraction boundsMm") || !t3(u.volumeFraction) || u.volumeFraction > 0.1 || !t3(u.boundsMm) || u.boundsMm > 1 || ![s.missingVolumeMm3, s.extraVolumeMm3, s.relativeError, s.boundsErrorMm, s.numericalResidualVolumeMm3 ?? 0].every(z0) || s.relativeError > u.volumeFraction || s.boundsErrorMm > u.boundsMm)
+  if (!E2(u, "volumeFraction boundsMm") || !t3(u.volumeFraction) || u.volumeFraction > 0.1 || !t3(u.boundsMm) || u.boundsMm > 1 || ![s.missingVolumeMm3, s.extraVolumeMm3, s.relativeError, s.boundsErrorMm, s.numericalResidualVolumeMm3 ?? 0].every(C0) || s.relativeError > u.volumeFraction || s.boundsErrorMm > u.boundsMm)
     return !1;
   const h = (s.missingVolumeMm3 + s.extraVolumeMm3 + (s.numericalResidualVolumeMm3 ?? 0)) / m.sourceVolumeMm3;
   return !Number.isFinite(h) || Math.abs(h - s.relativeError) > Number.EPSILON * 16 * Math.max(1, h, s.relativeError) || r.physics && (r.physics.qualified !== !0 || r.physics.engine !== m.engine || r.physics.engineVersion !== m.engineVersion || r.physics.qualifierVersion !== m.qualifierVersion) ? !1 : $2(m.nativeCheck, { build: "debug", ground: !1, steps: 1, stepSeconds: 5e-3 });
 }
-const M0 = [
+const P0 = [
   "CC0-1.0",
   "MIT",
   "Apache-2.0",
@@ -5759,7 +5787,7 @@ const M0 = [
   "CC-BY-3.0",
   "CC-BY-4.0"
 ], h9 = [
-  ...M0,
+  ...P0,
   "CC-BY-2.0",
   "CC-BY-2.5",
   "CC-BY-SA-2.0",
@@ -5778,7 +5806,7 @@ const M0 = [
 function p9(e) {
   return u9.includes(e);
 }
-const N1 = (e) => !!e && typeof e == "object" && !Array.isArray(e), L1 = (e, n = 4096) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), C0 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), X2 = (e) => {
+const N1 = (e) => !!e && typeof e == "object" && !Array.isArray(e), L1 = (e, n = 4096) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), B0 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), X2 = (e) => {
   if (!L1(e, 8192))
     return !1;
   try {
@@ -5787,12 +5815,12 @@ const N1 = (e) => !!e && typeof e == "object" && !Array.isArray(e), L1 = (e, n =
   } catch {
     return !1;
   }
-}, P0 = (e) => X2(e) || typeof e == "string" && /^urn:sha256:[a-f0-9]{64}$/.test(e), B0 = (e) => {
+}, T0 = (e) => X2(e) || typeof e == "string" && /^urn:sha256:[a-f0-9]{64}$/.test(e), I0 = (e) => {
   if (typeof e != "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e))
     return !1;
   const n = new Date(e);
   return Number.isFinite(n.getTime()) && n.toISOString().slice(0, 10) === e;
-}, W1 = (e, n) => Object.keys(e).every((t) => n.split(" ").includes(t)), f9 = (e) => typeof e == "string" && e.length <= 512 && /^(?:sources|meshes|evidence)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+$/.test(e), U2 = (e, n = !1) => N1(e) && W1(e, "url path format sha256 bytes") && (Object.hasOwn(e, "url") && !Object.hasOwn(e, "path") && (n ? P0(e.url) : X2(e.url)) || Object.hasOwn(e, "path") && !Object.hasOwn(e, "url") && f9(e.path)) && L1(e.format, 80) && /^[a-zA-Z0-9][a-zA-Z0-9.+_-]*$/.test(e.format) && C0(e.sha256) && Number.isSafeInteger(e.bytes) && e.bytes > 0, C6 = (e, n = !1) => N1(e) && W1(e, "spdx scope attribution evidenceUrl capturedOn review reviewer") && (n ? h9 : M0).includes(e.spdx) && e.scope === "asset" && (e.review === "accepted" || n && e.review === "declared") && L1(e.reviewer, 240) && L1(e.attribution) && X2(e.evidenceUrl) && B0(e.capturedOn), g9 = (e) => N1(e) && W1(e, "repositoryUrl commit") && X2(e.repositoryUrl) && typeof e.commit == "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(e.commit), P6 = (e, n = "openscad") => typeof e == "string" && e.length <= 512 && (n === "ldraw" ? /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.dat$/ : /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.scad$/).test(e);
+}, W1 = (e, n) => Object.keys(e).every((t) => n.split(" ").includes(t)), f9 = (e) => typeof e == "string" && e.length <= 512 && /^(?:sources|meshes|evidence)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+$/.test(e), U2 = (e, n = !1) => N1(e) && W1(e, "url path format sha256 bytes") && (Object.hasOwn(e, "url") && !Object.hasOwn(e, "path") && (n ? T0(e.url) : X2(e.url)) || Object.hasOwn(e, "path") && !Object.hasOwn(e, "url") && f9(e.path)) && L1(e.format, 80) && /^[a-zA-Z0-9][a-zA-Z0-9.+_-]*$/.test(e.format) && B0(e.sha256) && Number.isSafeInteger(e.bytes) && e.bytes > 0, C6 = (e, n = !1) => N1(e) && W1(e, "spdx scope attribution evidenceUrl capturedOn review reviewer") && (n ? h9 : P0).includes(e.spdx) && e.scope === "asset" && (e.review === "accepted" || n && e.review === "declared") && L1(e.reviewer, 240) && L1(e.attribution) && X2(e.evidenceUrl) && I0(e.capturedOn), g9 = (e) => N1(e) && W1(e, "repositoryUrl commit") && X2(e.repositoryUrl) && typeof e.commit == "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(e.commit), P6 = (e, n = "openscad") => typeof e == "string" && e.length <= 512 && (n === "ldraw" ? /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.dat$/ : /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.scad$/).test(e);
 function x9(e) {
   if (!Array.isArray(e) || e.length !== 16 || !e.every((i) => typeof i == "number" && Number.isFinite(i)) || e[3] !== 0 || e[7] !== 0 || e[11] !== 0 || e[15] !== 1)
     return !1;
@@ -5818,7 +5846,7 @@ function w9(e, n) {
       return;
     }
     const q = n && N1(r.licence) && r.licence.review === "declared";
-    if (W1(r, "id version title author sourceUrl sourceRevision licence original sourceBundle editableSource derivatives modificationNotes conversion quality") || a("Unknown asset fields; review the schema before extending it."), !L1(r.id, 96) || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(r.id) || ["__proto__", "prototype", "constructor"].includes(r.id) ? a("Invalid stable asset ID.") : i.has(r.id) ? a("Duplicate asset ID.") : i.add(r.id), (!L1(r.version, 96) || !L1(r.title, 240) || !L1(r.author, 1e3) || !(q ? P0(r.sourceUrl) : X2(r.sourceUrl))) && a("Missing identity or HTTPS source URL."), r.sourceRevision !== void 0) {
+    if (W1(r, "id version title author sourceUrl sourceRevision licence original sourceBundle editableSource derivatives modificationNotes conversion quality") || a("Unknown asset fields; review the schema before extending it."), !L1(r.id, 96) || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(r.id) || ["__proto__", "prototype", "constructor"].includes(r.id) ? a("Invalid stable asset ID.") : i.has(r.id) ? a("Duplicate asset ID.") : i.add(r.id), (!L1(r.version, 96) || !L1(r.title, 240) || !L1(r.author, 1e3) || !(q ? T0(r.sourceUrl) : X2(r.sourceUrl))) && a("Missing identity or HTTPS source URL."), r.sourceRevision !== void 0) {
       const s = r.sourceRevision;
       (!N1(s) || !W1(s, "repositoryUrl commit") || !X2(s.repositoryUrl) || typeof s.commit != "string" || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(s.commit)) && a("Source revision requires an HTTPS repository URL and full lowercase Git commit hash.");
     }
@@ -5855,7 +5883,7 @@ function w9(e, n) {
     }
     if (r.quality !== void 0) {
       const s = r.quality;
-      if (!N1(s) || !W1(s, "fileSha256 toolVersion checkedOn parseable closedPositiveVolume withinSizeLimits withinTriangleLimits screeningPolicy physics collisionReport") || !C0(s.fileSha256) || !L1(s.toolVersion, 240) || !B0(s.checkedOn) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((u) => typeof s[u] == "boolean"))
+      if (!N1(s) || !W1(s, "fileSha256 toolVersion checkedOn parseable closedPositiveVolume withinSizeLimits withinTriangleLimits screeningPolicy physics collisionReport") || !B0(s.fileSha256) || !L1(s.toolVersion, 240) || !I0(s.checkedOn) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((u) => typeof s[u] == "boolean"))
         a("Invalid quality evidence.");
       else {
         const u = [r.original, ...Array.isArray(r.derivatives) ? r.derivatives : []];
@@ -5903,13 +5931,13 @@ function v9(e) {
     q.provenance !== void 0 && ((!Array.isArray(q.provenance) || !q.provenance.length || q.provenance.length > 1e3 || new Set(q.provenance).size !== q.provenance.length || !q.provenance.every((d) => typeof d == "string" && l.has(d))) && n("invalid node source references"), q.provenance.forEach((d) => a.add(d)));
   a.size !== l.size && n("unreferenced source record");
 }
-function T0(e) {
+function K0(e) {
   if (e.version < 5 || !e.provenance)
     return;
   const n = new Set(Object.values(e.nodes).flatMap((t) => t.provenance ?? []));
   e.provenance = { version: 1, records: e.provenance.records.filter((t) => n.has(t.id)) };
 }
-var _9 = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166, 1, 574, 3, 9, 9, 7, 9, 32, 4, 318, 1, 78, 5, 71, 10, 50, 3, 123, 2, 54, 14, 32, 10, 3, 1, 11, 3, 46, 10, 8, 0, 46, 9, 7, 2, 37, 13, 2, 9, 6, 1, 45, 0, 13, 2, 49, 13, 9, 3, 2, 11, 83, 11, 7, 0, 3, 0, 158, 11, 6, 9, 7, 3, 56, 1, 2, 6, 3, 1, 3, 2, 10, 0, 11, 1, 3, 6, 4, 4, 68, 8, 2, 0, 3, 0, 2, 3, 2, 4, 2, 0, 15, 1, 83, 17, 10, 9, 5, 0, 82, 19, 13, 9, 214, 6, 3, 8, 28, 1, 83, 16, 16, 9, 82, 12, 9, 9, 7, 19, 58, 14, 5, 9, 243, 14, 166, 9, 71, 5, 2, 1, 3, 3, 2, 0, 2, 1, 13, 9, 120, 6, 3, 6, 4, 0, 29, 9, 41, 6, 2, 3, 9, 0, 10, 10, 47, 15, 199, 7, 137, 9, 54, 7, 2, 7, 17, 9, 57, 21, 2, 13, 123, 5, 4, 0, 2, 1, 2, 6, 2, 0, 9, 9, 49, 4, 2, 1, 2, 4, 9, 9, 55, 9, 266, 3, 10, 1, 2, 0, 49, 6, 4, 4, 14, 10, 5350, 0, 7, 14, 11465, 27, 2343, 9, 87, 9, 39, 4, 60, 6, 26, 9, 535, 9, 470, 0, 2, 54, 8, 3, 82, 0, 12, 1, 19628, 1, 4178, 9, 519, 45, 3, 22, 543, 4, 4, 5, 9, 7, 3, 6, 31, 3, 149, 2, 1418, 49, 513, 54, 5, 49, 9, 0, 15, 0, 23, 4, 2, 14, 1361, 6, 2, 16, 3, 6, 2, 1, 2, 4, 101, 0, 161, 6, 10, 9, 357, 0, 62, 13, 499, 13, 245, 1, 2, 9, 233, 0, 3, 0, 8, 1, 6, 0, 475, 6, 110, 6, 6, 9, 4759, 9, 787719, 239], I0 = [0, 11, 2, 25, 2, 18, 2, 1, 2, 14, 3, 13, 35, 122, 70, 52, 268, 28, 4, 48, 48, 31, 14, 29, 6, 37, 11, 29, 3, 35, 5, 7, 2, 4, 43, 157, 19, 35, 5, 35, 5, 39, 9, 51, 13, 10, 2, 14, 2, 6, 2, 1, 2, 10, 2, 14, 2, 6, 2, 1, 4, 51, 13, 310, 10, 21, 11, 7, 25, 5, 2, 41, 2, 8, 70, 5, 3, 0, 2, 43, 2, 1, 4, 0, 3, 22, 11, 22, 10, 30, 66, 18, 2, 1, 11, 21, 11, 25, 7, 25, 39, 55, 7, 1, 65, 0, 16, 3, 2, 2, 2, 28, 43, 28, 4, 28, 36, 7, 2, 27, 28, 53, 11, 21, 11, 18, 14, 17, 111, 72, 56, 50, 14, 50, 14, 35, 39, 27, 10, 22, 251, 41, 7, 1, 17, 5, 57, 28, 11, 0, 9, 21, 43, 17, 47, 20, 28, 22, 13, 52, 58, 1, 3, 0, 14, 44, 33, 24, 27, 35, 30, 0, 3, 0, 9, 34, 4, 0, 13, 47, 15, 3, 22, 0, 2, 0, 36, 17, 2, 24, 20, 1, 64, 6, 2, 0, 2, 3, 2, 14, 2, 9, 8, 46, 39, 7, 3, 1, 3, 21, 2, 6, 2, 1, 2, 4, 4, 0, 19, 0, 13, 4, 31, 9, 2, 0, 3, 0, 2, 37, 2, 0, 26, 0, 2, 0, 45, 52, 19, 3, 21, 2, 31, 47, 21, 1, 2, 0, 185, 46, 42, 3, 37, 47, 21, 0, 60, 42, 14, 0, 72, 26, 38, 6, 186, 43, 117, 63, 32, 7, 3, 0, 3, 7, 2, 1, 2, 23, 16, 0, 2, 0, 95, 7, 3, 38, 17, 0, 2, 0, 29, 0, 11, 39, 8, 0, 22, 0, 12, 45, 20, 0, 19, 72, 200, 32, 32, 8, 2, 36, 18, 0, 50, 29, 113, 6, 2, 1, 2, 37, 22, 0, 26, 5, 2, 1, 2, 31, 15, 0, 24, 43, 261, 18, 16, 0, 2, 12, 2, 33, 125, 0, 80, 921, 103, 110, 18, 195, 2637, 96, 16, 1071, 18, 5, 26, 3994, 6, 582, 6842, 29, 1763, 568, 8, 30, 18, 78, 18, 29, 19, 47, 17, 3, 32, 20, 6, 18, 433, 44, 212, 63, 33, 24, 3, 24, 45, 74, 6, 0, 67, 12, 65, 1, 2, 0, 15, 4, 10, 7381, 42, 31, 98, 114, 8702, 3, 2, 6, 2, 1, 2, 290, 16, 0, 30, 2, 3, 0, 15, 3, 9, 395, 2309, 106, 6, 12, 4, 8, 8, 9, 5991, 84, 2, 70, 2, 1, 3, 0, 3, 1, 3, 3, 2, 11, 2, 0, 2, 6, 2, 64, 2, 3, 3, 7, 2, 6, 2, 27, 2, 3, 2, 4, 2, 0, 4, 6, 2, 339, 3, 24, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 7, 1845, 30, 7, 5, 262, 61, 147, 44, 11, 6, 17, 0, 322, 29, 19, 43, 485, 27, 229, 29, 3, 0, 208, 30, 2, 2, 2, 1, 2, 6, 3, 4, 10, 1, 225, 6, 2, 3, 2, 1, 2, 14, 2, 196, 60, 67, 8, 0, 1205, 3, 2, 26, 2, 1, 2, 0, 3, 0, 2, 9, 2, 3, 2, 0, 2, 0, 7, 0, 5, 0, 2, 0, 2, 0, 2, 2, 2, 1, 2, 0, 3, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 0, 3, 3, 2, 6, 2, 3, 2, 3, 2, 0, 2, 9, 2, 16, 6, 2, 2, 4, 2, 16, 4421, 42719, 33, 4381, 3, 5773, 3, 7472, 16, 621, 2467, 541, 1507, 4938, 6, 8489], S9 = "‌‍·̀-ͯ·҃-֑҇-ׇֽֿׁׂׅׄؐ-ًؚ-٩ٰۖ-ۜ۟-۪ۤۧۨ-ۭ۰-۹ܑܰ-݊ަ-ް߀-߉߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛ࢗ-࢟࣊-ࣣ࣡-ःऺ-़ा-ॏ॑-ॗॢॣ०-९ঁ-ঃ়া-ৄেৈো-্ৗৢৣ০-৯৾ਁ-ਃ਼ਾ-ੂੇੈੋ-੍ੑ੦-ੱੵઁ-ઃ઼ા-ૅે-ૉો-્ૢૣ૦-૯ૺ-૿ଁ-ଃ଼ା-ୄେୈୋ-୍୕-ୗୢୣ୦-୯ஂா-ூெ-ைொ-்ௗ௦-௯ఀ-ఄ఼ా-ౄె-ైొ-్ౕౖౢౣ౦-౯ಁ-ಃ಼ಾ-ೄೆ-ೈೊ-್ೕೖೢೣ೦-೯ೳഀ-ഃ഻഼ാ-ൄെ-ൈൊ-്ൗൢൣ൦-൯ඁ-ඃ්ා-ුූෘ-ෟ෦-෯ෲෳัิ-ฺ็-๎๐-๙ັິ-ຼ່-໎໐-໙༘༙༠-༩༹༵༷༾༿ཱ-྄྆྇ྍ-ྗྙ-ྼ࿆ါ-ှ၀-၉ၖ-ၙၞ-ၠၢ-ၤၧ-ၭၱ-ၴႂ-ႍႏ-ႝ፝-፟፩-፱ᜒ-᜕ᜲ-᜴ᝒᝓᝲᝳ឴-៓៝០-៩᠋-᠍᠏-᠙ᢩᤠ-ᤫᤰ-᤻᥆-᥏᧐-᧚ᨗ-ᨛᩕ-ᩞ᩠-᩿᩼-᪉᪐-᪙᪰-᪽ᪿ-᫝᫠-᫫ᬀ-ᬄ᬴-᭄᭐-᭙᭫-᭳ᮀ-ᮂᮡ-ᮭ᮰-᮹᯦-᯳ᰤ-᰷᱀-᱉᱐-᱙᳐-᳔᳒-᳨᳭᳴᳷-᳹᷀-᷿‌‍‿⁀⁔⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙゚〯・꘠-꘩꙯ꙴ-꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠣ-ꠧ꠬ꢀꢁꢴ-ꣅ꣐-꣙꣠-꣱ꣿ-꤉ꤦ-꤭ꥇ-꥓ꦀ-ꦃ꦳-꧀꧐-꧙ꧥ꧰-꧹ꨩ-ꨶꩃꩌꩍ꩐-꩙ꩻ-ꩽꪰꪲ-ꪴꪷꪸꪾ꪿꫁ꫫ-ꫯꫵ꫶ꯣ-ꯪ꯬꯭꯰-꯹ﬞ︀-️︠-︯︳︴﹍-﹏０-９＿･", K0 = "ªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶͷͺ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮٯٱ-ۓەۥۦۮۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࡰ-ࢇࢉ-࢏ࢠ-ࣉऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএঐও-নপ-রলশ-হঽৎড়ঢ়য়-ৡৰৱৼਅ-ਊਏਐਓ-ਨਪ-ਰਲਲ਼ਵਸ਼ਸਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલળવ-હઽૐૠૡૹଅ-ଌଏଐଓ-ନପ-ରଲଳଵ-ହଽଡ଼ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கஙசஜஞடணதந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚ౜ౝౠౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽ೜-ೞೠೡೱೲഄ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาำเ-ๆກຂຄຆ-ຊຌ-ຣລວ-ະາຳຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜑᜟ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭌᮃ-ᮠᮮᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲊᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳳᳵᳶᳺᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-ⳤⳫ-ⳮⳲⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖ゛-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆿㇰ-ㇿ㐀-䶿一-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-Ƛ꟱-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭩꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּסּףּפּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼＡ-Ｚａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ", i4 = {
+var _9 = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166, 1, 574, 3, 9, 9, 7, 9, 32, 4, 318, 1, 78, 5, 71, 10, 50, 3, 123, 2, 54, 14, 32, 10, 3, 1, 11, 3, 46, 10, 8, 0, 46, 9, 7, 2, 37, 13, 2, 9, 6, 1, 45, 0, 13, 2, 49, 13, 9, 3, 2, 11, 83, 11, 7, 0, 3, 0, 158, 11, 6, 9, 7, 3, 56, 1, 2, 6, 3, 1, 3, 2, 10, 0, 11, 1, 3, 6, 4, 4, 68, 8, 2, 0, 3, 0, 2, 3, 2, 4, 2, 0, 15, 1, 83, 17, 10, 9, 5, 0, 82, 19, 13, 9, 214, 6, 3, 8, 28, 1, 83, 16, 16, 9, 82, 12, 9, 9, 7, 19, 58, 14, 5, 9, 243, 14, 166, 9, 71, 5, 2, 1, 3, 3, 2, 0, 2, 1, 13, 9, 120, 6, 3, 6, 4, 0, 29, 9, 41, 6, 2, 3, 9, 0, 10, 10, 47, 15, 199, 7, 137, 9, 54, 7, 2, 7, 17, 9, 57, 21, 2, 13, 123, 5, 4, 0, 2, 1, 2, 6, 2, 0, 9, 9, 49, 4, 2, 1, 2, 4, 9, 9, 55, 9, 266, 3, 10, 1, 2, 0, 49, 6, 4, 4, 14, 10, 5350, 0, 7, 14, 11465, 27, 2343, 9, 87, 9, 39, 4, 60, 6, 26, 9, 535, 9, 470, 0, 2, 54, 8, 3, 82, 0, 12, 1, 19628, 1, 4178, 9, 519, 45, 3, 22, 543, 4, 4, 5, 9, 7, 3, 6, 31, 3, 149, 2, 1418, 49, 513, 54, 5, 49, 9, 0, 15, 0, 23, 4, 2, 14, 1361, 6, 2, 16, 3, 6, 2, 1, 2, 4, 101, 0, 161, 6, 10, 9, 357, 0, 62, 13, 499, 13, 245, 1, 2, 9, 233, 0, 3, 0, 8, 1, 6, 0, 475, 6, 110, 6, 6, 9, 4759, 9, 787719, 239], F0 = [0, 11, 2, 25, 2, 18, 2, 1, 2, 14, 3, 13, 35, 122, 70, 52, 268, 28, 4, 48, 48, 31, 14, 29, 6, 37, 11, 29, 3, 35, 5, 7, 2, 4, 43, 157, 19, 35, 5, 35, 5, 39, 9, 51, 13, 10, 2, 14, 2, 6, 2, 1, 2, 10, 2, 14, 2, 6, 2, 1, 4, 51, 13, 310, 10, 21, 11, 7, 25, 5, 2, 41, 2, 8, 70, 5, 3, 0, 2, 43, 2, 1, 4, 0, 3, 22, 11, 22, 10, 30, 66, 18, 2, 1, 11, 21, 11, 25, 7, 25, 39, 55, 7, 1, 65, 0, 16, 3, 2, 2, 2, 28, 43, 28, 4, 28, 36, 7, 2, 27, 28, 53, 11, 21, 11, 18, 14, 17, 111, 72, 56, 50, 14, 50, 14, 35, 39, 27, 10, 22, 251, 41, 7, 1, 17, 5, 57, 28, 11, 0, 9, 21, 43, 17, 47, 20, 28, 22, 13, 52, 58, 1, 3, 0, 14, 44, 33, 24, 27, 35, 30, 0, 3, 0, 9, 34, 4, 0, 13, 47, 15, 3, 22, 0, 2, 0, 36, 17, 2, 24, 20, 1, 64, 6, 2, 0, 2, 3, 2, 14, 2, 9, 8, 46, 39, 7, 3, 1, 3, 21, 2, 6, 2, 1, 2, 4, 4, 0, 19, 0, 13, 4, 31, 9, 2, 0, 3, 0, 2, 37, 2, 0, 26, 0, 2, 0, 45, 52, 19, 3, 21, 2, 31, 47, 21, 1, 2, 0, 185, 46, 42, 3, 37, 47, 21, 0, 60, 42, 14, 0, 72, 26, 38, 6, 186, 43, 117, 63, 32, 7, 3, 0, 3, 7, 2, 1, 2, 23, 16, 0, 2, 0, 95, 7, 3, 38, 17, 0, 2, 0, 29, 0, 11, 39, 8, 0, 22, 0, 12, 45, 20, 0, 19, 72, 200, 32, 32, 8, 2, 36, 18, 0, 50, 29, 113, 6, 2, 1, 2, 37, 22, 0, 26, 5, 2, 1, 2, 31, 15, 0, 24, 43, 261, 18, 16, 0, 2, 12, 2, 33, 125, 0, 80, 921, 103, 110, 18, 195, 2637, 96, 16, 1071, 18, 5, 26, 3994, 6, 582, 6842, 29, 1763, 568, 8, 30, 18, 78, 18, 29, 19, 47, 17, 3, 32, 20, 6, 18, 433, 44, 212, 63, 33, 24, 3, 24, 45, 74, 6, 0, 67, 12, 65, 1, 2, 0, 15, 4, 10, 7381, 42, 31, 98, 114, 8702, 3, 2, 6, 2, 1, 2, 290, 16, 0, 30, 2, 3, 0, 15, 3, 9, 395, 2309, 106, 6, 12, 4, 8, 8, 9, 5991, 84, 2, 70, 2, 1, 3, 0, 3, 1, 3, 3, 2, 11, 2, 0, 2, 6, 2, 64, 2, 3, 3, 7, 2, 6, 2, 27, 2, 3, 2, 4, 2, 0, 4, 6, 2, 339, 3, 24, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 7, 1845, 30, 7, 5, 262, 61, 147, 44, 11, 6, 17, 0, 322, 29, 19, 43, 485, 27, 229, 29, 3, 0, 208, 30, 2, 2, 2, 1, 2, 6, 3, 4, 10, 1, 225, 6, 2, 3, 2, 1, 2, 14, 2, 196, 60, 67, 8, 0, 1205, 3, 2, 26, 2, 1, 2, 0, 3, 0, 2, 9, 2, 3, 2, 0, 2, 0, 7, 0, 5, 0, 2, 0, 2, 0, 2, 2, 2, 1, 2, 0, 3, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 0, 3, 3, 2, 6, 2, 3, 2, 3, 2, 0, 2, 9, 2, 16, 6, 2, 2, 4, 2, 16, 4421, 42719, 33, 4381, 3, 5773, 3, 7472, 16, 621, 2467, 541, 1507, 4938, 6, 8489], S9 = "‌‍·̀-ͯ·҃-֑҇-ׇֽֿׁׂׅׄؐ-ًؚ-٩ٰۖ-ۜ۟-۪ۤۧۨ-ۭ۰-۹ܑܰ-݊ަ-ް߀-߉߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛ࢗ-࢟࣊-ࣣ࣡-ःऺ-़ा-ॏ॑-ॗॢॣ०-९ঁ-ঃ়া-ৄেৈো-্ৗৢৣ০-৯৾ਁ-ਃ਼ਾ-ੂੇੈੋ-੍ੑ੦-ੱੵઁ-ઃ઼ા-ૅે-ૉો-્ૢૣ૦-૯ૺ-૿ଁ-ଃ଼ା-ୄେୈୋ-୍୕-ୗୢୣ୦-୯ஂா-ூெ-ைொ-்ௗ௦-௯ఀ-ఄ఼ా-ౄె-ైొ-్ౕౖౢౣ౦-౯ಁ-ಃ಼ಾ-ೄೆ-ೈೊ-್ೕೖೢೣ೦-೯ೳഀ-ഃ഻഼ാ-ൄെ-ൈൊ-്ൗൢൣ൦-൯ඁ-ඃ්ා-ුූෘ-ෟ෦-෯ෲෳัิ-ฺ็-๎๐-๙ັິ-ຼ່-໎໐-໙༘༙༠-༩༹༵༷༾༿ཱ-྄྆྇ྍ-ྗྙ-ྼ࿆ါ-ှ၀-၉ၖ-ၙၞ-ၠၢ-ၤၧ-ၭၱ-ၴႂ-ႍႏ-ႝ፝-፟፩-፱ᜒ-᜕ᜲ-᜴ᝒᝓᝲᝳ឴-៓៝០-៩᠋-᠍᠏-᠙ᢩᤠ-ᤫᤰ-᤻᥆-᥏᧐-᧚ᨗ-ᨛᩕ-ᩞ᩠-᩿᩼-᪉᪐-᪙᪰-᪽ᪿ-᫝᫠-᫫ᬀ-ᬄ᬴-᭄᭐-᭙᭫-᭳ᮀ-ᮂᮡ-ᮭ᮰-᮹᯦-᯳ᰤ-᰷᱀-᱉᱐-᱙᳐-᳔᳒-᳨᳭᳴᳷-᳹᷀-᷿‌‍‿⁀⁔⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙゚〯・꘠-꘩꙯ꙴ-꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠣ-ꠧ꠬ꢀꢁꢴ-ꣅ꣐-꣙꣠-꣱ꣿ-꤉ꤦ-꤭ꥇ-꥓ꦀ-ꦃ꦳-꧀꧐-꧙ꧥ꧰-꧹ꨩ-ꨶꩃꩌꩍ꩐-꩙ꩻ-ꩽꪰꪲ-ꪴꪷꪸꪾ꪿꫁ꫫ-ꫯꫵ꫶ꯣ-ꯪ꯬꯭꯰-꯹ﬞ︀-️︠-︯︳︴﹍-﹏０-９＿･", R0 = "ªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶͷͺ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮٯٱ-ۓەۥۦۮۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࡰ-ࢇࢉ-࢏ࢠ-ࣉऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএঐও-নপ-রলশ-হঽৎড়ঢ়য়-ৡৰৱৼਅ-ਊਏਐਓ-ਨਪ-ਰਲਲ਼ਵਸ਼ਸਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલળવ-હઽૐૠૡૹଅ-ଌଏଐଓ-ନପ-ରଲଳଵ-ହଽଡ଼ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கஙசஜஞடணதந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚ౜ౝౠౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽ೜-ೞೠೡೱೲഄ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาำเ-ๆກຂຄຆ-ຊຌ-ຣລວ-ະາຳຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜑᜟ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭌᮃ-ᮠᮮᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲊᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳳᳵᳶᳺᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-ⳤⳫ-ⳮⳲⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖ゛-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆿㇰ-ㇿ㐀-䶿一-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-Ƛ꟱-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭩꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּסּףּפּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼＡ-Ｚａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ", i4 = {
   3: "abstract boolean byte char class double enum export extends final float goto implements import int interface long native package private protected public short static super synchronized throws transient volatile",
   5: "class enum extends super const export import",
   6: "enum",
@@ -5919,7 +5947,7 @@ var _9 = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166,
   5: r4,
   "5module": r4 + " export import",
   6: r4 + " const class extends export import super"
-}, F0 = /^in(stanceof)?$/, A9 = new RegExp("[" + K0 + "]"), E9 = new RegExp("[" + K0 + S9 + "]");
+}, V0 = /^in(stanceof)?$/, A9 = new RegExp("[" + R0 + "]"), E9 = new RegExp("[" + R0 + S9 + "]");
 function M4(e, n) {
   for (var t = 65536, i = 0; i < n.length; i += 2) {
     if (t += n[i], t > e)
@@ -5930,10 +5958,10 @@ function M4(e, n) {
   return !1;
 }
 function c2(e, n) {
-  return e < 65 ? e === 36 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && A9.test(String.fromCharCode(e)) : n === !1 ? !1 : M4(e, I0);
+  return e < 65 ? e === 36 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && A9.test(String.fromCharCode(e)) : n === !1 ? !1 : M4(e, F0);
 }
 function T2(e, n) {
-  return e < 48 ? e === 36 : e < 58 ? !0 : e < 65 ? !1 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && E9.test(String.fromCharCode(e)) : n === !1 ? !1 : M4(e, I0) || M4(e, _9);
+  return e < 48 ? e === 36 : e < 58 ? !0 : e < 65 ? !1 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && E9.test(String.fromCharCode(e)) : n === !1 ? !1 : M4(e, F0) || M4(e, _9);
 }
 var Qe = function(n, t) {
   t === void 0 && (t = {}), this.label = n, this.keyword = t.keyword, this.beforeExpr = !!t.beforeExpr, this.startsExpr = !!t.startsExpr, this.isLoop = !!t.isLoop, this.isAssign = !!t.isAssign, this.prefix = !!t.prefix, this.postfix = !!t.postfix, this.binop = t.binop || null, this.updateContext = null;
@@ -6042,7 +6070,7 @@ var w = {
 function u5(e) {
   return e === 10 || e === 13 || e === 8232 || e === 8233;
 }
-function R0(e, n, t) {
+function N0(e, n, t) {
   t === void 0 && (t = e.length);
   for (var i = n; i < t; i++) {
     var r = e.charCodeAt(i);
@@ -6051,7 +6079,7 @@ function R0(e, n, t) {
   }
   return -1;
 }
-var V0 = /[\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]/, z1 = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/g, N0 = Object.prototype, M9 = N0.hasOwnProperty, C9 = N0.toString, p5 = Object.hasOwn || (function(e, n) {
+var L0 = /[\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]/, z1 = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/g, j0 = Object.prototype, M9 = j0.hasOwnProperty, C9 = j0.toString, p5 = Object.hasOwn || (function(e, n) {
   return M9.call(e, n);
 }), B6 = Array.isArray || (function(e) {
   return C9.call(e) === "[object Array]";
@@ -6071,9 +6099,9 @@ F5.prototype.offset = function(n) {
 var F3 = function(n, t, i) {
   this.start = t, this.end = i, n.sourceFile !== null && (this.source = n.sourceFile);
 };
-function L0(e, n) {
+function O0(e, n) {
   for (var t = 1, i = 0; ; ) {
-    var r = R0(e, i, n);
+    var r = N0(e, i, n);
     if (r < 0)
       return new F5(t, n - i);
     ++t, i = r;
@@ -6205,11 +6233,11 @@ function T9(e, n) {
     e.locations && (d.loc = new F3(this, a, q)), e.ranges && (d.range = [r, l]), n.push(d);
   };
 }
-var J2 = 1, t5 = 2, $4 = 4, j0 = 8, H4 = 16, O0 = 32, R3 = 64, G0 = 128, i5 = 256, j5 = 512, U0 = 1024, V3 = J2 | t5 | i5;
+var J2 = 1, t5 = 2, $4 = 4, G0 = 8, H4 = 16, U0 = 32, R3 = 64, W0 = 128, i5 = 256, j5 = 512, Z0 = 1024, V3 = J2 | t5 | i5;
 function X4(e, n) {
-  return t5 | (e ? $4 : 0) | (n ? j0 : 0);
+  return t5 | (e ? $4 : 0) | (n ? G0 : 0);
 }
-var v3 = 0, Y4 = 1, k2 = 2, W0 = 3, Z0 = 4, $0 = 5, A1 = function(n, t, i) {
+var v3 = 0, Y4 = 1, k2 = 2, $0 = 3, H0 = 4, X0 = 5, A1 = function(n, t, i) {
   this.options = n = B9(n), this.sourceFile = n.sourceFile, this.keywords = C2(D9[n.ecmaVersion >= 6 ? 6 : n.sourceType === "module" ? "5module" : 5]);
   var r = "";
   n.allowReserved !== !0 && (r = i4[n.ecmaVersion >= 6 ? 6 : n.ecmaVersion === 5 ? 5 : 3], n.sourceType === "module" && (r += " await")), this.reservedWords = C2(r);
@@ -6229,7 +6257,7 @@ J1.inFunction.get = function() {
   return (this.currentVarScope().flags & t5) > 0;
 };
 J1.inGenerator.get = function() {
-  return (this.currentVarScope().flags & j0) > 0;
+  return (this.currentVarScope().flags & G0) > 0;
 };
 J1.inAsync.get = function() {
   return (this.currentVarScope().flags & $4) > 0;
@@ -6252,7 +6280,7 @@ J1.allowSuper.get = function() {
   return (n & R3) > 0 || this.options.allowSuperOutsideMethod;
 };
 J1.allowDirectSuper.get = function() {
-  return (this.currentThisScope().flags & G0) > 0;
+  return (this.currentThisScope().flags & W0) > 0;
 };
 J1.treatFunctionsAsVar.get = function() {
   return this.treatFunctionsAsVarInScope(this.currentScope());
@@ -6267,7 +6295,7 @@ J1.allowNewDotTarget.get = function() {
 };
 J1.allowUsing.get = function() {
   var e = this.currentScope(), n = e.flags;
-  return !(n & U0 || !this.inModule && n & J2);
+  return !(n & Z0 || !this.inModule && n & J2);
 };
 J1.inClassStaticBlock.get = function() {
   return (this.currentVarScope().flags & i5) > 0;
@@ -6406,7 +6434,7 @@ Ae.isLet = function(e) {
     if (i === 92)
       return !0;
     var l = this.input.slice(r, t);
-    if (!F0.test(l))
+    if (!V0.test(l))
       return !0;
   }
   return !1;
@@ -6444,7 +6472,7 @@ Ae.isUsingKeyword = function(e, n) {
   if (q === 92)
     return !0;
   var m = this.input.slice(d, i);
-  if (F0.test(m))
+  if (V0.test(m))
     return !1;
   if (n && !e && m === "of") {
     z1.lastIndex = i;
@@ -6569,7 +6597,7 @@ Ae.parseReturnStatement = function(e) {
   return this.allowReturn || this.raise(this.start, "'return' outside of function"), this.next(), this.eat(w.semi) || this.insertSemicolon() ? e.argument = null : (e.argument = this.parseExpression(), this.semicolon()), this.finishNode(e, "ReturnStatement");
 };
 Ae.parseSwitchStatement = function(e) {
-  this.next(), e.discriminant = this.parseParenExpression(), e.cases = [], this.expect(w.braceL), this.labels.push(K9), this.enterScope(U0);
+  this.next(), e.discriminant = this.parseParenExpression(), e.cases = [], this.expect(w.braceL), this.labels.push(K9), this.enterScope(Z0);
   for (var n, t = !1; this.type !== w.braceR; )
     if (this.type === w._case || this.type === w._default) {
       var i = this.type === w._case;
@@ -6584,7 +6612,7 @@ Ae.parseThrowStatement = function(e) {
 var F9 = [];
 Ae.parseCatchClauseParam = function() {
   var e = this.parseBindingAtom(), n = e.type === "Identifier";
-  return this.enterScope(n ? O0 : 0), this.checkLValPattern(e, n ? Z0 : k2), this.expect(w.parenR), e;
+  return this.enterScope(n ? U0 : 0), this.checkLValPattern(e, n ? H0 : k2), this.expect(w.parenR), e;
 };
 Ae.parseTryStatement = function(e) {
   if (this.next(), e.block = this.parseBlock(), e.handler = null, this.type === w._catch) {
@@ -6650,9 +6678,9 @@ Ae.parseVar = function(e, n, t, i) {
 Ae.parseVarId = function(e, n) {
   e.id = n === "using" || n === "await using" ? this.parseIdent() : this.parseBindingAtom(), this.checkLValPattern(e.id, n === "var" ? Y4 : k2, !1);
 };
-var M5 = 1, P4 = 2, H0 = 4;
+var M5 = 1, P4 = 2, Y0 = 4;
 Ae.parseFunction = function(e, n, t, i, r) {
-  this.initFunction(e), (this.options.ecmaVersion >= 9 || this.options.ecmaVersion >= 6 && !i) && (this.type === w.star && n & P4 && this.unexpected(), e.generator = this.eat(w.star)), this.options.ecmaVersion >= 8 && (e.async = !!i), n & M5 && (e.id = n & H0 && this.type !== w.name ? null : this.parseIdent(), e.id && !(n & P4) && this.checkLValSimple(e.id, this.strict || e.generator || e.async ? this.treatFunctionsAsVar ? Y4 : k2 : W0));
+  this.initFunction(e), (this.options.ecmaVersion >= 9 || this.options.ecmaVersion >= 6 && !i) && (this.type === w.star && n & P4 && this.unexpected(), e.generator = this.eat(w.star)), this.options.ecmaVersion >= 8 && (e.async = !!i), n & M5 && (e.id = n & Y0 && this.type !== w.name ? null : this.parseIdent(), e.id && !(n & P4) && this.checkLValSimple(e.id, this.strict || e.generator || e.async ? this.treatFunctionsAsVar ? Y4 : k2 : $0));
   var l = this.yieldPos, a = this.awaitPos, q = this.awaitIdentPos;
   return this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(X4(e.async, e.generator)), n & M5 || (e.id = this.type === w.name ? this.parseIdent() : null), this.parseFunctionParams(e), this.parseFunctionBody(e, t, !1, r), this.yieldPos = l, this.awaitPos = a, this.awaitIdentPos = q, this.finishNode(e, n & M5 ? "FunctionDeclaration" : "FunctionExpression");
 };
@@ -6771,7 +6799,7 @@ Ae.parseExportDefaultDeclaration = function() {
   var e;
   if (this.type === w._function || (e = this.isAsyncFunction())) {
     var n = this.startNode();
-    return this.next(), e && this.next(), this.parseFunction(n, M5 | H0, !1, e);
+    return this.next(), e && this.next(), this.parseFunction(n, M5 | Y0, !1, e);
   } else if (this.type === w._class) {
     var t = this.startNode();
     return this.parseClass(t, "nullableID");
@@ -7002,7 +7030,7 @@ Q1.checkLValSimple = function(e, n, t) {
   var i = n !== v3;
   switch (e.type) {
     case "Identifier":
-      this.strict && this.reservedWordsStrictBind.test(e.name) && this.raiseRecoverable(e.start, (i ? "Binding " : "Assigning to ") + e.name + " in strict mode"), i && (n === k2 && e.name === "let" && this.raiseRecoverable(e.start, "let is disallowed as a lexically bound name"), t && (p5(t, e.name) && this.raiseRecoverable(e.start, "Argument name clash"), t[e.name] = !0), n !== $0 && this.declareName(e.name, n, e.start));
+      this.strict && this.reservedWordsStrictBind.test(e.name) && this.raiseRecoverable(e.start, (i ? "Binding " : "Assigning to ") + e.name + " in strict mode"), i && (n === k2 && e.name === "let" && this.raiseRecoverable(e.start, "let is disallowed as a lexically bound name"), t && (p5(t, e.name) && this.raiseRecoverable(e.start, "Argument name clash"), t[e.name] = !0), n !== X0 && this.declareName(e.name, n, e.start));
       break;
     case "ChainExpression":
       this.raiseRecoverable(e.start, "Optional chaining cannot appear in left-hand side");
@@ -7231,7 +7259,7 @@ Re.parseMaybeUnary = function(e, n, t, i) {
     a = this.parseAwait(i), n = !0;
   else if (this.type.prefix) {
     var q = this.startNode(), d = this.type === w.incDec;
-    q.operator = this.value, q.prefix = !0, this.next(), q.argument = this.parseMaybeUnary(null, !0, d, i), this.checkExpressionErrors(e, !0), d ? this.checkLValSimple(q.argument) : this.strict && q.operator === "delete" && X0(q.argument) ? this.raiseRecoverable(q.start, "Deleting local variable in strict mode") : q.operator === "delete" && B4(q.argument) ? this.raiseRecoverable(q.start, "Private fields can not be deleted") : n = !0, a = this.finishNode(q, d ? "UpdateExpression" : "UnaryExpression");
+    q.operator = this.value, q.prefix = !0, this.next(), q.argument = this.parseMaybeUnary(null, !0, d, i), this.checkExpressionErrors(e, !0), d ? this.checkLValSimple(q.argument) : this.strict && q.operator === "delete" && J0(q.argument) ? this.raiseRecoverable(q.start, "Deleting local variable in strict mode") : q.operator === "delete" && B4(q.argument) ? this.raiseRecoverable(q.start, "Private fields can not be deleted") : n = !0, a = this.finishNode(q, d ? "UpdateExpression" : "UnaryExpression");
   } else if (!n && this.type === w.privateId)
     (i || this.privateNameStack.length === 0) && this.options.checkPrivateFields && this.unexpected(), a = this.parsePrivateIdent(), this.type !== w._in && this.unexpected();
   else {
@@ -7250,8 +7278,8 @@ Re.parseMaybeUnary = function(e, n, t, i) {
   else
     return a;
 };
-function X0(e) {
-  return e.type === "Identifier" || e.type === "ParenthesizedExpression" && X0(e.expression);
+function J0(e) {
+  return e.type === "Identifier" || e.type === "ParenthesizedExpression" && J0(e.expression);
 }
 function B4(e) {
   return e.type === "MemberExpression" && e.property.type === "PrivateIdentifier" || e.type === "ChainExpression" && B4(e.expression) || e.type === "ParenthesizedExpression" && B4(e.expression);
@@ -7514,7 +7542,7 @@ Re.initFunction = function(e) {
 };
 Re.parseMethod = function(e, n, t) {
   var i = this.startNode(), r = this.yieldPos, l = this.awaitPos, a = this.awaitIdentPos;
-  return this.initFunction(i), this.options.ecmaVersion >= 6 && (i.generator = e), this.options.ecmaVersion >= 8 && (i.async = !!n), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(X4(n, i.generator) | R3 | (t ? G0 : 0)), this.expect(w.parenL), i.params = this.parseBindingList(w.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams(), this.parseFunctionBody(i, !1, !0, !1), this.yieldPos = r, this.awaitPos = l, this.awaitIdentPos = a, this.finishNode(i, "FunctionExpression");
+  return this.initFunction(i), this.options.ecmaVersion >= 6 && (i.generator = e), this.options.ecmaVersion >= 8 && (i.async = !!n), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(X4(n, i.generator) | R3 | (t ? W0 : 0)), this.expect(w.parenL), i.params = this.parseBindingList(w.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams(), this.parseFunctionBody(i, !1, !0, !1), this.yieldPos = r, this.awaitPos = l, this.awaitIdentPos = a, this.finishNode(i, "FunctionExpression");
 };
 Re.parseArrowExpression = function(e, n, t, i) {
   var r = this.yieldPos, l = this.awaitPos, a = this.awaitIdentPos;
@@ -7528,7 +7556,7 @@ Re.parseFunctionBody = function(e, n, t, i) {
     var q = this.options.ecmaVersion >= 7 && !this.isSimpleParamList(e.params);
     (!l || q) && (a = this.strictDirective(this.end), a && q && this.raiseRecoverable(e.start, "Illegal 'use strict' directive in function with non-simple parameter list"));
     var d = this.labels;
-    this.labels = [], a && (this.strict = !0), this.checkParams(e, !l && !a && !n && !t && this.isSimpleParamList(e.params)), this.strict && e.id && this.checkLValSimple(e.id, $0), e.body = this.parseBlock(!1, void 0, a && !l), e.expression = !1, this.adaptDirectivePrologue(e.body.body), this.labels = d;
+    this.labels = [], a && (this.strict = !0), this.checkParams(e, !l && !a && !n && !t && this.isSimpleParamList(e.params)), this.strict && e.id && this.checkLValSimple(e.id, X0), e.body = this.parseBlock(!1, void 0, a && !l), e.expression = !1, this.adaptDirectivePrologue(e.body.body), this.labels = d;
   }
   this.exitScope();
 };
@@ -7588,7 +7616,7 @@ Re.parseAwait = function(e) {
 };
 var S3 = A1.prototype;
 S3.raise = function(e, n) {
-  var t = L0(this.input, e);
+  var t = O0(this.input, e);
   n += " (" + t.line + ":" + t.column + ")", this.sourceFile && (n += " in " + this.sourceFile);
   var i = new SyntaxError(n);
   throw i.pos = e, i.loc = t, i.raisedAt = this.pos, i;
@@ -7615,16 +7643,16 @@ I2.declareName = function(e, n, t) {
   if (n === k2) {
     var r = this.currentScope();
     i = r.lexical.indexOf(e) > -1 || r.functions.indexOf(e) > -1 || r.var.indexOf(e) > -1, r.lexical.push(e), this.inModule && r.flags & J2 && delete this.undefinedExports[e];
-  } else if (n === Z0) {
+  } else if (n === H0) {
     var l = this.currentScope();
     l.lexical.push(e);
-  } else if (n === W0) {
+  } else if (n === $0) {
     var a = this.currentScope();
     this.treatFunctionsAsVar ? i = a.lexical.indexOf(e) > -1 : i = a.lexical.indexOf(e) > -1 || a.var.indexOf(e) > -1, a.functions.push(e);
   } else
     for (var q = this.scopeStack.length - 1; q >= 0; --q) {
       var d = this.scopeStack[q];
-      if (d.lexical.indexOf(e) > -1 && !(d.flags & O0 && d.lexical[0] === e) || !this.treatFunctionsAsVarInScope(d) && d.functions.indexOf(e) > -1) {
+      if (d.lexical.indexOf(e) > -1 && !(d.flags & U0 && d.lexical[0] === e) || !this.treatFunctionsAsVarInScope(d) && d.functions.indexOf(e) > -1) {
         i = !0;
         break;
       }
@@ -7662,14 +7690,14 @@ O5.startNode = function() {
 O5.startNodeAt = function(e, n) {
   return new L3(this, e, n);
 };
-function Y0(e, n, t, i) {
+function Q0(e, n, t, i) {
   return e.type = n, e.end = t, this.options.locations && (e.loc.end = i), this.options.ranges && (e.range[1] = t), e;
 }
 O5.finishNode = function(e, n) {
-  return Y0.call(this, e, n, this.lastTokEnd, this.lastTokEndLoc);
+  return Q0.call(this, e, n, this.lastTokEnd, this.lastTokEndLoc);
 };
 O5.finishNodeAt = function(e, n, t, i) {
-  return Y0.call(this, e, n, t, i);
+  return Q0.call(this, e, n, t, i);
 };
 O5.copyNode = function(e) {
   var n = new L3(this, e.start, this.startLoc);
@@ -7677,12 +7705,12 @@ O5.copyNode = function(e) {
     n[t] = e[t];
   return n;
 };
-var L9 = "Berf Beria_Erfe Gara Garay Gukh Gurung_Khema Hrkt Katakana_Or_Hiragana Kawi Kirat_Rai Krai Nag_Mundari Nagm Ol_Onal Onao Sidetic Sidt Sunu Sunuwar Tai_Yo Tayo Todhri Todr Tolong_Siki Tols Tulu_Tigalari Tutg Unknown Zzzz", J0 = "ASCII ASCII_Hex_Digit AHex Alphabetic Alpha Any Assigned Bidi_Control Bidi_C Bidi_Mirrored Bidi_M Case_Ignorable CI Cased Changes_When_Casefolded CWCF Changes_When_Casemapped CWCM Changes_When_Lowercased CWL Changes_When_NFKC_Casefolded CWKCF Changes_When_Titlecased CWT Changes_When_Uppercased CWU Dash Default_Ignorable_Code_Point DI Deprecated Dep Diacritic Dia Emoji Emoji_Component Emoji_Modifier Emoji_Modifier_Base Emoji_Presentation Extender Ext Grapheme_Base Gr_Base Grapheme_Extend Gr_Ext Hex_Digit Hex IDS_Binary_Operator IDSB IDS_Trinary_Operator IDST ID_Continue IDC ID_Start IDS Ideographic Ideo Join_Control Join_C Logical_Order_Exception LOE Lowercase Lower Math Noncharacter_Code_Point NChar Pattern_Syntax Pat_Syn Pattern_White_Space Pat_WS Quotation_Mark QMark Radical Regional_Indicator RI Sentence_Terminal STerm Soft_Dotted SD Terminal_Punctuation Term Unified_Ideograph UIdeo Uppercase Upper Variation_Selector VS White_Space space XID_Continue XIDC XID_Start XIDS", Q0 = J0 + " Extended_Pictographic", en = Q0, nn = en + " EBase EComp EMod EPres ExtPict", tn = nn, j9 = tn, O9 = {
-  9: J0,
-  10: Q0,
-  11: en,
-  12: nn,
-  13: tn,
+var L9 = "Berf Beria_Erfe Gara Garay Gukh Gurung_Khema Hrkt Katakana_Or_Hiragana Kawi Kirat_Rai Krai Nag_Mundari Nagm Ol_Onal Onao Sidetic Sidt Sunu Sunuwar Tai_Yo Tayo Todhri Todr Tolong_Siki Tols Tulu_Tigalari Tutg Unknown Zzzz", en = "ASCII ASCII_Hex_Digit AHex Alphabetic Alpha Any Assigned Bidi_Control Bidi_C Bidi_Mirrored Bidi_M Case_Ignorable CI Cased Changes_When_Casefolded CWCF Changes_When_Casemapped CWCM Changes_When_Lowercased CWL Changes_When_NFKC_Casefolded CWKCF Changes_When_Titlecased CWT Changes_When_Uppercased CWU Dash Default_Ignorable_Code_Point DI Deprecated Dep Diacritic Dia Emoji Emoji_Component Emoji_Modifier Emoji_Modifier_Base Emoji_Presentation Extender Ext Grapheme_Base Gr_Base Grapheme_Extend Gr_Ext Hex_Digit Hex IDS_Binary_Operator IDSB IDS_Trinary_Operator IDST ID_Continue IDC ID_Start IDS Ideographic Ideo Join_Control Join_C Logical_Order_Exception LOE Lowercase Lower Math Noncharacter_Code_Point NChar Pattern_Syntax Pat_Syn Pattern_White_Space Pat_WS Quotation_Mark QMark Radical Regional_Indicator RI Sentence_Terminal STerm Soft_Dotted SD Terminal_Punctuation Term Unified_Ideograph UIdeo Uppercase Upper Variation_Selector VS White_Space space XID_Continue XIDC XID_Start XIDS", nn = en + " Extended_Pictographic", tn = nn, rn = tn + " EBase EComp EMod EPres ExtPict", ln = rn, j9 = ln, O9 = {
+  9: en,
+  10: nn,
+  11: tn,
+  12: rn,
+  13: ln,
   14: j9
 }, G9 = "Basic_Emoji Emoji_Keycap_Sequence RGI_Emoji_Modifier_Sequence RGI_Emoji_Flag_Sequence RGI_Emoji_Tag_Sequence RGI_Emoji_ZWJ_Sequence RGI_Emoji", U9 = {
   9: "",
@@ -7691,16 +7719,16 @@ var L9 = "Berf Beria_Erfe Gara Garay Gukh Gurung_Khema Hrkt Katakana_Or_Hiragana
   12: "",
   13: "",
   14: G9
-}, K6 = "Cased_Letter LC Close_Punctuation Pe Connector_Punctuation Pc Control Cc cntrl Currency_Symbol Sc Dash_Punctuation Pd Decimal_Number Nd digit Enclosing_Mark Me Final_Punctuation Pf Format Cf Initial_Punctuation Pi Letter L Letter_Number Nl Line_Separator Zl Lowercase_Letter Ll Mark M Combining_Mark Math_Symbol Sm Modifier_Letter Lm Modifier_Symbol Sk Nonspacing_Mark Mn Number N Open_Punctuation Ps Other C Other_Letter Lo Other_Number No Other_Punctuation Po Other_Symbol So Paragraph_Separator Zp Private_Use Co Punctuation P punct Separator Z Space_Separator Zs Spacing_Mark Mc Surrogate Cs Symbol S Titlecase_Letter Lt Unassigned Cn Uppercase_Letter Lu", rn = "Adlam Adlm Ahom Anatolian_Hieroglyphs Hluw Arabic Arab Armenian Armn Avestan Avst Balinese Bali Bamum Bamu Bassa_Vah Bass Batak Batk Bengali Beng Bhaiksuki Bhks Bopomofo Bopo Brahmi Brah Braille Brai Buginese Bugi Buhid Buhd Canadian_Aboriginal Cans Carian Cari Caucasian_Albanian Aghb Chakma Cakm Cham Cham Cherokee Cher Common Zyyy Coptic Copt Qaac Cuneiform Xsux Cypriot Cprt Cyrillic Cyrl Deseret Dsrt Devanagari Deva Duployan Dupl Egyptian_Hieroglyphs Egyp Elbasan Elba Ethiopic Ethi Georgian Geor Glagolitic Glag Gothic Goth Grantha Gran Greek Grek Gujarati Gujr Gurmukhi Guru Han Hani Hangul Hang Hanunoo Hano Hatran Hatr Hebrew Hebr Hiragana Hira Imperial_Aramaic Armi Inherited Zinh Qaai Inscriptional_Pahlavi Phli Inscriptional_Parthian Prti Javanese Java Kaithi Kthi Kannada Knda Katakana Kana Kayah_Li Kali Kharoshthi Khar Khmer Khmr Khojki Khoj Khudawadi Sind Lao Laoo Latin Latn Lepcha Lepc Limbu Limb Linear_A Lina Linear_B Linb Lisu Lisu Lycian Lyci Lydian Lydi Mahajani Mahj Malayalam Mlym Mandaic Mand Manichaean Mani Marchen Marc Masaram_Gondi Gonm Meetei_Mayek Mtei Mende_Kikakui Mend Meroitic_Cursive Merc Meroitic_Hieroglyphs Mero Miao Plrd Modi Mongolian Mong Mro Mroo Multani Mult Myanmar Mymr Nabataean Nbat New_Tai_Lue Talu Newa Newa Nko Nkoo Nushu Nshu Ogham Ogam Ol_Chiki Olck Old_Hungarian Hung Old_Italic Ital Old_North_Arabian Narb Old_Permic Perm Old_Persian Xpeo Old_South_Arabian Sarb Old_Turkic Orkh Oriya Orya Osage Osge Osmanya Osma Pahawh_Hmong Hmng Palmyrene Palm Pau_Cin_Hau Pauc Phags_Pa Phag Phoenician Phnx Psalter_Pahlavi Phlp Rejang Rjng Runic Runr Samaritan Samr Saurashtra Saur Sharada Shrd Shavian Shaw Siddham Sidd SignWriting Sgnw Sinhala Sinh Sora_Sompeng Sora Soyombo Soyo Sundanese Sund Syloti_Nagri Sylo Syriac Syrc Tagalog Tglg Tagbanwa Tagb Tai_Le Tale Tai_Tham Lana Tai_Viet Tavt Takri Takr Tamil Taml Tangut Tang Telugu Telu Thaana Thaa Thai Thai Tibetan Tibt Tifinagh Tfng Tirhuta Tirh Ugaritic Ugar Vai Vaii Warang_Citi Wara Yi Yiii Zanabazar_Square Zanb", ln = rn + " Dogra Dogr Gunjala_Gondi Gong Hanifi_Rohingya Rohg Makasar Maka Medefaidrin Medf Old_Sogdian Sogo Sogdian Sogd", an = ln + " Elymaic Elym Nandinagari Nand Nyiakeng_Puachue_Hmong Hmnp Wancho Wcho", sn = an + " Chorasmian Chrs Diak Dives_Akuru Khitan_Small_Script Kits Yezi Yezidi", qn = sn + " Cypro_Minoan Cpmn Old_Uyghur Ougr Tangsa Tnsa Toto Vithkuqi Vith", W9 = qn + " " + L9, Z9 = {
-  9: rn,
-  10: ln,
-  11: an,
-  12: sn,
-  13: qn,
+}, K6 = "Cased_Letter LC Close_Punctuation Pe Connector_Punctuation Pc Control Cc cntrl Currency_Symbol Sc Dash_Punctuation Pd Decimal_Number Nd digit Enclosing_Mark Me Final_Punctuation Pf Format Cf Initial_Punctuation Pi Letter L Letter_Number Nl Line_Separator Zl Lowercase_Letter Ll Mark M Combining_Mark Math_Symbol Sm Modifier_Letter Lm Modifier_Symbol Sk Nonspacing_Mark Mn Number N Open_Punctuation Ps Other C Other_Letter Lo Other_Number No Other_Punctuation Po Other_Symbol So Paragraph_Separator Zp Private_Use Co Punctuation P punct Separator Z Space_Separator Zs Spacing_Mark Mc Surrogate Cs Symbol S Titlecase_Letter Lt Unassigned Cn Uppercase_Letter Lu", an = "Adlam Adlm Ahom Anatolian_Hieroglyphs Hluw Arabic Arab Armenian Armn Avestan Avst Balinese Bali Bamum Bamu Bassa_Vah Bass Batak Batk Bengali Beng Bhaiksuki Bhks Bopomofo Bopo Brahmi Brah Braille Brai Buginese Bugi Buhid Buhd Canadian_Aboriginal Cans Carian Cari Caucasian_Albanian Aghb Chakma Cakm Cham Cham Cherokee Cher Common Zyyy Coptic Copt Qaac Cuneiform Xsux Cypriot Cprt Cyrillic Cyrl Deseret Dsrt Devanagari Deva Duployan Dupl Egyptian_Hieroglyphs Egyp Elbasan Elba Ethiopic Ethi Georgian Geor Glagolitic Glag Gothic Goth Grantha Gran Greek Grek Gujarati Gujr Gurmukhi Guru Han Hani Hangul Hang Hanunoo Hano Hatran Hatr Hebrew Hebr Hiragana Hira Imperial_Aramaic Armi Inherited Zinh Qaai Inscriptional_Pahlavi Phli Inscriptional_Parthian Prti Javanese Java Kaithi Kthi Kannada Knda Katakana Kana Kayah_Li Kali Kharoshthi Khar Khmer Khmr Khojki Khoj Khudawadi Sind Lao Laoo Latin Latn Lepcha Lepc Limbu Limb Linear_A Lina Linear_B Linb Lisu Lisu Lycian Lyci Lydian Lydi Mahajani Mahj Malayalam Mlym Mandaic Mand Manichaean Mani Marchen Marc Masaram_Gondi Gonm Meetei_Mayek Mtei Mende_Kikakui Mend Meroitic_Cursive Merc Meroitic_Hieroglyphs Mero Miao Plrd Modi Mongolian Mong Mro Mroo Multani Mult Myanmar Mymr Nabataean Nbat New_Tai_Lue Talu Newa Newa Nko Nkoo Nushu Nshu Ogham Ogam Ol_Chiki Olck Old_Hungarian Hung Old_Italic Ital Old_North_Arabian Narb Old_Permic Perm Old_Persian Xpeo Old_South_Arabian Sarb Old_Turkic Orkh Oriya Orya Osage Osge Osmanya Osma Pahawh_Hmong Hmng Palmyrene Palm Pau_Cin_Hau Pauc Phags_Pa Phag Phoenician Phnx Psalter_Pahlavi Phlp Rejang Rjng Runic Runr Samaritan Samr Saurashtra Saur Sharada Shrd Shavian Shaw Siddham Sidd SignWriting Sgnw Sinhala Sinh Sora_Sompeng Sora Soyombo Soyo Sundanese Sund Syloti_Nagri Sylo Syriac Syrc Tagalog Tglg Tagbanwa Tagb Tai_Le Tale Tai_Tham Lana Tai_Viet Tavt Takri Takr Tamil Taml Tangut Tang Telugu Telu Thaana Thaa Thai Thai Tibetan Tibt Tifinagh Tfng Tirhuta Tirh Ugaritic Ugar Vai Vaii Warang_Citi Wara Yi Yiii Zanabazar_Square Zanb", sn = an + " Dogra Dogr Gunjala_Gondi Gong Hanifi_Rohingya Rohg Makasar Maka Medefaidrin Medf Old_Sogdian Sogo Sogdian Sogd", qn = sn + " Elymaic Elym Nandinagari Nand Nyiakeng_Puachue_Hmong Hmnp Wancho Wcho", on = qn + " Chorasmian Chrs Diak Dives_Akuru Khitan_Small_Script Kits Yezi Yezidi", dn = on + " Cypro_Minoan Cpmn Old_Uyghur Ougr Tangsa Tnsa Toto Vithkuqi Vith", W9 = dn + " " + L9, Z9 = {
+  9: an,
+  10: sn,
+  11: qn,
+  12: on,
+  13: dn,
   14: W9
-}, on = {};
+}, mn = {};
 function $9(e) {
-  var n = on[e] = {
+  var n = mn[e] = {
     binary: C2(O9[e] + " " + K6),
     binaryOfStrings: C2(U9[e]),
     nonBinary: {
@@ -7728,7 +7756,7 @@ D3.prototype.sibling = function() {
   return new D3(this.parent, this.base);
 };
 var h2 = function(n) {
-  this.parser = n, this.validFlags = "gim" + (n.options.ecmaVersion >= 6 ? "uy" : "") + (n.options.ecmaVersion >= 9 ? "s" : "") + (n.options.ecmaVersion >= 13 ? "d" : "") + (n.options.ecmaVersion >= 15 ? "v" : ""), this.unicodeProperties = on[n.options.ecmaVersion >= 14 ? 14 : n.options.ecmaVersion], this.source = "", this.flags = "", this.start = 0, this.switchU = !1, this.switchV = !1, this.switchN = !1, this.pos = 0, this.lastIntValue = 0, this.lastStringValue = "", this.lastAssertionIsQuantifiable = !1, this.numCapturingParens = 0, this.maxBackReference = 0, this.groupNames = /* @__PURE__ */ Object.create(null), this.backReferenceNames = [], this.branchID = null;
+  this.parser = n, this.validFlags = "gim" + (n.options.ecmaVersion >= 6 ? "uy" : "") + (n.options.ecmaVersion >= 9 ? "s" : "") + (n.options.ecmaVersion >= 13 ? "d" : "") + (n.options.ecmaVersion >= 15 ? "v" : ""), this.unicodeProperties = mn[n.options.ecmaVersion >= 14 ? 14 : n.options.ecmaVersion], this.source = "", this.flags = "", this.start = 0, this.switchU = !1, this.switchV = !1, this.switchN = !1, this.pos = 0, this.lastIntValue = 0, this.lastStringValue = "", this.lastAssertionIsQuantifiable = !1, this.numCapturingParens = 0, this.maxBackReference = 0, this.groupNames = /* @__PURE__ */ Object.create(null), this.backReferenceNames = [], this.branchID = null;
 };
 h2.prototype.reset = function(n, t, i) {
   var r = i.indexOf("v") !== -1, l = i.indexOf("u") !== -1;
@@ -8011,13 +8039,13 @@ Se.regexp_eatInvalidBracedQuantifier = function(e) {
 };
 Se.regexp_eatSyntaxCharacter = function(e) {
   var n = e.current();
-  return dn(n) ? (e.lastIntValue = n, e.advance(), !0) : !1;
+  return cn(n) ? (e.lastIntValue = n, e.advance(), !0) : !1;
 };
-function dn(e) {
+function cn(e) {
   return e === 36 || e >= 40 && e <= 43 || e === 46 || e === 63 || e >= 91 && e <= 94 || e >= 123 && e <= 125;
 }
 Se.regexp_eatPatternCharacters = function(e) {
-  for (var n = e.pos, t = 0; (t = e.current()) !== -1 && !dn(t); )
+  for (var n = e.pos, t = 0; (t = e.current()) !== -1 && !cn(t); )
     e.advance();
   return e.pos !== n;
 };
@@ -8129,9 +8157,9 @@ Se.regexp_eatControlEscape = function(e) {
 };
 Se.regexp_eatControlLetter = function(e) {
   var n = e.current();
-  return mn(n) ? (e.lastIntValue = n % 32, e.advance(), !0) : !1;
+  return hn(n) ? (e.lastIntValue = n % 32, e.advance(), !0) : !1;
 };
-function mn(e) {
+function hn(e) {
   return e >= 65 && e <= 90 || e >= 97 && e <= 122;
 }
 Se.regexp_eatRegExpUnicodeEscapeSequence = function(e, n) {
@@ -8195,7 +8223,7 @@ Se.regexp_eatDecimalEscape = function(e) {
   }
   return !1;
 };
-var cn = 0, w2 = 1, H1 = 2;
+var un = 0, w2 = 1, H1 = 2;
 Se.regexp_eatCharacterClassEscape = function(e) {
   var n = e.current();
   if (ni(n))
@@ -8214,7 +8242,7 @@ Se.regexp_eatCharacterClassEscape = function(e) {
       return t && i === H1 && e.raise("Invalid property name"), i;
     e.raise("Invalid property name");
   }
-  return cn;
+  return un;
 };
 function ni(e) {
   return e === 100 || e === 68 || e === 115 || e === 83 || e === 119 || e === 87;
@@ -8235,7 +8263,7 @@ Se.regexp_eatUnicodePropertyValueExpression = function(e) {
     var r = e.lastStringValue;
     return this.regexp_validateUnicodePropertyNameOrValue(e, r);
   }
-  return cn;
+  return un;
 };
 Se.regexp_validateUnicodePropertyNameAndValue = function(e, n, t) {
   p5(e.unicodeProperties.nonBinary, n) || e.raise("Invalid property name"), e.unicodeProperties.nonBinary[n].test(t) || e.raise("Invalid property value");
@@ -8249,12 +8277,12 @@ Se.regexp_validateUnicodePropertyNameOrValue = function(e, n) {
 };
 Se.regexp_eatUnicodePropertyName = function(e) {
   var n = 0;
-  for (e.lastStringValue = ""; hn(n = e.current()); )
+  for (e.lastStringValue = ""; pn(n = e.current()); )
     e.lastStringValue += b2(n), e.advance();
   return e.lastStringValue !== "";
 };
-function hn(e) {
-  return mn(e) || e === 95;
+function pn(e) {
+  return hn(e) || e === 95;
 }
 Se.regexp_eatUnicodePropertyValue = function(e) {
   var n = 0;
@@ -8263,7 +8291,7 @@ Se.regexp_eatUnicodePropertyValue = function(e) {
   return e.lastStringValue !== "";
 };
 function ti(e) {
-  return hn(e) || j3(e);
+  return pn(e) || j3(e);
 }
 Se.regexp_eatLoneUnicodePropertyNameOrValue = function(e) {
   return this.regexp_eatUnicodePropertyValue(e);
@@ -8309,7 +8337,7 @@ Se.regexp_eatClassAtom = function(e) {
       return !0;
     if (e.switchU) {
       var t = e.current();
-      (t === 99 || fn(t)) && e.raise("Invalid class escape"), e.raise("Invalid escape");
+      (t === 99 || xn(t)) && e.raise("Invalid class escape"), e.raise("Invalid escape");
     }
     e.pos = n;
   }
@@ -8504,14 +8532,14 @@ function j3(e) {
 }
 Se.regexp_eatHexDigits = function(e) {
   var n = e.pos, t = 0;
-  for (e.lastIntValue = 0; un(t = e.current()); )
-    e.lastIntValue = 16 * e.lastIntValue + pn(t), e.advance();
+  for (e.lastIntValue = 0; fn(t = e.current()); )
+    e.lastIntValue = 16 * e.lastIntValue + gn(t), e.advance();
   return e.pos !== n;
 };
-function un(e) {
+function fn(e) {
   return e >= 48 && e <= 57 || e >= 65 && e <= 70 || e >= 97 && e <= 102;
 }
-function pn(e) {
+function gn(e) {
   return e >= 65 && e <= 70 ? 10 + (e - 65) : e >= 97 && e <= 102 ? 10 + (e - 97) : e - 48;
 }
 Se.regexp_eatLegacyOctalEscapeSequence = function(e) {
@@ -8528,9 +8556,9 @@ Se.regexp_eatLegacyOctalEscapeSequence = function(e) {
 };
 Se.regexp_eatOctalDigit = function(e) {
   var n = e.current();
-  return fn(n) ? (e.lastIntValue = n - 48, e.advance(), !0) : (e.lastIntValue = 0, !1);
+  return xn(n) ? (e.lastIntValue = n - 48, e.advance(), !0) : (e.lastIntValue = 0, !1);
 };
-function fn(e) {
+function xn(e) {
   return e >= 48 && e <= 55;
 }
 Se.regexp_eatFixedHexDigits = function(e, n) {
@@ -8538,9 +8566,9 @@ Se.regexp_eatFixedHexDigits = function(e, n) {
   e.lastIntValue = 0;
   for (var i = 0; i < n; ++i) {
     var r = e.current();
-    if (!un(r))
+    if (!fn(r))
       return e.pos = t, !1;
-    e.lastIntValue = 16 * e.lastIntValue + pn(r), e.advance();
+    e.lastIntValue = 16 * e.lastIntValue + gn(r), e.advance();
   }
   return !0;
 };
@@ -8589,7 +8617,7 @@ Ge.fullCharCodeAtPos = function() {
 Ge.skipBlockComment = function() {
   var e = this.options.onComment && this.curPosition(), n = this.pos, t = this.input.indexOf("*/", this.pos += 2);
   if (t === -1 && this.raise(this.pos - 2, "Unterminated comment"), this.pos = t + 2, this.options.locations)
-    for (var i = void 0, r = n; (i = R0(this.input, r, this.pos)) > -1; )
+    for (var i = void 0, r = n; (i = N0(this.input, r, this.pos)) > -1; )
       ++this.curLine, r = this.lineStart = i;
   this.options.onComment && this.options.onComment(
     !0,
@@ -8640,7 +8668,7 @@ Ge.skipSpace = function() {
         }
         break;
       default:
-        if (e > 8 && e < 14 || e >= 5760 && V0.test(String.fromCharCode(e)))
+        if (e > 8 && e < 14 || e >= 5760 && L0.test(String.fromCharCode(e)))
           ++this.pos;
         else
           break e;
@@ -8858,14 +8886,14 @@ Ge.readInt = function(e, n, t) {
 function ai(e, n) {
   return n ? parseInt(e, 8) : parseFloat(e.replace(/_/g, ""));
 }
-function gn(e) {
+function bn(e) {
   return typeof BigInt != "function" ? null : BigInt(e.replace(/_/g, ""));
 }
 Ge.readRadixNumber = function(e) {
   var n = this.pos;
   this.pos += 2;
   var t = this.readInt(e);
-  return t == null && this.raise(this.start + 2, "Expected number in radix " + e), this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110 ? (t = gn(this.input.slice(n, this.pos)), ++this.pos) : c2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(w.num, t);
+  return t == null && this.raise(this.start + 2, "Expected number in radix " + e), this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110 ? (t = bn(this.input.slice(n, this.pos)), ++this.pos) : c2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(w.num, t);
 };
 Ge.readNumber = function(e) {
   var n = this.pos;
@@ -8874,7 +8902,7 @@ Ge.readNumber = function(e) {
   t && this.strict && this.raise(n, "Invalid number");
   var i = this.input.charCodeAt(this.pos);
   if (!t && !e && this.options.ecmaVersion >= 11 && i === 110) {
-    var r = gn(this.input.slice(n, this.pos));
+    var r = bn(this.input.slice(n, this.pos));
     return ++this.pos, c2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(w.num, r);
   }
   t && /[89]/.test(this.input.slice(n, this.pos)) && (t = !1), i === 46 && !t && (++this.pos, this.readInt(10), i = this.input.charCodeAt(this.pos)), (i === 69 || i === 101) && !t && (i = this.input.charCodeAt(++this.pos), (i === 43 || i === 45) && ++this.pos, this.readInt(10) === null && this.raise(n, "Invalid number")), c2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number");
@@ -8901,13 +8929,13 @@ Ge.readString = function(e) {
   }
   return n += this.input.slice(t, this.pos++), this.finishToken(w.string, n);
 };
-var xn = {};
+var wn = {};
 Ge.tryReadTemplateToken = function() {
   this.inTemplateElement = !0;
   try {
     this.readTmplToken();
   } catch (e) {
-    if (e === xn)
+    if (e === wn)
       this.readInvalidTemplateToken();
     else
       throw e;
@@ -8916,7 +8944,7 @@ Ge.tryReadTemplateToken = function() {
 };
 Ge.invalidStringToken = function(e, n) {
   if (this.inTemplateElement && this.options.ecmaVersion >= 9)
-    throw xn;
+    throw wn;
   this.raise(e, n);
 };
 Ge.readTmplToken = function() {
@@ -9058,7 +9086,7 @@ A1.acorn = {
   defaultOptions: C4,
   Position: F5,
   SourceLocation: F3,
-  getLineInfo: L0,
+  getLineInfo: O0,
   Node: L3,
   TokenType: Qe,
   tokTypes: w,
@@ -9071,7 +9099,7 @@ A1.acorn = {
   isNewLine: u5,
   lineBreak: j1,
   lineBreakG: z9,
-  nonASCIIwhitespace: V0
+  nonASCIIwhitespace: L0
 };
 function qi(e, n) {
   return A1.parse(e, n);
@@ -9080,7 +9108,7 @@ const e6 = 256, R6 = 1024;
 function P1(e) {
   return Array.isArray(e) && e.length === 2 && e.every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e5);
 }
-const h5 = (e, n, t) => (n[0] - e[0]) * (t[1] - e[1]) - (n[1] - e[1]) * (t[0] - e[0]), i3 = (e, n, t) => e[0] >= Math.min(n[0], t[0]) && e[0] <= Math.max(n[0], t[0]) && e[1] >= Math.min(n[1], t[1]) && e[1] <= Math.max(n[1], t[1]), bn = (e, n, t, i) => {
+const h5 = (e, n, t) => (n[0] - e[0]) * (t[1] - e[1]) - (n[1] - e[1]) * (t[0] - e[0]), i3 = (e, n, t) => e[0] >= Math.min(n[0], t[0]) && e[0] <= Math.max(n[0], t[0]) && e[1] >= Math.min(n[1], t[1]) && e[1] <= Math.max(n[1], t[1]), kn = (e, n, t, i) => {
   const r = h5(e, n, t), l = h5(e, n, i), a = h5(t, i, e), q = h5(t, i, n);
   return r * l < 0 && a * q < 0 || r === 0 && i3(t, e, n) || l === 0 && i3(i, e, n) || a === 0 && i3(e, t, i) || q === 0 && i3(n, t, i);
 };
@@ -9093,7 +9121,7 @@ function V6(e) {
       throw n();
     t += h5(e[0], r, l);
     for (let q = i + 2; q < e.length; q++)
-      if (!(i === 0 && q === e.length - 1) && bn(r, l, e[q], e[(q + 1) % e.length]))
+      if (!(i === 0 && q === e.length - 1) && kn(r, l, e[q], e[(q + 1) % e.length]))
         throw n();
   }
   if (Math.abs(t) < 2e-4)
@@ -9128,7 +9156,7 @@ function t6(e, n) {
     return V6(e);
   if (!Array.isArray(n) || n.length !== e.length || !n.every((i) => typeof i == "number" && Number.isFinite(i) && Math.abs(i) <= 1e4))
     throw new Error(c("Enter one finite bulge per outline point."));
-  return V6(wn(e, n, !0));
+  return V6(yn(e, n, !0));
 }
 function mi(e, n) {
   if (!Array.isArray(e) || e.length < 2 || e.length > e6 || !e.every(P1))
@@ -9138,9 +9166,9 @@ function mi(e, n) {
     throw new Error(c("An open path needs distinct start and end points."));
   if (n !== void 0 && (!Array.isArray(n) || n.length !== e.length || n.at(-1) !== 0 || !n.every((r) => typeof r == "number" && Number.isFinite(r) && Math.abs(r) <= 1e4)))
     throw new Error(c("Enter one finite bulge per path edge. The last point has no outgoing edge."));
-  return wn(e, n ?? e.map(() => 0), !1);
+  return yn(e, n ?? e.map(() => 0), !1);
 }
-function wn(e, n, t) {
+function yn(e, n, t) {
   const i = [], r = t ? e.length : e.length - 1, l = () => new Error(c("Rounded outline exceeds the curve size or detail limit."));
   for (let a = 0; a < r; a++) {
     const q = e[a], d = e[(a + 1) % e.length], m = n[a], s = d[0] - q[0], u = d[1] - q[1];
@@ -9164,7 +9192,7 @@ function wn(e, n, t) {
     throw l();
   return i;
 }
-const ci = ["ccw-minor", "cw-minor", "ccw-major", "cw-major"], kn = 32, yn = 48;
+const ci = ["ccw-minor", "cw-minor", "ccw-major", "cw-major"], vn = 32, _n = 48;
 function hi(e, n, t) {
   return (e + 1) % t === n || (n + 1) % t === e;
 }
@@ -9176,7 +9204,7 @@ function pi(e, n) {
   if (r === void 0)
     return [];
   const l = () => new Error(c("Invalid outline constraint definitions."));
-  if (!Array.isArray(t) || t.length < 3 || t.length > kn || !t.every(P1) || !Array.isArray(i) || i.length !== t.length || !Array.isArray(r) || !r.length || r.length > yn)
+  if (!Array.isArray(t) || t.length < 3 || t.length > vn || !t.every(P1) || !Array.isArray(i) || i.length !== t.length || !Array.isArray(r) || !r.length || r.length > _n)
     throw l();
   const a = new Map(i.map((u, h) => [u, h])), q = /* @__PURE__ */ new Set(), d = /* @__PURE__ */ new Set(), m = (u) => {
     if (typeof u != "number" && (typeof u != "string" || !u.trim() || u.length > 160))
@@ -9232,18 +9260,18 @@ function pi(e, n) {
     }
   });
 }
-function vn(e) {
+function Sn(e) {
   return typeof e == "string" && e.length > 0 && e.length <= 255 && e === e.trim() && !/[\u0000-\u001f\u007f<>/\\":;?*|=]/.test(e);
 }
-const _n = (e) => e !== null && typeof e == "object" && !Array.isArray(e), a4 = (e, n, t) => typeof e == "number" && Number.isInteger(e) && e >= n && e <= t, fi = /* @__PURE__ */ new Set([-3, -2, -1, 0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211]), gi = (e) => typeof e == "number" && fi.has(e), xi = (e) => _n(e) && vn(e.name) && !["BYLAYER", "BYBLOCK", "CONTINUOUS"].includes(e.name.toUpperCase()) && Array.isArray(e.pattern) && e.pattern.length > 0 && e.pattern.length <= 256 && Array.from(e.pattern).every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e6) && e.pattern.some((n) => n !== 0);
-function Sn({ dxfLayer: e, dxfLayerStyle: n }) {
-  if (e !== void 0 && !vn(e))
+const Dn = (e) => e !== null && typeof e == "object" && !Array.isArray(e), a4 = (e, n, t) => typeof e == "number" && Number.isInteger(e) && e >= n && e <= t, fi = /* @__PURE__ */ new Set([-3, -2, -1, 0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211]), gi = (e) => typeof e == "number" && fi.has(e), xi = (e) => Dn(e) && Sn(e.name) && !["BYLAYER", "BYBLOCK", "CONTINUOUS"].includes(e.name.toUpperCase()) && Array.isArray(e.pattern) && e.pattern.length > 0 && e.pattern.length <= 256 && Array.from(e.pattern).every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e6) && e.pattern.some((n) => n !== 0);
+function An({ dxfLayer: e, dxfLayerStyle: n }) {
+  if (e !== void 0 && !Sn(e))
     throw new Error(c("Invalid DXF layer name."));
-  if (n !== void 0 && (!_n(n) || n.color !== void 0 && (!a4(n.color, -255, 255) || n.color === 0) || n.trueColor !== void 0 && !a4(n.trueColor, 0, 16777215) || n.flags !== void 0 && !a4(n.flags, 0, 7) || n.plot !== void 0 && typeof n.plot != "boolean" || n.lineweight !== void 0 && !gi(n.lineweight) || n.linetype !== void 0 && !xi(n.linetype)))
+  if (n !== void 0 && (!Dn(n) || n.color !== void 0 && (!a4(n.color, -255, 255) || n.color === 0) || n.trueColor !== void 0 && !a4(n.trueColor, 0, 16777215) || n.flags !== void 0 && !a4(n.flags, 0, 7) || n.plot !== void 0 && typeof n.plot != "boolean" || n.lineweight !== void 0 && !gi(n.lineweight) || n.linetype !== void 0 && !xi(n.linetype)))
     throw new Error(c("Invalid DXF layer style."));
 }
 const N6 = (e) => typeof e == "number" && Number.isFinite(e) && e >= 0 && e <= 1e5, bi = (e) => Array.isArray(e) && e.length === 2 && N6(e[0]) && N6(e[1]);
-function Dn(e, n) {
+function En(e, n) {
   const { dxfWidths: t, points: i } = e;
   if (t !== void 0 && (!Array.isArray(i) || !Array.isArray(t) || t.length !== i.length || !Array.from(t).every(bi) || !n && t.at(-1)?.some(Boolean)))
     throw new Error(c("DXF widths must be between 0 and 100000 mm. The final point of an open path has no width."));
@@ -9349,7 +9377,7 @@ function s4(e, n) {
     });
   }
   const t = C5(e.points), i = C5(n.points);
-  return t.some(([r, l]) => i.some(([a, q]) => bn(r, l, a, q)));
+  return t.some(([r, l]) => i.some(([a, q]) => kn(r, l, a, q)));
 }
 function r3(e, n) {
   const [t, i] = n.points[0];
@@ -9363,7 +9391,7 @@ function Ai(e, n = (t) => typeof t == "number" ? t : NaN) {
   const r = e.map((q) => {
     if (!q || typeof q.id != "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(q.id) || t.has(q.id))
       throw o2();
-    Sn(q), t.add(q.id);
+    An(q), t.add(q.id);
     let d, m, s;
     if (q.kind === "circle") {
       if (!Array.isArray(q.center) || q.center.length !== 2 || ![...q.center, q.radius].every((b) => typeof b == "number" || typeof b == "string" && b.trim()) || !Number.isInteger(q.segments) || q.segments < 12 || q.segments > 256)
@@ -9378,7 +9406,7 @@ function Ai(e, n = (t) => typeof t == "number" ? t : NaN) {
         return [o + h * Math.cos(x), g + h * Math.sin(x)];
       }), m = Math.PI * h ** 2;
     } else if (q.kind === "outline") {
-      Dn(q, !0), d = t6(q.points, q.bulges), s = q;
+      En(q, !0), d = t6(q.points, q.bulges), s = q;
       const [u, h] = d[0];
       m = C5(d).reduce((o, [[g, b], [y, x]]) => o + (g - u) * (x - h) - (b - h) * (y - u), 0) / 2;
     } else
@@ -9429,7 +9457,7 @@ function Ei(e) {
   if (i === void 0)
     return { loops: n, matches: t, order: [] };
   const r = () => new Error(c("Invalid region edge length match."));
-  if (!Array.isArray(i) || !i.length || i.length > yn)
+  if (!Array.isArray(i) || !i.length || i.length > _n)
     throw r();
   for (const m of i) {
     if (!m || typeof m.reference != "string" || typeof m.target != "string" || m.reference === m.target)
@@ -9438,7 +9466,7 @@ function Ei(e) {
     if (!s || !u)
       throw r();
     const h = j6(s, m.referenceEdge), o = j6(u, m.targetEdge);
-    if (u.points.length < 3 || u.points.length > kn || !u.points.every(P1))
+    if (u.points.length < 3 || u.points.length > vn || !u.points.every(P1))
       throw new Error(c("Region length matches can move outlines with 3–32 points."));
     const g = t.get(u.id) ?? [];
     if (g.some((b) => b.targetIndex === o))
@@ -9497,7 +9525,7 @@ function A3(e) {
   const T = u + 1, D = T <= 0 ? "0." + "0".repeat(-T) + C : C.slice(0, T) + (T < C.length ? "." + C.slice(T) : "");
   return n + (D.includes(".") ? D.replace(/0+$/, "").replace(/\.$/, "") : D);
 }
-function An(e) {
+function zn(e) {
   const n = e.peek(), t = n === "formatText" || n === "formatSCAD", i = [];
   if (t && (e.take(), e.expect("("), e.peek() === ")"))
     return e.take(), { parts: i, scad: n === "formatSCAD" };
@@ -9518,7 +9546,7 @@ function An(e) {
   } while (e.peek() !== ")");
   return t && e.expect(")"), { parts: i, scad: n === "formatSCAD" };
 }
-const En = (e, n) => e.parts.map((t) => typeof t == "string" ? t : n(t, e.scad)).join(""), Mi = { sans: { 0: [2, 32], 1: [8, 8], 2: [9, 22], 3: [7, 40], 4: [17, 8], 5: [8, 28], 6: [4, 50], 7: [8, 0], 8: [4, 58], 9: [4, 48], ǻ: [18, 64], Á: [18, 16], ĥ: [17, 24], Κ: [14, 0], "»": [16, 0], "∆": [11, 4], ў: [13, 36], ţ: [18, 22], "«": [16, 0], í: [10, 8], ņ: [15, 20], µ: [12, 13], ỳ: [15, 28], Ι: [13, 0], Ύ: [15, 8], ѕ: [3, 40], Ш: [13, 0], M: [17, 6], Ψ: [17, 18], ũ: [13, 34], ŭ: [13, 30], "―": [5, 0], "{": [9, 24], "¼": [29, 12], Ḿ: [22, 14], ι: [5, 14], Ĳ: [18, 12], Ê: [19, 12], Ά: [18, 16], ")": [3, 14], ε: [7, 40], э: [6, 26], ш: [13, 0], Я: [13, 14], a: [11, 32], Ę: [16, 13], Z: [11, 0], " ": [0, 0], k: [16, 0], Ù: [12, 22], Ů: [9, 38], "¢": [9, 22], В: [13, 30], І: [13, 0], ē: [11, 28], β: [10, 42], "≠": [21, 0], "‼": [12, 32], "¥": [24, 0], Ĥ: [19, 12], U: [7, 14], Ñ: [16, 28], F: [11, 0], ϑ: [6, 58], Ќ: [17, 8], å: [13, 56], Ϋ: [12, 18], ō: [7, 24], "”": [8, 16], ö: [4, 42], ć: [8, 30], þ: [11, 31], "]": [9, 0], А: [13, 8], "′": [5, 0], Ы: [15, 14], ẁ: [22, 32], ĭ: [8, 16], R: [13, 14], Ż: [12, 10], ħ: [19, 12], õ: [5, 44], "˙": [1, 10], ê: [12, 40], "″": [10, 0], "„": [8, 16], ч: [9, 13], δ: [3, 54], Â: [19, 20], Į: [16, 13], ω: [7, 42], Ţ: [14, 8], "´": [5, 8], Ĉ: [9, 38], И: [13, 8], Љ: [12, 34], р: [10, 31], Ω: [9, 32], т: [9, 0], П: [9, 0], Ö: [4, 50], z: [11, 0], "™": [25, 8], Θ: [7, 32], Ř: [19, 26], Ň: [19, 20], É: [18, 8], и: [13, 0], "³": [6, 32], "[": [9, 0], ζ: [6, 37], "∏": [9, 0], Έ: [18, 8], Ρ: [10, 14], ğ: [11, 84], ª: [10, 28], ї: [7, 18], T: [9, 0], š: [9, 52], є: [6, 22], Þ: [12, 14], j: [6, 22], Σ: [13, 0], ϒ: [8, 22], ℓ: [8, 41], ĉ: [9, 34], ī: [10, 0], О: [2, 32], ξ: [11, 47], Ď: [14, 26], "&": [9, 62], G: [7, 30], ΰ: [12, 48], "`": [5, 8], ŏ: [5, 40], ý: [15, 28], º: [2, 24], "∞": [3, 52], ź: [16, 8], я: [13, 14], Ё: [15, 18], ń: [15, 20], " ": [0, 0], Г: [7, 0], Ь: [10, 14], "¤": [14, 32], Ĝ: [13, 42], p: [10, 31], Ю: [9, 32], ο: [2, 24], S: [3, 38], "/": [5, 0], Ŧ: [17, 0], ђ: [19, 24], y: [10, 20], Π: [9, 0], "‗": [10, 0], "–": [5, 0], ë: [8, 46], б: [4, 46], ƒ: [13, 24], у: [10, 20], J: [5, 12], ŷ: [16, 32], ŕ: [13, 20], ώ: [12, 50], "˘": [3, 16], D: [8, 14], ł: [13, 0], ĺ: [10, 8], ц: [13, 0], Л: [7, 20], $: [15, 40], w: [17, 24], о: [2, 24], Д: [16, 12], Ç: [8, 42], Ŝ: [9, 50], C: [3, 26], Ḁ: [15, 32], Ĵ: [11, 24], È: [18, 8], ﬁ: [19, 22], X: [13, 0], ô: [8, 36], Ė: [14, 10], г: [7, 0], Ŀ: [8, 10], х: [13, 0], ŋ: [10, 24], Ч: [9, 10], ü: [12, 32], ь: [10, 14], Ÿ: [12, 18], "€": [15, 31], в: [13, 26], Η: [13, 0], С: [3, 26], ß: [5, 58], њ: [18, 14], Ű: [17, 30], c: [3, 22], "¶": [9, 9], Ή: [18, 8], Ὅ: [9, 52], γ: [9, 16], "­": [5, 0], ":": [2, 32], ś: [8, 48], " ": [0, 0], У: [9, 20], "¾": [27, 38], Ί: [18, 8], ŉ: [14, 20], Ģ: [12, 38], m: [14, 24], Е: [13, 0], ž: [17, 12], á: [16, 40], "×": [13, 0], п: [9, 0], Ǻ: [19, 36], K: [14, 0], "¨": [2, 18], Y: [10, 0], E: [13, 0], Ô: [8, 44], Є: [6, 26], Ï: [15, 18], ġ: [9, 78], έ: [12, 48], " ": [0, 0], ϋ: [7, 38], й: [16, 16], b: [9, 31], ύ: [10, 28], ﬂ: [18, 12], ф: [11, 26], Ŋ: [13, 18], Ũ: [10, 34], Щ: [17, 0], L: [7, 0], ď: [15, 39], Ο: [2, 32], Ĭ: [16, 16], ŧ: [21, 14], À: [18, 16], Ϊ: [15, 18], ḁ: [13, 56], "½": [21, 24], "'": [5, 0], ĳ: [12, 32], Р: [10, 14], "˛": [3, 13], Ć: [8, 34], Т: [9, 0], "£": [16, 20], ů: [12, 38], Ō: [7, 32], а: [11, 32], Ğ: [10, 46], v: [9, 8], Ї: [15, 18], û: [16, 26], Ź: [16, 8], "ˉ": [5, 0], Ĺ: [12, 8], "₤": [24, 20], Č: [9, 38], x: [13, 0], è: [11, 36], Ń: [18, 16], ḿ: [19, 32], μ: [12, 13], ".": [1, 16], "‘": [4, 8], π: [14, 8], l: [5, 0], Ъ: [12, 14], " ": [0, 0], Ś: [8, 46], Ü: [9, 32], à: [16, 40], η: [10, 12], ó: [7, 32], "¦": [10, 0], Ő: [12, 48], Ž: [17, 12], е: [6, 28], Î: [19, 12], e: [6, 28], ό: [7, 32], Ĕ: [16, 16], ļ: [10, 8], " ": [0, 0], Ѓ: [12, 8], ò: [7, 32], ﬄ: [31, 24], "^": [8, 0], ⁿ: [10, 8], к: [12, 0], "￼": [108, 39], ū: [15, 14], "ˆ": [6, 12], Ẅ: [16, 40], č: [9, 34], "’": [4, 8], Ν: [13, 8], "-": [5, 0], Q: [3, 38], ј: [6, 22], ě: [12, 40], œ: [7, 44], "#": [34, 0], Џ: [13, 0], Å: [15, 32], ș: [8, 48], "¸": [5, 16], "=": [10, 0], ρ: [7, 25], Ћ: [15, 6], ú: [15, 22], "˚": [2, 24], д: [16, 8], "¯": [5, 0], u: [10, 14], З: [7, 40], Α: [13, 8], "⅝": [17, 74], é: [11, 36], Ş: [8, 54], B: [13, 30], "…": [3, 46], H: [13, 0], î: [11, 12], ν: [7, 12], Ό: [7, 40], "−": [5, 0], "⅜": [15, 84], ǰ: [11, 24], ā: [16, 32], ĵ: [11, 24], Ĩ: [16, 20], "*": [16, 0], ă: [14, 48], Χ: [13, 0], "†": [13, 0], "°": [2, 32], Ξ: [15, 0], Ķ: [19, 8], ŵ: [23, 36], "΄": [5, 8], ǽ: [17, 62], Β: [13, 30], Ļ: [12, 8], Õ: [5, 52], "№": [20, 32], χ: [13, 21], ί: [10, 22], Ζ: [11, 0], Ľ: [12, 8], ť: [18, 22], o: [2, 24], Ѕ: [3, 38], "�": [11, 28], d: [10, 31], ",": [4, 8], '"': [10, 0], ľ: [10, 8], ė: [7, 38], Í: [18, 8], Ú: [12, 22], " ": [0, 0], Ŷ: [16, 12], Ý: [15, 8], ŝ: [9, 52], " ": [0, 0], ą: [14, 45], "​": [0, 0], ã: [14, 52], æ: [12, 54], ĩ: [8, 20], "~": [3, 26], ŀ: [6, 10], Ċ: [4, 36], "¡": [6, 16], ẅ: [19, 42], К: [12, 0], Γ: [7, 0], P: [10, 14], "%": [9, 44], ϖ: [13, 38], _: [5, 0], ñ: [13, 32], Ŕ: [18, 22], "‚": [4, 8], "⅞": [17, 52], Æ: [22, 0], "₣": [19, 0], Ū: [12, 14], ы: [15, 14], ѓ: [12, 8], Œ: [14, 23], "΅": [7, 28], Ą: [16, 21], Њ: [18, 14], "›": [8, 0], ћ: [19, 12], "<": [8, 0], "¬": [7, 0], t: [13, 14], Ц: [13, 0], ù: [15, 22], ï: [7, 18], Ф: [19, 36], Ò: [7, 40], I: [13, 0], "˝": [10, 16], "·": [1, 16], "¿": [6, 44], ſ: [5, 12], Ђ: [15, 18], ű: [20, 30], Ǽ: [27, 8], φ: [8, 38], ";": [5, 24], Ș: [8, 46], Ġ: [8, 40], n: [10, 12], ά: [13, 50], ϊ: [7, 32], "\uFEFF": [0, 0], ģ: [13, 76], "∂": [3, 54], κ: [14, 3], "‡": [23, 0], ň: [16, 24], "√": [10, 0], ę: [9, 41], į: [9, 23], Τ: [9, 0], "≈": [6, 52], ΐ: [12, 42], ĸ: [14, 3], g: [8, 68], ǿ: [16, 34], "²": [8, 18], Ã: [16, 28], Ј: [5, 12], "©": [5, 68], "≥": [13, 0], Ă: [16, 24], ґ: [9, 0], ÿ: [12, 38], Ł: [15, 0], " ": [0, 0], "∫": [5, 24], "\\": [5, 0], Ì: [18, 8], ъ: [12, 14], ς: [3, 38], Ē: [18, 0], "!": [6, 16], ç: [8, 38], Й: [16, 24], Б: [12, 14], đ: [18, 31], ċ: [4, 32], Ā: [18, 8], Ẃ: [19, 30], ø: [11, 26], â: [17, 44], "}": [9, 26], Δ: [11, 4], "‰": [11, 66], Ä: [15, 26], ř: [14, 24], "—": [5, 0], N: [13, 8], "⁄": [5, 0], М: [17, 6], Ó: [7, 40], "˜": [3, 20], " ": [0, 0], "ˇ": [6, 12], ų: [13, 27], Ў: [12, 36], Ŭ: [10, 30], ĝ: [14, 80], Ω: [9, 32], s: [3, 40], "?": [6, 44], Ņ: [18, 16], Ī: [18, 0], Μ: [17, 6], "•": [1, 16], н: [13, 0], "(": [3, 14], "◊": [12, 0], α: [8, 42], Ħ: [26, 0], м: [14, 16], з: [7, 40], Ґ: [9, 0], Û: [13, 26], і: [6, 10], V: [8, 4], Ŗ: [18, 22], "@": [6, 80], ʼ: [4, 8], "℅": [10, 51], i: [6, 10], ќ: [17, 8], "≤": [13, 0], ё: [8, 46], υ: [5, 20], ĕ: [9, 44], ﬃ: [32, 34], ż: [12, 10], Э: [6, 24], ő: [12, 40], Ŏ: [5, 48], ю: [9, 24], İ: [14, 10], Ě: [19, 12], "‹": [8, 0], ķ: [21, 8], ì: [10, 8], "±": [18, 0], "|": [5, 0], "§": [5, 68], џ: [13, 0], љ: [12, 25], q: [10, 31], "˳": [2, 24], ή: [15, 20], Ж: [19, 0], "®": [15, 54], Н: [13, 0], Ε: [13, 0], "₧": [23, 26], л: [7, 11], σ: [6, 30], θ: [5, 30], " ": [0, 0], "∑": [13, 0], Ώ: [14, 40], ẃ: [22, 32], "+": [13, 0], Ë: [15, 18], Š: [9, 50], " ": [0, 0], ð: [10, 38], щ: [17, 0], "℮": [8, 34], Φ: [19, 36], ş: [8, 56], " ": [0, 0], ı: [5, 0], ä: [13, 50], "¹": [8, 6], W: [14, 22], λ: [10, 28], ">": [8, 0], τ: [10, 16], Ų: [10, 27], Ŵ: [20, 34], "‛": [4, 8], Ð: [16, 14], Λ: [8, 4], "·": [1, 16], Х: [13, 0], Υ: [10, 0], r: [8, 12], ж: [19, 0], Ø: [11, 30], Ỳ: [15, 8], "÷": [7, 32], с: [3, 22], h: [11, 12], f: [13, 12], "“": [8, 16], A: [13, 8], O: [2, 32], Đ: [16, 14], Ǿ: [16, 38], "⅛": [17, 58], Ẁ: [19, 30], Ť: [15, 12], ψ: [11, 24], ŗ: [13, 20] }, serif: { 0: [2, 32], 1: [10, 18], 2: [9, 32], 3: [4, 58], 4: [20, 18], 5: [9, 36], 6: [2, 46], 7: [10, 1], 8: [3, 62], 9: [3, 48], ǻ: [19, 82], Á: [26, 29], ĥ: [24, 44], Κ: [25, 32], "»": [16, 0], "∆": [11, 4], ў: [21, 48], ţ: [16, 22], "«": [16, 0], í: [16, 20], ņ: [23, 38], µ: [11, 36], ỳ: [23, 40], Ι: [13, 16], Ύ: [27, 40], ѕ: [1, 52], Ш: [29, 32], M: [26, 24], Ψ: [27, 44], ũ: [19, 52], ŭ: [19, 40], "―": [5, 0], "{": [13, 22], "¼": [37, 24], Ḿ: [31, 32], ι: [5, 12], Ĳ: [24, 32], Ê: [27, 28], Ά: [26, 29], ")": [3, 16], ε: [2, 58], э: [4, 33], ш: [29, 32], Я: [21, 34], a: [12, 42], Ę: [24, 38], Z: [15, 8], " ": [0, 0], k: [23, 29], Ù: [20, 40], Ů: [17, 64], "¢": [11, 30], В: [17, 36], І: [13, 16], ē: [10, 30], β: [7, 51], "≠": [21, 0], "‼": [12, 32], "¥": [36, 32], Ĥ: [35, 44], U: [15, 32], Ñ: [24, 44], F: [19, 16], ϑ: [8, 58], Ќ: [24, 66], å: [14, 74], Ϋ: [24, 60], ō: [7, 28], "”": [4, 36], ö: [4, 56], ć: [6, 40], þ: [15, 50], "]": [9, 8], А: [21, 21], "′": [5, 0], Ы: [29, 44], ẁ: [30, 38], ĭ: [14, 24], R: [21, 32], Ż: [16, 24], ħ: [26, 32], õ: [5, 52], "˙": [1, 16], ê: [11, 42], "″": [10, 0], "„": [4, 36], ч: [21, 38], δ: [2, 56], Â: [27, 33], Į: [16, 38], ω: [4, 60], Ţ: [22, 22], "´": [5, 8], Ĉ: [7, 50], И: [29, 32], Љ: [17, 54], р: [15, 49], Ω: [15, 36], т: [17, 16], П: [21, 24], Ö: [4, 60], z: [15, 8], "™": [41, 32], Θ: [15, 44], Ř: [27, 48], Ň: [27, 36], É: [26, 24], и: [29, 32], "³": [5, 46], "[": [9, 8], ζ: [3, 48], "∏": [21, 24], Έ: [26, 24], Ρ: [16, 28], ğ: [8, 106], ª: [11, 38], ї: [13, 40], T: [17, 16], š: [7, 68], є: [4, 34], Þ: [20, 30], j: [10, 28], Σ: [18, 8], ϒ: [11, 52], ℓ: [8, 40], ĉ: [7, 44], ī: [16, 12], О: [2, 32], ξ: [4, 78], Ď: [18, 38], "&": [14, 68], G: [8, 40], ΰ: [13, 60], "`": [5, 8], ŏ: [5, 40], ý: [23, 40], º: [2, 18], "∞": [3, 50], ź: [20, 16], я: [20, 36], Ё: [23, 44], ń: [23, 40], " ": [0, 0], Г: [15, 16], Ь: [16, 28], "¤": [14, 32], Ĝ: [14, 52], p: [15, 49], Ю: [17, 48], ο: [2, 28], S: [1, 50], "/": [5, 0], Ŧ: [25, 16], ђ: [26, 36], y: [18, 32], Π: [21, 24], "‗": [10, 0], "–": [5, 0], ë: [7, 58], б: [4, 44], ƒ: [12, 30], у: [18, 32], J: [11, 16], ŷ: [24, 44], ŕ: [18, 38], ώ: [9, 68], "˘": [3, 12], D: [12, 22], ł: [19, 12], ĺ: [16, 20], ц: [23, 28], Л: [14, 42], $: [15, 46], w: [25, 30], о: [2, 28], Д: [18, 30], Ç: [6, 52], Ŝ: [7, 62], C: [1, 38], Ḁ: [23, 53], Ĵ: [17, 28], È: [26, 24], ﬁ: [22, 34], X: [29, 37], ô: [8, 40], Ė: [22, 32], г: [15, 16], Ŀ: [16, 32], х: [29, 33], ŋ: [18, 36], Ч: [21, 36], ü: [18, 56], ь: [16, 26], Ÿ: [24, 60], "€": [15, 40], в: [17, 36], Η: [29, 32], С: [1, 38], ß: [11, 60], њ: [32, 42], Ű: [25, 52], c: [1, 32], "¶": [16, 20], Ή: [34, 40], Ὅ: [9, 52], γ: [2, 48], "­": [5, 0], ":": [2, 32], ś: [6, 60], " ": [0, 0], У: [18, 32], "¾": [30, 58], Ί: [18, 24], ŉ: [20, 50], Ģ: [13, 46], m: [24, 52], Е: [21, 16], ž: [21, 24], á: [17, 50], "×": [13, 0], п: [21, 24], Ǻ: [26, 56], K: [25, 32], "¨": [2, 28], Y: [22, 32], E: [21, 16], Ô: [8, 44], Є: [4, 38], Ï: [15, 44], ġ: [6, 110], έ: [7, 66], " ": [0, 0], ϋ: [8, 60], й: [32, 48], b: [13, 43], ύ: [11, 40], ﬂ: [24, 32], ф: [17, 40], Ŋ: [24, 28], Ũ: [18, 56], Щ: [30, 34], L: [15, 16], ď: [18, 47], Ο: [2, 32], Ĭ: [16, 28], ŧ: [19, 16], À: [26, 29], Ϊ: [15, 44], ḁ: [14, 74], "½": [26, 38], "'": [5, 0], ĳ: [22, 56], Р: [16, 28], "˛": [3, 22], Ć: [6, 46], Т: [17, 16], "£": [12, 54], ů: [18, 60], Ō: [7, 32], а: [12, 42], Ğ: [11, 52], v: [17, 24], Ї: [15, 44], û: [22, 40], Ź: [20, 16], "ˉ": [5, 0], Ĺ: [20, 24], "₤": [20, 54], Č: [7, 54], x: [29, 33], è: [10, 38], Ń: [26, 28], ḿ: [29, 60], μ: [11, 36], ".": [1, 16], "‘": [2, 18], π: [12, 36], l: [11, 12], Ъ: [18, 28], " ": [0, 0], Ś: [6, 58], Ü: [17, 60], à: [17, 50], η: [9, 28], ó: [7, 36], "¦": [10, 0], Ő: [12, 52], Ž: [21, 24], е: [5, 30], Î: [19, 28], e: [5, 30], ό: [7, 36], Ĕ: [24, 28], ļ: [16, 18], " ": [0, 0], Ѓ: [20, 24], ò: [7, 36], ﬄ: [35, 58], "^": [8, 0], ⁿ: [18, 28], к: [19, 56], "￼": [118, 59], ū: [21, 28], "ˆ": [6, 12], Ẅ: [24, 54], č: [7, 48], "’": [2, 18], Ν: [21, 20], "-": [5, 0], Q: [5, 40], ј: [10, 28], ě: [11, 46], œ: [7, 53], "#": [34, 0], Џ: [23, 32], Å: [23, 53], ș: [6, 58], "¸": [5, 14], "=": [10, 0], ρ: [6, 30], Ћ: [25, 40], ú: [21, 36], "˚": [2, 32], д: [20, 30], "¯": [5, 0], u: [16, 28], З: [5, 54], Α: [21, 21], "⅝": [17, 86], é: [10, 38], Ş: [6, 64], B: [17, 36], "…": [3, 48], H: [29, 32], î: [17, 24], ν: [3, 34], Ό: [7, 40], "−": [5, 0], "⅜": [13, 100], ǰ: [15, 28], ā: [17, 42], ĵ: [15, 24], Ĩ: [16, 40], "*": [19, 0], ă: [15, 54], Χ: [29, 37], "†": [13, 6], "°": [2, 32], Ξ: [31, 28], Ķ: [30, 38], ŵ: [31, 42], "΄": [5, 8], ǽ: [17, 71], Β: [17, 36], Ļ: [20, 22], Õ: [5, 56], "№": [28, 38], χ: [13, 28], ί: [10, 20], Ζ: [15, 8], Ľ: [20, 22], ť: [16, 22], o: [2, 28], Ѕ: [1, 50], "�": [10, 44], d: [13, 41], ",": [2, 18], '"': [10, 0], ľ: [16, 18], ė: [6, 46], Í: [18, 24], Ú: [20, 40], " ": [0, 0], Ŷ: [28, 44], Ý: [27, 40], ŝ: [7, 64], " ": [0, 0], ą: [15, 64], "​": [0, 0], ã: [15, 66], æ: [12, 63], ĩ: [14, 36], "~": [3, 28], ŀ: [12, 28], Ċ: [2, 54], "¡": [6, 16], ẅ: [27, 58], К: [19, 58], Γ: [15, 16], P: [16, 28], "%": [9, 64], ϖ: [9, 68], _: [5, 0], ñ: [21, 56], Ŕ: [26, 40], "‚": [2, 18], "⅞": [18, 56], Æ: [33, 22], "₣": [27, 16], Ū: [20, 32], ы: [29, 42], ѓ: [20, 24], Œ: [18, 36], "΅": [7, 28], Ą: [24, 43], Њ: [32, 44], "›": [8, 0], ћ: [26, 32], "<": [8, 0], "¬": [7, 0], t: [11, 16], Ц: [22, 28], ù: [21, 36], ï: [13, 40], Ф: [27, 52], Ò: [7, 40], I: [13, 16], "˝": [10, 20], "·": [1, 16], "¿": [5, 44], ſ: [8, 24], Ђ: [21, 40], ű: [26, 48], Ǽ: [38, 30], φ: [11, 28], ";": [3, 34], Ș: [6, 56], Ġ: [9, 56], n: [18, 32], ά: [15, 48], ϊ: [7, 40], "\uFEFF": [0, 0], ģ: [10, 100], "∂": [3, 56], κ: [15, 29], "‡": [23, 12], ň: [24, 48], "√": [10, 0], ę: [8, 52], į: [15, 50], Τ: [17, 16], "≈": [6, 56], ΐ: [12, 40], ĸ: [23, 29], g: [5, 94], ǿ: [16, 34], "²": [9, 26], Ã: [24, 45], Ј: [11, 16], "©": [3, 84], "≥": [13, 0], Ă: [24, 33], ґ: [15, 16], ÿ: [20, 60], Ł: [23, 16], " ": [0, 0], "∫": [1, 49], "\\": [5, 0], Ì: [18, 24], ъ: [18, 26], ς: [2, 42], Ē: [26, 16], "!": [6, 16], ç: [6, 46], Й: [32, 48], Б: [18, 28], đ: [21, 39], ċ: [2, 48], Ā: [26, 21], Ẃ: [27, 34], ø: [11, 26], â: [18, 54], "}": [13, 22], Δ: [11, 4], "‰": [11, 96], Ä: [23, 49], ř: [19, 46], "—": [5, 0], N: [21, 20], "⁄": [5, 0], М: [26, 24], Ó: [7, 40], "˜": [3, 24], " ": [0, 0], "ˇ": [6, 16], ų: [19, 50], Ў: [21, 48], Ŭ: [18, 44], ĝ: [11, 106], Ω: [15, 36], s: [1, 52], "?": [5, 44], Ņ: [26, 26], Ī: [18, 16], Μ: [26, 24], "•": [1, 16], н: [29, 32], "(": [3, 16], "◊": [12, 0], α: [10, 40], Ħ: [42, 32], м: [28, 24], з: [5, 45], Ґ: [15, 16], Û: [21, 44], і: [12, 28], V: [16, 20], Ŗ: [26, 38], "@": [8, 83], ʼ: [2, 18], "℅": [8, 54], i: [12, 28], ќ: [24, 64], "≤": [13, 0], ё: [7, 58], υ: [6, 32], ĕ: [8, 42], ﬃ: [33, 60], ż: [16, 24], Э: [4, 36], ő: [12, 48], Ŏ: [5, 44], ю: [17, 44], İ: [14, 32], Ě: [27, 32], "‹": [8, 0], ķ: [28, 35], ì: [16, 20], "±": [18, 0], "|": [5, 0], "§": [2, 76], џ: [23, 32], љ: [17, 50], q: [15, 45], "˳": [2, 32], ή: [14, 36], Ж: [25, 100], "®": [22, 77], Н: [29, 32], Ε: [21, 16], "₧": [27, 42], л: [14, 40], σ: [6, 30], θ: [5, 32], " ": [0, 0], "∑": [18, 8], Ώ: [20, 44], ẃ: [30, 38], "+": [13, 0], Ë: [23, 44], Š: [7, 66], " ": [0, 0], ð: [9, 36], щ: [31, 36], "℮": [8, 34], Φ: [27, 52], ş: [6, 66], " ": [0, 0], ı: [11, 12], ä: [14, 70], "¹": [12, 12], W: [22, 26], λ: [9, 32], ">": [8, 0], τ: [7, 26], Ų: [18, 54], Ŵ: [28, 38], "‛": [2, 18], Ð: [20, 24], Λ: [16, 19], "·": [1, 16], Х: [29, 37], Υ: [22, 32], r: [13, 30], ж: [25, 96], Ø: [11, 30], Ỳ: [27, 40], "÷": [7, 30], с: [1, 32], h: [18, 32], f: [16, 28], "“": [4, 36], A: [21, 21], O: [2, 32], Đ: [20, 24], Ǿ: [16, 38], "⅛": [20, 66], Ẁ: [27, 34], Ť: [23, 32], ψ: [12, 30], ŗ: [18, 36] }, mono: { 0: [2, 14], 1: [8, 2], 2: [9, 10], 3: [7, 17], 4: [17, 2], 5: [8, 10], 6: [4, 20], 7: [8, 0], 8: [4, 25], 9: [4, 20], ǻ: [18, 32], Á: [18, 4], ĥ: [18, 9], Κ: [14, 0], "»": [16, 0], "∆": [11, 2], ў: [13, 14], ţ: [18, 7], "«": [16, 0], í: [16, 2], ņ: [15, 7], µ: [12, 6], ỳ: [15, 10], Ι: [13, 0], Ύ: [16, 3], ѕ: [3, 18], Ш: [13, 0], M: [17, 2], Ψ: [17, 8], ũ: [13, 13], ŭ: [13, 11], "―": [5, 0], "{": [9, 10], "¼": [29, 4], Ḿ: [22, 4], ι: [5, 4], Ĳ: [10, 4], Ê: [20, 5], Ά: [19, 5], ")": [3, 4], ε: [7, 14], э: [6, 10], ш: [13, 0], Я: [13, 5], a: [11, 15], Ę: [16, 7], Z: [11, 0], " ": [0, 0], k: [16, 0], Ù: [12, 7], Ů: [9, 20], "¢": [9, 8], В: [13, 13], І: [13, 0], ē: [11, 11], β: [10, 19], "≠": [21, 0], "‼": [12, 8], "¥": [24, 0], Ĥ: [20, 5], U: [7, 5], Ñ: [16, 10], F: [11, 0], ϑ: [6, 58], Ќ: [17, 2], å: [13, 30], Ϋ: [12, 8], ō: [7, 12], "”": [8, 4], ö: [4, 20], ć: [8, 12], þ: [11, 13], "]": [9, 0], А: [13, 2], "′": [5, 0], Ы: [15, 6], ẁ: [24, 6], ĭ: [14, 6], R: [13, 6], Ż: [12, 4], ħ: [19, 6], õ: [5, 20], "˙": [1, 4], ê: [13, 16], "″": [10, 0], "„": [8, 4], ч: [9, 5], δ: [3, 20], Â: [20, 7], Į: [16, 7], ω: [7, 14], Ţ: [14, 3], "´": [5, 2], Ĉ: [10, 17], И: [14, 2], Љ: [13, 14], р: [10, 13], Ω: [9, 10], т: [9, 0], П: [9, 0], Ö: [4, 20], z: [11, 0], "™": [26, 1], Θ: [7, 12], Ř: [20, 11], Ň: [20, 7], É: [18, 2], и: [13, 0], "³": [6, 14], "[": [9, 0], ζ: [6, 15], "∏": [9, 0], Έ: [19, 3], Ρ: [10, 6], ğ: [11, 34], ª: [10, 13], ї: [13, 8], T: [9, 0], š: [10, 23], є: [6, 10], Þ: [12, 6], j: [8, 10], Σ: [13, 0], ϒ: [8, 20], ℓ: [8, 16], ĉ: [10, 15], ī: [16, 0], О: [2, 12], ξ: [11, 22], Ď: [15, 11], "&": [9, 24], G: [7, 11], ΰ: [12, 19], "`": [5, 2], ŏ: [5, 18], ý: [15, 10], º: [2, 12], "∞": [3, 24], ź: [16, 2], я: [13, 5], Ё: [15, 8], ń: [15, 6], " ": [0, 0], Г: [7, 0], Ь: [10, 6], "¤": [14, 16], Ĝ: [14, 16], p: [10, 13], Ю: [9, 16], ο: [2, 12], S: [3, 18], "/": [5, 0], Ŧ: [17, 0], ђ: [19, 9], y: [10, 8], Π: [9, 0], "‗": [10, 0], "–": [5, 0], ë: [8, 19], б: [4, 20], ƒ: [13, 12], у: [10, 8], J: [5, 6], ŷ: [17, 13], ŕ: [13, 8], ώ: [13, 17], "˘": [3, 6], D: [8, 6], ł: [19, 0], ĺ: [16, 2], ц: [13, 0], Л: [7, 6], $: [15, 16], w: [19, 4], о: [2, 12], Д: [16, 4], Ç: [8, 18], Ŝ: [10, 23], C: [3, 12], Ḁ: [15, 26], Ĵ: [12, 11], È: [18, 2], ﬁ: [19, 11], X: [13, 0], ô: [9, 17], Ė: [14, 4], г: [7, 0], Ŀ: [8, 4], х: [13, 0], ŋ: [10, 8], Ч: [9, 5], ü: [12, 13], ь: [10, 5], Ÿ: [12, 8], "€": [19, 12], в: [13, 11], Η: [13, 0], С: [3, 12], ß: [5, 23], њ: [18, 5], Ű: [17, 9], c: [3, 10], "¶": [9, 4], Ή: [19, 3], Ὅ: [9, 32], γ: [9, 4], "­": [5, 0], ":": [2, 8], ś: [8, 20], " ": [0, 0], У: [10, 9], "¾": [27, 16], Ί: [19, 3], ŉ: [14, 7], Ģ: [12, 14], m: [14, 12], Е: [13, 0], ž: [18, 5], á: [16, 17], "×": [13, 0], п: [9, 0], Ǻ: [20, 19], K: [14, 0], "¨": [2, 8], Y: [10, 0], E: [13, 0], Ô: [9, 17], Є: [6, 11], Ï: [15, 8], ġ: [9, 32], έ: [13, 17], " ": [0, 0], ϋ: [7, 16], й: [16, 6], b: [9, 13], ύ: [11, 11], ﬂ: [18, 6], ф: [11, 8], Ŋ: [13, 7], Ũ: [10, 13], Щ: [17, 0], L: [7, 0], ď: [16, 16], Ο: [2, 12], Ĭ: [16, 6], ŧ: [21, 4], À: [18, 4], Ϊ: [15, 8], ḁ: [13, 39], "½": [21, 11], "'": [5, 0], ĳ: [14, 15], Р: [10, 6], "˛": [3, 7], Ć: [8, 14], Т: [9, 0], "£": [16, 7], ů: [12, 20], Ō: [7, 12], а: [11, 15], Ğ: [10, 17], v: [9, 2], Ї: [15, 8], û: [17, 10], Ź: [16, 2], "ˉ": [5, 0], Ĺ: [12, 2], "₤": [24, 7], Č: [10, 17], x: [13, 0], è: [11, 13], Ń: [18, 4], ḿ: [19, 14], μ: [12, 6], ".": [1, 4], "‘": [4, 2], π: [14, 4], l: [11, 0], Ъ: [12, 7], " ": [0, 0], Ś: [8, 20], Ü: [9, 13], à: [16, 17], η: [10, 4], ó: [7, 14], "¦": [10, 0], Ő: [12, 16], Ž: [18, 5], е: [6, 11], Î: [20, 5], e: [6, 11], ό: [8, 15], Ĕ: [16, 6], ļ: [16, 3], " ": [0, 0], Ѓ: [12, 2], ò: [7, 14], ﬄ: [24, 22], "^": [8, 0], ⁿ: [10, 6], к: [12, 0], "￼": [92, 50], ū: [15, 5], "ˆ": [7, 5], Ẅ: [16, 15], č: [10, 15], "’": [4, 2], Ν: [13, 2], "-": [5, 0], Q: [3, 14], ј: [8, 10], ě: [13, 16], œ: [7, 22], "#": [34, 0], Џ: [13, 0], Å: [15, 17], ș: [8, 21], "¸": [5, 6], "=": [10, 0], ρ: [7, 14], Ћ: [15, 3], ú: [15, 7], "˚": [2, 15], д: [16, 2], "¯": [5, 0], u: [10, 5], З: [7, 18], Α: [13, 2], "⅝": [17, 30], é: [11, 13], Ş: [8, 24], B: [13, 13], "…": [3, 12], H: [13, 0], î: [18, 5], ν: [7, 5], Ό: [8, 15], "−": [5, 0], "⅜": [15, 34], ǰ: [14, 11], ā: [16, 15], ĵ: [14, 11], Ĩ: [16, 8], "*": [16, 0], ă: [14, 21], Χ: [13, 0], "†": [13, 0], "°": [2, 16], Ξ: [15, 0], Ķ: [19, 3], ŵ: [26, 9], "΄": [6, 3], ǽ: [17, 27], Β: [13, 13], Ļ: [12, 3], Õ: [5, 20], "№": [20, 17], χ: [13, 11], ί: [11, 7], Ζ: [11, 0], Ľ: [13, 3], ť: [19, 7], o: [2, 12], Ѕ: [3, 18], "�": [11, 38], d: [10, 13], ",": [4, 2], '"': [10, 0], ľ: [17, 3], ė: [7, 15], Í: [18, 2], Ú: [12, 7], " ": [0, 0], Ŷ: [17, 5], Ý: [15, 2], ŝ: [10, 23], " ": [0, 0], ą: [14, 22], "​": [0, 0], ã: [14, 23], æ: [12, 25], ĩ: [14, 8], "~": [3, 8], ŀ: [12, 4], Ċ: [4, 16], "¡": [6, 4], ẅ: [21, 12], К: [12, 0], Γ: [7, 0], P: [10, 6], "%": [9, 24], ϖ: [13, 42], _: [5, 0], ñ: [13, 12], Ŕ: [18, 8], "‚": [4, 2], "⅞": [17, 20], Æ: [22, 0], "₣": [19, 0], Ū: [12, 5], ы: [15, 5], ѓ: [12, 2], Œ: [15, 8], "΅": [7, 11], Ą: [16, 9], Њ: [18, 7], "›": [8, 0], ћ: [19, 6], "<": [8, 0], "¬": [7, 0], t: [13, 4], Ц: [13, 0], ù: [15, 7], ï: [13, 8], Ф: [19, 16], Ò: [7, 14], I: [13, 0], "˝": [10, 4], "·": [1, 4], "¿": [6, 18], ſ: [5, 6], Ђ: [15, 8], ű: [20, 9], Ǽ: [27, 2], φ: [8, 13], ";": [5, 6], Ș: [8, 21], Ġ: [8, 15], n: [10, 4], ά: [14, 21], ϊ: [7, 12], "\uFEFF": [0, 0], ģ: [13, 31], "∂": [4, 18], κ: [16, 0], "‡": [23, 0], ň: [17, 9], "√": [10, 0], ę: [9, 18], į: [15, 12], Τ: [9, 0], "≈": [6, 16], ΐ: [12, 15], ĸ: [16, 0], g: [8, 28], ǿ: [16, 18], "²": [8, 9], Ã: [16, 10], Ј: [5, 6], "©": [5, 27], "≥": [13, 0], Ă: [16, 8], ґ: [9, 0], ÿ: [12, 16], Ł: [15, 0], " ": [0, 0], "∫": [5, 9], "\\": [5, 0], Ì: [18, 2], ъ: [12, 5], ς: [3, 12], Ē: [18, 0], "!": [6, 4], ç: [8, 16], Й: [17, 8], Б: [12, 6], đ: [18, 13], ċ: [4, 14], Ā: [18, 2], Ẃ: [19, 9], ø: [11, 16], â: [18, 20], "}": [9, 10], Δ: [11, 2], "‰": [11, 42], Ä: [15, 10], ř: [15, 11], "—": [5, 0], N: [13, 2], "⁄": [5, 0], М: [17, 2], Ó: [7, 14], "˜": [3, 8], " ": [0, 0], "ˇ": [7, 5], ų: [13, 12], Ў: [13, 15], Ŭ: [10, 11], ĝ: [15, 33], Ω: [9, 10], s: [3, 18], "?": [6, 18], Ņ: [18, 5], Ī: [18, 0], Μ: [17, 2], "•": [1, 6], н: [13, 0], "(": [3, 4], "◊": [12, 0], α: [8, 18], Ħ: [26, 0], м: [14, 6], з: [7, 15], Ґ: [9, 0], Û: [14, 10], і: [12, 5], V: [8, 2], Ŗ: [18, 9], "@": [7, 31], ʼ: [4, 2], "℅": [10, 22], i: [12, 5], ќ: [21, 2], "≤": [13, 0], ё: [8, 19], υ: [5, 8], ĕ: [9, 17], ﬃ: [23, 23], ż: [12, 4], Э: [6, 11], ő: [12, 16], Ŏ: [5, 18], ю: [9, 13], İ: [14, 4], Ě: [20, 5], "‹": [8, 0], ķ: [21, 3], ì: [16, 2], "±": [18, 0], "|": [5, 0], "§": [5, 28], џ: [13, 0], љ: [12, 13], q: [10, 13], "˳": [2, 24], ή: [16, 7], Ж: [19, 0], "®": [15, 21], Н: [13, 0], Ε: [13, 0], "₧": [23, 9], л: [7, 6], σ: [6, 13], θ: [5, 15], " ": [0, 0], "∑": [13, 0], Ώ: [15, 13], ẃ: [24, 6], "+": [13, 0], Ë: [15, 8], Š: [10, 23], " ": [0, 0], ð: [10, 17], щ: [17, 0], "℮": [9, 12], Φ: [19, 16], ş: [8, 24], " ": [0, 0], ı: [11, 0], ä: [13, 23], "¹": [8, 2], W: [14, 7], λ: [10, 13], ">": [8, 0], τ: [10, 4], Ų: [10, 12], Ŵ: [21, 12], "‛": [4, 2], Ð: [16, 6], Λ: [8, 2], "·": [1, 4], Х: [13, 0], Υ: [10, 0], r: [8, 6], ж: [19, 0], Ø: [11, 14], Ỳ: [15, 2], "÷": [7, 8], с: [3, 10], h: [11, 4], f: [13, 6], "“": [8, 4], A: [13, 2], O: [2, 12], Đ: [16, 6], Ǿ: [16, 16], "⅛": [17, 22], Ẁ: [19, 9], Ť: [16, 5], ψ: [11, 7], ŗ: [13, 9] } };
+const Mn = (e, n) => e.parts.map((t) => typeof t == "string" ? t : n(t, e.scad)).join(""), Mi = { sans: { 0: [2, 32], 1: [8, 8], 2: [9, 22], 3: [7, 40], 4: [17, 8], 5: [8, 28], 6: [4, 50], 7: [8, 0], 8: [4, 58], 9: [4, 48], ǻ: [18, 64], Á: [18, 16], ĥ: [17, 24], Κ: [14, 0], "»": [16, 0], "∆": [11, 4], ў: [13, 36], ţ: [18, 22], "«": [16, 0], í: [10, 8], ņ: [15, 20], µ: [12, 13], ỳ: [15, 28], Ι: [13, 0], Ύ: [15, 8], ѕ: [3, 40], Ш: [13, 0], M: [17, 6], Ψ: [17, 18], ũ: [13, 34], ŭ: [13, 30], "―": [5, 0], "{": [9, 24], "¼": [29, 12], Ḿ: [22, 14], ι: [5, 14], Ĳ: [18, 12], Ê: [19, 12], Ά: [18, 16], ")": [3, 14], ε: [7, 40], э: [6, 26], ш: [13, 0], Я: [13, 14], a: [11, 32], Ę: [16, 13], Z: [11, 0], " ": [0, 0], k: [16, 0], Ù: [12, 22], Ů: [9, 38], "¢": [9, 22], В: [13, 30], І: [13, 0], ē: [11, 28], β: [10, 42], "≠": [21, 0], "‼": [12, 32], "¥": [24, 0], Ĥ: [19, 12], U: [7, 14], Ñ: [16, 28], F: [11, 0], ϑ: [6, 58], Ќ: [17, 8], å: [13, 56], Ϋ: [12, 18], ō: [7, 24], "”": [8, 16], ö: [4, 42], ć: [8, 30], þ: [11, 31], "]": [9, 0], А: [13, 8], "′": [5, 0], Ы: [15, 14], ẁ: [22, 32], ĭ: [8, 16], R: [13, 14], Ż: [12, 10], ħ: [19, 12], õ: [5, 44], "˙": [1, 10], ê: [12, 40], "″": [10, 0], "„": [8, 16], ч: [9, 13], δ: [3, 54], Â: [19, 20], Į: [16, 13], ω: [7, 42], Ţ: [14, 8], "´": [5, 8], Ĉ: [9, 38], И: [13, 8], Љ: [12, 34], р: [10, 31], Ω: [9, 32], т: [9, 0], П: [9, 0], Ö: [4, 50], z: [11, 0], "™": [25, 8], Θ: [7, 32], Ř: [19, 26], Ň: [19, 20], É: [18, 8], и: [13, 0], "³": [6, 32], "[": [9, 0], ζ: [6, 37], "∏": [9, 0], Έ: [18, 8], Ρ: [10, 14], ğ: [11, 84], ª: [10, 28], ї: [7, 18], T: [9, 0], š: [9, 52], є: [6, 22], Þ: [12, 14], j: [6, 22], Σ: [13, 0], ϒ: [8, 22], ℓ: [8, 41], ĉ: [9, 34], ī: [10, 0], О: [2, 32], ξ: [11, 47], Ď: [14, 26], "&": [9, 62], G: [7, 30], ΰ: [12, 48], "`": [5, 8], ŏ: [5, 40], ý: [15, 28], º: [2, 24], "∞": [3, 52], ź: [16, 8], я: [13, 14], Ё: [15, 18], ń: [15, 20], " ": [0, 0], Г: [7, 0], Ь: [10, 14], "¤": [14, 32], Ĝ: [13, 42], p: [10, 31], Ю: [9, 32], ο: [2, 24], S: [3, 38], "/": [5, 0], Ŧ: [17, 0], ђ: [19, 24], y: [10, 20], Π: [9, 0], "‗": [10, 0], "–": [5, 0], ë: [8, 46], б: [4, 46], ƒ: [13, 24], у: [10, 20], J: [5, 12], ŷ: [16, 32], ŕ: [13, 20], ώ: [12, 50], "˘": [3, 16], D: [8, 14], ł: [13, 0], ĺ: [10, 8], ц: [13, 0], Л: [7, 20], $: [15, 40], w: [17, 24], о: [2, 24], Д: [16, 12], Ç: [8, 42], Ŝ: [9, 50], C: [3, 26], Ḁ: [15, 32], Ĵ: [11, 24], È: [18, 8], ﬁ: [19, 22], X: [13, 0], ô: [8, 36], Ė: [14, 10], г: [7, 0], Ŀ: [8, 10], х: [13, 0], ŋ: [10, 24], Ч: [9, 10], ü: [12, 32], ь: [10, 14], Ÿ: [12, 18], "€": [15, 31], в: [13, 26], Η: [13, 0], С: [3, 26], ß: [5, 58], њ: [18, 14], Ű: [17, 30], c: [3, 22], "¶": [9, 9], Ή: [18, 8], Ὅ: [9, 52], γ: [9, 16], "­": [5, 0], ":": [2, 32], ś: [8, 48], " ": [0, 0], У: [9, 20], "¾": [27, 38], Ί: [18, 8], ŉ: [14, 20], Ģ: [12, 38], m: [14, 24], Е: [13, 0], ž: [17, 12], á: [16, 40], "×": [13, 0], п: [9, 0], Ǻ: [19, 36], K: [14, 0], "¨": [2, 18], Y: [10, 0], E: [13, 0], Ô: [8, 44], Є: [6, 26], Ï: [15, 18], ġ: [9, 78], έ: [12, 48], " ": [0, 0], ϋ: [7, 38], й: [16, 16], b: [9, 31], ύ: [10, 28], ﬂ: [18, 12], ф: [11, 26], Ŋ: [13, 18], Ũ: [10, 34], Щ: [17, 0], L: [7, 0], ď: [15, 39], Ο: [2, 32], Ĭ: [16, 16], ŧ: [21, 14], À: [18, 16], Ϊ: [15, 18], ḁ: [13, 56], "½": [21, 24], "'": [5, 0], ĳ: [12, 32], Р: [10, 14], "˛": [3, 13], Ć: [8, 34], Т: [9, 0], "£": [16, 20], ů: [12, 38], Ō: [7, 32], а: [11, 32], Ğ: [10, 46], v: [9, 8], Ї: [15, 18], û: [16, 26], Ź: [16, 8], "ˉ": [5, 0], Ĺ: [12, 8], "₤": [24, 20], Č: [9, 38], x: [13, 0], è: [11, 36], Ń: [18, 16], ḿ: [19, 32], μ: [12, 13], ".": [1, 16], "‘": [4, 8], π: [14, 8], l: [5, 0], Ъ: [12, 14], " ": [0, 0], Ś: [8, 46], Ü: [9, 32], à: [16, 40], η: [10, 12], ó: [7, 32], "¦": [10, 0], Ő: [12, 48], Ž: [17, 12], е: [6, 28], Î: [19, 12], e: [6, 28], ό: [7, 32], Ĕ: [16, 16], ļ: [10, 8], " ": [0, 0], Ѓ: [12, 8], ò: [7, 32], ﬄ: [31, 24], "^": [8, 0], ⁿ: [10, 8], к: [12, 0], "￼": [108, 39], ū: [15, 14], "ˆ": [6, 12], Ẅ: [16, 40], č: [9, 34], "’": [4, 8], Ν: [13, 8], "-": [5, 0], Q: [3, 38], ј: [6, 22], ě: [12, 40], œ: [7, 44], "#": [34, 0], Џ: [13, 0], Å: [15, 32], ș: [8, 48], "¸": [5, 16], "=": [10, 0], ρ: [7, 25], Ћ: [15, 6], ú: [15, 22], "˚": [2, 24], д: [16, 8], "¯": [5, 0], u: [10, 14], З: [7, 40], Α: [13, 8], "⅝": [17, 74], é: [11, 36], Ş: [8, 54], B: [13, 30], "…": [3, 46], H: [13, 0], î: [11, 12], ν: [7, 12], Ό: [7, 40], "−": [5, 0], "⅜": [15, 84], ǰ: [11, 24], ā: [16, 32], ĵ: [11, 24], Ĩ: [16, 20], "*": [16, 0], ă: [14, 48], Χ: [13, 0], "†": [13, 0], "°": [2, 32], Ξ: [15, 0], Ķ: [19, 8], ŵ: [23, 36], "΄": [5, 8], ǽ: [17, 62], Β: [13, 30], Ļ: [12, 8], Õ: [5, 52], "№": [20, 32], χ: [13, 21], ί: [10, 22], Ζ: [11, 0], Ľ: [12, 8], ť: [18, 22], o: [2, 24], Ѕ: [3, 38], "�": [11, 28], d: [10, 31], ",": [4, 8], '"': [10, 0], ľ: [10, 8], ė: [7, 38], Í: [18, 8], Ú: [12, 22], " ": [0, 0], Ŷ: [16, 12], Ý: [15, 8], ŝ: [9, 52], " ": [0, 0], ą: [14, 45], "​": [0, 0], ã: [14, 52], æ: [12, 54], ĩ: [8, 20], "~": [3, 26], ŀ: [6, 10], Ċ: [4, 36], "¡": [6, 16], ẅ: [19, 42], К: [12, 0], Γ: [7, 0], P: [10, 14], "%": [9, 44], ϖ: [13, 38], _: [5, 0], ñ: [13, 32], Ŕ: [18, 22], "‚": [4, 8], "⅞": [17, 52], Æ: [22, 0], "₣": [19, 0], Ū: [12, 14], ы: [15, 14], ѓ: [12, 8], Œ: [14, 23], "΅": [7, 28], Ą: [16, 21], Њ: [18, 14], "›": [8, 0], ћ: [19, 12], "<": [8, 0], "¬": [7, 0], t: [13, 14], Ц: [13, 0], ù: [15, 22], ï: [7, 18], Ф: [19, 36], Ò: [7, 40], I: [13, 0], "˝": [10, 16], "·": [1, 16], "¿": [6, 44], ſ: [5, 12], Ђ: [15, 18], ű: [20, 30], Ǽ: [27, 8], φ: [8, 38], ";": [5, 24], Ș: [8, 46], Ġ: [8, 40], n: [10, 12], ά: [13, 50], ϊ: [7, 32], "\uFEFF": [0, 0], ģ: [13, 76], "∂": [3, 54], κ: [14, 3], "‡": [23, 0], ň: [16, 24], "√": [10, 0], ę: [9, 41], į: [9, 23], Τ: [9, 0], "≈": [6, 52], ΐ: [12, 42], ĸ: [14, 3], g: [8, 68], ǿ: [16, 34], "²": [8, 18], Ã: [16, 28], Ј: [5, 12], "©": [5, 68], "≥": [13, 0], Ă: [16, 24], ґ: [9, 0], ÿ: [12, 38], Ł: [15, 0], " ": [0, 0], "∫": [5, 24], "\\": [5, 0], Ì: [18, 8], ъ: [12, 14], ς: [3, 38], Ē: [18, 0], "!": [6, 16], ç: [8, 38], Й: [16, 24], Б: [12, 14], đ: [18, 31], ċ: [4, 32], Ā: [18, 8], Ẃ: [19, 30], ø: [11, 26], â: [17, 44], "}": [9, 26], Δ: [11, 4], "‰": [11, 66], Ä: [15, 26], ř: [14, 24], "—": [5, 0], N: [13, 8], "⁄": [5, 0], М: [17, 6], Ó: [7, 40], "˜": [3, 20], " ": [0, 0], "ˇ": [6, 12], ų: [13, 27], Ў: [12, 36], Ŭ: [10, 30], ĝ: [14, 80], Ω: [9, 32], s: [3, 40], "?": [6, 44], Ņ: [18, 16], Ī: [18, 0], Μ: [17, 6], "•": [1, 16], н: [13, 0], "(": [3, 14], "◊": [12, 0], α: [8, 42], Ħ: [26, 0], м: [14, 16], з: [7, 40], Ґ: [9, 0], Û: [13, 26], і: [6, 10], V: [8, 4], Ŗ: [18, 22], "@": [6, 80], ʼ: [4, 8], "℅": [10, 51], i: [6, 10], ќ: [17, 8], "≤": [13, 0], ё: [8, 46], υ: [5, 20], ĕ: [9, 44], ﬃ: [32, 34], ż: [12, 10], Э: [6, 24], ő: [12, 40], Ŏ: [5, 48], ю: [9, 24], İ: [14, 10], Ě: [19, 12], "‹": [8, 0], ķ: [21, 8], ì: [10, 8], "±": [18, 0], "|": [5, 0], "§": [5, 68], џ: [13, 0], љ: [12, 25], q: [10, 31], "˳": [2, 24], ή: [15, 20], Ж: [19, 0], "®": [15, 54], Н: [13, 0], Ε: [13, 0], "₧": [23, 26], л: [7, 11], σ: [6, 30], θ: [5, 30], " ": [0, 0], "∑": [13, 0], Ώ: [14, 40], ẃ: [22, 32], "+": [13, 0], Ë: [15, 18], Š: [9, 50], " ": [0, 0], ð: [10, 38], щ: [17, 0], "℮": [8, 34], Φ: [19, 36], ş: [8, 56], " ": [0, 0], ı: [5, 0], ä: [13, 50], "¹": [8, 6], W: [14, 22], λ: [10, 28], ">": [8, 0], τ: [10, 16], Ų: [10, 27], Ŵ: [20, 34], "‛": [4, 8], Ð: [16, 14], Λ: [8, 4], "·": [1, 16], Х: [13, 0], Υ: [10, 0], r: [8, 12], ж: [19, 0], Ø: [11, 30], Ỳ: [15, 8], "÷": [7, 32], с: [3, 22], h: [11, 12], f: [13, 12], "“": [8, 16], A: [13, 8], O: [2, 32], Đ: [16, 14], Ǿ: [16, 38], "⅛": [17, 58], Ẁ: [19, 30], Ť: [15, 12], ψ: [11, 24], ŗ: [13, 20] }, serif: { 0: [2, 32], 1: [10, 18], 2: [9, 32], 3: [4, 58], 4: [20, 18], 5: [9, 36], 6: [2, 46], 7: [10, 1], 8: [3, 62], 9: [3, 48], ǻ: [19, 82], Á: [26, 29], ĥ: [24, 44], Κ: [25, 32], "»": [16, 0], "∆": [11, 4], ў: [21, 48], ţ: [16, 22], "«": [16, 0], í: [16, 20], ņ: [23, 38], µ: [11, 36], ỳ: [23, 40], Ι: [13, 16], Ύ: [27, 40], ѕ: [1, 52], Ш: [29, 32], M: [26, 24], Ψ: [27, 44], ũ: [19, 52], ŭ: [19, 40], "―": [5, 0], "{": [13, 22], "¼": [37, 24], Ḿ: [31, 32], ι: [5, 12], Ĳ: [24, 32], Ê: [27, 28], Ά: [26, 29], ")": [3, 16], ε: [2, 58], э: [4, 33], ш: [29, 32], Я: [21, 34], a: [12, 42], Ę: [24, 38], Z: [15, 8], " ": [0, 0], k: [23, 29], Ù: [20, 40], Ů: [17, 64], "¢": [11, 30], В: [17, 36], І: [13, 16], ē: [10, 30], β: [7, 51], "≠": [21, 0], "‼": [12, 32], "¥": [36, 32], Ĥ: [35, 44], U: [15, 32], Ñ: [24, 44], F: [19, 16], ϑ: [8, 58], Ќ: [24, 66], å: [14, 74], Ϋ: [24, 60], ō: [7, 28], "”": [4, 36], ö: [4, 56], ć: [6, 40], þ: [15, 50], "]": [9, 8], А: [21, 21], "′": [5, 0], Ы: [29, 44], ẁ: [30, 38], ĭ: [14, 24], R: [21, 32], Ż: [16, 24], ħ: [26, 32], õ: [5, 52], "˙": [1, 16], ê: [11, 42], "″": [10, 0], "„": [4, 36], ч: [21, 38], δ: [2, 56], Â: [27, 33], Į: [16, 38], ω: [4, 60], Ţ: [22, 22], "´": [5, 8], Ĉ: [7, 50], И: [29, 32], Љ: [17, 54], р: [15, 49], Ω: [15, 36], т: [17, 16], П: [21, 24], Ö: [4, 60], z: [15, 8], "™": [41, 32], Θ: [15, 44], Ř: [27, 48], Ň: [27, 36], É: [26, 24], и: [29, 32], "³": [5, 46], "[": [9, 8], ζ: [3, 48], "∏": [21, 24], Έ: [26, 24], Ρ: [16, 28], ğ: [8, 106], ª: [11, 38], ї: [13, 40], T: [17, 16], š: [7, 68], є: [4, 34], Þ: [20, 30], j: [10, 28], Σ: [18, 8], ϒ: [11, 52], ℓ: [8, 40], ĉ: [7, 44], ī: [16, 12], О: [2, 32], ξ: [4, 78], Ď: [18, 38], "&": [14, 68], G: [8, 40], ΰ: [13, 60], "`": [5, 8], ŏ: [5, 40], ý: [23, 40], º: [2, 18], "∞": [3, 50], ź: [20, 16], я: [20, 36], Ё: [23, 44], ń: [23, 40], " ": [0, 0], Г: [15, 16], Ь: [16, 28], "¤": [14, 32], Ĝ: [14, 52], p: [15, 49], Ю: [17, 48], ο: [2, 28], S: [1, 50], "/": [5, 0], Ŧ: [25, 16], ђ: [26, 36], y: [18, 32], Π: [21, 24], "‗": [10, 0], "–": [5, 0], ë: [7, 58], б: [4, 44], ƒ: [12, 30], у: [18, 32], J: [11, 16], ŷ: [24, 44], ŕ: [18, 38], ώ: [9, 68], "˘": [3, 12], D: [12, 22], ł: [19, 12], ĺ: [16, 20], ц: [23, 28], Л: [14, 42], $: [15, 46], w: [25, 30], о: [2, 28], Д: [18, 30], Ç: [6, 52], Ŝ: [7, 62], C: [1, 38], Ḁ: [23, 53], Ĵ: [17, 28], È: [26, 24], ﬁ: [22, 34], X: [29, 37], ô: [8, 40], Ė: [22, 32], г: [15, 16], Ŀ: [16, 32], х: [29, 33], ŋ: [18, 36], Ч: [21, 36], ü: [18, 56], ь: [16, 26], Ÿ: [24, 60], "€": [15, 40], в: [17, 36], Η: [29, 32], С: [1, 38], ß: [11, 60], њ: [32, 42], Ű: [25, 52], c: [1, 32], "¶": [16, 20], Ή: [34, 40], Ὅ: [9, 52], γ: [2, 48], "­": [5, 0], ":": [2, 32], ś: [6, 60], " ": [0, 0], У: [18, 32], "¾": [30, 58], Ί: [18, 24], ŉ: [20, 50], Ģ: [13, 46], m: [24, 52], Е: [21, 16], ž: [21, 24], á: [17, 50], "×": [13, 0], п: [21, 24], Ǻ: [26, 56], K: [25, 32], "¨": [2, 28], Y: [22, 32], E: [21, 16], Ô: [8, 44], Є: [4, 38], Ï: [15, 44], ġ: [6, 110], έ: [7, 66], " ": [0, 0], ϋ: [8, 60], й: [32, 48], b: [13, 43], ύ: [11, 40], ﬂ: [24, 32], ф: [17, 40], Ŋ: [24, 28], Ũ: [18, 56], Щ: [30, 34], L: [15, 16], ď: [18, 47], Ο: [2, 32], Ĭ: [16, 28], ŧ: [19, 16], À: [26, 29], Ϊ: [15, 44], ḁ: [14, 74], "½": [26, 38], "'": [5, 0], ĳ: [22, 56], Р: [16, 28], "˛": [3, 22], Ć: [6, 46], Т: [17, 16], "£": [12, 54], ů: [18, 60], Ō: [7, 32], а: [12, 42], Ğ: [11, 52], v: [17, 24], Ї: [15, 44], û: [22, 40], Ź: [20, 16], "ˉ": [5, 0], Ĺ: [20, 24], "₤": [20, 54], Č: [7, 54], x: [29, 33], è: [10, 38], Ń: [26, 28], ḿ: [29, 60], μ: [11, 36], ".": [1, 16], "‘": [2, 18], π: [12, 36], l: [11, 12], Ъ: [18, 28], " ": [0, 0], Ś: [6, 58], Ü: [17, 60], à: [17, 50], η: [9, 28], ó: [7, 36], "¦": [10, 0], Ő: [12, 52], Ž: [21, 24], е: [5, 30], Î: [19, 28], e: [5, 30], ό: [7, 36], Ĕ: [24, 28], ļ: [16, 18], " ": [0, 0], Ѓ: [20, 24], ò: [7, 36], ﬄ: [35, 58], "^": [8, 0], ⁿ: [18, 28], к: [19, 56], "￼": [118, 59], ū: [21, 28], "ˆ": [6, 12], Ẅ: [24, 54], č: [7, 48], "’": [2, 18], Ν: [21, 20], "-": [5, 0], Q: [5, 40], ј: [10, 28], ě: [11, 46], œ: [7, 53], "#": [34, 0], Џ: [23, 32], Å: [23, 53], ș: [6, 58], "¸": [5, 14], "=": [10, 0], ρ: [6, 30], Ћ: [25, 40], ú: [21, 36], "˚": [2, 32], д: [20, 30], "¯": [5, 0], u: [16, 28], З: [5, 54], Α: [21, 21], "⅝": [17, 86], é: [10, 38], Ş: [6, 64], B: [17, 36], "…": [3, 48], H: [29, 32], î: [17, 24], ν: [3, 34], Ό: [7, 40], "−": [5, 0], "⅜": [13, 100], ǰ: [15, 28], ā: [17, 42], ĵ: [15, 24], Ĩ: [16, 40], "*": [19, 0], ă: [15, 54], Χ: [29, 37], "†": [13, 6], "°": [2, 32], Ξ: [31, 28], Ķ: [30, 38], ŵ: [31, 42], "΄": [5, 8], ǽ: [17, 71], Β: [17, 36], Ļ: [20, 22], Õ: [5, 56], "№": [28, 38], χ: [13, 28], ί: [10, 20], Ζ: [15, 8], Ľ: [20, 22], ť: [16, 22], o: [2, 28], Ѕ: [1, 50], "�": [10, 44], d: [13, 41], ",": [2, 18], '"': [10, 0], ľ: [16, 18], ė: [6, 46], Í: [18, 24], Ú: [20, 40], " ": [0, 0], Ŷ: [28, 44], Ý: [27, 40], ŝ: [7, 64], " ": [0, 0], ą: [15, 64], "​": [0, 0], ã: [15, 66], æ: [12, 63], ĩ: [14, 36], "~": [3, 28], ŀ: [12, 28], Ċ: [2, 54], "¡": [6, 16], ẅ: [27, 58], К: [19, 58], Γ: [15, 16], P: [16, 28], "%": [9, 64], ϖ: [9, 68], _: [5, 0], ñ: [21, 56], Ŕ: [26, 40], "‚": [2, 18], "⅞": [18, 56], Æ: [33, 22], "₣": [27, 16], Ū: [20, 32], ы: [29, 42], ѓ: [20, 24], Œ: [18, 36], "΅": [7, 28], Ą: [24, 43], Њ: [32, 44], "›": [8, 0], ћ: [26, 32], "<": [8, 0], "¬": [7, 0], t: [11, 16], Ц: [22, 28], ù: [21, 36], ï: [13, 40], Ф: [27, 52], Ò: [7, 40], I: [13, 16], "˝": [10, 20], "·": [1, 16], "¿": [5, 44], ſ: [8, 24], Ђ: [21, 40], ű: [26, 48], Ǽ: [38, 30], φ: [11, 28], ";": [3, 34], Ș: [6, 56], Ġ: [9, 56], n: [18, 32], ά: [15, 48], ϊ: [7, 40], "\uFEFF": [0, 0], ģ: [10, 100], "∂": [3, 56], κ: [15, 29], "‡": [23, 12], ň: [24, 48], "√": [10, 0], ę: [8, 52], į: [15, 50], Τ: [17, 16], "≈": [6, 56], ΐ: [12, 40], ĸ: [23, 29], g: [5, 94], ǿ: [16, 34], "²": [9, 26], Ã: [24, 45], Ј: [11, 16], "©": [3, 84], "≥": [13, 0], Ă: [24, 33], ґ: [15, 16], ÿ: [20, 60], Ł: [23, 16], " ": [0, 0], "∫": [1, 49], "\\": [5, 0], Ì: [18, 24], ъ: [18, 26], ς: [2, 42], Ē: [26, 16], "!": [6, 16], ç: [6, 46], Й: [32, 48], Б: [18, 28], đ: [21, 39], ċ: [2, 48], Ā: [26, 21], Ẃ: [27, 34], ø: [11, 26], â: [18, 54], "}": [13, 22], Δ: [11, 4], "‰": [11, 96], Ä: [23, 49], ř: [19, 46], "—": [5, 0], N: [21, 20], "⁄": [5, 0], М: [26, 24], Ó: [7, 40], "˜": [3, 24], " ": [0, 0], "ˇ": [6, 16], ų: [19, 50], Ў: [21, 48], Ŭ: [18, 44], ĝ: [11, 106], Ω: [15, 36], s: [1, 52], "?": [5, 44], Ņ: [26, 26], Ī: [18, 16], Μ: [26, 24], "•": [1, 16], н: [29, 32], "(": [3, 16], "◊": [12, 0], α: [10, 40], Ħ: [42, 32], м: [28, 24], з: [5, 45], Ґ: [15, 16], Û: [21, 44], і: [12, 28], V: [16, 20], Ŗ: [26, 38], "@": [8, 83], ʼ: [2, 18], "℅": [8, 54], i: [12, 28], ќ: [24, 64], "≤": [13, 0], ё: [7, 58], υ: [6, 32], ĕ: [8, 42], ﬃ: [33, 60], ż: [16, 24], Э: [4, 36], ő: [12, 48], Ŏ: [5, 44], ю: [17, 44], İ: [14, 32], Ě: [27, 32], "‹": [8, 0], ķ: [28, 35], ì: [16, 20], "±": [18, 0], "|": [5, 0], "§": [2, 76], џ: [23, 32], љ: [17, 50], q: [15, 45], "˳": [2, 32], ή: [14, 36], Ж: [25, 100], "®": [22, 77], Н: [29, 32], Ε: [21, 16], "₧": [27, 42], л: [14, 40], σ: [6, 30], θ: [5, 32], " ": [0, 0], "∑": [18, 8], Ώ: [20, 44], ẃ: [30, 38], "+": [13, 0], Ë: [23, 44], Š: [7, 66], " ": [0, 0], ð: [9, 36], щ: [31, 36], "℮": [8, 34], Φ: [27, 52], ş: [6, 66], " ": [0, 0], ı: [11, 12], ä: [14, 70], "¹": [12, 12], W: [22, 26], λ: [9, 32], ">": [8, 0], τ: [7, 26], Ų: [18, 54], Ŵ: [28, 38], "‛": [2, 18], Ð: [20, 24], Λ: [16, 19], "·": [1, 16], Х: [29, 37], Υ: [22, 32], r: [13, 30], ж: [25, 96], Ø: [11, 30], Ỳ: [27, 40], "÷": [7, 30], с: [1, 32], h: [18, 32], f: [16, 28], "“": [4, 36], A: [21, 21], O: [2, 32], Đ: [20, 24], Ǿ: [16, 38], "⅛": [20, 66], Ẁ: [27, 34], Ť: [23, 32], ψ: [12, 30], ŗ: [18, 36] }, mono: { 0: [2, 14], 1: [8, 2], 2: [9, 10], 3: [7, 17], 4: [17, 2], 5: [8, 10], 6: [4, 20], 7: [8, 0], 8: [4, 25], 9: [4, 20], ǻ: [18, 32], Á: [18, 4], ĥ: [18, 9], Κ: [14, 0], "»": [16, 0], "∆": [11, 2], ў: [13, 14], ţ: [18, 7], "«": [16, 0], í: [16, 2], ņ: [15, 7], µ: [12, 6], ỳ: [15, 10], Ι: [13, 0], Ύ: [16, 3], ѕ: [3, 18], Ш: [13, 0], M: [17, 2], Ψ: [17, 8], ũ: [13, 13], ŭ: [13, 11], "―": [5, 0], "{": [9, 10], "¼": [29, 4], Ḿ: [22, 4], ι: [5, 4], Ĳ: [10, 4], Ê: [20, 5], Ά: [19, 5], ")": [3, 4], ε: [7, 14], э: [6, 10], ш: [13, 0], Я: [13, 5], a: [11, 15], Ę: [16, 7], Z: [11, 0], " ": [0, 0], k: [16, 0], Ù: [12, 7], Ů: [9, 20], "¢": [9, 8], В: [13, 13], І: [13, 0], ē: [11, 11], β: [10, 19], "≠": [21, 0], "‼": [12, 8], "¥": [24, 0], Ĥ: [20, 5], U: [7, 5], Ñ: [16, 10], F: [11, 0], ϑ: [6, 58], Ќ: [17, 2], å: [13, 30], Ϋ: [12, 8], ō: [7, 12], "”": [8, 4], ö: [4, 20], ć: [8, 12], þ: [11, 13], "]": [9, 0], А: [13, 2], "′": [5, 0], Ы: [15, 6], ẁ: [24, 6], ĭ: [14, 6], R: [13, 6], Ż: [12, 4], ħ: [19, 6], õ: [5, 20], "˙": [1, 4], ê: [13, 16], "″": [10, 0], "„": [8, 4], ч: [9, 5], δ: [3, 20], Â: [20, 7], Į: [16, 7], ω: [7, 14], Ţ: [14, 3], "´": [5, 2], Ĉ: [10, 17], И: [14, 2], Љ: [13, 14], р: [10, 13], Ω: [9, 10], т: [9, 0], П: [9, 0], Ö: [4, 20], z: [11, 0], "™": [26, 1], Θ: [7, 12], Ř: [20, 11], Ň: [20, 7], É: [18, 2], и: [13, 0], "³": [6, 14], "[": [9, 0], ζ: [6, 15], "∏": [9, 0], Έ: [19, 3], Ρ: [10, 6], ğ: [11, 34], ª: [10, 13], ї: [13, 8], T: [9, 0], š: [10, 23], є: [6, 10], Þ: [12, 6], j: [8, 10], Σ: [13, 0], ϒ: [8, 20], ℓ: [8, 16], ĉ: [10, 15], ī: [16, 0], О: [2, 12], ξ: [11, 22], Ď: [15, 11], "&": [9, 24], G: [7, 11], ΰ: [12, 19], "`": [5, 2], ŏ: [5, 18], ý: [15, 10], º: [2, 12], "∞": [3, 24], ź: [16, 2], я: [13, 5], Ё: [15, 8], ń: [15, 6], " ": [0, 0], Г: [7, 0], Ь: [10, 6], "¤": [14, 16], Ĝ: [14, 16], p: [10, 13], Ю: [9, 16], ο: [2, 12], S: [3, 18], "/": [5, 0], Ŧ: [17, 0], ђ: [19, 9], y: [10, 8], Π: [9, 0], "‗": [10, 0], "–": [5, 0], ë: [8, 19], б: [4, 20], ƒ: [13, 12], у: [10, 8], J: [5, 6], ŷ: [17, 13], ŕ: [13, 8], ώ: [13, 17], "˘": [3, 6], D: [8, 6], ł: [19, 0], ĺ: [16, 2], ц: [13, 0], Л: [7, 6], $: [15, 16], w: [19, 4], о: [2, 12], Д: [16, 4], Ç: [8, 18], Ŝ: [10, 23], C: [3, 12], Ḁ: [15, 26], Ĵ: [12, 11], È: [18, 2], ﬁ: [19, 11], X: [13, 0], ô: [9, 17], Ė: [14, 4], г: [7, 0], Ŀ: [8, 4], х: [13, 0], ŋ: [10, 8], Ч: [9, 5], ü: [12, 13], ь: [10, 5], Ÿ: [12, 8], "€": [19, 12], в: [13, 11], Η: [13, 0], С: [3, 12], ß: [5, 23], њ: [18, 5], Ű: [17, 9], c: [3, 10], "¶": [9, 4], Ή: [19, 3], Ὅ: [9, 32], γ: [9, 4], "­": [5, 0], ":": [2, 8], ś: [8, 20], " ": [0, 0], У: [10, 9], "¾": [27, 16], Ί: [19, 3], ŉ: [14, 7], Ģ: [12, 14], m: [14, 12], Е: [13, 0], ž: [18, 5], á: [16, 17], "×": [13, 0], п: [9, 0], Ǻ: [20, 19], K: [14, 0], "¨": [2, 8], Y: [10, 0], E: [13, 0], Ô: [9, 17], Є: [6, 11], Ï: [15, 8], ġ: [9, 32], έ: [13, 17], " ": [0, 0], ϋ: [7, 16], й: [16, 6], b: [9, 13], ύ: [11, 11], ﬂ: [18, 6], ф: [11, 8], Ŋ: [13, 7], Ũ: [10, 13], Щ: [17, 0], L: [7, 0], ď: [16, 16], Ο: [2, 12], Ĭ: [16, 6], ŧ: [21, 4], À: [18, 4], Ϊ: [15, 8], ḁ: [13, 39], "½": [21, 11], "'": [5, 0], ĳ: [14, 15], Р: [10, 6], "˛": [3, 7], Ć: [8, 14], Т: [9, 0], "£": [16, 7], ů: [12, 20], Ō: [7, 12], а: [11, 15], Ğ: [10, 17], v: [9, 2], Ї: [15, 8], û: [17, 10], Ź: [16, 2], "ˉ": [5, 0], Ĺ: [12, 2], "₤": [24, 7], Č: [10, 17], x: [13, 0], è: [11, 13], Ń: [18, 4], ḿ: [19, 14], μ: [12, 6], ".": [1, 4], "‘": [4, 2], π: [14, 4], l: [11, 0], Ъ: [12, 7], " ": [0, 0], Ś: [8, 20], Ü: [9, 13], à: [16, 17], η: [10, 4], ó: [7, 14], "¦": [10, 0], Ő: [12, 16], Ž: [18, 5], е: [6, 11], Î: [20, 5], e: [6, 11], ό: [8, 15], Ĕ: [16, 6], ļ: [16, 3], " ": [0, 0], Ѓ: [12, 2], ò: [7, 14], ﬄ: [24, 22], "^": [8, 0], ⁿ: [10, 6], к: [12, 0], "￼": [92, 50], ū: [15, 5], "ˆ": [7, 5], Ẅ: [16, 15], č: [10, 15], "’": [4, 2], Ν: [13, 2], "-": [5, 0], Q: [3, 14], ј: [8, 10], ě: [13, 16], œ: [7, 22], "#": [34, 0], Џ: [13, 0], Å: [15, 17], ș: [8, 21], "¸": [5, 6], "=": [10, 0], ρ: [7, 14], Ћ: [15, 3], ú: [15, 7], "˚": [2, 15], д: [16, 2], "¯": [5, 0], u: [10, 5], З: [7, 18], Α: [13, 2], "⅝": [17, 30], é: [11, 13], Ş: [8, 24], B: [13, 13], "…": [3, 12], H: [13, 0], î: [18, 5], ν: [7, 5], Ό: [8, 15], "−": [5, 0], "⅜": [15, 34], ǰ: [14, 11], ā: [16, 15], ĵ: [14, 11], Ĩ: [16, 8], "*": [16, 0], ă: [14, 21], Χ: [13, 0], "†": [13, 0], "°": [2, 16], Ξ: [15, 0], Ķ: [19, 3], ŵ: [26, 9], "΄": [6, 3], ǽ: [17, 27], Β: [13, 13], Ļ: [12, 3], Õ: [5, 20], "№": [20, 17], χ: [13, 11], ί: [11, 7], Ζ: [11, 0], Ľ: [13, 3], ť: [19, 7], o: [2, 12], Ѕ: [3, 18], "�": [11, 38], d: [10, 13], ",": [4, 2], '"': [10, 0], ľ: [17, 3], ė: [7, 15], Í: [18, 2], Ú: [12, 7], " ": [0, 0], Ŷ: [17, 5], Ý: [15, 2], ŝ: [10, 23], " ": [0, 0], ą: [14, 22], "​": [0, 0], ã: [14, 23], æ: [12, 25], ĩ: [14, 8], "~": [3, 8], ŀ: [12, 4], Ċ: [4, 16], "¡": [6, 4], ẅ: [21, 12], К: [12, 0], Γ: [7, 0], P: [10, 6], "%": [9, 24], ϖ: [13, 42], _: [5, 0], ñ: [13, 12], Ŕ: [18, 8], "‚": [4, 2], "⅞": [17, 20], Æ: [22, 0], "₣": [19, 0], Ū: [12, 5], ы: [15, 5], ѓ: [12, 2], Œ: [15, 8], "΅": [7, 11], Ą: [16, 9], Њ: [18, 7], "›": [8, 0], ћ: [19, 6], "<": [8, 0], "¬": [7, 0], t: [13, 4], Ц: [13, 0], ù: [15, 7], ï: [13, 8], Ф: [19, 16], Ò: [7, 14], I: [13, 0], "˝": [10, 4], "·": [1, 4], "¿": [6, 18], ſ: [5, 6], Ђ: [15, 8], ű: [20, 9], Ǽ: [27, 2], φ: [8, 13], ";": [5, 6], Ș: [8, 21], Ġ: [8, 15], n: [10, 4], ά: [14, 21], ϊ: [7, 12], "\uFEFF": [0, 0], ģ: [13, 31], "∂": [4, 18], κ: [16, 0], "‡": [23, 0], ň: [17, 9], "√": [10, 0], ę: [9, 18], į: [15, 12], Τ: [9, 0], "≈": [6, 16], ΐ: [12, 15], ĸ: [16, 0], g: [8, 28], ǿ: [16, 18], "²": [8, 9], Ã: [16, 10], Ј: [5, 6], "©": [5, 27], "≥": [13, 0], Ă: [16, 8], ґ: [9, 0], ÿ: [12, 16], Ł: [15, 0], " ": [0, 0], "∫": [5, 9], "\\": [5, 0], Ì: [18, 2], ъ: [12, 5], ς: [3, 12], Ē: [18, 0], "!": [6, 4], ç: [8, 16], Й: [17, 8], Б: [12, 6], đ: [18, 13], ċ: [4, 14], Ā: [18, 2], Ẃ: [19, 9], ø: [11, 16], â: [18, 20], "}": [9, 10], Δ: [11, 2], "‰": [11, 42], Ä: [15, 10], ř: [15, 11], "—": [5, 0], N: [13, 2], "⁄": [5, 0], М: [17, 2], Ó: [7, 14], "˜": [3, 8], " ": [0, 0], "ˇ": [7, 5], ų: [13, 12], Ў: [13, 15], Ŭ: [10, 11], ĝ: [15, 33], Ω: [9, 10], s: [3, 18], "?": [6, 18], Ņ: [18, 5], Ī: [18, 0], Μ: [17, 2], "•": [1, 6], н: [13, 0], "(": [3, 4], "◊": [12, 0], α: [8, 18], Ħ: [26, 0], м: [14, 6], з: [7, 15], Ґ: [9, 0], Û: [14, 10], і: [12, 5], V: [8, 2], Ŗ: [18, 9], "@": [7, 31], ʼ: [4, 2], "℅": [10, 22], i: [12, 5], ќ: [21, 2], "≤": [13, 0], ё: [8, 19], υ: [5, 8], ĕ: [9, 17], ﬃ: [23, 23], ż: [12, 4], Э: [6, 11], ő: [12, 16], Ŏ: [5, 18], ю: [9, 13], İ: [14, 4], Ě: [20, 5], "‹": [8, 0], ķ: [21, 3], ì: [16, 2], "±": [18, 0], "|": [5, 0], "§": [5, 28], џ: [13, 0], љ: [12, 13], q: [10, 13], "˳": [2, 24], ή: [16, 7], Ж: [19, 0], "®": [15, 21], Н: [13, 0], Ε: [13, 0], "₧": [23, 9], л: [7, 6], σ: [6, 13], θ: [5, 15], " ": [0, 0], "∑": [13, 0], Ώ: [15, 13], ẃ: [24, 6], "+": [13, 0], Ë: [15, 8], Š: [10, 23], " ": [0, 0], ð: [10, 17], щ: [17, 0], "℮": [9, 12], Φ: [19, 16], ş: [8, 24], " ": [0, 0], ı: [11, 0], ä: [13, 23], "¹": [8, 2], W: [14, 7], λ: [10, 13], ">": [8, 0], τ: [10, 4], Ų: [10, 12], Ŵ: [21, 12], "‛": [4, 2], Ð: [16, 6], Λ: [8, 2], "·": [1, 4], Х: [13, 0], Υ: [10, 0], r: [8, 6], ж: [19, 0], Ø: [11, 14], Ỳ: [15, 2], "÷": [7, 8], с: [3, 10], h: [11, 4], f: [13, 6], "“": [8, 4], A: [13, 2], O: [2, 12], Đ: [16, 6], Ǿ: [16, 16], "⅛": [17, 22], Ẁ: [19, 9], Ť: [16, 5], ψ: [11, 7], ŗ: [13, 9] } };
 function Ci(e, n, t) {
   return [...n].reduce((i, r) => {
     const [l, a] = Mi[e]?.[r] ?? [128, 128];
@@ -9529,18 +9557,18 @@ function Pi(e) {
   const n = e.gotText ?? (e.showType ? `${String(e.got)} (${typeof e.got})` : String(e.got)), t = `${e.requires}${e.unit ? ` (${e.unit})` : ""}`;
   return { message: `${e.api}: ${e.path} — got ${n}; requires ${t}. Example: ${e.example}`, hint: `Set ${e.path} to ${t}.` };
 }
-const zn = 1, Mn = 1.25;
+const Cn = 1, Pn = 1.25;
 function Bi(e, n, t) {
   const i = e * n / 2;
   return {
     pitch: i,
     base: i * Math.cos(t * Math.PI / 180),
-    tip: i + zn * e,
-    root: i - Mn * e
+    tip: i + Cn * e,
+    root: i - Pn * e
   };
 }
 function Ti(e) {
-  const n = e.module, t = e.pressureAngleDeg * Math.PI / 180, i = Math.tan(t), r = n * e.teeth / 2, l = Math.PI * n / 2, a = Math.PI * n / 4 + e.backlash / 4, q = Mn * n, d = -zn * n, m = (s, u) => {
+  const n = e.module, t = e.pressureAngleDeg * Math.PI / 180, i = Math.tan(t), r = n * e.teeth / 2, l = Math.PI * n / 2, a = Math.PI * n / 4 + e.backlash / 4, q = Pn * n, d = -Cn * n, m = (s, u) => {
     const h = r - u, o = s * s - h * h;
     if (o < 0)
       return Number.POSITIVE_INFINITY;
@@ -9575,9 +9603,9 @@ function Ii(e, n) {
 }
 function q4(e) {
   const { message: n, hint: t } = Pi(e);
-  return new Cn(n, t);
+  return new Bn(n, t);
 }
-class Cn extends Error {
+class Bn extends Error {
   constructor(t, i) {
     super(t);
     t1(this, "hint");
@@ -9632,7 +9660,7 @@ function Ki(e, n = 12) {
     }
   return { radii: i, rs: s, ts: u, involuteStart: o };
 }
-function Pn(e) {
+function Tn(e) {
   const n = e.teeth, { radii: t, rs: i, ts: r, involuteStart: l } = Ki(e), a = 2 * Math.PI / n, q = (h, o) => [h * Math.cos(o), h * Math.sin(o)], d = l > 0 && l < i.length - 1 ? [[0, l], [l, i.length - 1]] : [[0, i.length - 1]], m = [], s = r[0], u = r[r.length - 1];
   for (let h = 0; h < n; h += 1) {
     const o = h * a;
@@ -9666,7 +9694,7 @@ function l3(e, n) {
   return [e[0] * i, e[1] * i];
 }
 function Fi(e) {
-  const n = Pn(e), t = n.radii.pitch, i = (r) => r.kind === "spline" ? { kind: "spline", points: r.points.map((l) => l3(l, t)) } : {
+  const n = Tn(e), t = n.radii.pitch, i = (r) => r.kind === "spline" ? { kind: "spline", points: r.points.map((l) => l3(l, t)) } : {
     kind: "arc",
     mid: l3(r.mid, t),
     to: l3(r.to, t)
@@ -9684,7 +9712,7 @@ function Fi(e) {
   };
 }
 const Ri = 200, Vi = Math.PI / 90;
-function Bn(e) {
+function In(e) {
   const n = [e.start], t = (l) => {
     const a = n[n.length - 1];
     Math.hypot(l[0] - a[0], l[1] - a[1]) > 1e-9 && n.push(l);
@@ -9707,10 +9735,10 @@ function Bn(e) {
   return Math.hypot(i[0] - r[0], i[1] - r[1]) <= 1e-9 && n.pop(), n;
 }
 function Ni(e) {
-  return Bn(Pn(e));
+  return In(Tn(e));
 }
 function Li(e) {
-  return Bn(Fi(e));
+  return In(Fi(e));
 }
 function A5(e, n = 0) {
   n > 32 && e.limited(c("Profile nesting exceeds 32"));
@@ -9793,7 +9821,7 @@ function d2(e, n = 0) {
     for (; e.peek() === ","; )
       e.expect(","), i.scalars.push(e.scalar([",", ")"])), i.scalars.length > 3 && e.fail(c("Unexpected profile arguments"), i.at);
   } else if (i.name === "assert2d")
-    i.scalars.push(e.scalar([","])), e.expect(","), (e.peek()?.startsWith('"') || e.peek() === "formatText" || e.peek() === "formatSCAD") && (i.message = An(e), e.expect(",")), i.profiles.push(d2(e, n + 1));
+    i.scalars.push(e.scalar([","])), e.expect(","), (e.peek()?.startsWith('"') || e.peek() === "formatText" || e.peek() === "formatSCAD") && (i.message = zn(e), e.expect(",")), i.profiles.push(d2(e, n + 1));
   else if (i.name === "choose2d")
     i.scalars.push(e.scalar([","])), e.expect(","), i.profiles.push(d2(e, n + 1)), e.expect(","), i.profiles.push(d2(e, n + 1));
   else if (i.name === "forRange2d" || i.name === "forValues2d") {
@@ -9853,7 +9881,7 @@ function c5(e, n, t, i, r, l) {
   }
   if (e.name === "assert2d") {
     if (!n(e.scalars[0], "scalar", -1e9, 1e9, !1, !0)) {
-      const s = e.message ? En(e.message, l ?? ((u) => String(n(u, "scalar", -1e9, 1e9, !1, !0)))) : void 0;
+      const s = e.message ? Mn(e.message, l ?? ((u) => String(n(u, "scalar", -1e9, 1e9, !1, !0)))) : void 0;
       t(s ? c`Source assertion failed: ${s}` : c("Source assertion failed"), e.at);
     }
     return c5(e.profiles[0], n, t, i, r, l);
@@ -9880,7 +9908,7 @@ function c5(e, n, t, i, r, l) {
     try {
       u = e.name === "spurGear2d" ? Ni(s) : Li(s);
     } catch (h) {
-      throw h instanceof Cn && t(c("Spur gear parameters leave no valid tooth; raise teeth, lower the pressure angle or reduce backlash"), e.at), h;
+      throw h instanceof Bn && t(c("Spur gear parameters leave no valid tooth; raise teeth, lower the pressure angle or reduce backlash"), e.at), h;
     }
     return u.length > 4096 && t(c("Profile point budget exceeded"), e.at), { kind: "polygon", contours: [u] };
   }
@@ -9995,22 +10023,22 @@ function ji(e, n, t, i) {
 function Oi(e, n = !1, t = "authored") {
   if (t === "authored")
     return z3(E3(e).sections, n);
-  const { paired: i, kernel: r } = Kn(e), l = z3(E3(i).sections, n);
+  const { paired: i, kernel: r } = Rn(e), l = z3(E3(i).sections, n);
   return l.ruled ? { ...l, closest: r } : l;
 }
-const h3 = (e, n) => [e[0] - n[0], e[1] - n[1], e[2] - n[2]], u3 = (e, n) => [e[0] + n[0], e[1] + n[1], e[2] + n[2]], p3 = (e, n) => [e[0] * n, e[1] * n, e[2] * n], r6 = (e, n) => e[0] * n[0] + e[1] * n[1] + e[2] * n[2], Tn = (e, n) => {
+const h3 = (e, n) => [e[0] - n[0], e[1] - n[1], e[2] - n[2]], u3 = (e, n) => [e[0] + n[0], e[1] + n[1], e[2] + n[2]], p3 = (e, n) => [e[0] * n, e[1] * n, e[2] * n], r6 = (e, n) => e[0] * n[0] + e[1] * n[1] + e[2] * n[2], Kn = (e, n) => {
   const t = h3(e, n);
   return Math.sqrt(r6(t, t));
 };
 function Gi(e) {
   let n = 0, t = [0, 0, 0], i = [0, 0, 0];
   for (let r = 0; r < e.length; r++) {
-    const l = e[r], a = e[(r + 1) % e.length], q = Tn(l, a);
+    const l = e[r], a = e[(r + 1) % e.length], q = Kn(l, a);
     n += q, t = u3(t, p3(u3(l, a), q / 2)), i = u3(i, [(l[1] - a[1]) * (l[2] + a[2]), (l[2] - a[2]) * (l[0] + a[0]), (l[0] - a[0]) * (l[1] + a[1])]);
   }
   return { pos: p3(t, 1 / n), axis: p3(i, 1 / Math.sqrt(r6(i, i))) };
 }
-function In(e, { start: n, forward: t }) {
+function Fn(e, { start: n, forward: t }) {
   const i = e.length;
   return Array.from({ length: i }, (r, l) => e[t ? (n + l) % i : ((n - l) % i + i) % i]);
 }
@@ -10027,7 +10055,7 @@ function Ui(e) {
     const b = (x) => {
       let C = 0;
       for (let T = 0; T < d; T++)
-        C += Tn(r[T], u3(q[x(T)], u));
+        C += Kn(r[T], u3(q[x(T)], u));
       return C;
     };
     for (let x = 0; x < d; x++) {
@@ -10037,16 +10065,16 @@ function Ui(e) {
       T < h && (h = T, o = x, g = !1);
     }
     const y = { start: o, forward: g };
-    i.push(y), r = In(q, y), l = m;
+    i.push(y), r = Fn(q, y), l = m;
   }
   return i;
 }
-function Kn(e) {
+function Rn(e) {
   const n = e[0]?.length ?? 0;
   if (e.length < 2 || n < 3 || e.some((r) => r.length !== n || r.some((l) => l.length !== 3 || l.some((a) => !Number.isFinite(a) || Math.abs(a) > 1e5))))
     throw new Error(c("Loft needs matching planar XY sections ordered along Z"));
   const t = e.map((r) => r.map((l) => [l[0], l[1], r[0][2]])), i = Ui(t);
-  return { paired: e.map((r, l) => In(r.map((a) => [...a]), i[l])), kernel: t };
+  return { paired: e.map((r, l) => Fn(r.map((a) => [...a]), i[l])), kernel: t };
 }
 function E3(e, n = 131072) {
   const t = () => {
@@ -10108,7 +10136,7 @@ function R5(e, n, t, i) {
   }
   return r;
 }
-function Fn(e, n, t, i) {
+function Vn(e, n, t, i) {
   const r = [1], l = [0], a = [0];
   for (let q = 1; q <= n; q++) {
     l[q] = i - e[t + 1 - q], a[q] = e[t + q] - i;
@@ -10122,7 +10150,7 @@ function Fn(e, n, t, i) {
   return r;
 }
 function F4(e, n, t, i, r = R5(n, t, e.length, i)) {
-  const l = Fn(n, t, r, i), a = e[0].map(() => 0);
+  const l = Vn(n, t, r, i), a = e[0].map(() => 0);
   for (let q = 0; q <= t; q++)
     for (let d = 0; d < a.length; d++)
       a[d] += l[q] * e[r - t + q][d];
@@ -10184,7 +10212,7 @@ function Hi(e) {
   l.push(...new Array(i + 1).fill(1));
   const a = r.map((s) => {
     const u = new Array(n).fill(0), h = R5(l, i, n, s);
-    return Fn(l, i, h, s).forEach((o, g) => u[h - i + g] = o), u;
+    return Vn(l, i, h, s).forEach((o, g) => u[h - i + g] = o), u;
   }), q = e.map((s) => s.flatMap((u) => [u[0], u[1], u[2]])), d = $i(a, q), m = Array.from({ length: t }, (s, u) => d.map((h) => [h[3 * u], h[3 * u + 1], h[3 * u + 2]]));
   return { degree: i, knots: l, params: r, control: m };
 }
@@ -10198,7 +10226,7 @@ function Yi(e) {
 function Ji(e, n = "authored") {
   if (n === "authored")
     return G6(e);
-  const { paired: t, kernel: i } = Kn(e), r = G6(t.map((l) => [...l.slice(1), l[0]]));
+  const { paired: t, kernel: i } = Rn(e), r = G6(t.map((l) => [...l.slice(1), l[0]]));
   return r.ruled || r.smooth ? { ...r, closest: i } : r;
 }
 function G6(e) {
@@ -10406,7 +10434,7 @@ function lr(e) {
     if ($.name !== "empty") if ($.name === "assertShape")
       $.scalars.push(b([","])), o(","), $.shapes.push(x(S + 1));
     else if ($.name === "assertCode")
-      $.scalars.push(b([","])), o(","), (s()?.startsWith('"') || s() === "formatText" || s() === "formatSCAD") && ($.message = An({ peek: s, take: h, expect: o, scalar: b, fail: t, limited: i }), o(",")), $.shapes.push(x(S + 1));
+      $.scalars.push(b([","])), o(","), (s()?.startsWith('"') || s() === "formatText" || s() === "formatSCAD") && ($.message = zn({ peek: s, take: h, expect: o, scalar: b, fail: t, limited: i }), o(",")), $.shapes.push(x(S + 1));
     else if ($.name === "choose")
       $.scalars.push(b([","])), o(","), $.shapes.push(x(S + 1)), o(","), $.shapes.push(x(S + 1));
     else if ($.name === "forRange" || $.name === "forValues") {
@@ -10602,7 +10630,7 @@ function lr(e) {
       return ae(1), ue(S.scalars[0], "scalar", -1e9, 1e9, !1, !0) || t(c("Assertion failed"), S.at), Ue(S.shapes[0], oe + 1);
     if (S.name === "assertCode") {
       if (!ue(S.scalars[0], "scalar", -1e9, 1e9, !1, !0)) {
-        const ee = S.message ? En(S.message, (fe, ye) => {
+        const ee = S.message ? Mn(S.message, (fe, ye) => {
           const ve = P2(fe.text, pe);
           return ve.boolean ? String(ve.value !== 0) : ye ? A3(ve.value) : String(ve.value);
         }) : void 0;
@@ -10829,7 +10857,7 @@ function lr(e) {
   }
   return { shape: M1, parameters: C, values: Object.fromEntries(Object.keys(C).map((S) => [S, G[S]])), expandedNodes: _1, estimatedFaces: g1, usesLoft: q, usesSmoothLoft: d, usesLoftPairing: m };
 }
-const ar = 56, Rn = (e) => e.startsWith("code:") ? e.slice(5) : void 0, f3 = {
+const ar = 56, Nn = (e) => e.startsWith("code:") ? e.slice(5) : void 0, f3 = {
   mm: { value: 1, length: 1, angle: 0 },
   cm: { value: 10, length: 1, angle: 0 },
   m: { value: 1e3, length: 1, angle: 0 },
@@ -10853,7 +10881,7 @@ function ze(e) {
 function M2(e) {
   return (!Number.isInteger(e.length) || !Number.isInteger(e.angle) || !Number.isFinite(e.value) || Math.abs(e.value) > 1e9 || Math.abs(e.length) > 8 || Math.abs(e.angle) > 8) && ze(c("result is outside the supported range")), e;
 }
-function Vn(e, n) {
+function Ln(e, n) {
   e.boolean && n !== "scalar" && ze(c("boolean cannot supply a dimensional value"));
   const [t, i] = sr(n);
   return e.length === 0 && e.angle === 0 ? { ...e, length: t, angle: i } : ((e.length !== t || e.angle !== i) && ze(c`expression must produce ${n}`), e);
@@ -11134,7 +11162,7 @@ function G3(e, n = {}) {
       return r[q];
     Object.hasOwn(e.parameters, q) || ze(c`unknown parameter “${q}”`), l.has(q) && ze(c`dependency cycle at “${q}”`), l.add(q);
     const d = e.parameters[q];
-    return r[q] = Vn(P2(d.expression, a), d.unit), l.delete(q), r[q];
+    return r[q] = Ln(P2(d.expression, a), d.unit), l.delete(q), r[q];
   }
   return t.forEach(([q]) => a(q)), r;
 }
@@ -11152,24 +11180,24 @@ const V5 = {
 function dr(e) {
   return [...e.kind === "box" ? P3(e) ? ["width"] : ["width", "depth", "height"] : e.kind === "cylinder" ? ["radius", "height"] : e.kind === "sphere" ? ["radius"] : e.kind === "code" ? Object.keys(G5(e.program).parameters).map((t) => `code:${t}`) : [], ...Object.keys(V5).filter((t) => !P3(e) || !["scaleY", "scaleZ"].includes(t))];
 }
-const Nn = (e, n) => e.startsWith("code:") && n?.kind === "code" ? G5(n.program).parameters[e.slice(5)]?.unit ?? "scalar" : e.startsWith("rotation") ? "deg" : e.startsWith("scale") ? "scalar" : "mm";
-function Ln(e, n) {
+const jn = (e, n) => e.startsWith("code:") && n?.kind === "code" ? G5(n.program).parameters[e.slice(5)]?.unit ?? "scalar" : e.startsWith("rotation") ? "deg" : e.startsWith("scale") ? "scalar" : "mm";
+function On(e, n) {
   if (dr(e).includes(n) || ze(c`“${n}” is not available on ${e.name}`), Object.hasOwn(V5, n)) {
     const [t, i] = V5[n];
     return e.transform[t][i];
   }
-  return e.kind === "box" ? e.size[["width", "depth", "height"].indexOf(n)] : e.kind === "cylinder" ? n === "radius" ? e.radius : e.height : e.kind === "sphere" ? e.radius : e.kind === "code" ? G5(e.program).values[Rn(n)].value : ze(c("unsupported driven property"));
+  return e.kind === "box" ? e.size[["width", "depth", "height"].indexOf(n)] : e.kind === "cylinder" ? n === "radius" ? e.radius : e.height : e.kind === "sphere" ? e.radius : e.kind === "code" ? G5(e.program).values[Nn(n)].value : ze(c("unsupported driven property"));
 }
 function mr(e, n, t) {
   if (e.kind === "code" && n.startsWith("code:")) {
-    const i = Nn(n, e), r = String(Number(t.toPrecision(15)));
+    const i = jn(n, e), r = String(Number(t.toPrecision(15)));
     e.program = { ...e.program, parameters: { ...e.program.parameters, [n.slice(5)]: i === "scalar" ? r : `${r} ${i}` } };
   } else if (Object.hasOwn(V5, n)) {
     const [i, r] = V5[n];
     P3(e) && i === "scale" ? e.transform.scale = [t, t, t] : e.transform[i][r] = t;
   } else e.kind === "box" ? P3(e) ? (e.size = [t, t, t], e.generator = { ...e.generator, values: { edge: t } }) : e.size[["width", "depth", "height"].indexOf(n)] = t : e.kind === "cylinder" && n === "height" ? e.height = t : (e.kind === "cylinder" || e.kind === "sphere") && (e.radius = t);
 }
-function jn(e) {
+function Gn(e) {
   const n = e.parametric;
   if (n === void 0)
     return [];
@@ -11187,20 +11215,20 @@ function jn(e) {
   }), n.bindings.map((a) => {
     (!g3(a) || typeof a.nodeId != "string" || !Object.hasOwn(e.nodes, a.nodeId) || typeof a.property != "string" || typeof a.expression != "string") && ze(c("invalid binding"));
     const q = e.nodes[a.nodeId];
-    a.property.startsWith("code:") && e.version < ar && ze(c("driving a script parameter requires document version 56")), Ln(q, a.property), r.has(q.id) && ze(c("detach joints before driving this body or its operands"));
+    a.property.startsWith("code:") && e.version < ar && ze(c("driving a script parameter requires document version 56")), On(q, a.property), r.has(q.id) && ze(c("detach joints before driving this body or its operands"));
     const d = q.id + ":" + a.property;
     i.has(d) && ze(c("a property may have only one driving expression")), i.add(d);
-    const m = Vn(P2(a.expression, (s) => (Object.hasOwn(t, s) || ze(c`unknown parameter “${s}”`), t[s])), Nn(a.property, q));
+    const m = Ln(P2(a.expression, (s) => (Object.hasOwn(t, s) || ze(c`unknown parameter “${s}”`), t[s])), jn(a.property, q));
     return { binding: a, value: m.value };
   });
 }
 function cr(e) {
-  for (const { binding: n, value: t } of jn(e))
+  for (const { binding: n, value: t } of Gn(e))
     mr(e.nodes[n.nodeId], n.property, t);
 }
 function hr(e) {
-  for (const { binding: n, value: t } of jn(e)) {
-    const i = Ln(e.nodes[n.nodeId], n.property);
+  for (const { binding: n, value: t } of Gn(e)) {
+    const i = On(e.nodes[n.nodeId], n.property);
     Math.abs(i - t) > 1e-9 * Math.max(1, Math.abs(t)) && ze(c("stored geometry is stale relative to its driving expressions"));
   }
 }
@@ -11212,14 +11240,14 @@ function gr(e, n) {
   if (!a3(t) || !s3(t, ["format", "text"]) || t.format !== "step" || typeof t.text != "string" || t.text.length > pr || !t.text.startsWith(fr) || !a3(i) || !s3(i, ["volume", "area", "min", "max"]) || !x3(i.volume) || !(i.volume > 0) || !x3(i.area, 1e12) || !(i.area > 0) || !X6(i.min) || !X6(i.max) || i.min.some((m, s) => m > i.max[s]) || !a3(r) || !s3(r, ["positions", "indices"]))
     return !1;
   const { positions: a, indices: q } = r;
-  if (!Array.isArray(a) || a.length < 9 || a.length > On || a.length % 3 || !a.every((m) => x3(m, 1e6)))
+  if (!Array.isArray(a) || a.length < 9 || a.length > Un || a.length % 3 || !a.every((m) => x3(m, 1e6)))
     return !1;
   const d = a.length / 3;
-  return !(!Array.isArray(q) || q.length < 12 || q.length > Gn || q.length % 3 || !q.every((m) => Number.isInteger(m) && m >= 0 && m < d) || l !== void 0 && (!a3(l) || !s3(l, ["file", "sha256", "bytes", "body", "bodies"]) || typeof l.file != "string" || !l.file.length || l.file.length > 255 || /[\\/\u0000-\u001f]/.test(l.file) || typeof l.sha256 != "string" || !/^[0-9a-f]{64}$/.test(l.sha256) || !Number.isSafeInteger(l.bytes) || l.bytes < 1 || !Number.isInteger(l.bodies) || l.bodies < 1 || !Number.isInteger(l.body) || l.body < 1 || l.body > l.bodies));
+  return !(!Array.isArray(q) || q.length < 12 || q.length > Wn || q.length % 3 || !q.every((m) => Number.isInteger(m) && m >= 0 && m < d) || l !== void 0 && (!a3(l) || !s3(l, ["file", "sha256", "bytes", "body", "bodies"]) || typeof l.file != "string" || !l.file.length || l.file.length > 255 || /[\\/\u0000-\u001f]/.test(l.file) || typeof l.sha256 != "string" || !/^[0-9a-f]{64}$/.test(l.sha256) || !Number.isSafeInteger(l.bytes) || l.bytes < 1 || !Number.isInteger(l.bodies) || l.bodies < 1 || !Number.isInteger(l.body) || l.body < 1 || l.body > l.bodies));
 }
-const xr = (e) => `step:${U4(e.brep.text)}`, br = 41, wr = ["fillet", "chamfer", "shell"], On = 75e4, Gn = 15e5, Y6 = 6, kr = "stale-exact", U3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), Un = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, yr = /^\d{1,8}:\d{1,10}:\d{1,10}$/;
+const xr = (e) => `step:${U4(e.brep.text)}`, br = 41, wr = ["fillet", "chamfer", "shell"], Un = 75e4, Wn = 15e5, Y6 = 6, kr = "stale-exact", U3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), Zn = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, yr = /^\d{1,8}:\d{1,10}:\d{1,10}$/;
 function J6(e) {
-  if (!U3(e) || Object.keys(e).some((i) => i !== "faceNormal" && i !== "outermost") || !Array.isArray(e.faceNormal) || e.faceNormal.length !== 3 || !e.faceNormal.every((i) => Un(i)) || Math.hypot(...e.faceNormal) < 1e-9 || e.outermost !== void 0 && e.outermost !== !0)
+  if (!U3(e) || Object.keys(e).some((i) => i !== "faceNormal" && i !== "outermost") || !Array.isArray(e.faceNormal) || e.faceNormal.length !== 3 || !e.faceNormal.every((i) => Zn(i)) || Math.hypot(...e.faceNormal) < 1e-9 || e.outermost !== void 0 && e.outermost !== !0)
     throw new Error(c("Choose a face by a non-zero outward normal X,Y,Z."));
   const n = e.faceNormal, t = Math.hypot(...n);
   return { faceNormal: n.map((i) => i / t), ...e.outermost ? { outermost: !0 } : {} };
@@ -11233,12 +11261,12 @@ function vr(e, n, t) {
   if (!U3(i) || Object.keys(i).some((q) => !["sourceKey", "positions", "indices"].includes(q)) || typeof i.sourceKey != "string" || !yr.test(i.sourceKey))
     return !1;
   const { positions: r, indices: l } = i;
-  if (!Array.isArray(r) || r.length < 9 || r.length > On || r.length % 3 || !r.every((q) => Un(q)))
+  if (!Array.isArray(r) || r.length < 9 || r.length > Un || r.length % 3 || !r.every((q) => Zn(q)))
     return !1;
   const a = r.length / 3;
-  return Array.isArray(l) && l.length >= 12 && l.length <= Gn && !(l.length % 3) && l.every((q) => Number.isInteger(q) && q >= 0 && q < a);
+  return Array.isArray(l) && l.length >= 12 && l.length <= Wn && !(l.length % 3) && l.every((q) => Number.isInteger(q) && q >= 0 && q < a);
 }
-function Wn(e, n) {
+function $n(e, n) {
   try {
     if (e.featureVersion !== 1)
       throw new Error(c("Unsupported exact feature definition version"));
@@ -11274,7 +11302,7 @@ function Sr(e, n) {
   const t = e.nodes[n];
   if (t?.kind !== "exact-feature")
     throw new Error(c`${n} is not an exact feature`);
-  const i = Wn(t, e), r = /* @__PURE__ */ new Map(), l = [], a = /* @__PURE__ */ new Map(), q = [], d = (u) => {
+  const i = $n(t, e), r = /* @__PURE__ */ new Map(), l = [], a = /* @__PURE__ */ new Map(), q = [], d = (u) => {
     typeof u == "string" ? q.push(u) : Array.isArray(u) ? u.forEach(d) : U3(u) && Object.values(u).forEach(d);
   }, m = (u) => {
     const h = r.get(u);
@@ -11323,7 +11351,7 @@ function Er(e, n) {
   const t = { axis: e.axis, count: n(e.count) };
   return e.mode === "linear" ? { ...t, mode: "linear", spacing: n(e.spacing) } : { ...t, mode: "circular", center: [n(e.center[0]), n(e.center[1])], sweep: n(e.sweep) };
 }
-function Zn(e, n) {
+function Hn(e, n) {
   try {
     const t = e.pattern;
     if (!Q2(t) || !["linear", "circular"].includes(t.mode) || !["X", "Y", "Z"].includes(t.axis))
@@ -11352,7 +11380,7 @@ function Zn(e, n) {
     throw new Y1({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
-function $n(e, n) {
+function Xn(e, n) {
   try {
     const t = ["YZ", "XZ", "XY"].indexOf(e.plane);
     if (t < 0)
@@ -11443,13 +11471,13 @@ function N5(e, n) {
     if (!Q2(e) || e.version !== 1 || !C3(e.id) || typeof e.name != "string" || !e.name.trim() || e.name.length > 160 || /[\u0000-\u001f]/.test(e.name) || !["XY", "XZ", "YZ"].includes(e.plane) || !Q2(e.profile) || !C3(e.profile.id))
       throw new Error(c("Invalid sketch schema"));
     const t = e.profile;
-    if ((t.kind === "outline" || t.kind === "circle" || t.kind === "path") && Sn(t), t.kind === "region")
+    if ((t.kind === "outline" || t.kind === "circle" || t.kind === "path") && An(t), t.kind === "region")
       return Ai(t.loops, (i) => I1(i, n));
     if (t.kind === "rectangle") {
       const i = P5(t.width, n) / 2, r = P5(t.depth, n) / 2;
       return { contour: [[-i, -r], [i, -r], [i, r], [-i, r]], edgeIds: ["bottom", "right", "top", "left"].map((l) => `${t.id}:${l}`) };
     }
-    if ((t.kind === "outline" || t.kind === "path") && Dn(t, t.kind === "outline"), t.kind === "path")
+    if ((t.kind === "outline" || t.kind === "path") && En(t, t.kind === "outline"), t.kind === "path")
       return { contour: mi(zr(t, n), t.bulges), edgeIds: t.points.slice(0, -1).map((i, r) => `${t.id}:edge-${r}`) };
     if (t.kind === "outline")
       return { contour: t6(t.points, t.bulges), edgeIds: t.points.map((r, l) => `${t.id}:edge-${l}`) };
@@ -11467,7 +11495,7 @@ function N5(e, n) {
     throw new Y1({ source: "sketch", id: e?.id ?? "unknown", message: t instanceof Error ? t.message : String(t) });
   }
 }
-function Hn(e, n) {
+function Yn(e, n) {
   try {
     if (e.featureVersion !== 1)
       throw new Error(c("Unsupported extrusion definition version"));
@@ -11482,7 +11510,7 @@ function Hn(e, n) {
     throw t instanceof Y1 ? t : new Y1({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
-function Xn(e, n) {
+function Jn(e, n) {
   try {
     if (e.featureVersion !== 1 || typeof e.sketchId != "string" || !Object.hasOwn(n.sketches ?? {}, e.sketchId))
       throw new Error(c("Revolution requires an existing sketch"));
@@ -11558,17 +11586,17 @@ function Cr(e) {
     if (n.kind === "extrusion") {
       if (e.version < 3)
         throw new Error(c("Extrusion features require document version 3"));
-      Hn(n, e);
+      Yn(n, e);
     } else if (n.kind === "mirror")
-      $n(n, e);
+      Xn(n, e);
     else if (n.kind === "pattern")
-      Zn(n, e);
+      Hn(n, e);
     else if (n.kind === "exact-feature")
-      Wn(n, e);
+      $n(n, e);
     else if (n.kind === "revolution") {
       if (e.version < 12)
         throw new Error(c("Revolution features require document version 12"));
-      Xn(n, e);
+      Jn(n, e);
     }
 }
 const d4 = ["rounded-box", "capsule", "tube", "washer", "cone", "frustum", "polygon", "ellipse", "wedge", "pyramid", "round-roof", "torus"], m4 = ["counterbore", "countersink", "port", "boss", "rib"], c4 = ["curved-cone", "hemisphere", "paraboloid", "vase", "teardrop", "finishing-washer"], h4 = ["bent-tube", "loft", "dovetail"], Pr = [["flat", "Flat end"], ["chamfer", "Chamfered end"], ["cone", "Cone point"], ["dog", "Dog point"], ["cup", "Cup point"], ["oval", "Rounded point"], ["gimlet", "Threaded gimlet point"]];
@@ -11580,7 +11608,7 @@ function Br(e) {
   const n = (a, q, d, m, s, u = 0.1) => ({ key: a, label: q, value: d, min: m, max: s, step: u }), t = (a) => n("width", "Width (mm)", a, 0.1, 500), i = (a) => n("depth", "Depth (mm)", a, 0.1, 500), r = (a) => n("height", "Height (mm)", a, 0.1, 500), l = () => n("segments", "Radial segments", 64, 16, 128, 1);
   return e === "rounded-box" ? [t(30), i(24), r(20), n("radius", "Corner radius (mm)", 3, 0, 200), n("detail", "Corner detail", 4, 2, 8, 1)] : e === "capsule" ? [n("length", "Overall length (mm)", 40, 0.1, 500), t(20), r(20), n("segments", "Curve segments", 24, 8, 64, 1)] : e === "tube" || e === "washer" ? [n("outerDiameter", "Outer diameter (mm)", 30, 0.2, 500), n("wallThickness", "Wall thickness (mm)", e === "tube" ? 5 : 8, 0.05, 200), r(e === "tube" ? 25 : 4), l()] : e === "cone" ? [n("diameter", "Base diameter (mm)", 26, 0.1, 500), r(30), l()] : e === "frustum" ? [n("bottomDiameter", "Bottom diameter (mm)", 30, 0.1, 500), n("topDiameter", "Top diameter (mm)", 14, 0.1, 500), r(25), l()] : e === "polygon" ? [n("diameter", "Circumdiameter (mm)", 28, 0.1, 500), r(25), n("sides", "Sides", 6, 3, 32, 1)] : e === "ellipse" ? [t(36), i(19.2), r(20), l()] : e === "wedge" ? [t(30), i(30), r(25)] : e === "pyramid" ? [t(30), i(30), r(28)] : e === "round-roof" ? [t(30), n("length", "Roof length (mm)", 30, 0.1, 500), r(15), n("segments", "Curve segments", 32, 8, 64, 1)] : e === "torus" ? [n("majorRadius", "Ring centre radius (mm)", 15, 0.2, 250), n("tubeRadius", "Ring tube radius (mm)", 5, 0.05, 100), l(), n("tubeSegments", "Cross-section segments", 24, 8, 32, 1)] : e === "counterbore" || e === "countersink" ? [n("boreDiameter", "Nominal bore diameter (mm)", 6, 0.1, 200), n("recessDiameter", "Recess diameter (mm)", 12, 0.2, 300), n("shaftLength", "Bore length (mm)", 20, 0.1, 500), ...e === "counterbore" ? [n("recessDepth", "Recess depth (mm)", 6, 0.1, 100)] : [n("seatAngle", "Seat angle (°)", 90, 30, 150, 1), n("rimHeight", "Recess rim height (mm)", 2, 0, 100)], n("clearance", "Diametral clearance (mm)", 0, 0, 5), l()] : e === "port" ? [n("length", "Overall length (mm)", 30, 0.1, 500), t(10), r(20), n("segments", "Curve segments", 32, 8, 64, 1)] : e === "boss" ? [n("outerDiameter", "Outer diameter (mm)", 14, 0.2, 200), n("boreDiameter", "Bore diameter (mm)", 6, 0.1, 199), r(20), n("ribReach", "Rib reach (mm)", 5.5, 0, 100), n("ribThickness", "Rib thickness (mm)", 2, 0.1, 50), n("ribHeight", "Rib height (mm)", 5, 0.1, 200), l()] : e === "rib" ? [n("length", "Rib length (mm)", 25, 0.1, 500), r(25), n("thickness", "Thickness (mm)", 3, 0.1, 100)] : e === "curved-cone" ? [n("diameter", "Base diameter (mm)", 26, 0.2, 500), r(30), n("exponent", "Taper exponent", 2, 0.5, 4, 0.1), n("profileSegments", "Profile segments", 16, 8, 96, 1), l()] : e === "hemisphere" ? [n("radius", "Radius (mm)", 15, 0.1, 250), n("profileSegments", "Profile segments", 16, 8, 96, 1), l()] : e === "paraboloid" ? [n("diameter", "Base diameter (mm)", 26, 0.2, 500), r(26), n("profileSegments", "Profile segments", 24, 8, 96, 1), l()] : e === "vase" ? [n("baseDiameter", "Base diameter (mm)", 20, 1, 300), n("bodyDiameter", "Body diameter (mm)", 30, 1, 300), n("mouthDiameter", "Mouth diameter (mm)", 16, 1, 300), r(32), n("bellyHeight", "Belly height (mm)", 12, 0.1, 499), n("wallThickness", "Wall thickness (mm)", 2, 0.1, 100), n("baseThickness", "Base thickness (mm)", 2, 0.1, 100), n("profileSegments", "Profile segments", 32, 8, 64, 1), l()] : e === "teardrop" ? [n("radius", "Arch radius (mm)", 8, 0.1, 100), n("apexHeight", "Apex height above centre (mm)", 12, 0.2, 250), n("length", "Cut length (mm)", 25, 0.1, 500), n("segments", "Curve segments", 32, 8, 64, 1)] : e === "finishing-washer" ? [n("outerDiameter", "Outer diameter (mm)", 18, 0.2, 300), n("boreDiameter", "Bore diameter (mm)", 6, 0.1, 200), n("seatDiameter", "Seat diameter (mm)", 14, 0.2, 299), r(5), n("seatAngle", "Seat angle (°)", 90, 30, 150, 1), n("edgeChamfer", "Rim chamfer (mm)", 1, 0, 50), l()] : e === "bent-tube" ? [n("bendRadius", "Bend radius (mm)", 20, 0.2, 300), n("outerDiameter", "Outer diameter (mm)", 10, 0.2, 200), n("wallThickness", "Wall thickness (mm)", 2, 0.05, 80), n("bendAngle", "Bend angle (°)", 90, 5, 180, 1), n("arcSegments", "Bend segments", 32, 4, 64, 1), n("segments", "Cross-section segments", 32, 16, 64, 1)] : e === "loft" ? [n("baseWidth", "Base width (mm)", 30, 0.2, 500), n("baseDepth", "Base depth (mm)", 30, 0.2, 500), n("topDiameter", "Top diameter (mm)", 16, 0.2, 500), r(25), n("wallThickness", "Wall thickness (mm)", 0, 0, 100), n("profileSegments", "Profile segments", 8, 1, 32, 1), l()] : e === "dovetail" ? [n("baseWidth", "Narrow width (mm)", 16, 0.2, 500), n("topWidth", "Wide width (mm)", 24, 0.2, 500), r(8), n("length", "Slide length (mm)", 30, 0.2, 500), n("clearance", "Profile clearance (mm)", 0, 0, 5)] : e === "ruler" ? [n("length", "Ruler length (mm)", 100, 10, 500), n("width", "Ruler width (mm)", 10, 6, 30), n("thickness", "Ruler thickness (mm)", 1, 0.5, 5)] : e === "cube" ? [n("edge", "Edge length (mm)", 30, 0.01, 1e5)] : ["screw", "thread", "nut"].includes(e) ? [n("diameter", "Core diameter (mm)", 10, 2, 80), n("length", e === "nut" ? "Nut height (mm)" : "Thread length (mm)", e === "nut" ? 8 : 20, 1, 200), n("pitch", "Thread pitch (mm)", 2, 0.5, 10), n("threadDepth", "Thread depth (mm)", 1, 0.2, 5), n("starts", "Thread starts", 1, 1, 2, 1), n("hand", "Handedness", 1, -1, 1, 2), ...e === "screw" ? [n("headDiameter", "Head diameter (mm)", 18, 3, 120), n("headHeight", "Head height (mm)", 5, 1, 30), n("slotWidth", "Drive slot width (mm)", 2, 0.5, 80)] : e === "nut" ? [n("clearance", "Radial clearance (mm)", 0.25, 0.05, 1)] : []] : e === "text" || e === "name-tag" ? [n("textHeight", "Text height (mm)", 9, 3, 40), n("textDepth", "Raised text depth (mm)", 2, 0.5, 8), ...e === "name-tag" ? [n("baseThickness", "Base thickness (mm)", 3, 1, 10), n("cornerRadius", "Corner radius (mm)", 3, 0.5, 8), n("padding", "Text padding (mm)", 4, 2, 12), n("holeRadius", "Hanging hole radius (mm)", 2, 1, 5)] : []] : e === "heart" ? [n("width", "Heart width (mm)", 34, 5, 150), n("height", "Heart height (mm)", 32, 5, 150), n("thickness", "Thickness (mm)", 5, 1, 30), n("roundness", "Lobe roundness", 1, 0.6, 1.4, 0.05), n("cleft", "Cleft height (mm)", 10, 2, 15, 0.5), n("bend", "Bend angle (°)", 0, -90, 90, 5)] : [];
 }
-function Yn(e) {
+function Qn(e) {
   const n = e;
   if (!n || ![1, 2].includes(n.version) || ![...d4, ...m4, ...c4, ...h4, "ruler", "cube", "screw", "thread", "nut", "heart", "text", "name-tag"].includes(n.preset) || !n.values || typeof n.values != "object" || Array.isArray(n.values))
     throw new Error(c("Invalid shape generator"));
@@ -11669,7 +11697,7 @@ class X1 {
     this.id = n;
   }
 }
-const Jn = { width: ["size", "0"], depth: ["size", "1"], height: ["height"], radius: ["radius"], positionX: ["transform", "position", "0"], positionY: ["transform", "position", "1"], positionZ: ["transform", "position", "2"], rotationX: ["transform", "rotation", "0"], rotationY: ["transform", "rotation", "1"], rotationZ: ["transform", "rotation", "2"], scaleX: ["transform", "scale", "0"], scaleY: ["transform", "scale", "1"], scaleZ: ["transform", "scale", "2"] }, Qn = (e, n) => e.kind === "box" && n === "height" ? ["size", "2"] : Jn[n], b3 = (e) => JSON.parse(JSON.stringify(e)), et = (e, n) => {
+const et = { width: ["size", "0"], depth: ["size", "1"], height: ["height"], radius: ["radius"], positionX: ["transform", "position", "0"], positionY: ["transform", "position", "1"], positionZ: ["transform", "position", "2"], rotationX: ["transform", "rotation", "0"], rotationY: ["transform", "rotation", "1"], rotationZ: ["transform", "rotation", "2"], scaleX: ["transform", "scale", "0"], scaleY: ["transform", "scale", "1"], scaleZ: ["transform", "scale", "2"] }, nt = (e, n) => e.kind === "box" && n === "height" ? ["size", "2"] : et[n], b3 = (e) => JSON.parse(JSON.stringify(e)), tt = (e, n) => {
   if (e === n)
     return !0;
   if (e instanceof w1 || n instanceof w1)
@@ -11679,9 +11707,9 @@ const Jn = { width: ["size", "0"], depth: ["size", "1"], height: ["height"], rad
   if (!e || !n || typeof e != "object" || typeof n != "object" || Array.isArray(e) !== Array.isArray(n))
     return !1;
   const t = Object.keys(e).filter((r) => e[r] !== void 0), i = Object.keys(n).filter((r) => n[r] !== void 0);
-  return t.length === i.length && t.every((r) => Object.hasOwn(n, r) && et(e[r], n[r]));
+  return t.length === i.length && t.every((r) => Object.hasOwn(n, r) && tt(e[r], n[r]));
 };
-function nt(e, n, t) {
+function it(e, n, t) {
   let i = e;
   for (const r of n.slice(0, -1))
     i = i[r];
@@ -11695,7 +11723,7 @@ function Tr(e, n) {
   }
   return e;
 }
-const Ir = (e) => e.kind === "boolean" ? "combine" : e.kind === "exact-feature" ? "exactFeature" : e.kind === "exact-body" ? "exactBody" : e.kind, tt = ["size", "radius", "height", "segments", "operation", "inputs", "positions", "indices", "program", "sketchId", "featureVersion", "distance", "symmetric", "angle", "axisOffset", "source", "plane", "offset", "pattern", "splitVersion", "normal", "side", "edges", "openFaces", "display", "instanceVersion"];
+const Ir = (e) => e.kind === "boolean" ? "combine" : e.kind === "exact-feature" ? "exactFeature" : e.kind === "exact-body" ? "exactBody" : e.kind, rt = ["size", "radius", "height", "segments", "operation", "inputs", "positions", "indices", "program", "sketchId", "featureVersion", "distance", "symmetric", "angle", "axisOffset", "source", "plane", "offset", "pattern", "splitVersion", "normal", "side", "edges", "openFaces", "display", "instanceVersion"];
 function Kr(e) {
   const n = /* @__PURE__ */ new Map();
   for (const t of Object.values(e.nodes)) {
@@ -11736,8 +11764,8 @@ function Fr(e) {
     delete d.id, delete d.kind, q.kind === "mesh" && (delete d.positions, delete d.indices), q.kind === "exact-body" && (delete d.brep, delete d.display, delete d.measures, delete d.origin, delete d.bodyVersion), q.kind === "code" && delete d.program, d = b3(d);
     for (const s of n.parametric?.bindings ?? [])
       if (s.nodeId === a) {
-        const u = Rn(s.property);
-        u === void 0 ? nt(d, Qn(q, s.property), new w1(s.expression)) : (d.drives ?? (d.drives = {}))[u] = new w1(s.expression);
+        const u = Nn(s.property);
+        u === void 0 ? it(d, nt(q, s.property), new w1(s.expression)) : (d.drives ?? (d.drives = {}))[u] = new w1(s.expression);
       }
     if (q.kind === "extrusion" && typeof q.distance == "string" && (d.distance = new w1(q.distance)), q.kind === "pattern" && (d.pattern = Er(q.pattern, (s) => typeof s == "string" ? new w1(s) : s)), (q.kind === "mirror" || q.kind === "split") && typeof q.offset == "string" && (d.offset = new w1(q.offset)), q.kind === "exact-feature" && typeof q.size == "string" && (d.size = new w1(q.size)), q.kind === "revolution")
       for (const s of ["angle", "axisOffset"]) {
@@ -11745,7 +11773,7 @@ function Fr(e) {
         typeof u == "string" && (d[s] = new w1(u));
       }
     if (i.has(a)) {
-      for (const s of [...tt, "generator"])
+      for (const s of [...rt, "generator"])
         delete d[s];
       l.push({ key: `node:${a}`, kind: "generated", args: [a, d, q.generator] });
       continue;
@@ -11851,8 +11879,8 @@ function Vr(e, n, t = {}) {
     (Object.hasOwn(b, "id") || Object.hasOwn(b, "kind")) && r(c("Identity and kind belong to the design call"), h);
     let y;
     if (o === "generated") {
-      (g.length !== 3 || "generator" in b || tt.some((v) => Object.hasOwn(b, v))) && r(c("Generator recipes belong to the generated call"), h);
-      const x = g[2] === null ? void 0 : Yn(g[2]);
+      (g.length !== 3 || "generator" in b || rt.some((v) => Object.hasOwn(b, v))) && r(c("Generator recipes belong to the generated call"), h);
+      const x = g[2] === null ? void 0 : Qn(g[2]);
       let C = Object.hasOwn(n.nodes, g[0]) ? n.nodes[g[0]] : void 0, T = n;
       C || ((!x || !t.regenerate) && r(c("Generator source edits need the shape reconstruction callback"), h), T = W5(t.regenerate(x, b.name ?? x.preset)), (T.roots.length !== 1 || T.joints?.length || T.parametric || T.sketches || T.provenance) && r(c("Expected one generated body"), h), C = T.nodes[T.roots[0]]);
       const D = C.id, z = /* @__PURE__ */ new Set(), I = (v) => {
@@ -11903,9 +11931,9 @@ function Vr(e, n, t = {}) {
       }
       delete y.drives;
     }
-    for (const [x, C] of Object.entries(Jn)) {
-      const T = Qn(y, x), D = Tr(y, T);
-      D instanceof w1 && (d.push({ nodeId: y.id, property: x, expression: D.expression }), nt(y, T, (x.startsWith("scale"), 1)), s = !0);
+    for (const [x, C] of Object.entries(et)) {
+      const T = nt(y, x), D = Tr(y, T);
+      D instanceof w1 && (d.push({ nodeId: y.id, property: x, expression: D.expression }), it(y, T, (x.startsWith("scale"), 1)), s = !0);
     }
     if (y.kind === "extrusion" && y.distance instanceof w1 && (y.distance = y.distance.expression), y.kind === "pattern" && y.pattern && typeof y.pattern == "object") {
       const x = (T) => T instanceof w1 ? T.expression : T, C = y.pattern;
@@ -11924,7 +11952,7 @@ function Vr(e, n, t = {}) {
   };
   for (const h of Object.values(a.nodes))
     u(h.kind === "mesh" ? { ...h, positions: void 0, indices: void 0 } : h.kind === "exact-feature" ? { ...h, display: void 0 } : h.kind === "exact-body" ? { ...h, brep: void 0, display: void 0 } : h);
-  return u(a.sketches), u(a.joints), u(Object.fromEntries(Object.entries(a).filter(([h]) => !["nodes", "sketches", "joints", "modelSource"].includes(h)))), cr(a), T0(a), a;
+  return u(a.sketches), u(a.joints), u(Object.fromEntries(Object.entries(a).filter(([h]) => !["nodes", "sketches", "joints", "modelSource"].includes(h)))), cr(a), K0(a), a;
 }
 function Nr(e) {
   if (e.version < 6)
@@ -11935,10 +11963,10 @@ function Nr(e) {
   if (!n || typeof n != "object" || n.version !== 1 || n.language !== "brickwright-design" || typeof n.source != "string")
     throw new Error(c("Unsupported model source format"));
   const t = Vr(n.source, e), i = (r) => Object.fromEntries(Fr(r).map((l) => [l.key, { kind: l.kind, args: l.args }]));
-  if (!et(i(t), i(e)))
+  if (!tt(i(t), i(e)))
     throw new Error(c("Model source is stale relative to the design"));
 }
-const Lr = ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"], jr = ["close", "normal", "loose"], Or = 47, n0 = 0.2, Gr = ["clearance", "tapped", "counterbore", "countersink", "heat-set"], W2 = (e, n, t) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, Ur = (e) => typeof e == "string" && Lr.includes(e), it = (e) => e.countersink ? (e.countersink.diameter - e.diameter) / 2 / Math.tan(e.countersink.angle * Math.PI / 360) : 0;
+const Lr = ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"], jr = ["close", "normal", "loose"], Or = 47, n0 = 0.2, Gr = ["clearance", "tapped", "counterbore", "countersink", "heat-set"], W2 = (e, n, t) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, Ur = (e) => typeof e == "string" && Lr.includes(e), lt = (e) => e.countersink ? (e.countersink.diameter - e.diameter) / 2 / Math.tan(e.countersink.angle * Math.PI / 360) : 0;
 function Wr(e, n) {
   if (n < Or || e.holeVersion !== 1 || e.role !== "hole")
     return !1;
@@ -11946,7 +11974,7 @@ function Wr(e, n) {
   if (!t || typeof t != "object" || !Gr.includes(String(t.type)) || !Ur(t.thread) || t.fit !== void 0 && !jr.includes(String(t.fit)) || Object.keys(t).some((l) => !["type", "thread", "fit"].includes(l)) || !W2(e.diameter, 0.1, 200) || !W2(e.depth, 0.1, 2e3) || e.through !== void 0 && e.through !== !0 || !Number.isInteger(e.segments) || !W2(e.segments, 12, 256))
     return !1;
   const i = e.counterbore, r = e.countersink;
-  return !(i !== void 0 && r !== void 0 || i !== void 0 && (!i || !W2(i.diameter, e.diameter + 0.01, 400) || !W2(i.depth, 0.01, e.depth - 0.01) || Object.keys(i).length !== 2) || r !== void 0 && (!r || !W2(r.diameter, e.diameter + 0.01, 400) || !W2(r.angle, 60, 120) || Object.keys(r).length !== 2) || r && it(e) >= e.depth - 0.01);
+  return !(i !== void 0 && r !== void 0 || i !== void 0 && (!i || !W2(i.diameter, e.diameter + 0.01, 400) || !W2(i.depth, 0.01, e.depth - 0.01) || Object.keys(i).length !== 2) || r !== void 0 && (!r || !W2(r.diameter, e.diameter + 0.01, 400) || !W2(r.angle, 60, 120) || Object.keys(r).length !== 2) || r && lt(e) >= e.depth - 0.01);
 }
 function Zr(e) {
   const n = e.diameter / 2, t = -(e.depth + (e.through ? n0 : 0)), i = n0;
@@ -11956,7 +11984,7 @@ function Zr(e) {
   }
   if (e.countersink) {
     const r = e.countersink.diameter / 2;
-    return [[0, t], [n, t], [n, -it(e)], [r, 0], [r, i], [0, i]];
+    return [[0, t], [n, t], [n, -lt(e)], [r, 0], [r, i], [0, i]];
   }
   return [[0, t], [n, t], [n, i], [0, i]];
 }
@@ -11967,7 +11995,7 @@ function Xr(e, n, t) {
   const i = e.normal;
   return !(!Array.isArray(i) || i.length !== 3 || !i.every((r) => t0(r, 1e6)) || !(Math.hypot(...i) > 1e-9) || (typeof e.offset == "number" ? !t0(e.offset, 1e6) : typeof e.offset != "string" || !e.offset.trim() || e.offset.length > 500));
 }
-function rt(e, n) {
+function at(e, n) {
   try {
     const t = Math.hypot(...e.normal);
     if (!(t > 1e-9))
@@ -12043,17 +12071,17 @@ const il = 51, rl = 53, ll = Object.freeze(["coincident", "concentric", "distanc
 function sl(e, n) {
   return e.some((t) => !al.includes(t.kind) || t.min !== void 0 || t.max !== void 0 || t.plane !== void 0 || "edge" in t.a || "edge" in t.b) ? 53 : 51;
 }
-const lt = { mates: 500, bodies: 64 }, ql = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), u4 = (e) => !!e && typeof e == "object" && !Array.isArray(e), q5 = (e, n) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, ol = (e) => {
+const st = { mates: 500, bodies: 64 }, ql = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), u4 = (e) => !!e && typeof e == "object" && !Array.isArray(e), q5 = (e, n) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, ol = (e) => {
   if (typeof e != "string")
     return !1;
   try {
-    return v0(_0(e)) === e;
+    return S0(D0(e)) === e;
   } catch {
     return !1;
   }
 };
 function dl(e, n, t) {
-  e.version < il && t(c("mates require document version 51")), (!Array.isArray(n) || n.length > lt.mates) && t(c("too many mates"));
+  e.version < il && t(c("mates require document version 51")), (!Array.isArray(n) || n.length > st.mates) && t(c("too many mates"));
   const i = new Set(e.roots), r = /* @__PURE__ */ new Set();
   for (const l of n) {
     (!u4(l) || !ql(l.id) || r.has(l.id) || !ll.includes(l.kind)) && t(c("bad mate"));
@@ -12072,7 +12100,7 @@ function dl(e, n, t) {
 function ml(e, n, t) {
   e.version < rl && t(c("grounded bodies require document version 53"));
   const i = new Set(e.roots);
-  (!Array.isArray(n) || !n.length || n.length > lt.bodies || new Set(n).size !== n.length || !n.every((r) => typeof r == "string" && i.has(r))) && t(c("grounded bodies must list existing top-level bodies once each"));
+  (!Array.isArray(n) || !n.length || n.length > st.bodies || new Set(n).size !== n.length || !n.every((r) => typeof r == "string" && i.has(r))) && t(c("grounded bodies must list existing top-level bodies once each"));
 }
 const cl = 50, _5 = { groups: 500, views: 32, steps: 500, configurations: 64, parameters: 256 }, d3 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), o5 = (e, n = 160) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), Z2 = (e) => !!e && typeof e == "object" && !Array.isArray(e), i0 = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n;
 function hl(e) {
@@ -12179,7 +12207,7 @@ function bl(e) {
   for (const [m, s] of t) {
     (!x2(m) || !m3(s) || s.id !== m || !r0(s.name) || typeof s.color != "string" || !/^#[0-9a-fA-F]{6}$/.test(s.color)) && Xe(c`bad node ${m}`), s.surface !== void 0 && (e.version < 30 || s.kind !== "mesh" || s.surface !== !0 || s.reference !== !0) && Xe(c("Surface meshes require a reference body and document version 30")), s.role !== void 0 && (e.version < 7 || !["solid", "hole"].includes(String(s.role)) || s.reference === !0) && Xe(c("Invalid solid/hole role")), s.useHoleRoles !== void 0 && (e.version < 7 || s.kind !== "boolean" || s.operation !== "union" || s.useHoleRoles !== !0) && Xe(c("Invalid solid/hole combination"));
     const u = s.transform;
-    if (s.generator !== void 0 && (e.version === 1 && Xe(c("shape recipes require version 2 or later")), Yn(s.generator)), (!m3(u) || !S5(u.position) || !S5(u.rotation, -36e4, 36e4) || !S5(u.scale, 1e-3, 1e3)) && Xe(c`bad transform on ${m}`), s.generator?.preset === "cube") {
+    if (s.generator !== void 0 && (e.version === 1 && Xe(c("shape recipes require version 2 or later")), Qn(s.generator)), (!m3(u) || !S5(u.position) || !S5(u.rotation, -36e4, 36e4) || !S5(u.scale, 1e-3, 1e3)) && Xe(c`bad transform on ${m}`), s.generator?.preset === "cube") {
       const h = s.size, o = s.generator.values.edge;
       (s.kind !== "box" || !S5(h, 0.01, 1e5) || h.some((g) => g !== o) || u.scale.some((g) => g !== u.scale[0])) && Xe(c("Cube edges are linked; use a Box for independent dimensions"));
     }
@@ -12253,7 +12281,7 @@ function bl(e) {
   };
   e.roots.forEach(d), q.size !== t.length && Xe(c("orphaned nodes")), nl(e), v9(e), tl(e), q9(e), hr(e), Cr(e);
   for (const m of Object.values(n))
-    m.kind === "split" && rt(m, e);
+    m.kind === "split" && at(m, e);
   return t9(e), e.version < C7 && B7(e) && Xe("this kind of face name requires document version 59"), hl(e), Nr(e), e;
 }
 function W5(e) {
@@ -12476,10 +12504,10 @@ const kl = 1, l0 = 200, ie = (e, n, t = {}) => ({ name: e, kind: n, ...t }), D5 
   mirror: { usage: 'mirror ["name"|id] <yz|xz|xy> [offset]', arguments: [ie("target", "bodies", { optional: !0 }), ie("plane", "keyword", { values: ["yz", "xz", "xy"] }), ie("offset", "number", { optional: !0, min: -1e5, max: 1e5 })] },
   pattern: { usage: 'pattern ["name"|id] linear <x|y|z> <count> <spacing> | pattern ["name"|id] circular <x|y|z> <count> [sweep <deg>] [center <a>,<b>]', arguments: [ie("target", "bodies", { optional: !0 }), ie("mode", "keyword", { values: ["linear", "circular"] }), ie("axis", "keyword", { values: ["x", "y", "z"] }), ie("count", "number", { min: 2, max: 64 }), ie("options", "keyword", { optional: !0, repeated: !0 })] },
   revolve: { usage: 'revolve <sketch ID or "name"> [angle] [axis <offset>]', arguments: [ie("sketch", "sketch"), ie("angle", "number", { optional: !0, min: -360, max: 360 }), ie("axis", "keyword", { optional: !0, values: ["axis"] })] }
-}, Dl = /* @__PURE__ */ new Set(["terminal", "code-workspace", "kcad-workspace", "licences", "connect-agent"]), at = (e) => {
+}, Dl = /* @__PURE__ */ new Set(["terminal", "code-workspace", "kcad-workspace", "licences", "connect-agent"]), qt = (e) => {
   Object.freeze(e);
   for (const n of Object.values(e))
-    n && typeof n == "object" && !Object.isFrozen(n) && at(n);
+    n && typeof n == "object" && !Object.isFrozen(n) && qt(n);
   return e;
 }, q0 = (e) => {
   const n = R4.findIndex((i) => i.command === e);
@@ -12488,7 +12516,7 @@ const kl = 1, l0 = 200, ie = (e, n, t = {}) => ({ name: e, kind: n, ...t }), D5 
   const t = R4[n];
   return { label: t.label, order: n, ...t.alias ? { keywords: t.alias } : {}, ...t.requires ? { requires: t.requires } : {} };
 };
-at([
+qt([
   ...a0.map(({ headless: e, ...n }) => {
     const t = q0(n.name);
     return { ...n, headless: !!e, terminal: !0, editorBridge: !1, ...t ? { palette: t } : {} };
@@ -12498,34 +12526,6 @@ at([
     return { name: e, aliases: yl[e] ?? [], description: n, usage: s0[e]?.usage ?? e, category: vl[e] ?? "panel", editsModel: Sl.has(e), arguments: s0[e]?.arguments ?? [], headless: _l.has(e), terminal: !Dl.has(e), editorBridge: !0, palette: t };
   })
 ]);
-function st(e) {
-  const n = /* @__PURE__ */ new Map(), t = new Int32Array(e.positions.length / 3), i = [];
-  for (let r = 0; r < t.length; r++) {
-    const l = e.positions[3 * r], a = e.positions[3 * r + 1], q = e.positions[3 * r + 2], d = `${l},${a},${q}`;
-    let m = n.get(d);
-    m === void 0 && (m = i.length / 3, i.push(l, a, q), n.set(d, m)), t[r] = m;
-  }
-  return { vertices: i, triangles: Array.from(e.indices, (r) => t[r]) };
-}
-function qt(e) {
-  const n = /* @__PURE__ */ new Map();
-  let t = 0;
-  for (let l = 0; l < e.triangles.length; l += 3) {
-    const a = [e.triangles[l], e.triangles[l + 1], e.triangles[l + 2]];
-    if (a[0] === a[1] || a[1] === a[2] || a[2] === a[0]) {
-      t++;
-      continue;
-    }
-    for (let q = 0; q < 3; q++) {
-      const d = a[q], m = a[(q + 1) % 3], s = d < m ? `${d},${m}` : `${m},${d}`, u = n.get(s) ?? [0, 0];
-      u[d < m ? 0 : 1]++, n.set(s, u);
-    }
-  }
-  let i = 0, r = 0;
-  for (const [l, a] of n.values())
-    l + a === 1 ? i++ : (l !== 1 || a !== 1) && r++;
-  return { watertight: i === 0 && r === 0 && t === 0, openEdges: i, nonManifoldEdges: r, degenerateTriangles: t };
-}
 class $1 extends Error {
   constructor(t) {
     super(t);
@@ -14944,13 +14944,13 @@ function za(e) {
   return !1;
 }
 function p0(e) {
-  const n = qt(st(e));
+  const n = v0(y0(e));
   return n.openEdges + n.nonManifoldEdges + n.degenerateTriangles;
 }
 function Ma(e) {
   if (e.reference)
     return e;
-  const n = st(e), t = qt(n);
+  const n = y0(e), t = v0(n);
   if (!t.degenerateTriangles || t.openEdges || t.nonManifoldEdges)
     return e;
   const i = [], r = n.triangles;
@@ -15174,12 +15174,12 @@ function f0(e, n, t = !1, i) {
           throw new $1(c("Evaluated solid exceeds 200000 faces"));
         break;
       case "extrusion": {
-        const A = Hn(F, r);
+        const A = Yn(F, r);
         P = q(e.Manifold.extrude([A.contour, ...A.holes ?? []], A.distance)), A.start && (P = q(P.translate([0, 0, A.start]))), A.plane === "XZ" ? P = q(P.rotate([90, 0, 0])) : A.plane === "YZ" && (P = q(P.rotate([90, 0, 90])));
         break;
       }
       case "revolution": {
-        const { contour: A, holes: O, plane: W, angle: Y, axisOffset: G } = Xn(F, r), he = [A, ...O ?? []].map((me) => me.map(([be, pe]) => {
+        const { contour: A, holes: O, plane: W, angle: Y, axisOffset: G } = Jn(F, r), he = [A, ...O ?? []].map((me) => me.map(([be, pe]) => {
           const ue = be - G;
           return [Math.abs(ue) < 1e-8 ? 0 : ue, pe];
         }));
@@ -15189,7 +15189,7 @@ function f0(e, n, t = !1, i) {
         break;
       }
       case "mirror": {
-        const { axis: A, offset: O } = $n(F, r), W = [0, 0, 0];
+        const { axis: A, offset: O } = Xn(F, r), W = [0, 0, 0];
         if (W[A] = 1, P = q(I(F.source).mirror(W)), O) {
           const Y = [0, 0, 0];
           Y[A] = 2 * O, P = q(P.translate(Y));
@@ -15197,13 +15197,13 @@ function f0(e, n, t = !1, i) {
         break;
       }
       case "split": {
-        const { normal: A, offset: O } = rt(F, r), W = F.side === "positive" ? 1 : -1;
+        const { normal: A, offset: O } = at(F, r), W = F.side === "positive" ? 1 : -1;
         if (P = q(I(F.source).trimByPlane(A.map((Y) => W * Y), W * O)), P.isEmpty() || P.volume() <= 1e-8)
           throw new Error(F.side === "positive" ? c("Nothing of the body lies on the + side of the split plane") : c("Nothing of the body lies on the − side of the split plane"));
         break;
       }
       case "pattern": {
-        const A = Zn(F, r), O = I(F.source);
+        const A = Hn(F, r), O = I(F.source);
         if (O.numTri() * A.count > 5e5)
           throw new $1(c("Pattern exceeds the 500000 input face limit"));
         const W = [O];
@@ -15388,7 +15388,7 @@ async function N4(e) {
   let i = 4;
   for (const r of e)
     t.setUint32(i, r.positions.length, !0), t.setUint32(i + 4, r.indices.length, !0), i += 8, n.set(new Uint8Array(r.positions.buffer, r.positions.byteOffset, r.positions.byteLength), i), i += r.positions.byteLength, n.set(new Uint8Array(r.indices.buffer, r.indices.byteOffset, r.indices.byteLength), i), i += r.indices.byteLength;
-  return y0(n);
+  return _0(n);
 }
 async function Ta(e) {
   const n = ot.get(e);
@@ -15396,7 +15396,7 @@ async function Ta(e) {
 }
 async function L4(e) {
   const n = new Uint8Array(e.positions.byteLength + e.indices.byteLength);
-  return n.set(new Uint8Array(e.positions.buffer, e.positions.byteOffset, e.positions.byteLength)), n.set(new Uint8Array(e.indices.buffer, e.indices.byteOffset, e.indices.byteLength), e.positions.byteLength), y0(n);
+  return n.set(new Uint8Array(e.positions.buffer, e.positions.byteOffset, e.positions.byteLength)), n.set(new Uint8Array(e.indices.buffer, e.indices.byteOffset, e.indices.byteLength), e.positions.byteLength), _0(n);
 }
 async function f4(e, n, t = {}) {
   if (e.reference || e.hole)
@@ -15541,14 +15541,14 @@ function Fa(e, n, t, i, r, l = 0.25, a = 2e6) {
   return !0;
 }
 let g0, x4;
-const b4 = () => g0 ?? (g0 = import("./jolt-physics.wasm-compat-D3ZtY_w6.js").then((e) => e.default()));
+const b4 = () => g0 ?? (g0 = import("./jolt-physics.wasm-compat-C7pVB2Fm.js").then((e) => e.default()));
 function dt(e) {
   if (!e)
     return b4();
   if (x4)
     return x4;
   const n = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11]);
-  return x4 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-BPsWoUog.js").then((t) => t.default()).catch(b4) : b4();
+  return x4 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-D5AN8uk9.js").then((t) => t.default()).catch(b4) : b4();
 }
 const mt = /* @__PURE__ */ new WeakMap(), ct = /* @__PURE__ */ new WeakMap();
 function Ra(e) {
@@ -16482,7 +16482,7 @@ async function Ga(e, n, t, i) {
       };
       F(x);
       const P = { ...r, nodes: v, roots: [x], joints: void 0, parametric: r.parametric ? { ...r.parametric, bindings: r.parametric.bindings.filter((A) => Object.hasOwn(v, A.nodeId)) } : void 0 };
-      T0(P), P.version >= 8 && P.tracers && (P.tracers = P.tracers.filter((A) => A.bodyId === x)), T = t.evaluate(P).bodies[0], a.set(x, T);
+      K0(P), P.version >= 8 && P.tracers && (P.tracers = P.tracers.filter((A) => A.bodyId === x)), T = t.evaluate(P).bodies[0], a.set(x, T);
     }
     if (!C.length)
       return T;

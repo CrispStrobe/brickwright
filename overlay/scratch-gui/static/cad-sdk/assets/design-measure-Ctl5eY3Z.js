@@ -1,4 +1,5 @@
-import { a as p } from "./geometry.worker-CnyBvn5e.js";
+import { c as p } from "./printability-CV3l6WYJ.js";
+import "./geometry.worker-B9zynb_2.js";
 function h(t) {
   const e = t.positions, c = t.indices;
   let m = 0;
@@ -8,7 +9,7 @@ function h(t) {
   }
   return m;
 }
-function x(t, e, c) {
+function y(t, e, c) {
   const r = t.filter((n) => !n.reference && !n.hole).map((n) => ({ id: n.id, name: n.name, volumeMm3: n.volume, areaMm2: h(n), boundsMm: { min: [...n.bounds.min], max: [...n.bounds.max] } }));
   let i;
   if (e.interference) {
@@ -18,5 +19,5 @@ function x(t, e, c) {
   return { bodies: r, ...i ? { interference: i } : {}, ...e.printability ? { printability: { issues: [...p(t).issues] } } : {} };
 }
 export {
-  x as measureDesign
+  y as measureDesign
 };

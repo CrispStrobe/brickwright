@@ -1,4 +1,5 @@
-import { t as l, a as ot, T as rt, h as Ve } from "./geometry.worker-CnyBvn5e.js";
+import { t as l } from "./geometry.worker-B9zynb_2.js";
+import { c as ot, T as rt, a as Ve } from "./printability-CV3l6WYJ.js";
 const ct = 1, lt = Object.freeze(["fdm", "cnc", "laser", "molding", "sheet-metal"]), He = Object.freeze(["+x", "-x", "+y", "-y", "+z", "-z"]), ft = Object.freeze({
   process: "cnc",
   exact: !0,
@@ -1162,7 +1163,7 @@ const _t = (e, n) => {
   const t = (o, r, u) => [o ? n[0] : e[0], r ? n[1] : e[1], u ? n[2] : e[2]];
   return [t(0, 0, 0), t(1, 0, 0), t(1, 1, 0), t(0, 1, 0), t(0, 0, 0), t(0, 0, 1), t(1, 0, 1), t(1, 1, 1), t(0, 1, 1), t(0, 0, 1)].flat();
 };
-function jt(e, n = {}) {
+function qt(e, n = {}) {
   const t = ht(n), o = e.meshes.filter((p) => !p.reference && !p.hole && p.indices.length > 0 && (!e.bodies?.length || e.bodies.includes(p.id))), r = e.bodies?.filter((p) => !e.meshes.some((x) => x.id === p)) ?? [];
   if (r.length)
     throw new RangeError(l`Unknown object id: ${r[0]}`);
@@ -1192,7 +1193,7 @@ function jt(e, n = {}) {
 export {
   Ee as MAX_MANUFACTURING_FINDINGS,
   bt as buildExactModel,
-  jt as checkManufacturing,
+  qt as checkManufacturing,
   $t as edgeBreaks,
   Ze as edgeMark,
   q as faceCentre,

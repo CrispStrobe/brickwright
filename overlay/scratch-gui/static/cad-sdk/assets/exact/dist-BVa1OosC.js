@@ -1,7 +1,7 @@
 var Ao = Object.defineProperty;
 var No = (e, t, n) => t in e ? Ao(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
 var ne = (e, t, n) => No(e, typeof t != "symbol" ? t + "" : t, n);
-import { i as st, k as Ur, l as _o, n as zr, C as Po, o as kn, q as Oo, r as Co, E as Lr, t as S, u as Ro, v as Do, x as Br, y as Ut, z as In, A as ko, B as Fn, S as Fo, D as Uo, F as zo, G as Lo, H as An, I as Bo, J as Go, g as _e, K as Gr, L as jr, N as Vr, O as jo, P as Vo, Q as Ho, R as Xo, U as Ko, V as Wo, W as Un, X as Hr, Y as Yo, Z as qo, _ as Wt, $ as Zo, a0 as Jo, a1 as Qo, a2 as Xr, a3 as lt, a4 as At, a5 as zn, a6 as es, b as ts, a7 as Ln, a8 as ns } from "../geometry.worker-CnyBvn5e.js";
+import { g as st, h as Ur, i as _o, k as zr, C as Po, l as kn, n as Oo, o as Co, E as Lr, t as S, q as Ro, r as Do, u as Br, v as Ut, x as In, y as ko, z as Fn, S as Fo, A as Uo, B as zo, D as Lo, F as An, G as Bo, H as Go, f as _e, I as Gr, J as jr, K as Vr, L as jo, N as Vo, O as Ho, P as Xo, Q as Ko, R as Wo, T as Un, U as Hr, V as Yo, W as qo, X as Wt, Y as Zo, Z as Jo, _ as Qo, $ as Xr, a0 as lt, a1 as At, a2 as zn, a3 as es, a as ts, a4 as Ln, a5 as ns } from "../geometry.worker-B9zynb_2.js";
 const ut = (e, t) => e.map((n, o) => n - t[o]), Nt = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], Bn = (e, t) => [e[1] * t[2] - e[2] * t[1], e[2] * t[0] - e[0] * t[2], e[0] * t[1] - e[1] * t[0]];
 function rs(e, t) {
   const n = (r) => [t.positions[3 * r], t.positions[3 * r + 1], t.positions[3 * r + 2]];
@@ -1187,10 +1187,10 @@ async function oi(e) {
   if (e.wasmBinary) return e.wasmBinary;
   const t = ri(), n = e.locateFile ? e.locateFile("smlibwasm.wasm", new URL(".", t).href) : t.href, o = !!globalThis.process?.versions?.node;
   if (n.startsWith("file:") || o && !/^[a-z]+:/i.test(n)) {
-    const { readFile: s } = await import("../geometry.worker-CnyBvn5e.js").then(function(a) {
-      return a.a9;
-    }), { fileURLToPath: i } = await import("../geometry.worker-CnyBvn5e.js").then(function(a) {
-      return a.a9;
+    const { readFile: s } = await import("../geometry.worker-B9zynb_2.js").then(function(a) {
+      return a.a6;
+    }), { fileURLToPath: i } = await import("../geometry.worker-B9zynb_2.js").then(function(a) {
+      return a.a6;
     });
     return s(n.startsWith("file:") ? i(n) : n);
   }
