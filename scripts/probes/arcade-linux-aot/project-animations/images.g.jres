@@ -1,0 +1,13 @@
+{
+  "*": {
+    "namespace": "myImages"
+  },
+  "myAnimations.walk": {
+    "id": "walk",
+    "namespace": "myAnimations",
+    "mimeType": "application/mkcd-animation",
+    "dataEncoding": "base64",
+    "displayName": "Trail cycle",
+    "data": "YjQwMDAzMDAwMzAwMDMwMDAyMjAyMjAyMDI3NzAwMDcwNzA3MDk5OTk5OTAwMA=="
+  }
+}
