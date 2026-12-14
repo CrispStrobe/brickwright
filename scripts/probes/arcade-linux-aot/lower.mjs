@@ -766,8 +766,51 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         mapDefinitions.push(map);
         return map;
     };
+    const effectKinds = new Map([
+        ['none', 'NONE'], ['spray', 'SPRAY'], ['trail', 'TRAIL'], ['fountain', 'FOUNTAIN'],
+        ['fire', 'FIRE'], ['warmRadial', 'WARM_RADIAL'], ['coolRadial', 'COOL_RADIAL'],
+        ['halo', 'HALO'], ['ashes', 'ASHES'], ['disintegrate', 'DISINTEGRATE'], ['rings', 'RINGS'],
+        ['confetti', 'CONFETTI'], ['hearts', 'HEARTS'], ['smiles', 'SMILES'], ['blizzard', 'BLIZZARD'],
+        ['starField', 'STARS'], ['bubbles', 'BUBBLES'], ['clouds', 'CLOUDS']
+    ]);
+    const screenEffects = new Set(['none', 'confetti', 'hearts', 'smiles', 'blizzard', 'starField', 'bubbles', 'clouds']);
+    const particleActions = new Map([['particles.clearAll', 'CLEAR'], ['particles.disableAll', 'DISABLE'],
+        ['particles.enableAll', 'ENABLE']]);
+    const effectKind = node => {
+        const match = /^effects\.([a-zA-Z]+)$/.exec(name(node));
+        const kind = match && effectKinds.get(match[1]);
+        if (!kind) refuse(node, 'Use an admitted MakeCode particle effect.');
+        return 'ARCADE_EFFECT_' + kind;
+    };
+    const screenEffect = (form, api, scope) => {
+        const match = /^effects\.([a-zA-Z]+)\.(startScreenEffect|endScreenEffect)$/.exec(api);
+        if (!match) return null;
+        const [, effect, method] = match;
+        if (!screenEffects.has(effect)) refuse(form, 'Use an admitted MakeCode screen particle effect.');
+        const kind = 'ARCADE_EFFECT_' + effectKinds.get(effect);
+        if (method === 'endScreenEffect') {
+            call(form, 0);
+            return `game_end_screen_effect(${kind});`;
+        }
+        const [duration, rate] = call(form, Math.min(2, form.arguments.length));
+        return orderedIntegers([duration, rate], scope,
+            args => `game_start_effect(${kind}, 0, ${args.join(', ')}, true)`, [0, 0]) + ';';
+    };
+    const timedDestroy = (slot, kind, duration, scope) => orderedIntegers([duration], scope,
+        args => `game_destroy_effect(${slot}, ${effectKind(kind)}, ${args[0]})`, [0]) + ';';
     const visualCall = (form, scope) => {
         const api = name(form.expression);
+        const effect = screenEffect(form, api, scope);
+        if (effect) return effect;
+        if (particleActions.has(api)) {
+            call(form, 0);
+            return `game_particle_control(ARCADE_PARTICLES_${particleActions.get(api)});`;
+        }
+        if (api === 'effects.clearParticles') {
+            const [actor] = call(form, 1);
+            namedSprite(actor, 'Clear effects from a named Arcade sprite.');
+            return `game_clear_sprite_effects(${optionalSpriteSlot(actor.text)});`;
+        }
         if (api === 'music.setVolume') {
             const [ink] = call(form, 1);
             return `game_set_music_volume(${integerExpression(ink, scope)});`;
@@ -877,7 +920,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (api === 'sprites.destroyAllSpritesOfKind') {
             if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
-            const [kind] = call(form, 1);
+            const [kind, animation, duration] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
+            if (animation) return orderedIntegers([kind, duration], scope,
+                ([group, time]) => `game_destroy_sprites_effect(${group}, ${effectKind(animation)}, ${time})`, [0, 0]) + ';';
             return `game_destroy_sprites(${integerExpression(kind, scope)});`;
         }
         const infoWrite = INFO_VALUE_WRITES.get(api);
@@ -951,9 +996,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (api === 'sprites.destroy') {
             if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
-            const [sprite] = call(form, 1);
-            if (sprite.kind === ts.SyntaxKind.NullKeyword) return '(void)0;';
+            const [sprite, kind, duration] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
+            if (sprite.kind === ts.SyntaxKind.NullKeyword) {
+                if (kind) effectKind(kind);
+                return '(void)0;';
+            }
             namedSprite(sprite, 'Destroy a named Arcade sprite.');
+            if (kind) return timedDestroy(optionalSpriteSlot(sprite.text), kind, duration, scope);
             return destroySprite(sprite.text, true);
         }
         if (target?.member === 'setVelocity') {
@@ -983,9 +1032,15 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             const value = values.requireType(enabled, values.expression(enabled, scope), 'boolean');
             return `game_flag(${target.slot}, ${constant}, ${value});`;
         }
+        if (target?.member === 'startEffect') {
+            const [kind, duration] = call(form, Math.max(1, Math.min(2, form.arguments.length)));
+            return orderedIntegers([duration], scope,
+                args => `game_start_effect(${effectKind(kind)}, ${target.slot}, ${args[0]}, 0, false)`, [0]) + ';';
+        }
         if (target?.member === 'destroy') {
             if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
-            call(form, 0);
+            const [kind, duration] = call(form, Math.min(2, form.arguments.length));
+            if (kind) return timedDestroy(target.slot, kind, duration, scope);
             return destroySprite(target.key, false);
         }
         return null;

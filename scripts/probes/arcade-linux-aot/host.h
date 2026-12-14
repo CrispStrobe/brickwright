@@ -105,6 +105,20 @@ void game_projectile(unsigned slot, int width, int height, const unsigned char *
 void game_register_sprite_event(int32_t kind, bool created, void (*callback)(unsigned));
 int32_t game_sprite_kind(unsigned slot);
 void game_set_sprite_kind(unsigned slot, int32_t kind);
+enum arcade_effect {
+    ARCADE_EFFECT_NONE, ARCADE_EFFECT_SPRAY, ARCADE_EFFECT_TRAIL, ARCADE_EFFECT_FOUNTAIN,
+    ARCADE_EFFECT_FIRE, ARCADE_EFFECT_WARM_RADIAL, ARCADE_EFFECT_COOL_RADIAL, ARCADE_EFFECT_HALO,
+    ARCADE_EFFECT_ASHES, ARCADE_EFFECT_DISINTEGRATE, ARCADE_EFFECT_RINGS, ARCADE_EFFECT_CONFETTI,
+    ARCADE_EFFECT_HEARTS, ARCADE_EFFECT_SMILES, ARCADE_EFFECT_BLIZZARD, ARCADE_EFFECT_STARS,
+    ARCADE_EFFECT_BUBBLES, ARCADE_EFFECT_CLOUDS
+};
+enum arcade_particle_action {ARCADE_PARTICLES_CLEAR, ARCADE_PARTICLES_DISABLE, ARCADE_PARTICLES_ENABLE};
+void game_start_effect(enum arcade_effect kind, unsigned slot, int32_t duration, int32_t rate, bool screen);
+void game_end_screen_effect(enum arcade_effect kind);
+void game_clear_sprite_effects(unsigned slot);
+void game_particle_control(enum arcade_particle_action action);
+void game_destroy_effect(unsigned slot, enum arcade_effect kind, int32_t duration);
+void game_destroy_sprites_effect(int32_t kind, enum arcade_effect effect, int32_t duration);
 void game_destroy(unsigned slot);
 unsigned game_count_sprites(int32_t kind);
 void game_destroy_sprites(int32_t kind);

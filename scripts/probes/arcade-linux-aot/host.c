@@ -41,12 +41,13 @@ static struct arcade_sprite {
         bool registered, had_input;
     } control;
     const unsigned char *pixels;
+    unsigned char *effect_image;
     uint64_t generation, membership;
     int32_t kind, z;
     int32_t lifespan_ms;
     bool has_lifespan;
     unsigned flags;
-    bool alive, clipping;
+    bool alive, clipping, destroying;
     struct image_animation animation;
 } sprites[MAX_SPRITES];
 // Each live slot occurs once, ordered by when its current sprite was created.
@@ -358,12 +359,16 @@ static void update_camera_follow(void) {
         floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) + half_width - HEIGHT / 2);
 }
 
-static double arcade_random(void) {
-    // Match the differential replay's Mulberry32 stream when the seed is 1.
-    uint32_t next = (random_state += UINT32_C(0x6d2b79f5));
+static double random_from_state(uint32_t *state) {
+    uint32_t next = (*state += UINT32_C(0x6d2b79f5));
     next = (next ^ (next >> 15)) * (next | 1u);
     next ^= next + (next ^ (next >> 7)) * (next | 61u);
     return (next ^ (next >> 14)) / 4294967296.0;
+}
+
+static double arcade_random(void) {
+    // Match the differential replay's Mulberry32 stream when the seed is 1.
+    return random_from_state(&random_state);
 }
 
 int32_t game_randint(int32_t first, int32_t second) {
@@ -588,13 +593,16 @@ void game_set_sprite_kind(unsigned slot, int32_t kind) {
 
 
 void game_destroy(unsigned slot) {
-    if (!sprites[slot].alive) return;
+    if (!sprites[slot].alive || sprites[slot].destroying) return;
     sprites[slot].alive = false;
     unsigned index = 0;
     while (creation_order[index] != slot) index++;
     draw_count--;
     memmove(&creation_order[index], &creation_order[index + 1], (draw_count - index) * sizeof(*creation_order));
+    unsigned char *effect_image = sprites[slot].effect_image;
+    sprites[slot].effect_image = NULL;
     dispatch_sprite_event(slot, destroyed_handlers, destroyed_count);
+    free(effect_image);
 }
 
 unsigned game_count_sprites(int32_t kind) {
@@ -605,20 +613,34 @@ unsigned game_count_sprites(int32_t kind) {
     return count;
 }
 
-void game_destroy_sprites(int32_t kind) {
+static void destroy_sprites_of_kind(int32_t kind, bool animated, enum arcade_effect effect, int32_t duration) {
     if (kind < 0) return;
-    unsigned order[MAX_SPRITES], count = 0;
+    struct arcade_sprite_ref order[MAX_SPRITES];
+    unsigned count = 0;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
-        if (sprites[slot].kind != kind) continue;
+        const struct arcade_sprite *sprite = &sprites[slot];
+        if (sprite->kind != kind) continue;
         unsigned position = count++;
-        while (position && sprites[order[position - 1]].membership > sprites[slot].membership) {
+        while (position && sprites[order[position - 1].slot].membership > sprite->membership) {
             order[position] = order[position - 1];
             position--;
         }
-        order[position] = slot;
+        order[position] = (struct arcade_sprite_ref){.slot = slot, .generation = sprite->generation};
     }
-    for (unsigned index = 0; index < count; index++) game_destroy(order[index]);
+    for (unsigned index = 0; index < count; index++) {
+        if (!live_sprite_ref(order[index])) continue;
+        if (animated) game_destroy_effect(order[index].slot, effect, duration);
+        else game_destroy(order[index].slot);
+    }
+}
+
+void game_destroy_sprites(int32_t kind) {
+    destroy_sprites_of_kind(kind, false, ARCADE_EFFECT_NONE, 0);
+}
+
+void game_destroy_sprites_effect(int32_t kind, enum arcade_effect effect, int32_t duration) {
+    destroy_sprites_of_kind(kind, true, effect, duration);
 }
 
 int32_t game_sprite_z(unsigned slot) {
@@ -2543,6 +2565,8 @@ static void draw_hud(SDL_Renderer *renderer) {
     }
 }
 
+#include "particle-host.inc"
+
 static void draw(SDL_Renderer *renderer) {
     color(renderer, (unsigned)background);
     if (SDL_RenderClear(renderer) < 0) fail("Clear Arcade screen");
@@ -2550,33 +2574,50 @@ static void draw(SDL_Renderer *renderer) {
     for (unsigned index = 0; index < layer_count; index++) draw_parallax(renderer, &layers[index]);
 
     // Keep creation order intact for contact checks. Sort the visible subset by depth.
-    struct render_entry {unsigned slot; uint64_t generation;} ordered[MAX_SPRITES];
+    struct render_entry {unsigned slot; int32_t z; uint64_t generation; bool effect;};
+    struct render_entry items[MAX_SPRITES + MAX_EFFECT_SOURCES];
     unsigned visible = 0;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
         if (sprite->flags & ARCADE_INVISIBLE) continue;
-        unsigned position = visible++;
-        while (position > 0 && sprites[ordered[position - 1].slot].z > sprite->z) {
-            ordered[position] = ordered[position - 1];
+        items[visible++] = (struct render_entry){slot, sprite->z, sprite->generation, false};
+    }
+    for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
+        const struct effect_source *source = &effect_sources[index];
+        if (!source->particles) continue;
+        items[visible++] = (struct render_entry){index, effect_definitions[source->kind].z, source->generation, true};
+    }
+    for (unsigned index = 1; index < visible; index++) {
+        const struct render_entry entry = items[index];
+        unsigned position = index;
+        while (position && (items[position - 1].z > entry.z ||
+            (items[position - 1].z == entry.z && items[position - 1].generation > entry.generation))) {
+            items[position] = items[position - 1];
             position--;
         }
-        ordered[position] = (struct render_entry){slot, sprite->generation};
+        items[position] = entry;
     }
     bool draw_map = tilemap != NULL;
     bool draw_info = hud.generation != 0;
     for (unsigned index = 0; index < visible; index++) {
-        const struct arcade_sprite *sprite = &sprites[ordered[index].slot];
-        if (draw_map && (sprite->z > TILEMAP_Z ||
-            (sprite->z == TILEMAP_Z && sprite->generation > tilemap_generation))) {
+        const struct render_entry entry = items[index];
+        if (draw_map && (entry.z > TILEMAP_Z ||
+            (entry.z == TILEMAP_Z && entry.generation > tilemap_generation))) {
             draw_tilemap(renderer);
             draw_map = false;
         }
-        if (draw_info && (sprite->z > HUD_Z || (sprite->z == HUD_Z && sprite->generation > hud.generation))) {
+        if (draw_info && (entry.z > HUD_Z || (entry.z == HUD_Z && entry.generation > hud.generation))) {
             draw_hud(renderer);
             draw_info = false;
         }
-        if (!sprite->alive || sprite->generation != ordered[index].generation) continue;
+        if (entry.effect) {
+            struct effect_source *source = &effect_sources[entry.slot];
+            if (source->generation == entry.generation) draw_effect(renderer, source);
+            continue;
+        }
+        const struct arcade_sprite *sprite = &sprites[entry.slot];
+        if (!sprite->alive || sprite->generation != entry.generation) continue;
         const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
         const int64_t x = floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.rendered_x);
         const int64_t y = floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.rendered_y);
@@ -2596,6 +2637,7 @@ static void expire_sprites(uint64_t delta) {
         struct arcade_sprite *sprite = &sprites[slot];
         if (sprite->has_lifespan) {
             if (sprite->lifespan_ms <= 0 || delta >= (uint64_t)sprite->lifespan_ms) {
+                sprite->destroying = false;
                 game_destroy(slot);
                 continue;
             }
@@ -2609,7 +2651,7 @@ static void destroy_offscreen_sprites(void) {
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
-        if (!(sprite->flags & ARCADE_AUTO_DESTROY)) continue;
+        if (!(sprite->flags & ARCADE_AUTO_DESTROY) || sprite->destroying) continue;
         const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
         const int64_t x = sprite->x_fp - (relative ? 0 : camera.rendered_x * SUBPIXELS);
         const int64_t y = sprite->y_fp - (relative ? 0 : camera.rendered_y * SUBPIXELS);
@@ -2671,6 +2713,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     camera.rendered_y = camera.draw_y;
     expire_sprites(delta);
     destroy_offscreen_sprites();
+    update_effects(delta);
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
     if (!hud.game_over) dispatch_overlaps();
@@ -2918,6 +2961,10 @@ int main(int argc, char **argv) {
     if (!probe) SDL_PauseAudioDevice(audio, 0);
 
     random_state = probe ? 1u : (uint32_t)SDL_GetPerformanceCounter();
+    uint32_t effect_state = random_state ^ UINT32_C(0x85ebca6b);
+    effect_seed = (uint16_t)(1 + (unsigned)(65535 * random_from_state(&effect_state)));
+    spray_random = effect_seed;
+    dissolve_random = effect_seed;
     arcade_start();
     if (probe) {
         uint64_t millis = 0;

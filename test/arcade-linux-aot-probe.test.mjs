@@ -121,7 +121,7 @@ for (const [label, replacement] of [
 }
 
 for (const [label, before, after, diagnostic] of [
-    ['a destruction effect', 'front.destroy()', 'front.destroy(effects.fire, 300)', /call with 0 argument/],
+    ['an image-only destruction effect', 'front.destroy()', 'front.destroy(effects.dissolve, 300)', /admitted MakeCode particle effect/],
     ['an undeclared operation', 'front.x += 3', 'front.setScale(2)', /outside the value subset/],
     ['an alias', 'front.setPosition(30, 60)\n})', 'let alias = front\n})', /outside this scope/]
 ]) {
@@ -740,8 +740,8 @@ test('sprite and tile queries lower to the Linux host and use live sprite kinds'
 
 test('the Arcade probe reports unsupported destruction effects at source', () => {
     for (const [original, changed, message] of [
-        ['destroyAllSpritesOfKind(SpriteKind.Enemy)', 'destroyAllSpritesOfKind(SpriteKind.Enemy, effects.disintegrate)',
-            /argument/]
+        ['destroyAllSpritesOfKind(SpriteKind.Enemy)', 'destroyAllSpritesOfKind(SpriteKind.Enemy, effects.dissolve)',
+            /admitted MakeCode particle effect/]
     ]) {
         assert.ok(spriteTileQuerySource.includes(original));
         assert.throws(() => lowerArcadeProbe(spriteTileQuerySource.replace(original, changed), 'queries.ts'),
@@ -1018,3 +1018,29 @@ for (const [source, message] of [
             /music-boundary\.ts:1:/.test(error.message) && message.test(error.message));
     });
 }
+
+test('Arcade lowers particle controls with the active sprite and explicit duration', () => {
+    const source = [
+        'const actor = sprites.create(img`2 2`, SpriteKind.Player)',
+        'effects.starField.startScreenEffect(100, 25)',
+        'actor.startEffect(effects.warmRadial, 150)',
+        'particles.disableAll()',
+        'particles.clearAll()',
+        'particles.enableAll()',
+        'effects.clearParticles(actor)',
+        'effects.starField.endScreenEffect()',
+        'sprites.destroyAllSpritesOfKind(SpriteKind.Player, effects.disintegrate, 200)'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'particles.ts');
+    assert.match(c, /game_start_effect\(ARCADE_EFFECT_STARS, 0, 100, 25, true\)/);
+    assert.match(c, /game_start_effect\(ARCADE_EFFECT_WARM_RADIAL, 0, 150, 0, false\)/);
+    assert.match(c, /game_particle_control\(ARCADE_PARTICLES_DISABLE\)[\s\S]*game_particle_control\(ARCADE_PARTICLES_CLEAR\)[\s\S]*game_particle_control\(ARCADE_PARTICLES_ENABLE\)/);
+    assert.match(c, /game_clear_sprite_effects\(0\)/);
+    assert.match(c, /game_end_screen_effect\(ARCADE_EFFECT_STARS\)/);
+    assert.match(c, /game_destroy_sprites_effect\(1000, ARCADE_EFFECT_DISINTEGRATE, 200\)/);
+});
+
+test('Arcade refuses a sprite-only effect as a screen effect at the authored line', () => {
+    assert.throws(() => lowerArcadeProbe('effects.fire.startScreenEffect()', 'particles.ts'),
+        /particles\.ts:1:1 .*admitted MakeCode screen particle effect/);
+});

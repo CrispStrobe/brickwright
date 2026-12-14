@@ -229,6 +229,19 @@ The corpus report and per-project transition report are under
   and a repeatable input schedule before they count as qualified.
 
 
+
+### Cycle 112 after the particle batch
+
+The 1,199 archived Arcade projects yielded 130 Linux smoke passes. All 107
+previous passes retained their RGB hashes. Of the 23 additional passes, 21
+changed the framebuffer during the smoke schedule. Two archived projects
+also matched 40 full RGB frames and sprite positions in extended pinned
+MakeCode replays. The remaining verdicts were 467 project or asset refusals,
+446 source-lowering refusals, 155 empty programs and one runtime failure.
+
+The corpus report, grouped first blockers, and archived replay receipts are
+under `/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS.
+
 ## Backend decision
 
 Retain direct lowering as the first AOT implementation candidate and use
@@ -294,6 +307,32 @@ vibrato, tremolo, and warble remain separate.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-music.mjs /tmp/arcade-music
+```
+
+## Particle effects
+
+Screen effects support star field, confetti, hearts, smiles, blizzard, bubbles
+and clouds. Call `startScreenEffect()` with an optional duration and rate and
+`endScreenEffect()` to stop emitting. Already emitted particles continue to
+animate until they expire. Sprite effects also support spray, trail, fountain,
+fire, warm and cool radial, halo, rings, ashes and disintegrate. Screen-capable
+effects can be attached to a sprite as well.
+
+Use a built-in effect with `sprite.startEffect`, `sprite.destroy`,
+`sprites.destroy` or `sprites.destroyAllSpritesOfKind`. An effect-equipped
+destruction disables contacts immediately and keeps the sprite visible until
+its lifespan expires. `effects.clearParticles(sprite)` stops attached
+emitters. `particles.clearAll()` removes emitted particles, and
+`particles.disableAll()` and `particles.enableAll()` control emission.
+
+The SDL host resolves palette colors and composites emitters with the
+sprites, tilemap and HUD. Custom factories, image effects invoked directly,
+and `game.setGameOverEffect` remain outside the Linux route. Replay uses
+pinned MakeCode and fixed random seeds with comparisons of the full 160 × 120
+RGB frame and sprite positions.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-particles.mjs /tmp/arcade-particles
 ```
 
 ## Integer values and conditional procedures
