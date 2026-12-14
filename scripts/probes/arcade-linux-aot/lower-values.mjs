@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-const TYPES = {number: 'int32_t', boolean: 'bool'};
+export const TILE_LOCATION = 'tile location';
+const TYPES = {number: 'int32_t', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location'};
 
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
     const kinds = ts.SyntaxKind;
@@ -20,7 +21,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
         if (!node && !required) return null;
         if (node?.kind === kinds.NumberKeyword) return 'number';
         if (node?.kind === kinds.BooleanKeyword) return 'boolean';
-        refuse(node || required, 'Use an explicit number or boolean type.');
+        if (node?.getText(file) === 'tiles.Location') return TILE_LOCATION;
+        refuse(node || required, 'Use an explicit number, boolean or tiles.Location type.');
     }
 
     function binding (node, scope) {
@@ -38,13 +40,16 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
 
     function expression (node, scope) {
         if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope);
-        if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node)) {
+        if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node) || ts.isIdentifier(node)) {
             const result = arcadeExpression(node, scope);
             if (result) return result;
         }
         if (ts.isIdentifier(node)) {
             const found = lookup(node, scope);
             return {type: found.type, code: found.symbol};
+        }
+        if (node.kind === kinds.NullKeyword) {
+            return {type: TILE_LOCATION, code: '(struct arcade_tile_location){0}', isNull: true};
         }
         if (node.kind === kinds.TrueKeyword || node.kind === kinds.FalseKeyword) {
             return {type: 'boolean', code: node.kind === kinds.TrueKeyword ? 'true' : 'false'};
@@ -78,7 +83,13 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
                     {type: 'boolean', code: `((${a}) ${ordered.get(op)} (${b}))`};
             }
             if (equality.has(op)) {
-                return {type: 'boolean', code: `((${left.code}) ${equality.get(op)} (${requireType(node.right, right, left.type)}))`};
+                requireType(node.right, right, left.type);
+                if (left.type === TILE_LOCATION) {
+                    if (!left.isNull && !right.isNull) refuse(node, 'Compare Arcade tile locations only with null.');
+                    const present = `(${(left.isNull ? right : left).code}).valid`;
+                    return {type: 'boolean', code: op === kinds.EqualsEqualsEqualsToken ? `!${present}` : present};
+                }
+                return {type: 'boolean', code: `((${left.code}) ${equality.get(op)} (${right.code}))`};
             }
             if (logical.has(op)) {
                 const a = requireType(node.left, left, 'boolean');
@@ -106,7 +117,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
 
     function parameter (node, scope) {
         if (!ts.isIdentifier(node.name) || node.dotDotDotToken || node.questionToken || node.initializer || node.modifiers) {
-            refuse(node, 'Use a required number or boolean parameter.');
+            refuse(node, 'Use a required number, boolean or tiles.Location parameter.');
         }
         const value = {...binding(node.name, scope), type: declaredType(node.type, node), mutable: true};
         scope.set(value.name, value);
