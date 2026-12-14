@@ -2426,3 +2426,28 @@ done
 ```
 
 [Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-i2c-sensor-cards.md)
+
+### Individual 5 V I²C devices on micro:bit V2
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have dedicated
+schematics and nRF52833 firmware in all five languages. The V2 breakout
+uses P0 for SCL and P1 for SDA. A bidirectional level shifter connects the
+3.3 V controller bus to the 5 V device rail.
+
+The 25 images pass 125 wired simulator runs. Each route repeats a cold
+boot, holds each bus line low in turn, and injects address NACK while the
+bus stays wired. The verifier checks the LED current and port readback,
+both LCD rows, RTC seconds, DAC voltage, and EEPROM contents and write
+delay. The five edited CrispBASIC projects were rebuilt from ZIP,
+reimported, and replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-microbit-i2c-device.mjs "$device" "$examples/crisplib-microbit-v2-$device/$language.hex"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-i2c-device-cards.md)

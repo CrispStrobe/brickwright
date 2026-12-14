@@ -98,12 +98,6 @@ const shiftAdcLabels = board => ({
 
 const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
 
-const microbitProfiles = ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => ({
-    id: `microbit-v2-${scenario}`, group: 'microbit-v2',
-    ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario)),
-    fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
-}));
-
 const picoProfiles = ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo'].map(scenario => ({
     id: `pico-${scenario}`, ...profileLabels('Pico RP2040', scenario), group: 'rp2040',
     fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
@@ -132,6 +126,19 @@ const standaloneSpiAndI2cDevices = [
     ['as5600', 'AS5600 angle sensor', 'AS5600 Winkelsensor'],
     ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige']
 ];
+
+const microbitProfiles = [
+    ...['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => ({
+        scenario,
+        ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario))
+    })),
+    ...standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+        scenario, label: `micro:bit V2 · ${label}`, labelDe: `micro:bit V2 · ${labelDe}`
+    }))
+].map(({scenario, ...labels}) => ({
+    id: `microbit-v2-${scenario}`, group: 'microbit-v2', ...labels,
+    fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
+}));
 
 const stm32StandaloneSensors = [
     ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'),

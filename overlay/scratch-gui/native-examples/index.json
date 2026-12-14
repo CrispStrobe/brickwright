@@ -16148,5 +16148,530 @@
       "introDE": "crisplib-stm32g030-bh1750/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-pcf8574/intro.md",
+      "introDE": "crisplib-microbit-v2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · CrispBASIC",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-pcf8574/intro.md",
+      "introDE": "crisplib-microbit-v2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · CrispLogo",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/logo.hex",
+      "intro": "crisplib-microbit-v2-pcf8574/intro.md",
+      "introDE": "crisplib-microbit-v2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · Cowgol",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/cowgol.hex",
+      "intro": "crisplib-microbit-v2-pcf8574/intro.md",
+      "introDE": "crisplib-microbit-v2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · ACK Pascal",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/pascal.hex",
+      "intro": "crisplib-microbit-v2-pcf8574/intro.md",
+      "introDE": "crisplib-microbit-v2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-hd44780-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 16×2 display · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 HD44780-16×2-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-hd44780/circuit.json",
+      "rom": "crisplib-microbit-v2-hd44780/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-hd44780/intro.md",
+      "introDE": "crisplib-microbit-v2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-hd44780-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 16×2 display · CrispBASIC",
+      "de": "CrispLib micro:bit V2 HD44780-16×2-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-hd44780/circuit.json",
+      "rom": "crisplib-microbit-v2-hd44780/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-hd44780/intro.md",
+      "introDE": "crisplib-microbit-v2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-hd44780-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 16×2 display · CrispLogo",
+      "de": "CrispLib micro:bit V2 HD44780-16×2-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-hd44780/circuit.json",
+      "rom": "crisplib-microbit-v2-hd44780/logo.hex",
+      "intro": "crisplib-microbit-v2-hd44780/intro.md",
+      "introDE": "crisplib-microbit-v2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-hd44780-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 16×2 display · Cowgol",
+      "de": "CrispLib micro:bit V2 HD44780-16×2-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-hd44780/circuit.json",
+      "rom": "crisplib-microbit-v2-hd44780/cowgol.hex",
+      "intro": "crisplib-microbit-v2-hd44780/intro.md",
+      "introDE": "crisplib-microbit-v2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-hd44780-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 16×2 display · ACK Pascal",
+      "de": "CrispLib micro:bit V2 HD44780-16×2-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-hd44780/circuit.json",
+      "rom": "crisplib-microbit-v2-hd44780/pascal.hex",
+      "intro": "crisplib-microbit-v2-hd44780/intro.md",
+      "introDE": "crisplib-microbit-v2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-ds3231/intro.md",
+      "introDE": "crisplib-microbit-v2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · CrispBASIC",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-ds3231/intro.md",
+      "introDE": "crisplib-microbit-v2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · CrispLogo",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231/logo.hex",
+      "intro": "crisplib-microbit-v2-ds3231/intro.md",
+      "introDE": "crisplib-microbit-v2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · Cowgol",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231/cowgol.hex",
+      "intro": "crisplib-microbit-v2-ds3231/intro.md",
+      "introDE": "crisplib-microbit-v2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · ACK Pascal",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231/pascal.hex",
+      "intro": "crisplib-microbit-v2-ds3231/intro.md",
+      "introDE": "crisplib-microbit-v2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp4725-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP4725 DAC · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 MCP4725-DAC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp4725/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp4725/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-mcp4725/intro.md",
+      "introDE": "crisplib-microbit-v2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp4725-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP4725 DAC · CrispBASIC",
+      "de": "CrispLib micro:bit V2 MCP4725-DAC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp4725/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp4725/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-mcp4725/intro.md",
+      "introDE": "crisplib-microbit-v2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp4725-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP4725 DAC · CrispLogo",
+      "de": "CrispLib micro:bit V2 MCP4725-DAC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp4725/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp4725/logo.hex",
+      "intro": "crisplib-microbit-v2-mcp4725/intro.md",
+      "introDE": "crisplib-microbit-v2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp4725-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP4725 DAC · Cowgol",
+      "de": "CrispLib micro:bit V2 MCP4725-DAC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp4725/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp4725/cowgol.hex",
+      "intro": "crisplib-microbit-v2-mcp4725/intro.md",
+      "introDE": "crisplib-microbit-v2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp4725-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP4725 DAC · ACK Pascal",
+      "de": "CrispLib micro:bit V2 MCP4725-DAC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp4725/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp4725/pascal.hex",
+      "intro": "crisplib-microbit-v2-mcp4725/intro.md",
+      "introDE": "crisplib-microbit-v2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-at24c02-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 AT24C02 EEPROM · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 AT24C02-EEPROM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-at24c02/circuit.json",
+      "rom": "crisplib-microbit-v2-at24c02/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-at24c02/intro.md",
+      "introDE": "crisplib-microbit-v2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-at24c02-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 AT24C02 EEPROM · CrispBASIC",
+      "de": "CrispLib micro:bit V2 AT24C02-EEPROM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-at24c02/circuit.json",
+      "rom": "crisplib-microbit-v2-at24c02/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-at24c02/intro.md",
+      "introDE": "crisplib-microbit-v2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-at24c02-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 AT24C02 EEPROM · CrispLogo",
+      "de": "CrispLib micro:bit V2 AT24C02-EEPROM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-at24c02/circuit.json",
+      "rom": "crisplib-microbit-v2-at24c02/logo.hex",
+      "intro": "crisplib-microbit-v2-at24c02/intro.md",
+      "introDE": "crisplib-microbit-v2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-at24c02-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 AT24C02 EEPROM · Cowgol",
+      "de": "CrispLib micro:bit V2 AT24C02-EEPROM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-at24c02/circuit.json",
+      "rom": "crisplib-microbit-v2-at24c02/cowgol.hex",
+      "intro": "crisplib-microbit-v2-at24c02/intro.md",
+      "introDE": "crisplib-microbit-v2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-at24c02-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 AT24C02 EEPROM · ACK Pascal",
+      "de": "CrispLib micro:bit V2 AT24C02-EEPROM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-at24c02/circuit.json",
+      "rom": "crisplib-microbit-v2-at24c02/pascal.hex",
+      "intro": "crisplib-microbit-v2-at24c02/intro.md",
+      "introDE": "crisplib-microbit-v2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
   }
 ]

@@ -143,7 +143,8 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
                 .map(scenario => `avr-${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
-        ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => `microbit-v2-${scenario}`));
+        ['gpio-peripherals', 'keypad', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780']
+            .map(scenario => `microbit-v2-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico'}]),
         ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo',
             'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
