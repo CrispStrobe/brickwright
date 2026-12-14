@@ -13,3 +13,7 @@
 ## Additional reproduced integration fixture
 
 The current unit shard 2 run (`49229106907`, job `151448815876`) also exposes the obsolete direct-call spelling assertion in `test/robot-editor-menu.test.mjs`. The production Robot Lab cleanup intentionally guards menu disposal through its aggregate cleanup helper and optional callback. This lane includes aligning that fixture with the actual guarded lifecycle while preserving all menu-refresh assertions and the existing behavior tests in `test/robot-lab-connection-pane.test.mjs`; it does not change Robot Lab production behavior.
+
+## ASM gallery startup qualification
+
+The completed CrispBASIC run `49229107001`, production job `151455596670`, also reports a missing ASM control in the 6502 gallery journey while the app reports `Blocks loaded.`. This lane includes diagnosing and repairing the startup/device-settlement preconditions in `scripts/verify-asm-profile-gallery.mjs`, using the existing shared Code-tab helpers where appropriate, and adding focused regression coverage. Qualify against the assembled application and retain both native gallery execution assertions, compiler request checks and error capture. Do not waive execution, add arbitrary delays or change production behavior merely to make the probe green.
