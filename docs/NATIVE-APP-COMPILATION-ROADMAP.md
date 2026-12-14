@@ -1,5 +1,9 @@
 # Native graphical application compilation
 
+## Related native guest targets — 14 December 2026
+
+The [NES/Amiga roadmap](NES-AMIGA-ROADMAP.md) is a separate, coordinated target track. RETRO-01 shares NA-03/04's platform seam with CrispBASIC CBAPP, not its desktop SDL ABI inside a guest. Reuse the merged [Arcade TS-to-C native probe](ARCADE-LINUX-AOT-PROBE.md) (#2760–#2778 and later admitted slices): NA-02/03 already have concrete implementation evidence, while their complete gates remain open. Extract portable scene/game semantics from SDL presentation and input/audio; constrain NES tile/sprite/asset and RAM behavior, use explicit Amiga OCS/OS providers. RETRO-03 follows NA-03d's existing Scratch game-model C backend, not a second generator. Genuine .nes, bare 68000/boot media and HUNK artifacts have their own compiler/runtime/debug/release receipts. Do not block or relabel modern desktop/mobile/Wasm AOT, PXT firmware or optional VM exports. Native guest profiles and installed emulator packages are separate products.
+
 Status: scoped, open work, requested on 13 December 2026. This document does
 not mark a new compiler, runtime or platform as implemented. It extends the
 [project plan](../PLAN.md), the [JavaScript/Python export plan](CODE-RUNTIME-AND-GAME-EXPORT.md)
