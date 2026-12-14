@@ -526,7 +526,7 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-name
 
 ## Live tile and wall edits
 
-Pass an inline `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
+Pass a stored location or `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
 `tiles.setWallAt`, `tiles.tileAtLocationEquals`, and
 `tiles.tileAtLocationIsWall`. Use a literal `img` or a named image constant for image edits and
 comparisons. Arcade matches images by dimensions and pixel content. Each
@@ -545,6 +545,49 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile
 
 Schedule tile writes outside synchronous wall-hit callbacks, where collision
 processing is still in progress.
+
+
+## Camera shake
+
+Call `scene.cameraShake(amplitude, duration)` with an integer pixel
+amplitude and a duration in milliseconds. The defaults are 4 pixels
+and 500 milliseconds. A new shake replaces the active one. A
+nonpositive amplitude or duration cancels it. The shake applies to
+world sprites, the tilemap and parallax layers. Screen-relative sprites
+stay in place, and physics continues to use the logical camera bounds.
+
+The [fixture](../scripts/probes/arcade-linux-aot/camera-shake-game.ts)
+uses a seeded replay to compare exact offsets and pixels with pinned
+Arcade through damping, expiry, replacement and cancellation. The
+interactive Linux executable seeds the shake stream when it starts.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-camera-shake cameraShake
+```
+
+
+## Stored tile locations
+
+Save a `tiles.Location` in a `let` or `const`, assign it to another
+location variable, or pass it to a synchronous procedure. Wall-hit and
+tile-overlap callbacks can save the location they receive. Read
+`column` and `row` as integers, and check optional locations with
+`=== null` or `!== null`.
+
+A stored location keeps its column and row across a map switch. Tile
+queries, edits and sprite placement use those coordinates on the current
+map. Before any tilemap is installed, `tiles.getTileLocation` returns
+`null`. Queries on a null location return false and edits or placement
+have no effect. Reading a field of a null location stops with a source
+line diagnostic.
+
+The [fixture](../scripts/probes/arcade-linux-aot/stored-tile-locations-game.ts)
+saves a pickup location, switches to a map with a smaller tile size, and
+uses the stored value to edit and place a sprite on the new map.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-stored-tile-locations storedLocations
+```
 
 
 ## Tile overlap events
@@ -589,11 +632,13 @@ checks and resolves clipping at its destination. It can cross walls
 between those positions. Map edges are solid.
 
 Set `SpriteFlag.GhostThroughWalls` to let a sprite pass walls. This flag
-is independent of sprite-to-sprite overlap. An optional top-level
-`scene.onHitWall` registration can observe a uniquely named sprite of a
-built-in kind. The synchronous callback receives the sprite and a location
-with integer `column` and `row` fields. The callback can update values and
-apply visual effects. Movement and map switches happen outside the
+is independent of sprite-to-sprite overlap. Register up to 16 synchronous
+`scene.onHitWall` handlers. Each receives the sprite of the registered
+kind that hit the wall and a location with integer `column` and `row`
+fields. Handlers for a hit run in registration order. A handler can read
+the pre-impact velocity, apply visual effects, or destroy the sprite.
+Destroying it ends later contacts while leaving the remaining handlers for
+the current hit eligible. Movement and map changes happen outside the
 callback. Touching several cells with the same tile index gives one hit
 for that tile index on the checked axis.
 
@@ -601,13 +646,20 @@ for that tile index on the checked axis.
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-walls walls
 ```
 
+The [wall registration fixture](../scripts/probes/arcade-linux-aot/wall-registrations-game.ts)
+checks separate impacts by sprites of the same kind, handler order,
+callback effects after destruction, and a sprite that ghosts through
+the same wall.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-wall-registrations wallRegistrations
+```
+
 Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Stored tile locations, project asset lookup, camera shake, multiple wall
-registrations and installable platform packages remain
-roadmap work.
+Project asset lookup and installable platform packages remain roadmap work.
 
 
 ## Controller edges and held state
