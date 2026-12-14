@@ -2475,3 +2475,29 @@ done
 ```
 
 [Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-i2c-sensor-cards.md)
+
+### Individual SPI and I²C devices on micro:bit V2
+
+MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page mode each have a
+schematic and nRF52833 firmware in all five languages. The two SPI
+circuits use P13 for SCK and P15 for MOSI. MAX7219 LOAD uses P12 through
+a 5 V 74HCT245. MCP3008 uses P16 for CS and P14 for MISO. The I²C
+circuits use P0 for SCL and P1 for SDA with 3.3 V pull-ups.
+
+The 25 routes pass 105 wired simulator runs. Each route repeats a cold
+boot. The matrix stays in shutdown with LOAD disconnected. The ADC
+returns zero with MISO disconnected and reports the failed value check.
+The I²C routes test address NACK, held clock, and held data. The five
+edited CrispBASIC projects were rebuilt from ZIP, reimported, and
+replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-microbit-spi-devices.mjs "$device" "$examples/crisplib-microbit-v2-$device/$language.hex"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-spi-device-cards.md)

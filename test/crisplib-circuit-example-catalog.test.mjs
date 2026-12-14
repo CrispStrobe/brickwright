@@ -410,7 +410,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         }
     }
     for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',
-        'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30']) {
+        'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {

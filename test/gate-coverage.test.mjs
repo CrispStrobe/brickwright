@@ -122,6 +122,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-pico-i2c-device.mjs': 'manual/local: wired Pico and Pico 2 device replays against the selected compiled firmware.',
     'verify-crisplib-avr-i2c-device.mjs': 'manual/local: wired Uno and Nano device replays against the selected compiled firmware.',
     'verify-crisplib-stm32-i2c-device.mjs': 'manual/local: wired STM32F030 and STM32G030 device replays against the selected compiled firmware.',
+    'verify-crisplib-microbit-spi-devices.mjs': 'manual/local: wired micro:bit V2 SPI and I²C device replays against the selected compiled firmware.',
     'verify-crisplib-microbit-i2c-sensors.mjs': 'manual/local: wired micro:bit V2 sensor replays against the selected compiled firmware.',
     'verify-crisplib-microbit-i2c-device.mjs': 'manual/local: wired micro:bit V2 device replays against the selected compiled firmware.',
     'verify-crisplib-stm32-i2c-sensors.mjs': 'manual/local: wired STM32F030 and STM32G030 sensor replays against the selected compiled firmware.',
