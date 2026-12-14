@@ -37,10 +37,10 @@ struct arcade_tilemap {
 };
 
 typedef void (*arcade_location_callback)(unsigned slot, int32_t column, int32_t row);
-void game_register_wall_hit(unsigned slots, arcade_location_callback callback);
+void game_register_wall_hit(int32_t kind, arcade_location_callback callback);
 void game_set_tilemap(struct arcade_tilemap *map);
 void game_set_fresh_tilemap(struct arcade_tilemap *map, const unsigned char *cells, const unsigned char *walls, int image_count);
-void game_register_tile_overlap(unsigned slots, const struct arcade_image *tile,
+void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
         arcade_location_callback callback);
 struct arcade_tile_location {
     int32_t column, row;
@@ -78,10 +78,16 @@ void game_background(int color);
 int32_t game_background_color(void);
 void game_set_background_number(int32_t color, const char *source, int line);
 void game_backdrop(int width, int height, const unsigned char *pixels);
-void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels);
+enum { ARCADE_MAX_SPRITE_IMAGE = 64 };
+void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind);
+void game_projectile(unsigned slot, int width, int height, const unsigned char *pixels,
+        int32_t kind, int32_t vx, int32_t vy, int from);
+void game_register_sprite_event(int32_t kind, bool created, void (*callback)(unsigned));
+int32_t game_sprite_kind(unsigned slot);
+void game_set_sprite_kind(unsigned slot, int32_t kind);
 void game_destroy(unsigned slot);
-unsigned game_count_sprites(unsigned mask);
-void game_destroy_sprites(unsigned mask);
+unsigned game_count_sprites(int32_t kind);
+void game_destroy_sprites(int32_t kind);
 int32_t game_sprite_z(unsigned slot);
 int32_t game_sprite_lifespan(unsigned slot, const char *source, int line);
 void game_z(unsigned slot, int32_t z);
@@ -91,7 +97,7 @@ void game_start_image_animation(unsigned slot, const struct arcade_image *const 
     unsigned count, unsigned interval, bool loop);
 void game_stop_image_animation(unsigned slot);
 bool game_overlaps(unsigned first, unsigned second);
-void game_register_overlap(unsigned first, unsigned second, void (*callback)(void));
+void game_register_overlap(int32_t first, int32_t second, void (*callback)(unsigned, unsigned));
 enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND };
 int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding);
 enum arcade_edge { ARCADE_EDGE_LEFT, ARCADE_EDGE_RIGHT, ARCADE_EDGE_TOP, ARCADE_EDGE_BOTTOM };

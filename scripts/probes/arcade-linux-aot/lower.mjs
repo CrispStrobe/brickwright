@@ -28,7 +28,13 @@ const INTEGER_MATH = new Map([
 
 const RANDOM_CALLS = new Set(['randint', 'Math.randomRange', 'tiles.getRandomTileByType', 'tiles.placeOnRandomTile']);
 
-const SPRITE_KINDS = new Set(['SpriteKind.Player', 'SpriteKind.Enemy', 'SpriteKind.Food', 'SpriteKind.Projectile']);
+const SPRITE_KINDS = new Map([
+    ['SpriteKind.Player', 1000], ['SpriteKind.Projectile', 1], ['SpriteKind.Food', 1001], ['SpriteKind.Enemy', 1002]
+]);
+const SPRITE_CREATORS = new Set([
+    'sprites.create', 'sprites.createProjectile', 'sprites.createProjectileFromSide', 'sprites.createProjectileFromSprite'
+]);
+const MAX_SPRITE_IMAGE = 64;
 
 const SPRITE_FLAGS = new Map([
     ['SpriteFlag.Invisible', 'ARCADE_INVISIBLE'],
@@ -97,6 +103,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const updates = [];
     let layerCount = 0;
     const overlaps = [];
+    const spriteEvents = [];
     const tileOverlaps = [];
     const wallHits = [];
     let contact;
@@ -107,7 +114,6 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const emittedImages = new Map();
     const animationFrames = [];
     const namedAnimations = new Map();
-    const queriedKinds = new Set();
     const emittedAnimations = new Map();
     const functions = new Map();
     const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'screen', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment']);
@@ -132,7 +138,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
     const sprites = new Map();
     const pendingSprites = new Set();
-    const spriteKinds = new Set(SPRITE_KINDS);
+    const spriteKinds = new Map(SPRITE_KINDS);
+    let nextKind = 1003;
     const imageAssets = new Map();
     let projectAssets;
     const isProjectImage = node => node && ts.isTaggedTemplateExpression(node) &&
@@ -211,7 +218,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     };
     const imageCall = (image, runtime, slot, suffix = []) => {
         const backdrop = runtime === 'game_backdrop' || runtime === 'game_parallax';
-        const rows = literalImage(image, backdrop ? 160 : 16, backdrop ? 120 : 16);
+        const rows = literalImage(image, backdrop ? 160 : MAX_SPRITE_IMAGE, backdrop ? 120 : MAX_SPRITE_IMAGE);
         const width = rows[0].length;
         const pixelValues = row => Array.from(row, paletteIndex).join(', ');
         const pixels = backdrop ? '\n    ' + rows.map(pixelValues).join(',\n    ') + '\n' : pixelValues(rows.join(''));
@@ -220,28 +227,49 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             `${runtime}(${[...args, 'pixels', ...suffix].join(', ')});`]);
     };
     const spriteKind = node => {
-        const kind = name(node);
-        if (!spriteKinds.has(kind)) refuse(node, 'Expected a declared Arcade sprite kind.');
+        const kind = spriteKinds.get(name(node));
+        if (kind === undefined) refuse(node, 'Expected a declared Arcade sprite kind.');
         return kind;
     };
-    const kindMask = kindNode => {
-        const kind = spriteKind(kindNode);
-        queriedKinds.add(kind);
-        return 'arcade_kind_' + kind.slice('SpriteKind.'.length);
+    const isSpriteInitializer = node => node && ts.isCallExpression(node) && SPRITE_CREATORS.has(name(node.expression));
+    const namedSprite = (node, message) => {
+        const slot = ts.isIdentifier(node) ? spriteSlot(node.text) : undefined;
+        if (slot === undefined) refuse(node, message);
+        return slot;
     };
-    const spriteDefinition = form => {
-        if (!ts.isCallExpression(form) || name(form.expression) !== 'sprites.create') {
-            refuse(form, 'Expected sprites.create with an Arcade image and a declared kind.');
+    const createSprite = (initializer, slot, scope) => {
+        if (!isSpriteInitializer(initializer)) refuse(initializer, 'Expected an Arcade sprite or projectile initializer.');
+        const api = name(initializer.expression);
+        const arity = initializer.arguments.length;
+        if (api === 'sprites.create' && arity >= 1 && arity <= 2) {
+            const [image, kind] = call(initializer, arity);
+            const value = kind ? integerExpression(kind, scope) : -1;
+            return imageCall(image, 'game_sprite', slot, [value]);
         }
-        const [image, kind] = call(form, 2);
-        return {image, kind: spriteKind(kind)};
+        let image, vx, vy, from, kind = '1';
+        if (api === 'sprites.createProjectileFromSide') {
+            [image, vx, vy] = call(initializer, 3);
+        } else if (api === 'sprites.createProjectileFromSprite') {
+            [image, from, vx, vy] = call(initializer, 4);
+        } else if (api === 'sprites.createProjectile' && arity >= 3 && arity <= 5) {
+            let customKind;
+            [image, vx, vy, customKind, from] = call(initializer, arity);
+            if (customKind) kind = integerExpression(customKind, scope);
+        } else {
+            refuse(initializer, 'Use an image and the documented optional kind or projectile arguments.');
+        }
+        const origin = from && from.kind !== ts.SyntaxKind.NullKeyword ?
+            namedSprite(from, 'Launch a projectile from a named Arcade sprite.') : -1;
+        return imageCall(image, 'game_projectile', slot,
+            [kind, integerExpression(vx, scope), integerExpression(vy, scope), origin]);
     };
     const createStartupSprite = (statement, key, initializer, mutable) => {
         if (sprites.size === 8) refuse(statement, 'This probe supports up to eight named sprites.');
-        const {image, kind} = spriteDefinition(initializer);
         const slot = sprites.size;
-        sprites.set(key, {slot, kind, mutable});
-        start.push(located(statement, imageCall(image, 'game_sprite', slot)));
+        checkDrawOrder(initializer);
+        const create = createSprite(initializer, slot, globals);
+        sprites.set(key, {slot, mutable});
+        start.push(located(statement, create));
     };
     const declareSpriteKinds = namespace => {
         for (const statement of namespace.body.statements) {
@@ -261,7 +289,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 call(initializer, 0);
                 const kind = 'SpriteKind.' + declaration.name.text;
                 if (spriteKinds.has(kind)) refuse(declaration.name, 'Declare a unique Arcade sprite kind.');
-                spriteKinds.add(kind);
+                spriteKinds.set(kind, nextKind++);
             }
         }
     };
@@ -309,8 +337,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             refuse(node, `Invalid Arcade project animation “${key}”. ${error.message}`);
         }
         if (!resource) refuse(node, `Unknown Arcade project animation “${key}”.`);
-        if (resource.width > 16 || resource.height > 16) {
-            refuse(node, 'Expected Arcade animation frames up to 16 × 16 pixels.');
+        if (resource.width > MAX_SPRITE_IMAGE || resource.height > MAX_SPRITE_IMAGE) {
+            refuse(node, 'Expected Arcade animation frames up to 64 × 64 pixels.');
         }
         return resource;
     };
@@ -332,7 +360,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (!ts.isArrayLiteralExpression(node) || !node.elements.length || node.elements.length > 32) {
             refuse(node, 'Expected a literal array of 1 through 32 Arcade image frames or a project animation.');
         }
-        return emitAnimation(node.elements.map(image => imageReference(image, 16)));
+        return emitAnimation(node.elements.map(image => imageReference(image, MAX_SPRITE_IMAGE)));
     };
     function arcadeExpression (form, scope) {
         if (ts.isIdentifier(form)) {
@@ -354,6 +382,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                     `${accessor}(${tileLocation(form.expression, scope)}, ${field === 'column' || field === 'x'}, __FILE__, __LINE__)`};
             }
             const screenProperty = name(form);
+            if (spriteKinds.has(screenProperty)) return {type: 'number', code: String(spriteKinds.get(screenProperty))};
             if (screenProperty === 'screen.width' || screenProperty === 'screen.height') {
                 return {type: 'number', code: `game_screen_dimension(${screenProperty === 'screen.width'})`};
             }
@@ -361,7 +390,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 const producer = name(form.expression.expression);
                 if (producer === 'sprites.allOfKind') {
                     const [kind] = call(form.expression, 1);
-                    return {type: 'number', code: `game_count_sprites(${kindMask(kind)})`};
+                    return {type: 'number', code: `game_count_sprites(${integerExpression(kind, scope)})`};
                 }
                 if (producer === 'tiles.getTilesByType') {
                     const [image] = call(form.expression, 1);
@@ -391,6 +420,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         const api = name(form.expression);
         const target = spriteMember(form.expression);
+        if (target?.member === 'kind') {
+            call(form, 0);
+            return {type: 'number', code: 'game_sprite_kind(' + target.slot + ')'};
+        }
         if (target?.member === 'tilemapLocation') {
             call(form, 0);
             return {type: TILE_LOCATION, code: `game_sprite_tile(${target.slot})`};
@@ -607,7 +640,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (api === 'sprites.destroyAllSpritesOfKind') {
             if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
             const [kind] = call(form, 1);
-            return `game_destroy_sprites(${kindMask(kind)});`;
+            return `game_destroy_sprites(${integerExpression(kind, scope)});`;
         }
         if (api === 'scene.setBackgroundColor') {
             const [color] = call(form, 1);
@@ -639,6 +672,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (api === 'scene.addBackgroundLayer') refuse(form, 'Register parallax background layers at startup.');
         const target = spriteMember(form.expression);
+        if (target?.member === 'setKind') {
+            const [kind] = call(form, 1);
+            return 'game_set_sprite_kind(' + target.slot + ', ' + integerExpression(kind, scope) + ');';
+        }
+        if (api === 'sprites.destroy') {
+            if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
+            const [sprite] = call(form, 1);
+            if (sprite.kind === ts.SyntaxKind.NullKeyword) return '(void)0;';
+            return 'game_destroy(' + namedSprite(sprite, 'Destroy a named Arcade sprite.') + ');';
+        }
         if (target?.member === 'setVelocity') {
             if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
             const [x, y] = call(form, 2);
@@ -737,8 +780,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 reserved.add(mapName);
                 continue;
             }
-            const initializesSprite = declaration.initializer && ts.isCallExpression(declaration.initializer) &&
-                name(declaration.initializer.expression) === 'sprites.create';
+            const initializesSprite = isSpriteInitializer(initializer);
             const type = declaration.type && name(declaration.type);
             const nullSprite = type === 'Sprite' && (!initializer || initializer.kind === ts.SyntaxKind.NullKeyword);
             if (!initializesSprite && !nullSprite) {
@@ -796,25 +838,32 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (overlaps.length === 16) refuse(form, 'Use up to 16 sprite overlap registrations.');
             const [a, b, callback] = call(form, 3);
             const kinds = [spriteKind(a), spriteKind(b)];
-            if (kinds[0] === kinds[1]) refuse(b, 'Register two distinct sprite kinds for an overlap event.');
             if (!syncCallback(callback, 2)) {
                 refuse(callback, 'Expected a synchronous overlap callback with two named sprite parameters.');
             }
-            overlaps.push({kindNodes: [a, b], kinds, callback, statement});
+            overlaps.push({kinds, callback, statement});
+        } else if (api === 'sprites.onCreated' || api === 'sprites.onDestroyed') {
+            if (spriteEvents.length === 16) refuse(form, 'Use up to 16 Arcade lifecycle registrations.');
+            const [kind, callback] = call(form, 2);
+            if (!syncCallback(callback, 1)) refuse(callback, 'Expected a synchronous lifecycle callback with one sprite parameter.');
+            const symbol = 'arcade_sprite_event_' + spriteEvents.length;
+            spriteEvents.push({callback, symbol});
+            start.push(located(statement, 'game_register_sprite_event(' + spriteKind(kind) + ', ' +
+                (api === 'sprites.onCreated') + ', ' + symbol + ');'));
         } else if (api === 'scene.onHitWall') {
             if (wallHits.length === 16) refuse(form, 'Use up to 16 wall hit registrations.');
             const [kind, callback] = call(form, 2);
             if (!syncCallback(callback, 2)) {
                 refuse(callback, 'Expected a synchronous wall callback with sprite and location parameters.');
             }
-            wallHits.push({node: kind, kind: spriteKind(kind), callback, statement});
+            wallHits.push({kind: spriteKind(kind), callback, statement});
         } else if (api === 'scene.onOverlapTile') {
             if (tileOverlaps.length === 16) refuse(form, 'Use up to 16 tile overlap registrations.');
             const [kind, image, callback] = call(form, 3);
             if (!syncCallback(callback, 2)) {
                 refuse(callback, 'Expected a synchronous tile overlap callback with sprite and location parameters.');
             }
-            tileOverlaps.push({node: kind, kind: spriteKind(kind), callback, image: imageReference(image), statement});
+            tileOverlaps.push({kind: spriteKind(kind), callback, image: imageReference(image), statement});
         } else if (api === 'scene.addBackgroundLayer') {
             if (layerCount === 4) refuse(form, 'This probe supports up to four parallax background layers.');
             if (form.arguments.length < 1 || form.arguments.length > 3) {
@@ -950,9 +999,7 @@ ${located(statement.expression, `while (${test});`)}`);
                         if (operator !== ts.SyntaxKind.EqualsToken || priorTarget?.slot !== actor.slot || priorTarget.member !== 'destroy') {
                             refuse(operation, 'Recreate a named sprite immediately after destroying it in the same block.');
                         }
-                        const {image, kind} = spriteDefinition(operation.right);
-                        if (kind !== actor.kind) refuse(operation.right, 'A recreated sprite must keep its declared kind.');
-                        return located(statement, imageCall(image, 'game_sprite', actor.slot));
+                        return located(statement, createSprite(operation.right, actor.slot, scope));
                     }
                     return located(statement, values.assignment(operation, scope));
                 }
@@ -989,7 +1036,11 @@ ${located(statement.expression, `while (${test});`)}`);
     function body (lines) {
         return `{\n${lines.map(line => '    ' + line).join('\n')}\n}`;
     }
-    const resetLoopBudget = 'arcade_loop_budget = ARCADE_LOOP_LIMIT;';
+    const dispatch = lines => [
+        'if (arcade_script_depth++ == 0) arcade_loop_budget = ARCADE_LOOP_LIMIT;',
+        ...lines,
+        'arcade_script_depth--;'
+    ];
     const functionCode = (name, lines, parameters = []) =>
         `void ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
     const declared = [...globals.values()].map(value => `static ${values.cType(value.type)} ${value.symbol};`);
@@ -1005,36 +1056,35 @@ ${located(statement.expression, `while (${test});`)}`);
         ])}`];
     });
     const updateCalls = updates.map(block => body(statements(block, new Map(globals), true)));
-    const frame = [resetLoopBudget, ...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls];
+    const frame = dispatch([...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls]);
     const controllerHandlers = [...BUTTONS.values()].flatMap(button => [button, button + '_released'])
         .map(event => functionCode('arcade_' + event,
-            handlers.has(event) ? [resetLoopBudget, ...statements(handlers.get(event), new Map(globals), true, true)] : []));
-    const overlapHandlers = overlaps.map((overlap, index) => {
-        const handler = `arcade_overlap_${index}`;
-        const slots = overlap.kinds.map((kind, index) => {
-            const matches = [...sprites.values()].filter(sprite => sprite.kind === kind);
-            if (matches.length !== 1) {
-                refuse(overlap.kindNodes[index], 'Declare exactly one named sprite of each registered overlap kind.');
-            }
-            return matches[0].slot;
-        });
-        for (const [index, parameter] of overlap.callback.parameters.entries()) {
+            handlers.has(event) ? dispatch(statements(handlers.get(event), new Map(globals), true, true)) : []));
+    const spriteCallback = (definition, symbol) => {
+        const slots = definition.parameters.map((parameter, index) => {
             const id = parameter.name;
             if (!ts.isIdentifier(id) || parameter.dotDotDotToken || parameter.questionToken ||
                 parameter.initializer || parameter.modifiers || (parameter.type && name(parameter.type) !== 'Sprite') ||
                 reserved.has(id.text) || globals.has(id.text)) {
-                refuse(parameter, 'Give each overlap parameter a unique sprite name.');
+                refuse(parameter, 'Give each callback parameter a unique sprite name.');
             }
+            const slot = 'actor_' + index;
             reserved.add(id.text);
-            callbackSprites.set(id.text, slots[index]);
-        }
-        const effects = statements(overlap.callback.body, new Map(globals), true);
-        start.push(located(overlap.statement, `game_register_overlap(${slots.join(', ')}, ${handler});`));
+            callbackSprites.set(id.text, slot);
+            return slot;
+        });
+        const effects = statements(definition.body, new Map(globals), true);
         for (const key of callbackSprites.keys()) reserved.delete(key);
         callbackSprites.clear();
-        return 'static ' + functionCode(handler, [resetLoopBudget, ...effects]);
+        return 'static void ' + symbol + '(' + slots.map(slot => 'unsigned ' + slot).join(', ') + ') ' +
+            body(dispatch([...slots.map(slot => '(void)' + slot + ';'), ...effects]));
+    };
+    const lifecycleHandlers = spriteEvents.map(({callback, symbol}) => spriteCallback(callback, symbol));
+    const overlapHandlers = overlaps.map((overlap, index) => {
+        const symbol = 'arcade_overlap_' + index;
+        start.push(located(overlap.statement, 'game_register_overlap(' + [...overlap.kinds, symbol].join(', ') + ');'));
+        return spriteCallback(overlap.callback, symbol);
     });
-    const contactActors = (handler) => [...sprites.values()].filter(sprite => sprite.kind === handler.kind);
     const locationCallback = (handler, kind, prefix, slot) => {
         for (const [index, parameter] of handler.callback.parameters.entries()) {
             const id = parameter.name;
@@ -1056,27 +1106,20 @@ ${located(statement.expression, `while (${test});`)}`);
         return effects;
     };
     const contactHandlers = (handlers, kind, prefix, api) => handlers.map((handler, index) => {
-        const actors = contactActors(handler);
-        if (!actors.length) refuse(handler.node, `Declare at least one named sprite of the registered ${kind} kind.`);
-        const mask = actors.reduce((mask, {slot}) => mask | (1 << slot), 0);
         const symbol = `arcade_${api}_${index}`;
-        const args = [mask, ...(handler.image ? [handler.image] : []), symbol];
+        const args = [handler.kind, ...(handler.image ? [handler.image] : []), symbol];
         start.push(located(handler.statement, `game_register_${api}(${args.join(', ')});`));
         const [slot, column, row] = ['slot', 'column', 'row'].map(member => `${prefix}_${member}`);
-        return `static void ${symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row}) ${body([
-            resetLoopBudget, `(void)${slot};`, `(void)${column};`, `(void)${row};`,
+        return `static void ${symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row}) ${body(dispatch([
+            `(void)${slot};`, `(void)${column};`, `(void)${row};`,
             ...locationCallback(handler, kind, prefix, slot)
-        ])}`;
+        ]))}`;
     });
     const wallHandlers = contactHandlers(wallHits, 'wall', 'wall', 'wall_hit');
     const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile', 'tile_overlap');
-    const kindMasks = [...queriedKinds].map(kind => {
-        const mask = [...sprites.values()].reduce((mask, sprite) => sprite.kind === kind ? mask | (1 << sprite.slot) : mask, 0);
-        return `static const unsigned arcade_kind_${kind.slice('SpriteKind.'.length)} = ${mask};`;
-    });
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,
-        ...kindMasks, 'static unsigned arcade_loop_budget;', ...declared, ...procedures, ...overlapHandlers, ...wallHandlers, ...tileHandlers, functionCode('arcade_start', [resetLoopBudget, ...start]),
+        'static unsigned arcade_loop_budget, arcade_script_depth;', ...declared, ...procedures, ...lifecycleHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, functionCode('arcade_start', dispatch(start)),
         `void arcade_tick(uint64_t millis) ${body(frame)}`,
         ...controllerHandlers
     ].join('\n\n') + '\n';

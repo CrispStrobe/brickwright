@@ -64,6 +64,19 @@ const fixtures = {
         filename: 'stored-tile-locations-game.ts',
         commands: ['+a@20', '-a@20', '+b@20', '-b@20']
     },
+    tilesAfterKindChange: {
+        filename: 'tile-registrations-game.ts',
+        commands: ['+a@20', '-a@20', '+b@20', '-b@20', '+a@20', '-a@20'],
+        edit: source => source
+            .replace('second.setPosition(8, 20)', 'second.setPosition(8, 20)\nsecond.setKind(SpriteKind.Food)')
+            .replace('second.setPosition(36, 12)', 'second.setKind(SpriteKind.Player)\n        second.setPosition(36, 12)')
+    },
+    wallsAfterKindChange: {
+        filename: 'wall-registrations-game.ts',
+        commands: Array(6).fill('wait=20'),
+        edit: source => source.replace('projectile.vx = 300', 'projectile.vx = 300\nprojectile.setKind(SpriteKind.Food)') +
+            '\nprojectile.setKind(SpriteKind.Projectile)\n'
+    },
     tileRegistrations: {
         filename: 'tile-registrations-game.ts',
         commands: ['+a@20', '-a@20', '+b@20', '-b@20', '+a@20', '-a@20']
@@ -81,6 +94,14 @@ const fixtures = {
         filename: 'loops-game.ts',
         commands: ['left', 'a', 'right', 'b'],
         colors: ['fff609', '78dc52', '003fad', 'ff8135', '249ca3']
+    },
+    spriteLifecycle: {
+        filename: 'lifecycle-kinds-game.ts',
+        commands: ['+a@20', '-a@20', '+b@20', '-b@20', '+left@20', '-left@20']
+    },
+    projectiles: {
+        filename: 'projectile-launch-game.ts',
+        commands: ['+a@20', '-a@20', 'wait=20', 'wait=20']
     },
     spriteTileQueries: {
         filename: 'sprite-tile-query-game.ts',
@@ -213,7 +234,7 @@ const velocityWalls = fixture === 'velocityWalls';
 const steering = fixture === 'steering';
 const screenEdges = fixture === 'screenEdges';
 const tileWallResponse = fixture === 'tileWallResponse';
-const wallRegistrations = fixture === 'wallRegistrations';
+const wallRegistrations = fixture === 'wallRegistrations' || fixture === 'wallsAfterKindChange';
 const acceleration = fixture === 'acceleration';
 const movingOverlap = fixture === 'movingOverlap';
 const overlapRegistrations = fixture === 'overlapRegistrations';
@@ -221,17 +242,20 @@ const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
 const tileContact = fixture === 'tileContact';
-const tileRegistrations = fixture === 'tileRegistrations';
+const tileRegistrations = fixture === 'tileRegistrations' || fixture === 'tilesAfterKindChange';
 const storedLocations = fixture === 'storedLocations';
 const projectImages = fixture === 'projectImages';
 const projectTilemaps = fixture === 'projectTilemaps';
 const projectAnimations = fixture === 'projectAnimations';
 const loops = fixture === 'loops';
+const spriteLifecycle = fixture === 'spriteLifecycle';
+const projectiles = fixture === 'projectiles';
 const spriteTileQueries = fixture === 'spriteTileQueries';
 const projectGameplayBatch = fixture === 'projectGameplayBatch';
-const {filename, project, commands, expected, colors} = fixtures[fixture];
+const {filename, project, commands, expected, colors, edit} = fixtures[fixture];
 const projectFiles = project ? await readArcadeProbeProject(join(hostDirectory, project)) : null;
-const source = projectFiles ? projectFiles['main.ts'] : await readFile(join(hostDirectory, filename), 'utf8');
+const original = projectFiles ? projectFiles['main.ts'] : await readFile(join(hostDirectory, filename), 'utf8');
+const source = edit ? edit(original) : original;
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename, projectFiles);
 const header = run('readelf', ['-h', elfPath]);
 assert.match(header, /ELF Header/);
@@ -422,6 +446,16 @@ if (lifetime) {
     const expectedHero = [[27,28],[30.5,28],[30.5,28],[30.5,28],[33.5,28],[36.5,28],
         [27,36],[27,38.5],[46,38.5],[30,28]];
     assert.deepEqual(native.map(positions), expectedHero.map(([x, y]) => [[0, x, y, 5, 5], [1, 12, 12, 2, 2]]));
+} else if (spriteLifecycle) {
+    const hero = [0, 80, 70, 40, 20], larger = [0, 84, 71, 48, 22];
+    const touching = [hero, [1, 25, 32, 2, 2], [2, 25, 32, 4, 2]];
+    assert.deepEqual(native.map(positions), [[hero, [1, 18, 32, 2, 2], [2, 29, 32, 4, 2]],
+        touching, touching, [hero], [hero], [larger], [larger]]);
+} else if (projectiles) {
+    assert.deepEqual(native.map(positions), native.map((_, frame) => [
+        frame ? [0, 110, 69, 64, 2] : [0, 80, 70, 4, 4],
+        [1, 80 + frame * 2, 70, 4, 4], [2, -1 + frame * 2, 0, 4, 4], [3, 0, 121 - frame * 2, 4, 4]
+    ]));
 } else {
     assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]), expected);
 }
@@ -537,7 +571,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !loops && !spriteTileQueries && !projectGameplayBatch && !projectAnimations && !projectTilemaps && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
+} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !loops && !spriteLifecycle && !projectiles && !spriteTileQueries && !projectGameplayBatch && !projectAnimations && !projectTilemaps && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -584,6 +618,26 @@ if (loops) {
     }
 }
 
+let largeTileCoverage;
+if (spriteLifecycle) {
+    const image = (size, pixel) => 'img`' + Array(size).fill(pixel.repeat(size)).join('\n') + '`';
+    const sprite = 'let walker = sprites.create(' + image(64, '6') + ', SpriteKind.Player)';
+    const source = [
+        'scene.setBackgroundColor(15)',
+        'const empty = ' + image(4, '.'),
+        'tiles.setCurrentTilemap(tiles.createTilemap(hex`14001400' + '00'.repeat(400) +
+            '`, ' + image(20, '.') + ', [empty], TileScale.Four))',
+        sprite, 'walker.setPosition(34, 34)', 'let count = 0',
+        'scene.onOverlapTile(SpriteKind.Player, empty, (actor, location) => { count++ })',
+        'game.onUpdate(function () { if (count === 289) { scene.setBackgroundColor(7) } })'
+    ].join('\n');
+    const built = await buildArcadeProbe(source, join(work, 'large-tile-coverage'), 'large-tile-coverage.ts');
+    run(built.elfPath, ['--probe', built.work, 'wait=20'], {env: headlessEnv, timeout: 5000});
+    const frame = await readFile(join(built.work, 'frame-0.rgb'));
+    assert.equal(frame.subarray(-3).toString('hex'), '78dc52', '64 × 64 sprite covers 17 × 17 small tiles');
+    largeTileCoverage = {tiles: 289, marker: '78dc52'};
+}
+
 let tileCapacity;
 if (fixture === 'tileEdits') {
     const header = 'tiles.setCurrentTilemap(tiles.createTilemap(hex`020001000000`, img`..`, [img`..`], TileScale.Four))';
@@ -618,10 +672,10 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = spriteTileQueries || projectGameplayBatch || projectAnimations || projectImages || cameraShake || storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = spriteLifecycle || projectiles || spriteTileQueries || projectGameplayBatch || projectAnimations || projectImages || cameraShake || storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (steering || acceleration || movingOverlap || overlapRegistrations || tileRegistrations || storedLocations || projectImages) {
+if (spriteLifecycle || projectiles || steering || acceleration || movingOverlap || overlapRegistrations || tileRegistrations || storedLocations || projectImages) {
     // At 100 samples/s, apply input between the previous and upcoming 20 ms frames.
     for (const [index, command] of commands.entries()) {
         const edge = /^([+-])(left|right|up|down|a|b)@20$/.exec(command);
@@ -757,6 +811,13 @@ for (const [index, sampleIndex] of anchors.entries()) {
             `One-shot animation holds its final image in frame ${index}`);
     }
     if (loops) assert.equal(colorAt(actual, 0, 0), colors[index], `Loop arithmetic in frame ${index}`);
+    if (spriteLifecycle) {
+        const color = index < 3 ? '000000' : index < 5 ? '003fad' : 'ff8135';
+        assert.equal(colorAt(actual, 159, 119), color, 'Lifecycle state marker');
+    }
+    if (projectiles) {
+        assert.equal(colorAt(actual, 159, 119), index === 0 ? '000000' : '249ca3', 'Projectile kind and creation marker');
+    }
     if (spriteTileQueries) {
         const backgrounds = ['000000', '78dc52', '003fad', 'ff8135', 'ff8135'];
         assert.equal(colorAt(actual, 0, 0), backgrounds[index] ?? '249ca3', `Query state in frame ${index}`);
@@ -834,6 +895,7 @@ const receipt = {
     ...(lifetimeBoundary && {lifetimeBoundary}),
     ...(tileCapacity && {tileCapacity}),
     ...(loopBoundaries && {loopBoundaries}),
+    ...(largeTileCoverage && {largeTileCoverage}),
     frames
 };
 await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
@@ -847,6 +909,8 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
     loops: 'bounded loops, control flow and integer operations',
+    spriteLifecycle: 'large sprites, live kinds and sprite lifecycle callbacks',
+    projectiles: 'named projectile launches and 64-pixel animation frames',
     spriteTileQueries: 'sprite geometry, lifespan and kind queries, seeded random values and tile queries',
     projectGameplayBatch: 'generated project files and Arcade gameplay APIs',
     projectAnimations: 'project JRES animation frames, phase, restart and default cadence',
@@ -864,6 +928,8 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     acceleration: 'fixed-point acceleration, friction, controller steering and wall response',
     animation: 'image animation timing, stop, replacement and lifecycle',
     storedLocations: 'stored tile locations, null handling and map switches',
+    tilesAfterKindChange: 'tile overlap dispatch after a live kind change',
+    wallsAfterKindChange: 'wall hit dispatch after a live kind change',
     tileRegistrations: 'ordered tile handlers, shared sprite kinds and ghost filtering',
     tileContact: 'tile collection, stationary contact and ghost flags',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};
