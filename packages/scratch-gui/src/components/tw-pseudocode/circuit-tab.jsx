@@ -17,6 +17,7 @@ import {crispLibExampleGallery, resolveCrispLibGalleryChoice} from '../../lib/cr
 import {circuitGalleryExample, fetchExampleBench, isDrawingOnlyExample, isAtmega328pCircuitFirmware, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
+import {loadWired386DXBoardModule, wired386DXEchoROM, wired386DXInterruptROM} from '../../lib/bw-machines/wired-386dx.js';
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
 import {shouldRefreshDesignerDebugState} from '../../lib/bw-debug/debug-ui-refresh.js';
 import {s040PartIds, sameS040PartIds} from '../../lib/bw-debug/s040-part-ids.js';
@@ -164,6 +165,8 @@ const DEVICE_DOCKS = new Set(['controller', 'microbit', 'arcade', 'cpx', 'ardubo
 const matchesFirmwareBoard = (part, device) => {
     const kind = normalizeDeviceId(part.kind === 'mcu' ? part.params?.device : part.kind);
     const target = normalizeDeviceId(device);
+    if (target === 'pico2') return kind === 'pi-pico' && part.params?.variant === 'pico2';
+    if (target === 'pi-pico' && part.params?.variant === 'pico2') return false;
     return kind === target || (target === 'microbit' && ['microbit-v2', 'microbit-breakout'].includes(kind));
 };
 
@@ -669,7 +672,7 @@ class CircuitTab extends React.Component {
         this._benchHandler = async event => {
             const {benchPath, exampleId, device, signal, isCurrent, galleryRequest, openInstruments, data: providedData, onResult} =
                 event.detail || {};
-            if (!benchPath) return;
+            if (!benchPath && !providedData) return;
             event.preventDefault?.();
             const request = this._codeExampleBench = {};
             const gallery = galleryRequest ?? this._galleryExampleRequest;
@@ -688,7 +691,8 @@ class CircuitTab extends React.Component {
                 if (data.nets?.length) parsed.syncWithExternalNets(data.nets);
                 if (parsed.netlistError) throw new Error(parsed.netlistError);
                 this._firmwareCircuitRequest = null;
-                this.retireCircuitDebugger();
+                const wired386DX = this.state.ui?.isI80386DXLesson?.(parsed.parts) === true;
+                this.retireCircuitDebugger(wired386DX);
                 if (!current()) { onResult?.(cancelled); return; }
                 const model = runtime.circuitModel;
                 if (model) {
@@ -707,6 +711,7 @@ class CircuitTab extends React.Component {
                 const circuitData = {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device),
                     openInstruments: openInstruments === true};
                 this.setState(() => current() ? {circuitData,
+                    ...(wired386DX && {panel: 'designer'}),
                     machineBooted: Boolean(window.__bwMachineExtracted || window.__bwPendingMedia),
                     loadingExample: null, examplesError: null} : null, () =>
                     onResult?.(current() && this.state.circuitData === circuitData ? {ok: true} : cancelled));
@@ -1376,11 +1381,12 @@ class CircuitTab extends React.Component {
         }
         if (this.state.Designer) return;
         try {
-            const [engine, m6502, z80, i8086] = await Promise.all([
+            const [engine, m6502, z80, i8086, wired386DXBoard] = await Promise.all([
                 import(/* webpackChunkName: "bw-board" */ 'bw-board'),
                 import(/* webpackChunkName: "bw-board" */ 'bw-board/m6502-extract.js'),
                 import(/* webpackChunkName: "bw-board" */ 'bw-board/z80-extract.js'),
-                import(/* webpackChunkName: "bw-board" */ 'bw-board/i8086-extract.js')
+                import(/* webpackChunkName: "bw-board" */ 'bw-board/i8086-extract.js'),
+                loadWired386DXBoardModule()
             ]);
             const extract6502Machine = m6502.extract6502Machine;
             const extractZ80Machine = z80.extractZ80Machine;
@@ -1478,7 +1484,10 @@ class CircuitTab extends React.Component {
             // legitimately not have them yet — which the panel strip reports
             // rather than hides.
             this._markReactUpdate('host:designer-load');
-            await new Promise(resolve => this.setState({Designer: ui.CircuitDesigner, ui, panels}, resolve));
+            await new Promise(resolve => this.setState({Designer: ui.CircuitDesigner, ui, panels,
+                createWired386DXBoard: wired386DXBoard.createI80386DXMemoryBoard,
+                createWired386DXEchoROM: wired386DXEchoROM(wired386DXBoard),
+                createWired386DXInterruptROM: wired386DXInterruptROM(wired386DXBoard)}, resolve));
         } catch (e) {
             // A chunk that 404s because the deploy moved on is not an error the
             // user can act on, and catching it here made it INVISIBLE to the
@@ -2843,13 +2852,14 @@ class CircuitTab extends React.Component {
                 cpu.kind === 'z80' ? 'z80' : 'i8086');
             const stm32Kind = {stm32f030: 'stm32f0', stm32g030: 'stm32g0'}[ex.authored];
             const picoImage = ex.authored === 'pico' && ex.files?.rom?.endsWith('.uf2');
+            const pico2Image = ex.authored === 'pico2' && ex.firmwareChip === 'rp2350' && ex.files?.rom?.endsWith('.elf');
             const stc89Image = ex.authored === 'stc89c52rc' && ex.files?.rom?.endsWith('.ihx');
             const microbitImage = ex.firmwareChip === 'nrf52833' && ex.authored === 'microbit' && ex.files?.rom?.endsWith('.hex');
             const firmwareDevice = avrImage ? (pick || ex.authored) : picoImage ? 'pi_pico' : ex.authored;
             const firmwareKind = avrImage ? 'avr8js' : picoImage ? 'rp2040js' : stc89Image ? 'emulator' :
-                microbitImage ? 'labwired' : ex.files?.rom?.endsWith('.bin') && stm32Kind;
+                (microbitImage || pico2Image) ? 'labwired' : ex.files?.rom?.endsWith('.bin') && stm32Kind;
             const wiredFirmware = firmwareKind && data.parts.some(part => matchesFirmwareBoard(part, firmwareDevice));
-            if ((avrImage || stc89Image || microbitImage) && !wiredFirmware) throw new Error(`The circuit has no matching ${firmwareDevice} board.`);
+            if ((avrImage || stc89Image || microbitImage || pico2Image) && !wiredFirmware) throw new Error(`The circuit has no matching ${firmwareDevice} board.`);
             const wiredCpu = circuitFirmware?.kind === 'z80' ? 'z80' : 'w65c02';
             const wiredBlink = !circuitFirmware && ex.id === 'i8086-blink' && exampleMachine === 'i8086';
             const wiredBoot = this.state.Designer?.supportsWiredExampleBoot &&
@@ -2949,7 +2959,7 @@ class CircuitTab extends React.Component {
                     const bytes = new Uint8Array(await response.arrayBuffer());
                     if (!isCurrent()) return cancelled;
                     directMedia = {format: 'firmware', kind: firmwareKind, keepCircuitView: true, startPaused,
-                        ...(microbitImage && {labwiredChip: ''}),
+                        ...((microbitImage || pico2Image) && {labwiredChip: ''}),
                         firmware: {name: romPath.split('/').pop(), device: firmwareDevice, bytes,
                             ...(stc89Image && {fCpu: 22118400})}};
                 } else if (romPath && exampleMachine && !circuitFirmware && !prepareWiredSource) {
@@ -3582,6 +3592,10 @@ class CircuitTab extends React.Component {
                     onEditorMenuActions={this.handleDesignerMenuActions}
                     onCircuitReady={c => { window.__circuit = c; if (this.props.vm && this.props.vm.runtime) this.props.vm.runtime.circuitModel = c; this.handleCircuitReady(c); }}
                     circuitData={this.state.circuitData || undefined}
+                    createWired386DXBoard={this.state.createWired386DXBoard}
+                    createWired386DXEchoROM={this.state.createWired386DXEchoROM}
+                    createWired386DXInterruptROM={this.state.createWired386DXInterruptROM}
+                    onWired386DXTerminal={this.props.onWired386DXTerminal}
                     canvasFocusToken={this.state.exampleCanvasFocus}
                     microtronicInstruments={false}
                     kim1Instruments={window.__bwMachineExtracted?.kind !== 'kim1'}

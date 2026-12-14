@@ -61,7 +61,7 @@ const ControllerPanelView = React.lazy(() =>
 );
 import tabStyles from 'react-tabs/style/react-tabs.css';
 import VM from 'scratch-vm';
-import {MACHINE_CHANGE_EVENT, subscribeProjectStop} from '../../lib/project-stop.js';
+import {announceMachineChange, MACHINE_CHANGE_EVENT, subscribeProjectStop} from '../../lib/project-stop.js';
 import Renderer from 'scratch-render';
 
 import Blocks from '../../containers/blocks.jsx';
@@ -115,6 +115,10 @@ import { createKeyboardSteer } from '../../lib/bw-machines/keyboard-steer.js';
 import { createMachineAudioSpeaker } from '../../lib/bw-machines/audio-speaker.js';
 import { runMachineConfig } from '../../lib/bw-machines/run-machine.js';
 import { getMachineStore } from '../../lib/bw-machines/machine-store-instance.js';
+import {
+    loadWired386DXSupport, openWired386DXBench, WIRED_386DX_COM1_LESSON, WIRED_386DX_IRQ_LESSON
+} from '../../lib/bw-machines/wired-386dx.js';
+import {useWired386DXTerminal} from '../../lib/bw-machines/wired-386dx-terminal.js';
 // The machine library modal — lazy so it costs nothing until "Manage machines…".
 const MachineManager = React.lazy(() =>
     import(/* webpackChunkName: "bw-machine-manager" */ '../tw-pseudocode/machine-manager.jsx'));
@@ -749,6 +753,8 @@ const GUIComponent = props => {
         controllerPanel.setMode('play');
         return () => setSimulatorTerminal(active => active === mount ? null : active);
     }, [controllerPanel]);
+    const wiredCOM1 = useWired386DXTerminal(props.vm, controllerRuntime, props.intl.locale);
+    const wiredLaunch = React.useRef(null);
     const [codeDisplay, setCodeDisplay] = React.useState(null);
     const [aceKimMachine, setAceKimMachine] = React.useState(null);
     const [chip8Session, setChip8Session] = React.useState(null);
@@ -1021,6 +1027,7 @@ const GUIComponent = props => {
                 // A run path may pass just a name; default to a simplevga screen.
                 : (typeof p.name === 'string' ? {name: p.name, type: 'simplevga'} : null);
             if (!current() || !videoFn || !widget) return;
+            wiredCOM1.retire();
             stop();                                 // replace any prior machine mirror
             setCodeDisplay(null);
             setScreenSession(null);
@@ -1058,6 +1065,8 @@ const GUIComponent = props => {
         const onStart = e => start(e && e.detail);
         const onStop = () => { if (current()) stop(); };
         const retireSurfaces = () => {
+            wiredLaunch.current = null;
+            wiredCOM1.retire();
             const previousMirror = mirror;
             const previousSteer = steer;
             const previousSpeaker = speaker;
@@ -1095,6 +1104,7 @@ const GUIComponent = props => {
             if (!current()) return () => {};
             const mount = session ? {runtime: controllerRuntime, session} : null;
             if (session) {
+                wiredCOM1.retire();
                 setCodeDisplay(null);
                 controllerPanel.setMode('play');
             }
@@ -1122,6 +1132,7 @@ const GUIComponent = props => {
         // only the screen face subscribes to, so output never re-renders the GUI.
         window.bwMountCodeDisplay = display => {
             if (!current()) return null;
+            wiredCOM1.retire();
             stop();
             setMachineTerminal(null);
             setScreenSession(null);
@@ -1137,6 +1148,7 @@ const GUIComponent = props => {
         // A frame-producing machine session ({face, title, frames, keyDown, keyUp, …}).
         window.bwMountScreenSession = session => {
             if (!current()) return null;
+            wiredCOM1.retire();
             stop();
             setMachineTerminal(null);
             setCodeDisplay(null);
@@ -1176,7 +1188,7 @@ const GUIComponent = props => {
             if (window.bwStopMachineAudio) delete window.bwStopMachineAudio;
             retireSurfaces();
         };
-    }, [controllerPanel, props.vm, controllerRuntime]);
+    }, [controllerPanel, props.vm, controllerRuntime, wiredCOM1.retire]);
 
     // Resolve the board instance from the runtime (circuit-tab creates it).
     //
@@ -1320,12 +1332,58 @@ const GUIComponent = props => {
     // a machine from it boots via the shared runMachineConfig bridge — so its
     // screen/keyboard land in the Widgets pane like any other machine.
     const [showMachines, setShowMachines] = React.useState(null);
+    const [{memory: hasWiredMemory, com1: hasWiredCOM1, irq: hasWiredIRQ}, setWired386Support] = React.useState({});
+    const machinesOpen = Boolean(showMachines);
+    React.useEffect(() => {
+        if (!machinesOpen) return;
+        let current = true;
+        loadWired386DXSupport().then(supported => {
+            if (current) setWired386Support(supported);
+        }).catch(() => {
+            if (current) setWired386Support({});
+        });
+        return () => { current = false; };
+    }, [machinesOpen]);
     const [standaloneMachine, setStandaloneMachine] = React.useState(false);
     const machineControllerOnly = standaloneMachine && dockMode === 'controller';
     const focusMachineController = () => {
         setStandaloneMachine(true);
         setStagePaneVisible(true);
         setDockMode('controller');
+    };
+    const openWiredCircuit = lesson => async signal => {
+        const runtime = vm.runtime;
+        const stage = runtime?.getTargetForStage?.();
+        const request = {};
+        const ownsWorkspace = () => !signal?.aborted && vm.runtime === runtime &&
+            runtime?.getTargetForStage?.() === stage;
+        const isCurrent = () => wiredLaunch.current === request && ownsWorkspace();
+        if (!runtime || !stage || !ownsWorkspace()) return false;
+        wiredLaunch.current = request;
+        try {
+            if (!await openWired386DXBench(window, {signal, isCurrent, lesson}) || !isCurrent()) return false;
+            vm.stopAll();
+            if (!isCurrent()) return false;
+            wiredLaunch.current = null;
+            announceMachineChange();
+            if (wiredLaunch.current || !ownsWorkspace()) return false;
+            wiredLaunch.current = request;
+            setStandaloneMachine(false);
+            if (!isCurrent()) return false;
+            if (lesson === WIRED_386DX_COM1_LESSON) {
+                wiredCOM1.select({vm, runtime, stage});
+                controllerPanel.setMode('play');
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                if (isCollapsed(props.paneLayout?.right?.size)) props.onSetPaneSize?.('right', 'm');
+            } else {
+                setCircuitView({fullWidth: true, dock: 'off', rightPaneVisible: false});
+            }
+            if (!isCurrent()) return false;
+            props.onActivateTab(CIRCUIT_TAB_INDEX);
+            return true;
+        } finally {
+            if (wiredLaunch.current === request) wiredLaunch.current = null;
+        }
     };
     const returnToCode = () => {
         setStandaloneMachine(false);
@@ -1423,6 +1481,9 @@ const GUIComponent = props => {
                     }
                     return started;
                 }}
+                onOpenWired386DX={hasWiredMemory ? openWiredCircuit() : undefined}
+                onOpenWired386DXIRQ={hasWiredIRQ ? openWiredCircuit(WIRED_386DX_IRQ_LESSON) : undefined}
+                onOpenWired386DXCOM1={hasWiredCOM1 ? openWiredCircuit(WIRED_386DX_COM1_LESSON) : undefined}
                 onRunM68k={session => {
                     startStandaloneTerminal(session);
                     focusMachineController();
@@ -1490,6 +1551,7 @@ const GUIComponent = props => {
                 }}
                 onRunChip8={session => {
                     props.vm.stopAll();
+                    wiredCOM1.retire();
                     window.bwStopMachineVideo?.();
                     setMachineTerminal(null);
                     setCodeDisplay(null);
@@ -1511,6 +1573,7 @@ const GUIComponent = props => {
                 }}
                 onRunAceKim={machine => {
                     props.vm.stopAll();
+                    wiredCOM1.retire();
                     window.bwStopMachineVideo?.();
                     focusMachineController();
                     setAceKimMachine(machine);
@@ -1881,7 +1944,9 @@ const GUIComponent = props => {
                                     {codeFirst ? renderBlocksPane() : renderCodePane(activeTabIndex === codeTabIndex)}
                                 </TabPanel>
                                 <TabPanel className={tabClassNames.tabPanel}>
-                                    <EditorErrorBoundary name="Circuit"><CircuitTab /></EditorErrorBoundary>
+                                    <EditorErrorBoundary name="Circuit">
+                                        <CircuitTab onWired386DXTerminal={wiredCOM1.publishPort} />
+                                    </EditorErrorBoundary>
                                 </TabPanel>
                                 {showFpga ? (
                                     <TabPanel className={tabClassNames.tabPanel}>
@@ -2039,7 +2104,7 @@ const GUIComponent = props => {
                                             manageBoardBinding={false}
                                             vm={vm}
                                             machineConsole={machineConsole}
-                                            machineTerminal={machineTerminal}
+                                            machineTerminal={dockMode === 'controller' ? wiredCOM1.terminal || machineTerminal : machineTerminal}
                                             codeDisplay={codeDisplay}
                                             microbitWidget={dockMode === 'microbit' ? (
                                                 <React.Suspense fallback={null}><MicrobitSimPane vm={vm} mountControllerSerial={mountSimulatorTerminal} /></React.Suspense>
