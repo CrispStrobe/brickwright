@@ -402,3 +402,17 @@ test('named Arcade images resolve in tilemaps, edits, sprites and backdrops', as
         .replace('namespace myTiles {', 'namespace myTiles {\n    export const wide = img`22222222222222222`'),
     'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 16 × 16/);
 });
+
+test('Arcade tile overlap binds the watched image and callback location to native tile edits', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-contact-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-contact-game.ts');
+    assert.match(result, /game_watch_tile\(tile_overlap_slot, &arcade_tile_\d+\)/);
+    assert.match(result, /arcade_overlap_tile\(int32_t tile_column, int32_t tile_row\)[\s\S]*?game_set_tile\(tile_column, tile_row,/);
+    assert.match(result, /ARCADE_GHOST_THROUGH_TILES/);
+    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'hero.x += 1'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Move sprites outside the synchronous tile overlap callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'player.destroy()'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Destroy sprites outside the synchronous tile overlap callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('location.column >= 2', 'location.x >= 2'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Use column or row to read the tile overlap location/);
+});

@@ -390,6 +390,26 @@ Schedule tile writes outside synchronous wall-hit callbacks, where collision
 processing is still in progress.
 
 
+## Tile overlap events
+
+Register one synchronous `scene.onOverlapTile(kind, image, handler)` for a
+kind with one named sprite. Use a literal or named image for the tile. The
+handler can read `location.column` and `location.row` and pass the location
+directly to tile queries and edits. It can replace a collected tile so it
+fires once per pickup. Schedule sprite movement, destruction and map changes
+outside this callback.
+
+The [fixture](../scripts/probes/arcade-linux-aot/tile-contact-game.ts)
+collects two coins while moving. It restores a coin under a stationary
+sprite, verifies that `GhostThroughTiles` suppresses contact, then collects
+it when the flag clears. `GhostThroughWalls` lets the sprite collect a tile
+behind a wall. The score marker confirms the contact effects before drawing.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-contact tileContact
+```
+
+
 ## Walls and hit callbacks
 
 The [wall fixture](../scripts/probes/arcade-linux-aot/wall-game.ts) moves a
@@ -416,8 +436,8 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven physics, wall bounce and automatic destruction, tile
-overlap events, editing map cells at runtime, project asset lookup, camera
+Velocity-driven physics, wall bounce and automatic destruction, general tile
+overlap handlers, stored tile locations, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.
 

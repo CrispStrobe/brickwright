@@ -55,6 +55,8 @@ static struct {
 } camera = {.follow = -1};
 static struct arcade_tilemap *tilemap;
 static uint64_t tilemap_generation;
+static const struct arcade_tile_image *watched_tile;
+static unsigned watched_slot;
 static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
@@ -285,11 +287,15 @@ static bool map_wall(const struct arcade_tilemap *map, int64_t column, int64_t r
     return outside_tilemap(map, column, row) || map->walls[row * map->width + column];
 }
 
+static bool tile_images_equal(const struct arcade_tile_image *a, const struct arcade_tile_image *b) {
+    return a->width == b->width && a->height == b->height &&
+        memcmp(a->pixels, b->pixels, (size_t)a->width * a->height) == 0;
+}
+
 static int tile_image_index(struct arcade_tilemap *map, const struct arcade_tile_image *image) {
     for (int i = 0; i < map->image_count; i++) {
         const struct arcade_tile_image *candidate = &map->images[i];
-        if (candidate->width == image->width && candidate->height == image->height &&
-            memcmp(candidate->pixels, image->pixels, (size_t)image->width * image->height) == 0) return i;
+        if (tile_images_equal(candidate, image)) return i;
     }
     if (map->image_count == ARCADE_TILE_LIMIT) return -1;
     const int index = map->image_count++;
@@ -411,6 +417,40 @@ static void collide_axis(unsigned slot, const struct arcade_tilemap *map, struct
     }
 }
 
+void game_watch_tile(unsigned slot, const struct arcade_tile_image *tile) {
+    watched_slot = slot;
+    watched_tile = tile;
+}
+
+static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map) {
+    if (!watched_tile || watched_slot != slot) return;
+    const struct arcade_sprite *sprite = &sprites[slot];
+    if (!sprite->alive || sprite->flags & (ARCADE_RELATIVE_TO_CAMERA | ARCADE_GHOST_THROUGH_TILES)) return;
+    const struct wall_bounds ink = ink_bounds(sprite);
+    const int64_t x = sprite->x2 - sprite->width, y = sprite->y2 - sprite->height;
+    const int size = 2 * map->size;
+    const int64_t left = floor_divide(x + 2 * ink.left + 1, size);
+    const int64_t right = floor_divide(x + 2 * ink.right + 1, size);
+    const int64_t top = floor_divide(y + 2 * ink.top + 1, size);
+    const int64_t bottom = floor_divide(y + 2 * ink.bottom + 1, size);
+    // A sprite is at most 16 pixels across and a tile is at least 4 pixels.
+    struct { int32_t column, row; } contacts[25];
+    unsigned count = 0;
+    for (int64_t column = left; column <= right; column++) {
+        for (int64_t row = top; row <= bottom; row++) {
+            if (map_wall(map, column, row) && !(sprite->flags & ARCADE_GHOST_THROUGH_WALLS)) continue;
+            contacts[count].column = (int32_t)column;
+            contacts[count++].row = (int32_t)row;
+        }
+    }
+    for (unsigned index = 0; index < count; index++) {
+        const int32_t column = contacts[index].column, row = contacts[index].row;
+        if (tile_images_equal(&map->images[map_tile_index(map, column, row)], watched_tile)) {
+            arcade_overlap_tile(column, row);
+        }
+    }
+}
+
 static void move_sprite(unsigned slot, int64_t x2, int64_t y2) {
     const int64_t limit = 2 * (int64_t)POSITION_LIMIT;
     if (x2 < -limit || x2 > limit || y2 < -limit || y2 > limit) {
@@ -429,10 +469,12 @@ static void move_sprite(unsigned slot, int64_t x2, int64_t y2) {
         return;
     }
     if (sprite->clipping && !is_on_wall(sprite, map)) sprite->clipping = false;
-    if (!blocks_on_wall(sprite)) return;
-    const struct wall_bounds ink = ink_bounds(sprite);
-    if (dx) collide_axis(slot, map, ink, true, dx > 0, dy);
-    if (dy && blocks_on_wall(sprite)) collide_axis(slot, map, ink, false, dy > 0, 0);
+    if (blocks_on_wall(sprite)) {
+        const struct wall_bounds ink = ink_bounds(sprite);
+        if (dx) collide_axis(slot, map, ink, true, dx > 0, dy);
+        if (dy && blocks_on_wall(sprite)) collide_axis(slot, map, ink, false, dy > 0, 0);
+    }
+    observe_tile_overlap(slot, map);
 }
 
 int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding) {
@@ -605,6 +647,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
             struct arcade_sprite *sprite = &sprites[creation_order[index]];
             if (sprite->clipping && !is_on_wall(sprite, tilemap)) sprite->clipping = false;
         }
+        observe_tile_overlap(watched_slot, tilemap);
     }
     arcade_observe_overlap();
     arcade_tick(millis);

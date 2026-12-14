@@ -55,6 +55,10 @@ const fixtures = {
         filename: 'tilemap-game.ts',
         commands: ['right', 'left', 'a', 'a', 'a']
     },
+    tileContact: {
+        filename: 'tile-contact-game.ts',
+        commands: ['right', 'right', 'right', 'right', 'right', 'down', 'wait=50', 'up', 'b', 'wait=50']
+    },
     tileEdits: {
         filename: 'tile-edit-game.ts',
         commands: ['right', 'a', 'right', 'b', 'up', 'b', 'left', 'down'],
@@ -104,6 +108,7 @@ const updates = fixture === 'updates';
 const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
+const tileContact = fixture === 'tileContact';
 const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -178,6 +183,10 @@ if (lifetime) {
     assert.deepEqual(native.map(positions), hero.map(([x, y]) => [under, above, [2, x, y, 4, 4], hud]));
     assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
         [[0, 0], [32, 24], [0, 0], [0, 0], [24, 28], [0, 0]]);
+} else if (tileContact) {
+    const centers = [10, 13, 16, 19, 22, 25, 25, 25, 25, 31, 31];
+    const scores = [10, 10, 13, 13, 13, 16, 16, 16, 19, 22, 22];
+    assert.deepEqual(native.map(positions), centers.map((x, index) => [[0, x, 12, 4, 4], [1, scores[index], 29, 2, 2]]));
 } else if (tileEdits) {
     const centers = [20, 22, 22, 25, 25, 25, 25, 25, 25];
     assert.deepEqual(native.map(positions), centers.map(x => [[0, x, 12, 4, 4], [1, 10, 40, 2, 2]]));
@@ -273,7 +282,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits) {
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -418,6 +427,12 @@ for (const [index, sampleIndex] of anchors.entries()) {
             assert.deepEqual(colors, ['003fad', '78dc52', '87f2ff']);
         }
     }
+    if (tileContact) {
+        const coins = ['111', '111', '011', '011', '011', '001', '011', '011', '001', '000', '000'];
+        for (const [offset, present] of [...coins[index]].entries()) {
+            assert.equal(colorAt(actual, 16 + offset * 8, 8), present === '1' ? 'fff609' : '000000');
+        }
+    }
     if (namedImages) assert.equal(colorAt(actual, 0, 0), 'ff93c4', `Named backdrop in frame ${index}`);
     if (tileEdits) {
         const tiles = ['ff2121', 'ff2121', '78dc52', '78dc52', '003fad', '003fad', '78dc52', '78dc52', '000000'];
@@ -460,5 +475,6 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
     namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
+    tileContact: 'tile collection, stationary contact and ghost flags',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);
