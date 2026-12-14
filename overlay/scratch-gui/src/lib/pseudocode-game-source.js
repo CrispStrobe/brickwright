@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import SB3Creator from './sb3-creator.js';
+import SB3Creator from './sb3-creator-register-art.js';
 import {loadSb3} from './sb3-creator-game-export.js';
 
 class GameSourceCreator extends SB3Creator {
