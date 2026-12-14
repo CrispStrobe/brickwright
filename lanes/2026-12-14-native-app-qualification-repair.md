@@ -17,3 +17,15 @@ and canonical Controller/bw8051 provenance regeneration. Preserve the FreeDOS
 admission checks and immutable historical receipts. The pinned bw8051 payload
 tree is unchanged; regenerate through the owning scripts, including archives
 and tracked mirrors, without changing guest code.
+
+The remaining reproduced integration fixtures are also scoped here:
+`camera-native-sharing`, `circuit-rendering-regressions`,
+`robot-lab-addon-shards`, `relay-room-machines`, `steamboat-catalog`, and the
+CrispLib target-reseating harness. Preserve their behavior and hardware
+connectivity assertions. Classify ST7735R honestly in the owned part-profile
+registry and regenerate its documentation; do not claim an unsupported
+ILI9341 emitter. Annotate only the four reviewed ambient-tool calls in native
+package qualification and example-matrix provenance using the existing audit
+mechanism. The global audit ceiling stays unchanged. Physical fixture seating
+and the supplier's missing keypad footprint remain separate implementation
+work, with their tests kept failing until the assets are corrected.
