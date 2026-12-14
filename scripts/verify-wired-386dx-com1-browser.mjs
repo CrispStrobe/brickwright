@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright';
+import {verifyWired386DXBuild} from './lib/wired-386dx-build.mjs';
 
-const url = process.argv[2];
-assert.ok(url, 'Pass the URL of the built Brickwright application.');
+const [url, ...options] = process.argv.slice(2);
+assert.ok(url && (options.length === 0 || (options.length === 1 && options[0] === '--irq')),
+    'Usage: node scripts/verify-wired-386dx-com1-browser.mjs <built app URL> [--irq]');
+const {commit, board, ui} = await verifyWired386DXBuild(url);
+console.log(`Brickwright ${commit}, bw-board ${board}, bw-circuit-ui ${ui}`);
+const {chromium} = await import('playwright');
 const browser = await chromium.launch({
     headless: true,
     ...(process.platform === 'linux' ? {args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']} : {}),
@@ -15,13 +19,6 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
-    const manifestResponse = await page.request.get(new URL('brickwright-build.json', url).href);
-    assert.ok(manifestResponse.ok(), 'Could not read the app build manifest.');
-    const {schema, product, commit} = await manifestResponse.json();
-    assert.equal(schema, 2);
-    assert.equal(product, 'Brickwright');
-    if (process.env.GITHUB_SHA) assert.equal(commit, process.env.GITHUB_SHA.slice(0, 7));
-
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     const library = page.getByTestId('bw-machine-manager');
     const paths = library.getByTestId('bw-mm-path-i80386');
@@ -105,7 +102,7 @@ try {
     await circuitStatus.getByRole('status').filter({hasText: 'POST 0x5A'}).waitFor();
     console.log('A disconnected COM1 wire faults, and replacing the circuit removes its terminal and preserves the POST lesson.');
 
-    if (process.argv.includes('--irq')) {
+    if (options.includes('--irq')) {
         await openMachines();
         const irq = library.getByTestId('bw-mm-wired-386dx-irq-open');
         await paths.selectOption('functional');
