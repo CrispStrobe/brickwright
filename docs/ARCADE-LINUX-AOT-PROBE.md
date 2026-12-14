@@ -549,12 +549,15 @@ processing is still in progress.
 
 ## Tile overlap events
 
-Register one synchronous `scene.onOverlapTile(kind, image, handler)` for a
-kind with one named sprite. Use a literal or named image for the tile. The
+Register up to 16 synchronous `scene.onOverlapTile(kind, image, handler)`
+callbacks. Each receives whichever live sprite of the registered kind
+touches the matching tile. Use a literal or named image for the tile. The
 handler can read `location.column` and `location.row` and pass the location
-directly to tile queries and edits. It can replace a collected tile so it
-fires once per pickup. Schedule sprite movement, destruction and map changes
-outside this callback.
+directly to tile queries and edits. The host selects handlers for a
+location before invoking them in registration order. Replacing the tile
+during the first handler leaves the rest of that contact's handlers
+selected and prevents another pickup from the old tile. Schedule sprite
+movement, destruction and map changes outside this callback.
 
 The [fixture](../scripts/probes/arcade-linux-aot/tile-contact-game.ts)
 collects two coins while moving. It restores a coin under a stationary
@@ -564,6 +567,15 @@ behind a wall. The score marker confirms the contact effects before drawing.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-contact tileContact
+```
+
+The [registration fixture](../scripts/probes/arcade-linux-aot/tile-registrations-game.ts)
+checks two players collecting different coins, another sprite kind
+triggering its own handler, two handlers seeing the same contact after an
+edit, and a ghosted sprite leaving a coin in place.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-registrations tileRegistrations
 ```
 
 
@@ -593,8 +605,8 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-General tile overlap handlers, stored tile locations, project asset lookup, camera
-shake, multiple tile or wall registrations and installable platform packages remain
+Stored tile locations, project asset lookup, camera shake, multiple wall
+registrations and installable platform packages remain
 roadmap work.
 
 

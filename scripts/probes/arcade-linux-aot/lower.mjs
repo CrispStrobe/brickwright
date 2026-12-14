@@ -70,7 +70,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const updates = [];
     let layerCount = 0;
     const overlaps = [];
-    let wallHandler, tileHandler, contact;
+    const tileOverlaps = [];
+    let wallHandler, contact;
     const callbackSprites = new Map();
     const globals = new Map();
     const tilemaps = new Map();
@@ -493,13 +494,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             }
             wallHandler = {node: kind, kind: spriteKind(kind), callback};
         } else if (api === 'scene.onOverlapTile') {
-            if (tileHandler) refuse(form, 'This probe supports one sprite tile overlap registration.');
+            if (tileOverlaps.length === 16) refuse(form, 'Use up to 16 tile overlap registrations.');
             const [kind, image, callback] = call(form, 3);
             if (!syncCallback(callback, 2)) {
                 refuse(callback, 'Expected a synchronous tile overlap callback with sprite and location parameters.');
             }
-            tileHandler = {node: kind, kind: spriteKind(kind), callback};
-            start.push(located(statement, `game_watch_tile(tile_overlap_slot, ${imageReference(image)});`));
+            tileOverlaps.push({node: kind, kind: spriteKind(kind), callback, image: imageReference(image), statement});
         } else if (api === 'scene.addBackgroundLayer') {
             if (layerCount === 4) refuse(form, 'This probe supports up to four parallax background layers.');
             if (form.arguments.length < 1 || form.arguments.length > 3) {
@@ -663,11 +663,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         callbackSprites.clear();
         return 'static ' + functionCode(handler, effects);
     });
-    const locationCallback = (handler, kind, prefix) => {
-        if (!handler) return null;
-        const actors = [...sprites.values()].filter(sprite => sprite.kind === handler.kind);
-        if (actors.length !== 1) refuse(handler.node, `Declare exactly one named sprite of the registered ${kind} kind.`);
-        const [{slot}] = actors;
+    const contactActors = (handler) => [...sprites.values()].filter(sprite => sprite.kind === handler.kind);
+    const locationCallback = (handler, kind, prefix, slot) => {
         for (const [index, parameter] of handler.callback.parameters.entries()) {
             const id = parameter.name;
             const type = index === 0 ? 'Sprite' : 'tiles.Location';
@@ -685,20 +682,32 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         for (const key of callbackSprites.keys()) reserved.delete(key);
         callbackSprites.clear();
         contact = null;
-        return {slot, effects};
+        return effects;
     };
-    const wall = locationCallback(wallHandler, 'wall', 'wall');
-    const tile = locationCallback(tileHandler, 'tile overlap', 'tile');
     const wallArguments = ['(void)slot;', '(void)wall_column;', '(void)wall_row;'];
-    if (wall) wallArguments.push(`if (slot == ${wall.slot}) ${body(wall.effects)}`);
+    if (wallHandler) {
+        const actors = contactActors(wallHandler);
+        if (actors.length !== 1) refuse(wallHandler.node, 'Declare exactly one named sprite of the registered wall kind.');
+        const [{slot}] = actors;
+        const effects = locationCallback(wallHandler, 'wall', 'wall', slot);
+        wallArguments.push(`if (slot == ${slot}) ${body(effects)}`);
+    }
+    const tileHandlers = tileOverlaps.map((handler, index) => {
+        const actors = contactActors(handler);
+        if (!actors.length) refuse(handler.node, 'Declare at least one named sprite of the registered tile overlap kind.');
+        const mask = actors.reduce((mask, {slot}) => mask | (1 << slot), 0);
+        const symbol = `arcade_tile_overlap_${index}`;
+        start.push(located(handler.statement, `game_register_tile_overlap(${mask}, ${handler.image}, ${symbol});`));
+        return `static void ${symbol}(unsigned tile_slot, int32_t tile_column, int32_t tile_row) ${body([
+            '(void)tile_slot;', '(void)tile_column;', '(void)tile_row;',
+            ...locationCallback(handler, 'tile overlap', 'tile', 'tile_slot')
+        ])}`;
+    });
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,
-        ...(tile ? [`static const unsigned tile_overlap_slot = ${tile.slot};`] : []),
-        ...declared, ...procedures, ...overlapHandlers, functionCode('arcade_start', start),
+        ...declared, ...procedures, ...overlapHandlers, ...tileHandlers, functionCode('arcade_start', start),
         `void arcade_tick(uint64_t millis) ${body(frame)}`,
         `void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row) ${body(wallArguments)}`,
-        `void arcade_overlap_tile(int32_t tile_column, int32_t tile_row) ${body([
-            '(void)tile_column;', '(void)tile_row;', ...(tile?.effects || [])
-        ])}`, ...controllerHandlers
+        ...controllerHandlers
     ].join('\n\n') + '\n';
 }

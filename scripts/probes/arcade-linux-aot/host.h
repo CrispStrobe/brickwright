@@ -37,7 +37,8 @@ struct arcade_tilemap {
 };
 
 void game_set_tilemap(struct arcade_tilemap *map);
-void game_watch_tile(unsigned slot, const struct arcade_image *tile);
+void game_register_tile_overlap(unsigned slots, const struct arcade_image *tile,
+        void (*callback)(unsigned, int32_t, int32_t));
 void game_set_tile(int32_t column, int32_t row, const struct arcade_image *tile);
 void game_set_wall(int32_t column, int32_t row, bool on);
 bool game_tile_equals(int32_t column, int32_t row, const struct arcade_image *tile);
@@ -78,7 +79,6 @@ uint64_t game_runtime_ms(void);
 void arcade_start(void);
 void arcade_tick(uint64_t millis);
 void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row);
-void arcade_overlap_tile(int32_t tile_column, int32_t tile_row);
 enum arcade_button {
     ARCADE_BUTTON_LEFT, ARCADE_BUTTON_RIGHT, ARCADE_BUTTON_A,
     ARCADE_BUTTON_UP, ARCADE_BUTTON_DOWN, ARCADE_BUTTON_B, ARCADE_BUTTON_COUNT

@@ -404,8 +404,8 @@ test('named Arcade images resolve in tilemaps, edits, sprites and backdrops', as
 test('Arcade tile overlap binds the watched image and callback location to native tile edits', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-contact-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'tile-contact-game.ts');
-    assert.match(result, /game_watch_tile\(tile_overlap_slot, &arcade_tile_\d+\)/);
-    assert.match(result, /arcade_overlap_tile\(int32_t tile_column, int32_t tile_row\)[\s\S]*?game_set_tile\(tile_column, tile_row,/);
+    assert.match(result, /game_register_tile_overlap\(1, &arcade_tile_\d+, arcade_tile_overlap_0\)/);
+    assert.match(result, /arcade_tile_overlap_0\(unsigned tile_slot, int32_t tile_column, int32_t tile_row\)[\s\S]*?game_set_tile\(tile_column, tile_row,/);
     assert.match(result, /ARCADE_GHOST_THROUGH_TILES/);
     assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'hero.x += 1'), 'tile-contact-game.ts'),
         /tile-contact-game\.ts:\d+:\d+ Move sprites outside the synchronous tile overlap callback/);
@@ -526,4 +526,19 @@ test('Arcade emits distinct callbacks for repeated and reversed overlap pairs', 
     const registrations = [...lowerArcadeProbe(source).matchAll(/game_register_overlap\((\d+), (\d+), arcade_overlap_(\d+)\)/g)];
     assert.deepEqual(registrations.map(match => match.slice(1).map(Number)),
         [[2, 0, 0], [1, 0, 1], [0, 1, 2], [2, 1, 3], [3, 1, 4]]);
+});
+
+test('Arcade tile handlers receive the triggering sprite and support repeated registrations', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-registrations-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-registrations-game.ts');
+    const registrations = [...result.matchAll(/game_register_tile_overlap\((\d+), (&arcade_tile_\d+), arcade_tile_overlap_(\d+)\)/g)];
+    assert.deepEqual(registrations.map(match => [Number(match[1]), Number(match[3])]), [[3, 0], [3, 1], [4, 2]]);
+    assert.equal(registrations[0][2], registrations[1][2]);
+    assert.match(result, /game_image\(tile_slot, 2, 2, pixels\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('scene.onOverlapTile(SpriteKind.Enemy, hazard',
+        'scene.onOverlapTile(SpriteKind.Projectile, hazard'), 'tile-registrations-game.ts'),
+        /tile-registrations-game\.ts:\d+:\d+ Declare at least one named sprite of the registered tile overlap kind/);
+    const extra = '\nscene.onOverlapTile(SpriteKind.Player, coin, (runner, contact) => {})';
+    assert.throws(() => lowerArcadeProbe(source + extra.repeat(14), 'tile-registrations-game.ts'),
+        /tile-registrations-game\.ts:\d+:\d+ Use up to 16 tile overlap registrations/);
 });
