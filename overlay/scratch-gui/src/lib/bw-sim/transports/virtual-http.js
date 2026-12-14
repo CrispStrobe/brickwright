@@ -11,6 +11,7 @@
 // `fetch`. It honours an AbortSignal (ev3dev's fetchWithTimeout aborts after its timeout).
 
 import {createHostPropertyLeases} from './host-property-lease.js';
+import {findVirtualEndpoint} from './virtual-endpoint-scope.js';
 
 const endpoints = [];
 const acquireFetch = createHostPropertyLeases();
@@ -31,32 +32,33 @@ const loopback = host => ['localhost', '127.0.0.1', '[::1]', '::1'].includes(hos
  *          handle: (request: {method: string, url: URL, path: string, query: URLSearchParams,
  *                             headers: object, body: string|null, json: () => any}) => any}} endpoint
  *   host defaults to loopback; handle returns {status?, json?, body?} (or a Promise of one)
+ * @param {{scopeHost?: object}} [options] restrict this endpoint to wrappers on one host
  * @returns {() => void} the removal
  */
-export const registerVirtualHttp = endpoint => {
+export const registerVirtualHttp = (endpoint, {scopeHost} = {}) => {
     if (!endpoint || !Number.isInteger(endpoint.port) || endpoint.port < 1 || endpoint.port > 65535 || typeof endpoint.handle !== 'function') {
         throw new TypeError('a virtual HTTP endpoint needs a port and handle()');
     }
     if (endpoint.matches !== undefined && typeof endpoint.matches !== 'function') {
         throw new TypeError('a virtual HTTP endpoint path matcher must be a function');
     }
-    const entry = {endpoint, active: true, pending: new Set()};
+    const entry = {endpoint, scopeHost, active: true, pending: new Set()};
     endpoints.push(entry);
     return () => removeEndpoint(entry);
 };
 
 export const clearVirtualHttpForTest = () => { for (const entry of [...endpoints]) removeEndpoint(entry); };
 
-const httpEntryFor = value => {
+const httpEntryFor = (value, scopeHost) => {
     let url;
     try { url = new URL(String(value)); } catch { return null; }
     if (!['http:', 'https:'].includes(url.protocol)) return null;
     const port = Number(url.port || (url.protocol === 'https:' ? 443 : 80));
-    return endpoints.find(({endpoint: e}) => e.port === port && (e.host ? e.host === url.hostname : loopback(url.hostname)) &&
-        (!e.protocols || e.protocols.includes(url.protocol.slice(0, -1))) && (!e.matches || e.matches(url))) || null;
+    return findVirtualEndpoint(endpoints, scopeHost, e => e.port === port && (e.host ? e.host === url.hostname : loopback(url.hostname)) &&
+        (!e.protocols || e.protocols.includes(url.protocol.slice(0, -1))) && (!e.matches || e.matches(url)));
 };
 
-export const httpEndpointFor = value => httpEntryFor(value)?.endpoint || null;
+export const httpEndpointFor = (value, scopeHost) => httpEntryFor(value, scopeHost)?.endpoint || null;
 
 const readBody = async (request, signal) => {
     if (!request.body) return null;
@@ -99,7 +101,7 @@ export const installVirtualFetch = ({host = typeof window === 'undefined' ? glob
         const wrapped = async function fetch (...args) {
             const [input, init] = args;
             const href = typeof input === 'string' || input instanceof URL ? String(input) : input?.url;
-            const entry = active() ? httpEntryFor(href) : null;
+            const entry = active() ? httpEntryFor(href, host) : null;
             if (!entry) {
                 if (typeof before !== 'function') throw new TypeError('fetch failed');
                 return before.apply(host, args);

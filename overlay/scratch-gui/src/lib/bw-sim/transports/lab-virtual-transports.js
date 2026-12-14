@@ -36,6 +36,7 @@ const releaseAll = releases => {
  */
 export const createLabVirtualTransports = ({host = globalThis,
     navigatorHost = typeof navigator === 'undefined' ? null : navigator} = {}) => {
+    const routeScope = {scopeHost: host};
     let enabled = false;
     let disposed = false;
     let scene = null;
@@ -43,6 +44,28 @@ export const createLabVirtualTransports = ({host = globalThis,
     let binding = null;
     let transition = 0;
     let wrappers = null;
+    let disposal = null;
+    const retirements = new Set();
+    const release = releases => {
+        if (!releases.length) return Promise.resolve();
+        let start;
+        const promise = new Promise((resolve, reject) => {
+            start = () => releaseAll(releases).then(resolve, reject);
+        });
+        retirements.add(promise);
+        const forget = () => { retirements.delete(promise); };
+        promise.then(forget, forget);
+        // Retirement callbacks can synchronously re-enter the controller.
+        start();
+        return promise;
+    };
+    const settle = async pending => {
+        const results = await Promise.allSettled(pending);
+        const errors = results.filter(result => result.status === 'rejected').map(result => result.reason);
+        if (errors.length === 1) throw errors[0];
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab connection cleanup failed');
+    };
+    const waitForRetirements = () => settle(retirements);
     const superseded = Symbol('superseded connection setup');
     const take = owner => {
         if (!owner) return [];
@@ -86,7 +109,7 @@ export const createLabVirtualTransports = ({host = globalThis,
                 add(() => registerVirtualBridge({port, framing, peripheral: guarded(peripheral),
                     claimUnavailable: true, matches: bridgePath,
                     onStatus: request => request?.command === 'status' ?
-                        {status: current() && peripheral.available() ? 'connected' : 'unavailable', virtual: true, id: peripheral.id} : null}));
+                        {status: current() && peripheral.available() ? 'connected' : 'unavailable', virtual: true, id: peripheral.id} : null}, routeScope));
             }
             // The HTTP producers connect devices[0]. Offer only the selected LWP3
             // brick (the pane's first radio brick when no target was specified).
@@ -103,9 +126,9 @@ export const createLabVirtualTransports = ({host = globalThis,
                     throw new DOMException('The virtual connection was closed.', 'AbortError');
                 }
                 return ble(request);
-            }}));
+            }}, routeScope));
             const ev3dev = createVirtualEv3dev(hubOf(recordFor('ev3')));
-            add(() => registerVirtualHttp({port: 8080, matches: ev3devPath, handle: ev3dev}));
+            add(() => registerVirtualHttp({port: 8080, matches: ev3devPath, handle: ev3dev}, routeScope));
             const serial = [ev3, nxt].filter(peripheral => peripheral.available());
             add(() => installVirtualSerial({host: navigatorHost,
                 peripherals: () => current() ? serial : [], granted: true}));
@@ -128,13 +151,14 @@ export const createLabVirtualTransports = ({host = globalThis,
         const failedBinding = failure?.setupFailure ? failure.owner : null;
         const releases = [...take(failedBinding), ...take(ownWrappers)];
         if (binding === failedBinding) binding = null;
-        if (wrappers === ownWrappers) wrappers = null;
-        if (transition === request) {
+        const ownsWrappers = ownWrappers && wrappers === ownWrappers;
+        if (ownsWrappers) wrappers = null;
+        if (transition === request || ownsWrappers) {
             enabled = false;
             releases.push(...take(wrappers), ...unbind());
             wrappers = null;
         }
-        return Promise.allSettled([previousCleanup, releaseAll(releases)]).then(results => {
+        return Promise.allSettled([previousCleanup, release(releases)]).then(results => {
             const cleanupErrors = results.filter(r => r.status === 'rejected').map(r => r.reason);
             if (cleanupErrors.length) throw new AggregateError([error, ...cleanupErrors], 'Robot Lab connection setup and cleanup failed');
             if (error === superseded) return;
@@ -149,15 +173,16 @@ export const createLabVirtualTransports = ({host = globalThis,
             if (hubId !== null && (typeof hubId !== 'string' || !next?.hubs.some(record => record.id === hubId))) {
                 throw new TypeError('The selected virtual brick is not in this Robot Lab scene.');
             }
-            if (scene === next && targetId === hubId) return Promise.resolve();
+            if (scene === next && targetId === hubId) return waitForRetirements();
             const request = ++transition;
             const releases = unbind();
             scene = next;
             targetId = hubId;
             // Release old endpoints before registering the new ones, so a
             // matching URL cannot briefly find an obsolete registration.
-            const cleanup = releaseAll(releases);
-            if (enabled && transition === request) {
+            release(releases);
+            const cleanup = waitForRetirements();
+            if (enabled && wrappers?.ready && transition === request) {
                 try { bind(); } catch (error) { return rollback(error, cleanup, request); }
             }
             return cleanup;
@@ -165,26 +190,30 @@ export const createLabVirtualTransports = ({host = globalThis,
         setEnabled (next) {
             assertLive();
             if (typeof next !== 'boolean') throw new TypeError('virtual routing needs a boolean');
-            if (enabled === next) return Promise.resolve();
+            if (enabled === next) return waitForRetirements();
             const request = ++transition;
             enabled = next;
             if (next) {
-                const owner = {active: true, releases: []};
+                const owner = {active: true, ready: false, releases: []};
                 wrappers = owner;
-                const current = () => enabled && !disposed && wrappers === owner && transition === request;
+                const current = () => enabled && !disposed && wrappers === owner;
                 try {
                     retain(owner, () => installVirtualBridge({host}), current);
                     retain(owner, () => installVirtualFetch({host}), current);
+                    // A host getter can choose another scene while acquiring
+                    // these wrappers. Bind its latest scene once both are live.
+                    owner.ready = true;
                     bind();
-                } catch (error) { return rollback(error, Promise.resolve(), request, owner); }
-                return Promise.resolve();
+                } catch (error) { return rollback(error, waitForRetirements(), request, owner); }
+                return waitForRetirements();
             }
             const releases = [...take(wrappers), ...unbind()];
             wrappers = null;
-            return releaseAll(releases);
+            release(releases);
+            return waitForRetirements();
         },
         dispose () {
-            if (disposed) return Promise.resolve();
+            if (disposed) return disposal ?? waitForRetirements();
             disposed = true;
             ++transition;
             enabled = false;
@@ -192,7 +221,9 @@ export const createLabVirtualTransports = ({host = globalThis,
             targetId = null;
             const releases = [...take(wrappers), ...unbind()];
             wrappers = null;
-            return releaseAll(releases);
+            release(releases);
+            disposal = waitForRetirements();
+            return disposal;
         }
     };
 };

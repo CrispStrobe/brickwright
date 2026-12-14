@@ -437,4 +437,13 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-cont
 The verifier compares Linux SDL frames and sprite poses with pinned PXT and
 checks the expected positions from the authored handlers. Unsupported
 controller events, duplicate registrations and invalid replay buttons produce
-diagnostics. The standalone host clears held keyboard state on focus loss.
+diagnostics. The standalone host clears held keyboard state on focus loss. It also
+accepts one SDL-mapped gamepad at a time. Use the directional pad and the
+A and B face buttons. Keyboard and gamepad contribute to the same Arcade
+button state. Unplugging a gamepad clears its contribution and releases
+buttons that the keyboard is no longer holding.
+
+The controller verifier runs the same replay through a virtual SDL gamepad,
+then exercises a held button shared with the keyboard, removal and
+reconnection. In an ELF probe replay, prefix an input with `pad:` to send
+it through that virtual gamepad. Use `pad:disconnect` to remove it.
