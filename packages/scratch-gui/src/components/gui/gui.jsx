@@ -61,7 +61,7 @@ const ControllerPanelView = React.lazy(() =>
 );
 import tabStyles from 'react-tabs/style/react-tabs.css';
 import VM from 'scratch-vm';
-import {MACHINE_CHANGE_EVENT, subscribeProjectStop} from '../../lib/project-stop.js';
+import {announceMachineChange, MACHINE_CHANGE_EVENT, subscribeProjectStop} from '../../lib/project-stop.js';
 import Renderer from 'scratch-render';
 
 import Blocks from '../../containers/blocks.jsx';
@@ -115,6 +115,7 @@ import { createKeyboardSteer } from '../../lib/bw-machines/keyboard-steer.js';
 import { createMachineAudioSpeaker } from '../../lib/bw-machines/audio-speaker.js';
 import { runMachineConfig } from '../../lib/bw-machines/run-machine.js';
 import { getMachineStore } from '../../lib/bw-machines/machine-store-instance.js';
+import {openWired386DXBench} from '../../lib/bw-machines/wired-386dx.js';
 // The machine library modal — lazy so it costs nothing until "Manage machines…".
 const MachineManager = React.lazy(() =>
     import(/* webpackChunkName: "bw-machine-manager" */ '../tw-pseudocode/machine-manager.jsx'));
@@ -1331,6 +1332,18 @@ const GUIComponent = props => {
                         focusMachineController();
                     }
                     return started;
+                }}
+                onOpenWired386DX={async signal => {
+                    const runtime = vm.runtime;
+                    const stage = runtime.getTargetForStage?.();
+                    const isCurrent = () => vm.runtime === runtime && runtime.getTargetForStage?.() === stage;
+                    if (!await openWired386DXBench(window, {signal, isCurrent}) || signal.aborted || !isCurrent()) return false;
+                    vm.stopAll();
+                    announceMachineChange();
+                    setStandaloneMachine(false);
+                    setCircuitView({fullWidth: true, dock: 'off', rightPaneVisible: false});
+                    props.onActivateTab(CIRCUIT_TAB_INDEX);
+                    return true;
                 }}
                 onRunM68k={session => {
                     startStandaloneTerminal(session);
