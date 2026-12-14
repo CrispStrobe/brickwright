@@ -242,6 +242,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             return `game_z(${target.slot}, ${integerExpression(operation.right, scope)});`;
         }
         if (target.member === 'vx' || target.member === 'vy') {
+            if (contact) refuse(operation, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
             if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite velocity with =.');
             velocitySource ||= operation;
             return `game_set_velocity_axis(${target.slot}, ${target.member === 'vx'}, ${integerExpression(operation.right, scope)});`;
@@ -341,6 +342,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (api === 'scene.addBackgroundLayer') refuse(form, 'Register parallax background layers at startup.');
         const target = spriteMember(form.expression);
         if (target?.member === 'setVelocity') {
+            if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
             const [x, y] = call(form, 2);
             velocitySource ||= form;
             return `game_set_velocity(${target.slot}, ${integerExpression(x, scope)}, ${integerExpression(y, scope)});`;
@@ -656,8 +658,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const tile = locationCallback(tileHandler, 'tile overlap', 'tile');
     const wallArguments = ['(void)slot;', '(void)wall_column;', '(void)wall_row;'];
     if (wall) wallArguments.push(`if (slot == ${wall.slot}) ${body(wall.effects)}`);
-    if (velocitySource && (overlap || mapDefinitions.some(map => map.used))) {
-        refuse(velocitySource, 'Use sprite velocity in a scene without tilemaps or registered sprite overlaps.');
+    if (velocitySource && overlap) {
+        refuse(velocitySource, 'Use sprite velocity in a scene without registered sprite overlaps.');
     }
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,

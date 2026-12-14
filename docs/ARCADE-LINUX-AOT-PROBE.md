@@ -377,10 +377,11 @@ Physics updates positions before authored frame callbacks and retains the
 Arcade Fx8 precision of 1/256 pixel. The step uses the Arcade speed limit
 of 500 pixels per second per axis and caps elapsed physics time at 100 ms.
 
-The compiler admits velocity in scenes without tilemaps or registered sprite
-overlap callbacks. It reports an authored source location when a program
-combines those features. This keeps collision response separate from the
-qualified movement semantics.
+Velocity can cross an open tilemap or stop at a wall. Wall contact stops
+the blocked axis and lets the other axis continue. The wall callback can
+inspect the incoming velocity. Change velocity from a frame or input
+callback. The compiler reports a positioned diagnostic when velocity is
+combined with registered sprite-to-sprite overlap events.
 
 The [fixture](../scripts/probes/arcade-linux-aot/velocity-game.ts) reads and
 reverses horizontal speed, changes both axes, then stops the sprite. Its late
@@ -389,6 +390,19 @@ guarded fixed-point range.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velocity velocity
+```
+
+
+### Velocity on tilemaps
+
+The [wall fixture](../scripts/probes/arcade-linux-aot/velocity-walls-game.ts)
+checks a diagonal wall hit, motion along the free axis, continued movement
+after the passage opens, collection during a physics substep and a final
+floor hit. The wall callback reads the incoming speed. The frame callback
+sees the stopped axis and can safely change speed for the next update.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velocity-walls velocityWalls
 ```
 
 
@@ -480,7 +494,7 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven collision response, acceleration, wall bounce and automatic
+Velocity-driven sprite collisions, acceleration, wall bounce and automatic
 destruction, general tile overlap handlers, stored tile locations, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.

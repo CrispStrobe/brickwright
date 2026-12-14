@@ -435,19 +435,30 @@ test('Arcade image animation lowers named and literal frames with positioned pro
         'animation.ts'), /animation\.ts:\d+:\d+ Use ImageAnimation or All/);
 });
 
-test('Arcade velocity lowers integer setters and reads in the collision-free profile', async () => {
+test('Arcade velocity lowers integer setters and reads for an admitted scene', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/velocity-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'velocity-game.ts');
     assert.match(result, /game_set_velocity\(0, value_\d+, -23\)/);
     assert.match(result, /game_set_velocity_axis\(0, false, 0\)/);
     assert.match(result, /game_sprite_velocity\(0, true\)/);
-    assert.throws(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'velocity-game.ts'),
-        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without tilemaps or registered sprite overlaps/);
+    assert.doesNotThrow(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'velocity-game.ts'));
     const registeredOverlap = source +
         '\nlet rival = sprites.create(img`2`, SpriteKind.Enemy)' +
         '\nsprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, (player, foe) => {})';
     assert.throws(() => lowerArcadeProbe(registeredOverlap, 'velocity-game.ts'),
-        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without tilemaps or registered sprite overlaps/);
+        /velocity-game\.ts:\d+:\d+ Use sprite velocity in a scene without registered sprite overlaps/);
     assert.throws(() => lowerArcadeProbe(source.replace('ship.vy = 0', 'ship.vy = false'), 'velocity-game.ts'),
         /velocity-game\.ts:\d+:\d+ Expected an Arcade number value/);
+});
+
+test('Arcade velocity and wall contact coexist without reentrant velocity changes', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/velocity-walls-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'velocity-walls-game.ts');
+    assert.match(result, /game_set_velocity\(0, 160, 70\)/);
+    assert.match(result, /game_set_wall\(5, 3, false\)/);
+    assert.match(result, /game_sprite_velocity\(0, true\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('verticalHit = true', 'target.vx = 0'), 'velocity-walls-game.ts'),
+        /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous wall callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('collected = true', 'target.setVelocity(1, 0)'), 'velocity-walls-game.ts'),
+        /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous tile overlap callback/);
 });

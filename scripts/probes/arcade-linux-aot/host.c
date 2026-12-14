@@ -455,6 +455,10 @@ static void collide_axis(unsigned slot, const struct arcade_tilemap *map, struct
     for (unsigned i = 0; i < count && blocks_on_wall(sprite); i++) {
         arcade_hit_wall(slot, hits[i].column, hits[i].row);
     }
+    if (blocks_on_wall(sprite)) {
+        if (horizontal) sprite->vx = 0;
+        else sprite->vy = 0;
+    }
 }
 
 void game_watch_tile(unsigned slot, const struct arcade_image *tile) {
@@ -561,36 +565,55 @@ int32_t game_sprite_velocity(unsigned slot, bool horizontal) {
     return horizontal ? sprites[slot].vx : sprites[slot].vy;
 }
 
-static void update_velocity(uint64_t delta) {
+static bool update_velocity(uint64_t delta) {
     enum { MAX_SPEED = 500, MAX_TIME_STEP = 100, MIN_STEP = 2 * SUBPIXELS, MAX_STEP = 4 * SUBPIXELS };
     // Arcade truncates half the capped frame duration for its velocity integrator.
     const int millis = delta < MAX_TIME_STEP ? (int)delta : MAX_TIME_STEP;
     const int half_millis = millis / 2;
     const int steps = (millis * MAX_SPEED / 2 + 500) / 1000;
+    struct moving_sprite {
+        unsigned slot;
+        int dx, dy, sx, sy;
+        bool active;
+    } moving[MAX_SPRITES];
+    unsigned count = 0;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         struct arcade_sprite *sprite = &sprites[slot];
-        if (!sprite->vx && !sprite->vy) continue;
+        if (!sprite->vx && !sprite->vy && !(tilemap && watched_tile && watched_slot == slot)) continue;
         sprite->vx = (int32_t)smaller64(larger64(sprite->vx, -MAX_SPEED), MAX_SPEED);
         sprite->vy = (int32_t)smaller64(larger64(sprite->vy, -MAX_SPEED), MAX_SPEED);
-        int dx = (2 * SUBPIXELS * sprite->vx * half_millis) / 1000;
-        int dy = (2 * SUBPIXELS * sprite->vy * half_millis) / 1000;
+        const int dx = (2 * SUBPIXELS * sprite->vx * half_millis) / 1000;
+        const int dy = (2 * SUBPIXELS * sprite->vy * half_millis) / 1000;
         int sx = dx, sy = dy;
         while (abs(sx) > MAX_STEP || abs(sy) > MAX_STEP) {
             if (abs(sx) > MIN_STEP) sx /= 2;
             if (abs(sy) > MIN_STEP) sy /= 2;
         }
-        // The admitted profile has no tile or sprite collision callbacks.
-        // Apply the same capped substeps and small-remainder cutoff as Arcade.
-        for (int step = 0; step < steps; step++) {
-            const int x = abs(sx) > abs(dx) ? dx : sx;
-            const int y = abs(sy) > abs(dy) ? dy : sy;
-            move_sprite(slot, sprite->x_fp + x, sprite->y_fp + y);
-            dx -= x;
-            dy -= y;
-            if (abs(dx) <= SUBPIXELS / 10 && abs(dy) <= SUBPIXELS / 10) break;
+        moving[count++] = (struct moving_sprite){slot, dx, dy, sx, sy, true};
+    }
+
+    bool watched_processed = false;
+    bool remaining = count > 0;
+    // Visit each sprite before starting the next substep. Contacts may change
+    // tiles or destroy sprites whose movement has already been prepared.
+    for (int step = 0; step < steps && remaining; step++) {
+        remaining = false;
+        for (unsigned index = 0; index < count; index++) {
+            struct moving_sprite *motion = &moving[index];
+            struct arcade_sprite *sprite = &sprites[motion->slot];
+            if (!motion->active || !sprite->alive) continue;
+            const int x = abs(motion->sx) > abs(motion->dx) ? motion->dx : motion->sx;
+            const int y = abs(motion->sy) > abs(motion->dy) ? motion->dy : motion->sy;
+            move_sprite(motion->slot, sprite->x_fp + x, sprite->y_fp + y);
+            if (watched_tile && motion->slot == watched_slot) watched_processed = true;
+            motion->dx = sprite->vx ? motion->dx - x : 0;
+            motion->dy = sprite->vy ? motion->dy - y : 0;
+            motion->active = abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10;
+            remaining |= motion->active;
         }
     }
+    return watched_processed;
 }
 
 void game_tone(int hz, int milliseconds) {
@@ -738,9 +761,9 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
             struct arcade_sprite *sprite = &sprites[creation_order[index]];
             if (sprite->clipping && !is_on_wall(sprite, tilemap)) sprite->clipping = false;
         }
-        observe_tile_overlap(watched_slot, tilemap);
     }
-    update_velocity(delta);
+    const bool watched_processed = update_velocity(delta);
+    if (tilemap && !watched_processed) observe_tile_overlap(watched_slot, tilemap);
     arcade_observe_overlap();
     update_animations(delta);
     arcade_tick(millis);

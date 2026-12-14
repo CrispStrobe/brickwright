@@ -73,6 +73,15 @@ const fixtures = {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
     },
+    velocityWalls: {
+        filename: 'velocity-walls-game.ts',
+        commands: Array(12).fill('wait=20'),
+        expected: [[30, 18, 0], [33.19921875, 19.3984375, 0], [36.3984375, 20.796875, 0],
+            [38, 22.1953125, 0], [38, 23.59375, 0], [38, 24.9921875, 0],
+            [41.19921875, 26.390625, 0], [44.3984375, 27.7890625, 0],
+            [44.3984375, 33.7890625, 0], [44.3984375, 39.7890625, 0],
+            [44.3984375, 46, 0], [44.3984375, 46, 0], [44.3984375, 46, 0]]
+    },
     velocity: {
         filename: 'velocity-game.ts',
         commands: Array(7).fill('wait=20'),
@@ -120,6 +129,7 @@ const controller = fixture === 'controller';
 const updates = fixture === 'updates';
 const animation = fixture === 'animation';
 const velocity = fixture === 'velocity';
+const velocityWalls = fixture === 'velocityWalls';
 const coordinates = fixture === 'coordinates';
 const namedImages = fixture === 'namedImages';
 const tileEdits = fixture === 'tileEdits' || namedImages;
@@ -321,7 +331,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact) {
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !velocityWalls) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -379,10 +389,10 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = velocity || animation || updates || events || phase ? 100 : 20;
+const fps = velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (velocity || animation || updates) {
+if (velocityWalls || velocity || animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -466,6 +476,11 @@ for (const [index, sampleIndex] of anchors.entries()) {
             assert.deepEqual(colors, ['003fad', '78dc52', '87f2ff']);
         }
     }
+    if (velocityWalls) {
+        const color = index < 3 ? 'ff8135' : index < 10 ? 'ff2121' : '78dc52';
+        assert.equal(colorAt(actual, 11, 11), color, `Wall contact indicator in frame ${index}`);
+        assert.equal(colorAt(actual, 40, 32), index < 8 ? 'fff609' : '000000', `Coin in frame ${index}`);
+    }
     if (animation) {
         assert.equal(colorAt(actual, 28, 58), colors[index], `Animated sprite color in frame ${index}`);
         assert.equal(colorAt(actual, 59, 59), index < 2 ? 'fff609' : '8e2ec4',
@@ -520,6 +535,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     coordinates: 'computed positions, dimensions and fractional sprite centers',
     namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
     velocity: 'fractional velocity, reversal, frame timing and speed limits',
+    velocityWalls: 'velocity-driven wall contact, axis stopping and tile pickup',
     animation: 'image animation timing, stop, replacement and lifecycle',
     tileContact: 'tile collection, stationary contact and ghost flags',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};
