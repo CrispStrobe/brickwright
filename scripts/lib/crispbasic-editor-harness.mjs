@@ -47,6 +47,7 @@ export function createCrispBasicEditorHarness(sourceText) {
         extract(sourceText, '    withRetainedDrafts (', '    restoreStandaloneBasic (') +
         extract(sourceText, '    cancelLibraryBuild () {', '    finishLibraryBuild (') +
         extract(sourceText, '    cancelLibraryProgramRun () {', '    runActiveCode = ') +
+        extract(sourceText, '    releaseCodeStopRuntime () {', '    bindCodeStopRuntime () {') +
         extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference') +
         extract(sourceText, '    compiledElectronAvailable () {', '    async loadPicoEdition (');
     // End at BASIC's reset control so another language's actions can move independently.

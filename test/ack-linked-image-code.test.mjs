@@ -187,16 +187,24 @@ test('focusing a Controller terminal expands the right pane and selects the Cont
     let active;
     const setTerminal = update => { active = typeof update === 'function' ? update(active) : update; };
     const window = {dispatchEvent: event => events.push(event.detail)};
+    const controllerRuntime = {};
+    const vm = {runtime: controllerRuntime};
     const createMirror = new Function('window', 'setCodeDisplay', 'setMachineTerminal', 'controllerPanel',
+        'controllerRuntime', 'current',
         `return (session, focus) => ${scopeAfter(gui, 'window.bwMirrorMachineTerminal = (session, focus) => {')}`);
-    const focus = createMirror(window, () => {}, setTerminal, panel);
+    const focus = createMirror(window, () => {}, setTerminal, panel, controllerRuntime,
+        () => vm.runtime === controllerRuntime);
     const old = {};
     const replacement = {};
     const unmount = focus(old, false);
     assert.deepEqual(events, ['play'], 'the terminal is playable without changing the dock');
     focus(replacement, true);
     unmount();
-    assert.equal(active, replacement);
+    assert.equal(active.runtime, controllerRuntime);
+    assert.equal(active.session, replacement);
+    vm.runtime = {};
+    focus(old, true)();
+    assert.equal(active.session, replacement, 'a stale mirror cannot replace the mounted terminal');
     assert.deepEqual(events, ['play', 'play', {key: 'bw-right-pane-hidden', value: '0'}, {key: 'bw-debug-dock', value: 'controller'}]);
 });
 

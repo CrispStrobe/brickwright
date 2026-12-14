@@ -29,6 +29,7 @@ const methods = extract('    bindCodeIde () {', '    setMaximizedChrome (active)
     extract('    syncCodeRunRoute () {', '    componentDidUpdate (prevProps, prevState) {') +
     extract('    codeActionPreference (key) {', '    setCodeActionPreference (key, selected) {') +
     extract('    codeProfileEnvironment () {', '    renderMatrixPanel () {') +
+    extract('    releaseCodeStopRuntime () {', '    bindCodeStopRuntime () {') +
     extract('    componentWillUnmount () {', '    // Current-locale string table');
 const labels = extract('const LANG_LABEL = ', '\n');
 const generated = gui('@babel/core').transformSync(`${labels}\nclass Editor {${methods}}`, {

@@ -448,6 +448,12 @@ const CENSUS = [
            + 'source commit 04f42ceca40f73e2978b50e93806c2a18c1281fc and the notice blob beside it.'
     },
     {
+        file: 'docs/validation/native-app-final-gates-20261214/compiler-qualification.json', kind: 'release',
+        text: 'github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25/wasi-sdk-25.0-x86_64-linux.tar.gz',
+        class: 'source-link',
+        why: 'Historical compiler qualification receipt. The URL identifies the release asset observed in that run alongside its recorded archive digest. No build reads this receipt to resolve the SDK.'
+    },
+    {
         file: 'test/makecode-context-recovery-cli.test.mjs', kind: 'raw',
         text: 'raw.githubusercontent.com/microsoft/pxt-arcade/${sha}/docs/control.md',
         class: 'source-link',

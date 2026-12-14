@@ -131,13 +131,18 @@ describe('mounted project consumers obey replacement outcomes', () => {
             const writes = [];
             const binding = bindPanelToBoard(panel, {setControl: (...args) => writes.push(args)});
             panel.setButtonInput('old-key', true);
-            const props = {vm: {runtime: {controllerPanel: panel}}};
+            const controllerRuntime = {controllerPanel: panel};
+            const props = {vm: {runtime: controllerRuntime}};
             const storage = {getItem: () => null, setItem () {}};
             const restore = new Function('props', 'localStorage', 'ControllerPanel', 'clearControllerPanel',
-                'controllerPanel', body[1]);
-            const apply = (event, store) => restore(props, store, ControllerPanel, clearControllerPanel, panel);
+                'controllerPanel', 'controllerRuntime', body[1]);
+            const apply = () => restore(props, storage, ControllerPanel, clearControllerPanel, panel, controllerRuntime);
             try {
-                apply({detail: {outcome}}, storage, clearControllerPanel);
+                props.vm.runtime = {};
+                apply();
+                assert.deepEqual(panel.getWidgetNames(), ['old-key'], 'an obsolete runtime cannot clear its panel');
+                props.vm.runtime = controllerRuntime;
+                apply();
                 assert.deepEqual(panel.getWidgetNames(), [], 'an absent section removes old widgets');
                 assert.deepEqual(writes.at(-1), ['old-switch', 0], 'replacement releases the old circuit input');
                 if (outcome === 'loaded') {
@@ -146,7 +151,7 @@ describe('mounted project consumers obey replacement outcomes', () => {
                             binding: {target: 'part', partId: 'new-trimmer', param: 'position'}}
                     ]};
                     storage.getItem = key => key === 'bw-ctl-widgets' ? JSON.stringify(data) : null;
-                    apply({detail: {outcome}}, storage, clearControllerPanel);
+                    apply();
                     assert.deepEqual(panel.getWidgetNames(), ['trim1']);
                     assert.equal(panel.getValue('trim1'), .7);
                     assert.equal(panel.mode, 'play');
