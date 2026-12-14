@@ -1,0 +1,307 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 172,
+      "y": 40,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 289,
+      "y": 41,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "supply3v3",
+      "kind": "battery",
+      "x": 55,
+      "y": 40,
+      "params": {
+        "volts": 3.3
+      }
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 370,
+      "y": 188,
+      "params": {}
+    },
+    {
+      "id": "stm32",
+      "declName": "STM32G030",
+      "kind": "mcu",
+      "x": 132,
+      "y": 245,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "pa0",
+        "pa1",
+        "pa2",
+        "pa3",
+        "pa4",
+        "pa5",
+        "pa6",
+        "vcc2",
+        "pa9"
+      ],
+      "params": {
+        "device": "stm32g030",
+        "pins": [
+          "vcc",
+          "gnd",
+          "pa0",
+          "pa1",
+          "pa2",
+          "pa3",
+          "pa4",
+          "pa5",
+          "pa6",
+          "vcc2",
+          "pa9"
+        ]
+      }
+    },
+    {
+      "id": "rtc",
+      "kind": "ds3231",
+      "x": 650,
+      "y": 300,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {
+        "temperature": -10.25
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 320,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 455,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "logic-power-ground",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "logic-power-level",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "level-power-5v",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "level-ground",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "scl-low-side",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv1"
+      }
+    },
+    {
+      "id": "sda-low-side",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv2"
+      }
+    },
+    {
+      "id": "pico-vdd",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vdd"
+      }
+    },
+    {
+      "id": "pico-ground",
+      "from": {
+        "part": "stm32",
+        "terminal": "vss"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-rtc-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-rtc-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.6-rtc-scl",
+      "from": {
+        "part": "level",
+        "terminal": "hv1"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "MCU-P1.7-rtc-sda",
+      "from": {
+        "part": "level",
+        "terminal": "hv2"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "MCU-P1.6-pullScl-b",
+      "from": {
+        "part": "level",
+        "terminal": "hv1"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.7-pullSda-b",
+      "from": {
+        "part": "level",
+        "terminal": "hv2"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "stm32-vdda",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vdda"
+      }
+    }
+  ]
+}

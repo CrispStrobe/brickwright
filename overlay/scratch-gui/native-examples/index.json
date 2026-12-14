@@ -14448,5 +14448,855 @@
       "arduino-uno": "crisplib-avr-ssd1306/uno.json",
       "arduino-nano": "crisplib-avr-ssd1306/nano.json"
     }
+  },
+  {
+    "id": "crisplib-stm32-pcf8574-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 PCF8574 expander · ACK EM BASIC",
+      "de": "CrispLib STM32F030 PCF8574-Portexpander · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pcf8574/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/ack-basic.bin",
+      "intro": "crisplib-stm32-pcf8574/intro.md",
+      "introDE": "crisplib-stm32-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pcf8574-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 PCF8574 expander · CrispBASIC",
+      "de": "CrispLib STM32F030 PCF8574-Portexpander · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pcf8574/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/crispbasic.bin",
+      "intro": "crisplib-stm32-pcf8574/intro.md",
+      "introDE": "crisplib-stm32-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pcf8574-logo",
+    "title": {
+      "en": "CrispLib STM32F030 PCF8574 expander · CrispLogo",
+      "de": "CrispLib STM32F030 PCF8574-Portexpander · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pcf8574/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/logo.bin",
+      "intro": "crisplib-stm32-pcf8574/intro.md",
+      "introDE": "crisplib-stm32-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pcf8574-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 PCF8574 expander · Cowgol",
+      "de": "CrispLib STM32F030 PCF8574-Portexpander · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pcf8574/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/cowgol.bin",
+      "intro": "crisplib-stm32-pcf8574/intro.md",
+      "introDE": "crisplib-stm32-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pcf8574-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 PCF8574 expander · ACK Pascal",
+      "de": "CrispLib STM32F030 PCF8574-Portexpander · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pcf8574/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/pascal.bin",
+      "intro": "crisplib-stm32-pcf8574/intro.md",
+      "introDE": "crisplib-stm32-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pcf8574-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 PCF8574 expander · ACK EM BASIC",
+      "de": "CrispLib STM32G030 PCF8574-Portexpander · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pcf8574/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/ack-basic.bin",
+      "intro": "crisplib-stm32g030-pcf8574/intro.md",
+      "introDE": "crisplib-stm32g030-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pcf8574-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 PCF8574 expander · CrispBASIC",
+      "de": "CrispLib STM32G030 PCF8574-Portexpander · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pcf8574/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/crispbasic.bin",
+      "intro": "crisplib-stm32g030-pcf8574/intro.md",
+      "introDE": "crisplib-stm32g030-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pcf8574-logo",
+    "title": {
+      "en": "CrispLib STM32G030 PCF8574 expander · CrispLogo",
+      "de": "CrispLib STM32G030 PCF8574-Portexpander · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pcf8574/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/logo.bin",
+      "intro": "crisplib-stm32g030-pcf8574/intro.md",
+      "introDE": "crisplib-stm32g030-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pcf8574-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 PCF8574 expander · Cowgol",
+      "de": "CrispLib STM32G030 PCF8574-Portexpander · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pcf8574/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/cowgol.bin",
+      "intro": "crisplib-stm32g030-pcf8574/intro.md",
+      "introDE": "crisplib-stm32g030-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pcf8574-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 PCF8574 expander · ACK Pascal",
+      "de": "CrispLib STM32G030 PCF8574-Portexpander · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pcf8574/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/pascal.bin",
+      "intro": "crisplib-stm32g030-pcf8574/intro.md",
+      "introDE": "crisplib-stm32g030-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-hd44780-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 HD44780 16×2 display · ACK EM BASIC",
+      "de": "CrispLib STM32F030 HD44780-16×2-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-hd44780/circuit.json",
+      "rom": "crisplib-stm32-hd44780/ack-basic.bin",
+      "intro": "crisplib-stm32-hd44780/intro.md",
+      "introDE": "crisplib-stm32-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-hd44780-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 HD44780 16×2 display · CrispBASIC",
+      "de": "CrispLib STM32F030 HD44780-16×2-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-hd44780/circuit.json",
+      "rom": "crisplib-stm32-hd44780/crispbasic.bin",
+      "intro": "crisplib-stm32-hd44780/intro.md",
+      "introDE": "crisplib-stm32-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-hd44780-logo",
+    "title": {
+      "en": "CrispLib STM32F030 HD44780 16×2 display · CrispLogo",
+      "de": "CrispLib STM32F030 HD44780-16×2-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-hd44780/circuit.json",
+      "rom": "crisplib-stm32-hd44780/logo.bin",
+      "intro": "crisplib-stm32-hd44780/intro.md",
+      "introDE": "crisplib-stm32-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-hd44780-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 HD44780 16×2 display · Cowgol",
+      "de": "CrispLib STM32F030 HD44780-16×2-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-hd44780/circuit.json",
+      "rom": "crisplib-stm32-hd44780/cowgol.bin",
+      "intro": "crisplib-stm32-hd44780/intro.md",
+      "introDE": "crisplib-stm32-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-hd44780-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 HD44780 16×2 display · ACK Pascal",
+      "de": "CrispLib STM32F030 HD44780-16×2-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-hd44780/circuit.json",
+      "rom": "crisplib-stm32-hd44780/pascal.bin",
+      "intro": "crisplib-stm32-hd44780/intro.md",
+      "introDE": "crisplib-stm32-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-hd44780-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 HD44780 16×2 display · ACK EM BASIC",
+      "de": "CrispLib STM32G030 HD44780-16×2-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-hd44780/circuit.json",
+      "rom": "crisplib-stm32g030-hd44780/ack-basic.bin",
+      "intro": "crisplib-stm32g030-hd44780/intro.md",
+      "introDE": "crisplib-stm32g030-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-hd44780-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 HD44780 16×2 display · CrispBASIC",
+      "de": "CrispLib STM32G030 HD44780-16×2-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-hd44780/circuit.json",
+      "rom": "crisplib-stm32g030-hd44780/crispbasic.bin",
+      "intro": "crisplib-stm32g030-hd44780/intro.md",
+      "introDE": "crisplib-stm32g030-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-hd44780-logo",
+    "title": {
+      "en": "CrispLib STM32G030 HD44780 16×2 display · CrispLogo",
+      "de": "CrispLib STM32G030 HD44780-16×2-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-hd44780/circuit.json",
+      "rom": "crisplib-stm32g030-hd44780/logo.bin",
+      "intro": "crisplib-stm32g030-hd44780/intro.md",
+      "introDE": "crisplib-stm32g030-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-hd44780-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 HD44780 16×2 display · Cowgol",
+      "de": "CrispLib STM32G030 HD44780-16×2-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-hd44780/circuit.json",
+      "rom": "crisplib-stm32g030-hd44780/cowgol.bin",
+      "intro": "crisplib-stm32g030-hd44780/intro.md",
+      "introDE": "crisplib-stm32g030-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-hd44780-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 HD44780 16×2 display · ACK Pascal",
+      "de": "CrispLib STM32G030 HD44780-16×2-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-hd44780/circuit.json",
+      "rom": "crisplib-stm32g030-hd44780/pascal.bin",
+      "intro": "crisplib-stm32g030-hd44780/intro.md",
+      "introDE": "crisplib-stm32g030-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ds3231-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 clock · ACK EM BASIC",
+      "de": "CrispLib STM32F030 DS3231-Uhr · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ds3231/circuit.json",
+      "rom": "crisplib-stm32-ds3231/ack-basic.bin",
+      "intro": "crisplib-stm32-ds3231/intro.md",
+      "introDE": "crisplib-stm32-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ds3231-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 clock · CrispBASIC",
+      "de": "CrispLib STM32F030 DS3231-Uhr · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ds3231/circuit.json",
+      "rom": "crisplib-stm32-ds3231/crispbasic.bin",
+      "intro": "crisplib-stm32-ds3231/intro.md",
+      "introDE": "crisplib-stm32-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ds3231-logo",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 clock · CrispLogo",
+      "de": "CrispLib STM32F030 DS3231-Uhr · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ds3231/circuit.json",
+      "rom": "crisplib-stm32-ds3231/logo.bin",
+      "intro": "crisplib-stm32-ds3231/intro.md",
+      "introDE": "crisplib-stm32-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ds3231-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 clock · Cowgol",
+      "de": "CrispLib STM32F030 DS3231-Uhr · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ds3231/circuit.json",
+      "rom": "crisplib-stm32-ds3231/cowgol.bin",
+      "intro": "crisplib-stm32-ds3231/intro.md",
+      "introDE": "crisplib-stm32-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ds3231-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 clock · ACK Pascal",
+      "de": "CrispLib STM32F030 DS3231-Uhr · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-ds3231/circuit.json",
+      "rom": "crisplib-stm32-ds3231/pascal.bin",
+      "intro": "crisplib-stm32-ds3231/intro.md",
+      "introDE": "crisplib-stm32-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 clock · ACK EM BASIC",
+      "de": "CrispLib STM32G030 DS3231-Uhr · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ds3231/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231/ack-basic.bin",
+      "intro": "crisplib-stm32g030-ds3231/intro.md",
+      "introDE": "crisplib-stm32g030-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 clock · CrispBASIC",
+      "de": "CrispLib STM32G030 DS3231-Uhr · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ds3231/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231/crispbasic.bin",
+      "intro": "crisplib-stm32g030-ds3231/intro.md",
+      "introDE": "crisplib-stm32g030-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-logo",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 clock · CrispLogo",
+      "de": "CrispLib STM32G030 DS3231-Uhr · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ds3231/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231/logo.bin",
+      "intro": "crisplib-stm32g030-ds3231/intro.md",
+      "introDE": "crisplib-stm32g030-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 clock · Cowgol",
+      "de": "CrispLib STM32G030 DS3231-Uhr · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ds3231/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231/cowgol.bin",
+      "intro": "crisplib-stm32g030-ds3231/intro.md",
+      "introDE": "crisplib-stm32g030-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 clock · ACK Pascal",
+      "de": "CrispLib STM32G030 DS3231-Uhr · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-ds3231/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231/pascal.bin",
+      "intro": "crisplib-stm32g030-ds3231/intro.md",
+      "introDE": "crisplib-stm32g030-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp4725-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 MCP4725 DAC · ACK EM BASIC",
+      "de": "CrispLib STM32F030 MCP4725-DAC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp4725/circuit.json",
+      "rom": "crisplib-stm32-mcp4725/ack-basic.bin",
+      "intro": "crisplib-stm32-mcp4725/intro.md",
+      "introDE": "crisplib-stm32-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp4725-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 MCP4725 DAC · CrispBASIC",
+      "de": "CrispLib STM32F030 MCP4725-DAC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp4725/circuit.json",
+      "rom": "crisplib-stm32-mcp4725/crispbasic.bin",
+      "intro": "crisplib-stm32-mcp4725/intro.md",
+      "introDE": "crisplib-stm32-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp4725-logo",
+    "title": {
+      "en": "CrispLib STM32F030 MCP4725 DAC · CrispLogo",
+      "de": "CrispLib STM32F030 MCP4725-DAC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp4725/circuit.json",
+      "rom": "crisplib-stm32-mcp4725/logo.bin",
+      "intro": "crisplib-stm32-mcp4725/intro.md",
+      "introDE": "crisplib-stm32-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp4725-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 MCP4725 DAC · Cowgol",
+      "de": "CrispLib STM32F030 MCP4725-DAC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp4725/circuit.json",
+      "rom": "crisplib-stm32-mcp4725/cowgol.bin",
+      "intro": "crisplib-stm32-mcp4725/intro.md",
+      "introDE": "crisplib-stm32-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-mcp4725-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 MCP4725 DAC · ACK Pascal",
+      "de": "CrispLib STM32F030 MCP4725-DAC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-mcp4725/circuit.json",
+      "rom": "crisplib-stm32-mcp4725/pascal.bin",
+      "intro": "crisplib-stm32-mcp4725/intro.md",
+      "introDE": "crisplib-stm32-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp4725-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 MCP4725 DAC · ACK EM BASIC",
+      "de": "CrispLib STM32G030 MCP4725-DAC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp4725/circuit.json",
+      "rom": "crisplib-stm32g030-mcp4725/ack-basic.bin",
+      "intro": "crisplib-stm32g030-mcp4725/intro.md",
+      "introDE": "crisplib-stm32g030-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp4725-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 MCP4725 DAC · CrispBASIC",
+      "de": "CrispLib STM32G030 MCP4725-DAC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp4725/circuit.json",
+      "rom": "crisplib-stm32g030-mcp4725/crispbasic.bin",
+      "intro": "crisplib-stm32g030-mcp4725/intro.md",
+      "introDE": "crisplib-stm32g030-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp4725-logo",
+    "title": {
+      "en": "CrispLib STM32G030 MCP4725 DAC · CrispLogo",
+      "de": "CrispLib STM32G030 MCP4725-DAC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp4725/circuit.json",
+      "rom": "crisplib-stm32g030-mcp4725/logo.bin",
+      "intro": "crisplib-stm32g030-mcp4725/intro.md",
+      "introDE": "crisplib-stm32g030-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp4725-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 MCP4725 DAC · Cowgol",
+      "de": "CrispLib STM32G030 MCP4725-DAC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp4725/circuit.json",
+      "rom": "crisplib-stm32g030-mcp4725/cowgol.bin",
+      "intro": "crisplib-stm32g030-mcp4725/intro.md",
+      "introDE": "crisplib-stm32g030-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-mcp4725-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 MCP4725 DAC · ACK Pascal",
+      "de": "CrispLib STM32G030 MCP4725-DAC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-mcp4725/circuit.json",
+      "rom": "crisplib-stm32g030-mcp4725/pascal.bin",
+      "intro": "crisplib-stm32g030-mcp4725/intro.md",
+      "introDE": "crisplib-stm32g030-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-at24c02-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 AT24C02 EEPROM · ACK EM BASIC",
+      "de": "CrispLib STM32F030 AT24C02-EEPROM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-at24c02/circuit.json",
+      "rom": "crisplib-stm32-at24c02/ack-basic.bin",
+      "intro": "crisplib-stm32-at24c02/intro.md",
+      "introDE": "crisplib-stm32-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-at24c02-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 AT24C02 EEPROM · CrispBASIC",
+      "de": "CrispLib STM32F030 AT24C02-EEPROM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-at24c02/circuit.json",
+      "rom": "crisplib-stm32-at24c02/crispbasic.bin",
+      "intro": "crisplib-stm32-at24c02/intro.md",
+      "introDE": "crisplib-stm32-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-at24c02-logo",
+    "title": {
+      "en": "CrispLib STM32F030 AT24C02 EEPROM · CrispLogo",
+      "de": "CrispLib STM32F030 AT24C02-EEPROM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-at24c02/circuit.json",
+      "rom": "crisplib-stm32-at24c02/logo.bin",
+      "intro": "crisplib-stm32-at24c02/intro.md",
+      "introDE": "crisplib-stm32-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-at24c02-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 AT24C02 EEPROM · Cowgol",
+      "de": "CrispLib STM32F030 AT24C02-EEPROM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-at24c02/circuit.json",
+      "rom": "crisplib-stm32-at24c02/cowgol.bin",
+      "intro": "crisplib-stm32-at24c02/intro.md",
+      "introDE": "crisplib-stm32-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-at24c02-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 AT24C02 EEPROM · ACK Pascal",
+      "de": "CrispLib STM32F030 AT24C02-EEPROM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-at24c02/circuit.json",
+      "rom": "crisplib-stm32-at24c02/pascal.bin",
+      "intro": "crisplib-stm32-at24c02/intro.md",
+      "introDE": "crisplib-stm32-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-at24c02-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 AT24C02 EEPROM · ACK EM BASIC",
+      "de": "CrispLib STM32G030 AT24C02-EEPROM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-at24c02/circuit.json",
+      "rom": "crisplib-stm32g030-at24c02/ack-basic.bin",
+      "intro": "crisplib-stm32g030-at24c02/intro.md",
+      "introDE": "crisplib-stm32g030-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-at24c02-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 AT24C02 EEPROM · CrispBASIC",
+      "de": "CrispLib STM32G030 AT24C02-EEPROM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-at24c02/circuit.json",
+      "rom": "crisplib-stm32g030-at24c02/crispbasic.bin",
+      "intro": "crisplib-stm32g030-at24c02/intro.md",
+      "introDE": "crisplib-stm32g030-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-at24c02-logo",
+    "title": {
+      "en": "CrispLib STM32G030 AT24C02 EEPROM · CrispLogo",
+      "de": "CrispLib STM32G030 AT24C02-EEPROM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-at24c02/circuit.json",
+      "rom": "crisplib-stm32g030-at24c02/logo.bin",
+      "intro": "crisplib-stm32g030-at24c02/intro.md",
+      "introDE": "crisplib-stm32g030-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-at24c02-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 AT24C02 EEPROM · Cowgol",
+      "de": "CrispLib STM32G030 AT24C02-EEPROM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-at24c02/circuit.json",
+      "rom": "crisplib-stm32g030-at24c02/cowgol.bin",
+      "intro": "crisplib-stm32g030-at24c02/intro.md",
+      "introDE": "crisplib-stm32g030-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-at24c02-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 AT24C02 EEPROM · ACK Pascal",
+      "de": "CrispLib STM32G030 AT24C02-EEPROM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-at24c02/circuit.json",
+      "rom": "crisplib-stm32g030-at24c02/pascal.bin",
+      "intro": "crisplib-stm32g030-at24c02/intro.md",
+      "introDE": "crisplib-stm32g030-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

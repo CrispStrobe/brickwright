@@ -96,17 +96,6 @@ const shiftAdcLabels = board => ({
     labelDe: `${board} · Schieberegister, Siebensegmentanzeige und TMP36`
 });
 
-const stm32Profiles = [
-    ['stm32f030', 'STM32F030', 'stm32'],
-    ['stm32g030', 'STM32G030', 'stm32g030']
-].flatMap(([board, name, fixture]) => ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo'].map(scenario => ({
-    id: `${board}-${scenario}`,
-    ...(scenario === 'gpio-peripherals' ? shiftAdcLabels(name) : profileLabels(name, scenario)),
-    group: 'stm32f030',
-    fixture: `crisplib-${fixture}-${scenario}/circuit.json`,
-    args: [scenario, 'build', board], extension: 'bin'
-})));
-
 const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
 
 const microbitProfiles = ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => ({
@@ -143,6 +132,23 @@ const standaloneSpiAndI2cDevices = [
     ['as5600', 'AS5600 angle sensor', 'AS5600 Winkelsensor'],
     ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige']
 ];
+
+const stm32Profiles = [
+    ['stm32f030', 'STM32F030', 'stm32'],
+    ['stm32g030', 'STM32G030', 'stm32g030']
+].flatMap(([board, name, fixture]) => [
+    ...['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo'].map(scenario => ({
+        scenario,
+        ...(scenario === 'gpio-peripherals' ? shiftAdcLabels(name) : profileLabels(name, scenario))
+    })),
+    ...standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+        scenario, label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`
+    }))
+].map(({scenario, ...labels}) => ({
+    id: `${board}-${scenario}`, ...labels, group: 'stm32f030',
+    fixture: `crisplib-${fixture}-${scenario}/circuit.json`,
+    args: [scenario, 'build', board], extension: 'bin'
+})));
 
 const picoDeviceProfiles = [
     ['pico', 'Pico RP2040', 'uf2'],

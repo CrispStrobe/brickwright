@@ -121,6 +121,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-microbit-keypad.mjs': 'manual/local: runs a supplied micro:bit V2 keypad HEX in the wired simulator.',
     'verify-crisplib-pico-i2c-device.mjs': 'manual/local: wired Pico and Pico 2 device replays against the selected compiled firmware.',
     'verify-crisplib-avr-i2c-device.mjs': 'manual/local: wired Uno and Nano device replays against the selected compiled firmware.',
+    'verify-crisplib-stm32-i2c-device.mjs': 'manual/local: wired STM32F030 and STM32G030 device replays against the selected compiled firmware.',
     'verify-crisplib-avr-spi-devices.mjs': 'manual/local: wired Uno and Nano SPI and I²C device replays against the selected compiled firmware.',
     'verify-crisplib-avr-i2c-sensors.mjs': 'manual/local: wired Uno and Nano sensor replays against the selected compiled firmware.',
     'verify-crisplib-pico-i2c-sensors.mjs': 'manual/local: wired Pico and Pico 2 sensor replays against the selected compiled firmware.',

@@ -2372,3 +2372,30 @@ done
 ```
 
 [Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-spi-device-cards.md)
+
+### Individual 5 V I²C devices on STM32F030 and STM32G030
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have dedicated
+schematics and firmware for both STM32 profiles. PA0 is SCL and PA1 is SDA.
+A bidirectional level shifter connects the 3.3 V controller bus to the 5 V
+device rail. The LCD lesson sends strings on both rows through the named
+text or console API.
+
+The 50 board and language routes pass 250 wired simulator runs. Each
+route repeats a cold boot, holds each bus line low in turn, and removes
+the addressed peripheral. The verifier checks the LED current and port
+readback, both LCD lines, RTC seconds, DAC voltage, and EEPROM contents
+and write delay. All ten edited CrispBASIC projects were rebuilt from ZIP,
+reimported, and replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-stm32-i2c-device.mjs stm32f030 "$device" "$examples/crisplib-stm32-$device/$language.bin"
+    node scripts/verify-crisplib-stm32-i2c-device.mjs stm32g030 "$device" "$examples/crisplib-stm32g030-$device/$language.bin"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-i2c-device-cards.md)
