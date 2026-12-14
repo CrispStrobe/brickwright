@@ -10,3 +10,7 @@
   pre-impact speeds and live sprite routing with pinned PXT.
 - Landing: keep executable changes on this branch while the PR #2759
   integration hold covers the Arcade probe.
+- Result: 110 focused tests passed. Seven new SDL frames and poses
+  matched pinned MakeCode Arcade 4.2.1 / PXT 13.2.1. Ten prior receipts
+  reproduced 103 frames and poses. UBSan passed, and cancelling pending
+  wall handlers on destruction made the new fixture regress.
