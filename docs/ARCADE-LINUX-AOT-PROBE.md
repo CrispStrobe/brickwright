@@ -173,6 +173,20 @@ The corpus report and per-project transition report are saved under
 `/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS with the
 `2026-12-14-cycle112-ordered-latin-legacy` prefix.
 
+### Cycle 112 after runtime sprites and larger maps
+
+The same 1,199 archived Arcade projects now yield 93 Linux smoke passes.
+The 80 earlier passes retain the same sampled frame hashes. Thirteen more
+projects reach the smoke run after enabling runtime sprite assignments,
+nullable controller registration, and expanded map and tileset limits.
+There are 460 project or asset refusals, 490 lowering refusals, 155 empty
+programs and one runtime error. The runtime error reports an archived call
+to stop an image animation on a null sprite at its authored line.
+
+The corpus and delta reports are under
+`/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS with the
+`2026-12-14-cycle112-spawn-and-maps` prefix.
+
 ### Corpus follow-up
 
 - **Package and source authority.** Use the per-project report to rank bundled
