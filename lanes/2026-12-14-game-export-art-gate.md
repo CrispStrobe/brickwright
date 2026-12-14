@@ -1,0 +1,7 @@
+# Restore authored artwork in Pseudocode game exports
+
+- Owner: Codex.
+- Worktree: isolated sparse checkout.
+- Base: `05f51b81ccc260e5f11566b48b536ef0655c5c4d`.
+- Status: Claimed.
+- Scope: Fix the registration bypass in `pseudocode-game-source.js` exposed by Brickwright PR #2781, with an export regression. Reuse the already published Arcade vocabulary refresh from the native-app topic without duplicating its implementation. Exclude native-app render fixes, supplier pins, and CI policy.
