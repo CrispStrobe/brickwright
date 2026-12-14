@@ -28,8 +28,7 @@ const paneLibs = Object.fromEntries(await Promise.all([...paneSource.matchAll(/r
     .map(async ([, name]) => [name, await import(new URL(`src/components/tw-pseudocode/${name}`, gui))])));
 function paneFixture (device, source = '', controllerSerial = false) {
     let consoleSession;
-    const window = {addEventListener () {}, removeEventListener () {},
-        bwMirrorMachineTerminal: session => { consoleSession = session; }};
+    const window = {addEventListener () {}, removeEventListener () {}};
     const module = {exports: {}};
     const require = name => {
         if (name === 'react-redux') return {connect: () => Component => Component};
@@ -40,7 +39,11 @@ function paneFixture (device, source = '', controllerSerial = false) {
     };
     new Function('require', 'module', 'exports', 'window', paneSource)(require, module, module.exports, window);
     const runtime = {bwCodeRunRoute: {device}, bwMicrobitSensorSource: source};
-    const pane = new module.exports.default({vm: {runtime}, controllerSerial});
+    const mountControllerSerial = controllerSerial ? session => {
+        consoleSession = session;
+        return () => { if (consoleSession === session) consoleSession = null; };
+    } : undefined;
+    const pane = new module.exports.default({vm: {runtime}, mountControllerSerial});
     pane.setState = update => Object.assign(pane.state, typeof update === 'function' ? update(pane.state) : update);
     const messages = [];
     const attach = () => {
@@ -429,3 +432,27 @@ for (const device of ['microbit', 'calliopemini']) {
         } finally { sim.close(); }
     });
 }
+
+test('an in-place runtime swap resets the board and preserves its mounted Controller serial', () => {
+    const {pane, attach, messages, session} = paneFixture('microbit', '', true);
+    pane.componentDidMount();
+    const frame = attach();
+    const terminal = session();
+    pane._hasProgram = true;
+    pane.state.running = true;
+    pane.state.serial = 'old output';
+    const printed = [];
+    terminal.subscribe(text => printed.push(text));
+    const previousState = {...pane.state};
+    pane.props.vm.runtime = {bwCodeRunRoute: {device: 'calliopemini'}};
+    assert.equal(terminal.send('must not reach the old iframe'), false);
+    pane.componentDidUpdate(pane.props, previousState);
+    assert.equal(pane.state.device, 'calliopemini');
+    assert.equal(session(), terminal);
+    assert.deepEqual(printed, ['old output', '']);
+    assert.ok(messages.some(message => message.kind === 'stop'));
+    pane._onMessage({source: frame, data: {kind: 'serial', text: 'old output again'}});
+    assert.equal(pane.state.serial, '');
+    pane.componentWillUnmount();
+    assert.equal(session(), null);
+});

@@ -37,7 +37,7 @@ const fixture = () => {
     }}, stopAll: () => events.push('stop'), greenFlag: () => events.push('flag')};
     const pane = {manualJogs: new Map(), manualPolicy: null, state: {status: 'ready'}, session: scene, props: {vm}, lib: {createLabConnectionCoordinator, labConnectionRoutes, serializeLabLegacyConnection, labProviderRetirementFailure},
         stopClock: () => events.push('clock-stop'), startClock: () => events.push('clock-start'),
-        setState (value, done) {Object.assign(this.state, value); done?.();},
+        setState (value, done) {Object.assign(this.state, typeof value === 'function' ? value(this.state) : value); done?.();},
         t: (_key, {error}) => error};
     for (const [name, end] of [
         ['installConnections', '    observeConnection ('], ['observeConnection', '    releaseRadioConnection ('],
@@ -819,7 +819,7 @@ test('an admitted Robot Lab challenge arms on the new mat after retiring the pre
         openText, session: original, challengeRun: originalRun,
         state: {status: 'ready', mat: 'sumo', challenge: 'original', challengeResult: {status: 'done'}},
         endChallenge: method('endChallenge', '    /** What the judge sees', {}, {}),
-        lib: {...pane.lib, CHALLENGES: [{id: 'original', mat: 'sumo'}, {id: 'replacement', mat: 'wall'}]},
+        lib: {...pane.lib, prepareModel: () => ({mechanism: {}}), CHALLENGES: [{id: 'original', mat: 'sumo'}, {id: 'replacement', mat: 'wall'}]},
         pause () {}, armChallenge () { judges.push([this.state.challenge, this.session]); },
         setState(value, done) { Object.assign(this.state, typeof value === 'function' ? value(this.state) : value); done?.(); }
     });
@@ -1014,13 +1014,16 @@ test('unmount releases independent registrations and runtime resources after ear
         unregisterMenu: () => fault('menu'), onBundleCollect: () => fault('bundle'),
         teardown: () => fault('scene'), teardownEditor: () => fault('editor'),
         connections: {dispose: () => events.push('connections')}, observeConnection: fn => fn(),
-        unregisterRcx: () => fault('RCX'), unregisterBle: () => events.push('BLE'), unregisterBt: () => events.push('Classic'),
-        physics: {terminate: () => events.push('worker')}, api
+        unregisterBle: () => events.push('BLE'), unregisterBt: () => events.push('Classic'),
+        physics: {terminate: () => events.push('worker')}, api,
+        runtimeBinding: {runtime, api, onProgramStart: () => {}, unregisterRcx: () => fault('RCX')},
+        releaseRuntime: method('releaseRuntime', '    changeRuntime (', {}, {})
     };
     host.__bwSimLab = {_pane: pane};
     assert.throws(() => unmount.call(pane), error => error instanceof AggregateError &&
-        error.errors.map(cause => cause.message).join(',') === 'menu,bundle,scene,editor,RCX');
-    assert.deepEqual(events, ['VM listener', 'frame', 'connections', 'BLE', 'Classic', 'worker', 'API', 'retired']);
+        error.errors.slice(0, 4).map(cause => cause.message).join(',') === 'menu,bundle,scene,editor' &&
+        error.errors[4]?.errors[0]?.message === 'RCX');
+    assert.deepEqual(events, ['frame', 'connections', 'BLE', 'Classic', 'worker', 'VM listener', 'API', 'retired']);
     assert.equal(pane.disposed, true);
     assert.equal(pane.physics, null);
     assert.equal(runtime.robotLab, undefined);
@@ -1032,7 +1035,7 @@ test('unmount releases independent registrations and runtime resources after ear
 test('a failed old-scene retirement reports the failure and refuses to admit a replacement', async () => {
     const {pane, openText} = modelLoaderFixture();
     pane.firmware = {};
-    pane.teardown = () => { throw new Error('old scene retirement failed'); };
+    pane.teardown = () => { pane.firmware = null; throw new Error('old scene retirement failed'); };
     pane.lib.SimSession.fromText = () => assert.fail('replacement should not be loaded');
     const result = await openText.call(pane, '0 next', 'next.ldr');
     assert.equal(result, false);
@@ -1074,4 +1077,97 @@ test('a renderer cleanup fault still permits the fallback view to open', async (
     assert.equal(pane.state.status, 'ready');
     assert.equal(pane.state.view3d, 'fallback');
     assert.match(pane.state.message, /no drawing context.*renderer cleanup failed/);
+});
+
+const firmwareLoaderFixture = () => {
+    const {pane, openText} = modelLoaderFixture();
+    Object.assign(pane, {
+        hub: {}, manualJogs: new Map(), stopDrive () {}, stopClock () {}, releaseRadioConnection () {},
+        renodeCapabilities: () => ({}), teardown: method('teardown', '    /** Opens a MODELS entry', {}, {})
+    });
+    return {pane, openText};
+};
+
+test('rebuilding a firmware scene waits for its previous driver to release the hub', async () => {
+    const {pane, openText} = firmwareLoaderFixture();
+    const stopping = deferred();
+    const events = [];
+    pane.firmware = {driver: {end () { events.push('old driver closing'); return stopping.promise; }}};
+    pane.lib.openFirmwareRoute = async () => {
+        events.push('replacement opened');
+        return {driver: {end: async () => {}}, createHub () {}};
+    };
+    const opening = openText.call(pane, '0 next', 'next.ldr', null, {route: 'firmware'});
+    await new Promise(resolve => setImmediate(resolve));
+    const beforeClose = [...events];
+    stopping.resolve();
+    await opening;
+    assert.deepEqual(beforeClose, ['old driver closing']);
+    assert.deepEqual(events, ['old driver closing', 'replacement opened']);
+    assert.equal(pane.state.modelFile, 'next.ldr');
+});
+
+for (const failed of [false, true]) {
+    test(`replacing a firmware scene during ${failed ? 'failed' : 'in-flight'} startup waits without reusing its driver`, async () => {
+        const {pane, openText} = firmwareLoaderFixture();
+        const starting = deferred();
+        const events = [];
+        const old = {driver: {end: async () => {
+            if (!events.includes('old driver closed')) events.push('old driver closed');
+        }}, createHub () {}};
+        pane.lib.openFirmwareRoute = () => {
+            events.push('opening');
+            return events.filter(event => event === 'opening').length === 1 ? starting.promise :
+                Promise.resolve({driver: {end: async () => {}}, createHub () {}});
+        };
+        const first = openText.call(pane, '0 first', 'first.ldr', null, {route: 'firmware'});
+        await new Promise(resolve => setImmediate(resolve));
+        const latest = openText.call(pane, '0 latest', 'latest.ldr', null, {route: 'firmware'});
+        await new Promise(resolve => setImmediate(resolve));
+        const beforeClose = [...events];
+        if (failed) starting.reject(new Error('old emulator unavailable'));
+        else starting.resolve(old);
+        await Promise.all([first, latest]);
+        assert.deepEqual(beforeClose, ['opening']);
+        assert.deepEqual(events, failed ? ['opening', 'opening'] : ['opening', 'old driver closed', 'opening']);
+        assert.equal(pane.state.modelFile, 'latest.ldr');
+    });
+}
+
+test('a cancelled challenge does not replace the retained mat while its catalogue request is outstanding', async () => {
+    const {pane, openText, calls, session: prior} = modelLoaderFixture();
+    const preparing = deferred();
+    const challenge = {};
+    pane.session = prior;
+    pane.challengeStart = challenge;
+    pane.state = {mat: 'wall', status: 'ready', challenge: 'wall-stop'};
+    pane.lib.catalogFor = () => preparing.promise;
+    pane.lib.prepareModel = () => ({mechanism: {}});
+    pane.lib.SimSession.fromText = () => { calls.push(['built']); return {session: null, issues: [], model: {}}; };
+    pane.lib.runBlockers = () => [];
+    const opening = openText.call(pane, '0 next', 'next.ldr', null, {mat: 'sumo', challengeRequest: challenge});
+    pane.challengeStart = null;
+    preparing.resolve();
+    await opening;
+    assert.deepEqual(calls, []);
+    assert.equal(pane.session, prior);
+    assert.equal(pane.state.mat, 'wall');
+    assert.equal(pane.state.status, 'ready');
+});
+
+test('a late shipped download from a closed challenge never enters the scene builder', async () => {
+    const downloading = deferred();
+    const challenge = {};
+    const methodSource = source.slice(source.indexOf('    async openShipped ('),
+        source.indexOf('    /** The gallery uses'));
+    const open = new Function('fetch', 'modelKey', `return ({${methodSource}}).openShipped;`)(
+        () => downloading.promise, entry => entry.file);
+    const effects = [];
+    const pane = {challengeStart: challenge, state: {status: 'ready'}, lib: {MODELS: [{file: 'wall.ldr'}], MODELS_BASE: ''},
+        setState () {}, openText: async () => { effects.push('opened'); return false; }};
+    const opening = open.call(pane, 'wall.ldr', {challengeRequest: challenge});
+    pane.challengeStart = null;
+    downloading.resolve({ok: true, text: async () => 'model'});
+    await opening;
+    assert.deepEqual(effects, []);
 });

@@ -20,7 +20,7 @@ function observeIfAvailable (Observer, targets, callback, options) {
     let observer;
     const disconnect = () => {
         active = false;
-        observer?.disconnect();
+        try { observer?.disconnect(); } catch { /* the retired observer cannot publish */ }
     };
     try {
         observer = new Observer(entries => { if (active) callback(entries); }, options);
@@ -63,16 +63,19 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     const scrollArea = useRef(null);
     const cardGrid = useRef(null);
     const loadSentinel = useRef(null);
-    const mounted = useRef(true);
+    const mounted = useRef(false);
+    const displayed = useRef(false);
     const opening = useRef(null);
+    const filterVersion = useRef(0);
+    const artworkVersion = useRef(0);
     const keyboardNextCard = useRef(null);
     const lessonReturn = useRef(null);
     const cancelOpening = () => {
-        const request = opening.current;
+        const previous = opening.current;
         opening.current = null;
-        request?.abort();
+        previous?.request.abort();
     };
-    useEffect(() => {
+    useLayoutEffect(() => {
         mounted.current = true;
         return () => {
             mounted.current = false;
@@ -81,34 +84,39 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     }, []);
     useEffect(() => {
         if (hidden) return;
+        const version = ++artworkVersion.current;
         let active = true;
         setMissingArtwork(new Set());
-        loadGalleryArtwork('robots').then(index => { if (active) setArtwork(index); });
+        loadGalleryArtwork('robots').then(index => {
+            if (active && displayed.current && artworkVersion.current === version) setArtwork(index || {});
+        }, () => {});
         return () => { active = false; };
     }, [hidden]);
     useLayoutEffect(() => {
-        if (hidden && opening.current) {
-            cancelOpening();
-            setPending(null);
-        }
+        displayed.current = !hidden;
+        return () => { displayed.current = false; };
     }, [hidden]);
-    const choose = async (key, program, trigger) => {
-        if (opening.current) return;
+    const choose = async (entry, trigger) => {
+        if (!displayed.current || opening.current || entry.blocked) return;
+        const key = entry.id || entry.file;
         const request = new AbortController();
-        const current = () => mounted.current && opening.current === request && !request.signal.aborted;
-        trigger.focus({preventScroll: true});
-        opening.current = request;
+        const selection = opening.current = {request, entry, key};
+        const current = () => mounted.current && displayed.current && opening.current === selection && !request.signal.aborted;
         const release = () => {
-            if (opening.current !== request) return;
+            if (opening.current !== selection) return;
             opening.current = null;
             if (mounted.current) setPending(null);
         };
         request.signal.addEventListener('abort', release, {once: true});
-        setPending(key);
-        setError('');
         let opened = false;
         try {
-            opened = await onChoose(key, program, request);
+            trigger.focus({preventScroll: true});
+            if (!current()) return;
+            setPending(key);
+            setError('');
+            opened = await onChoose(key, Boolean(entry.example), request);
+            if (opened && current()) displayed.current = false;
+            else opened = false;
         } catch (e) {
             if (current()) {
                 const message = typeof e?.message === 'string' ? e.message.trim() : '';
@@ -129,13 +137,26 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     const hasMore = visible.length < filtered.length;
     const nextLimit = Math.min(limit + EXAMPLES_BATCH_SIZE, filtered.length);
 
+    useLayoutEffect(() => {
+        const selection = opening.current;
+        if (!selection) return;
+        const {entry, key} = selection;
+        if (hidden || !filtered.some(model => !model.blocked && (model.id || model.file) === key &&
+            model.file === entry.file && model.example === entry.example)) {
+            cancelOpening();
+            if (!opening.current) setPending(null);
+        }
+    }, [hidden, filtered]);
+
     const close = () => {
+        if (!displayed.current) return;
+        displayed.current = false;
         cancelOpening();
         setPending(null);
         onClose();
     };
     const keyboard = e => {
-        if (hidden || handledKey(e) || isShortcut(e)) return;
+        if (!displayed.current || handledKey(e) || isShortcut(e)) return;
         if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
@@ -153,8 +174,9 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
         } else if (!e.shiftKey && activeElement === last) {
             e.preventDefault();
             if (hasMore && !opening.current) {
+                const version = filterVersion.current;
                 keyboardNextCard.current = visible.length;
-                setLimit(nextLimit);
+                setLimit(count => filterVersion.current === version ? Math.max(count, nextLimit) : count);
             } else {
                 first?.focus();
             }
@@ -180,15 +202,16 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
         const previous = lessonReturn.current;
         lessonReturn.current = null;
         const region = scrollArea.current;
+        if (previous && region) region.scrollTop = previous.scrollTop;
         if (previous && region?.contains(previous.button)) {
-            region.scrollTop = previous.scrollTop;
             previous.button.focus({preventScroll: true});
         } else {
             search.current?.focus({preventScroll: true});
         }
         const restoreKeyboardFocus = event => {
             const panel = dialog.current;
-            if (event.key !== 'Tab' || handledKey(event) || isShortcut(event) || !panel || panel.contains(event.target)) return;
+            if (!displayed.current || event.key !== 'Tab' || handledKey(event) || isShortcut(event) ||
+                !panel || panel.contains(event.target)) return;
             const target = event.shiftKey ? [...panel.querySelectorAll(FOCUSABLE)].at(-1) : search.current;
             if (!target) return;
             event.preventDefault();
@@ -203,7 +226,11 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
         if (hidden || !hasMore || !root) return;
         const host = root.ownerDocument?.defaultView || globalThis.window || globalThis;
         let active = true;
-        const append = () => { if (active) setLimit(nextLimit); };
+        const version = filterVersion.current;
+        const append = () => {
+            if (!active || !displayed.current || version !== filterVersion.current) return;
+            setLimit(count => version === filterVersion.current ? Math.max(count, nextLimit) : count);
+        };
         const checkScroll = () => {
             if (root.clientHeight > 0 && root.scrollHeight - root.scrollTop - root.clientHeight <= EXAMPLES_PREFETCH_PX) {
                 append();
@@ -216,8 +243,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
         // Native scrolling still advances the gallery if the observer stops reporting.
         root.addEventListener('scroll', checkScroll, {passive: true});
         host.addEventListener?.('resize', checkScroll);
-        const stopResize = stopIntersection ? null : observeIfAvailable(host.ResizeObserver,
-            [root, cardGrid.current].filter(Boolean), checkScroll);
+        const stopResize = observeIfAvailable(host.ResizeObserver, [root, cardGrid.current].filter(Boolean), checkScroll);
         checkScroll();
         return () => {
             active = false;
@@ -229,15 +255,18 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     }, [hasMore, nextLimit, filtered, hidden]);
 
     const changeFilter = (setter, previous, value) => {
-        if (previous === value) return;
+        if (!displayed.current || previous === value) return;
+        const version = ++filterVersion.current;
         cancelOpening();
-        setPending(null);
+        if (!displayed.current || version !== filterVersion.current) return;
+        if (!opening.current) setPending(null);
         keyboardNextCard.current = null;
         setError('');
         setLimit(EXAMPLES_BATCH_SIZE);
         if (scrollArea.current) scrollArea.current.scrollTop = 0;
         setter(value);
     };
+    const displayedArtwork = artworkVersion.current;
     return (
         <div style={{position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(15,23,42,.35)', display: hidden ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', padding: 8}}>
             <section ref={dialog} role="dialog" aria-modal="true" aria-label={T.title} data-testid="bw-sim-examples" onKeyDown={keyboard}
@@ -291,7 +320,11 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                                     {artworkUrl && !missingArtwork.has(artworkUrl) && (
                                         <img src={artworkUrl} alt="" width={384} height={240}
                                             loading="lazy" decoding="async" data-testid="bw-sim-example-artwork"
-                                            onError={() => setMissingArtwork(missing => new Set(missing).add(artworkUrl))}
+                                            onError={() => {
+                                                if (displayed.current && artworkVersion.current === displayedArtwork) {
+                                                    setMissingArtwork(missing => missing.has(artworkUrl) ? missing : new Set(missing).add(artworkUrl));
+                                                }
+                                            }}
                                             style={{width: '100%', height: 'auto', borderRadius: 5, marginBottom: 8}} />
                                     )}
                                     <h3 style={{fontSize: 15, margin: '0 0 6px'}}>{title}</h3>
@@ -308,13 +341,14 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                                     <small style={{color: '#475569', marginBottom: 10}}>{d.author} · {d.license}</small>
                                     <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
                                         <button type="button" style={button} disabled={Boolean(pending)} onClick={event => {
-                                            if (opening.current) return;
-                                            lessonReturn.current = {button: event.currentTarget, scrollTop: scrollArea.current.scrollTop};
+                                            if (!displayed.current || opening.current) return;
+                                            lessonReturn.current = {button: event.currentTarget, scrollTop: scrollArea.current?.scrollTop ?? 0};
+                                            displayed.current = false;
                                             onLesson(key);
                                         }} aria-label={`${T.lesson}: ${title}`}>{T.lesson}</button>
                                         <button type="button" style={program ? {...button, background: '#ede9fe'} : button}
                                             aria-disabled={openingThis || undefined} disabled={unavailable}
-                                            onClick={event => choose(key, program, event.currentTarget)} aria-label={`${program ? T.program : T.open}: ${title}`}>
+                                            onClick={event => choose(entry, event.currentTarget)} aria-label={`${program ? T.program : T.open}: ${title}`}>
                                             {openingThis ? T.loading : openLabel}
                                         </button>
                                     </div>

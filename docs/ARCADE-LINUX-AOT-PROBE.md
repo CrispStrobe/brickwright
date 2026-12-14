@@ -230,19 +230,25 @@ also verifies that an image update cannot bring a destroyed sprite back.
 
 The [overlap fixture](../scripts/probes/arcade-linux-aot/overlap-game.ts)
 uses a top-level `sprites.onOverlap(kindA, kindB, handler)` registration.
-Choose two distinct built-in kinds and declare one named sprite of each.
-The handler's two sprite arguments follow the registered kind order.
-The callback runs while the pair remains in contact. It can update
+The probe accepts up to 16 registrations. Each pair uses two distinct
+built-in kinds with one named sprite of each kind. Multiple registrations
+can observe the same pair. The arguments follow each registration's kind
+order, and handlers for the same pair run in registration order.
+Callbacks can update
 values and modify or destroy the named sprites. It completes without
 suspension, plays no tone, and cannot replace a binding or call another
 procedure. A button or periodic callback can recreate a sprite with its
 declared kind.
 
-The host detects contact, runs periodic callbacks, draws the frame, and
-then dispatches the pending overlap callback. Its visible effects appear
-on the following frame. The receipt records the sprite state after the
-callback and the pixels drawn just before it. If an interval destroys
-or replaces either participant before dispatch, the queued callback is
+The host checks contact after each movement substep, so a pair that
+touches and separates within one frame can still trigger the callback.
+Only the first contact for each pair queues its handlers for that frame.
+When multiple pairs touch in the same substep, the probe follows the
+pinned Arcade spatial bucket traversal order. The host runs periodic
+callbacks, draws the frame, and dispatches the queued handlers. The
+receipt records the sprites after dispatch and the pixels drawn before
+it. If an interval or a preceding handler destroys, replaces, or ghosts
+either participant, any pending callbacks involving that sprite are
 discarded. A new contact is checked on the next frame.
 
 ```sh
@@ -253,8 +259,22 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-phas
 The events fixture compares nine frames through repeated contact, removal
 and recreation. The [phase fixture](../scripts/probes/arcade-linux-aot/overlap-phase-game.ts)
 compares three frames when an interval replaces the overlapping sprite
-before dispatch. Both fixtures check sprite positions and exact pixels
-against pinned PXT.
+before dispatch. The [moving fixture](../scripts/probes/arcade-linux-aot/moving-overlap-game.ts)
+checks two sprites that cross between frames, a ghosted crossing, and a
+later callback that destroys one of the moving sprites. The fixtures
+check sprite positions and exact pixels against pinned PXT.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-moving-overlap movingOverlap
+```
+
+The [registration fixture](../scripts/probes/arcade-linux-aot/overlap-registrations-game.ts)
+checks simultaneous pairs, reversed kind arguments, and cancellation
+of a pending callback when an earlier handler destroys its sprite.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-overlap-registrations overlapRegistrations
+```
 
 ## Backdrops, layers and sprite flags
 
@@ -379,9 +399,8 @@ of 500 pixels per second per axis and caps elapsed physics time at 100 ms.
 
 Velocity can cross an open tilemap or stop at a wall. Wall contact stops
 the blocked axis and lets the other axis continue. The wall callback can
-inspect the incoming velocity. Change velocity from a frame or input
-callback. The compiler reports a positioned diagnostic when velocity is
-combined with registered sprite-to-sprite overlap events.
+inspect the incoming velocity. Change velocity from a frame, input or
+deferred sprite overlap callback.
 
 The [fixture](../scripts/probes/arcade-linux-aot/velocity-game.ts) reads and
 reverses horizontal speed, changes both axes, then stops the sprite. Its late
@@ -530,12 +549,15 @@ processing is still in progress.
 
 ## Tile overlap events
 
-Register one synchronous `scene.onOverlapTile(kind, image, handler)` for a
-kind with one named sprite. Use a literal or named image for the tile. The
+Register up to 16 synchronous `scene.onOverlapTile(kind, image, handler)`
+callbacks. Each receives whichever live sprite of the registered kind
+touches the matching tile. Use a literal or named image for the tile. The
 handler can read `location.column` and `location.row` and pass the location
-directly to tile queries and edits. It can replace a collected tile so it
-fires once per pickup. Schedule sprite movement, destruction and map changes
-outside this callback.
+directly to tile queries and edits. The host selects handlers for a
+location before invoking them in registration order. Replacing the tile
+during the first handler leaves the rest of that contact's handlers
+selected and prevents another pickup from the old tile. Schedule sprite
+movement, destruction and map changes outside this callback.
 
 The [fixture](../scripts/probes/arcade-linux-aot/tile-contact-game.ts)
 collects two coins while moving. It restores a coin under a stationary
@@ -545,6 +567,15 @@ behind a wall. The score marker confirms the contact effects before drawing.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-contact tileContact
+```
+
+The [registration fixture](../scripts/probes/arcade-linux-aot/tile-registrations-game.ts)
+checks two players collecting different coins, another sprite kind
+triggering its own handler, two handlers seeing the same contact after an
+edit, and a ghosted sprite leaving a coin in place.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-registrations tileRegistrations
 ```
 
 
@@ -574,9 +605,8 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven sprite collisions, general tile overlap handlers,
-stored tile locations, project asset lookup, camera
-shake, multiple registrations and installable platform packages remain
+Stored tile locations, project asset lookup, camera shake, multiple wall
+registrations and installable platform packages remain
 roadmap work.
 
 

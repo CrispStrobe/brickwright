@@ -3782,8 +3782,11 @@ ${pseudo}`;
         const p5 = lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'pascal-p5';
         if (lang === 'pascal' && (!p5 || this.state.busy || this.state.running ||
             pascalRouteRefusal(this.state.codeDocument, this.codeDevice()))) return;
-        this.disposeCodeRun();
         const document = this.codeDocumentSnapshot();
+        const code = this.activeCode();
+        const pascalDocument = this.state.codeDocument;
+        const request = this.beginCodeConsoleRun();
+        if (!request || this.state.lang !== lang || (p5 && this.state.codeDocument !== pascalDocument)) return;
         const expectedRuntime = this.codeRuntimeFor(lang, document.target);
         const legacyMicrobitRuntime = expectedRuntime === 'microbit-micropython' && document.runtime === 'skulpt';
         if (document.runtime && document.runtime !== expectedRuntime && !legacyMicrobitRuntime) {
@@ -3793,25 +3796,24 @@ ${pseudo}`;
         }
         if (lang === 'javascript' && this.state.libraryProgram?.interpreter === 'dojs') return this.runLibraryProgram();
         if (expectedRuntime === 'microbit-micropython') {
-            return this.flashMicrobitSim({code: this.activeCode(), autostart: true});
+            return this.flashMicrobitSim({code, autostart: true});
         }
         // Both Pico destinations use the MicroPython document and the same
         // deployment protocol. The default is the RP2040 simulator.
         if ((lang === 'python' || lang === 'micropython') && this.currentDevice() === 'pico') {
-            const source = this.activeCode();
             const profile = selectedPythonCodeProfile(this.pythonProfiles(document.target), this.state.pythonRunProfile);
-            return profile.id === 'pico-usb' ? this.deployToPico(source) : this.runPicoSim(source);
+            return profile.id === 'pico-usb' ? this.deployToPico(code) : this.runPicoSim(code);
         }
-        const code = this.activeCode();
-        const request = {vm: this.props.vm, lang, code, runtime: document.runtime,
-            target: document.target, sourceRevision: document.revision};
-        if (p5) {
-            request.pascalDocument = this.state.codeDocument;
-            request.display = window.bwMountCodeDisplay?.({console: true, output: ''});
-        }
+        Object.assign(request, {lang, code, runtime: document.runtime, target: document.target, sourceRevision: document.revision});
+        if (p5) request.pascalDocument = pascalDocument;
         this._codeRunRequest = request;
-        const ownsRequest = () => !this._unmounted && this._codeRunRequest === request && this.props.vm === request.vm &&
-            (!p5 || (this.state.codeDocument === request.pascalDocument && this.state.lang === 'pascal' && !this.codeDevice()));
+        const ownsRequest = () => this.ownsCodeConsole(request) &&
+            (!p5 || (this.state.codeDocument === pascalDocument && this.state.lang === 'pascal' && !this.codeDevice()));
+        if (p5) {
+            const display = window.bwMountCodeDisplay?.({console: true, output: ''});
+            if (!ownsRequest()) { display?.close(); return; }
+            request.display = display;
+        }
         const python = lang === 'python' || lang === 'micropython';
         // Preserve the existing interactive board route until R4 provides the
         // shared worker/board bridge. It has no worker Stop guarantee; do not
@@ -3821,10 +3823,11 @@ ${pseudo}`;
             /(^|[^.\w])prompt\s*\(/.test(code);
         this.setState(() => ownsRequest() ? {
             output: '', running: true, status: python ? this.L.stLoadingPy : '',
-            codeSessionRunning: !legacySimulator, codeInput: null, codeInputValue: '',
+            codeSessionRunning: !legacySimulator, codeSessionDebugging: false, codeInput: null, codeInputValue: '',
             codeRunLabel: p5 ? 'Pascal-P5 1.4' : legacySimulator ? this.L.codeLegacySimulator :
                 (python ? this.L.codeConsolePython : this.L.codeConsoleJs)
         } : null);
+        if (!ownsRequest()) return;
         if (legacySimulator) {
             const buf = [];
             try {
@@ -3849,50 +3852,80 @@ ${pseudo}`;
             {breakpoints: [...this.state.ideBreakpoints]} : null;
         let ideAdapter = null;
         let ideHandle = null;
-        const publishIde = () => { if (ideHandle && ideAdapter) ideHandle.publish(ideAdapter.read()); };
+        let debugError = null;
+        const ownsSession = () => ownsRequest() && this._codeSession === session;
+        const publishIde = () => {
+            if (ownsSession() && ideHandle && ideAdapter) ideHandle.publish(ideAdapter.read());
+        };
+        request.releaseDebug = (publish = false) => {
+            const adapter = ideAdapter;
+            const handle = ideHandle;
+            ideAdapter = null;
+            ideHandle = null;
+            try {
+                adapter?.end();
+                if (publish && ownsSession() && handle) handle.publish(adapter.read());
+            } finally {
+                handle?.release();
+            }
+        };
         const session = p5 ? createP5CodeSession({code, onOutput}) : createCodeExecutionSession({
             code,
             debug: pythonDebug,
             onDebugStop: publishIde,
-            workerSource: python ? async () => {
+            workerSource: async () => {
+                if (!ownsSession()) return null;
+                if (!python) return JAVASCRIPT_WORKER_SOURCE;
                 const sources = await this.skulptSource();
-                if (ownsRequest() && this._codeSession === session) this.setState(() =>
-                    ownsRequest() && this._codeSession === session ? {status: ''} : null);
-                return createPythonWorkerSource(sources);
-            } : JAVASCRIPT_WORKER_SOURCE,
+                if (!ownsSession()) return null;
+                this.setState(() => ownsSession() ? {status: ''} : null);
+                return ownsSession() ? createPythonWorkerSource(sources) : null;
+            },
             onOutput,
             onInput: input => {
                 if (ownsRequest() && this._codeSession === session) this.setState(() =>
                     ownsRequest() && this._codeSession === session ? {codeInput: input, codeInputValue: ''} : null);
             }
         });
+        if (!ownsRequest()) { session.dispose(); return; }
         this._codeSession = session;
         if (pythonDebug && session.debug) {
-            const {createLineEventIdeAdapter} = await import('../../lib/bw-debug/line-event-ide-adapter.js');
-            ideAdapter = createLineEventIdeAdapter({debug: session.debug, breakpoints: pythonDebug.breakpoints,
-                source: this.codeSourceDebugIdentity(code, lang).id, route: this._codeRunRoute,
-                onStop: () => session.stop()});
-            ideHandle = codeIdeSessionFor(this.props.vm).register(ideAdapter);
-            if (ownsRequest() && this._codeSession === session) this.setState({codeSessionDebugging: true});
+            // Console completion is independent of the lazy debugger adapter.
+            Promise.resolve().then(() => ownsSession() ? this.loadCodeLineDebugAdapter() : null).then(adapterModule => {
+                if (!adapterModule || !ownsSession()) return;
+                const adapter = adapterModule.createLineEventIdeAdapter({debug: session.debug, breakpoints: pythonDebug.breakpoints,
+                    source: this.codeSourceDebugIdentity(code, lang).id, route: request.route, onStop: () => session.stop()});
+                if (!ownsSession()) { adapter.end(); return; }
+                const handle = codeIdeSessionFor(request.vm).register(adapter);
+                if (!ownsSession()) {
+                    try { adapter.end(); } finally { handle.release(); }
+                    return;
+                }
+                ideAdapter = adapter;
+                ideHandle = handle;
+                this.setState(() => ownsSession() ? {codeSessionDebugging: true} : null);
+            }).catch(error => {
+                if (!ownsSession()) return;
+                debugError = error?.message || String(error);
+                session.stop('debug-unavailable');
+            });
         }
         const result = await session.promise;
-        if (ideAdapter) {
-            ideAdapter.end();
-            publishIde();
-            ideHandle.release();
-            if (!this._unmounted) this.setState({codeSessionDebugging: false});
+        try { request.releaseDebug(true); } catch (error) {
+            if (ownsSession()) debugError ||= error?.message || String(error);
         }
-        if (academyCheck) this.finishAcademyCheck(academyCheck, result);
-        if (!ownsRequest() || this._codeSession !== session) return;
+        // Academy grades retired attempts as stale using its own project and source identity.
+        if (academyCheck) this.finishAcademyCheck(academyCheck, ownsSession() ? result : {status: 'stopped'});
+        if (!ownsSession()) return;
         this._codeSession = null;
-        const note = result.status === 'timeout' ? this.L.codeTimeout :
+        const note = debugError || (result.status === 'timeout' ? this.L.codeTimeout :
             result.status === 'stopped' ? this.L.codeStopped :
-                result.status === 'output-limit' ? this.L.codeOutputLimit : result.error;
+                result.status === 'output-limit' ? this.L.codeOutputLimit : result.error);
         const output = result.output + (note ? `${result.output ? '\n' : ''}${note}` : '');
         request.display?.update({output});
         this.setState(() => ownsRequest() ? {
             output: output || this.L.codeNoOutput,
-            running: false, status: '', codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: ''
+            running: false, status: '', codeSessionRunning: false, codeSessionDebugging: false, codeInput: null, codeInputValue: '', codeRunLabel: ''
         } : null);
     },
 
@@ -4023,7 +4056,8 @@ ${pseudo}`;
     },
 
     async runCpcBasicSession (request, code, onFrame) {
-        const ownsRequest = () => !this._unmounted && this._codeRunRequest === request && this.props.vm === request.vm;
+        const ownsRequest = () => this.ownsCodeConsole(request);
+        if (!ownsRequest()) return;
         const session = createCodeExecutionSession({
             code,
             workerSource: () => createCpcBasicWorkerSource(),
@@ -4038,6 +4072,7 @@ ${pseudo}`;
                     ownsRequest() && this._codeSession === session ? {codeInput: input, codeInputValue: ''} : null);
             }
         });
+        if (!ownsRequest()) { session.dispose(); return; }
         this._codeSession = session;
         const result = await session.promise;
         if (!ownsRequest() || this._codeSession !== session) return;

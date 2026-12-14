@@ -19,6 +19,7 @@ const platforms = {
     stm32f030: 'stm32',
     stm32g030: 'stm32g030',
     pico: 'pico',
+    pico2: 'pico2',
     z80: 'z80',
     via: 'via',
     stc89: 'stc89'

@@ -1,0 +1,113 @@
+(node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-app/artifact.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ inspects the actual host executable without inferring the language it runs (439.849264ms)
+✔ ELF32/64 entry points require executable file data with exact half-open boundaries (9.723343ms)
+✔ ELF virtual addresses remain exact beyond Number precision and cannot wrap the address space (0.492239ms)
+✔ ARM32 Thumb state does not become an address bit or change other architectures (0.266474ms)
+✔ ET_DYN executable markers require a mapped entry without imposing it on shared libraries or objects (0.873984ms)
+✔ validates a real Wasm function, rejecting header-only or malformed modules (4.252375ms)
+✔ never classifies local or imported memory64 as wasm32 (0.384269ms)
+✔ recognizes ELF objects but does not call them linked executables (0.197332ms)
+✔ PE checks its real COFF CPU, DLL role, optional header and section bounds (0.41206ms)
+✔ Mach-O handles thin CPU identity and rejects malformed commands or universal ambiguity (0.347574ms)
+✔ does not trust extensions, four-byte magic, or a backing buffer outside a view (0.267836ms)
+(node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-app/source.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ public app command exposes contract tools and requires explicit build inputs (512.47361ms)
+✔ saved SB3 archives and project JSON use the same canonical source/asset contract (690.736972ms)
+✔ authored records retain exact text and revision without applying Blocks (314.211116ms)
+✔ refusals preserve existing output, source files and source assets (1086.342481ms)
+✔ archive path normalization is refused before a snapshot is returned (249.180872ms)
+✔ authored SB3 selects the JSON source unchanged and binds exact archive and member bytes (781.158252ms)
+✔ an archive media-only edit changes container identity without changing authored source (694.297257ms)
+✔ authored SB3 accepts referenced Unicode media and the ordinary empty Controller (448.379155ms)
+▶ authored SB3 admits ordinary STORE, DEFLATE and streamed ZIP members
+  ✔ STORE buffered (243.429269ms)
+  ✔ STORE streamed (227.551128ms)
+  ✔ DEFLATE buffered (238.650725ms)
+  ✔ DEFLATE streamed (282.098304ms)
+✔ authored SB3 admits ordinary STORE, DEFLATE and streamed ZIP members (996.618611ms)
+▶ authored SB3 refuses unsupported or missing source state without replacing prior output
+  ✔ legacy bundle (226.048454ms)
+  ✔ future bundle (220.950421ms)
+  ✔ missing bundle (452.871969ms)
+  ✔ missing Code section (245.758823ms)
+  ✔ malformed bundle JSON (211.059274ms)
+  ✔ malformed Code document (244.611399ms)
+  ✔ unversioned Code document (299.33859ms)
+  ✔ selected generated BASIC view (276.938125ms)
+  ✔ another authored target (225.871604ms)
+  ✔ another project surface (237.114001ms)
+  ✔ nonempty Controller (405.0474ms)
+  ✔ unreviewed Controller preferences (388.528409ms)
+  ✔ unclaimed archive resource (253.981068ms)
+  ✔ missing project graph (206.122871ms)
+  ✔ malformed project graph JSON (205.721356ms)
+  ✔ missing referenced costume (218.448977ms)
+  ✔ member requiring path normalization (162.919033ms)
+✔ authored SB3 refuses unsupported or missing source state without replacing prior output (4490.019491ms)
+✔ authored SB3 refuses external asset overrides and output aliases of its input (565.329025ms)
+▶ authored SB3 rejects bounded archive corruption before publishing a source snapshot
+  ✔ CRC after a one-byte media change (225.82514ms)
+  ✔ different local and central member names (172.278978ms)
+  ✔ duplicate member names before JSZip collapses them (190.889502ms)
+  ✔ truncated end record (169.215628ms)
+  ✔ declared project JSON exceeds its byte budget (171.009224ms)
+  ✔ declared media exceeds the aggregate byte budget (166.582308ms)
+  ✔ actual media exceeds its smaller declared size (201.906726ms)
+✔ authored SB3 rejects bounded archive corruption before publishing a source snapshot (1848.266831ms)
+✔ CLI describes and verifies actual bytes, then rejects changed output and source identities (1105.770235ms)
+✔ CLI checks owner execute on POSIX program outputs without imposing it on ELF resources (539.154476ms)
+✔ Android shared libraries retain byte verification without a POSIX executable permission requirement (191.146467ms)
+✔ receipt verification rejects symlinks escaping the package directory (228.836687ms)
+✔ CLI reads stage evidence and browser host bytes while retaining external dependency inventory (390.275966ms)
+(node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-app/source.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ producer and consumer agree on immutable descriptor and real Wasm output identities (38.866405ms)
+✔ profile kinds and platform pairs are explicit and unknown configuration cannot erase requirements (36.062123ms)
+✔ wrong source, changed assets and authored revisions invalidate source and map bindings (18.961979ms)
+✔ missing operations, libraries and exact compiler locks are aggregate refusals (11.921558ms)
+✔ a pinned build request rejects changed provider, compiler, SDK, runtime or host identities (23.837036ms)
+✔ AOT rejects declared interpreter dependencies and program components even after valid rehashing (7.284313ms)
+✔ Wasm permits explicit JavaScript host glue and build-only interpreters without relabeling user logic (7.058058ms)
+✔ receipt fields cannot substitute for missing, altered or renamed artifact bytes (23.603004ms)
+✔ native ELF program receipts refuse an unexecutable entry even after correct output and receipt rehashing (24.591303ms)
+✔ Android shared-library receipts and bare ELF object inspection keep their distinct roles (13.304474ms)
+✔ executed, packaged and signed claims need their own returned evidence (11.60578ms)
+✔ archive package claims require returned package bytes, separate from the program and report (6.623755ms)
+✔ receipt creation and verification capture files before asynchronous work (6.740498ms)
+✔ malformed direct consumer inputs return diagnostics rather than throwing (13.016378ms)
+(node:15) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-app/source.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ canonical identities survive save/reopen and independent object/file order (48.276608ms)
+✔ graph edits, exact authored text/revision and asset-only edits affect their proper identities (16.995939ms)
+✔ source and offset byte views are detached from edits before the first asynchronous digest (6.248109ms)
+✔ optional archive origins leave existing authored and Blocks identities unchanged (7.227148ms)
+✔ authored archive origin binds container context without turning it into source or runtime assets (16.862051ms)
+✔ archive origin and source are captured together before asynchronous hashing (1.734147ms)
+✔ archive origin uses one exact bounded schema and fixed authored document selector (58.662728ms)
+✔ origin source binding and full snapshot identity independently reject tampering (6.927586ms)
+✔ authored source preserves profile fields and never promotes selected generated or independent drafts (2.81027ms)
+✔ a supplied derived projection must bind exact source bytes and authored revision (3.613659ms)
+✔ missing assets, dangling references and execution cycles are reported together with locations (1.219976ms)
+✔ valid nested inputs and reciprocal parent links do not look like execution cycles (2.164483ms)
+✔ malformed literal inputs and absent Stage are not silently admitted as empty values (0.677794ms)
+✔ a long valid stack is bounded by the data limit rather than the JavaScript call stack (242.710074ms)
+✔ source receipt rejects source tampering, asset mutations, extra files and changed metadata (5.629964ms)
+✔ unsafe file names, accessors, non-JSON values and excessive inputs fail before hashing (11.509717ms)
+ℹ tests 86
+ℹ suites 0
+ℹ pass 86
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15363.857974

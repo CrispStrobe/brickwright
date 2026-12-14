@@ -416,6 +416,7 @@ for (const outcome of ['model changed', 'VM changed', 'sprite changed', 'extensi
             pane.observeConnection = retire => retire();
             pane.lib.retireLabLegacyRadio = radio => retiredRadios.push(radio);
             pane.releaseRadioConnection = paneMethod('releaseRadioConnection (', '\n    connectLegacy (');
+            withRuntimeChange(pane);
             paneMethod('componentDidUpdate (', '\n    editorMenuActions (', {notifyEditorMenuActions () {}})
                 .call(pane, previousProps, {...pane.state});
             assert.equal(pane.toolbarStarting, null);
@@ -530,13 +531,18 @@ const paneMethod = (signature, end, fixtures = {}) => {
     return new Function(...Object.keys(fixtures), `return ({${body}}).${name};`)(...Object.values(fixtures));
 };
 
+const withRuntimeChange = pane => Object.assign(pane, {
+    changeRuntime: paneMethod('changeRuntime (', '\n    /**', {takeRobotLabExample}),
+    bindRuntime () {}, stopClock () {}, openRequestedCodeExample () {}
+});
+
 const gate = () => {
     let resolve, reject;
     const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
     return {promise, resolve, reject};
 };
 
-const applyState = function (patch) { Object.assign(this.state, patch); };
+const applyState = function (patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); };
 
 test('a replaced Robot Lab model does not open its old Build editor', async () => {
     const catalog = gate();
@@ -571,7 +577,8 @@ for (const stage of ['reload', 'start', 'stop']) {
             openText: () => pending.promise, text: {}, setState: applyState, t: (_key, {error}) => error
         };
         const run = paneMethod('async runFirmware ()', '\n    /**');
-        const stop = paneMethod('pauseFirmware ()', '\n    /**');
+        const stopStart = source.includes('    async pauseFirmware ()') ? 'async pauseFirmware ()' : 'pauseFirmware ()';
+        const stop = paneMethod(stopStart, '\n    /**');
         const work = stage === 'stop' ? stop.call(pane) : run.call(pane);
         const replacement = {key, start: async () => { starts++; }};
         pane.firmware = {program: replacement};
@@ -1173,7 +1180,7 @@ test('changing the Robot Lab VM aborts both in-flight model and program transfer
         props: {vm: {}}, state: {programLoading: true}, shippedRequest: model, programRequest: program,
         releaseRadioConnection () {}, setState: applyState
     };
-    update.call(pane, {vm: previousVm}, {...pane.state});
+    update.call(withRuntimeChange(pane), {vm: previousVm}, {...pane.state});
     assert.equal(model.signal.aborted, true);
     assert.equal(program.signal.aborted, true);
     assert.equal(pane.state.programLoading, false);
@@ -1223,12 +1230,12 @@ for (const superseded of [false, true]) {
     test(`closing a lesson ${superseded ? 'preserves a newer' : 'aborts its own'} program load`, async () => {
         const {p, events} = make();
         const request = new AbortController();
-        const program = new AbortController();
+        let program;
         const started = gate();
         const loading = gate();
         const newer = new AbortController();
-        p.loadExample = () => {
-            p.programRequest = program;
+        p.loadExample = ({request: incoming}) => {
+            program = p.programRequest = incoming ?? new AbortController();
             p.state.programLoading = true;
             started.resolve();
             return loading.promise;
@@ -1237,7 +1244,7 @@ for (const superseded of [false, true]) {
         await started.promise;
         if (superseded) p.programRequest = newer;
         request.abort();
-        assert.equal(program.signal.aborted, !superseded);
+        assert.equal(program.signal.aborted, true);
         assert.equal(newer.signal.aborted, false);
         assert.equal(p.state.programLoading, superseded);
         loading.resolve(false);
@@ -1521,7 +1528,7 @@ test('closing Challenges also cancels a queued React update that would have reop
     const close = paneMethod('closeChallenges ()', '\n    /**');
     const pane = {
         state: {mat: 'plain', challengesOpen: true}, session: {},
-        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, setMat: async () => true,
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, async setMat(mat) { this.state.mat = mat; return true; },
         armChallenge () { assert.fail('closed panel armed a challenge'); },
         setState (update, done) {
             if (typeof update === 'function') queued.resolve(() => { Object.assign(this.state, update(this.state)); done(); });
@@ -2020,4 +2027,613 @@ test('Meridian model and source are fetched once and passed intact to scene and 
         entry => entry.file);
     assert.notEqual(await loader.call(p, 'meridian-linkage.mpd', {includeProgram: true, updateTitle: true}), false);
     assert.deepEqual(events, [model, program, 'pause', 'Example']);
+});
+
+test('a queued Code example is visible before notifying the outgoing picker', () => {
+    const runtime = {};
+    const replies = [];
+    const latest = {example: 'latest'};
+    queueRobotLabExample(runtime, {example: 'old', onResult (reply) {
+        replies.push(['old', reply]);
+        queueRobotLabExample(runtime, latest);
+    }});
+    const middle = {example: 'middle', onResult: reply => replies.push(['middle', reply])};
+    assert.equal(queueRobotLabExample(runtime, middle), false);
+    assert.equal(takeRobotLabExample(runtime), latest);
+    assert.deepEqual(replies, [['old', {ok: false, cancelled: true}], ['middle', {ok: false, cancelled: true}]]);
+});
+
+for (const invalidatedBy of ['abort', 'selection change']) {
+    test(`a queued Code example settles when the outgoing picker triggers ${invalidatedBy}`, () => {
+        const runtime = {};
+        const controller = new AbortController();
+        const results = [];
+        let current = true;
+        queueRobotLabExample(runtime, {example: 'old', onResult () {
+            if (invalidatedBy === 'abort') controller.abort();
+            else current = false;
+        }});
+        const detail = {example: 'replacement', signal: controller.signal, isCurrent: () => current,
+            onResult: reply => results.push(reply)};
+        assert.equal(queueRobotLabExample(runtime, detail), false);
+        assert.equal(takeRobotLabExample(runtime), null);
+        assert.deepEqual(results, [{ok: false, cancelled: true}]);
+    });
+}
+
+test('repeating a queued Code request keeps one abort listener and delivers one reply', () => {
+    const runtime = {};
+    const controller = new AbortController();
+    const results = [];
+    const detail = {example: 'same', signal: controller.signal, onResult: reply => results.push(reply)};
+    assert.equal(queueRobotLabExample(runtime, detail), true);
+    assert.equal(queueRobotLabExample(runtime, detail), true);
+    assert.deepEqual(results, []);
+    controller.abort();
+    assert.equal(takeRobotLabExample(runtime), null);
+    assert.deepEqual(results, [{ok: false, cancelled: true}]);
+});
+
+test('a detached Code abort handler cannot cancel a later queue record using the same detail', () => {
+    const runtime = {};
+    const listeners = [];
+    const replies = [];
+    const detail = {example: 'same', signal: {addEventListener: (_name, listener) => listeners.push(listener),
+        removeEventListener () {}}, onResult: reply => replies.push(reply)};
+    queueRobotLabExample(runtime, detail);
+    takeRobotLabExample(runtime);
+    queueRobotLabExample(runtime, detail);
+    listeners[0]();
+    assert.equal(runtime.bwRobotLabCodeExample?.detail, detail);
+    assert.deepEqual(replies, []);
+    listeners[1]();
+    assert.equal(takeRobotLabExample(runtime), null);
+    assert.deepEqual(replies, [{ok: false, cancelled: true}]);
+});
+
+test('a stale unclaimed Code event leaves the newer queued selection available', async () => {
+    const runtime = {};
+    const replies = [];
+    const latest = {example: 'latest', onResult: reply => replies.push(['latest', reply])};
+    queueRobotLabExample(runtime, latest);
+    const pane = Object.assign(new RequestedExampleHost(), {api: {}, props: {vm: {runtime}},
+        openGalleryExample: () => assert.fail('an obsolete example reached the gallery')});
+    await pane.openRequestedCodeExample({detail: {example: 'old', isCurrent: () => false,
+        onResult: reply => replies.push(['old', reply])}});
+    assert.equal(takeRobotLabExample(runtime), latest);
+    assert.deepEqual(replies, [['old', {ok: false, cancelled: true}]]);
+});
+
+test('a repeated live handoff opens the scene and acknowledges Code once', async () => {
+    const waiting = gate();
+    const opened = [];
+    const replies = [];
+    const detail = {example: 'scene', onResult: reply => replies.push(reply)};
+    const pane = Object.assign(new RequestedExampleHost(), {api: {}, props: {vm: {runtime: {}}},
+        openGalleryExample (key, _program, request) {
+            opened.push(key);
+            this.shippedRequest = request;
+            return waiting.promise;
+        }});
+    const first = pane.openRequestedCodeExample({detail});
+    const repeated = pane.openRequestedCodeExample({detail});
+    waiting.resolve(true);
+    await Promise.all([first, repeated]);
+    assert.deepEqual(opened, ['scene']);
+    assert.deepEqual(replies, [{ok: true}]);
+});
+
+for (const [outcome, expected] of [
+    ['compile failed', {ok: false, error: 'Bad RCX source'}],
+    ['no hub', {ok: false, error: 'An RCX is required'}],
+    ['replaced runtime', {ok: false, cancelled: true}],
+    ['replaced hub on run', {ok: false, cancelled: true}]
+]) {
+    test(`a Code request receives the actual RCX result when the scene reports ${outcome}`, async () => {
+        const waiting = gate();
+        const replies = [];
+        const vm = {runtime: {}};
+        let hub = outcome === 'no hub' ? null : {status: 'idle'};
+        let runs = 0;
+        const pane = Object.assign(new RequestedExampleHost(), {api: {}, props: {vm}, session: {},
+            rcxHub: () => hub,
+            text: {rcxExampleNeedsHub: 'An RCX is required', exampleFailedUnknown: 'No details'},
+            setState: applyState, state: {},
+            async openGalleryExample (_key, _program, request) { this.shippedRequest = request; return true; },
+            loadRcxExample (_source, _current, _publish, onFailure) {
+                if (outcome === 'compile failed') {
+                    onFailure?.('Bad RCX source');
+                    return false;
+                }
+                return waiting.promise;
+            },
+            runRcx () { runs++; hub = {status: 'idle'}; }});
+        const opening = pane.openRequestedCodeExample({detail: {example: 'rcx-demo', source: 'task main() {}',
+            onResult: reply => replies.push(reply)}});
+        await Promise.resolve();
+        if (outcome === 'replaced runtime') vm.runtime = {};
+        waiting.resolve(true);
+        await opening;
+        assert.deepEqual(replies, [expected]);
+        assert.equal(runs, outcome === 'replaced hub on run' ? 1 : 0);
+    });
+}
+
+for (const mode of ['gallery', 'dropdown', 'file import', 'inline']) {
+    test(`opening via ${mode} cannot overwrite a model and program opened by an outgoing cancellation`, async () => {
+        const old = new AbortController();
+        const latest = new AbortController();
+        const latestProgram = new AbortController();
+        const {p, builds} = make();
+        const previousProgram = new AbortController();
+        const opens = [];
+        p.props.vm = {runtime: {}};
+        p.shippedRequest = old;
+        p.programRequest = previousProgram;
+        p.loadToken = {};
+        p.memoryWrites = 0;
+        p.rememberMeasurementHistory = () => { p.memoryWrites++; throw new Error('obsolete open'); };
+        p.openShipped = async () => { opens.push('gallery'); return true; };
+        p.closeExamples = () => opens.push('close');
+        p.text = {...p.text, fileErrors: {}};
+        p.t = (_key, {error}) => error;
+        old.signal.addEventListener('abort', () => {
+            p.shippedRequest = latest;
+            p.programRequest = latestProgram;
+            p.loadToken = {};
+        });
+        if (mode === 'gallery') {
+            const open = paneMethod('async openGalleryExample (', '    closeExamples ()', {modelKey: entry => entry.file});
+            await open.call(p, 'example.ldr', false);
+        } else if (mode === 'dropdown') {
+            await openShipped.call(p, 'example.ldr');
+        } else if (mode === 'file import') {
+            const open = paneMethod('async openImported (event)', '    async openText (');
+            await open.call(p, {target: {files: [{name: 'model.ldr', arrayBuffer: async () => {
+                opens.push('read');
+                return new ArrayBuffer(0);
+            }}]}});
+        } else {
+            const open = paneMethod('async openText (', '\n    /**');
+            await open.call(p, 'model', 'scene.ldr');
+        }
+        assert.equal(p.shippedRequest, latest);
+        assert.equal(p.programRequest, latestProgram);
+        assert.equal(latestProgram.signal.aborted, false);
+        assert.equal(previousProgram.signal.aborted, true);
+        assert.deepEqual(opens, []);
+        assert.deepEqual(builds, []);
+        assert.equal(p.memoryWrites, 0);
+    });
+}
+
+test('a program load stops before fetching if cancellation started a newer program', async () => {
+    const old = new AbortController();
+    const latest = new AbortController();
+    const entry = {example: 'old.blocks.json'};
+    const fetched = [];
+    const start = paneMethod('async loadExample (', '\n    /**', {fetch: async url => {
+        fetched.push(url);
+        return {ok: true, text: async () => '{}'};
+    }});
+    const pane = {programRequest: old, props: {vm: {runtime: {}}}, lib: {PROGRAMS_BASE: ''},
+        state: {programLoading: true}, setState: applyState, shippedModel: () => entry,
+        loadBlocksExample: async () => false};
+    old.signal.addEventListener('abort', () => { pane.programRequest = latest; });
+    assert.equal(await start.call(pane), false);
+    assert.equal(pane.programRequest, latest);
+    assert.equal(pane.state.programLoading, true);
+    assert.deepEqual(fetched, []);
+});
+
+test('trying to load a model with no example leaves the pending program alone', async () => {
+    const pending = new AbortController();
+    const start = paneMethod('async loadExample (', '\n    /**');
+    const pane = {programRequest: pending, shippedModel: () => ({})};
+    assert.equal(await start.call(pane), false);
+    assert.equal(pane.programRequest, pending);
+    assert.equal(pending.signal.aborted, false);
+});
+
+test('an invalid Code editor acknowledgement fails the example and clears the loading state', async () => {
+    const start = paneMethod('async loadExample (', '\n    /**', {CustomEvent, window: {
+        dispatchEvent: event => event.detail.onComplete(undefined)
+    }});
+    const entry = {example: 'scene.bw'};
+    const pane = {props: {vm: {}}, state: {}, text: {exampleFailedUnknown: 'No details'},
+        setState: applyState, shippedModel: () => entry, t: (_key, {error}) => error};
+    assert.equal(await start.call(pane, {preparedProgram: {code: 'DEVICE SPIKE'}}), false);
+    assert.deepEqual(pane.state, {programLoading: false, message: 'No details'});
+});
+
+test('changing the runtime while model data arrives prevents the old model from reaching the scene', async () => {
+    const waiting = gate();
+    const {p, builds} = make();
+    p.props.vm = {runtime: {}};
+    const open = paneMethod('async openShipped (', '\n    /**', {modelKey: entry => entry.file,
+        fetch: () => waiting.promise});
+    const opening = open.call(p, 'example.ldr');
+    p.props.vm.runtime = {};
+    waiting.resolve({ok: true, text: async () => 'model text'});
+    await opening;
+    assert.deepEqual(builds, []);
+});
+
+test('an RCX target listener that replaces the scene prevents sending the compiled image', async () => {
+    const sends = [];
+    let current = true;
+    const load = paneMethod('async loadRcxExample (', '\n    /**', {
+        CustomEvent, window: {dispatchEvent () {}}
+    });
+    const pane = {props: {vm: {runtime: {
+        nqcCompile: async () => ({ok: true, bytes: Uint8Array.of(1)}),
+        rcxDownload: async (bytes, options) => { sends.push([bytes, options]); return {ok: true}; }
+    }}}, lib: {ROBOT_LAB_RCX_TARGET: 'lab', selectRcxTarget () { current = false; }}};
+    assert.equal(await load.call(pane, 'task main() {}', () => current), false);
+    assert.deepEqual(sends, []);
+});
+
+test('closing a lesson cannot abort a newer standalone program started during its own load', async () => {
+    const {p} = make();
+    const lesson = new AbortController();
+    const latest = new AbortController();
+    const loading = gate();
+    const started = gate();
+    p.loadExample = ({request} = {}) => {
+        p.programRequest = latest;
+        p.state.programLoading = true;
+        started.resolve(request);
+        return loading.promise;
+    };
+    const opening = openShipped.call(p, 'example.ldr', {includeProgram: true, request: lesson});
+    const program = await started.promise;
+    lesson.abort();
+    assert.equal(latest.signal.aborted, false);
+    assert.equal(program?.signal.aborted, true);
+    assert.equal(p.state.programLoading, true);
+    loading.resolve(false);
+    assert.equal(await opening, false);
+});
+
+for (const action of ['Pause', 'block Stop', 'change route', 'disconnect']) {
+    test(`${action} cancels the exact program being prepared by toolbar Run`, async () => {
+        const run = paneMethod('async runFromToolbar', '\n    /**');
+        const cancel = source.includes('    cancelToolbarStart (') ? paneMethod('cancelToolbarStart (', '\n    /**') : undefined;
+        const stop = {
+            Pause: ['pause (', '\n    async reset ('],
+            'block Stop': ['apiStop (', '\n    /**'],
+            'change route': ['selectConnection (', '\n    disconnectConnection ('],
+            disconnect: ['disconnectConnection (', '\n    /**']
+        }[action];
+        const done = gate();
+        const entry = {example: 'bot.bw'};
+        const session = {};
+        const starts = [];
+        let controller;
+        const pane = {
+            state: {}, session, props: {vm: {}}, rcxHub: () => null, shippedModel: () => entry,
+            setState: applyState, stopClock () {}, hub: {backend: {cancel () {}}},
+            spikeLoaded: () => false, robotLabLoaded: () => false, hubExtension: () => null, btProfile: () => null,
+            observeConnection () {}, releaseRadioConnection () {}, cancelToolbarStart: cancel,
+            hasRobotProgram: () => true, run: () => starts.push('run'),
+            loadExample ({request, onReady}) {
+                controller = this.programRequest = request ?? new AbortController();
+                onReady({session, programRequest: controller});
+                return done.promise;
+            }
+        };
+        const starting = run.call(pane, {loadExample: true});
+        paneMethod(...stop).call(pane, {});
+        done.resolve(true);
+        await starting;
+        assert.equal(controller.signal.aborted, true);
+        assert.deepEqual(starts, []);
+    });
+}
+
+test('preparing the toolbar program can pause an old running program and still start the new one', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const load = paneMethod('async loadExample (', '\n    /**', {
+        fetch: async () => ({ok: true, text: async () => '{}'})
+    });
+    const pause = paneMethod('pause (', '\n    async reset (');
+    const cancel = source.includes('    cancelToolbarStart (') ? paneMethod('cancelToolbarStart (', '\n    /**') : undefined;
+    const effects = [];
+    const entry = {example: 'bot.blocks.json'};
+    const pane = {
+        props: {vm: {editingTarget: {}}}, state: {status: 'running'}, session: {},
+        lib: {PROGRAMS_BASE: ''}, text: {exampleGoal: {}}, hub: {backend: {cancel () {}}},
+        setState (change, done) { applyState.call(this, change); done?.(); },
+        rcxHub: () => null, radioHub: () => null, spikeLoaded: () => false,
+        robotLabLoaded: () => false, hubExtension: () => null, btProfile: () => null,
+        shippedModel: () => entry, withIntro: text => text, hasRobotProgram: () => true,
+        pause, cancelToolbarStart: cancel, loadExample: load,
+        stopClock: () => effects.push('stopped previous program'),
+        loadBlocksExample: async () => { effects.push('imported new program'); return true; },
+        run: () => effects.push('started new program')
+    };
+    await run.call(pane, {loadExample: true});
+    assert.deepEqual(effects, ['stopped previous program', 'imported new program', 'started new program']);
+    assert.equal(pane.programRequest.signal.aborted, false);
+});
+
+test('Stop preserves the newer Run scheduled by cancellation of an earlier toolbar program', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const cancel = source.includes('    cancelToolbarStart (') ? paneMethod('cancelToolbarStart (', '\n    /**') : undefined;
+    const stop = paneMethod('apiStop (', '\n    /**');
+    const loading = gate();
+    const newer = {};
+    const effects = [];
+    const entry = {example: 'bot.bw'};
+    const pane = {
+        state: {status: 'ready'}, session: {}, props: {vm: {}}, shippedModel: () => entry,
+        setState: applyState, cancelToolbarStart: cancel, stopClock: () => effects.push('stopped newer clock'),
+        loadExample ({request}) {
+            request?.signal.addEventListener('abort', () => { this.runConnection = newer; });
+            return loading.promise;
+        }
+    };
+    const started = run.call(pane, {loadExample: true});
+    stop.call(pane);
+    loading.resolve(false);
+    await started;
+    assert.equal(pane.runConnection, newer);
+    assert.deepEqual(effects, []);
+    assert.equal(pane.state.status, 'ready');
+});
+
+test('toolbar preparation from an older runtime cannot run the new project', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const loaded = gate();
+    const effects = [];
+    const entry = {example: 'robot.blocks.json'};
+    const pane = {
+        state: {}, session: {}, props: {vm: {runtime: {}}}, shippedModel: () => entry, setState: applyState,
+        loadExample ({onReady}) { onReady({session: this.session}); return loaded.promise; },
+        hasRobotProgram: () => true, run: () => effects.push('green flag')
+    };
+    const started = run.call(pane, {loadExample: true});
+    pane.props.vm.runtime = {};
+    loaded.resolve(true);
+    await started;
+    assert.deepEqual(effects, []);
+});
+
+test('firmware Run does not send START if the first recording sample switches projects', async () => {
+    const run = paneMethod('async runFirmware ()', '\n    /**');
+    const vm = {runtime: {}};
+    const starts = [];
+    const key = JSON.stringify(['start']);
+    const pane = {
+        props: {vm}, state: {status: 'ready', route: 'firmware'}, session: {},
+        firmware: {program: {key, start: async () => starts.push('start')}},
+        compileFirmware: () => ({program: {instructions: ['start']}}),
+        record () { vm.runtime = {}; }, setState: applyState
+    };
+    await run.call(pane);
+    assert.deepEqual(starts, []);
+    assert.equal(pane.state.status, 'ready');
+});
+
+for (const command of ['Start', 'Stop']) {
+    test(`a delayed firmware ${command} failure leaves the replacement runtime alone`, async () => {
+        const run = paneMethod('async runFirmware ()', '\n    /**');
+        const stopStart = source.includes('    async pauseFirmware ()') ? 'async pauseFirmware ()' : 'pauseFirmware ()';
+        const stop = paneMethod(stopStart, '\n    /**');
+        const waiting = gate();
+        const vm = {runtime: {}};
+        const program = {running: true, key: JSON.stringify(['start']), start: () => waiting.promise, stop: () => waiting.promise};
+        const pane = {
+            props: {vm}, state: {route: 'firmware', status: 'ready'}, firmware: {program}, setState: applyState,
+            compileFirmware: () => ({program: {instructions: ['start']}}), t: (_key, {error}) => error
+        };
+        const action = (command === 'Start' ? run : stop).call(pane);
+        vm.runtime = {};
+        pane.state = {route: 'firmware', status: 'ready', message: 'Replacement'};
+        waiting.reject(new Error('Obsolete command failed'));
+        await action;
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(pane.state, {route: 'firmware', status: 'ready', message: 'Replacement'});
+    });
+}
+
+for (const stateName of ['complete', 'stopped']) {
+    test(`firmware ${stateName} makes Run available once its mailbox is idle`, () => {
+        const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+        const control = {stateName, idle: false, running: false};
+        const pane = {state: {status: 'running'}, firmware: {program: control}, setState: applyState};
+        publish.call(pane, control);
+        assert.equal(pane.state.status, 'running');
+        control.idle = true;
+        publish.call(pane, control);
+        assert.equal(pane.state.status, 'paused');
+    });
+}
+
+test('a firmware snapshot queued before Retry cannot apply to the newer command', () => {
+    const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+    const control = {failed: new Error('Old reply'), idle: true, running: false};
+    const pending = [];
+    const pane = {state: {status: 'running'}, firmware: {program: control}, firmwareControl: {},
+        t: (_key, {error}) => error, setState: value => pending.push(value)};
+    publish.call(pane, control);
+    pane.firmwareControl = {};
+    for (const change of pending) applyState.call(pane, change);
+    assert.deepEqual(pane.state, {status: 'running'});
+});
+
+test('firmware compilation for an earlier model cannot start its replacement', async () => {
+    const run = paneMethod('async runFirmware ()', '\n    /**');
+    const starts = [];
+    const key = JSON.stringify(['start']);
+    const program = {key, start: async () => starts.push('start')};
+    const pane = {
+        state: {status: 'ready', route: 'firmware'}, firmware: {program}, session: {name: 'earlier'},
+        compileFirmware () {
+            this.session = {name: 'replacement'};
+            this.firmware = {program};
+            return {program: {instructions: ['start']}};
+        },
+        record () {}, setState: applyState
+    };
+    await run.call(pane);
+    assert.deepEqual(starts, []);
+    assert.equal(pane.state.status, 'ready');
+});
+
+test('firmware Run reports a sampling failure before sending START', async () => {
+    const run = paneMethod('async runFirmware ()', '\n    /**');
+    const starts = [];
+    const key = JSON.stringify(['start']);
+    const pane = {
+        state: {status: 'ready', route: 'firmware'}, firmware: {program: {key, start: () => starts.push('start')}},
+        session: {}, compileFirmware: () => ({program: {instructions: ['start']}}),
+        record () { throw new Error('Sample unavailable'); },
+        setState: applyState, t: (_key, {error}) => error
+    };
+    const outcome = await run.call(pane).then(() => null, error => error);
+    assert.equal(outcome, null);
+    assert.deepEqual(starts, []);
+    assert.equal(pane.state.status, 'paused');
+    assert.equal(pane.state.message, 'Sample unavailable');
+});
+
+test('repeated clicks on one challenge share its pending setup, and it can be restarted afterward', async () => {
+    const start = paneMethod('async startChallenge (id)', '\n    /**');
+    const waiting = gate();
+    const setups = [];
+    const armed = [];
+    const pane = {
+        props: {vm: {runtime: {}}}, session: {}, state: {mat: 'wall'},
+        lib: {CHALLENGES: [{id: 'wall-stop', mat: 'wall'}]},
+        reset ({challengeRequest}) { setups.push(challengeRequest); return waiting.promise; },
+        armChallenge () { armed.push(this.state.challenge); },
+        setState (change, done) { applyState.call(this, change); done?.(); }
+    };
+    const first = start.call(pane, 'wall-stop');
+    const repeat = start.call(pane, 'wall-stop');
+    waiting.resolve(true);
+    await Promise.all([first, repeat]);
+    assert.equal(setups.length, 1);
+    assert.deepEqual(armed, ['wall-stop']);
+    await start.call(pane, 'wall-stop');
+    assert.equal(setups.length, 2);
+    assert.deepEqual(armed, ['wall-stop', 'wall-stop']);
+});
+
+for (const scenario of ['wrong mat', 'runtime replaced', 'runtime replaced after failure']) {
+    test(`challenge preparation is fenced when it reports ${scenario}`, async () => {
+        const start = paneMethod('async startChallenge (id)', '\n    /**');
+        const pending = gate();
+        const vm = {runtime: {}};
+        const armed = [];
+        const pane = {
+            props: {vm}, session: {}, state: {mat: 'sumo', message: 'Latest'},
+            lib: {CHALLENGES: [{id: 'wall-stop', mat: 'wall'}]},
+            setMat: () => pending.promise,
+            setState(change, done) { applyState.call(this, change); done?.(); },
+            t: (_key, {error}) => error, armChallenge () { armed.push(this.state.challenge); }
+        };
+        const selection = start.call(pane, 'wall-stop');
+        if (scenario.startsWith('runtime')) {
+            pane.state.mat = 'wall';
+            vm.runtime = {};
+        }
+        if (scenario.endsWith('failure')) pending.reject(new Error('Stale failure'));
+        else pending.resolve(true);
+        await selection;
+        assert.deepEqual(armed, []);
+        assert.equal(pane.state.challenge, undefined);
+        assert.equal(pane.state.message, 'Latest');
+    });
+}
+
+test('the setup error queued for an older challenge does not replace newer feedback', async () => {
+    const start = paneMethod('async startChallenge (id)', '\n    /**');
+    const queued = [];
+    const pane = {
+        props: {vm: {runtime: {}}}, session: {}, state: {mat: 'plain', message: 'New selection'},
+        lib: {CHALLENGES: [{id: 'wall-stop', mat: 'wall'}]},
+        setMat: async () => { throw new Error('Old failure'); },
+        t: (_key, {error}) => error, setState: update => queued.push(update)
+    };
+    await start.call(pane, 'wall-stop');
+    pane.challengeStart = {id: 'sumo-stay'};
+    for (const apply of queued) applyState.call(pane, apply);
+    assert.equal(pane.state.message, 'New selection');
+});
+
+for (const operation of ['reset', 'mat']) {
+    test(`a challenge already retired before ${operation} cannot touch the retained world`, async () => {
+        const methods = {
+            reset: paneMethod('async reset (', '\n    setManualOverride'),
+            mat: paneMethod('async setMat (', '\n    // ---- Challenges:')
+        };
+        const effects = [];
+        const pane = {
+            challengeStart: {}, state: {status: 'running', shipped: 'example'}, session: {model: {}},
+            hub: {stopAll: () => effects.push('stop')}, lib: {serializeModel: () => 'model'},
+            openShipped: async () => { effects.push('shipped'); return false; },
+            openText: async () => { effects.push('inline'); return false; },
+            pause: () => effects.push('pause'), setState (_value, done) { done?.(); }
+        };
+        const options = {challengeRequest: {}};
+        if (operation === 'mat') assert.equal(await methods.mat.call(pane, 'wall', options), false);
+        else assert.equal(await methods.reset.call(pane, options), false);
+        assert.deepEqual(effects, []);
+    });
+}
+
+test('switching runtimes during a mat pause prevents the old mat load from reaching the new project', async () => {
+    const setMat = paneMethod('async setMat (', '\n    // ---- Challenges:');
+    const vm = {runtime: {}};
+    const effects = [];
+    const pane = {
+        props: {vm}, session: {model: {}}, state: {mat: 'plain'},
+        lib: {serializeModel: () => 'model'}, setState (_value, done) { done?.(); },
+        pause () { vm.runtime = {}; },
+        openText: async () => { effects.push('open'); return false; }
+    };
+    assert.equal(await setMat.call(pane, 'wall'), false);
+    assert.deepEqual(effects, []);
+});
+
+test('Reset refuses to load its old model if pausing selects a different session', async () => {
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
+    const effects = [];
+    const pane = {
+        state: {shipped: 'example', status: 'running'}, session: {}, hub: {stopAll: () => effects.push('stop')},
+        openShipped: async () => { effects.push('open'); return false; },
+        pause () { this.session = {}; }
+    };
+    assert.equal(await reset.call(pane), false);
+    assert.deepEqual(effects, []);
+});
+
+test('a plain Reset retires the pending challenge but keeps its active selection', async () => {
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
+    const active = {id: 'wall-stop'};
+    const pane = {
+        state: {shipped: 'example', status: 'ready', challenge: active.id}, session: {}, hub: {},
+        challengeStart: {id: 'sumo-stay'}, challengeRun: active,
+        openShipped: async () => true, armChallenge () {}
+    };
+    assert.equal(await reset.call(pane), true);
+    assert.equal(pane.challengeStart, null);
+    assert.equal(pane.state.challenge, active.id);
+});
+
+test('bringing up a different VM retires its previous challenge setup and result', () => {
+    const retire = paneMethod('endChallenge (', '\n    /**');
+    const old = {runtime: {}};
+    const pane = withRuntimeChange({
+        props: {vm: {runtime: {}}}, session: {}, state: {challenge: 'wall-stop', challengeResult: {stars: 3}},
+        challengeStart: {id: 'sumo-stay'}, challengeRun: {},
+        releaseRadioConnection () {}, setState: applyState, endChallenge: retire
+    });
+    pane.changeRuntime(old);
+    assert.equal(pane.challengeStart, null);
+    assert.equal(pane.challengeRun, null);
+    assert.equal(pane.state.challenge, null);
+    assert.equal(pane.state.challengeResult, null);
 });

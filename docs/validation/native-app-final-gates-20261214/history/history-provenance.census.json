@@ -1,0 +1,98 @@
+{
+ "files": {
+  "/home/agent/brickwright-work-17864bbddc93/test/crispbasic-vendor-identity.test.mjs": {
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/i80386-freedos-circuits-source.test.mjs": {
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/package-provenance.test.mjs": {
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/package-source-authority.test.mjs": {
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/package-upstream-notices.test.mjs": {
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/pin-file-integrity.test.mjs": {
+   "tests": 20,
+   "passed": 20,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/pin-move-chain-absence.test.mjs": {
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/pin-move-chain.test.mjs": {
+   "tests": 70,
+   "passed": 70,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/pin-only-moves-with-flag.test.mjs": {
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [
+    {
+     "name": "sync-flasher.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical",
+     "reason": "STC_COMPILER_DIR unset"
+    }
+   ],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/pinned-packages.test.mjs": {
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/static-provenance.test.mjs": {
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  }
+ },
+ "events": 137
+}

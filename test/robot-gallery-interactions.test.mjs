@@ -49,6 +49,7 @@ async function gallery(t, extra = {}, browser = {}) {
     const scroll = {scrollTop: 0, scrollHeight: 2400, clientHeight: 300, ownerDocument: owner,
         addEventListener(type, listener) { scrollHandlers.set(type, listener); },
         removeEventListener(type) { scrollHandlers.delete(type); },
+        contains: target => target?.connected !== false,
         querySelectorAll: () => Array.from({length: 55}, (_, index) => ({
             querySelector: () => browser.noAction?.includes(index) ? null : next
         }))};
@@ -64,7 +65,10 @@ async function gallery(t, extra = {}, browser = {}) {
             this.target = target;
             if (browser.intersection === 'observe-error') throw new Error('Cannot observe the target');
         }
-        disconnect () { disconnects.push(this); }
+        disconnect () {
+            disconnects.push(this);
+            if (browser.intersection === 'disconnect-error') throw new Error('Cannot disconnect observer');
+        }
     };
     const Resize = class {
         constructor (callback) { resizeObserved.push(callback); }
@@ -114,9 +118,9 @@ async function gallery(t, extra = {}, browser = {}) {
     t.after(unmount);
     const dialog = () => view.root.findByProps({'data-testid': 'bw-sim-examples'});
     const buttonByLabel = label => view.root.findByProps({'aria-label': label});
-    const start = () => {
+    const start = (trigger = focus('card')) => {
         let launched;
-        act(() => { launched = buttonByLabel('Open model + program: Model 0').props.onClick({currentTarget: focus('card')}); });
+        act(() => { launched = buttonByLabel('Open model + program: Model 0').props.onClick({currentTarget: trigger}); });
         return launched;
     };
     const key = (name, flags = {}) => {
@@ -133,6 +137,7 @@ async function gallery(t, extra = {}, browser = {}) {
         scroll, scrollHandlers, hostHandlers, unmount,
         status: () => view.root.findByProps({role: 'status'}).props.children,
         search: text => act(() => view.root.findByProps({type: 'search'}).props.onChange({target: {value: text}})),
+        searchInput: () => view.root.findByProps({type: 'search'}),
         alerts: () => view.root.findAllByProps({role: 'alert'}),
         cards: () => view.root.findAllByProps({'data-testid': 'bw-sim-example-card'}),
         artwork: () => view.root.findAllByProps({'data-testid': 'bw-sim-example-artwork'}),
@@ -374,4 +379,126 @@ test('a late artwork reply for a hidden gallery cannot replace newer thumbnails'
     await act(async () => { view.update({hidden: false}); });
     await act(async () => { old.resolve({'model-0.ldr': previous}); await old.promise; });
     assert.equal(view.artwork()[0].props.src, galleryArtworkUrl(next));
+});
+
+test('an intersection queued behind a filter change cannot expand the new result batch', async t => {
+    const view = await gallery(t, {onChoose: assert.fail});
+    const old = view.observed[0];
+    const search = view.searchInput().props.onChange;
+    view.scroll.scrollTop = 500;
+    act(() => {
+        search({target: {value: 'Model'}});
+        old([{isIntersecting: true}]);
+    });
+    assert.equal(view.scroll.scrollTop, 0);
+    assert.deepEqual(view.cards().map(card => card.props['data-model']), models.slice(0, 24).map(model => model.file));
+    act(() => view.observed.at(-1)([{isIntersecting: true}]));
+    assert.equal(view.cards().length, 48);
+});
+
+test('resizing the gallery pane can append its next batch without waiting for IntersectionObserver', async t => {
+    const view = await gallery(t, {onChoose: assert.fail});
+    assert.equal(view.cards().length, 24);
+    view.scroll.clientHeight = 2250;
+    act(() => view.resizeObserved.at(-1)?.([]));
+    assert.deepEqual(view.cards().map(card => card.props['data-model']), models.map(model => model.file));
+});
+
+test('an observer cleanup failure cannot disable the next filtered gallery', async t => {
+    const view = await gallery(t, {onChoose: assert.fail}, {intersection: 'disconnect-error'});
+    assert.doesNotThrow(() => view.search('Model 50'));
+    assert.equal(view.status(), '1 model');
+    assert.doesNotThrow(() => view.unmount());
+});
+
+test('the first open owns its card before focus can trigger another selection', async t => {
+    const calls = [];
+    const view = await gallery(t, {onChoose: async key => { calls.push(key); return false; }});
+    const second = view.buttonByLabel('Open model: Model 1').props.onClick;
+    let nested;
+    const opening = view.start({focus() { nested = second({currentTarget: {focus() {}}}); }});
+    await act(async () => { await opening; await nested; });
+    assert.deepEqual(calls, ['model-0.ldr']);
+});
+
+test('closing the gallery from the focus event prevents the pending model from being opened', async t => {
+    const calls = [];
+    const view = await gallery(t, {onChoose: async key => { calls.push(key); return false; }});
+    const closing = view.buttonByLabel('Close examples').props.onClick;
+    const opening = view.start({focus: closing});
+    await act(async () => { await opening; });
+    assert.deepEqual(calls, []);
+    assert.deepEqual(view.calls, ['close']);
+});
+
+for (const replacement of ['removed card', 'new program on the same card', 'blocked card']) {
+    test(`an in-flight gallery open is cancelled when the catalogue has a ${replacement}`, async t => {
+        const completion = Promise.withResolvers();
+        let request;
+        const view = await gallery(t, {onChoose(_key, _program, opening) { request = opening; return completion.promise; }});
+        const opening = view.start();
+        const latest = replacement === 'removed card' ? models.slice(1) : [{...models[0],
+            ...(replacement === 'blocked card' ? {blocked: true} : {example: 'new.bw'})}, ...models.slice(1)];
+        view.update({models: latest});
+        const aborted = request.signal.aborted;
+        await act(async () => { completion.resolve(true); await opening; });
+        assert.equal(aborted, true);
+        assert.deepEqual(view.calls, []);
+        assert.notEqual(view.status(), 'Opening…');
+    });
+}
+
+test('returning from a lesson restores loaded cards, scroll offset and the original trigger', async t => {
+    const lessons = [];
+    const view = await gallery(t, {onChoose: assert.fail, onLesson: key => lessons.push(key)});
+    view.search('Model');
+    act(() => view.observed.at(-1)([{isIntersecting: true}]));
+    view.scroll.scrollTop = 650;
+    const trigger = {focus: () => view.focused.push('lesson trigger')};
+    act(() => view.buttonByLabel('Read lesson: Model 35').props.onClick({currentTarget: trigger}));
+    view.update({hidden: true});
+    view.scroll.scrollTop = 0;
+    view.update({hidden: false});
+    assert.equal(view.cards().length, 48);
+    assert.equal(view.searchInput().props.value, 'Model');
+    assert.equal(view.scroll.scrollTop, 650);
+    assert.equal(view.focused.at(-1), 'lesson trigger');
+    assert.deepEqual(lessons, ['model-35.ldr']);
+});
+
+test('returning from a lesson whose trigger was removed still restores the offset and search focus', async t => {
+    const view = await gallery(t, {onChoose: assert.fail});
+    view.scroll.scrollTop = 650;
+    const trigger = {connected: true, focus: assert.fail};
+    act(() => view.buttonByLabel('Read lesson: Model 0').props.onClick({currentTarget: trigger}));
+    view.update({hidden: true});
+    trigger.connected = false;
+    view.scroll.scrollTop = 0;
+    view.update({models: models.slice(1), hidden: false});
+    assert.equal(view.scroll.scrollTop, 650);
+    assert.equal(view.focused.at(-1), 'search');
+});
+
+test('entering a lesson blocks old gallery handlers before the parent commits the transition', async t => {
+    const calls = [];
+    const view = await gallery(t, {onChoose: async key => calls.push(key), onLesson: key => calls.push(key)});
+    let opening;
+    act(() => {
+        view.buttonByLabel('Read lesson: Model 0').props.onClick({currentTarget: {focus() {}}});
+        opening = view.buttonByLabel('Open model: Model 1').props.onClick({currentTarget: {focus() {}}});
+    });
+    await act(async () => { await opening; });
+    assert.deepEqual(calls, ['model-0.ldr']);
+});
+
+test('a late image error from before a lesson cannot hide the retried thumbnail', async t => {
+    const cover = `${'a'.repeat(64)}.png`;
+    const view = await gallery(t, {onChoose: assert.fail}, {loadArtwork: async () => ({'model-0.ldr': cover})});
+    const previousError = view.artwork()[0].props.onError;
+    act(() => previousError());
+    await act(async () => { view.update({hidden: true}); });
+    await act(async () => { view.update({hidden: false}); });
+    assert.equal(view.artwork().length, 1);
+    act(() => previousError());
+    assert.equal(view.artwork().length, 1);
 });

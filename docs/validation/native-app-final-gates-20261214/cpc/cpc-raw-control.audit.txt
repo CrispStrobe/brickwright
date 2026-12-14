@@ -1,0 +1,16 @@
+ok   the runner printed a summary — tests 1, pass 1, fail 0, cancelled 0
+ok   every known-open (TODO) test points at the doc entry that tracks it — 0 TODO(s), each with its doc
+ok   every `not ok` is counted by the summary — no failures
+ok   # tests is at least the 1 files in set "fast" — 1 tests reported
+ok   the census file parses — 2 files, 1 events
+ok   every one of the 1 files in set "fast" reported tests — 1 files, all with tests
+ok   nothing ran that the set does not list — no strays
+FAIL no file wrote more than 0 raw byte(s) to the runner's stdout pipe — electron-cpc.test.mjs wrote 1859 B raw — route it through t.diagnostic() or capture the console (test/helpers/quiet-console.mjs); raw bytes on the transport are the deserialize flake
+ok   the census records every skip the TAP printed — TAP # SKIP lines 0, census skips 0
+ok   every skipped test (0) points at the place it executes ("## Skips that execute elsewhere", 0 pointer(s)) — nothing skipped
+ok   the census retains detailed TODO records, not numeric totals — name, reason, passed and type retained
+ok   the census records every TODO the TAP printed — TAP # TODO lines 0, census TODOs 0
+ok   pending leaf tests agree with the runner summary — census pending tests 0, summary TODO 0; pending suites are separate outcomes
+ok   the census and the summary agree on whether anything failed — census failed 0, summary fail+cancelled 0
+
+1 check(s) failed: the run did not report on what it was handed.

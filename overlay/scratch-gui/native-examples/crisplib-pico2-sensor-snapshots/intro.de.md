@@ -1,0 +1,5 @@
+# I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität auf dem Pico 2
+
+Starte die Simulation und öffne die serielle Konsole. Das Programm liest TCS34725, INA219, MPU6050, VEML7700 und SGP30 am selben I²C-Bus.
+
+[Verdrahtung, APIs und Firmware-Quelltext](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md)

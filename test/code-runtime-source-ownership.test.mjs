@@ -28,8 +28,9 @@ const Editor = codeDocumentEditorClass(source, methods, {LANG_LABEL: labels});
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {
     let resolve;
-    const promise = new Promise(done => { resolve = done; });
-    return {promise, resolve};
+    let reject;
+    const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
+    return {promise, resolve, reject};
 };
 
 function fixture ({generatedView = false} = {}) {
@@ -299,7 +300,7 @@ test('an already queued completion cannot clear a request started before React a
 // Integrate the actual component run methods with the actual session service.
 // Only the worker transport and clock are fake here; Python/JS is not evaluated.
 const runSignatures = [
-    'async run () {', 'stopCodeRun () {', '_onExplicitStopCodeRun = () => {', 'disposeCodeRun ({retainBbcScreen = false} = {}) {', 'closeBbcZ80Screen () {',
+    'async run () {', 'stopCodeRun () {', '_onExplicitStopCodeRun = () => {', 'disposeCodeRun ({retainBbcScreen = false, consoleAdmission} = {}) {', 'closeBbcZ80Screen () {',
     'pythonProfiles (target = this.currentDevice()) {',
     'submitCodeInput (event, expectedInput = this.state.codeInput) {', 'bindCodeStopRuntime () {',
     'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {', 'syncMicrobitSensorSource () {',
@@ -349,6 +350,13 @@ function runFixture (context, {lang = 'javascript', code = 'console.log("clicked
     const clock = runClock();
     const pythonSource = deferred();
     const windowEvents = [];
+    const diagnostics = [];
+    const registrations = [];
+    const debugLoader = deferred();
+    const browser = {
+        removeEventListener: (name, callback) => windowEvents.push({name, callback}),
+        dispatchEvent: event => windowEvents.push(event)
+    };
     const startSession = options => {
         const entry = {options, workers: [], stops: 0, disposals: 0};
         const session = createCodeExecutionSession({...options, clock,
@@ -377,7 +385,18 @@ function runFixture (context, {lang = 'javascript', code = 'console.log("clicked
         JAVASCRIPT_WORKER_SOURCE: '/* JavaScript worker source */',
         createPythonWorkerSource: ({core, stdlib}) => `/* Python worker source: ${core}; ${stdlib} */`,
         notifyEditorMenuActions: () => {},
-        window: {removeEventListener: (name, callback) => windowEvents.push({name, callback})}
+        DEVICE_BY_ID: {},
+        window: browser,
+        CustomEvent: class { constructor (type, options) { this.type = type; this.detail = options.detail; } },
+        recordDiagnostic: (...args) => diagnostics.push(args),
+        codeIdeSessionFor: vm => ({
+            register (adapter) {
+                const entry = {vm, adapter, snapshots: [], releases: 0};
+                registrations.push(entry);
+                editor.onRegisterDebugger?.(entry);
+                return {publish: snapshot => entry.snapshots.push(snapshot), release: () => { entry.releases++; }};
+            }
+        })
     });
     const editor = new RunEditor();
     const apply = (update, done) => {
@@ -386,7 +405,7 @@ function runFixture (context, {lang = 'javascript', code = 'console.log("clicked
         done?.();
     };
     Object.assign(editor, {
-        _unmounted: false, _codeRunRequest: null, _codeSession: null, _codeStopRuntime: null,
+        _unmounted: false, _codeRunRequest: null, _codeSession: null,
         props: {vm: {runtime: runtime()}, isVisible: false},
         state: {
             lang, buffers: {[lang]: code}, asmMode: 'source', driverMode: 'shim',
@@ -404,6 +423,8 @@ function runFixture (context, {lang = 'javascript', code = 'console.log("clicked
         selectedDevice: device,
         currentDevice () { return this.selectedDevice; },
         skulptSource: () => pythonSource.promise,
+        loadCodeLineDebugAdapter: () => debugLoader.promise,
+        codeSourceDebugIdentity: () => ({id: 'clicked-source'}),
         invalidateArcadeReport () {},
         _reveal () {},
         writeAutosave () {},
@@ -428,7 +449,7 @@ function runFixture (context, {lang = 'javascript', code = 'console.log("clicked
         for (const entry of sessions) entry.session.dispose();
         await Promise.all(sessions.map(entry => entry.session.promise));
     });
-    return {editor, sessions, updates, pythonSource, clock, windowEvents};
+    return {editor, sessions, updates, pythonSource, clock, windowEvents, browser, diagnostics, registrations, debugLoader};
 }
 
 test('console executes the clicked Python snapshot after lazy loading despite later source and language edits', async context => {
@@ -679,7 +700,7 @@ test('VM replacement disposes the old run and moves the project Stop listener', 
     assert.equal(entry.disposals, 1);
     assert.equal(entry.workers[0].terminated, 1);
     assert.equal(oldRuntime.listeners.has('PROJECT_STOP_ALL'), false);
-    assert.equal(nextRuntime.listeners.get('PROJECT_STOP_ALL'), f.editor._onStopCodeRun);
+    assert.equal(nextRuntime.listeners.get('PROJECT_STOP_ALL'), f.editor._codeStopBinding.stop);
     const current = {...f.editor.state};
     entry.options.onOutput('old VM output');
     entry.options.onInput({runId: entry.session.id, requestId: 1, prompt: 'Old VM input'});
@@ -773,4 +794,298 @@ test('leaving Code closes the pending target dialog without submitting it', asyn
     editor.componentDidUpdate(props, state);
     assert.equal(editor.state.codeTargetDialog, null);
     assert.equal(await selection, null);
+});
+
+test('replacing a runtime in place transfers the route, debugger target, and lifecycle listeners', async context => {
+    const f = runFixture(context);
+    const {editor} = f;
+    editor.props.isVisible = true;
+    editor.bindCodeIde = () => {};
+    editor.clearInAppSql = () => { assert.fail('The retired project must not clear current SQL'); };
+    editor.bindCodeStopRuntime();
+    editor.syncCodeRunRoute();
+    const vm = editor.props.vm;
+    const oldRuntime = vm.runtime;
+    const oldStop = oldRuntime.listeners.get('PROJECT_STOP_ALL');
+    const oldLoaded = oldRuntime.listeners.get('PROJECT_LOADED');
+    const oldRun = editor.run();
+    await turn();
+    vm.runtime = runtime();
+    editor.componentDidUpdate(editor.props, editor.state);
+    await oldRun;
+    assert.equal(oldRuntime.bwCodeRunRoute, undefined);
+    assert.deepEqual([...oldRuntime.listeners.keys()], []);
+    assert.equal(vm.runtime.bwCodeRunRoute, editor._codeRunRoute);
+    assert.ok(vm.runtime.bwCodeDebuggerTarget);
+    assert.equal(f.windowEvents.at(-1).detail.deviceChanged, true);
+    assert.equal(f.sessions[0].workers[0].terminated, 1);
+    const currentRun = editor.run();
+    await turn();
+    oldStop();
+    oldLoaded();
+    assert.equal(f.sessions[1].stops, 0);
+    vm.runtime.listeners.get('PROJECT_STOP_ALL')();
+    await currentRun;
+    assert.equal(f.sessions[1].stops, 1);
+});
+
+for (const publication of ['output', 'input', 'queued output', 'queued input']) {
+    test(`replacing only the runtime blocks ${publication} before the route synchronizes`, async context => {
+        const f = runFixture(context);
+        const pending = f.editor.run();
+        await turn();
+        const entry = f.sessions[0];
+        const publish = () => publication.endsWith('output') ? entry.options.onOutput('obsolete') :
+            entry.options.onInput({runId: entry.session.id, requestId: 1, prompt: 'obsolete'});
+        const before = {...f.editor.state};
+        if (publication.startsWith('queued')) {
+            f.editor.deferUpdates = true;
+            publish();
+            assert.equal(f.updates.length, 1);
+        }
+        f.editor.props.vm.runtime = runtime();
+        if (publication.startsWith('queued')) f.editor.flushUpdates();
+        else publish();
+        assert.deepEqual(f.editor.state, before);
+        f.editor.disposeCodeRun();
+        await pending;
+    });
+}
+
+test('replacing only the runtime rejects a reply to the old worker prompt', async context => {
+    const {editor, sessions} = runFixture(context);
+    const pending = editor.run();
+    await turn();
+    const worker = sessions[0].workers[0];
+    worker.emit({type: 'input', requestId: 1, prompt: 'Old runtime?'});
+    editor.state.codeInputValue = 'must stay local';
+    editor.props.vm.runtime = runtime();
+    editor.submitCodeInput();
+    assert.equal(worker.sent.length, 1);
+    editor.disposeCodeRun();
+    await pending;
+});
+
+for (const lang of ['javascript', 'python']) {
+    test(`${lang} skips worker startup when its runtime disappears during loading`, async context => {
+        const f = runFixture(context, {lang, code: 'clicked source'});
+        const pending = f.editor.run();
+        if (lang === 'python') await turn();
+        f.editor.props.vm.runtime = runtime();
+        f.pythonSource.resolve({core: '', stdlib: ''});
+        await turn();
+        for (const worker of f.sessions[0].workers) worker.emit({type: 'done'});
+        await pending;
+        assert.equal(f.sessions[0].workers.length, 0);
+    });
+}
+
+const pythonDebugFixture = context => {
+    const f = runFixture(context, {lang: 'python', code: 'print(1)'});
+    f.editor.state.ideBreakpoints = [1];
+    f.pythonSource.resolve({core: 'core', stdlib: 'stdlib'});
+    return f;
+};
+const debuggerModule = {
+    createLineEventIdeAdapter (options) {
+        return {...options, phase: 'running', end () { this.phase = 'idle'; }, read () { return this.phase; }};
+    }
+};
+
+for (const replacement of ['runtime', 'VM', 'profile']) {
+    test(`a delayed Python debugger cannot register after switching ${replacement}`, async context => {
+        const f = pythonDebugFixture(context);
+        f.editor.syncCodeRunRoute();
+        const pending = f.editor.run();
+        await turn();
+        if (replacement === 'runtime') f.editor.props.vm.runtime = runtime();
+        else if (replacement === 'VM') f.editor.props = {...f.editor.props, vm: {runtime: runtime()}};
+        else {
+            f.editor.state.pythonRunProfile = 'another-python-profile';
+            f.editor.syncCodeRunRoute();
+        }
+        f.debugLoader.resolve(debuggerModule);
+        await turn();
+        assert.deepEqual(f.registrations, []);
+        f.editor.disposeCodeRun();
+        await pending;
+        assert.equal(f.editor.state.codeSessionDebugging, false);
+    });
+}
+
+test('Python completion settles before its debugger download and ignores a late adapter', async context => {
+    const f = pythonDebugFixture(context);
+    let completed = false;
+    const pending = f.editor.run().then(() => { completed = true; });
+    await turn();
+    const [worker] = f.sessions[0].workers;
+    worker.emit({type: 'out', text: '1\n'});
+    worker.emit({type: 'done'});
+    await turn();
+    const completedBeforeAdapter = completed;
+    f.debugLoader.resolve(debuggerModule);
+    await pending;
+    await turn();
+    assert.equal(completedBeforeAdapter, true);
+    assert.equal(f.editor.state.output, '1\n');
+    assert.deepEqual(f.registrations, []);
+});
+
+test('a failed debugger load stops a worker that could otherwise hang at a breakpoint', async context => {
+    const f = pythonDebugFixture(context);
+    const pending = f.editor.run();
+    await turn();
+    f.debugLoader.reject(new Error('Debugger chunk unavailable'));
+    await turn();
+    if (!f.sessions[0].workers[0].terminated) f.sessions[0].workers[0].emit({type: 'done'});
+    await pending;
+    assert.equal(f.sessions[0].stops, 1);
+    assert.match(f.editor.state.output, /Debugger chunk unavailable/);
+    assert.equal(f.editor.state.codeSessionDebugging, false);
+});
+
+test('retiring a paused Python debugger releases its handle without erasing the successor', async context => {
+    const f = pythonDebugFixture(context);
+    f.editor.syncCodeRunRoute();
+    f.debugLoader.resolve(debuggerModule);
+    const first = f.editor.run();
+    await turn();
+    const [previous] = f.registrations;
+    assert.equal(previous.vm, f.editor.props.vm);
+    assert.equal(previous.adapter.route, f.editor._codeRunRoute);
+    assert.equal(f.editor.state.codeSessionDebugging, true);
+    const second = f.editor.run();
+    await turn();
+    await first;
+    assert.equal(previous.releases, 1);
+    assert.equal(previous.adapter.read(), 'idle');
+    assert.equal(f.registrations[1].releases, 0);
+    assert.equal(f.editor.state.codeSessionDebugging, true);
+    f.sessions[1].workers[0].emit({type: 'done'});
+    await second;
+    assert.equal(f.registrations[1].releases, 1);
+    assert.equal(f.editor.state.codeSessionDebugging, false);
+});
+
+test('a new run admitted inside display teardown owns the worker and receives the output', async context => {
+    const f = runFixture(context);
+    const first = f.editor.run();
+    await turn();
+    let latest;
+    f.editor._codeRunRequest.display = {close () {
+        f.editor.state.buffers = {javascript: 'newest source'};
+        latest = f.editor.run();
+    }};
+    f.editor.state.buffers = {javascript: 'superseded source'};
+    const superseded = f.editor.run();
+    await turn();
+    assert.equal(f.sessions.length, 2);
+    assert.equal(f.sessions[1].options.code, 'newest source');
+    f.sessions[1].workers[0].emit({type: 'out', text: 'newest output'});
+    f.sessions[1].workers[0].emit({type: 'done'});
+    await Promise.all([first, superseded, latest]);
+    assert.equal(f.editor.state.output, 'newest output');
+});
+
+test('an exception closing a display still releases the worker and its pending input', async context => {
+    const f = runFixture(context);
+    const pending = f.editor.run();
+    await turn();
+    const [worker] = f.sessions[0].workers;
+    worker.emit({type: 'input', requestId: 1, prompt: 'Old request'});
+    f.editor._codeRunRequest.display = {close () { throw new Error('Display already removed'); }};
+    f.editor.disposeCodeRun();
+    await pending;
+    assert.equal(worker.terminated, 1);
+    assert.equal(f.editor.state.codeInput, null);
+    assert.ok(f.diagnostics.some(args => args[2].error === 'Display already removed'));
+});
+
+test('a route change clears only media owned by the retired route', context => {
+    const {editor, browser} = runFixture(context);
+    editor.props.isVisible = true;
+    editor.syncCodeRunRoute();
+    const unrelated = browser.__bwPendingMedia = {detail: {codeRoute: {vm: {}}}};
+    editor.state.jsExecution = OWNED_CONSOLE_EXECUTION;
+    editor.syncCodeRunRoute();
+    assert.equal(browser.__bwPendingMedia, unrelated);
+    browser.__bwPendingMedia = {detail: {codeRoute: editor._codeRunRoute}};
+    editor.state.jsExecution = 'classic';
+    editor.syncCodeRunRoute();
+    assert.equal(browser.__bwPendingMedia, undefined);
+});
+
+test('queued route cleanup preserves output from a subsequent run on the new profile', async context => {
+    const {editor, sessions} = runFixture(context);
+    editor.syncCodeRunRoute();
+    editor.state.output = 'old profile output';
+    editor.deferUpdates = true;
+    editor.state.jsExecution = OWNED_CONSOLE_EXECUTION;
+    editor.syncCodeRunRoute();
+    editor.deferUpdates = false;
+    const pending = editor.run();
+    await turn();
+    sessions[0].options.onOutput('current profile output');
+    editor.flushUpdates();
+    assert.equal(editor.state.output, 'current profile output');
+    sessions[0].workers[0].emit({type: 'done'});
+    await pending;
+});
+
+test('Stop cannot stop a subsequent worker admitted by a cleanup callback', async context => {
+    const {editor, sessions} = runFixture(context);
+    const pending = editor.run();
+    await turn();
+    let next;
+    editor.stopRetroMachine = () => {
+        editor.stopRetroMachine = () => {};
+        next = editor.run();
+    };
+    editor.stopCodeRun();
+    await pending;
+    await turn();
+    assert.equal(sessions.length, 2);
+    assert.equal(sessions[1].stops, 0);
+    sessions[1].workers[0].emit({type: 'done'});
+    await next;
+});
+
+test('a Python debugger replaced during registration releases only the retired handle', async context => {
+    const f = pythonDebugFixture(context);
+    f.editor.syncCodeRunRoute();
+    f.debugLoader.resolve(debuggerModule);
+    let next;
+    f.editor.onRegisterDebugger = () => {
+        f.editor.onRegisterDebugger = null;
+        f.editor.state.pythonRunProfile = 'replacement-python-profile';
+        f.editor.syncCodeRunRoute();
+        next = f.editor.run();
+    };
+    const previous = f.editor.run();
+    await turn();
+    const [retired, active] = f.registrations;
+    assert.equal(retired.releases, 1);
+    assert.equal(retired.adapter.read(), 'idle');
+    assert.equal(active.releases, 0);
+    assert.equal(active.adapter.route, f.editor._codeRunRoute);
+    assert.equal(f.editor.state.codeSessionDebugging, true);
+    f.sessions[1].workers[0].emit({type: 'done'});
+    await Promise.all([previous, next]);
+});
+
+test('switching a profile preserves the new console when its predecessor starts it during teardown', async context => {
+    const {editor, sessions} = runFixture(context);
+    editor.syncCodeRunRoute();
+    const previous = editor.run();
+    await turn();
+    let next;
+    editor._codeRunRequest.display = {close () { next = editor.run(); }};
+    editor.state.jsExecution = OWNED_CONSOLE_EXECUTION;
+    editor.syncCodeRunRoute();
+    assert.equal(editor.state.output, '');
+    assert.equal(editor.state.running, true);
+    await turn();
+    assert.equal(sessions[0].workers[0].terminated, 1);
+    sessions[1].workers[0].emit({type: 'done'});
+    await Promise.all([previous, next]);
 });

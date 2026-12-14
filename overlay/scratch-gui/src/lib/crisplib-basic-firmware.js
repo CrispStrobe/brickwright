@@ -5,7 +5,7 @@ const maxResultBytes = 8 * 1024 * 1024;
 
 const deviceFor = profile => ({
     stm32f030: profile.args[2],
-    rp2040: 'pi_pico',
+    rp2040: profile.args[2] === 'pico2' ? 'pico2' : 'pi_pico',
     'microbit-v2': 'microbit',
     atmega328p: profile.id.startsWith('avr-nano-') ? 'arduino-nano' : 'arduino-uno',
     w65c22: 'w65c02',
@@ -16,6 +16,11 @@ const deviceFor = profile => ({
 function matchesBoard(profile, circuit) {
     const device = normalizeDeviceId(deviceFor(profile));
     if (!Array.isArray(circuit?.parts)) return false;
+    if (profile.group === 'rp2040') {
+        const boards = circuit.parts.filter(part => normalizeDeviceId(
+            part?.kind === 'mcu' ? part.params?.device : part?.kind) === 'pi-pico');
+        return boards.length === 1 && (boards[0].params?.variant === 'pico2') === (device === 'pico2');
+    }
     if (profile.group === 'microbit-v2')
         return circuit.parts.filter(part => normalizeDeviceId(part?.kind) === 'microbit-breakout').length === 1;
     return circuit.parts.filter(part => normalizeDeviceId(
@@ -51,6 +56,10 @@ writeFileSync('build/crispbasic-result.json', JSON.stringify(result) + '\\n');
 }
 const scenarioNames = {
     en: {
+        'gpio-motor': 'GPIO, button, LED PWM and motor',
+        'i2c-peripherals': '5 V I²C peripherals',
+        'spi-sensors': 'SPI and I²C peripherals',
+        'sensor-snapshots': 'I²C sensor snapshots',
         l293d: 'L293D motor',
         'gpio-peripherals': 'Shift registers, keypad and TMP36',
         'keypad': '4×4 keypad',
@@ -62,6 +71,10 @@ const scenarioNames = {
         tcs34725: 'TCS34725 color sensor'
     },
     de: {
+        'gpio-motor': 'GPIO, Taster, LED-PWM und Motor',
+        'i2c-peripherals': '5-V-I²C-Peripherie',
+        'spi-sensors': 'SPI- und I²C-Peripherie',
+        'sensor-snapshots': 'I²C-Sensormessungen',
         l293d: 'L293D-Motor',
         'gpio-peripherals': 'Schieberegister, Tastenfeld und TMP36',
         'keypad': '4×4-Tastenfeld',
@@ -102,9 +115,16 @@ const microbitProfiles = ['gpio-peripherals', 'keypad', ...displaySensorServo].m
     fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
 }));
 
-const picoProfiles = ['l293d', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo'].map(scenario => ({
+const picoProfiles = ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo'].map(scenario => ({
     id: `pico-${scenario}`, ...profileLabels('Pico RP2040', scenario), group: 'rp2040',
     fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
+}));
+
+const pico2Profiles = [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 'l293d',
+    'i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].map(scenario => ({
+    id: 'pico2-' + scenario, group: 'rp2040',
+    ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Pico 2 (RP2350)') : profileLabels('Pico 2 (RP2350)', scenario)),
+    fixture: 'crisplib-pico2-' + scenario + '/circuit.json', args: [scenario === 'i2c-peripherals' ? 'peripherals' : scenario, 'build', 'pico2'], extension: 'elf'
 }));
 
 const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']]
@@ -161,7 +181,7 @@ const viaProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
 }));
 
 export const crispBasicFirmwareProfiles = Object.freeze([
-    ...stm32Profiles, ...picoProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
+    ...stm32Profiles, ...picoProfiles, ...pico2Profiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
     ...retroDisplays.map(scenario => ({
         id: `via-${scenario}`, ...profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22'),
         group: 'w65c22', builder: 'w65c22-i2c', fixture: `crisplib-via-${scenario}/circuit.json`,
@@ -291,7 +311,8 @@ Run this command from the extracted folder.
 
     CRISPBASIC=crispbasic sh build.sh
 
-The native image is ${imagePath}. Keep the wiring and named function pin arguments in sync.
+The native image is ${imagePath}.${profile.extension === 'elf' ?
+        ' The build also writes build/crispbasic.uf2 for the physical Pico 2.' : ''} Keep the wiring and named function pin arguments in sync.
 ${snapshot ? 'Open the original Code Editor project and choose Load rebuilt CrispLib firmware… to load build/crispbasic-result.json. The file carries the board, source and circuit identity. The circuit.json file records the authored wiring.' :
         'Load the image on the corresponding board using Brickwright’s firmware controls.'}
 The reference-circuit.json file is the tested schematic for this recipe.
@@ -371,6 +392,9 @@ export async function readCrispBasicFirmwareResult(file, {source, circuit, loadS
         if (bytes.length < 16 || bytes.length > (g030 ? 32768 : 16384) ||
             view.getUint32(0, true) !== stack || !(reset & 1) || reset < start || reset >= start + bytes.length)
             throw new Error('The STM32 vector table or flash range does not match this board.');
+    } else if (profile.extension === 'elf') {
+        const {validatePico2Elf} = await import('./bw-debug/labwired-firmware.js');
+        validatePico2Elf(bytes);
     } else if (profile.extension === 'uf2') {
         const {FLASH_BASE} = await import('bw-board/uf2.js');
         if (bytes.length % 512 !== 0 || bytes.length > 4 * 1024 * 1024)

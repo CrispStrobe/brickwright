@@ -1,0 +1,33 @@
+i8086 ran “Copy a string with REP MOVSB” from the built ASM picker.
+file:///home/runner/work/brickwright/brickwright/scripts/verify-asm-profile-gallery.mjs:93
+    if (failures.length) throw new AggregateError(failures, 'ASM gallery regressions');
+                               ^
+
+AggregateError: ASM gallery regressions
+    at file:///home/runner/work/brickwright/brickwright/scripts/verify-asm-profile-gallery.mjs:93:32 {
+  [errors]: [
+    Error: eater6502: locator.waitFor: Timeout 30000ms exceeded.
+    Call log:
+      - waiting for getByTestId('bw-lang-row').getByRole('button', { name: '🔩 ASM', exact: true }).or(getByTestId('bw-lang-more-menu').getByRole('menuitem', { name: '🔩 ASM', exact: true })).first() to be visible
+    
+    {"state":{"operation":"Blocks loaded.","phase":[],"mode":null,"attachedIsLoaded":false,"designerBoardIsActive":false},"errors":[]}
+        at runExample (file:///home/runner/work/brickwright/brickwright/scripts/verify-asm-profile-gallery.mjs:66:15)
+        at async Promise.allSettled (index 0)
+        at async file:///home/runner/work/brickwright/brickwright/scripts/verify-asm-profile-gallery.mjs:91:21 {
+      [cause]: locator.waitFor: Timeout 30000ms exceeded.
+      Call log:
+        - waiting for getByTestId('bw-lang-row').getByRole('button', { name: '🔩 ASM', exact: true }).or(getByTestId('bw-lang-more-menu').getByRole('menuitem', { name: '🔩 ASM', exact: true })).first() to be visible
+      
+          at selectCodeLanguage (/home/runner/work/brickwright/brickwright/scripts/lib-code-actions.mjs:132:36)
+          at async runExample (/home/runner/work/brickwright/brickwright/scripts/verify-asm-profile-gallery.mjs:29:9)
+          at async file:///home/runner/work/brickwright/brickwright/scripts/verify-asm-profile-gallery.mjs:91:21 {
+        log: [
+          "  - waiting for getByTestId('bw-lang-row').getByRole('button', { name: '🔩 ASM', exact: true }).or(getByTestId('bw-lang-more-menu').getByRole('menuitem', { name: '🔩 ASM', exact: true })).first() to be visible"
+        ],
+        name: 'TimeoutError'
+      }
+    }
+  ]
+}
+
+Node.js v24.22.3

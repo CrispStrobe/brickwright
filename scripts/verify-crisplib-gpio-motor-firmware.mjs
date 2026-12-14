@@ -12,32 +12,36 @@ import {parseUF2} from 'bw-board/uf2.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 
+import {pico2ReplayFactory} from './lib/crisplib-pico2-replay.mjs';
+
 const [path, profile] = process.argv.slice(2);
+const pico2 = profile === 'pico2';
 const stm32g0 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || stm32g0;
 const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
 const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
-assert.ok(path && (!profile || stm32),
-    'Usage: node scripts/verify-crisplib-gpio-motor-firmware.mjs FIRMWARE.uf2 | FIRMWARE.bin stm32f030|stm32g030');
+assert.ok(path && (!profile || stm32 || pico2),
+    'Usage: node scripts/verify-crisplib-gpio-motor-firmware.mjs FIRMWARE.uf2 | FIRMWARE.elf pico2 | FIRMWARE.bin stm32f030|stm32g030');
 const bytes = await readFile(path);
-const {image, base} = stm32 ? {image: new Uint8Array(bytes)} : parseUF2(bytes);
+const {image, base} = pico2 ? {} : stm32 ? {image: new Uint8Array(bytes)} : parseUF2(bytes);
 if (stm32) {
     assert.ok(bytes.length >= 8 && bytes.length <= (stm32g0 ? 32 : 16) * 1024);
     assert.equal(bytes.readUInt32LE(0), stm32g0 ? 0x20002000 : 0x20001000);
-} else {
+} else if (!pico2) {
     assert.equal(base, 0x10000000);
 }
 const fixturePath = stm32 ? `native-examples/crisplib-${stm32Fixture}-gpio-motor/circuit.json` :
-    'static/code-examples/crisplib-pico-gpio-motor-bench.json';
+    pico2 ? 'native-examples/crisplib-pico2-gpio-motor/circuit.json' : 'static/code-examples/crisplib-pico-gpio-motor-bench.json';
 const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
 const [button, led, enable, first, second, servo] = stm32 ?
     ['PA2', 'PA7', 'PA6', 'PA4', 'PA5', 'PA3'] : ['GP2', 'GP13', 'GP9', 'GP4', 'GP5'];
 const wired = new Set([button, led, enable, first, second, ...(servo ? [servo] : [])]);
 const createAdapter = () => stm32 ? createStm32Adapter({program: image}) : createRp2040jsAdapter();
+const newPico2 = pico2 ? await pico2ReplayFactory(bytes) : null;
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
-function replay({resetDuringForward = false, holdButton = false} = {}) {
+async function replay({resetDuringForward = false, holdButton = false} = {}) {
     const circuit = Circuit.fromJSON(structuredClone(fixture));
     assert.equal(circuit.netlistError, null);
     const {board} = circuit;
@@ -51,27 +55,26 @@ function replay({resetDuringForward = false, holdButton = false} = {}) {
     const enableNet = board.nets.find(net => net.terminals.some(pin =>
         pin.part === 'bridge' && pin.terminal === 'en1')).id;
 
-    function attach(adapter, epoch) {
-        if (!stm32) adapter.bootFromFlash(image);
-        adapter.onSerial(byte => {
+    async function attach(epoch) {
+        function serial(byte, time) {
             output += String.fromCharCode(byte);
             if (byte !== 10) return;
             // gate-shapes-allow: the last serial line, not a path segment.
             const line = output.trimEnd().split(/\r?\n/).at(-1);
-            const now = epoch + adapter.timeNs();
+            const now = epoch + time;
             phases[line] = Number(now) / 1e6;
             if (line === 'PRESS' || (line === 'RELEASE' && !holdButton)) {
                 const level = Number(line === 'PRESS');
                 buttonEvents.push([now, level]);
-                if (stm32 || level) {
+                if (stm32 || pico2 || level) {
                     // Hold the rebound long enough for every native consumer
                     // to sample it, including Logo's call overhead.
                     buttonEvents.push([now + 6_000_000n, 1 - level],
-                        [now + (stm32 ? 14_000_000n : 10_000_000n), level]);
+                        [now + (stm32 || pico2 ? 14_000_000n : 10_000_000n), level]);
                 }
             }
-        });
-        adapter.attachBoard({
+        }
+        const pins = {
             advanceTo(t) {
                 const absolute = epoch + t;
                 while (buttonEvents.length && buttonEvents[0][0] <= absolute) {
@@ -121,31 +124,46 @@ function replay({resetDuringForward = false, holdButton = false} = {}) {
                     }
                 }
             }
-        });
+        };
+        if (pico2) return newPico2(board, pins, serial);
+        const adapter = createAdapter();
+        if (!stm32) adapter.bootFromFlash(image);
+        adapter.onSerial(byte => serial(byte, adapter.timeNs()));
+        adapter.attachBoard(pins);
+        return adapter;
     }
 
     board.setPower(true);
-    const adapter = createAdapter();
-    attach(adapter, 0n);
-    for (let ms = 0; ms < (holdButton ? 150 : stm32 ? 1100 : 850); ++ms) {
-        adapter.advanceNs(1_000_000);
-        if (servo) servoTargets.add(Math.round(board.getDeviceState('servo').targetAngle));
-        const speed = board.getDeviceState('motor').velocity;
-        fastest = Math.max(fastest, speed);
-        slowest = Math.min(slowest, speed);
-        if (resetDuringForward && speed > 1 && board.readPin(enable)) {
-            const epoch = adapter.timeNs();
-            const replacement = createAdapter();
-            resetting = true;
-            attach(replacement, epoch);
-            resetting = false;
-            assert.equal(board.readPin(enable), 0);
-            replacement.advanceNs(1_000_000);
-            assert.equal(board.readPin(enable), 0);
-            assert.ok(!board.getPinStates().some(p => p.pin === enable && p.mode === 'pushpull' && p.high));
-            return {enableReleasedOnReset: true};
+    const adapter = await attach(0n);
+    try {
+        for (let ms = 0; ms < (holdButton ? 150 : stm32 ? 1100 : 850); ++ms) {
+            const halted = adapter.advanceNs(1_000_000);
+            if (pico2 && halted && !/GPIO[ -](OK|ERROR)/.test(output))
+                assert.fail(halted + '\n' + output);
+            if (servo) servoTargets.add(Math.round(board.getDeviceState('servo').targetAngle));
+            const speed = board.getDeviceState('motor').velocity;
+            fastest = Math.max(fastest, speed);
+            slowest = Math.min(slowest, speed);
+            if (resetDuringForward && speed > 1 && board.readPin(enable)) {
+                const epoch = adapter.timeNs();
+                resetting = true;
+                const replacement = await attach(epoch);
+                resetting = false;
+                try {
+                    assert.equal(board.readPin(enable), 0);
+                    replacement.advanceNs(1_000_000);
+                    assert.equal(board.readPin(enable), 0);
+                    assert.ok(!board.getPinStates().some(p => p.pin.toUpperCase() === enable &&
+                        p.mode === 'pushpull' && p.driveHigh));
+                    return {enableReleasedOnReset: true};
+                } finally {
+                    if (pico2) replacement.free();
+                }
+            }
+            if (/GPIO[ -](OK|ERROR).*\n/.test(output)) break;
         }
-        if (/GPIO[ -](OK|ERROR).*\n/.test(output)) break;
+    } finally {
+        if (pico2) adapter.free();
     }
     const lines = output.trim().split(/\r?\n/).filter(line => line && line !== 'exit 0' && line !== '\x04')
         .map(line => line === 'GPIO-OK' ? 'GPIO OK' : line);
@@ -158,7 +176,7 @@ function replay({resetDuringForward = false, holdButton = false} = {}) {
     }
     const expected = ['PRESS', 'RELEASE', 'PWM', 'MOTOR', ...(servo ? ['SERVO'] : []), 'GPIO OK'];
     assert.deepEqual(lines, expected, JSON.stringify({output, ledPulses, motorStates, servoPulses}));
-    if (stm32) {
+    if (stm32 || pico2) {
         // At least three samples 4 ms apart after the last scheduled bounce
         // (14 ms). UART markers lag the program by a byte time when
         // execution resumes with a byte still in flight.
@@ -172,7 +190,7 @@ function replay({resetDuringForward = false, holdButton = false} = {}) {
     assert.deepEqual(motorStates.filter(([state]) => state >= 4).map(([state]) => state), [6, 5, 4]);
     for (const [command, durationMs] of [[6, 200], [5, 220], [4, 80]]) {
         const at = motorStates.findIndex(([state]) => state === command);
-        assert.ok(Math.abs(motorStates[at + 1][1] - motorStates[at][1] - durationMs) < (stm32 ? 2 : 0.1),
+        assert.ok(Math.abs(motorStates[at + 1][1] - motorStates[at][1] - durationMs) < (stm32 || pico2 ? 2 : 0.1),
             JSON.stringify(motorStates));
     }
 
@@ -183,7 +201,7 @@ function replay({resetDuringForward = false, holdButton = false} = {}) {
     const [digitalPulse, ...pwmPulses] = ledPulses;
     // The digital pulse spans several source-level calls. Its measured high
     // time includes their overhead, while PWM runs entirely inside the driver.
-    assert.ok(digitalPulse[1] >= 9.95 && digitalPulse[1] <= (stm32 ? 12 : 10.05),
+    assert.ok(digitalPulse[1] >= 9.95 && digitalPulse[1] <= (stm32 || pico2 ? 12 : 10.05),
         JSON.stringify(digitalPulse));
     for (const [i, expectedMs] of [5, 5, 5, 20].entries())
         assert.ok(Math.abs(pwmPulses[i][1] - expectedMs) < 0.05, JSON.stringify(pwmPulses));
@@ -191,7 +209,7 @@ function replay({resetDuringForward = false, holdButton = false} = {}) {
         assert.ok(Math.abs(ledPulses[i + 1][0] - ledPulses[i][0] - 20) < 0.05, JSON.stringify(ledPulses));
     // The final gap spans three language calls, including a read and a zero-duty frame.
     const quietGap = ledPulses[4][0] - ledPulses[3][0];
-    assert.ok(quietGap >= 39.95 && quietGap <= (stm32 ? 43 : 40.2), JSON.stringify(ledPulses));
+    assert.ok(quietGap >= 39.95 && quietGap <= (stm32 || pico2 ? 43 : 40.2), JSON.stringify(ledPulses));
     if (servo) {
         assert.equal(board.readPin(servo), 0);
         assert.equal(servoPulses.length, 10);
@@ -206,7 +224,7 @@ function replay({resetDuringForward = false, holdButton = false} = {}) {
         ...(servo ? {phases, servoPulses, servoTargets: [...servoTargets]} : {})};
 }
 
-const firstBoot = replay(), secondBoot = replay();
+const firstBoot = await replay(), secondBoot = await replay();
 assert.deepEqual(firstBoot, secondBoot);
-console.log(JSON.stringify({coldBoots: [firstBoot, secondBoot], reset: replay({resetDuringForward: true}),
-    ...(stm32 ? {heldButton: replay({holdButton: true})} : {})}, null, 2));
+console.log(JSON.stringify({coldBoots: [firstBoot, secondBoot], reset: await replay({resetDuringForward: true}),
+    ...(stm32 || pico2 ? {heldButton: await replay({holdButton: true})} : {})}, null, 2));

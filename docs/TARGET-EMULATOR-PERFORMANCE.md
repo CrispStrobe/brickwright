@@ -202,22 +202,38 @@ both digital solvers. Swapping the first two POST data wires produces
 `0x59`. Cutting ROM D0 stops the first fetch at PGA H12.
 [bw-board implementation](https://github.com/CrispStrobe/bw-board/commit/417569fcb5dc3555befa85d7c4271bd300a2d145)
 
-The standalone Circuit Editor candidate opens the lesson at
+The standalone Circuit Editor opens the lesson at
 `/?lesson=386dx`. Run uses the 324 wires in the current document and shows
 the POST byte or the solver fault beside the canvas. A browser-free probe
 clicked Run in the production bundle, then reopened the document with
 ROM D0 disconnected and checked the visible fault.
 [Circuit Editor PR](https://github.com/CrispStrobe/bw-circuit-ui/pull/232)
 
-After both supplier revisions qualify for the Brickwright pins, add
-**Intel386 DX memory and POST** under **80386 → Wired circuit** in Machines.
-Open the generated circuit on the bench through the existing circuit-load
-path and give its Run and Stop to the wired editor runner. Verify from
-Machines that Run reaches `0x5A`, an edited wire changes or stops execution,
-and the functional 386 AT BIOS still launches through its own route.
-The memory lesson uses direct pin-to-pin wires. Board-hole connectivity,
-individual fixture components, and a wired DOS boot remain later milestones.
-[Board pin qualification](https://github.com/CrispStrobe/bw-board/actions/runs/49164469396)
+The Brickwright candidate adds **Intel386 DX memory and POST** and
+**Intel386 DX COM1 echo** under **80386 → Wired circuit**. The functional
+386 AT BIOS keeps its separate launch. Both wired lessons load the
+editor's current circuit, and the COM1 terminal belongs to Controller.
+Hosted acceptance verified Machines filtering, UTF-8 echo in fullscreen,
+Stop, a cut UART wire, and reopening the POST lesson.
+[Combined app PR](https://github.com/CrispStrobe/brickwright/pull/2781) ·
+[Hosted acceptance](https://github.com/CrispStrobe/brickwright/actions/runs/49236786253)
+
+### COM1 supplier checkpoint
+
+The Board's COM1 option reuses the NS16C550 model at ports
+`0x3F8–0x3FF`. The ROM polls line status and echoes bytes through the
+PGA data pins. Both net solvers verify READY# waits, RESET cancellation,
+and the effects of rewiring or disconnecting data pins. This completes
+the byte-level UART part of W386-08. IRQ4 and serial bit timing remain
+open. [Board implementation](https://github.com/CrispStrobe/bw-board/pull/878) ·
+[Exact Board qualification](https://github.com/CrispStrobe/bw-board/actions/runs/49222050751)
+
+The qualified standalone editor exposes the editable echo circuit at
+`/?lesson=386dx-com1`. Its saved-circuit regression echoes UTF-8 and
+checks the failure after a UART wire is cut. Direct pin-to-pin wires
+drive these lessons. Board-hole connectivity and a wired DOS boot
+remain later milestones.
+[Circuit Editor PR](https://github.com/CrispStrobe/bw-circuit-ui/pull/233)
 
 Use the same wired circuit model for **Clock-stepped** and **Wired,
 accelerated** modes. Clock-stepped resolves each modeled clock period and

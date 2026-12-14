@@ -120,9 +120,44 @@ function ihexImage (text, flashBytes, boardIds = null) {
     return {image, address: 0, omitted, extraSegments};
 }
 
+/** Validate the RP2350 ARM executable and its Pico SDK IMAGE_DEF block. */
+export function validatePico2Elf(bytes) {
+    const invalid = () => new Error('Expected an RP2350 ARM ELF built for Pico 2.');
+    if (bytes.length < 52 || !hasMagic(bytes, ELF_MAGIC) || bytes[4] !== 1 || bytes[5] !== 1)
+        throw invalid();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const flash = 0x10000000;
+    const entry = view.getUint32(24, true);
+    const table = view.getUint32(28, true);
+    const stride = view.getUint16(42, true);
+    const count = view.getUint16(44, true);
+    if (view.getUint16(16, true) !== 2 || view.getUint16(18, true) !== 40 ||
+        !(entry & 1) || stride !== 32 || !count || table < 52 || table + stride * count > bytes.length)
+        throw invalid();
+    for (let header = table; header < table + stride * count; header += stride) {
+        if (view.getUint32(header, true) !== 1 || view.getUint32(header + 8, true) !== flash ||
+            view.getUint32(header + 12, true) !== flash) continue;
+        const offset = view.getUint32(header + 4, true);
+        const size = view.getUint32(header + 16, true);
+        if (offset + size > bytes.length || entry < flash || entry >= flash + size ||
+            !(view.getUint32(header + 24, true) & 1)) throw invalid();
+        // PICOBIN image definition in the leading flash window. Check the
+        // image type, CPU and chip fields in the SDK's first block item.
+        const end = offset + Math.min(size, 4096);
+        for (let at = offset; at + 16 <= end; at += 4) {
+            if (view.getUint32(at, true) !== 0xffffded3) continue;
+            const item = view.getUint32(at + 4, true);
+            if ((item & 0x770fffff) !== 0x10010142) continue;
+            for (let tail = at + 12; tail + 4 <= end; tail += 4)
+                if (view.getUint32(tail, true) === 0xab123579) return;
+        }
+    }
+    throw invalid();
+}
+
 /**
  * @param {{name?:string,bytes?:Uint8Array|null,text?:string|null}} firmware
- * @param {'microbit_v2'|'pybadge'|'stm32f030'|'arduino_uno'} chipKind
+ * @param {'microbit_v2'|'pybadge'|'pico2'|'stm32f030'|'arduino_uno'} chipKind
  * @returns {{image:Uint8Array,address?:number,format:string,omitted:number,
  *   extraSegments?:Array<{address:number,bytes:Uint8Array}>}} `extraSegments`:
  *   records to load beside the image (an nRF .hex's UICR words)
@@ -131,6 +166,7 @@ export function labwiredFirmwareImage (firmware, chipKind) {
     const bytes = firmware && firmware.bytes instanceof Uint8Array ? firmware.bytes : null;
     const text = firmware && typeof firmware.text === 'string' ? firmware.text : null;
     if (bytes && hasMagic(bytes, ELF_MAGIC)) return {image: bytes, format: 'elf', omitted: 0};
+    if (chipKind === 'pico2') throw new Error('The wired Pico 2 runner requires an RP2350 ARM ELF image');
     if (bytes && bytes.length >= 8 && u32(bytes, 0) === UF2_MAGIC0 && u32(bytes, 4) === UF2_MAGIC1) {
         const out = uf2Image(bytes);
         return {...out, format: 'uf2', omitted: 0};

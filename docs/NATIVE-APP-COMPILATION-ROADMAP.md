@@ -140,8 +140,8 @@ useful host evidence; it does not qualify desktop or mobile app packages.
 
 ### Integration continuation — 14 December 2026
 
-[PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759) remains unmerged.
-The following results include local continuation work under the
+[PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759) owns this integration.
+The following earlier results include local continuation work under the
 [qualification repair claim](../lanes/2026-12-14-native-app-qualification-repair.md);
 they do not establish a fresh hosted verdict for the eventual integration head.
 
@@ -174,7 +174,7 @@ its hosted compiler POST returned `ERR_EMPTY_RESPONSE`; the local build also
 lacked the optional LabWired Wasm asset. Its checksum execution remains
 unqualified locally, with the original assertions unchanged.
 
-**Current follow-up:** the preceding candidate `1dceb6cf` passed the hosted
+**Earlier follow-up:** the preceding candidate `1dceb6cf` passed the hosted
 [132-test native package run](https://github.com/CrispStrobe/brickwright/actions/runs/49217171991)
 and the compiled Electron/6502 and graphics steps in the
 [CrispBASIC run](https://github.com/CrispStrobe/brickwright/actions/runs/49217171977).
@@ -184,14 +184,46 @@ matrix expectation are repaired under the
 [bounded fixture claim](../lanes/2026-12-14-native-app-integration-fixtures.md).
 Only the two actually executed Pico suites acquire execution pointers.
 
-**Before merge:** complete physical seating for five CrispLib peripheral
-benches. Four can be seated by the pinned supplier; the membrane keypad needs
-a qualified upstream connector/footprint or carrier before its seat can
-survive reload. Resolve the remaining external-ROM/compiled-matrix execution
-references and the zero-test Electron CPC census, then obtain fresh selected
-integration checks on the final candidate. Keep every behavior, seating and
-test-coverage assertion. All NA parent tasks and platform completion cells
-remain open.
+### Final execution qualification — 14 December 2026
+
+The complete native Linux lowering/package/provider run passes **139/139**
+checks, including moving sprite overlaps and multiple sprite/tile callback
+registrations. Its 15 recorded compiler/provider inputs remain unchanged
+through the final main and supplier combination. The final source suite passes
+**1,217/1,217**, and the final Controller lifecycle/handoff group passes
+**185/185**, both with zero skips. The source suite uses a 192 MiB Node heap
+limit after two retained process interruptions; no assertions or selection changed.
+The earlier Robot/gallery/firmware/catalog observation remains **543/543** at its
+recorded main2ea inputs. The later main2609 group completes 24 files with 938
+passes and two existing PicoBB skips; its firmware-export process is interrupted
+and requires complete hosted qualification.
+
+Five peripheral fixtures retain accepted seats and their original electrical
+partitions through the actual Circuit loader and save/reopen. The membrane
+keypad uses an explicit eight-lead ribbon/header carrier. Missing carriers,
+row shorts and disconnected controller rail feeds fail. The final combination
+preserves main's 55 Pico 2 ELF images and five Pico GPIO/motor UF2 images.
+Its supplier qualification executes 45 named firmware routes and 205
+simulator scenarios across five languages, with rejection controls retained.
+
+The ROM campaign has 216 passing checks across 19 files, composed from the
+latest complete-file executions. Original failures and bounded cursor/capacity
+harness repairs remain recorded. All 152 compiled Electron matrix builds and
+four HTTP build/debug checks passed. The seven CPC tests retain all bilingual
+reports as framed diagnostics, with zero raw stdout. Nineteen execution
+pointers identify those actual successful runs. All 182 recorded ROM inputs
+and the three matrix/HTTP sources still match the final combination.
+
+The [complete qualification record](validation/native-app-final-gates-20261214/README.md)
+and [final supplier record](validation/native-app-final-gates-20261214/final-combination/README.md)
+distinguish measured source identities, package verification methods, original
+failures and the local HTTPS limit on complete ASM execution. The current
+supplier owners have landed. The published candidate must pass the complete
+selected production, Build, native Linux and supplier gates. In particular,
+the entire CrispBASIC production job must execute ASM, profile-picker and
+matrix-UI commands successfully. Earlier dated observations remain intact;
+all NA parent tasks and platform cells retain their independent completion
+criteria.
 
 ### Authored source and compiler representation
 

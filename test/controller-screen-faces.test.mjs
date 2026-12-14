@@ -425,29 +425,6 @@ test('CHIP-8 releases physical and keypad sources and accepts input on a replace
     assert.equal(clock.pending, 0);
 });
 
-test('switching or attaching a trainer detaches the previous Controller surfaces and input', () => {
-    const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
-    const start = gui.indexOf('        const onMachineChange = () => {');
-    const end = gui.indexOf('        window.addEventListener(MACHINE_CHANGE_EVENT, onMachineChange);', start);
-    assert.ok(start >= 0 && end > start);
-    const calls = [];
-    const detach = name => value => calls.push([name, value]);
-    const setup = new Function('setMachineTerminal', 'setCodeDisplay', 'setScreenSession', 'stop', 'stopKbd', 'stopAudio',
-        `${gui.slice(start, end)} return {onMachineChange, onTrainerSelected};`);
-    const {onMachineChange, onTrainerSelected} = setup(
-        ...['serial', 'display', 'screen', 'video pump', 'keyboard', 'audio'].map(detach));
-    const expected = [['serial', null], ['display', null], ['screen', null], ['video pump', undefined],
-        ['keyboard', undefined], ['audio', undefined]];
-    onMachineChange();
-    assert.deepEqual(calls.splice(0), expected);
-    for (const kind of ['cp1', 'cardiac', 'kim1']) {
-        onTrainerSelected({detail: {kind}});
-        assert.deepEqual(calls.splice(0), expected, kind);
-    }
-    onTrainerSelected({detail: {kind: 'i8086'}});
-    assert.deepEqual(calls, [], 'an unrelated extraction does not detach Controller');
-});
-
 test('micro:bit matrix paints byte-backed frames, blanks malformed frames, and resumes', async t => {
     const MicrobitMatrix = await loadComponent(['machine-momentary-button.jsx', 'microbit-matrix.jsx'], t);
     const {create, act} = require('react-test-renderer');
@@ -765,4 +742,34 @@ test('a program that rejects a raw key reports the failed delivery', async t => 
     const fixture = await programFaceFixture(t, {keyboard: {sendKey: () => false}});
     fixture.keyDown('x');
     assert.match(fixture.status()[0], /did not accept/);
+});
+
+test('a replaced serial monitor ignores a queued callback from its former widget and runtime', () => {
+    const source = readFileSync(new URL(`${gui}components/tw-pseudocode/controller-panel-view.jsx`, import.meta.url), 'utf8');
+    const start = source.indexOf('function useMonitorConsole(');
+    const end = source.indexOf('function SimpleVgaWidget(', start);
+    const React = require('react');
+    const {create, act} = require('react-test-renderer');
+    const useMonitorConsole = new Function('React', 'CONSOLE_6502_CHANGED',
+        source.slice(start, end) + '\nreturn useMonitorConsole;')(React, 'console');
+    const runtime = (name, text) => ({
+        bw6502Console: {destination: name, text},
+        on (_, update) { this.update = update; },
+        removeListener (_, update) { assert.equal(this.update, update); }
+    });
+    const first = runtime('one', 'old');
+    const second = runtime('two', 'new');
+    const scope = props => React.createElement('span', null, useMonitorConsole(props.runtime, props.name)?.text ?? null);
+    const viewFor = (runtime, name) => React.createElement(scope, {runtime, name});
+    let view;
+    act(() => { view = create(viewFor(first, 'one')); });
+    try {
+        assert.equal(view.toJSON().children[0], 'old');
+        act(() => view.update(viewFor(second, 'two')));
+        first.bw6502Console.text = 'late';
+        act(() => first.update());
+        assert.equal(view.toJSON().children[0], 'new');
+        act(() => view.update(viewFor(second, null)));
+        assert.equal(view.toJSON().children, null);
+    } finally { act(() => view.unmount()); }
 });

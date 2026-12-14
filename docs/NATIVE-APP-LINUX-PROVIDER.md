@@ -343,21 +343,28 @@ GUI/root lockfiles.
 
 ### Integration record — 14 December 2026
 
-The authored saved-project continuation passes 135/135 Linux lowering,
-package and provider checks and the complete 1,161-test source suite, with
-zero skips. This includes the actual saved archive and normal empty Controller
-producer, origin validation, destination-preserving refusals and relocated
-native replay. The 31 claim/mirror/audit/census checks also pass without skips.
-Fresh hosted qualification and the independent blockers in the roadmap still
-govern integration; these local results do not mark the PR merged.
+The complete Linux lowering, package and provider run passes **139/139**
+checks, with zero skips. It includes the saved authored SB3 route, ordinary
+empty Controller producer, exact origin validation, destination-preserving
+refusals, executable-mode verification and relocated native replay. It also
+preserves main's acceleration/friction, moving contacts and multiple sprite
+and tile callback registrations.
 
-The local continuation of [PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759)
-reran the selected Linux lowering, package and provider checks: 128/128 passed,
-including the latest Arcade tile-overlap callback integration.
-The separate source/build contract run passed 46/46. Both runs reported zero
-skips. These results retain the experimental authored Arcade profile and its
-independent native execution evidence; they do not close the platform limits
-listed above. The PR remains unmerged, with repository integration repairs
-and selected CI on the resulting head still required. See the
-[dated continuation record](NATIVE-APP-COMPILATION-ROADMAP.md#integration-continuation--14-december-2026)
-for the remaining blockers and supplementary editor browser evidence.
+The final main/supplier combination retains all 15 recorded native execution
+inputs unchanged. Its complete source suite passes **1,217/1,217** with a
+192 MiB Node heap limit, and the final Controller/handoff group passes
+**185/185**, both without skips. The original process interruptions remain
+recorded. The earlier Robot/gallery/firmware/catalog group remains **543/543**
+for its main2ea inputs. The later main2609 affected-source observation completes
+24 files with 938 passes and two existing PicoBB skips, but its firmware-export
+file is interrupted and must qualify completely in CI. The final supplier
+seating checks pass **9/9**. The
+[qualification record](validation/native-app-final-gates-20261214/README.md)
+retains earlier runs, exact source/tool hashes, original failures, execution
+limits and the final package-content verification methods.
+
+Selected hosted checks on the published candidate remain required before
+landing, including the complete CrispBASIC production job and the unchanged
+both-root supplier verifier. These observations qualify the experimental
+source profile and the stated Linux package behavior; the platform and
+resource limits above remain open.

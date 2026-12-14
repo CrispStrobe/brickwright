@@ -180,6 +180,7 @@ const TEXT = {
         route: 'Program', routeScratch: 'SPIKE blocks', routeFirmware: 'SPIKE firmware (desktop)',
         rcxTarget: 'RCX downloads go to', rcxTargetTower: 'IR tower (a real RCX)', rcxTargetLab: 'Robot Lab RCX',
         rcxNoProgram: 'The RCX has no program yet. Load the example, or choose "Robot Lab RCX" and send one from the NQC tab or the RCX blocks.',
+        rcxExampleNeedsHub: 'The example requires a virtual RCX in the scene.',
         rcxFailed: 'The RCX program could not be loaded: {error}',
         routeUnavailable: 'Not available: this build has no managed Renode runtime with lockstep.',
         realTime: '{f}× real time', firmwareFailed: 'Could not start the SPIKE firmware: {error}',
@@ -311,6 +312,7 @@ const TEXT = {
         route: 'Programm', routeScratch: 'SPIKE-Blöcke', routeFirmware: 'SPIKE-Firmware (Desktop)',
         rcxTarget: 'RCX-Übertragung an', rcxTargetTower: 'IR-Tower (ein echter RCX)', rcxTargetLab: 'Robot-Lab-RCX',
         rcxNoProgram: 'Der RCX hat noch kein Programm. Lade das Beispiel, oder wähle „Robot-Lab-RCX“ und übertrage eines aus dem NQC-Tab oder mit den RCX-Blöcken.',
+        rcxExampleNeedsHub: 'Das Beispiel benötigt einen virtuellen RCX in der Szene.',
         rcxFailed: 'Das RCX-Programm konnte nicht geladen werden: {error}',
         routeUnavailable: 'Nicht verfügbar: Dieser Build hat keine verwaltete Renode-Laufzeit mit Lockstep.',
         realTime: '{f}× Echtzeit', firmwareFailed: 'Die SPIKE-Firmware konnte nicht starten: {error}',
@@ -365,6 +367,15 @@ const readBest = () => {
             Number.isInteger(result?.stars) && result.stars >= 1 && result.stars <= 3 &&
             Number.isFinite(result.value) && result.value >= 0));
     } catch { return {}; }
+};
+const mergeChallengeBest = (betterResult, ...books) => {
+    const merged = new Map();
+    for (const book of books) {
+        for (const [id, score] of Object.entries(book)) {
+            if (betterResult(score, merged.get(id))) merged.set(id, score);
+        }
+    }
+    return Object.fromEntries(merged);
 };
 /** The real-time factor is shown below this (a timer's jitter keeps a machine that keeps up near 1). */
 const SHOW_RTF_BELOW = 0.95;
@@ -543,10 +554,8 @@ class SimLabPane extends React.Component {
         window.addEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = true;
         this.unregisterMenu = registerEditorMenuActions('robots', () => this.editorMenuActions());
-        this.onProgramStart = () => {
-            if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
-        };
-        this.props.vm?.runtime?.on('PROJECT_RUN_START', this.onProgramStart);
+        try { this.bindRuntime(); }
+        catch (error) { this.setState({message: error.message || String(error)}); }
         window.__bwSimLab = {
             get status () { return this._pane.state.status; },
             get issues () { return this._pane.state.issues; },
@@ -592,6 +601,7 @@ class SimLabPane extends React.Component {
         }
         try {
             this.lib = await import(/* webpackChunkName: "bw-sim-lab" */ '../../lib/bw-sim/sim-lab.js');
+            if (!this.disposed) this.bindRuntime();
         } catch (error) {
             if (!this.disposed) {
                 this.exampleHostError = error?.message || this.text.exampleFailedUnknown;
@@ -602,11 +612,9 @@ class SimLabPane extends React.Component {
             return;
         }
         if (this.disposed) return;
-        this.registerRcxTarget();
         // The scene's radio hubs (LWP3: BOOST, Powered Up, Technic, SPIKE Essential; WeDo 2.0) as virtual BLE
         // peripherals, for the LEGO extensions to reach over Web Bluetooth or Scratch Link (virtual-hub/lab-ble-peripherals.js).
         this.unregisterBle = this.lib.registerRobotLabBlePeripherals(() => (this.session ? this.session.hubs.map(h => h.hub) : []));
-        this.installApi();
         this.installConnections();
         this.raf = requestAnimationFrame(this.frame);
         try {
@@ -626,16 +634,19 @@ class SimLabPane extends React.Component {
         const example = event ? event.detail : queued;
         if (!example?.example) return;
         event?.preventDefault?.();
-        const waiting = takeRobotLabExample(runtime);
-        if (waiting && waiting !== example) waiting.onResult?.({ok: false, cancelled: true});
         const cancelled = {ok: false, cancelled: true};
+        if (queued === example) takeRobotLabExample(runtime);
+        const handled = this.handledCodeExamples ??= new WeakSet();
+        if (handled.has(example)) return;
+        handled.add(example);
         if (!robotExampleIsCurrent(example)) return example.onResult?.(cancelled);
         if (this.exampleHostError) return example.onResult?.({ok: false, error: this.exampleHostError});
+        const waiting = queued && queued !== example ? takeRobotLabExample(runtime) : null;
 
         const previous = this.shippedRequest;
         const request = new AbortController();
         const ownsEditor = () => !this.disposed && !request.signal.aborted && this.props.vm === vm &&
-            robotExampleIsCurrent(example);
+            vm?.runtime === runtime && robotExampleIsCurrent(example);
         const ownsRequest = () => ownsEditor() && this.shippedRequest === request;
         let settled = false;
         const finish = result => {
@@ -651,16 +662,22 @@ class SimLabPane extends React.Component {
         request.signal.addEventListener('abort', cancel, {once: true});
         try {
             const handoff = example.onResult && {isCurrent: ownsEditor, applySource: example.applySource, device: example.device};
-            const opened = await this.openGalleryExample(example.example, !example.source, request, {
+            const opening = this.openGalleryExample(example.example, !example.source, request, {
                 closeGallery: false, handoff
             });
-            if (!opened || !ownsRequest()) return finish(cancelled);
+            waiting?.onResult?.(cancelled);
+            if (!await opening || !ownsRequest()) return finish(cancelled);
             if (example.source) {
                 const hub = this.rcxHub();
-                if (!hub) return;
+                if (!hub) throw new Error(this.text.rcxExampleNeedsHub);
                 const {session} = this;
                 const current = () => ownsRequest() && this.session === session && this.rcxHub() === hub;
-                if (await this.loadRcxExample(example.source, current) && current() && hub.status === 'idle') this.runRcx();
+                let failure;
+                const loaded = await this.loadRcxExample(example.source, current, undefined, message => { failure = message; });
+                if (!current()) return finish(cancelled);
+                if (!loaded) return finish({ok: false, error: failure || this.text.exampleFailedUnknown});
+                if (hub.status === 'idle') this.runRcx();
+                if (!current()) return finish(cancelled);
             }
             finish({ok: true});
         } catch (error) {
@@ -674,13 +691,120 @@ class SimLabPane extends React.Component {
         }
     };
 
+    bindRuntime () {
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
+        let binding = this.runtimeBinding;
+        const rcxTarget = this.lib?.ROBOT_LAB_RCX_TARGET;
+        // The target selector belongs to the runtime, including when a new VM
+        // wrapper replaces another wrapper around the same runtime.
+        const keepRcxTarget = rcxTarget && binding?.vm !== vm && binding?.runtime === runtime &&
+            binding?.unregisterRcx && runtime?.rcxDownloadTarget === rcxTarget;
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        if (!binding || binding.vm !== vm || binding.runtime !== runtime) {
+            const previous = binding;
+            const next = {vm, runtime, api: null, unregisterRcx: null};
+            next.current = () => !this.disposed && this.runtimeBinding === next &&
+                this.props.vm === vm && this.props.vm?.runtime === runtime;
+            next.onProgramStart = () => {
+                if (next.current() && (this.state.manualOverride || this.driveHold)) this.setManualOverride(false);
+            };
+            binding = this.runtimeBinding = next;
+            attempt(() => this.releaseRuntime(previous));
+            if (next.current() && runtime) attempt(() => {
+                runtime.on('PROJECT_RUN_START', next.onProgramStart);
+                if (!next.current()) runtime.removeListener('PROJECT_RUN_START', next.onProgramStart);
+            });
+        }
+        if (binding.current() && this.lib) {
+            if (!binding.api) attempt(() => this.installApi(binding));
+            if (binding.current() && !binding.unregisterRcx) attempt(() => this.registerRcxTarget(binding));
+            if (binding.current() && binding.unregisterRcx && keepRcxTarget) {
+                attempt(() => this.lib.selectRcxTarget(runtime, rcxTarget));
+            }
+        }
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab runtime binding failed.');
+    }
+
+    releaseRuntime (binding) {
+        if (!binding) return;
+        const {runtime, api, onProgramStart, unregisterRcx} = binding;
+        if (this.runtimeBinding === binding) this.runtimeBinding = null;
+        if (api && this.api === api) this.api = null;
+        binding.api = null;
+        binding.unregisterRcx = null;
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        attempt(() => runtime?.removeListener('PROJECT_RUN_START', onProgramStart));
+        attempt(() => { if (api && runtime?.robotLab === api) delete runtime.robotLab; });
+        attempt(() => unregisterRcx?.());
+        attempt(() => api?.dispose());
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab runtime cleanup failed.');
+    }
+
+    changeRuntime (previousVM) {
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
+        const previousRuntime = this.runtimeBinding?.runtime ?? previousVM?.runtime;
+        const {session, shippedRequest, programRequest} = this;
+        const current = () => !this.disposed && this.props.vm === vm && this.props.vm?.runtime === runtime &&
+            this.session === session;
+        this.runConnection = null;
+        this.firmwareControl = null;
+        this.shippedRequest = null;
+        this.programRequest = null;
+        this.toolbarStarting = null;
+        this.challengeStart = null;
+        this.matRequest = null;
+        this.resetRequest = null;
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        if (this.challengeRun || this.state.challenge) attempt(() => this.endChallenge());
+        attempt(() => this.bindRuntime());
+        if (current() && (this.state.manualOverride || this.driveHold)) attempt(() => this.setManualOverride(false));
+        if (current()) attempt(() => this.releaseRadioConnection());
+        if (current()) attempt(() => this.stopClock());
+        const firmwareProgram = this.firmware?.program;
+        if (current() && session?.lockstep && firmwareProgram && (firmwareProgram.running || !firmwareProgram.idle)) {
+            attempt(() => this.pauseFirmware());
+        }
+        if (current() && this.connections) {
+            const connections = this.connections;
+            attempt(() => this.observeConnection(() => {
+                const {hubId, bricks} = connections.snapshot();
+                const selected = bricks.some(brick => brick.id === hubId) ? hubId : null;
+                return connections.setScene(session, {hubId: selected});
+            }, session));
+        }
+        attempt(() => shippedRequest?.abort());
+        attempt(() => programRequest?.abort());
+        if (previousRuntime !== runtime) attempt(() => {
+            takeRobotLabExample(previousRuntime)?.onResult?.({ok: false, cancelled: true});
+        });
+        if (!current()) return;
+        const pause = session && !session.lockstep && ['running', 'stopping'].includes(this.state.status);
+        if (pause || this.state.programLoading || errors.length) this.setState({
+            ...(pause ? {status: 'paused'} : {}),
+            ...(this.state.programLoading ? {programLoading: false} : {}),
+            ...(errors.length ? {message: errors.map(error => error.message || String(error)).join(' / ')} : {})
+        });
+        this.openRequestedCodeExample();
+    }
+
     /**
      * The Robot Lab API (docs/SIM-LAB.md "Steering the Lab") over this pane: blocks reach it as
      * `runtime.robotLab` (looked up at each call, the runtime.nqcCompile hook pattern), the gates
      * and the JS driver as window.__bwSimLab.api. It is ours while this pane is mounted.
      */
-    installApi () {
-        this.api = this.lib.createRobotLabApi({
+    installApi (binding) {
+        const api = this.lib.createRobotLabApi({
             getSession: () => this.session,
             getStatus: () => this.state.status,
             listModels: () => this.lib.MODELS.map(m => ({id: modelKey(m).replace(/\.ldr$/i, ''), title: m.title})),
@@ -694,8 +818,9 @@ class SimLabPane extends React.Component {
             drawing: () => (this.view && this.view.penStrokes ? this.view.penStrokes() : []),
             locale: () => this.locale
         });
-        const runtime = this.props.vm && this.props.vm.runtime;
-        if (runtime) runtime.robotLab = this.api;
+        if (!binding.current()) { api.dispose(); return; }
+        binding.api = this.api = api;
+        if (binding.runtime) binding.runtime.robotLab = api;
     }
 
     /** The coordinator captures the old scene/VM before any asynchronous provider work. */
@@ -792,17 +917,23 @@ class SimLabPane extends React.Component {
     }
 
     selectConnection (selection) {
-        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
+        const {session} = this;
         this.runConnection = null;
+        if (this.toolbarStarting) this.cancelToolbarStart();
+        if (this.session !== session || this.runConnection !== null) return;
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.releaseRadioConnection();
         this.stopClock();
         this.setState({status: 'paused'});
         this.observeConnection(() => this.connections.select(selection));
     }
 
-    disconnectConnection () {
-        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
+    disconnectConnection ({programRequest} = {}) {
+        const {session} = this;
         this.runConnection = null;
+        if (this.toolbarStarting) this.cancelToolbarStart(programRequest);
+        if (this.session !== session || this.runConnection !== null) return;
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.releaseRadioConnection();
         this.stopClock();
         this.setState({status: 'paused'});
@@ -835,16 +966,24 @@ class SimLabPane extends React.Component {
 
     /** start from a block: run the world (never the green flag: the program asking is already running). */
     async apiStart () {
-        if (!this.session || this.state.status === 'running') return;
+        const {session} = this;
+        if (this.disposed || !session || this.state.status === 'running' || this.state.programLoading) return;
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
         // Resume an already connected virtual SPIKE world without admitting a
         // new provider. Reconnecting disconnects that hub and clears its holds.
         const virtual = this.hub.data;
-        if (this.state.status === 'paused' && !this.session.lockstep && !this.state.manualOverride &&
+        if (this.state.status === 'paused' && !session.lockstep && !this.state.manualOverride &&
             virtual.simulationEnabled && virtual.connected && this.spikeLoaded() &&
             !this.rcxHub() && !this.radioHub() && !this.btProfile() &&
-            this.props.vm.getPeripheralIsConnected('spikeprime')) {
+            vm.getPeripheralIsConnected('spikeprime')) {
+            if (this.disposed || this.session !== session || this.props.vm !== vm || vm?.runtime !== runtime) return;
+            const request = this.runConnection = {};
+            const current = () => !this.disposed && this.session === session && this.props.vm === vm &&
+                vm?.runtime === runtime && this.runConnection === request;
             this.startClock();
-            this.setState({status: 'running'});
+            this.setState(state => current() && !state.programLoading && !state.manualOverride &&
+                state.status === 'paused' ? {status: 'running'} : null);
             return;
         }
         await this.run({greenFlag: false});
@@ -852,9 +991,11 @@ class SimLabPane extends React.Component {
 
     /** stop from a block: pause the world, leave the program running (it may start it again). */
     apiStop () {
-        if (!this.session) return;
-        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
+        const {session} = this;
         this.runConnection = null;
+        if (this.toolbarStarting) this.cancelToolbarStart();
+        if (!session || this.session !== session || this.runConnection !== null) return;
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.connections?.pauseRun();
         if (this.session.lockstep) { this.pauseFirmware(); return; }
         this.stopClock();
@@ -949,23 +1090,32 @@ class SimLabPane extends React.Component {
     /** Run for a radio hub: the program's extension connects to it, then the green flag. */
     async runRadioHub (hub, {greenFlag = true} = {}) {
         const vm = this.props.vm;
-        this.stopClock();
-        const session = this.session;
+        const runtime = vm?.runtime;
+        const {session} = this;
+        if (this.disposed || !session || this.state.programLoading) return;
         const request = this.runConnection = {};
-        const current = () => !this.disposed && this.props.vm === vm && this.session === session && this.runConnection === request &&
-            this.state.status === 'running' && !this.state.manualOverride;
+        const ownsRun = () => !this.disposed && this.props.vm === vm && vm?.runtime === runtime &&
+            this.session === session && this.runConnection === request && this.radioHub() === hub;
+        const current = () => ownsRun() && this.state.status === 'running' &&
+            !this.state.manualOverride && !this.state.programLoading;
+        if (!ownsRun()) return;
+        this.stopClock();
+        if (!ownsRun()) return;
         // A fast virtual connection can resolve before React flushes setState.
         // Commit Run first; an intervening Stop or replacement still wins.
-        await new Promise(resolve => this.setState({status: 'running', message: ''}, resolve));
+        await new Promise(resolve => this.setState(state =>
+            ownsRun() && !state.manualOverride && !state.programLoading ? {status: 'running', message: ''} : null, resolve));
         if (!current()) return;
         const id = this.hubExtension(hub);
         if (!id) {
             this.startClock();
+            if (!current()) return;
             const none = this.t('noProgramHub', {extensions: (HUB_EXTENSIONS[hub.protocol] || []).join(', ')});
             this.setState({info: this.shippedModel()?.example ? `${none} ${this.text.exampleOffer}` : none});
             return;
         }
         this.setState({info: ''});
+        if (!current()) return;
         const peripherals = new Set();
         const radio = this.radioConnection = {vm, disconnect: () => {
             for (const peripheral of peripherals) peripheral.dispose();
@@ -980,21 +1130,13 @@ class SimLabPane extends React.Component {
         }
         if (current()) {
             this.startClock();
-            if (greenFlag) vm.greenFlag();
+            if (greenFlag && current()) vm.greenFlag();
         }
     }
 
     componentDidUpdate (prevProps, prevState) {
-        if (prevProps.vm !== this.props.vm) {
-            prevProps.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart);
-            this.props.vm?.runtime?.on('PROJECT_RUN_START', this.onProgramStart);
-            if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
-            this.releaseRadioConnection();
-            this.shippedRequest?.abort();
-            this.programRequest?.abort();
-            this.programRequest = null;
-            this.toolbarStarting = null;
-            if (this.state.programLoading) this.setState({programLoading: false});
+        if (prevProps.vm !== this.props.vm || (this.runtimeBinding && this.runtimeBinding.runtime !== this.props.vm?.runtime)) {
+            this.changeRuntime(prevProps.vm);
         }
         if (this.driveHold && !this.matchesDrive(this.driveHold)) this.releaseDriveInput();
         if (this.state.manualOverride && !this.manualControlsActive()) this.setManualOverride(false);
@@ -1040,7 +1182,6 @@ class SimLabPane extends React.Component {
         window.removeEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = false;
         attempt(() => this.unregisterMenu?.());
-        attempt(() => this.props.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart));
         // Flush the last Build edit before handing control to another pane.
         attempt(() => this.onBundleCollect());
         if (this.session && (this.state.status === 'running' || this.state.status === 'stopping')) {
@@ -1060,20 +1201,15 @@ class SimLabPane extends React.Component {
         this.connections = null;
         if (connections) attempt(() => this.observeConnection(() => connections.dispose()));
         attempt(() => this.teardownEditor());
-        for (const key of ['unregisterRcx', 'unregisterBle', 'unregisterBt']) {
+        for (const key of ['unregisterBle', 'unregisterBt']) {
             const unregister = this[key];
             this[key] = null;
             attempt(() => unregister?.());
         }
-        const {physics, api} = this;
+        const {physics} = this;
         this.physics = null;
-        this.api = null;
         attempt(() => physics?.terminate());
-        const runtime = this.props.vm?.runtime;
-        if (api) {
-            if (runtime && runtime.robotLab === api) delete runtime.robotLab;
-            attempt(() => api.dispose());
-        }
+        attempt(() => this.releaseRuntime(this.runtimeBinding));
         if (window.__bwSimLab?._pane === this) {
             delete window.__bwSimLab;
             attempt(() => window.dispatchEvent(new CustomEvent(ROBOT_LAB_EVENTS.owner, {detail: {active: false}})));
@@ -1550,13 +1686,17 @@ class SimLabPane extends React.Component {
      * hub runs the program and paces the scene itself (routes/renode-lockstep).
      */
     startClock () {
+        const {session, runConnection} = this;
         const vm = this.props.vm;
-        if (!this.session || this.session.lockstep || !vm || !vm.runtime || this.clockInert) return;
+        const runtime = vm?.runtime;
+        if (this.disposed || !session || session.lockstep || !runtime || this.clockInert) return;
         // The VM can step and pause before the pane gets an animation frame.
         this.record(true);
+        if (this.disposed || this.session !== session || this.props.vm !== vm || vm.runtime !== runtime ||
+            this.runConnection !== runConnection) return;
         if (!this.clock) this.clock = new this.lib.SimLabClock({paceNominal: true});
         this.clock.timeScale = this.timeScale || 1;
-        this.clock.install(vm.runtime, this.session);
+        this.clock.install(runtime, session);
     }
 
     /** Back to wall time (Pause, a new model, the pane closing). */
@@ -1592,6 +1732,16 @@ class SimLabPane extends React.Component {
         this.unregisterBt = null;
         this.manualPolicy = null;
         this.runConnection = null;
+        const firmware = this.firmwareOpening ?? this.firmware;
+        this.firmwareOpening = null;
+        this.firmware = null;
+        if (firmware) {
+            const retirement = this.firmwareRetirement = Promise.resolve(firmware).then(route => route?.driver.end(), () => {});
+            const release = () => {
+                if (this.firmwareRetirement === retirement) this.firmwareRetirement = null;
+            };
+            retirement.then(release, release);
+        }
         const errors = [];
         const attempt = cleanup => {
             try { cleanup(); } catch (error) { errors.push(error); }
@@ -1613,7 +1763,8 @@ class SimLabPane extends React.Component {
     async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, preserveRcxProgram = false,
         mat, route, openInSimulate = false, challengeRequest, measurements,
         request = new AbortController(), handoff} = {}) {
-        if (this.disposed || request.signal.aborted || handoff?.isCurrent() === false) return;
+        if (this.disposed || request.signal.aborted || handoff?.isCurrent() === false ||
+            (challengeRequest && this.challengeStart !== challengeRequest)) return;
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) return false;
         if (entry.blocked) {
@@ -1621,15 +1772,22 @@ class SimLabPane extends React.Component {
             return false;
         }
         const vm = this.props?.vm;
-        if (this.shippedRequest !== request) this.shippedRequest?.abort();
+        const runtime = vm?.runtime;
+        const previous = this.shippedRequest;
+        const programToCancel = this.programRequest;
         this.shippedRequest = request;
-        this.programRequest?.abort();
         this.programRequest = null;
-        this.setState({programLoading: false});
         const file = entry.file;
         const {signal} = request;
+        const sameProject = () => this.props?.vm === vm && vm?.runtime === runtime;
         const ownsScene = () => !this.disposed && !signal.aborted && this.shippedRequest === request;
-        const current = () => ownsScene() && this.props?.vm === vm && handoff?.isCurrent() !== false;
+        const current = () => ownsScene() && sameProject() && handoff?.isCurrent() !== false &&
+            (!challengeRequest || this.challengeStart === challengeRequest);
+        if (previous !== request) previous?.abort();
+        programToCancel?.abort();
+        if (!current()) return false;
+        if (!this.programRequest) this.setState({programLoading: false});
+        if (!current()) return false;
         let text;
         let preparedProgram;
         const blocksExample = includeProgram && entry.example?.endsWith('.blocks.json');
@@ -1685,30 +1843,28 @@ class SimLabPane extends React.Component {
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
         if (!ownsScene()) {
-            if (!this.disposed && signal.aborted && this.shippedRequest === request && this.props?.vm === vm &&
+            if (!this.disposed && signal.aborted && this.shippedRequest === request && sameProject() &&
                 !this.programRequest && includeProgram && entry.example) this.setState({programLoading: false});
             return;
         }
         if (this.state.status === 'failed') return;
-        if (this.props?.vm !== vm) {
+        if (!sameProject()) {
             if (includeProgram && entry.example) this.setState({programLoading: false});
             return false;
         }
         if (includeProgram && entry.example) {
             if (!current()) { this.setState({programLoading: false}); return false; }
-            const loading = this.loadExample({handoff, preparedProgram});
-            const program = this.programRequest;
+            const program = new AbortController();
             const cancelProgram = () => {
-                if (!program || this.programRequest !== program) return;
                 program.abort();
-                if (!this.disposed && this.shippedRequest === request && this.props?.vm === vm) {
+                if (!this.disposed && this.shippedRequest === request && sameProject() && this.programRequest === program) {
                     this.setState({programLoading: false});
                 }
             };
             signal.addEventListener('abort', cancelProgram, {once: true});
             if (signal.aborted) cancelProgram();
             try {
-                if (!(await loading)) return false;
+                if (!await this.loadExample({handoff, preparedProgram, request: program})) return false;
             } finally {
                 signal.removeEventListener('abort', cancelProgram);
             }
@@ -1727,12 +1883,16 @@ class SimLabPane extends React.Component {
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) throw new Error(this.text.failed);
         if (entry.blocked) throw new Error(entry.intro?.[this.locale] || entry.intro?.en || this.text.failed);
-        this.shippedRequest?.abort();
-        this.programRequest?.abort();
+        const runtime = vm?.runtime;
+        const previous = this.shippedRequest;
+        const programToCancel = this.programRequest;
         this.shippedRequest = request;
-        const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request && this.props?.vm === vm &&
-            handoff?.isCurrent() !== false;
+        const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request &&
+            this.props?.vm === vm && vm?.runtime === runtime && handoff?.isCurrent() !== false;
         try {
+            if (previous !== request) previous?.abort();
+            programToCancel?.abort();
+            if (!current()) return false;
             await new Promise(resolve => this.setState({message: ''}, resolve));
             if (!current()) return false;
             const opened = await this.openShipped(key, {includeProgram, updateTitle: true, mat: entry.mat || null,
@@ -1809,16 +1969,18 @@ class SimLabPane extends React.Component {
      * Code tab, built into blocks as the arena's reference solutions are; the robot goes
      * onto the mat the program is written for.
      */
-    async loadExample ({onlyIfEmpty = false, onReady, handoff, preparedProgram} = {}) {
-        this.programRequest?.abort();
-        const request = this.programRequest = new AbortController();
+    async loadExample ({onlyIfEmpty = false, onReady, handoff, preparedProgram, request = new AbortController()} = {}) {
         const entry = this.shippedModel();
-        if (!entry?.example) return false;
+        if (this.disposed || request.signal.aborted || !entry?.example || handoff?.isCurrent() === false) return false;
         const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const previous = this.programRequest;
+        this.programRequest = request;
         const {loadToken, shippedRequest} = this;
         const {signal} = request;
+        const sameProject = () => this.props?.vm === vm && vm?.runtime === runtime;
         const matchesEntry = () => !this.disposed && !signal.aborted && this.programRequest === request &&
-            this.props?.vm === vm && this.shippedModel() === entry && handoff?.isCurrent() !== false;
+            sameProject() && this.shippedModel() === entry && handoff?.isCurrent() !== false;
         const current = () => matchesEntry() &&
             this.loadToken === loadToken && this.shippedRequest === shippedRequest;
         const fail = error => {
@@ -1831,11 +1993,14 @@ class SimLabPane extends React.Component {
         const blocksExample = entry.example.endsWith('.blocks.json');
         const target = blocksExample ? preparedProgram?.target ?? vm?.editingTarget : null;
         signal.addEventListener('abort', () => {
-            if (!this.disposed && this.programRequest === request && this.props?.vm === vm) {
+            if (!this.disposed && this.programRequest === request && sameProject()) {
                 this.setState({programLoading: false});
             }
         }, {once: true});
+        previous?.abort();
+        if (!current()) return false;
         this.setState({programLoading: true});
+        if (!current()) return false;
         let code = preparedProgram?.code;
         try {
             if (code === undefined) {
@@ -1853,24 +2018,26 @@ class SimLabPane extends React.Component {
             this.setState({programLoading: false, runNeedsProgram: true});
             return false;
         }
-        if (this.state.status === 'running') this.pause();
+        if (this.state.status === 'running') this.pause({programRequest: request});
         if (!current()) return false;
         const publishSource = async lang => {
             let cancel;
             try {
                 return await new Promise((resolve, reject) => {
+                    if (!current()) return resolve(false);
                     cancel = () => resolve(false);
                     signal.addEventListener('abort', cancel, {once: true});
                     window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {
                         detail: {code, lang, device: handoff?.device, source: `sim-lab:${entry.file}`, signal, isCurrent: current,
                             applySource: handoff?.applySource, onComplete: result => {
-                                if (result.ok || result.cancelled) resolve(result.ok);
-                                else reject(new Error(result.message));
+                                if (!current() || result?.cancelled) resolve(false);
+                                else if (result?.ok === true) resolve(true);
+                                else reject(new Error(result?.message || this.text.exampleFailedUnknown));
                             }}
                     }));
                 });
             } finally {
-                signal.removeEventListener('abort', cancel);
+                if (cancel) signal.removeEventListener('abort', cancel);
             }
         };
         try {
@@ -1920,14 +2087,18 @@ class SimLabPane extends React.Component {
         event.target.value = '';
         if (!f || this.disposed) return;
         const vm = this.props?.vm;
-        this.shippedRequest?.abort();
-        if (this.programRequest) {
-            this.programRequest.abort();
-            this.programRequest = null;
-            this.setState({programLoading: false});
-        }
+        const runtime = vm?.runtime;
+        const previous = this.shippedRequest;
+        const programToCancel = this.programRequest;
         const request = this.shippedRequest = new AbortController();
-        const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request && this.props?.vm === vm;
+        this.programRequest = null;
+        const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request &&
+            this.props?.vm === vm && vm?.runtime === runtime;
+        previous?.abort();
+        programToCancel?.abort();
+        if (!current()) return;
+        if (programToCancel && !this.programRequest) this.setState({programLoading: false});
+        if (!current()) return;
         try {
             const bytes = new Uint8Array(await f.arrayBuffer());
             if (!current()) return;
@@ -1965,31 +2136,35 @@ class SimLabPane extends React.Component {
         if (this.disposed || handoff?.isCurrent() === false || (shippedRequest !== null &&
             (this.shippedRequest !== shippedRequest || shippedRequest.signal?.aborted))) return false;
         if (challengeRequest && this.challengeStart !== challengeRequest) return false;
-        // Inline/UI opens supersede pending shipped fetches. The owning shipped
-        // loader retains its identity for its later program/title publication.
-        if (shippedRequest === null) {
-            this.shippedRequest?.abort();
-            if (this.programRequest && this.programRequest !== programRequest) {
-                this.programRequest.abort();
-                this.programRequest = null;
-                this.setState({programLoading: false});
-            }
-        }
-        this.shippedRequest = shippedRequest;
-        try { this.rememberMeasurementHistory(); } catch (error) {
-            this.setState({message: error.message});
-            return false;
-        }
-        if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
-        const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
         const token = this.loadToken = {};
         const vm = this.props?.vm;
+        const runtime = vm?.runtime;
         const prepareBeforeReplacing = route !== 'firmware' &&
-            Boolean(handoff || (shippedRequest && (this.session || this.editor)));
+            Boolean(handoff || ((shippedRequest || challengeRequest) && (this.session || this.editor)));
         let sceneCommitted = false;
         const current = () => !this.disposed && this.loadToken === token && this.shippedRequest === shippedRequest &&
-            this.props?.vm === vm && (sceneCommitted ||
-                (!shippedRequest?.signal.aborted && handoff?.isCurrent() !== false));
+            this.props?.vm === vm && vm?.runtime === runtime && (sceneCommitted ||
+                (!shippedRequest?.signal.aborted && handoff?.isCurrent() !== false &&
+                    (!challengeRequest || this.challengeStart === challengeRequest)));
+        // Publish this inline open before notifying the outgoing requests.
+        const previous = this.shippedRequest;
+        this.shippedRequest = shippedRequest;
+        if (shippedRequest === null) {
+            const programToCancel = this.programRequest !== programRequest ? this.programRequest : null;
+            if (programToCancel) this.programRequest = null;
+            previous?.abort();
+            programToCancel?.abort();
+            if (!current()) return false;
+            if (programToCancel && !this.programRequest) this.setState({programLoading: false});
+        }
+        if (!current()) return false;
+        try { this.rememberMeasurementHistory(); } catch (error) {
+            if (current()) this.setState({message: error.message});
+            return false;
+        }
+        if (!current()) return false;
+        if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
+        const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
         const reportLoadFailure = error => {
             if (current()) this.setState({...(sceneCommitted && {status: 'failed'}),
                 programLoading: false, message: this.t('failed', {error: error.message})});
@@ -2014,7 +2189,6 @@ class SimLabPane extends React.Component {
             this.measurementPreview = null; this.measurementPreviewReader = null; this.measurementReader = null;
             this.measurementRows = []; this.measurementSampleTime = null; this.measurementRowsTime = null;
             this.clearReplay();
-            this.firmware = null;
             try { this.teardown({preserveProgram, keepRenderer: true}); }
             catch (error) {
                 const failure = pauseError ? new AggregateError([pauseError, error], error.message) : error;
@@ -2038,8 +2212,19 @@ class SimLabPane extends React.Component {
             // is named in the pane; the route still opens, with no program (the robot stands).
             // The route compiles once state.read shows the image's instruction ABI (ops 7/8 or not).
             try {
-                firmware = await this.lib.openFirmwareRoute({capabilities: this.renodeCapabilities(), hubState: this.hub,
-                    compile: abi => this.compileFirmware(abi), onProgramChange: control => this.onFirmwareProgram(control)});
+                await this.firmwareRetirement;
+                if (!current()) return false;
+                const opening = this.firmwareOpening = Promise.resolve().then(() => current() ?
+                    this.lib.openFirmwareRoute({capabilities: this.renodeCapabilities(), hubState: this.hub,
+                        compile: abi => current() ? this.compileFirmware(abi) : {program: null, error: null},
+                        onProgramChange: control => this.onFirmwareProgram(control)}) : null);
+                try {
+                    firmware = await opening;
+                } catch (error) {
+                    if (this.firmwareOpening === opening) this.firmwareOpening = null;
+                    throw error;
+                }
+                if (!firmware) return false;
                 if (!current()) { firmware.driver.end().catch(() => {}); return; }
                 refusal = firmware.compiled?.error ?? null;
             } catch (error) {
@@ -2164,21 +2349,27 @@ class SimLabPane extends React.Component {
             this.view.setOverlay({ports: this.state.showPorts, motion: this.state.showMotion});
             this.view.setSensors(this.sensorRays(), this.state.showSensors);
             const noMeasurements = [];
+            const measurementView = this.view;
+            const ownsOverlay = () => !this.disposed && this.session === session && this.view === measurementView;
             let lastMeasurements = null;
-            this.view.setMeasurements(() => {
-                if (this.state.replayAt !== null || !this.measurementReader) return noMeasurements;
+            measurementView.setMeasurements(() => {
+                if (!ownsOverlay() || !this.measurementReader || (this.state.replayAt !== null &&
+                    !['running', 'stopping'].includes(this.state.status))) return noMeasurements;
                 const saved = this.state.showMeasurements ? this.measurementRows : noMeasurements;
                 const preview = this.state.measurementsOpen ? this.measurementPreview : null;
                 if (!saved.length && !preview) return noMeasurements;
                 const previewTime = preview ? session.time : null;
+                const reader = this.measurementPreviewReader;
                 const locale = this.locale;
                 if (lastMeasurements?.saved === saved && lastMeasurements.preview === preview &&
-                    lastMeasurements.previewTime === previewTime && lastMeasurements.locale === locale) return lastMeasurements.rows;
+                    lastMeasurements.previewTime === previewTime && lastMeasurements.reader === reader &&
+                    lastMeasurements.locale === locale) return lastMeasurements.rows;
                 // The preview uses its own reader and samples at most once per accepted time and draft.
-                const draft = preview && this.measurementPreviewReader ? this.measurementPreviewReader.read([preview]) : noMeasurements;
+                const draft = preview && reader ? reader.read([preview]) : noMeasurements;
+                if (!ownsOverlay() || this.measurementPreviewReader !== reader) return noMeasurements;
                 const kinds = measurementWords(locale).kinds;
                 const rows = [...saved, ...draft].map(row => row.label === row.kind ? {...row, label: kinds[row.kind]} : row);
-                lastMeasurements = {saved, preview, previewTime, locale, rows};
+                lastMeasurements = {saved, preview, previewTime, reader, locale, rows};
                 return rows;
             });
             this.view.render(session.viewSnapshot());
@@ -2245,132 +2436,182 @@ class SimLabPane extends React.Component {
      * emulated hub with it: program packets cannot cross during lockstep), then START.
      */
     async runFirmware () {
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        if (this.disposed || this.state.route !== 'firmware') return;
         const control = this.firmwareControl = {};
+        const ownsCommand = () => !this.disposed && this.firmwareControl === control && this.state.route === 'firmware' &&
+            this.props?.vm === vm && vm?.runtime === runtime;
+        const {session: initialSession, loadToken: initialLoad, shippedRequest: initialModel} = this;
+        const ownsInitialScene = () => ownsCommand() && this.session === initialSession &&
+            this.loadToken === initialLoad && this.shippedRequest === initialModel;
         const compiled = this.compileFirmware();
+        if (!ownsInitialScene()) return;
         if (compiled.error) {
-            this.setState({message: firmwareRefusalSentence(this.locale, compiled.error)});
+            this.setState(() => ownsInitialScene() ? {message: firmwareRefusalSentence(this.locale, compiled.error)} : null);
             return;
         }
         const key = JSON.stringify(compiled.program.instructions);
         if (this.firmware?.program?.key !== key) {
-            this.setState({info: this.text.firmwareReloading});
+            this.setState(() => ownsInitialScene() ? {info: this.text.firmwareReloading} : null);
             const opened = this.opened;
-            if (!opened) return;
+            if (!opened || !ownsInitialScene()) return;
             const opening = this.openText(opened.text, opened.name, this.state.shipped);
             const {loadToken, shippedRequest} = this;
             const admitted = await opening;
-            if (admitted === false || this.disposed || this.firmwareControl !== control || this.state.route !== 'firmware' ||
-                this.loadToken !== loadToken || this.shippedRequest !== shippedRequest ||
+            if (admitted === false || !ownsCommand() || this.loadToken !== loadToken || this.shippedRequest !== shippedRequest ||
                 this.firmware?.program?.key !== key) return;
         }
-        const program = this.firmware?.program;
+        const {session, firmware, shippedRequest, loadToken} = this;
+        const program = firmware?.program;
         if (!program) return;
-        const {shippedRequest} = this;
-        if (this.session) this.record(true);
-        this.setState({status: 'running', info: '', message: ''});
+        const current = () => ownsCommand() && this.firmware === firmware && this.session === session &&
+            this.shippedRequest === shippedRequest && this.loadToken === loadToken;
         try {
-            await program.start();
+            if (session) this.record(true);
+            if (!current()) return;
+            this.setState(() => current() ? {status: 'running', info: '', message: ''} : null);
+            if (current()) await program.start();
         } catch (error) {
-            if (!this.disposed && this.firmwareControl === control &&
-                this.firmware?.program === program && this.shippedRequest === shippedRequest) {
-                this.setState({status: 'paused', message: this.t('firmwareControlFailed', {error: error.message})});
-            }
+            if (!current()) return;
+            this.setState(() => current() ? {status: 'paused', message: this.t('firmwareControlFailed', {
+                error: error?.message || String(error)
+            })} : null);
         }
     }
 
     /** Pause on the firmware route: STOP, and the clock runs on until the hub has taken it (the robot brakes). */
-    pauseFirmware () {
+    async pauseFirmware () {
+        if (this.disposed) return;
         const control = this.firmwareControl = {};
-        const program = this.firmware?.program;
-        if (!program || (!program.running && program.idle)) { this.setState({status: 'paused'}); return; }
-        const {shippedRequest} = this;
-        this.setState({status: 'stopping'});
-        program.stop().catch(error => {
-            if (!this.disposed && this.firmwareControl === control &&
-                this.firmware?.program === program && this.shippedRequest === shippedRequest) {
-                this.setState({status: 'paused', message: this.t('firmwareControlFailed', {error: error.message})});
-            }
-        });
+        const {session, firmware, shippedRequest, loadToken} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const current = () => !this.disposed && this.firmwareControl === control && this.firmware === firmware &&
+            this.session === session && this.shippedRequest === shippedRequest && this.loadToken === loadToken &&
+            this.props?.vm === vm && vm?.runtime === runtime;
+        const program = firmware?.program;
+        if (!program || (!program.running && program.idle)) {
+            this.setState(() => current() ? {status: 'paused'} : null);
+            return;
+        }
+        this.setState(() => current() ? {status: 'stopping'} : null);
+        try {
+            if (current()) await program.stop();
+        } catch (error) {
+            if (!current()) return;
+            this.setState(() => current() ? {status: 'paused', message: this.t('firmwareControlFailed', {
+                error: error?.message || String(error)
+            })} : null);
+        }
     }
 
     /** The emulated hub's program changed state (lib/bw-sim/routes/renode-lockstep/program.js onChange). */
     onFirmwareProgram (control) {
         if (this.disposed || this.firmware?.program !== control) return;
-        const {status} = this.state;
-        const settled = !control.running && control.idle;
-        const active = status === 'running' || status === 'stopping';
-        if (control.failed) {
-            this.setState({status: status === 'stopping' || (active && settled) ? 'paused' : status,
-                message: this.t('firmwareControlFailed', {error: control.failed.message})});
-            return;
-        }
-        if (control.stateName === 'fault' && (control.fault !== null || settled)) {
-            this.setState({status: active && settled ? 'paused' : status,
-                message: this.t('firmwareFault', {error: control.fault ?? this.text.exampleFailedUnknown})});
-            return;
-        }
-        if (status === 'stopping' && settled) this.setState({status: 'paused'});
+        const {session, firmware, firmwareControl} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const {running, idle, failed, stateName, fault} = control;
+        this.setState(({status}) => {
+            if (this.disposed || this.firmware !== firmware || this.session !== session ||
+                this.firmwareControl !== firmwareControl || this.props?.vm !== vm || vm?.runtime !== runtime) return null;
+            const settled = !running && idle;
+            const active = status === 'running' || status === 'stopping';
+            if (failed) return {status: status === 'stopping' || (active && settled) ? 'paused' : status,
+                message: this.t('firmwareControlFailed', {error: failed.message})};
+            if (stateName === 'fault' && (fault !== null || settled)) return {status: active && settled ? 'paused' : status,
+                message: this.t('firmwareFault', {error: fault ?? this.text.exampleFailedUnknown})};
+            if (settled && active && (status === 'stopping' || stateName === 'complete' || stateName === 'stopped')) {
+                return {status: 'paused'};
+            }
+            return null;
+        });
     }
 
     frame (now) {
+        if (this.disposed) return;
         this.raf = requestAnimationFrame(this.frame);
         const dt = this.last === null ? 0 : Math.min(MAX_FRAME_MS, now - this.last);
-        const clocked = Boolean(this.clock && this.clock.installed);
-        if (clocked) {
-            this.clock.noteFrame();
-            // The VM steps around the hook (arena-clock.js isInert): fall back to wall time, loudly in
-            // behaviour rather than freezing the world and every wait with it.
-            if (this.clock.inert) {
+        this.last = now;
+        const {session, clock, editView} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const current = () => !this.disposed && this.session === session && this.editView === editView &&
+            this.props?.vm === vm && vm?.runtime === runtime;
+        if (clock?.installed) {
+            clock.noteFrame();
+            if (!current() || this.clock !== clock) return;
+            // An inert VM hook must give way to the pane's wall-time clock.
+            if (clock.installed && clock.inert) {
                 this.stopClock();
+                if (!current() || this.clock !== clock) return;
                 this.clockInert = true;
             }
         }
-        this.last = now;
-        if (this.editView) {
-            // The model first; palette pictures (each a GPU read-back, slow on a software GPU) are drawn
-            // in frames the build view did not need to redraw, once it has drawn the model.
-            if (this.editView.render()) this.editorDrawn = true;
+        if (editView) {
+            const drawn = editView.render();
+            if (!current()) return;
+            if (drawn) this.editorDrawn = true;
             else if (this.editorDrawn) this.drawThumbs();
             return;
         }
-        if (!this.session) return;
-        if (this.session.failed && this.state.status !== 'failed') {
-            this.setState({status: 'failed', message: this.t('physicsFailed', {error: this.session.failed.message})});
+        if (!session) return;
+        if (session.failed && this.state.status !== 'failed') {
+            const message = this.t('physicsFailed', {error: session.failed.message});
+            this.setState(() => current() ? {status: 'failed', message} : null);
         }
+        if (!current()) return;
         // Firmware keeps its clock until STOP settles. The installed VM clock ticks physics itself.
-        const active = !this.session.failed && (this.state.status === 'running' || this.state.status === 'stopping');
-        if (active && !this.replay) this.record(true);
-        if (active && dt > 0 && !(this.clock && this.clock.installed)) {
-            this.session.tick(dt * (this.timeScale || 1));
+        const advancing = () => !session.failed && (this.state.status === 'running' || this.state.status === 'stopping');
+        if (advancing() && this.replay?.session !== session) this.record(true);
+        if (!current()) return;
+        if (advancing() && dt > 0 && !this.clock?.installed) session.tick(dt * (this.timeScale || 1));
+        if (!current()) return;
+        // In-thread physics and measurement listeners can synchronously close or replace the scene.
+        const simMs = session.time;
+        const validTime = Number.isFinite(simMs) && simMs >= 0;
+        if (validTime && Math.floor(simMs / 100) !== Math.floor(this.state.simMs / 100)) {
+            const measured = session.lockstep ? session.realTimeFactor : this.clock?.installed ? this.clock.realTimeFactor : null;
+            this.setState(s => current() ? {simMs, rtf: Number.isFinite(measured) ? measured :
+                s.status === 'running' ? null : s.rtf} : null);
         }
-        // With the physics in the worker, simulated time advances when a batch comes back.
-        const simMs = this.session.time;
-        if (Number.isFinite(simMs) && simMs >= 0 && Math.floor(simMs / 100) !== Math.floor(this.state.simMs / 100)) {
-            const measured = this.session.lockstep ? this.session.realTimeFactor :
-                this.clock && this.clock.installed ? this.clock.realTimeFactor : null;
-            // Keep the last measured pace after Pause, including the final worker reply.
-            this.setState(s => ({simMs, rtf: Number.isFinite(measured) ? measured : s.status === 'running' ? null : s.rtf}));
-        }
-        if (!this.session.failed) this.record(active);
+        if (!current()) return;
+        const active = advancing();
+        if (!session.failed) this.record(active);
+        if (!current()) return;
         if (this.state.readings && this.api && (active || this.state.replayAt === null)) this.sample(now, active);
-        if ((this.state.measurementsOpen || this.state.showMeasurements) && this.measurementReader && this.measurementSampleTime !== this.session.time) {
-            if (this.measurementSampleTime === null || (this.state.status !== 'running' && this.state.status !== 'stopping') ||
-                Math.abs(this.session.time - this.measurementSampleTime) >= 100) {
-                this.measurementRows = this.measurementReader.read(this.measurements);
-                this.measurementRowsTime = this.session.time;
-                this.measurementSampleTime = this.session.time;
-                this.setState(s => ({measurementTick: s.measurementTick + 1}));
+        if (!current()) return;
+        const {measurementReader: reader, measurements, measurementSampleTime: sampledAt} = this;
+        if (validTime && !session.failed && reader && (this.state.measurementsOpen || this.state.showMeasurements) &&
+            session.time === simMs && sampledAt !== simMs &&
+            (sampledAt === null || !active || Math.abs(simMs - sampledAt) >= 100)) {
+            const rows = reader.read(measurements);
+            if (!current()) return;
+            if (reader === this.measurementReader && measurements === this.measurements && session.time === simMs &&
+                this.measurementSampleTime === sampledAt) {
+                this.measurementRows = rows;
+                this.measurementRowsTime = this.measurementSampleTime = simMs;
+                this.setState(s => current() && this.measurementReader === reader && this.measurements === measurements ?
+                    {measurementTick: s.measurementTick + 1} : null);
             }
         }
+        if (!current()) return;
         if (this.challengeRun && this.state.status === 'running') this.judgeChallenge();
-        this.renderScene();
+        if (current()) this.renderScene();
     }
 
     renderScene ({force = false, sampleInk = true} = {}) {
-        if (!this.view || !this.session) return;
-        const replaying = this.state.replayAt !== null && this.state.status !== 'running' && this.state.status !== 'stopping';
-        const frame = replaying ? this.replay?.frames[this.state.replayAt] : null;
-        this.view.render(frame?.snapshot ?? this.session.viewSnapshot(), {force, replaying, sampleInk: sampleInk && !replaying});
+        const {view, session, replay} = this;
+        if (this.disposed || !view || !session) return;
+        const {replayAt, status} = this.state;
+        const replaying = replayAt !== null && status !== 'running' && status !== 'stopping';
+        const frame = replaying && replay?.session === session ? replay.frames[replayAt] : null;
+        const snapshot = frame?.snapshot ?? session.viewSnapshot();
+        if (!this.disposed && this.view === view && this.session === session && this.replay === replay &&
+            this.state.replayAt === replayAt && this.state.status === status) {
+            view.render(snapshot, {force, replaying, sampleInk: sampleInk && !replaying});
+        }
     }
 
     // ---- Simulate: slow motion, replay, readings, sensor rays --------------------------------
@@ -2385,11 +2626,16 @@ class SimLabPane extends React.Component {
 
     /** Sample the recent run at simulated-time cadence, keeping the final paused pose too. */
     record (active) {
-        if (this.session.failed) return;
-        const t = this.session.time;
+        const {session} = this;
+        if (this.disposed || !session || session.failed) return;
+        const t = session.time;
         if (!Number.isFinite(t) || t < 0 || (!active && !this.replay)) return;
-        const reset = this.replay?.session !== this.session || t < this.replay.t;
-        if (reset) this.replay = {session: this.session, frames: [], t, revision: 0};
+        if (!active && this.replay.session !== session) {
+            this.clearReplay();
+            return;
+        }
+        const reset = this.replay?.session !== session || t < this.replay.t;
+        if (reset) this.replay = {session, frames: [], t, revision: 0};
         const replay = this.replay;
         replay.t = t;
         const {frames} = replay;
@@ -2397,27 +2643,36 @@ class SimLabPane extends React.Component {
         let removed = 0;
         const appended = !last || (t > last.t && (!active || t - last.t >= REPLAY_STEP_MS));
         if (appended) {
-            const {bodyIds, bodies} = this.session.viewSnapshot();
+            const {bodyIds, bodies} = session.viewSnapshot();
+            if (this.disposed || this.session !== session || this.replay !== replay || replay.t !== t) return;
             // The session replaces the read-only pose buffers on each accepted advance.
             frames.push({t, snapshot: {bodyIds, bodies}});
             while (t - frames[removed].t > REPLAY_MS) removed++;
-            // Paused tail updates can be closer together than the normal replay cadence.
             removed = Math.max(removed, frames.length - REPLAY_LIMIT);
             if (removed) frames.splice(0, removed);
             replay.revision++;
         }
-        const selected = this.state.replayAt;
-        const index = selected === null ? null : Math.max(0, selected - removed);
-        const replayAt = reset || active || index === null || index >= frames.length - 1 ? null : index;
-        const publishCount = !active ? this.state.replayFrames !== frames.length :
+        const count = frames.length;
+        const publishCount = !active ? appended || this.state.replayFrames !== count :
             appended && (replay.revision <= 2 || replay.revision % 15 === 0);
-        if (replayAt !== selected || publishCount || reset) this.setState({replayAt, replayFrames: frames.length});
+        if (reset || publishCount || (!active && removed) || (active && this.state.replayAt !== null)) {
+            this.setState(({replayAt, replayFrames}) => {
+                if (this.disposed || this.session !== session || this.replay !== replay) return null;
+                // Several tail samples can be queued before React commits. Each trim
+                // shifts the cursor left from the previous update's position.
+                const index = replayAt === null ? null : Math.max(0, replayAt - removed);
+                const selected = reset || active || index === null || index >= count - 1 ? null : index;
+                const visibleCount = publishCount || reset || removed || selected !== replayAt ? count : replayFrames;
+                return selected === replayAt && visibleCount === replayFrames ? null : {replayAt: selected, replayFrames: visibleCount};
+            });
+        }
     }
 
     clearReplay () {
         this.replay = null;
         this.readingsHistory = new Map();
         this.readingsSession = null;
+        this.readingsApi = null;
         this.lastReadingsTime = null;
         this.lastReadingsWall = null;
         this.lastSample = null;
@@ -2426,26 +2681,32 @@ class SimLabPane extends React.Component {
 
     /** Record a simulated-time trend and refresh changed paused values without duplicating points. */
     sample (now, active) {
-        const t = this.session.time;
+        const {session, api, readingsHistory: previous} = this;
+        if (this.disposed || !session || session.failed || !api) return;
+        const t = session.time;
         if (!Number.isFinite(t) || t < 0) return;
-        const reset = this.readingsSession !== this.session || t < this.lastReadingsTime;
-        if (reset) {
-            this.readingsSession = this.session;
-            this.readingsHistory = new Map();
-            this.lastReadingsWall = null;
-            this.lastSample = null;
+        const reset = this.readingsSession !== session || this.readingsApi !== api || t < this.lastReadingsTime;
+        const history = reset ? new Map() : previous;
+        const lastSample = reset ? null : this.lastSample;
+        const lastWall = reset ? null : this.lastReadingsWall;
+        const append = lastSample === null || t - lastSample >= READINGS_STEP_MS;
+        const refresh = !active && (lastWall === null || now < lastWall || now - lastWall >= READINGS_STEP_MS);
+        if (!append && !refresh) {
+            this.lastReadingsTime = t;
+            return;
         }
+        const readings = updateReadings(history, api, t, append);
+        if (this.disposed || this.session !== session || this.api !== api || session.time !== t ||
+            this.readingsHistory !== previous) return;
+        this.readingsSession = session;
+        this.readingsApi = api;
         this.lastReadingsTime = t;
-        const append = this.lastSample === null || t - this.lastSample >= READINGS_STEP_MS;
-        const refresh = !active && (this.lastReadingsWall === null || now < this.lastReadingsWall ||
-            now - this.lastReadingsWall >= READINGS_STEP_MS);
-        if (!append && !refresh) return;
-        if (append) this.lastSample = t;
+        this.lastSample = append ? t : lastSample;
         this.lastReadingsWall = now;
-        const readings = updateReadings(this.readingsHistory, this.api, t, append);
-        if (reset || readings !== this.readingsHistory) {
+        if (reset || readings !== previous) {
             this.readingsHistory = readings;
-            this.setState(s => ({readingsTick: s.readingsTick + 1}));
+            this.setState(s => this.session === session && this.api === api && !this.disposed ?
+                {readingsTick: s.readingsTick + 1} : null);
         }
     }
 
@@ -2490,24 +2751,35 @@ class SimLabPane extends React.Component {
     }
 
     refreshMeasurements () {
-        if (this.measurementReader) {
-            this.measurementRows = this.measurementReader.read(this.measurements);
-            this.measurementRowsTime = this.session.time;
+        const {session, measurementReader: reader, measurements} = this;
+        const current = () => !this.disposed && this.session === session && this.measurementReader === reader &&
+            this.measurements === measurements;
+        if (!session || this.disposed) return;
+        if (reader && !session.failed && Number.isFinite(session.time) && session.time >= 0) {
+            const time = session.time;
+            const rows = reader.read(measurements);
+            if (!current() || session.time !== time) return;
+            this.measurementRows = rows;
+            this.measurementRowsTime = time;
         }
         this.measurementSampleTime = null;
-        this.setState(s => ({measurementTick: s.measurementTick + 1}));
-        this.renderScene({force: true, sampleInk: false});
+        this.setState(s => current() ? {measurementTick: s.measurementTick + 1} : null);
+        if (current()) this.renderScene({force: true, sampleInk: false});
     }
 
     /** The Readings panel's rows. */
     readingsRows () {
-        if (!this.api || !this.session || this.state.replayAt !== null) return {motors: [], sensors: []};
-        const history = this.readingsSession === this.session ? this.readingsHistory : new Map();
+        const {session, api} = this;
+        const replaying = this.state.replayAt !== null && !['running', 'stopping'].includes(this.state.status);
+        if (this.disposed || !api || !session || replaying) return {motors: [], sensors: []};
+        const history = this.readingsSession === session && this.readingsApi === api ? this.readingsHistory : new Map();
         const T = this.text;
+        const motors = api.motors();
+        const sensors = api.sensors();
+        if (this.disposed || this.session !== session || this.api !== api) return {motors: [], sensors: []};
         return {
-            motors: deviceReadingRows(this.api.motors(), 'motor', history,
-                (_, port) => fillText(T.readingsMotor, {port})),
-            sensors: deviceReadingRows(this.api.sensors(), 'sensor', history,
+            motors: deviceReadingRows(motors, 'motor', history, (_, port) => fillText(T.readingsMotor, {port})),
+            sensors: deviceReadingRows(sensors, 'sensor', history,
                 (sensor, port) => fillText(T.readingsSensor, {kind: T.kinds[sensor.kind] || sensor.kind, port}))
         };
     }
@@ -2517,28 +2789,32 @@ class SimLabPane extends React.Component {
      * sensor's as long as it measures (1 cm = 25 LDU; nothing seen: its 2 m range), the others 2 cm.
      */
     sensorRays () {
-        if (!this.session || !this.api) return [];
-        const model = this.session.runModel || this.session.model;
+        const {session, api} = this;
+        if (!session || !api || this.disposed) return [];
+        const current = () => !this.disposed && this.session === session && this.api === api;
+        const model = session.runModel || session.model;
         const byId = new Map(model.parts.map(p => [p.id, p]));
         const out = [];
-        for (const x of this.api.sensors()) {
+        for (const x of api.sensors()) {
             const placed = byId.get(x.part);
             const meta = placed && this.lib.CATALOG.get(placed.part);
             const probe = meta && (meta.probe || meta.device?.probe);
             if (!probe || !probe.origin || !probe.direction) continue;
             out.push({id: x.part, origin: probe.origin, direction: probe.direction,
-                lengthOf: x.kind === 'distance' ? () => (readDistance(this.api, x) ?? 200) * 25 : () => 50});
+                lengthOf: () => !current() ? 0 : x.kind === 'distance' ? (readDistance(api, x) ?? 200) * 25 : 50});
         }
-        return out;
+        return current() ? out : [];
     }
 
     /** Paused with a recorded run: a slider back through its last seconds (the run goes on from now). */
     renderReplay () {
         const n = this.state.replayFrames;
-        const frames = this.replay?.frames;
+        const {replay, session} = this;
+        const frames = replay?.session === session ? replay?.frames : null;
         if (this.state.mode !== 'simulate' || this.state.status === 'running' || this.state.status === 'stopping' ||
             n < 2 || !frames || frames.length < 2) return null;
-        const at = frames[this.state.replayAt] ? this.state.replayAt : frames.length - 1;
+        const shown = frames.slice();
+        const at = shown[this.state.replayAt] ? this.state.replayAt : shown.length - 1;
         const back = frames[frames.length - 1].t - frames[at].t;
         const T = this.text;
         const timeLabel = at >= frames.length - 1 ? T.replayNow :
@@ -2548,10 +2824,16 @@ class SimLabPane extends React.Component {
                 background: 'rgba(255, 255, 255, 0.94)', border: '1px solid #cbd5e1', borderRadius: 8, padding: '4px 10px', fontSize: 12}}>
                 <span style={{fontWeight: 600}} title={T.replayHelp}>{T.replay}</span>
                 <input type="range" data-testid="bw-sim-lab-replay-slider" aria-label={T.replay} title={T.replayHelp}
-                    min={0} max={frames.length - 1} step={1} value={at} aria-valuetext={timeLabel} style={{flex: '1 1 auto'}}
+                    min={0} max={shown.length - 1} step={1} value={at} aria-valuetext={timeLabel} style={{flex: '1 1 auto'}}
                     onChange={e => {
                         const i = Number(e.target.value);
-                        this.setState({replayAt: i >= frames.length - 1 ? null : i});
+                        if (!Number.isInteger(i) || i < 0 || i >= shown.length) return;
+                        const replayAt = i === shown.length - 1 ? null : Math.max(0, frames.indexOf(shown[i]));
+                        this.setState(({status, mode}) => {
+                            if (this.disposed || this.session !== session || this.replay !== replay ||
+                                mode !== 'simulate' || status === 'running' || status === 'stopping') return null;
+                            return {replayAt};
+                        });
                     }} />
                 <span data-testid="bw-sim-lab-replay-time" style={{fontVariantNumeric: 'tabular-nums', minWidth: 52, textAlign: 'right'}}>
                     {timeLabel}
@@ -2586,18 +2868,21 @@ class SimLabPane extends React.Component {
      * "Robot Lab RCX" as an `rcxDownload` target (lib/rcx/rcx-targets.js): the RCX blocks and the
      * NQC tab send to the scene's RCX once the user picks it below; the IR tower stays the default.
      */
-    registerRcxTarget () {
-        const runtime = this.props.vm && this.props.vm.runtime;
-        if (!runtime || this.unregisterRcx) return;
-        this.unregisterRcx = this.lib.registerRcxTarget(runtime, this.lib.robotLabRcxTarget(() => this.rcxHub(), {
+    registerRcxTarget (binding) {
+        const {runtime, current} = binding;
+        if (!runtime) return;
+        const hubFor = () => current() ? this.rcxHub() : null;
+        const unregister = this.lib.registerRcxTarget(runtime, this.lib.robotLabRcxTarget(hubFor, {
             onLoaded: (_bytes, hub) => {
-                // A download that started the program (the NQC tab, the RCX blocks) runs the world too.
-                if (hub.status === 'running' && this.session && !this.session.lockstep && this.state.status !== 'running') {
+                // A download that started the program owns its captured RCX.
+                if (hubFor() === hub && hub.status === 'running' && !this.session.lockstep && this.state.status !== 'running') {
                     this.startClock();
-                    this.setState({status: 'running', info: ''});
+                    if (hubFor() === hub) this.setState({status: 'running', info: ''});
                 }
             }
         }));
+        if (current()) binding.unregisterRcx = unregister;
+        else unregister();
     }
 
     setRcxTarget (id) {
@@ -2610,24 +2895,32 @@ class SimLabPane extends React.Component {
     /** Run with an RCX: its program starts (again) on the Lab's clock. */
     runRcx () {
         const hub = this.rcxHub();
+        const {session} = this;
+        if (this.disposed || !session || !hub) return;
+        const vm = this.props.vm;
+        const runtime = vm?.runtime;
+        const request = this.runConnection = {};
+        const current = () => !this.disposed && this.session === session && this.props.vm === vm &&
+            vm?.runtime === runtime && this.rcxHub() === hub && this.runConnection === request;
         this.stopClock();
-        if (hub.status === 'empty') this.setState({info: this.text.rcxNoProgram});
-        else {
-            hub.run();
-            this.setState({info: ''});
-        }
+        if (!current()) return;
+        const empty = hub.status === 'empty';
+        if (!empty) hub.run();
+        if (!current()) return;
         this.startClock();
-        this.setState({status: 'running'});
+        this.setState(() => current() ? {status: 'running', info: empty ? this.text.rcxNoProgram : ''} : null);
     }
 
     /** An NQC example: into the NQC tab, compiled, and downloaded to the Lab's RCX (the target chosen for it). */
-    async loadRcxExample (code, current, publishSource) {
+    async loadRcxExample (code, current, publishSource, onFailure) {
         if (!current()) return false;
         const runtime = this.props.vm && this.props.vm.runtime;
         const fail = error => {
             if (current()) {
                 const detail = typeof error === 'string' ? error : error?.message;
-                this.setState({message: this.t('rcxFailed', {error: detail || this.text.exampleFailedUnknown})});
+                const message = this.t('rcxFailed', {error: detail || this.text.exampleFailedUnknown});
+                this.setState({message});
+                onFailure?.(message);
             }
             return false;
         };
@@ -2641,6 +2934,7 @@ class SimLabPane extends React.Component {
             if (!current()) return false;
             if (!compiled.ok) return fail(compiled.log);
             this.lib.selectRcxTarget(runtime, this.lib.ROBOT_LAB_RCX_TARGET);
+            if (!current()) return false;
             const sent = await runtime.rcxDownload(compiled.bytes, {target: this.lib.ROBOT_LAB_RCX_TARGET, run: false});
             if (!current()) return false;
             if (!sent.ok) return fail(sent.log);
@@ -2744,21 +3038,30 @@ class SimLabPane extends React.Component {
         const brick = profile === 'ev3' ? 'EV3' : 'NXT';
         const ids = profile === 'ev3' ? ['ev3comprehensive', 'ev3'] : ['legonxt'];
         const extensionId = ids.find(id => vm && vm.extensionManager && vm.extensionManager.isExtensionLoaded(id));
-        this.stopClock();
-        const session = this.session;
+        const runtime = vm?.runtime;
+        const {session} = this;
+        if (this.disposed || !session || this.state.programLoading) return;
         const request = this.runConnection = {};
-        const current = () => !this.disposed && this.props.vm === vm && this.session === session && this.runConnection === request &&
-            this.state.status === 'running' && !this.state.manualOverride;
+        const ownsRun = () => !this.disposed && this.props.vm === vm && vm?.runtime === runtime &&
+            this.session === session && this.runConnection === request && this.btProfile() === profile;
+        const current = () => ownsRun() && this.state.status === 'running' &&
+            !this.state.manualOverride && !this.state.programLoading;
+        if (!ownsRun()) return;
+        this.stopClock();
+        if (!ownsRun()) return;
         // A fast virtual connection can resolve before React flushes setState.
         // Commit Run first; an intervening Stop or replacement still wins.
-        await new Promise(resolve => this.setState({status: 'running', message: ''}, resolve));
+        await new Promise(resolve => this.setState(state =>
+            ownsRun() && !state.manualOverride && !state.programLoading ? {status: 'running', message: ''} : null, resolve));
         if (!current()) return;
         if (!extensionId) {
             this.startClock();
+            if (!current()) return;
             this.setState({info: this.t('noProgramBt', {brick})});
             return;
         }
         this.setState({info: ''});
+        if (!current()) return;
         try {
             await this.connectLegacy(vm, () => this.lib.connectVirtualHub({vm, extensionId,
                 peripheralId: profile === 'ev3' ? this.lib.EV3_PERIPHERAL_ID : this.lib.NXT_PERIPHERAL_ID}), current);
@@ -2769,7 +3072,7 @@ class SimLabPane extends React.Component {
         }
         if (current()) {
             this.startClock();
-            if (greenFlag) vm.greenFlag();
+            if (greenFlag && current()) vm.greenFlag();
         }
     }
 
@@ -2823,38 +3126,58 @@ class SimLabPane extends React.Component {
         catch { return false; }
     }
 
+    cancelToolbarStart (preserveProgram) {
+        const pending = this.toolbarStarting;
+        if (!pending || (preserveProgram && pending.program === preserveProgram)) return;
+        this.toolbarStarting = null;
+        pending.program.abort();
+    }
+
     /** Toolbar Run can prepare the bundled example in an empty workspace. */
     async runFromToolbar ({loadExample = false} = {}) {
         const {session, shippedRequest} = this;
-        if (!session || this.state.programLoading || this.toolbarStarting?.session === session) return;
-        this.toolbarStarting = null;
-        if (!loadExample && (this.session.lockstep || !this.api?.motors()?.length || this.hasRobotProgram() ||
-            this.connections && this.connections.snapshot().route !== 'bluetooth')) {
-            this.setState({runNeedsProgram: false});
-            await this.run();
-            return;
-        }
-        const entry = this.shippedModel();
-        if (!entry?.example || !loadExample && !this.blankProgramWorkspace()) {
-            this.setState({runNeedsProgram: true});
-            return;
-        }
-        const vm = this.props.vm;
-        const request = this.toolbarStarting = {session};
-        const current = () => !this.disposed && this.toolbarStarting === request &&
-            this.props.vm === vm && this.shippedModel() === entry;
-        this.setState({runNeedsProgram: false, message: ''});
+        if (this.disposed || !session || this.state.programLoading || this.toolbarStarting?.session === session) return;
+        const previous = this.toolbarStarting;
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
+        const program = new AbortController();
+        const request = this.toolbarStarting = {session, program};
+        const ownsStart = () => !this.disposed && !program.signal.aborted && this.toolbarStarting === request &&
+            this.props.vm === vm && vm?.runtime === runtime;
         try {
-            let ready;
-            const loaded = await this.loadExample({onlyIfEmpty: !loadExample, onReady: context => { ready = context; }});
-            if (loaded && ready && current() && this.session === ready.session && this.loadToken === ready.loadToken &&
-                this.shippedRequest === ready.shippedRequest && this.programRequest === ready.programRequest) {
-                if (this.hasRobotProgram()) await this.run();
-                else this.setState({runNeedsProgram: true});
+            previous?.program.abort();
+            if (!ownsStart() || this.session !== session) return;
+            if (!loadExample && (session.lockstep || !this.api?.motors()?.length || this.hasRobotProgram() ||
+                this.connections && this.connections.snapshot().route !== 'bluetooth')) {
+                this.setState({runNeedsProgram: false});
+                if (ownsStart() && this.session === session) await this.run();
+                return;
             }
-        } catch (error) {
-            if (current() && this.session === session && this.shippedRequest === shippedRequest)
-                this.setState({programLoading: false, message: this.t('exampleFailed', {error: error.message})});
+            const entry = this.shippedModel();
+            if (!entry?.example || !loadExample && !this.blankProgramWorkspace()) {
+                this.setState({runNeedsProgram: true});
+                return;
+            }
+            const current = () => ownsStart() && this.shippedModel() === entry;
+            this.setState({runNeedsProgram: false, message: ''});
+            if (!current() || this.session !== session) return;
+            try {
+                let ready;
+                const loaded = await this.loadExample({onlyIfEmpty: !loadExample, request: program,
+                    onReady: context => { ready = context; }});
+                const readyToRun = () => ready && current() && this.session === ready.session &&
+                    this.loadToken === ready.loadToken && this.shippedRequest === ready.shippedRequest &&
+                    this.programRequest === ready.programRequest;
+                if (loaded && readyToRun()) {
+                    const hasProgram = this.hasRobotProgram();
+                    if (!readyToRun()) return;
+                    if (hasProgram) await this.run();
+                    else this.setState({runNeedsProgram: true});
+                }
+            } catch (error) {
+                if (current() && this.session === session && this.shippedRequest === shippedRequest)
+                    this.setState({programLoading: false, message: this.t('exampleFailed', {error: error.message})});
+            }
         } finally {
             if (this.toolbarStarting === request) this.toolbarStarting = null;
         }
@@ -2862,52 +3185,59 @@ class SimLabPane extends React.Component {
 
     /** As the arena's Start: connect the spikeprime blocks to the shared virtual hub, then green flag. */
     async run ({greenFlag = true} = {}) {
-        if (!this.session || this.state.programLoading) return;
+        const {session, hub: hubState} = this;
+        if (this.disposed || !session || this.state.programLoading) return;
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
+        const request = this.runConnection = {};
+        const ownsRun = () => !this.disposed && this.props.vm === vm && vm?.runtime === runtime &&
+            this.session === session && this.hub === hubState && this.runConnection === request;
         if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
-        if (this.session.lockstep) { await this.runFirmware(); return; }
+        if (!ownsRun()) return;
+        if (session.lockstep) { await this.runFirmware(); return; }
         if (this.connections && this.connections.snapshot().route !== 'bluetooth') {
             // A Robot Lab start block is already executing: only resume its
             // world. A toolbar Run owns a fresh provider/green-flag admission.
             if (!greenFlag) { this.apiEnsureRunning(); return; }
-            this.runConnection = null;
-            this.hub.setSimulationEnabled(true);
-            await this.connectConnection({run: true});
+            hubState.setSimulationEnabled(true);
+            if (ownsRun()) await this.connectConnection({run: true});
             return;
         }
         if (this.rcxHub()) { this.runRcx(); return; }
         if (this.radioHub()) { await this.runRadioHub(this.radioHub(), {greenFlag}); return; }
         if (this.btProfile()) { await this.runBt({greenFlag}); return; }
-        const vm = this.props.vm;
-        const hubState = this.hub;
         hubState.setSimulationEnabled(true);
+        if (!ownsRun()) return;
         // Connecting runs on wall time (its timeouts are the browser's); the program clock goes in
         // just before the green flag, so the program's first `wait` starts on the world's clock.
         this.stopClock();
-        const session = this.session;
-        const request = this.runConnection = {};
-        const current = () => !this.disposed && this.props.vm === vm && this.session === session && this.runConnection === request &&
-            this.state.status === 'running' && !this.state.manualOverride;
+        if (!ownsRun()) return;
+        const current = () => ownsRun() && this.state.status === 'running' &&
+            !this.state.manualOverride && !this.state.programLoading;
         // A fast virtual connection can resolve before React flushes setState.
         // Commit Run first; an intervening Stop or replacement still wins.
-        await new Promise(resolve => this.setState({status: 'running', message: ''}, resolve));
+        await new Promise(resolve => this.setState(state =>
+            ownsRun() && !state.manualOverride && !state.programLoading ? {status: 'running', message: ''} : null, resolve));
         if (!current()) return;
         // Without a SPIKE or Robot Lab program the clock still runs (the arrows below drive the
         // motors), but say plainly why nothing moves on its own.
         const spike = this.spikeLoaded();
         if (!spike && !this.robotLabLoaded()) {
             this.startClock();
+            if (!current()) return;
             const none = this.spikeScene() ? this.text.noProgram : this.text.noProgramLab;
             this.setState({info: this.shippedModel()?.example ? `${none} ${this.text.exampleOffer}` : none});
             return;
         }
         this.setState({info: ''});
+        if (!current()) return;
         // A Robot Lab program alone (robotlab blocks, `lab` words): no hub to connect, the flag starts it.
         if (!spike) {
             this.startClock();
-            if (greenFlag) vm.greenFlag();
+            if (greenFlag && current()) vm.greenFlag();
             return;
         }
-        const peripheral = vm.runtime.peripheralExtensions && vm.runtime.peripheralExtensions.spikeprime;
+        const peripheral = runtime?.peripheralExtensions?.spikeprime;
         try {
             const {connectVirtualSpike} = this.lib;
             await this.connectLegacy(vm, () => connectVirtualSpike({host: window, hubState,
@@ -2924,30 +3254,36 @@ class SimLabPane extends React.Component {
         }
         if (current()) {
             this.startClock();
-            if (greenFlag) vm.greenFlag();
+            if (greenFlag && current()) vm.greenFlag();
         }
     }
     /** Puts the current model on another mat (its start pose, if the mat has one) and reloads it. */
     async setMat (mat, {programRequest, challengeRequest} = {}) {
         const {session, loadToken, shippedRequest} = this;
-        if (!session) return false;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        if (!session || this.disposed || (challengeRequest && this.challengeStart !== challengeRequest)) return false;
+        if (!challengeRequest) this.challengeStart = null;
         const {modelFile, shipped, mat: originalMat} = this.state;
-        const text = this.lib.serializeModel(session.model, {name: modelFile || 'model.ldr', precision: 12});
         const request = this.matRequest = {};
-        this.pause();
+        const ownsRequest = () => !this.disposed && this.matRequest === request && this.props?.vm === vm &&
+            vm?.runtime === runtime && (!challengeRequest || this.challengeStart === challengeRequest) &&
+            (!programRequest || (this.programRequest === programRequest && !programRequest.signal.aborted));
+        const current = () => ownsRequest() && this.session === session && this.loadToken === loadToken &&
+            this.shippedRequest === shippedRequest && this.state.mat === originalMat;
+        const text = this.lib.serializeModel(session.model, {name: modelFile || 'model.ldr', precision: 12});
+        if (!current()) return false;
+        this.pause({programRequest});
+        if (!current()) return false;
         const nextMat = mat || null;
         await new Promise(resolve => this.setState({}, resolve));
-        if (this.disposed || this.matRequest !== request || this.session !== session || this.loadToken !== loadToken ||
-            this.shippedRequest !== shippedRequest || this.state.mat !== originalMat ||
-            (challengeRequest && this.challengeStart !== challengeRequest) ||
-            (programRequest && (this.programRequest !== programRequest || programRequest.signal.aborted))) return false;
+        if (!current()) return false;
         // A bundled example owns its mat rebuild and still has to report readiness afterward.
         const opening = this.openText(text, modelFile, shipped, {mat: nextMat, preserveRcxProgram: true,
             ...(programRequest && {programRequest, programLoading: true}), ...(challengeRequest && {challengeRequest})});
         const {loadToken: rebuildToken, shippedRequest: rebuildRequest} = this;
         const admitted = await opening;
-        return admitted !== false && !this.disposed && this.matRequest === request &&
-            this.loadToken === rebuildToken && this.shippedRequest === rebuildRequest &&
+        return admitted !== false && ownsRequest() && this.loadToken === rebuildToken && this.shippedRequest === rebuildRequest &&
             this.state.mat === nextMat && this.state.status !== 'failed';
     }
 
@@ -2957,25 +3293,29 @@ class SimLabPane extends React.Component {
     async startChallenge (id) {
         if (!id) { this.endChallenge(); return; }
         const challenge = this.lib.CHALLENGES.find(c => c.id === id);
-        if (!challenge || !this.session) return;
-        const request = this.challengeStart = {};
+        if (!challenge || !this.session || this.disposed || (this.challengeStart?.id === id && this.challengeStart.pending)) return;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const request = this.challengeStart = {id, pending: true};
         const options = {challengeRequest: request};
-        const ownsRequest = () => !this.disposed && this.challengeStart === request;
-        let admitted;
+        const ownsRequest = () => !this.disposed && this.challengeStart === request &&
+            this.props?.vm === vm && vm?.runtime === runtime;
         try {
-            admitted = (this.state.mat || 'plain') === challenge.mat ?
+            const admitted = (this.state.mat || 'plain') === challenge.mat ?
                 await this.reset(options) : await this.setMat(challenge.mat, options);
+            if (!admitted || !ownsRequest() || !this.session || (this.state.mat || 'plain') !== challenge.mat) return;
+            const {session, shippedRequest, loadToken} = this;
+            const current = () => ownsRequest() && this.session === session && this.shippedRequest === shippedRequest &&
+                this.loadToken === loadToken && (this.state.mat || 'plain') === challenge.mat;
+            await new Promise(resolve => this.setState(() => current() ?
+                {challenge: id, challengeResult: null, challengesOpen: true} : null, resolve));
+            if (current() && this.state.challenge === id) this.armChallenge();
         } catch (error) {
-            if (ownsRequest()) this.setState({message: this.t('failed', {error: error?.message || String(error)})});
-            return;
+            if (ownsRequest()) this.setState(() => ownsRequest() ?
+                {message: this.t('failed', {error: error?.message || String(error)})} : null);
+        } finally {
+            request.pending = false;
         }
-        if (!admitted || !ownsRequest() || !this.session) return;
-        const {session, shippedRequest, loadToken} = this;
-        const current = () => ownsRequest() && this.session === session &&
-            this.shippedRequest === shippedRequest && this.loadToken === loadToken;
-        await new Promise(resolve => this.setState(() => current() ?
-            {challenge: id, challengeResult: null, challengesOpen: true} : null, resolve));
-        if (current() && this.state.challenge === id) this.armChallenge();
     }
 
     /** Hide the panel and retire a pending setup without ending an active run. */
@@ -2986,71 +3326,93 @@ class SimLabPane extends React.Component {
 
     /** A fresh judge for the challenge under way (after a start or a Reset: the robot is at the start). */
     armChallenge () {
-        if (!this.state.challenge) return;
-        this.challengeRun = this.lib.createChallengeRun(this.state.challenge);
-        this.challengeSession = this.session;
+        const {challenge, mat} = this.state;
+        const {session, challengeRun: previous} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        if (!challenge || !session || this.disposed) return;
+        const run = this.lib.createChallengeRun(challenge);
+        if (this.disposed || this.session !== session || this.state.challenge !== challenge || this.state.mat !== mat ||
+            this.challengeRun !== previous || this.props?.vm !== vm || vm?.runtime !== runtime || (run.challenge.mat && run.challenge.mat !== (mat || 'plain'))) return;
+        this.challengeRun = run;
+        this.challengeSession = session;
         this.challengeFrom = null;
         this.challengeLast = null;
-        this.setState({challengeResult: null});
+        this.setState(() => !this.disposed && this.challengeRun === run && this.session === session &&
+            this.props?.vm === vm && vm?.runtime === runtime ? {challengeResult: null} : null);
     }
 
     endChallenge ({preserveRequest = false} = {}) {
         if (!preserveRequest) this.challengeStart = null;
         this.challengeRun = null;
         this.challengeSession = null;
+        this.challengeFrom = null;
+        this.challengeLast = null;
         this.setState({challenge: null, challengeResult: null});
     }
 
     /** What the judge sees: the robot's outline on the floor (its parts' collider corners, metres) and which of the mat's obstacles it touches. */
     challengeObservation (tS) {
-        const api = this.api;
+        const {api, view} = this;
+        if (!api) return null;
+        const mat = this.state.mat || 'plain';
         const parts = api.parts();
         const points = parts.flatMap(p => api.partOutline(p.id));
         const touching = {};
-        for (const o of this.lib.createMat(this.state.mat || 'plain').obstacles) {
+        for (const o of this.lib.createMat(mat).obstacles) {
             touching[o.id] = parts.some(p => api.touching(p.id, o.id));
         }
         // What the pens have drawn (view/pen-layer.js), for "Draw a square".
-        const drawing = this.view?.floorPenStrokes() ?? [];
+        const drawing = view?.floorPenStrokes() ?? [];
         return {tS, points, touching, drawing};
     }
 
     judgeChallenge () {
-        const t = this.session?.time;
-        if (!this.challengeRun || !Number.isFinite(t) || t < 0 || this.state?.replayAt != null) return;
+        const {session, api, view} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const t = session?.time;
+        let run = this.challengeRun;
+        const {challenge, mat, status, replayAt} = this.state || {};
+        if (this.disposed || !run || session?.failed || !Number.isFinite(t) || t < 0 || replayAt != null ||
+            (run.challenge?.mat && run.challenge.mat !== (mat || 'plain')) ||
+            (challenge !== undefined && challenge !== run.challenge?.id)) return;
+        const ownsRun = () => !this.disposed && this.session === session && this.challengeRun === run &&
+            this.props?.vm === vm && vm?.runtime === runtime && this.state?.challenge === challenge && this.state?.mat === mat;
+        const canObserve = () => ownsRun() && !session.failed && this.api === api && this.view === view && session.time === t &&
+            this.state?.status === status && this.state?.replayAt == null;
         const sampled = Number.isFinite(this.challengeLast);
-        const replacedSession = this.challengeSession && this.challengeSession !== this.session;
-        const restarted = replacedSession || (sampled && t < this.challengeLast);
-        if (restarted) this.challengeRun = this.lib.createChallengeRun(this.challengeRun.challenge.id);
-        this.challengeSession = this.session;
-        const run = this.challengeRun;
-        if (!Number.isFinite(this.challengeFrom) || restarted) this.challengeFrom = t;
+        const restarted = (this.challengeSession && this.challengeSession !== session) || (sampled && t < this.challengeLast);
         if (sampled && !restarted && t - this.challengeLast < CHALLENGE_STEP_MS) return;
+        const candidate = restarted ? this.lib.createChallengeRun(run.challenge.id) : run;
+        if (candidate.result.status !== 'running' || !canObserve()) return;
+        const from = !Number.isFinite(this.challengeFrom) || restarted ? t : this.challengeFrom;
+        const observation = this.challengeObservation((t - from) / 1000);
+        if (!canObserve() || observation == null) return;
+        if (restarted) run = this.challengeRun = candidate;
+        this.challengeSession = session;
+        this.challengeFrom = from;
         this.challengeLast = t;
         const before = run.result;
-        const r = run.step(this.challengeObservation((t - this.challengeFrom) / 1000));
-        if (r.status !== 'running') {
-            this.challengeRun = null;
-            if (r.status === 'done') this.keepBest(run.challenge, r);
-            this.pause();
+        const result = run.step(observation);
+        if (!canObserve()) return;
+        if (restarted || result.status !== before.status || result.progress !== before.progress ||
+            Math.round(result.timeS * 10) !== Math.round(before.timeS * 10)) {
+            this.setState(() => ownsRun() ? {challengeResult: result} : null);
         }
-        if (restarted || r.status !== before.status || r.progress !== before.progress ||
-            Math.round(r.timeS * 10) !== Math.round(before.timeS * 10)) this.setState({challengeResult: r});
+        if (result.status !== 'running' && ownsRun()) {
+            if (result.status === 'done') this.keepBest(run.challenge, result);
+            if (ownsRun()) this.pause();
+        }
     }
 
     keepBest (challenge, r) {
-        const stored = readBest();
         const {betterResult} = this.lib;
-        this.setState(({challengeBest}) => {
-            const best = {...stored};
-            for (const [id, result] of Object.entries(challengeBest)) {
-                if (betterResult(result, best[id])) best[id] = result;
-            }
-            if (betterResult(r, best[challenge.id])) best[challenge.id] = {stars: r.stars, value: r.value};
-            return {challengeBest: best};
-        }, () => {
+        const result = {[challenge.id]: {stars: r.stars, value: r.value}};
+        this.setState(({challengeBest}) => ({challengeBest: mergeChallengeBest(betterResult, readBest(), challengeBest, result)}), () => {
             try {
-                localStorage.setItem(CHALLENGE_BEST_KEY, JSON.stringify(this.state.challengeBest));
+                const best = mergeChallengeBest(betterResult, readBest(), this.state.challengeBest);
+                localStorage.setItem(CHALLENGE_BEST_KEY, JSON.stringify(best));
             } catch { /* the current device may block local storage */ }
         });
     }
@@ -3202,14 +3564,16 @@ class SimLabPane extends React.Component {
         this.drive(hold.direction, hold.owner, speed);
     }
 
-    pause () {
-        if (!this.session) return;
+    pause ({programRequest} = {}) {
+        const {session} = this;
+        this.runConnection = null;
+        if (this.toolbarStarting) this.cancelToolbarStart(programRequest);
+        if (!session || this.session !== session || this.runConnection !== null) return;
         if (this.session.lockstep) { this.pauseFirmware(); return; }
         const rcx = this.rcxHub();
         if (rcx?.status === 'running') rcx.stop();
-        this.runConnection = null;
         if (this.connections && this.connections.snapshot().route !== 'bluetooth') {
-            this.disconnectConnection();
+            this.disconnectConnection({programRequest});
             return;
         }
         if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
@@ -3223,9 +3587,20 @@ class SimLabPane extends React.Component {
     }
 
     async reset ({challengeRequest} = {}) {
-        if (!this.session) return false;
+        const {session, loadToken: previousLoad, shippedRequest: previousModel} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        if (!session || this.disposed || (challengeRequest && this.challengeStart !== challengeRequest)) return false;
+        if (!challengeRequest) this.challengeStart = null;
+        const request = this.resetRequest = {};
+        const ownsReset = () => !this.disposed && this.resetRequest === request && this.props?.vm === vm &&
+            vm?.runtime === runtime && (!challengeRequest || this.challengeStart === challengeRequest);
+        const current = () => ownsReset() && this.session === session &&
+            this.loadToken === previousLoad && this.shippedRequest === previousModel;
         if (this.state.status === 'running') this.pause();
+        if (!current()) return false;
         this.hub.stopAll?.();
+        if (!current()) return false;
         const {modelFile, shipped, challenge} = this.state;
         // The same model in a fresh world keeps its measurements. They are remembered by model text, and
         // a shipped model back from Build is the editor's serialisation, not the file Reset fetches again.
@@ -3235,10 +3610,9 @@ class SimLabPane extends React.Component {
         if (!opening) return false;
         const {loadToken, shippedRequest} = this;
         const admitted = await opening;
-        if (admitted === false || this.disposed || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
+        if (admitted === false || !ownsReset() || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
             this.shippedRequest !== shippedRequest || (!shipped && this.loadToken !== loadToken)) return false;
-        if (challengeRequest) return this.challengeStart === challengeRequest;
-        this.armChallenge();
+        if (!challengeRequest) this.armChallenge();
         return true;
     }
 
@@ -4406,7 +4780,8 @@ class SimLabPane extends React.Component {
     }
 
     render () {
-        const {status, message} = this.state;
+        const {status, message, replayAt} = this.state;
+        const replaying = replayAt !== null && status !== 'running' && status !== 'stopping';
         const compact = this.compact();
         const coarse = this.state.coarse;
         const button = {padding: compact ? '4px 8px' : '4px 10px', marginRight: compact ? 0 : 6, borderRadius: 6, border: '1px solid #94a3b8', background: '#fff', cursor: 'pointer',
@@ -4465,7 +4840,7 @@ class SimLabPane extends React.Component {
                         )}
                         {simulate && this.state.readings && (
                             <SimLabReadings text={{...this.text, close: this.text.readingsClose}} {...this.readingsRows()}
-                                replaying={this.state.replayAt !== null}
+                                replaying={replaying}
                                 onClose={() => this.setState({readings: false})} />
                         )}
                         {simulate && this.state.measurementsOpen && this.session && this.measurementReader && (
@@ -4483,7 +4858,7 @@ class SimLabPane extends React.Component {
                                 onPreview={definition => { this.measurementPreview = definition; }}
                                 readPreview={definition => this.measurementPreviewReader?.read([definition])[0]}
                                 parts={this.measurementReader.partIds.map(id => ({id, label: this.partNameById(id)}))}
-                                mechanism={this.session.mechanism} shown={this.state.showMeasurements} replaying={this.state.replayAt !== null}
+                                mechanism={this.session.mechanism} shown={this.state.showMeasurements} replaying={replaying}
                                 session={this.session} sampleTime={this.measurementRowsTime} paused={this.state.status !== 'running' && this.state.status !== 'stopping'}
                                 precisionEnabled={Boolean(this.measurementPrecisionEnabled)}
                                 precisionOptions={this.measurementPrecisionOptions}

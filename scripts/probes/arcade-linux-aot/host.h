@@ -37,7 +37,8 @@ struct arcade_tilemap {
 };
 
 void game_set_tilemap(struct arcade_tilemap *map);
-void game_watch_tile(unsigned slot, const struct arcade_image *tile);
+void game_register_tile_overlap(unsigned slots, const struct arcade_image *tile,
+        void (*callback)(unsigned, int32_t, int32_t));
 void game_set_tile(int32_t column, int32_t row, const struct arcade_image *tile);
 void game_set_wall(int32_t column, int32_t row, bool on);
 bool game_tile_equals(int32_t column, int32_t row, const struct arcade_image *tile);
@@ -58,8 +59,7 @@ void game_start_image_animation(unsigned slot, const struct arcade_image *const 
     unsigned count, unsigned interval, bool loop);
 void game_stop_image_animation(unsigned slot);
 bool game_overlaps(unsigned first, unsigned second);
-void game_observe_overlap(unsigned first, unsigned second);
-bool game_overlap_ready(void);
+void game_register_overlap(unsigned first, unsigned second, void (*callback)(void));
 enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND };
 int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding);
 int32_t game_sprite_size(unsigned slot, bool horizontal);
@@ -78,10 +78,7 @@ uint64_t game_runtime_ms(void);
 
 void arcade_start(void);
 void arcade_tick(uint64_t millis);
-void arcade_observe_overlap(void);
-void arcade_overlap(void);
 void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row);
-void arcade_overlap_tile(int32_t tile_column, int32_t tile_row);
 enum arcade_button {
     ARCADE_BUTTON_LEFT, ARCADE_BUTTON_RIGHT, ARCADE_BUTTON_A,
     ARCADE_BUTTON_UP, ARCADE_BUTTON_DOWN, ARCADE_BUTTON_B, ARCADE_BUTTON_COUNT

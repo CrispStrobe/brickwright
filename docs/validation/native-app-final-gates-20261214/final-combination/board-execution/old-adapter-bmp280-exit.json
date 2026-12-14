@@ -1,0 +1,13 @@
+{
+  "exit": 1,
+  "seconds": 1.68,
+  "command": [
+    "node",
+    "scripts/verify-crisplib-display-sensor-servo.mjs",
+    "pico2",
+    "bmp280",
+    "overlay/scratch-gui/native-examples/crisplib-pico2-bmp280/ack-basic.elf"
+  ],
+  "stdout": "/home/agent/bw-pico2-current-proof-17864/old-adapter-bmp280.json",
+  "stderr": "/home/agent/bw-pico2-current-proof-17864/old-adapter-bmp280.log"
+}

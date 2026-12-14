@@ -21,22 +21,24 @@ import {labwiredFirmwareImage} from '../overlay/scratch-gui/src/lib/bw-debug/lab
 
 const [path, device, option] = process.argv.slice(2);
 const z80 = device === 'z80';
+const pico2 = device === 'pico2';
 const microbit = device === 'microbit-v2';
 const avr = device === 'uno' || device === 'nano';
 const g030 = device === 'stm32g030';
-assert.ok(path && (device === 'stm32f030' || g030 || avr || z80 || microbit) && (!option || option === '--faults'),
-    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE stm32f030|stm32g030|uno|nano|z80|microbit-v2 [--faults]');
+assert.ok(path && (device === 'stm32f030' || g030 || avr || z80 || microbit || pico2) && (!option || option === '--faults'),
+    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE stm32f030|stm32g030|uno|nano|z80|microbit-v2|pico2 [--faults]');
 const firmware = await readFile(path);
 const program = avr ? parseIntelHex(firmware.toString('utf8')) :
-    microbit ? labwiredFirmwareImage({bytes: firmware}, 'microbit_v2').image : firmware;
-const maxProgramSize = z80 ? 0xfeff : (microbit ? 512 : avr || g030 ? 32 : 16) * 1024;
+    pico2 ? labwiredFirmwareImage({bytes: firmware}, 'pico2').image :
+        microbit ? labwiredFirmwareImage({bytes: firmware}, 'microbit_v2').image : firmware;
+const maxProgramSize = z80 ? 0xfeff : (microbit || pico2 ? 512 : avr || g030 ? 32 : 16) * 1024;
 assert.ok(program.length > 8 && program.length <= maxProgramSize);
-const platform = microbit ? 'microbit-v2' : z80 ? 'z80' : avr ? 'avr' : g030 ? 'stm32g030' : 'stm32';
+const platform = pico2 ? 'pico2' : microbit ? 'microbit-v2' : z80 ? 'z80' : avr ? 'avr' : g030 ? 'stm32g030' : 'stm32';
 const fixture = JSON.parse(await readFile(new URL(
     `../overlay/scratch-gui/native-examples/crisplib-${platform}-i2c-peripherals/${avr ? device : 'circuit'}.json`,
     import.meta.url), 'utf8'));
 const createAdapter = g030 ? createStm32G0Adapter : createStm32F0Adapter;
-const pins = microbit ? ['p0', 'p1'] : z80 ? ['buffer.1a1', 'buffer.1a0'] : avr ? ['A5', 'A4'] : ['PA0', 'PA1'];
+const pins = pico2 ? ['gp5', 'gp4'] : microbit ? ['p0', 'p1'] : z80 ? ['buffer.1a1', 'buffer.1a0'] : avr ? ['A5', 'A4'] : ['PA0', 'PA1'];
 const drivers = z80 ? ['latch.Q4', 'latch.Q5'] : pins;
 let z80Config;
 if (z80) {
@@ -45,9 +47,9 @@ if (z80) {
     assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]);
     z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
 }
-const controller = microbit ? 'mcu' : avr ? 'avr' : 'stm32';
+const controller = pico2 ? 'pico' : microbit ? 'mcu' : avr ? 'avr' : 'stm32';
 const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.meta.url);
-const wasm = microbit ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
+const wasm = microbit || pico2 ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
 if (wasm) wasm.initSync({module: await readFile(new URL('labwired_wasm_bg.wasm', labwiredRoot))});
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
@@ -59,7 +61,7 @@ function fixtureWithFault(pin) {
         // and both supply domains without the unused peripheral load.
         if (!z80) {
             const required = new Set(['VCC', 'GND', 'supply3v3', 'stm32', 'level', 'expander',
-            'avr', 'mcu', 'sclPullup', 'sdaPullup', 'expButton', 'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
+            'avr', 'mcu', 'pico', 'sclPullup', 'sdaPullup', 'expButton', 'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
             data.parts = data.parts.filter(part => required.has(part.id));
             data.wires = data.wires.filter(wire => required.has(wire.from.part) && required.has(wire.to.part));
         }
@@ -77,8 +79,8 @@ function fixtureWithFault(pin) {
 async function replay(pin, release = false) {
     const {board, netlistError} = Circuit.fromJSON(fixtureWithFault(pin));
     assert.equal(netlistError, null);
-    const labwired = microbit ? await createDebugTarget('labwired', {
-        wasm, board, firmware: program, firmwareAddress: 0, chipKind: 'microbit_v2', clockHz: 64_000_000
+    const labwired = microbit || pico2 ? await createDebugTarget('labwired', {
+        wasm, board, firmware: program, ...(pico2 ? {chipKind: 'pico2'} : {firmwareAddress: 0, chipKind: 'microbit_v2', clockHz: 64_000_000})
     }) : null;
     if (labwired) assert.deepEqual(labwired.refusals, []);
     const adapter = labwired?.adapter ?? (avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program}) :
@@ -144,7 +146,7 @@ async function replay(pin, release = false) {
         };
         labwired.target.run();
     } else adapter.attachBoard(circuitPins);
-    const deadlineMs = z80 ? 5000 : pin ? 20 : avr || microbit ? 1200 : 500;
+    const deadlineMs = z80 ? 5000 : pin ? 20 : avr || microbit || pico2 ? 1200 : 500;
     try {
         for (let ms = 0; ms < deadlineMs; ms += 2) {
             if (labwired) labwired.target.runFor(2_000_000);
@@ -204,7 +206,7 @@ async function replay(pin, release = false) {
     assert.ok(board.ledCurrents.get('expLed') > 0.0005);
     const lcd = board.getDeviceState('lcd');
     assert.equal(lcd.displayOn, true);
-    assert.deepEqual(lcd.text.map(row => row.trimEnd()), ['CRISP', '  OK']);
+    assert.deepEqual(lcd.text.map(row => row.trimEnd()), ['CRISP', pico2 ? 'OK' : '  OK']);
     assert.equal(board.getDeviceState('rtc').sec, 12);
     assert.equal(board.getDeviceState('dac').dacCode, 3072);
     assert.equal(board.getDeviceState('eeprom').mem[255], 195);

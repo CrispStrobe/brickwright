@@ -2097,3 +2097,107 @@ The archived BMP280 host vectors and 20,000 deterministic comparisons
 against the previous fixed-width decoder produced matching results.
 
 [Named APIs, wiring, and complete programs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#bmp280-and-rc-servo-on-stc89c52rc)
+
+### Pico 2 (RP2350) display, BMP280, and servo
+
+The shared BMP280, RC servo, HD44780 20×4, SSD1306 text, and SH1106 text
+cards offer **Pico 2** for ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and
+ACK Pascal. The Circuit picker loads each lesson's RP2350 ARM ELF and its
+authored wiring in LabWired.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs pico2
+```
+
+The 25 firmware routes passed 130 wired LabWired cases. The replay measures
+both servo pulse widths and the frame period, compares the four LCD rows
+and each OLED framebuffer, and checks the BMP280 compensated readings.
+It also tests address NACK, a wrong BMP280 ID, OLED page-data NACK, held SCL
+and SDA, and a disconnected servo signal.
+
+Each of the five edited CrispBASIC projects was exported as a ZIP, rebuilt to
+RP2350 ELF and UF2, and reimported into a matching Code Editor project.
+The rebuilt ELF replayed successfully with the saved wiring. Qualification
+covers the simulator.
+
+[Named APIs, Pico 2 wiring, and rebuild commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#pico-2-rp2350)
+
+### Pico and Pico 2 GPIO, PWM, and L293D
+
+The shared **CrispLib GPIO and motor timing** card now has native firmware
+and a matching schematic on Pico and Pico 2. Start the circuit, then
+press and release the button to see the LED PWM and motor sequence. Pico 2
+also appears on the standalone **CrispLib L293D motor** and **CrispLib
+Shift registers, display, and analog input** cards. Each route offers ACK
+EM BASIC, CrispBASIC, CrispLogo, Cowgol, and ACK Pascal.
+
+| Board and example | Firmware routes | Wired replay cases |
+| --- | ---: | ---: |
+| Pico GPIO and motor timing | 5 | 15 |
+| Pico 2 GPIO and motor timing | 5 | 20 |
+| Pico 2 L293D motor | 5 | 15 |
+| Pico 2 shift registers, display, and analog input | 5 | 25 |
+
+The motor replays check forward, reverse, coast, and brake, and confirm
+that resetting the running controller releases the bridge enable. The
+timing bench verifies button bounce, LED current during the high pulse,
+duty cycle, and idle-low stop. Pico 2 also verifies that a held button
+keeps the motor disabled. The mixed bench verifies the shift order,
+display LED currents, keypad scan and release, and TMP36 conversion
+through MCP3008, including incorrect 74HC165 input and grounded MISO.
+
+Each new CrispBASIC ZIP recipe was rebuilt from edited source and
+reimported using the schematic it was exported from. Qualification covers
+wired simulators.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for lang in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-gpio-motor-firmware.mjs "$examples/crisplib-pico-gpio-motor/$lang.uf2"
+  node scripts/verify-crisplib-gpio-motor-firmware.mjs "$examples/crisplib-pico2-gpio-motor/$lang.elf" pico2
+  node scripts/verify-crisplib-l293d-firmware.mjs "$examples/crisplib-pico2-l293d/$lang.elf" pico2
+  node scripts/verify-crisplib-gpio-peripherals.mjs pico2 "$examples/crisplib-pico2-gpio-peripherals/$lang.elf"
+done
+```
+
+[GPIO and PWM](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-motor.md) ·
+[L293D](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-l293d.md) ·
+[Shift registers, keypad, display, and TMP36](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-peripherals.md)
+
+### Pico 2 I²C peripherals, mixed SPI and I²C, and sensor snapshots
+
+The shared Circuit cards offer **Pico 2** for ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. They load an ARM ELF in LabWired with
+the authored wiring and schematic artwork.
+
+| Circuit card | Firmware routes | Wired replay cases |
+| --- | ---: | ---: |
+| I²C peripherals | 5 | 30 |
+| SPI and I²C peripherals | 5 | 15 |
+| I²C sensor snapshots | 5 | 30 |
+
+The 5 V I²C bench checks the PCF8574 GPIO output, HD44780 text, DS3231
+seconds, MCP4725 voltage, and EEPROM write delay and protection. It also
+checks held SCL and SDA, followed by recovery once either line is
+released. The mixed bench checks each MAX7219 row, MCP3008 conversions
+and disconnected MISO, BH1750 integration time, AS5600 data, and SSD1306
+page writes. The snapshot bench checks TCS34725, INA219, MPU6050,
+VEML7700, and SGP30 transfers, including wrong ID, not-ready, and both
+bad-CRC cases.
+
+All three edited CrispBASIC projects were exported as ZIPs, rebuilt,
+and reimported into their saved circuits for replay. Testing covers the
+wired simulator.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for lang in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-stm32-i2c-peripherals.mjs "$examples/crisplib-pico2-i2c-peripherals/$lang.elf" pico2
+  node scripts/verify-crisplib-spi-sensors-firmware.mjs "$examples/crisplib-pico2-spi-sensors/$lang.elf" pico2
+  node scripts/verify-crisplib-sensor-snapshots.mjs pico2 "$examples/crisplib-pico2-sensor-snapshots/$lang.elf"
+done
+```
+
+[5 V I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md) ·
+[SPI and I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md) ·
+[Sensor snapshot APIs and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#use-the-examples)

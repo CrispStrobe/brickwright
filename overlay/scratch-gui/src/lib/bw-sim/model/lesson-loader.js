@@ -7,10 +7,16 @@ export const lessonId = entry => {
     return id;
 };
 export const loadModelLesson = async (entry, locale, {fetcher = fetch, signal} = {}) => {
-    const id = lessonId(entry), language = locale === 'de' ? 'de' : 'en';
+    const checkAbort = () => {
+        if (signal?.aborted) throw signal.reason ?? new DOMException('Lesson loading was cancelled.', 'AbortError');
+    };
+    const id = lessonId(entry), language = /^de(?:-|$)/i.test(locale || '') ? 'de' : 'en';
+    checkAbort();
     const res = await fetcher(`static/sim-lab/lessons/${id}.${language}.json`, {signal});
+    checkAbort();
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const lesson = await res.json();
+    checkAbort();
     if (!lesson || lesson.version !== 1 || lesson.id !== id || lesson.language !== language ||
         !['what', 'why', 'matters', 'question', 'answer'].every(k => typeof lesson[k] === 'string' && lesson[k].trim()) ||
         !['try', 'further'].every(k => Array.isArray(lesson[k]) && lesson[k].length && lesson[k].every(s => typeof s === 'string' && s.trim())) ||

@@ -48,11 +48,27 @@ static struct arcade_sprite {
 // Each live slot occurs once, ordered by when its current sprite was created.
 static unsigned creation_order[MAX_SPRITES], draw_count;
 static uint64_t sprite_generation;
-static struct {
+enum { MAX_OVERLAP_HANDLERS = 16, MAX_PHYSICS_STEPS = MAX_TIME_STEP * MAX_SPEED / 2000 };
+static struct overlap_handler {
+    void (*callback)(void);
     unsigned first, second;
     uint64_t first_generation, second_generation;
     bool queued;
-} overlap_event;
+} overlap_handlers[MAX_OVERLAP_HANDLERS];
+static unsigned overlap_count, overlap_slots, overlap_queue_count;
+static unsigned overlap_queue[MAX_OVERLAP_HANDLERS];
+
+// Each substep places at most 5 × 5 distinct keys per sprite. Cells are at
+// least 8 pixels across, or the area divides into four cells on a small map.
+enum { MAX_OVERLAP_BUCKETS = MAX_SPRITES * MAX_PHYSICS_STEPS * 25 };
+static struct {
+    int width, height, columns, rows;
+    unsigned count;
+    struct overlap_bucket {
+        int key;
+        unsigned char mask, count, slots[MAX_SPRITES];
+    } buckets[MAX_OVERLAP_BUCKETS];
+} overlap_grid;
 static int background = 15;
 static struct {
     int width, height;
@@ -71,8 +87,13 @@ static struct {
 } camera = {.follow = -1};
 static struct arcade_tilemap *tilemap;
 static uint64_t tilemap_generation;
-static const struct arcade_image *watched_tile;
-static unsigned watched_slot;
+enum { MAX_TILE_OVERLAP_HANDLERS = 16 };
+static struct tile_overlap_handler {
+    unsigned slots;
+    const struct arcade_image *tile;
+    void (*callback)(unsigned, int32_t, int32_t);
+} tile_overlap_handlers[MAX_TILE_OVERLAP_HANDLERS];
+static unsigned tile_overlap_count, tile_overlap_slots;
 static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
@@ -284,32 +305,108 @@ bool game_overlaps(unsigned first, unsigned second) {
     return false;
 }
 
-static bool event_pair_overlaps(unsigned first, unsigned second) {
-    // PXT calls overlapsWith on the most recently created sprite in the pair.
-    for (unsigned index = draw_count; index > 0; index--) {
-        const unsigned slot = creation_order[index - 1];
-        if (slot == first) return game_overlaps(first, second);
-        if (slot == second) return game_overlaps(second, first);
+void game_register_overlap(unsigned first, unsigned second, void (*callback)(void)) {
+    if (overlap_count == MAX_OVERLAP_HANDLERS) {
+        SDL_SetError("Too many Arcade sprite overlap callbacks");
+        fail("Register Arcade overlap");
     }
-    return false;
+    overlap_handlers[overlap_count++] = (struct overlap_handler){
+        .callback = callback, .first = first, .second = second
+    };
+    overlap_slots |= (1u << first) | (1u << second);
 }
 
-void game_observe_overlap(unsigned first, unsigned second) {
-    overlap_event.queued = event_pair_overlaps(first, second);
-    if (!overlap_event.queued) return;
-    overlap_event.first = first;
-    overlap_event.second = second;
-    overlap_event.first_generation = sprites[first].generation;
-    overlap_event.second_generation = sprites[second].generation;
+static void begin_overlap_grid(void) {
+    overlap_grid.count = 0;
+    if (!overlap_count) return;
+    int64_t width = 0, height = 0;
+    for (unsigned index = 0; index < draw_count; index++) {
+        const struct arcade_sprite *sprite = &sprites[creation_order[index]];
+        width = larger64(width, sprite->width);
+        height = larger64(height, sprite->height);
+    }
+    const int area_width = tilemap ? tilemap->width * tilemap->size : WIDTH;
+    const int area_height = tilemap ? tilemap->height * tilemap->size : HEIGHT;
+    overlap_grid.width = (int)smaller64(area_width / 4, larger64(8, width * 2));
+    overlap_grid.height = (int)smaller64(area_height / 4, larger64(8, height * 2));
+    overlap_grid.columns = area_width / overlap_grid.width;
+    overlap_grid.rows = area_height / overlap_grid.height;
 }
 
-bool game_overlap_ready(void) {
-    if (!overlap_event.queued) return false;
-    overlap_event.queued = false;
-    const struct arcade_sprite *first = &sprites[overlap_event.first];
-    const struct arcade_sprite *second = &sprites[overlap_event.second];
-    return accepts_contact(first) && accepts_contact(second) &&
-        first->generation == overlap_event.first_generation && second->generation == overlap_event.second_generation;
+static void insert_overlap_key(int key, unsigned slot) {
+    unsigned index = 0;
+    while (index < overlap_grid.count && overlap_grid.buckets[index].key != key) index++;
+    if (index == overlap_grid.count) {
+        if (index == MAX_OVERLAP_BUCKETS) {
+            SDL_SetError("Arcade sprite overlap grid is full");
+            fail("Track Arcade overlaps");
+        }
+        overlap_grid.buckets[index] = (struct overlap_bucket){.key = key};
+        overlap_grid.count++;
+    }
+    struct overlap_bucket *bucket = &overlap_grid.buckets[index];
+    const unsigned bit = 1u << slot;
+    if (bucket->mask & bit) return;
+    bucket->mask |= bit;
+    bucket->slots[bucket->count++] = slot;
+}
+
+static void insert_overlap_sprite(unsigned slot, int64_t x, int64_t y) {
+    if (!(overlap_slots & (1u << slot)) || !accepts_contact(&sprites[slot])) return;
+    const struct arcade_sprite *sprite = &sprites[slot];
+    const int64_t left = x - sprite->width * HALF_PIXEL;
+    const int64_t top = y - sprite->height * HALF_PIXEL;
+    const int width = overlap_grid.width, height = overlap_grid.height;
+    const int columns = (sprite->width + width - 1) / width;
+    const int rows = (sprite->height + height - 1) / height;
+    for (int column = 0; column <= columns; column++) {
+        const int64_t px = left + SUBPIXELS * smaller64(sprite->width, column * width);
+        const int cell_x = (int)smaller64(overlap_grid.columns, larger64(0, px / (SUBPIXELS * width)));
+        for (int row = 0; row <= rows; row++) {
+            const int64_t py = top + SUBPIXELS * smaller64(sprite->height, row * height);
+            const int cell_y = (int)smaller64(overlap_grid.rows, larger64(0, py / (SUBPIXELS * height)));
+            insert_overlap_key(cell_x + cell_y * overlap_grid.columns, slot);
+        }
+    }
+}
+
+static void observe_overlaps(void) {
+    unsigned compared[MAX_SPRITES] = {0};
+    for (unsigned index = 0; index < overlap_grid.count; index++) {
+        const struct overlap_bucket *bucket = &overlap_grid.buckets[index];
+        for (unsigned a = 0; a < bucket->count; a++) {
+            for (unsigned b = a + 1; b < bucket->count; b++) {
+                const unsigned first = bucket->slots[a], second = bucket->slots[b];
+                if (compared[first] & (1u << second)) continue;
+                compared[first] |= 1u << second;
+                compared[second] |= 1u << first;
+                // PXT evaluates the overlap on the most recently created sprite.
+                const bool first_is_newer = sprites[first].generation > sprites[second].generation;
+                if (!(first_is_newer ? game_overlaps(first, second) : game_overlaps(second, first))) continue;
+
+                for (unsigned h = 0; h < overlap_count; h++) {
+                    struct overlap_handler *event = &overlap_handlers[h];
+                    if (event->queued || !((event->first == first && event->second == second) ||
+                        (event->first == second && event->second == first))) continue;
+                    event->queued = true;
+                    event->first_generation = sprites[event->first].generation;
+                    event->second_generation = sprites[event->second].generation;
+                    overlap_queue[overlap_queue_count++] = h;
+                }
+            }
+        }
+    }
+}
+
+static void dispatch_overlaps(void) {
+    for (unsigned index = 0; index < overlap_queue_count; index++) {
+        struct overlap_handler *event = &overlap_handlers[overlap_queue[index]];
+        event->queued = false;
+        const struct arcade_sprite *first = &sprites[event->first], *second = &sprites[event->second];
+        if (accepts_contact(first) && accepts_contact(second) && first->generation == event->first_generation &&
+            second->generation == event->second_generation) event->callback();
+    }
+    overlap_queue_count = 0;
 }
 
 struct wall_bounds {
@@ -478,13 +575,30 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
     return WALL_STOP;
 }
 
-void game_watch_tile(unsigned slot, const struct arcade_image *tile) {
-    watched_slot = slot;
-    watched_tile = tile;
+void game_register_tile_overlap(unsigned slots, const struct arcade_image *tile,
+        void (*callback)(unsigned, int32_t, int32_t)) {
+    if (tile_overlap_count == MAX_TILE_OVERLAP_HANDLERS) {
+        SDL_SetError("Too many Arcade tile overlap callbacks");
+        fail("Register Arcade tile overlap");
+    }
+    tile_overlap_handlers[tile_overlap_count++] = (struct tile_overlap_handler){slots, tile, callback};
+    tile_overlap_slots |= slots;
+}
+
+static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row, const struct arcade_image *tile) {
+    unsigned matches = 0;
+    for (unsigned index = 0; index < tile_overlap_count; index++) {
+        const struct tile_overlap_handler *handler = &tile_overlap_handlers[index];
+        if ((handler->slots & (1u << slot)) && tile_images_equal(tile, handler->tile)) matches |= 1u << index;
+    }
+    // PXT filters handlers before invoking any callback for the current location.
+    for (unsigned index = 0; index < tile_overlap_count; index++) {
+        if (matches & (1u << index)) tile_overlap_handlers[index].callback(slot, column, row);
+    }
 }
 
 static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map) {
-    if (!watched_tile || watched_slot != slot) return;
+    if (!(tile_overlap_slots & (1u << slot))) return;
     const struct arcade_sprite *sprite = &sprites[slot];
     if (!sprite->alive || sprite->flags & (ARCADE_RELATIVE_TO_CAMERA | ARCADE_GHOST_THROUGH_TILES)) return;
     const struct wall_bounds ink = ink_bounds(sprite);
@@ -506,9 +620,7 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
     }
     for (unsigned index = 0; index < count; index++) {
         const int32_t column = contacts[index].column, row = contacts[index].row;
-        if (tile_images_equal(&map->images[map_tile_index(map, column, row)], watched_tile)) {
-            arcade_overlap_tile(column, row);
-        }
+        dispatch_tile_overlaps(slot, column, row, &map->images[map_tile_index(map, column, row)]);
     }
 }
 
@@ -708,7 +820,7 @@ static int integrate_axis(int32_t *speed, int32_t acceleration, int32_t friction
     return (previous + *speed) * (millis / 2) / 1000;
 }
 
-static bool update_velocity(uint64_t delta) {
+static unsigned update_velocity(uint64_t delta) {
     const int millis = delta < MAX_TIME_STEP ? (int)delta : MAX_TIME_STEP;
     const int steps = (millis * MAX_SPEED / 2 + 500) / 1000;
     struct moving_sprite {
@@ -721,7 +833,7 @@ static bool update_velocity(uint64_t delta) {
         const unsigned slot = creation_order[index];
         struct arcade_sprite *sprite = &sprites[slot];
         if (!sprite->vx_fp && !sprite->vy_fp && !sprite->ax_fp && !sprite->ay_fp && !has_screen_edges(sprite) &&
-            !(tilemap && watched_tile && watched_slot == slot)) continue;
+            !(overlap_slots & (1u << slot)) && !(tilemap && (tile_overlap_slots & (1u << slot)))) continue;
         const int dx = integrate_axis(&sprite->vx_fp, sprite->ax_fp, sprite->fx_fp, millis);
         const int dy = integrate_axis(&sprite->vy_fp, sprite->ay_fp, sprite->fy_fp, millis);
         int sx = dx, sy = dy;
@@ -732,7 +844,7 @@ static bool update_velocity(uint64_t delta) {
         moving[count++] = (struct moving_sprite){slot, dx, dy, sx, sy, true};
     }
 
-    bool watched_processed = false;
+    unsigned processed = 0;
     bool remaining = count > 0;
     // Visit each sprite before starting the next substep. Contacts may change
     // tiles or destroy sprites whose movement has already been prepared.
@@ -745,9 +857,11 @@ static bool update_velocity(uint64_t delta) {
             const int x = abs(motion->sx) > abs(motion->dx) ? motion->dx : motion->sx;
             const int y = abs(motion->sy) > abs(motion->dy) ? motion->dy : motion->sy;
             const int32_t vx = sprite->vx_fp, vy = sprite->vy_fp;
-            const struct motion_wall_response walls = move_sprite(motion->slot, sprite->x_fp + x, sprite->y_fp + y);
+            const int64_t next_x = sprite->x_fp + x, next_y = sprite->y_fp + y;
+            insert_overlap_sprite(motion->slot, next_x, next_y);
+            const struct motion_wall_response walls = move_sprite(motion->slot, next_x, next_y);
             if (sprite->alive && has_screen_edges(sprite)) constrain_to_screen(motion->slot);
-            if (watched_tile && motion->slot == watched_slot) watched_processed = true;
+            processed |= 1u << motion->slot;
             motion->dx = walls.x == WALL_STOP || (vx && !sprite->vx_fp) ? 0 : motion->dx - x;
             motion->dy = walls.y == WALL_STOP || (vy && !sprite->vy_fp) ? 0 : motion->dy - y;
             // MakeCode flips remaining tile motion at impact and again when
@@ -764,8 +878,10 @@ static bool update_velocity(uint64_t delta) {
                 (abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10);
             remaining |= motion->active;
         }
+        // Check the completed substep before fast sprites can separate again.
+        observe_overlaps();
     }
-    return watched_processed;
+    return processed;
 }
 
 void game_tone(int hz, int milliseconds) {
@@ -931,9 +1047,22 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         }
     }
     update_controlled_sprites();
-    const bool watched_processed = update_velocity(delta);
-    if (tilemap && !watched_processed) observe_tile_overlap(watched_slot, tilemap);
-    arcade_observe_overlap();
+    begin_overlap_grid();
+    const unsigned processed = update_velocity(delta);
+    if (tilemap && (tile_overlap_slots & ~processed)) {
+        for (unsigned index = 0; index < draw_count; index++) {
+            const unsigned slot = creation_order[index];
+            if (!(processed & (1u << slot))) observe_tile_overlap(slot, tilemap);
+        }
+    }
+    // Probe inputs can advance the frame without advancing physics time.
+    if (!overlap_grid.count && overlap_count) {
+        for (unsigned index = 0; index < draw_count; index++) {
+            const unsigned slot = creation_order[index];
+            insert_overlap_sprite(slot, sprites[slot].x_fp, sprites[slot].y_fp);
+        }
+        observe_overlaps();
+    }
     update_animations(delta);
     arcade_tick(millis);
     update_camera();
@@ -942,7 +1071,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     destroy_offscreen_sprites();
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
-    arcade_overlap();
+    dispatch_overlaps();
 }
 
 static const struct controller_button {

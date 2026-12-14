@@ -1,0 +1,13 @@
+{
+  "files": {
+    "test/basic-electron-compiled-matrix.test.mjs": {
+      "tests": 152,
+      "passed": 152,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": []
+    }
+  },
+  "events": 152
+}

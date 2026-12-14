@@ -1,0 +1,5 @@
+# I²C color, current, motion, light and air-quality snapshots on Pico 2
+
+Start the simulation and open the serial console. The program reads the TCS34725, INA219, MPU6050, VEML7700 and SGP30 on the same I²C bus.
+
+[Wiring, device APIs and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md)

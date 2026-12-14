@@ -1,0 +1,471 @@
+TAP version 13
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-basic/uef.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Input samples skip direct mode, partial lines and blocked GET requests
+ok 1 - Input samples skip direct mode, partial lines and blocked GET requests
+  ---
+  duration_ms: 5.163744
+  type: 'test'
+  ...
+# Subtest: The NMOS drive loads 37 pinned programs in order on regular and 6502 tours
+ok 2 - The NMOS drive loads 37 pinned programs in order on regular and 6502 tours
+  ---
+  duration_ms: 1601.680782
+  type: 'test'
+  ...
+# Subtest: The NMOS drive preserves all seven project formats across languages and both DODGEMS editions
+ok 3 - The NMOS drive preserves all seven project formats across languages and both DODGEMS editions
+  ---
+  duration_ms: 955.872605
+  type: 'test'
+  ...
+# Subtest: Integrated Electron with local OS and BASIC II ROMs
+    # Subtest: Play keyboard from its packaged source
+    ok 1 - Play keyboard from its packaged source
+      ---
+      duration_ms: 1680.156479
+      type: 'test'
+      ...
+    # Subtest: Play de-keyboard from its packaged source
+    ok 2 - Play de-keyboard from its packaged source
+      ---
+      duration_ms: 2058.744785
+      type: 'test'
+      ...
+    # Subtest: Play sketch from its packaged source
+    ok 3 - Play sketch from its packaged source
+      ---
+      duration_ms: 970.492306
+      type: 'test'
+      ...
+    # Subtest: Play de-sketch from its packaged source
+    ok 4 - Play de-sketch from its packaged source
+      ---
+      duration_ms: 868.323958
+      type: 'test'
+      ...
+    # Subtest: Play piano from its packaged source
+    ok 5 - Play piano from its packaged source
+      ---
+      duration_ms: 1418.993307
+      type: 'test'
+      ...
+    # Subtest: Play de-piano from its packaged source
+    ok 6 - Play de-piano from its packaged source
+      ---
+      duration_ms: 760.938212
+      type: 'test'
+      ...
+    # Subtest: Play dodgems from its packaged source
+    ok 7 - Play dodgems from its packaged source
+      ---
+      duration_ms: 1099.747697
+      type: 'test'
+      ...
+    # Subtest: Play de-dodgems from its packaged source
+    ok 8 - Play de-dodgems from its packaged source
+      ---
+      duration_ms: 854.651869
+      type: 'test'
+      ...
+    # Subtest: Play biorhythms from its packaged source
+    ok 9 - Play biorhythms from its packaged source
+      ---
+      duration_ms: 573.875428
+      type: 'test'
+      ...
+    # Subtest: Play de-biorhythms from its packaged source
+    ok 10 - Play de-biorhythms from its packaged source
+      ---
+      duration_ms: 703.604012
+      type: 'test'
+      ...
+    # Subtest: Play clock from its packaged source
+    ok 11 - Play clock from its packaged source
+      ---
+      duration_ms: 180.071148
+      type: 'test'
+      ...
+    # Subtest: Play de-clock from its packaged source
+    ok 12 - Play de-clock from its packaged source
+      ---
+      duration_ms: 109.805985
+      type: 'test'
+      ...
+    # Subtest: Play gomoku from its packaged source
+    ok 13 - Play gomoku from its packaged source
+      ---
+      duration_ms: 327.739978
+      type: 'test'
+      ...
+    # Subtest: Play de-gomoku from its packaged source
+    ok 14 - Play de-gomoku from its packaged source
+      ---
+      duration_ms: 317.037895
+      type: 'test'
+      ...
+    # Subtest: Play message from its packaged source
+    ok 15 - Play message from its packaged source
+      ---
+      duration_ms: 327.238045
+      type: 'test'
+      ...
+    # Subtest: Play de-message from its packaged source
+    ok 16 - Play de-message from its packaged source
+      ---
+      duration_ms: 313.490312
+      type: 'test'
+      ...
+    # Subtest: Play patterns from its packaged source
+    ok 17 - Play patterns from its packaged source
+      ---
+      duration_ms: 181.472284
+      type: 'test'
+      ...
+    # Subtest: Play de-patterns from its packaged source
+    ok 18 - Play de-patterns from its packaged source
+      ---
+      duration_ms: 180.190727
+      type: 'test'
+      ...
+    # Subtest: Play marslander from its packaged source
+    ok 19 - Play marslander from its packaged source
+      ---
+      duration_ms: 654.677347
+      type: 'test'
+      ...
+    # Subtest: Play de-marslander from its packaged source
+    ok 20 - Play de-marslander from its packaged source
+      ---
+      duration_ms: 436.705471
+      type: 'test'
+      ...
+    # Subtest: Play bugzap from its packaged source
+    ok 21 - Play bugzap from its packaged source
+      ---
+      duration_ms: 729.637414
+      type: 'test'
+      ...
+    # Subtest: Play de-bugzap from its packaged source
+    ok 22 - Play de-bugzap from its packaged source
+      ---
+      duration_ms: 694.152182
+      type: 'test'
+      ...
+    # Subtest: Play island from its packaged source
+    ok 23 - Play island from its packaged source
+      ---
+      duration_ms: 892.524343
+      type: 'test'
+      ...
+    # Subtest: Play de-island from its packaged source
+    ok 24 - Play de-island from its packaged source
+      ---
+      duration_ms: 939.571065
+      type: 'test'
+      ...
+    # Subtest: Play planets from its packaged source
+    ok 25 - Play planets from its packaged source
+      ---
+      duration_ms: 391.6648
+      type: 'test'
+      ...
+    # Subtest: Play de-planets from its packaged source
+    ok 26 - Play de-planets from its packaged source
+      ---
+      duration_ms: 751.127855
+      type: 'test'
+      ...
+    # Subtest: Play bye from its packaged source
+    ok 27 - Play bye from its packaged source
+      ---
+      duration_ms: 57.152425
+      type: 'test'
+      ...
+    # Subtest: Play de-bye from its packaged source
+    ok 28 - Play de-bye from its packaged source
+      ---
+      duration_ms: 79.767045
+      type: 'test'
+      ...
+    # Subtest: Play greeter from its packaged source
+    ok 29 - Play greeter from its packaged source
+      ---
+      duration_ms: 676.338253
+      type: 'test'
+      ...
+    # Subtest: Play de-greeter from its packaged source
+    ok 30 - Play de-greeter from its packaged source
+      ---
+      duration_ms: 869.171223
+      type: 'test'
+      ...
+    # Subtest: Play rivergame from its packaged source
+    ok 31 - Play rivergame from its packaged source
+      ---
+      duration_ms: 1362.79603
+      type: 'test'
+      ...
+    # Subtest: Play de-rivergame from its packaged source
+    ok 32 - Play de-rivergame from its packaged source
+      ---
+      duration_ms: 1050.867465
+      type: 'test'
+      ...
+    # Subtest: Play turtle from its packaged source
+    ok 33 - Play turtle from its packaged source
+      ---
+      duration_ms: 467.850806
+      type: 'test'
+      ...
+    # Subtest: Play de-turtle from its packaged source
+    ok 34 - Play de-turtle from its packaged source
+      ---
+      duration_ms: 731.148953
+      type: 'test'
+      ...
+    # Subtest: Play solver from its packaged source
+    ok 35 - Play solver from its packaged source
+      ---
+      duration_ms: 1247.170168
+      type: 'test'
+      ...
+    # Subtest: Play de-solver from its packaged source
+    ok 36 - Play de-solver from its packaged source
+      ---
+      duration_ms: 1267.287042
+      type: 'test'
+      ...
+    # Subtest: 37-file tour in en
+    ok 37 - 37-file tour in en
+      ---
+      duration_ms: 14363.524735
+      type: 'test'
+      ...
+    # Subtest: 37-file tour6502 in en
+    ok 38 - 37-file tour6502 in en
+      ---
+      duration_ms: 12854.606854
+      type: 'test'
+      ...
+    # Subtest: 37-file tour in de
+    ok 39 - 37-file tour in de
+      ---
+      duration_ms: 12070.674985
+      type: 'test'
+      ...
+    # Subtest: 37-file tour6502 in de
+    ok 40 - 37-file tour6502 in de
+      ---
+      duration_ms: 12736.654152
+      type: 'test'
+      ...
+    # Subtest: Language switch and CHAIN return to an edited INTRO
+    ok 41 - Language switch and CHAIN return to an edited INTRO
+      ---
+      duration_ms: 619.362894
+      type: 'test'
+      ...
+    # Subtest: Visit boots directly and passes the language and visit count to INTRO
+    ok 42 - Visit boots directly and passes the language and visit count to INTRO
+      ---
+      duration_ms: 257.032839
+      type: 'test'
+      ...
+    # Subtest: Edited INPUT LINE waits for Return and supports correction
+    ok 43 - Edited INPUT LINE waits for Return and supports correction
+      ---
+      duration_ms: 15.080967
+      type: 'test'
+      ...
+    # Subtest: Unknown CHAIN, repeated automatic loads and absent data fail explicitly
+    ok 44 - Unknown CHAIN, repeated automatic loads and absent data fail explicitly
+      ---
+      duration_ms: 137.461876
+      type: 'test'
+      ...
+    # Subtest: piano save on EN → open and save on DE → open and save on EN
+    ok 45 - piano save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 2536.953127
+      type: 'test'
+      ...
+    # Subtest: sketch save on EN → open and save on DE → open and save on EN
+    ok 46 - sketch save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 3609.969324
+      type: 'test'
+      ...
+    # Subtest: solver save on EN → open and save on DE → open and save on EN
+    ok 47 - solver save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 4673.312364
+      type: 'test'
+      ...
+    # Subtest: patterns save on EN → open and save on DE → open and save on EN
+    ok 48 - patterns save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 714.548151
+      type: 'test'
+      ...
+    # Subtest: turtle save on EN → open and save on DE → open and save on EN
+    ok 49 - turtle save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 1749.717331
+      type: 'test'
+      ...
+    # Subtest: keyboard save on EN → open and save on DE → open and save on EN
+    ok 50 - keyboard save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 7370.271888
+      type: 'test'
+      ...
+    # Subtest: dodgems save on EN → open and save on DE → open and save on EN
+    ok 51 - dodgems save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 1254.79798
+      type: 'test'
+      ...
+    1..51
+ok 4 - Integrated Electron with local OS and BASIC II ROMs
+  ---
+  duration_ms: 102391.73736
+  type: 'test'
+  ...
+# Subtest: Integrated Electron runs the opt-in 6502 gallery rows
+    # Subtest: en biorhythms standalone and return to INTRO
+    ok 1 - en biorhythms standalone and return to INTRO
+      ---
+      duration_ms: 1010.376775
+      type: 'test'
+      ...
+    # Subtest: en marslander standalone and return to INTRO
+    ok 2 - en marslander standalone and return to INTRO
+      ---
+      duration_ms: 1129.604176
+      type: 'test'
+      ...
+    # Subtest: en dodgems standalone and return to INTRO
+    ok 3 - en dodgems standalone and return to INTRO
+      ---
+      duration_ms: 1826.114399
+      type: 'test'
+      ...
+    # Subtest: de biorhythms standalone and return to INTRO
+    ok 4 - de biorhythms standalone and return to INTRO
+      ---
+      duration_ms: 966.431575
+      type: 'test'
+      ...
+    # Subtest: de marslander standalone and return to INTRO
+    ok 5 - de marslander standalone and return to INTRO
+      ---
+      duration_ms: 964.175395
+      type: 'test'
+      ...
+    # Subtest: de dodgems standalone and return to INTRO
+    ok 6 - de dodgems standalone and return to INTRO
+      ---
+      duration_ms: 1678.991492
+      type: 'test'
+      ...
+    # Subtest: Edited 6502 INTRO retains the accelerated roster after changing language
+    ok 7 - Edited 6502 INTRO retains the accelerated roster after changing language
+      ---
+      duration_ms: 535.356309
+      type: 'test'
+      ...
+    # Subtest: Board nine BEST survives accelerated DE → accelerated EN → gallery DE
+    ok 8 - Board nine BEST survives accelerated DE → accelerated EN → gallery DE
+      ---
+      duration_ms: 48780.822825
+      type: 'test'
+      ...
+    1..8
+ok 5 - Integrated Electron runs the opt-in 6502 gallery rows
+  ---
+  duration_ms: 57962.594195
+  type: 'test'
+  ...
+# Subtest: Packaged BIORHYTHMS preserves calendar limits and improves plot cycles and workspace
+    # Subtest: en standalone
+    ok 1 - en standalone
+      ---
+      duration_ms: 18550.887043
+      type: 'test'
+      ...
+    # {"basic":{"freeAtKey":486,"firstPlotCycles":12364030,"widePlotCycles":15726203},"trial":{"freeAtKey":631,"firstPlotCycles":9341043,"widePlotCycles":9998063}}
+    # Subtest: en visit
+    ok 2 - en visit
+      ---
+      duration_ms: 22339.262252
+      type: 'test'
+      ...
+    # {"basic":{"freeAtKey":421,"firstPlotCycles":12364817,"widePlotCycles":15740191},"trial":{"freeAtKey":566,"firstPlotCycles":9336636,"widePlotCycles":9993481}}
+    # Subtest: de standalone
+    ok 3 - de standalone
+      ---
+      duration_ms: 17836.070961
+      type: 'test'
+      ...
+    # {"basic":{"freeAtKey":419,"firstPlotCycles":12345210,"widePlotCycles":15702721},"trial":{"freeAtKey":564,"firstPlotCycles":9321000,"widePlotCycles":9977561}}
+    # Subtest: de visit
+    ok 4 - de visit
+      ---
+      duration_ms: 17341.923333
+      type: 'test'
+      ...
+    # {"basic":{"freeAtKey":354,"firstPlotCycles":12351501,"widePlotCycles":15728307},"trial":{"freeAtKey":499,"firstPlotCycles":9320005,"widePlotCycles":9976753}}
+    1..4
+ok 6 - Packaged BIORHYTHMS preserves calendar limits and improves plot cycles and workspace
+  ---
+  duration_ms: 76679.066737
+  type: 'test'
+  ...
+# Subtest: BIORHYTHMS compares the complete input frame across both real cursor phases without mutating it
+ok 7 - BIORHYTHMS compares the complete input frame across both real cursor phases without mutating it
+  ---
+  duration_ms: 5.562064
+  type: 'test'
+  ...
+# Subtest: BIORHYTHMS keeps every neighboring and distant pixel in the frame comparison
+ok 8 - BIORHYTHMS keeps every neighboring and distant pixel in the frame comparison
+  ---
+  duration_ms: 9.819897
+  type: 'test'
+  ...
+# Subtest: BIORHYTHMS does not normalize any pixels at its INKEY game checkpoints
+ok 9 - BIORHYTHMS does not normalize any pixels at its INKEY game checkpoints
+  ---
+  duration_ms: 1.021872
+  type: 'test'
+  ...
+# Subtest: BIORHYTHMS rejects a partial cursor instead of hiding a rendering defect
+ok 10 - BIORHYTHMS rejects a partial cursor instead of hiding a rendering defect
+  ---
+  duration_ms: 3.596414
+  type: 'test'
+  ...
+# Subtest: BIORHYTHMS rejects wrong cursor colors and alpha
+ok 11 - BIORHYTHMS rejects wrong cursor colors and alpha
+  ---
+  duration_ms: 4.559639
+  type: 'test'
+  ...
+# Subtest: BIORHYTHMS refuses a different frame layout or an unknown observation point
+ok 12 - BIORHYTHMS refuses a different frame layout or an unknown observation point
+  ---
+  duration_ms: 1.791131
+  type: 'test'
+  ...
+1..12
+# tests 75
+# suites 0
+# pass 75
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 240110.425672

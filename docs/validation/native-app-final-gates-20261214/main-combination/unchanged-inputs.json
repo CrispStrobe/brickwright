@@ -1,0 +1,1032 @@
+{
+  "note": "Recorded-input comparison after merging main through df76e896e4bda4259b6415da0cbbb113f048e8f4; final combined supplier installation is still pending. No ROM or compiled-matrix tests were repeated. The five native Arcade inputs are intentionally changed and separately requalified.",
+  "observedAt": "2026-12-14T08:19:33.378738+00:00",
+  "observedLocalHead": "0c59566f9d92b2df5cae9cf29469b61d6fa026fd",
+  "mergeHead": "df76e896e4bda4259b6415da0cbbb113f048e8f4",
+  "romSourceInputs": {
+    "crispbasic-compiler.lock.json": {
+      "recordedSha256": "33eef8db0b11c127ae1620839613ae605f22e718ca8c60c8042cca8fa60f6397",
+      "observedSha256": "33eef8db0b11c127ae1620839613ae605f22e718ca8c60c8042cca8fa60f6397",
+      "matches": true
+    },
+    "node_modules/bw-board/src/nmos6502.js": {
+      "recordedSha256": "8fe97022e6289f2468714c564abccfacdf563a3a062cda7d838512e6a947acb7",
+      "observedSha256": "8fe97022e6289f2468714c564abccfacdf563a3a062cda7d838512e6a947acb7",
+      "matches": true
+    },
+    "node_modules/bw-board/src/w65c02.js": {
+      "recordedSha256": "6a4582af2bcc7feb7a3807a1061d387d2216f113b726c5020788232a076b5340",
+      "observedSha256": "6a4582af2bcc7feb7a3807a1061d387d2216f113b726c5020788232a076b5340",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-archive.js": {
+      "recordedSha256": "ab8500cdda39809718c2b30c4a93c9dfc3a454247ff10b4a73856f6b0892b1de",
+      "observedSha256": "ab8500cdda39809718c2b30c4a93c9dfc3a454247ff10b4a73856f6b0892b1de",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii-catalog.js": {
+      "recordedSha256": "721a5fe46b679e078ecf49a6630f01bc2cc22e8b80ed8f8d97d64cc8b9c2b3bc",
+      "observedSha256": "721a5fe46b679e078ecf49a6630f01bc2cc22e8b80ed8f8d97d64cc8b9c2b3bc",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii-tokenize.js": {
+      "recordedSha256": "a896b8960905906f90643ea854e1a0e06d7fcdfd421bc17b5661927ed60b125e",
+      "observedSha256": "a896b8960905906f90643ea854e1a0e06d7fcdfd421bc17b5661927ed60b125e",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii.js": {
+      "recordedSha256": "b51c5da29de487225986bd5ece59d0a9138a823085033cefc7b97ccd694f7947",
+      "observedSha256": "b51c5da29de487225986bd5ece59d0a9138a823085033cefc7b97ccd694f7947",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-cpc-boot.js": {
+      "recordedSha256": "ea6ddab27ae9db3ceacc32ae8979ba9980b936197d6461e57e51a6430bce9249",
+      "observedSha256": "ea6ddab27ae9db3ceacc32ae8979ba9980b936197d6461e57e51a6430bce9249",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-cpc-catalog.js": {
+      "recordedSha256": "148043608e4e9f01ed5a374fdfb6ac5b25fc5e4afcc912c1ed0c3fe707c7995b",
+      "observedSha256": "148043608e4e9f01ed5a374fdfb6ac5b25fc5e4afcc912c1ed0c3fe707c7995b",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-cpc-records.js": {
+      "recordedSha256": "ba01ab35e0342740d85da4498db92751c2c32d8ebfc01c858b7dcec71d9931f2",
+      "observedSha256": "ba01ab35e0342740d85da4498db92751c2c32d8ebfc01c858b7dcec71d9931f2",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-cpc-work.js": {
+      "recordedSha256": "e91a47bcfe3d3bdb544491e53e06680d8d941d7f4ed21b5fe415ea8da92b67d8",
+      "observedSha256": "e91a47bcfe3d3bdb544491e53e06680d8d941d7f4ed21b5fe415ea8da92b67d8",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-cpc.js": {
+      "recordedSha256": "9cf4f4bfcc0a6cc3a0a578455cc5670bc69c6c95e073a697cb7e2bce08112fa3",
+      "observedSha256": "9cf4f4bfcc0a6cc3a0a578455cc5670bc69c6c95e073a697cb7e2bce08112fa3",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-full-intro.js": {
+      "recordedSha256": "6f0f87c2bae2aaaf5059642c2460a23b004b2185776402e6d8d7e97448ad3a69",
+      "observedSha256": "6f0f87c2bae2aaaf5059642c2460a23b004b2185776402e6d8d7e97448ad3a69",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-gallery.js": {
+      "recordedSha256": "bd7f648c7c0508e8fdbca159c90253e6c90374d1665e29a9c86711743a87b608",
+      "observedSha256": "bd7f648c7c0508e8fdbca159c90253e6c90374d1665e29a9c86711743a87b608",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-machine.js": {
+      "recordedSha256": "792573a87f3ee2a9640230073d3734b92656ff67575cce8fc97d17831c50dc5c",
+      "observedSha256": "792573a87f3ee2a9640230073d3734b92656ff67575cce8fc97d17831c50dc5c",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-pico.js": {
+      "recordedSha256": "73e3f11dfb218a6748fa1fcab8029343624fc8bd011af6e449acb1b281b0e50d",
+      "observedSha256": "73e3f11dfb218a6748fa1fcab8029343624fc8bd011af6e449acb1b281b0e50d",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-roms.js": {
+      "recordedSha256": "27633aaa27908ce4a39ca2e21bdf0d9ff5c0b4b376560b226a3c08947f9182d3",
+      "observedSha256": "27633aaa27908ce4a39ca2e21bdf0d9ff5c0b4b376560b226a3c08947f9182d3",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-session.js": {
+      "recordedSha256": "f5a9b2e1d8f324d0fbbe79b970317914051b6d3561891302785fea870df7170b",
+      "observedSha256": "f5a9b2e1d8f324d0fbbe79b970317914051b6d3561891302785fea870df7170b",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-tape-projects.js": {
+      "recordedSha256": "c8c09a4942ae8ed2c298d09e1319624319091f9408f08b7e812ebbac37c8c42f",
+      "observedSha256": "c8c09a4942ae8ed2c298d09e1319624319091f9408f08b7e812ebbac37c8c42f",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-tape.js": {
+      "recordedSha256": "ecd7c4369879a2ab5da0db49c10664a6ae1dc3a5ad783c4ccd1105dd21b62de1",
+      "observedSha256": "ecd7c4369879a2ab5da0db49c10664a6ae1dc3a5ad783c4ccd1105dd21b62de1",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-wasm-intro.js": {
+      "recordedSha256": "8b58c3f1242cd2235b5330f1a0685569d58aee37a42bd8585c959772b33b3767",
+      "observedSha256": "8b58c3f1242cd2235b5330f1a0685569d58aee37a42bd8585c959772b33b3767",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-wasm-records.js": {
+      "recordedSha256": "e543e52107f05ba670f11c0e8aebe63bf0a47b736f9224103042fdde4fe3ec3c",
+      "observedSha256": "e543e52107f05ba670f11c0e8aebe63bf0a47b736f9224103042fdde4fe3ec3c",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-wasm-session.js": {
+      "recordedSha256": "b9519ec8ed78390f06b1c283ad3e23a967d4bfda72c8642e9b4a67453e5c579b",
+      "observedSha256": "b9519ec8ed78390f06b1c283ad3e23a967d4bfda72c8642e9b4a67453e5c579b",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js": {
+      "recordedSha256": "7eda292c4b9bac3057367d7a280d9fca11808c07e8e1b7ac0e61a599b73f6a02",
+      "observedSha256": "7eda292c4b9bac3057367d7a280d9fca11808c07e8e1b7ac0e61a599b73f6a02",
+      "matches": true
+    },
+    "overlay/scratch-gui/src/lib/bw-basic/uef.js": {
+      "recordedSha256": "893c1f2bafb79d144ecc9d3879b3ed1ceb54f574723206d6e78d615ad725c9de",
+      "observedSha256": "893c1f2bafb79d144ecc9d3879b3ed1ceb54f574723206d6e78d615ad725c9de",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/biorhythms-de.wasm.bin": {
+      "recordedSha256": "edecba8f3364eae947e58f70b6e67af401fa40354b9405e71eafbf18b9e252cb",
+      "observedSha256": "edecba8f3364eae947e58f70b6e67af401fa40354b9405e71eafbf18b9e252cb",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/biorhythms-en.wasm.bin": {
+      "recordedSha256": "d8ac904094f172512c9cc9da037db8b295857d54ec84150a74e8e5b81b7a1290",
+      "observedSha256": "d8ac904094f172512c9cc9da037db8b295857d54ec84150a74e8e5b81b7a1290",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/bugzap-de.wasm.bin": {
+      "recordedSha256": "cac7bb81511e88708f8b61809a231a5b6ef9896eecff365d7e22200eeecebb60",
+      "observedSha256": "cac7bb81511e88708f8b61809a231a5b6ef9896eecff365d7e22200eeecebb60",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/bugzap-en.wasm.bin": {
+      "recordedSha256": "e10c7695fc6b7540a86684a023c102393171469e5720bc708ffe550ec135dbfd",
+      "observedSha256": "e10c7695fc6b7540a86684a023c102393171469e5720bc708ffe550ec135dbfd",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/bye-de.wasm.bin": {
+      "recordedSha256": "579ac4d18df8134ee10d1080eda798bd22796d4425d965c5d90de10b1a898af9",
+      "observedSha256": "579ac4d18df8134ee10d1080eda798bd22796d4425d965c5d90de10b1a898af9",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/bye-en.wasm.bin": {
+      "recordedSha256": "6d6d8697ac46d10beb3589ccdc04a624352c74b4f4925012e2107940d14672a2",
+      "observedSha256": "6d6d8697ac46d10beb3589ccdc04a624352c74b4f4925012e2107940d14672a2",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/clock-de.wasm.bin": {
+      "recordedSha256": "3fe23670392a09c43d3c844b5cca99a064b1a392a0481485ab23bbe98c9e4b82",
+      "observedSha256": "3fe23670392a09c43d3c844b5cca99a064b1a392a0481485ab23bbe98c9e4b82",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/clock-en.wasm.bin": {
+      "recordedSha256": "8a91647001fac65517c45591ef7bdc24547771b3e2ad86d32691d8e0fbdbb781",
+      "observedSha256": "8a91647001fac65517c45591ef7bdc24547771b3e2ad86d32691d8e0fbdbb781",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/dodgems-de.wasm.bin": {
+      "recordedSha256": "f57ec579c31ca43cf33f3f8d1c9b790d948d541efdee361e2474c7bf48efd7a2",
+      "observedSha256": "f57ec579c31ca43cf33f3f8d1c9b790d948d541efdee361e2474c7bf48efd7a2",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/dodgems-en.wasm.bin": {
+      "recordedSha256": "25c194a3d444240e7bd6d227ad0f48c409a3c9531f5945ec8bc781d120ffa613",
+      "observedSha256": "25c194a3d444240e7bd6d227ad0f48c409a3c9531f5945ec8bc781d120ffa613",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/gomoku-de.wasm.bin": {
+      "recordedSha256": "626d409718343ac1003e32f8fbd591aa9e5b6736e16feabf4fb27d562e4e9c43",
+      "observedSha256": "626d409718343ac1003e32f8fbd591aa9e5b6736e16feabf4fb27d562e4e9c43",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/gomoku-en.wasm.bin": {
+      "recordedSha256": "4852fbad3518fe8d31bbeab824bd11cdee5ecd3340084948014d2c5a4629c294",
+      "observedSha256": "4852fbad3518fe8d31bbeab824bd11cdee5ecd3340084948014d2c5a4629c294",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/greeter-de.wasm.bin": {
+      "recordedSha256": "b5f94e463b2a0e104a10d642815b01171e8b26b058d3df27a34f65206e54d214",
+      "observedSha256": "b5f94e463b2a0e104a10d642815b01171e8b26b058d3df27a34f65206e54d214",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/greeter-en.wasm.bin": {
+      "recordedSha256": "0bc6aa2fb9ea8c458a9633c6f88f519a7620f93ef37267308bed98a798ba1928",
+      "observedSha256": "0bc6aa2fb9ea8c458a9633c6f88f519a7620f93ef37267308bed98a798ba1928",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/intro-de.wasm.bin": {
+      "recordedSha256": "c50ec98960be31028e6c126317ed065ab96d654f81463a3915a3aa5b00b66030",
+      "observedSha256": "c50ec98960be31028e6c126317ed065ab96d654f81463a3915a3aa5b00b66030",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/intro-en.wasm.bin": {
+      "recordedSha256": "7902a9c87b1c0e616e8062195cad6972494441b100c357efd850f6e6985789ce",
+      "observedSha256": "7902a9c87b1c0e616e8062195cad6972494441b100c357efd850f6e6985789ce",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/island-de.wasm.bin": {
+      "recordedSha256": "f29b03552fb346b31441bfca998ec0156046b1e1b6e224fb8a07db0441087bbb",
+      "observedSha256": "f29b03552fb346b31441bfca998ec0156046b1e1b6e224fb8a07db0441087bbb",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/island-en.wasm.bin": {
+      "recordedSha256": "ae6356d3d759fc1c32a4441370f68c75484abf2e975655e09d4394823cc261e2",
+      "observedSha256": "ae6356d3d759fc1c32a4441370f68c75484abf2e975655e09d4394823cc261e2",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/keyboard-de.wasm.bin": {
+      "recordedSha256": "9655481137dda455580429961ac8f1ed997db22f1f5db6fe444a209c5abc70db",
+      "observedSha256": "9655481137dda455580429961ac8f1ed997db22f1f5db6fe444a209c5abc70db",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/keyboard-en.wasm.bin": {
+      "recordedSha256": "b4d9463fb913209eac74781b3a8e3a1e61b27145e02be128a21388b23d52e24b",
+      "observedSha256": "b4d9463fb913209eac74781b3a8e3a1e61b27145e02be128a21388b23d52e24b",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/marslander-de.wasm.bin": {
+      "recordedSha256": "6e3f0b1d309d5356387f388febb1f4776afd95b135e6949e0f6444dd3549615e",
+      "observedSha256": "6e3f0b1d309d5356387f388febb1f4776afd95b135e6949e0f6444dd3549615e",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/marslander-en.wasm.bin": {
+      "recordedSha256": "1bafce234456ce4477fe2abae1fa013cf6bd0ad66887e7ed0b7ce1e9e5af4a32",
+      "observedSha256": "1bafce234456ce4477fe2abae1fa013cf6bd0ad66887e7ed0b7ce1e9e5af4a32",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/message-de.wasm.bin": {
+      "recordedSha256": "85572a2e847fd64ef2ff4bd71784b071c1a638dc5cad9da8f521b2d504bc9adc",
+      "observedSha256": "85572a2e847fd64ef2ff4bd71784b071c1a638dc5cad9da8f521b2d504bc9adc",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/message-en.wasm.bin": {
+      "recordedSha256": "688b47adaa29927e0c069a021b624c5a72cb29c2c93feb618c62d19de14d9993",
+      "observedSha256": "688b47adaa29927e0c069a021b624c5a72cb29c2c93feb618c62d19de14d9993",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/patterns-de.wasm.bin": {
+      "recordedSha256": "68c68b4e7bc8cfdb1fb6b34aa1f24e2ad35899a5c191f4590cafdb6d2b1b0ae5",
+      "observedSha256": "68c68b4e7bc8cfdb1fb6b34aa1f24e2ad35899a5c191f4590cafdb6d2b1b0ae5",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/patterns-en.wasm.bin": {
+      "recordedSha256": "a3d4ab3963d5c63bc69f3718027988741b5d34e4f4db790c75252bce015b1d85",
+      "observedSha256": "a3d4ab3963d5c63bc69f3718027988741b5d34e4f4db790c75252bce015b1d85",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/piano-de.wasm.bin": {
+      "recordedSha256": "0d98a92243e38d1b53c493eca87f8454b132f209528c47a8e9f1fa6a027c8556",
+      "observedSha256": "0d98a92243e38d1b53c493eca87f8454b132f209528c47a8e9f1fa6a027c8556",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/piano-en.wasm.bin": {
+      "recordedSha256": "963438711010cc289bff331475f79623f28a84748d873693ab871e1279e7588a",
+      "observedSha256": "963438711010cc289bff331475f79623f28a84748d873693ab871e1279e7588a",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/planets-de.wasm.bin": {
+      "recordedSha256": "cf942ca5a354973a035b3002bc04d0343b2e9d61817435ca478b71b70b235fc7",
+      "observedSha256": "cf942ca5a354973a035b3002bc04d0343b2e9d61817435ca478b71b70b235fc7",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/planets-en.wasm.bin": {
+      "recordedSha256": "8bf8efd56a8be1710b86df3cbad5741b5b62da24988cc414658987875741d37d",
+      "observedSha256": "8bf8efd56a8be1710b86df3cbad5741b5b62da24988cc414658987875741d37d",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/rivergame-de.wasm.bin": {
+      "recordedSha256": "ee01e015687a81f2527c7e7bf0747d4fe5d1a3f1da323fdb021ac8f98b630bb5",
+      "observedSha256": "ee01e015687a81f2527c7e7bf0747d4fe5d1a3f1da323fdb021ac8f98b630bb5",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/rivergame-en.wasm.bin": {
+      "recordedSha256": "41beebfb63083ebea2c7519e520ab8b822bd0949369109b76c40e9dd4d17a39c",
+      "observedSha256": "41beebfb63083ebea2c7519e520ab8b822bd0949369109b76c40e9dd4d17a39c",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/sketch-de.wasm.bin": {
+      "recordedSha256": "08161cc154d4b1b00e1e27abb9951aa56e052f2434855a603bb6bdf78ea7419f",
+      "observedSha256": "08161cc154d4b1b00e1e27abb9951aa56e052f2434855a603bb6bdf78ea7419f",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/sketch-en.wasm.bin": {
+      "recordedSha256": "9c92cfe8014d62d85eb063f97299dd3520ffb99599be6a6b9c3537a75a5c9557",
+      "observedSha256": "9c92cfe8014d62d85eb063f97299dd3520ffb99599be6a6b9c3537a75a5c9557",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/solver-de.wasm.bin": {
+      "recordedSha256": "1fe0420d6ec1eb07564079a0ee47d8057ca467f524f104935c261b1eb0a2af86",
+      "observedSha256": "1fe0420d6ec1eb07564079a0ee47d8057ca467f524f104935c261b1eb0a2af86",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/solver-en.wasm.bin": {
+      "recordedSha256": "e0d6ba624e25c8bcfe3a93859542d87e4132f33f54d9d5248df396d1b74625d2",
+      "observedSha256": "e0d6ba624e25c8bcfe3a93859542d87e4132f33f54d9d5248df396d1b74625d2",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/turtle-de.wasm.bin": {
+      "recordedSha256": "b78cc1412d6e25933d1b1278fde926dd251c1a09fb6b9d2702dc440592c28ae4",
+      "observedSha256": "b78cc1412d6e25933d1b1278fde926dd251c1a09fb6b9d2702dc440592c28ae4",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/electron-wasm/turtle-en.wasm.bin": {
+      "recordedSha256": "b1aff22188dff30608ae0dcaac1a85db19384193e7e2b9853e163991811c8762",
+      "observedSha256": "b1aff22188dff30608ae0dcaac1a85db19384193e7e2b9853e163991811c8762",
+      "matches": true
+    },
+    "overlay/scratch-gui/static/roms/bbcbasic.com": {
+      "recordedSha256": "833839801fe3edbb73b91613eb43ea6052822d2d09dafd08639d120ad3a6e1bd",
+      "observedSha256": "833839801fe3edbb73b91613eb43ea6052822d2d09dafd08639d120ad3a6e1bd",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/biorhythms.bas": {
+      "recordedSha256": "35428867c8dbf6a26389528a4d30d6fdcba2ceae478e716cc0f584571b6880e4",
+      "observedSha256": "35428867c8dbf6a26389528a4d30d6fdcba2ceae478e716cc0f584571b6880e4",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/bugzap.bas": {
+      "recordedSha256": "cf3b1010a6193d9856520ab7b6bc76235099b1c8c8fb120164255fc80f71a30b",
+      "observedSha256": "cf3b1010a6193d9856520ab7b6bc76235099b1c8c8fb120164255fc80f71a30b",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/bye.bas": {
+      "recordedSha256": "fb5998fd08d1326e20dbfb3c92fec1760b832e9d4bbced75038c8ec78f563333",
+      "observedSha256": "fb5998fd08d1326e20dbfb3c92fec1760b832e9d4bbced75038c8ec78f563333",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/clock.bas": {
+      "recordedSha256": "b89336e355dbf69f54cfe1cf17552784074590ae4e577a65368dd2940f5008fe",
+      "observedSha256": "b89336e355dbf69f54cfe1cf17552784074590ae4e577a65368dd2940f5008fe",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/dodgems.bas": {
+      "recordedSha256": "4572fd225b53d7cfd05c0ccfa49876936a51369b4de0831a36002af20692ffce",
+      "observedSha256": "4572fd225b53d7cfd05c0ccfa49876936a51369b4de0831a36002af20692ffce",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/gomoku.bas": {
+      "recordedSha256": "8b30127ef663ab2563ad66ae9094077d4669998a94e44739fd985c7bd3c57add",
+      "observedSha256": "8b30127ef663ab2563ad66ae9094077d4669998a94e44739fd985c7bd3c57add",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/greeter.bas": {
+      "recordedSha256": "b42c755cc5276227dc04e2bb363c2643f2f4696e3e7e860afb23e9c0e1800e9a",
+      "observedSha256": "b42c755cc5276227dc04e2bb363c2643f2f4696e3e7e860afb23e9c0e1800e9a",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/intro.bas": {
+      "recordedSha256": "38583f9011489419c64afa0629657d2471dd66160f45015fc7af2d55d9f73b10",
+      "observedSha256": "38583f9011489419c64afa0629657d2471dd66160f45015fc7af2d55d9f73b10",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/island.bas": {
+      "recordedSha256": "573aae739a6501f3c73fc521162a54d68fc0567c7ed5a8062de9be8cd2d2743f",
+      "observedSha256": "573aae739a6501f3c73fc521162a54d68fc0567c7ed5a8062de9be8cd2d2743f",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/keyboard.bas": {
+      "recordedSha256": "95a62d0e5fbfbad436a508da53f875a01e4ff8b6117b06526adb2b6d899cfc4f",
+      "observedSha256": "95a62d0e5fbfbad436a508da53f875a01e4ff8b6117b06526adb2b6d899cfc4f",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/marslander.bas": {
+      "recordedSha256": "2548ea46064dafbb4b8751a2d5263b366a84f8c4ae598db57c68883a6b68a940",
+      "observedSha256": "2548ea46064dafbb4b8751a2d5263b366a84f8c4ae598db57c68883a6b68a940",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/message.bas": {
+      "recordedSha256": "9d038605e571619eb6445619f8d022c84433783ec0941a340f487f425f1d8e3a",
+      "observedSha256": "9d038605e571619eb6445619f8d022c84433783ec0941a340f487f425f1d8e3a",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/patterns.bas": {
+      "recordedSha256": "51531685398ec8e488b4f3779db46ebd7287a518f342370146b23571eb6d13af",
+      "observedSha256": "51531685398ec8e488b4f3779db46ebd7287a518f342370146b23571eb6d13af",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/piano.bas": {
+      "recordedSha256": "d40d7b2b47e1560885b3845b801cb75cd7b2101edc79e7d0d90f550df2e9f3f2",
+      "observedSha256": "d40d7b2b47e1560885b3845b801cb75cd7b2101edc79e7d0d90f550df2e9f3f2",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/planets.bas": {
+      "recordedSha256": "4377d803558f08b2a317098c85c07ee841b74ff4d01de1dcf9a17090db64cf34",
+      "observedSha256": "4377d803558f08b2a317098c85c07ee841b74ff4d01de1dcf9a17090db64cf34",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/rivergame.bas": {
+      "recordedSha256": "3d309a535c186b67f4c188b2e2dcefa63265548959e0c875868a1d1e3eb32878",
+      "observedSha256": "3d309a535c186b67f4c188b2e2dcefa63265548959e0c875868a1d1e3eb32878",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/sketch.bas": {
+      "recordedSha256": "b89ac25fdf23a534a927b8d64ef27a75b6559000d2d433ef75fe04b0f9ae95de",
+      "observedSha256": "b89ac25fdf23a534a927b8d64ef27a75b6559000d2d433ef75fe04b0f9ae95de",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/solver.bas": {
+      "recordedSha256": "e95b98b7285e9aa95497ddefc6a0ed9e5a0647926265c4e05099c6fd2097a2a1",
+      "observedSha256": "e95b98b7285e9aa95497ddefc6a0ed9e5a0647926265c4e05099c6fd2097a2a1",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/turtle.bas": {
+      "recordedSha256": "96a836ec605d7e40fdc8f76780416139870e58e62a1b6c4043b2fed6f76182c4",
+      "observedSha256": "96a836ec605d7e40fdc8f76780416139870e58e62a1b6c4043b2fed6f76182c4",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/web/learning.mjs": {
+      "recordedSha256": "66707928e4b45c291827cb07c52a6dff7255bbc6d2f00ef49d2edb96031cd936",
+      "observedSha256": "66707928e4b45c291827cb07c52a6dff7255bbc6d2f00ef49d2edb96031cd936",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/web/lessons.mjs": {
+      "recordedSha256": "938c2435c104b76af50c1ba09dd751286a2a1ad59ed3fb0c57a2bf16a0d77dfa",
+      "observedSha256": "938c2435c104b76af50c1ba09dd751286a2a1ad59ed3fb0c57a2bf16a0d77dfa",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/web/player.mjs": {
+      "recordedSha256": "ba1e02167d9302751918a22e13798ae4f081977dff649004c48f1e6a4892773e",
+      "observedSha256": "ba1e02167d9302751918a22e13798ae4f081977dff649004c48f1e6a4892773e",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/web/projects.mjs": {
+      "recordedSha256": "d69198ddfa39dcb03fa2014c1173880ac550c3f7185d9bd7e5f343c57d7fed95",
+      "observedSha256": "d69198ddfa39dcb03fa2014c1173880ac550c3f7185d9bd7e5f343c57d7fed95",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/web/report.mjs": {
+      "recordedSha256": "1a7d97409247a5f7c9d7a6d4a5449e49c3d3a70ee2086483b8e327500e5e7fc6",
+      "observedSha256": "1a7d97409247a5f7c9d7a6d4a5449e49c3d3a70ee2086483b8e327500e5e7fc6",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/web/screen.mjs": {
+      "recordedSha256": "18dce342d73496e7e09340f4fa7cd5ae4013d35c64f3c4b4ab1bc55039ad3d1c",
+      "observedSha256": "18dce342d73496e7e09340f4fa7cd5ae4013d35c64f3c4b4ab1bc55039ad3d1c",
+      "matches": true
+    },
+    "packages/crisp-basic/examples/electron-starter/web/tour.mjs": {
+      "recordedSha256": "45aa0bf062d541eccdf6124954344d6ebb0e406a904e100628220897769f0921",
+      "observedSha256": "45aa0bf062d541eccdf6124954344d6ebb0e406a904e100628220897769f0921",
+      "matches": true
+    },
+    "packages/crisp-basic/scripts/electron-starter-locale.mjs": {
+      "recordedSha256": "0912bc197ace1dd3aa858969a8114019b3ac54f44089efa12c61dbe6e56836aa",
+      "observedSha256": "0912bc197ace1dd3aa858969a8114019b3ac54f44089efa12c61dbe6e56836aa",
+      "matches": true
+    },
+    "packages/crisp-basic/scripts/electron-starter-slim.mjs": {
+      "recordedSha256": "0f98f09c341290fa01fabe48e15b07bad8052c01da96aae3a8019b9bd3fd0c7f",
+      "observedSha256": "0f98f09c341290fa01fabe48e15b07bad8052c01da96aae3a8019b9bd3fd0c7f",
+      "matches": true
+    },
+    "packages/crisp-basic/scripts/electron-starter-solver.mjs": {
+      "recordedSha256": "1d471db9d55d79218df3562e2064428fe8e0b142b05d3fff334b7e41bfc0402f",
+      "observedSha256": "1d471db9d55d79218df3562e2064428fe8e0b142b05d3fff334b7e41bfc0402f",
+      "matches": true
+    },
+    "packages/crisp-basic/src/compiled-wasm-electron.mjs": {
+      "recordedSha256": "526cfed8243ed2a24f3ef6eb26969b9727376e94637e030af63ba93b54a8edd9",
+      "observedSha256": "526cfed8243ed2a24f3ef6eb26969b9727376e94637e030af63ba93b54a8edd9",
+      "matches": true
+    },
+    "packages/crisp-basic/src/compiled-wasm-session.mjs": {
+      "recordedSha256": "a8d8589a510ae909f35f69aa0c019c635cc9bd4b3056e3c3742d927323ef84d4",
+      "observedSha256": "a8d8589a510ae909f35f69aa0c019c635cc9bd4b3056e3c3742d927323ef84d4",
+      "matches": true
+    },
+    "packages/crisp-basic/src/compiled-wasm-worker.mjs": {
+      "recordedSha256": "5b45eab51d572b0d37db47e263e08cc3e2293d7b22ab1416c9ed01d537eb6a15",
+      "observedSha256": "5b45eab51d572b0d37db47e263e08cc3e2293d7b22ab1416c9ed01d537eb6a15",
+      "matches": true
+    },
+    "packages/crisp-basic/src/compiled-wasm-workspace.mjs": {
+      "recordedSha256": "9fcd8cd7c7b108611354f1c5b8e581f623411f154311b7538218e36dd680af90",
+      "observedSha256": "9fcd8cd7c7b108611354f1c5b8e581f623411f154311b7538218e36dd680af90",
+      "matches": true
+    },
+    "packages/crisp-basic/src/compiled-wasm.mjs": {
+      "recordedSha256": "a7f4b6314dbc3d9cd6bc02565784c36255f4daf964427ec652a1389186a5c7e3",
+      "observedSha256": "a7f4b6314dbc3d9cd6bc02565784c36255f4daf964427ec652a1389186a5c7e3",
+      "matches": true
+    },
+    "packages/crisp-basic/src/graphics-protocol.mjs": {
+      "recordedSha256": "ccad3ff62dbb937ba91aec363382269601abf1bd44b57fdd798871857264f385",
+      "observedSha256": "ccad3ff62dbb937ba91aec363382269601abf1bd44b57fdd798871857264f385",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-compact.mjs": {
+      "recordedSha256": "059c649a79d6a0f14ef49494829a4ea412d40620b50e102a739fcaff7d6d9868",
+      "observedSha256": "059c649a79d6a0f14ef49494829a4ea412d40620b50e102a739fcaff7d6d9868",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-cursor.mjs": {
+      "recordedSha256": "b5f35793e434d3f7d8cc4000054d5271ce6436d30001a30ce9e36092463dd4df",
+      "observedSha256": "b5f35793e434d3f7d8cc4000054d5271ce6436d30001a30ce9e36092463dd4df",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-dodgems.mjs": {
+      "recordedSha256": "cb04d2b47f6180fccec5d0a25f42deec603b868744c0abaa0c96bace5c999b1e",
+      "observedSha256": "cb04d2b47f6180fccec5d0a25f42deec603b868744c0abaa0c96bace5c999b1e",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-drawing.mjs": {
+      "recordedSha256": "2882e7e7b2a7396d602f6106efcf46086a94dbc205061d0b2a0a5375aee470e9",
+      "observedSha256": "2882e7e7b2a7396d602f6106efcf46086a94dbc205061d0b2a0a5375aee470e9",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-gomoku.mjs": {
+      "recordedSha256": "da9852c538a212cc2b339b800c1555da181025cdc8ed672f6361853a2bf8359f",
+      "observedSha256": "da9852c538a212cc2b339b800c1555da181025cdc8ed672f6361853a2bf8359f",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-input.mjs": {
+      "recordedSha256": "96dca5f0a8fde31061f969a27f721296475719b405b16ce1c8cf47a873343d27",
+      "observedSha256": "96dca5f0a8fde31061f969a27f721296475719b405b16ce1c8cf47a873343d27",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-intro.mjs": {
+      "recordedSha256": "ebfd8cb4667eae9c74e809caf61d52ce14cba506ba5664d6b65b5d52bd4bbe1e",
+      "observedSha256": "ebfd8cb4667eae9c74e809caf61d52ce14cba506ba5664d6b65b5d52bd4bbe1e",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-island.mjs": {
+      "recordedSha256": "3d5d42271360d71210c759da7d16a0c74db763f67736b0b145bd666eab7778c4",
+      "observedSha256": "3d5d42271360d71210c759da7d16a0c74db763f67736b0b145bd666eab7778c4",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-keyboard.mjs": {
+      "recordedSha256": "46138c0b4979c1b1fb4abbd4e4aad7d711aa9905ed850dcd0d647daac3300ecc",
+      "observedSha256": "46138c0b4979c1b1fb4abbd4e4aad7d711aa9905ed850dcd0d647daac3300ecc",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-lessons.mjs": {
+      "recordedSha256": "60db1923f615d2c4e2b5c1daf788c5bfd07dc043c901ddbde971b098d065df2f",
+      "observedSha256": "60db1923f615d2c4e2b5c1daf788c5bfd07dc043c901ddbde971b098d065df2f",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-locals.mjs": {
+      "recordedSha256": "b11c94b884937d24238d4e8c5e7d9fe0a5e2e09ba3a83163c8fe327e0763f531",
+      "observedSha256": "b11c94b884937d24238d4e8c5e7d9fe0a5e2e09ba3a83163c8fe327e0763f531",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-motion.mjs": {
+      "recordedSha256": "bf6f6c562d2290af07860440cae984786b691039b809690e97f8acb05e72052f",
+      "observedSha256": "bf6f6c562d2290af07860440cae984786b691039b809690e97f8acb05e72052f",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-patterns.mjs": {
+      "recordedSha256": "1b401c13ca5fcab4cbc21b255d8ded4172851136112efce1596026fca5fa8e09",
+      "observedSha256": "1b401c13ca5fcab4cbc21b255d8ded4172851136112efce1596026fca5fa8e09",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-piano.mjs": {
+      "recordedSha256": "89b87e51a5e53254df2f89a527bfa840fb522e2ce88bf7a67acad0b5f15e12f7",
+      "observedSha256": "89b87e51a5e53254df2f89a527bfa840fb522e2ce88bf7a67acad0b5f15e12f7",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-planets.mjs": {
+      "recordedSha256": "f066690e89a07fdd454585360cd470a6ea79f6808aada44f7abd57b2cecf142e",
+      "observedSha256": "f066690e89a07fdd454585360cd470a6ea79f6808aada44f7abd57b2cecf142e",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-projects.mjs": {
+      "recordedSha256": "9efb0e40d5fd9630e187194c6a3483c08639beb54082bfcc62da37f1a95a60e1",
+      "observedSha256": "9efb0e40d5fd9630e187194c6a3483c08639beb54082bfcc62da37f1a95a60e1",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-solver.mjs": {
+      "recordedSha256": "3fb3b84a353be0998688ca4b63a7e5c212bb91b4838041ca8fde45cdc283842e",
+      "observedSha256": "3fb3b84a353be0998688ca4b63a7e5c212bb91b4838041ca8fde45cdc283842e",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-tape.mjs": {
+      "recordedSha256": "0956abd1dd02b34b191d4e1e04f22eb6fa2414ed029e5b6633e800e1e1f673b2",
+      "observedSha256": "0956abd1dd02b34b191d4e1e04f22eb6fa2414ed029e5b6633e800e1e1f673b2",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii-turtle.mjs": {
+      "recordedSha256": "6b28b9bfac3eb6473675c0e6c1e35793d61f1e9b4dd1770bc1646b0b36b86dfd",
+      "observedSha256": "6b28b9bfac3eb6473675c0e6c1e35793d61f1e9b4dd1770bc1646b0b36b86dfd",
+      "matches": true
+    },
+    "scripts/lib/electron-basic-ii.mjs": {
+      "recordedSha256": "42742034329feeedcc9517531501d94995596e25f9445ecedaecd08d5a899511",
+      "observedSha256": "42742034329feeedcc9517531501d94995596e25f9445ecedaecd08d5a899511",
+      "matches": true
+    },
+    "scripts/lib/electron-cpc-clock.mjs": {
+      "recordedSha256": "63407d711537c06a14d71862ce1a443490fb42c572b7ccc0a6e0f03a903006aa",
+      "observedSha256": "63407d711537c06a14d71862ce1a443490fb42c572b7ccc0a6e0f03a903006aa",
+      "matches": true
+    },
+    "scripts/lib/electron-cpc-keyboard.mjs": {
+      "recordedSha256": "a39d6bad6666b4938fae9ebf92830b13505438fd97824cd4f175be869682ae0b",
+      "observedSha256": "a39d6bad6666b4938fae9ebf92830b13505438fd97824cd4f175be869682ae0b",
+      "matches": true
+    },
+    "scripts/lib/electron-cpc-page.check.mjs": {
+      "recordedSha256": "a58e7fa45c41dcd0d39c3ccea38c276b12d14ee24adf957330aaebbd23d59967",
+      "observedSha256": "a58e7fa45c41dcd0d39c3ccea38c276b12d14ee24adf957330aaebbd23d59967",
+      "matches": true
+    },
+    "scripts/lib/electron-cpc-runtime.mjs": {
+      "recordedSha256": "ceb5097b6124d9a0ff35649118a5bd84520507e9a93eca8f8e378aeb3dc11666",
+      "observedSha256": "ceb5097b6124d9a0ff35649118a5bd84520507e9a93eca8f8e378aeb3dc11666",
+      "matches": true
+    },
+    "scripts/lib/electron-cpc-screens.mjs": {
+      "recordedSha256": "260ae2aa03d4a2b6f73c2d238a248fc789b4d61d92ee0d8ec516ad8484f67635",
+      "observedSha256": "260ae2aa03d4a2b6f73c2d238a248fc789b4d61d92ee0d8ec516ad8484f67635",
+      "matches": true
+    },
+    "scripts/lib/electron-cpc-work.mjs": {
+      "recordedSha256": "29e6d10e400795b5cb9d6236ca9457032cd390d1aa9999c71361a3f381b9cb2e",
+      "observedSha256": "29e6d10e400795b5cb9d6236ca9457032cd390d1aa9999c71361a3f381b9cb2e",
+      "matches": true
+    },
+    "scripts/lib/electron-cpc.mjs": {
+      "recordedSha256": "c85dc9fd13c560a873447ce06db52cf8c1ee0c715f94955ce6cbe95c5b428ab9",
+      "observedSha256": "c85dc9fd13c560a873447ce06db52cf8c1ee0c715f94955ce6cbe95c5b428ab9",
+      "matches": true
+    },
+    "scripts/lib/electron-full-intro-journey.mjs": {
+      "recordedSha256": "e7e50c14dad3740a55ff1a174705eab6f72e19cc9d00324cffe7ac0f3adbe886",
+      "observedSha256": "e7e50c14dad3740a55ff1a174705eab6f72e19cc9d00324cffe7ac0f3adbe886",
+      "matches": true
+    },
+    "scripts/lib/electron-gallery-journey.mjs": {
+      "recordedSha256": "76bc7fa707d9cd97e6a0c1a2e4fd030e599b533b748035ad8b36aece9ef8618b",
+      "observedSha256": "76bc7fa707d9cd97e6a0c1a2e4fd030e599b533b748035ad8b36aece9ef8618b",
+      "matches": true
+    },
+    "scripts/lib/electron-motion-6502.mjs": {
+      "recordedSha256": "bdbc8fc28487059e92678e15eb0d4552e70db553863221a8ef7ebb4076b5f777",
+      "observedSha256": "bdbc8fc28487059e92678e15eb0d4552e70db553863221a8ef7ebb4076b5f777",
+      "matches": true
+    },
+    "scripts/lib/electron-profile-cpc.mjs": {
+      "recordedSha256": "9f7613862dc76b1d8a49005a1a5b9fbf1871d8a8c7c8b91d59c156e059531159",
+      "observedSha256": "9f7613862dc76b1d8a49005a1a5b9fbf1871d8a8c7c8b91d59c156e059531159",
+      "matches": true
+    },
+    "scripts/lib/electron-profile-sdl.mjs": {
+      "recordedSha256": "db62b2696d22afc082a6959021c145c3a679cda9b3f146f08336c9b1c2e7c391",
+      "observedSha256": "db62b2696d22afc082a6959021c145c3a679cda9b3f146f08336c9b1c2e7c391",
+      "matches": true
+    },
+    "scripts/lib/electron-project-budget.mjs": {
+      "recordedSha256": "0f116f6bd03a8087eb4686981721a9533c78e7bea9233a19d9fa42111b03861d",
+      "observedSha256": "0f116f6bd03a8087eb4686981721a9533c78e7bea9233a19d9fa42111b03861d",
+      "matches": true
+    },
+    "scripts/lib/electron-wasm-intro.mjs": {
+      "recordedSha256": "6003b4adf12c3351e815cb828137cfb8c2d668f3e3eab1d5fe66455a545dd374",
+      "observedSha256": "6003b4adf12c3351e815cb828137cfb8c2d668f3e3eab1d5fe66455a545dd374",
+      "matches": true
+    },
+    "scripts/lib/electron-wasm-records.mjs": {
+      "recordedSha256": "30593e8840c963e8b8120742e90b04f54b765966ac87e113e9114b208391474a",
+      "observedSha256": "30593e8840c963e8b8120742e90b04f54b765966ac87e113e9114b208391474a",
+      "matches": true
+    },
+    "scripts/lib/electron-wasm-source.mjs": {
+      "recordedSha256": "ebb2ba92b1143bc63c61f97d1a48f666ad18dee9840fc3f15823af85534274ae",
+      "observedSha256": "ebb2ba92b1143bc63c61f97d1a48f666ad18dee9840fc3f15823af85534274ae",
+      "matches": true
+    },
+    "scripts/lib/electron-z80-intro.mjs": {
+      "recordedSha256": "46de588a2987a72bcfeb4cbb7b84ddaaf28bd99e774be7a56281de683a3f7717",
+      "observedSha256": "46de588a2987a72bcfeb4cbb7b84ddaaf28bd99e774be7a56281de683a3f7717",
+      "matches": true
+    },
+    "scripts/lib/electron-z80-motion.mjs": {
+      "recordedSha256": "143b185238608828388c9e79064b7c0fdf3de5db5dbbd0646b4af513b43f4349",
+      "observedSha256": "143b185238608828388c9e79064b7c0fdf3de5db5dbbd0646b4af513b43f4349",
+      "matches": true
+    },
+    "scripts/lib/electron-z80-music.mjs": {
+      "recordedSha256": "2e4ab818ce3f80e635898c178428745908089e3c19e0758c2d99083cd5c365f0",
+      "observedSha256": "2e4ab818ce3f80e635898c178428745908089e3c19e0758c2d99083cd5c365f0",
+      "matches": true
+    },
+    "scripts/lib/electron-z80-records.mjs": {
+      "recordedSha256": "e79fa321aab03a6a0e3396f90e5577925247dde629910970bc395867932da66d",
+      "observedSha256": "e79fa321aab03a6a0e3396f90e5577925247dde629910970bc395867932da66d",
+      "matches": true
+    },
+    "scripts/lib/electron-z80-render.mjs": {
+      "recordedSha256": "9a4460296614bbd1084e7d6c850bb8dfd581bf3675219fb77b2ab19b474c4704",
+      "observedSha256": "9a4460296614bbd1084e7d6c850bb8dfd581bf3675219fb77b2ab19b474c4704",
+      "matches": true
+    },
+    "scripts/lib/electron-z80-turtle.mjs": {
+      "recordedSha256": "3b5b1b0be9c35a8769445da28beff2f733e836f6fdc6166f6d7be82038eb9a8a",
+      "observedSha256": "3b5b1b0be9c35a8769445da28beff2f733e836f6fdc6166f6d7be82038eb9a8a",
+      "matches": true
+    },
+    "scripts/lib/electron-z80.mjs": {
+      "recordedSha256": "f6a30b5a00a06870455e76327477e86cc7d203e21629a7ffa97fdc69bdd6eb17",
+      "observedSha256": "f6a30b5a00a06870455e76327477e86cc7d203e21629a7ffa97fdc69bdd6eb17",
+      "matches": true
+    },
+    "scripts/lib/test-census-reporter.mjs": {
+      "recordedSha256": "b2a6737c63ac84d8cd74fdbe3aac3a7cd6f3708a8baacef79cf2a2982317b6ce",
+      "observedSha256": "b2a6737c63ac84d8cd74fdbe3aac3a7cd6f3708a8baacef79cf2a2982317b6ce",
+      "matches": true
+    },
+    "scripts/package-crispbasic.mjs": {
+      "recordedSha256": "eca57b830dd8e209eb59c427f0d4d14f028aefc966128171963967e4618d5837",
+      "observedSha256": "eca57b830dd8e209eb59c427f0d4d14f028aefc966128171963967e4618d5837",
+      "matches": true
+    },
+    "scripts/package-electron-basic-ii.mjs": {
+      "recordedSha256": "6a56dc63d7f877ddebe56ce30df7790ddd2e6aa27a0ed8233735909e885c9e1d",
+      "observedSha256": "6a56dc63d7f877ddebe56ce30df7790ddd2e6aa27a0ed8233735909e885c9e1d",
+      "matches": true
+    },
+    "scripts/probe-electron-6502-sessions.mjs": {
+      "recordedSha256": "97bfa235e80f61a6f1b4da6f69488cea4a94d71dcb04cf3d4e6adb12c3154d91",
+      "observedSha256": "97bfa235e80f61a6f1b4da6f69488cea4a94d71dcb04cf3d4e6adb12c3154d91",
+      "matches": true
+    },
+    "scripts/probe-electron-basic-ii.mjs": {
+      "recordedSha256": "70192d6dd7ee651e5f858ebb878aaaa124e9dc2c4c30876748b19c1e0c900015",
+      "observedSha256": "70192d6dd7ee651e5f858ebb878aaaa124e9dc2c4c30876748b19c1e0c900015",
+      "matches": true
+    },
+    "scripts/probe-electron-cassette.mjs": {
+      "recordedSha256": "92189a0ad97519b35253e0322f466a2eb2b52305627891cd3669a5a74c560bf0",
+      "observedSha256": "92189a0ad97519b35253e0322f466a2eb2b52305627891cd3669a5a74c560bf0",
+      "matches": true
+    },
+    "scripts/probe-electron-compilers.mjs": {
+      "recordedSha256": "b88d41e93737aad471e0d94625b63f3c9e494ef8c9ed4e91a0f510bab169ace6",
+      "observedSha256": "b88d41e93737aad471e0d94625b63f3c9e494ef8c9ed4e91a0f510bab169ace6",
+      "matches": true
+    },
+    "scripts/probe-electron-cpc-sessions.mjs": {
+      "recordedSha256": "77b53b4ae1fd4540b2637a09fadbf7c756786e447e6808dedbe022e8a0670f0d",
+      "observedSha256": "77b53b4ae1fd4540b2637a09fadbf7c756786e447e6808dedbe022e8a0670f0d",
+      "matches": true
+    },
+    "scripts/probe-electron-cpc.mjs": {
+      "recordedSha256": "73882b24d81f6766ea3f9c21160954c45a442c21537254b74da07a8614be45cc",
+      "observedSha256": "73882b24d81f6766ea3f9c21160954c45a442c21537254b74da07a8614be45cc",
+      "matches": true
+    },
+    "scripts/probe-electron-historical.mjs": {
+      "recordedSha256": "606b7c7940289d3c318d5b202c13655f05b97a204cfe86baa64ba6468827a2f7",
+      "observedSha256": "606b7c7940289d3c318d5b202c13655f05b97a204cfe86baa64ba6468827a2f7",
+      "matches": true
+    },
+    "scripts/probe-electron-memory.mjs": {
+      "recordedSha256": "87693dc720442be9ed647de04b2bd2bb1c752990f518d78a3555e4343a34a197",
+      "observedSha256": "87693dc720442be9ed647de04b2bd2bb1c752990f518d78a3555e4343a34a197",
+      "matches": true
+    },
+    "scripts/probe-electron-motion-6502.mjs": {
+      "recordedSha256": "4e10e4f19bb77543ce12bed89b63d33c427b24abfccfcd80d350d16a93b51ea7",
+      "observedSha256": "4e10e4f19bb77543ce12bed89b63d33c427b24abfccfcd80d350d16a93b51ea7",
+      "matches": true
+    },
+    "scripts/probe-electron-profiles.mjs": {
+      "recordedSha256": "22ba8da8d773145d14bd8150af6c9cf2480bdfbfc3925b90c7cb435c22ea8d7f",
+      "observedSha256": "22ba8da8d773145d14bd8150af6c9cf2480bdfbfc3925b90c7cb435c22ea8d7f",
+      "matches": true
+    },
+    "scripts/probe-electron-projects.mjs": {
+      "recordedSha256": "aa326cccaa41817f49947e05b96d9fa425988cecd1f57c76e3fe4d467bc575e0",
+      "observedSha256": "aa326cccaa41817f49947e05b96d9fa425988cecd1f57c76e3fe4d467bc575e0",
+      "matches": true
+    },
+    "scripts/probe-electron-wave-6502.mjs": {
+      "recordedSha256": "cc0aa5c19353af503cd1744f91dabec9410530dfe357faa320fa982a59570844",
+      "observedSha256": "cc0aa5c19353af503cd1744f91dabec9410530dfe357faa320fa982a59570844",
+      "matches": true
+    },
+    "test/helpers/electron-capacity-edits.mjs": {
+      "recordedSha256": "256894a7e16dee423fd3f110c78589664db19f93912f7de9d02c125791436dc7",
+      "observedSha256": "256894a7e16dee423fd3f110c78589664db19f93912f7de9d02c125791436dc7",
+      "matches": true
+    },
+    "test/helpers/electron-capacity-stage.mjs": {
+      "recordedSha256": "be3581f3fa65ea383d0100c803e2054a349702119bb3ae6443e5b7cc8e0ba9c4",
+      "observedSha256": "be3581f3fa65ea383d0100c803e2054a349702119bb3ae6443e5b7cc8e0ba9c4",
+      "matches": true
+    },
+    "test/helpers/electron-capacity.mjs": {
+      "recordedSha256": "9535b354c5e701a8036ca7574da7d4a72f43424c23504e433ba2e866a9c1884d",
+      "observedSha256": "9535b354c5e701a8036ca7574da7d4a72f43424c23504e433ba2e866a9c1884d",
+      "matches": true
+    },
+    "test/helpers/electron-learner.mjs": {
+      "recordedSha256": "1a4fec497c3ebd8bee9c7bfc758067a30cdb077127f8d4e550dc4f9a4d845162",
+      "observedSha256": "1a4fec497c3ebd8bee9c7bfc758067a30cdb077127f8d4e550dc4f9a4d845162",
+      "matches": true
+    },
+    "test/helpers/electron-starter.mjs": {
+      "recordedSha256": "fb6fe7a2ff178d6ac0d7da88aeea5bf5f9ccb3ca7468152ff56a09b75fa4b663",
+      "observedSha256": "fb6fe7a2ff178d6ac0d7da88aeea5bf5f9ccb3ca7468152ff56a09b75fa4b663",
+      "matches": true
+    },
+    "test/helpers/electron-wave-frame.mjs": {
+      "recordedSha256": "06fe976d421edbc02b039ddb7ef6791c356b98067331e66b2b182e5208a78e73",
+      "observedSha256": "06fe976d421edbc02b039ddb7ef6791c356b98067331e66b2b182e5208a78e73",
+      "matches": true
+    }
+  },
+  "romQualifiedTestFiles": {
+    "test/crispbasic-electron-machine.test.mjs": {
+      "recordedSha256": "3bdaafea2aad8b7dfd372ded89e69b6277a05f330253f387bbd2fcd84f499c74",
+      "observedSha256": "3bdaafea2aad8b7dfd372ded89e69b6277a05f330253f387bbd2fcd84f499c74",
+      "matches": true
+    },
+    "test/crispbasic-electron-session.test.mjs": {
+      "recordedSha256": "c862191a237c7138298e77c94fcc90513fa3f206adf3675e000bd8c45675ea91",
+      "observedSha256": "c862191a237c7138298e77c94fcc90513fa3f206adf3675e000bd8c45675ea91",
+      "matches": true
+    },
+    "test/electron-6502-sessions.test.mjs": {
+      "recordedSha256": "415bc098397ccdeb0d74fd462eb2b511fed0bf1322a9000a04c82559386bbbdd",
+      "observedSha256": "415bc098397ccdeb0d74fd462eb2b511fed0bf1322a9000a04c82559386bbbdd",
+      "matches": true
+    },
+    "test/electron-basic-ii-gallery.test.mjs": {
+      "recordedSha256": "8717ae51d38965c40ad450f30a1bc43347a145ce434fb97083e47cbba3218e3c",
+      "observedSha256": "8717ae51d38965c40ad450f30a1bc43347a145ce434fb97083e47cbba3218e3c",
+      "matches": true
+    },
+    "test/electron-cassette.test.mjs": {
+      "recordedSha256": "0ddb514e437520b56ad4ce876d45793ae9be83d7d9c2de1317118f2e6947e8d4",
+      "observedSha256": "0ddb514e437520b56ad4ce876d45793ae9be83d7d9c2de1317118f2e6947e8d4",
+      "matches": true
+    },
+    "test/electron-drawing.test.mjs": {
+      "recordedSha256": "143a3387e49b6d03ca2684de032bc53524e84b23cf7324e115064dcdad034933",
+      "observedSha256": "143a3387e49b6d03ca2684de032bc53524e84b23cf7324e115064dcdad034933",
+      "matches": true
+    },
+    "test/electron-gomoku.test.mjs": {
+      "recordedSha256": "60249d57768c83666c942c6bbd8adbb64e0e6677209ac7f2f339950f67873e88",
+      "observedSha256": "60249d57768c83666c942c6bbd8adbb64e0e6677209ac7f2f339950f67873e88",
+      "matches": true
+    },
+    "test/electron-historical.test.mjs": {
+      "recordedSha256": "4178931b58994346a7c36298adf66dc6aad48069d6a0bac476be7ed573fd2ee9",
+      "observedSha256": "4178931b58994346a7c36298adf66dc6aad48069d6a0bac476be7ed573fd2ee9",
+      "matches": true
+    },
+    "test/electron-keyboard.test.mjs": {
+      "recordedSha256": "6627882d26b83052074a22d2ac79619d16b0f9b3583ecbcf27469d07430f2bcb",
+      "observedSha256": "6627882d26b83052074a22d2ac79619d16b0f9b3583ecbcf27469d07430f2bcb",
+      "matches": true
+    },
+    "test/electron-learner-capacity.test.mjs": {
+      "recordedSha256": "d761117d87aaa9599d0d819ae9e0a3aede385038a63a0bd7e49fb64307e5b126",
+      "observedSha256": "d761117d87aaa9599d0d819ae9e0a3aede385038a63a0bd7e49fb64307e5b126",
+      "matches": true
+    },
+    "test/electron-memory.test.mjs": {
+      "recordedSha256": "dba2bc32bf0a7dba756f7b0d708072d44c4d99793d9d0d5f580ecbaf8c8f1706",
+      "observedSha256": "dba2bc32bf0a7dba756f7b0d708072d44c4d99793d9d0d5f580ecbaf8c8f1706",
+      "matches": true
+    },
+    "test/electron-motion-6502.test.mjs": {
+      "recordedSha256": "83414e8c31df23d60145e241a8e63d361ca4fbe4b0d62dde22589409f9c63b0c",
+      "observedSha256": "83414e8c31df23d60145e241a8e63d361ca4fbe4b0d62dde22589409f9c63b0c",
+      "matches": true
+    },
+    "test/electron-project-budget.test.mjs": {
+      "recordedSha256": "9247232134a44ae1163690a6517dd617407b1c7d889d3fff4916756bd02ec901",
+      "observedSha256": "9247232134a44ae1163690a6517dd617407b1c7d889d3fff4916756bd02ec901",
+      "matches": true
+    },
+    "test/electron-projection.test.mjs": {
+      "recordedSha256": "46476e683894a54872992e1462f2cfb6d661dedee182a2e9ad6c153cc9cf13af",
+      "observedSha256": "46476e683894a54872992e1462f2cfb6d661dedee182a2e9ad6c153cc9cf13af",
+      "matches": true
+    },
+    "test/electron-projects.test.mjs": {
+      "recordedSha256": "0664316cafa78fe725beffb843b752c1d7ba65a4308c8f3932b90b513c1eaeb5",
+      "observedSha256": "0664316cafa78fe725beffb843b752c1d7ba65a4308c8f3932b90b513c1eaeb5",
+      "matches": true
+    },
+    "test/electron-solver.test.mjs": {
+      "recordedSha256": "483db605feca843a186387f07c97d282b3225bdfdd9156d4c14ba4971ff86af3",
+      "observedSha256": "483db605feca843a186387f07c97d282b3225bdfdd9156d4c14ba4971ff86af3",
+      "matches": true
+    },
+    "test/electron-tape.test.mjs": {
+      "recordedSha256": "e77a6bf5fc9c50914e7f82995f182f7aa4880c5c81549942dc5cd97231c16468",
+      "observedSha256": "e77a6bf5fc9c50914e7f82995f182f7aa4880c5c81549942dc5cd97231c16468",
+      "matches": true
+    },
+    "test/electron-wave-6502.test.mjs": {
+      "recordedSha256": "417520f9f06ca750c959739303bf0b9bbb0249a4e10a9fca2e7158843ceea2c6",
+      "observedSha256": "417520f9f06ca750c959739303bf0b9bbb0249a4e10a9fca2e7158843ceea2c6",
+      "matches": true
+    },
+    "test/electron-wave-frame.test.mjs": {
+      "recordedSha256": "dedcd91c6bd615cc452e6cbf530cae5f21ba757a5884024812490de086475564",
+      "observedSha256": "dedcd91c6bd615cc452e6cbf530cae5f21ba757a5884024812490de086475564",
+      "matches": true
+    }
+  },
+  "compilerInputs": {
+    "test/basic-electron-compiled-matrix.test.mjs": {
+      "recordedSha256": "c760644f57f3a07f5fa6a4909e9e788af567c5ad0bc98f3e204f6ff8a129c307",
+      "observedSha256": "c760644f57f3a07f5fa6a4909e9e788af567c5ad0bc98f3e204f6ff8a129c307",
+      "matches": true
+    },
+    "test/crispbasic-wasm-build.test.mjs": {
+      "recordedSha256": "c37ce018b1b5145c34c432e73752f98ca188882304a0bea61a4abc1170fc010b",
+      "observedSha256": "c37ce018b1b5145c34c432e73752f98ca188882304a0bea61a4abc1170fc010b",
+      "matches": true
+    },
+    "services/crispbasic-wasm/server.mjs": {
+      "recordedSha256": "481b55a9d70158d80f0003a3e5405e39d99ca46058ebf08b21c933858df1ec4f",
+      "observedSha256": "481b55a9d70158d80f0003a3e5405e39d99ca46058ebf08b21c933858df1ec4f",
+      "matches": true
+    },
+    "scripts/probes/arcade-linux-aot/build.mjs": {
+      "recordedSha256": "56c0420715d42fc30eed08251619c201916586f2a7b1da5e0b0b252eeab05928",
+      "observedSha256": "56c0420715d42fc30eed08251619c201916586f2a7b1da5e0b0b252eeab05928",
+      "matches": true
+    },
+    "test/native-app-package/linux-provider.test.mjs": {
+      "recordedSha256": "c1c0e5d269d4241fffe73a2c0cc3dc0af3f820795bcbbb670ed26573a22c3a75",
+      "observedSha256": "c1c0e5d269d4241fffe73a2c0cc3dc0af3f820795bcbbb670ed26573a22c3a75",
+      "matches": true
+    },
+    "test/native-app-package/linux-package.test.mjs": {
+      "recordedSha256": "2590fc5c5bbba2bc8a1a1ac7a3f69df6ff0777c4123c17842628dc99669e87ba",
+      "observedSha256": "2590fc5c5bbba2bc8a1a1ac7a3f69df6ff0777c4123c17842628dc99669e87ba",
+      "matches": true
+    },
+    "scripts/probes/arcade-linux-aot/host.c": {
+      "recordedSha256": "d44e313122c27c6d1e282059efd41c005801a07b9cb615c940da5ece45e10f9e",
+      "observedSha256": "d5922ba839033d67ec209040e383dac166480adf8f66ee116ad41cf81d634183",
+      "matches": false
+    },
+    "scripts/probes/arcade-linux-aot/host.h": {
+      "recordedSha256": "4ceabda02689a6d0b0e50ebe81f14e7e844732152c62ca2c702c2860871a5f5b",
+      "observedSha256": "97f9fe1b68649101efb533fa9ddafcc7c954814669ddfe3696619d2df659b189",
+      "matches": false
+    },
+    "scripts/probes/arcade-linux-aot/lower.mjs": {
+      "recordedSha256": "ed586cb3a6e8d373dd0dc92150553ef4b0a4c1264856aa02185a7f252c958d3e",
+      "observedSha256": "682c1fac1478b12baa271e5b7a380ceb085ffb1e9dae8d87d92ed597db88188a",
+      "matches": false
+    },
+    "scripts/probes/arcade-linux-aot/verify.mjs": {
+      "recordedSha256": "b9dafa17f3b706cdfdf3879c55b2bcb48b27c4aeb641643e9050d9a83576b7c5",
+      "observedSha256": "cc3cee5a82c7ffda5171948dbaf5a68763cdff39e8c3021ad10a46f117bba280",
+      "matches": false
+    },
+    "scripts/probes/arcade-linux-aot/acceleration-game.ts": {
+      "recordedSha256": "47bfed6868bffd963638e1318f386876bae9dccd6e2350c5ec96f63813133214",
+      "observedSha256": "47bfed6868bffd963638e1318f386876bae9dccd6e2350c5ec96f63813133214",
+      "matches": true
+    },
+    "test/arcade-linux-aot-probe.test.mjs": {
+      "recordedSha256": "c3069972269775e412cee99814cf30ea2dd15bf53193feae280eabdc3c8abdfe",
+      "observedSha256": "528b6d1eeb49d2e22cdbabce54492d15da1d8af9a15c50b68f337f6e969ab348",
+      "matches": false
+    }
+  },
+  "intentionallyChangedNativeArcadeInputs": [
+    "scripts/probes/arcade-linux-aot/host.c",
+    "scripts/probes/arcade-linux-aot/host.h",
+    "scripts/probes/arcade-linux-aot/lower.mjs",
+    "scripts/probes/arcade-linux-aot/verify.mjs",
+    "test/arcade-linux-aot-probe.test.mjs"
+  ],
+  "compiledMatrixAndHttpInputs": [
+    "services/crispbasic-wasm/server.mjs",
+    "test/basic-electron-compiled-matrix.test.mjs",
+    "test/crispbasic-wasm-build.test.mjs"
+  ],
+  "summary": {
+    "romSourceRecords": 163,
+    "romQualifiedTestRecords": 19,
+    "romRecordMatches": 182,
+    "uniqueRomPaths": 182,
+    "romMismatches": {},
+    "compilerRecordedInputs": 12,
+    "compilerMatchedInputs": 7,
+    "compiledMatrixAndHttpMatchedInputs": 3,
+    "compilerMismatches": {
+      "scripts/probes/arcade-linux-aot/host.c": {
+        "recordedSha256": "d44e313122c27c6d1e282059efd41c005801a07b9cb615c940da5ece45e10f9e",
+        "observedSha256": "d5922ba839033d67ec209040e383dac166480adf8f66ee116ad41cf81d634183",
+        "matches": false
+      },
+      "scripts/probes/arcade-linux-aot/host.h": {
+        "recordedSha256": "4ceabda02689a6d0b0e50ebe81f14e7e844732152c62ca2c702c2860871a5f5b",
+        "observedSha256": "97f9fe1b68649101efb533fa9ddafcc7c954814669ddfe3696619d2df659b189",
+        "matches": false
+      },
+      "scripts/probes/arcade-linux-aot/lower.mjs": {
+        "recordedSha256": "ed586cb3a6e8d373dd0dc92150553ef4b0a4c1264856aa02185a7f252c958d3e",
+        "observedSha256": "682c1fac1478b12baa271e5b7a380ceb085ffb1e9dae8d87d92ed597db88188a",
+        "matches": false
+      },
+      "scripts/probes/arcade-linux-aot/verify.mjs": {
+        "recordedSha256": "b9dafa17f3b706cdfdf3879c55b2bcb48b27c4aeb641643e9050d9a83576b7c5",
+        "observedSha256": "cc3cee5a82c7ffda5171948dbaf5a68763cdff39e8c3021ad10a46f117bba280",
+        "matches": false
+      },
+      "test/arcade-linux-aot-probe.test.mjs": {
+        "recordedSha256": "c3069972269775e412cee99814cf30ea2dd15bf53193feae280eabdc3c8abdfe",
+        "observedSha256": "528b6d1eeb49d2e22cdbabce54492d15da1d8af9a15c50b68f337f6e969ab348",
+        "matches": false
+      }
+    },
+    "unexpectedCompilerMismatches": []
+  }
+}

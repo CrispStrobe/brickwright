@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {normalizeDeviceId} from './example-bench.js';
 
-const nativeId = /^crisplib-(?:avr|microbit-v2|pico|stc89|stm32g030|stm32|via|z80)-(.+?)-(ack-basic|ack-pascal|crispbasic|cowgol|logo|pascal)$/;
+const nativeId = /^crisplib-(?:avr|microbit-v2|pico2?|stc89|stm32g030|stm32|via|z80)-(.+?)-(ack-basic|ack-pascal|crispbasic|cowgol|logo|pascal)$/;
 const nativeToEditable = {'l293d': 'motor', 'button-led': 'gpio', keypad: 'keypad-4x4'};
 const languages = {basic: 'CrispBASIC', 'ack-basic': 'ACK EM BASIC', logo: 'CrispLogo',
     cowgol: 'Cowgol', pascal: 'ACK Pascal'};
@@ -28,7 +28,7 @@ const combinedDescription = {
 };
 
 const titleWithoutNativeTarget = title => Object.fromEntries(Object.entries(title).map(([locale, label]) => [
-    locale, label.replace(/^CrispLib (?:AVR|micro:bit V2|Pico|STC89|STM32G030|STM32F030|STM32|65C02|Z80)[ -]/, 'CrispLib ')
+    locale, label.replace(/^CrispLib (?:AVR|micro:bit V2|Pico(?: 2)?|STC89|STM32G030|STM32F030|STM32|65C02|Z80)[ -]/, 'CrispLib ')
         .replace(/ · [^·]+$/, '')
 ]));
 
@@ -54,8 +54,7 @@ export function crispLibExampleGallery (examples, editable) {
         const id = `crisplib-${family}`;
         const codeCard = codeCards.get(id);
         const title = nativeTitles[family];
-        const nativeDevices = [...byDevice.keys()].filter(device =>
-            Object.keys(languages).every(language => byDevice.get(device).has(language)));
+        const nativeDevices = [...byDevice.keys()];
         if (!nativeDevices.length) continue;
         for (const device of nativeDevices) {
             for (const entry of byDevice.get(device).values()) grouped.add(entry);
@@ -67,10 +66,17 @@ export function crispLibExampleGallery (examples, editable) {
         const transformRefused = {...codeCard?.transformRefused};
         for (const device of nativeDevices) delete transformRefused[device];
 
-        const variants = Object.entries(languages).map(([language, label]) => ({
-            ...(codeByLanguage.get(language) || {id: language, label}),
-            nativeByDevice: Object.fromEntries(nativeDevices.map(device => [device, byDevice.get(device).get(language)]))
-        }));
+        const variants = Object.entries(languages).flatMap(([language, label]) => {
+            const native = nativeDevices.filter(device => byDevice.get(device).has(language));
+            const code = codeByLanguage.get(language);
+            const available = [...new Set([...(code ? codeCard.targets : []), ...native])];
+            if (!available.length) return [];
+            return [{
+                ...(code || {id: language, label}),
+                availableDevices: available,
+                nativeByDevice: Object.fromEntries(native.map(device => [device, byDevice.get(device).get(language)]))
+            }];
+        });
         codeCards.set(id, {
             id, title: codeCard?.title || (title ? {en: `CrispLib ${title[0]}`, de: `CrispLib ${title[1]}`} :
                 titleWithoutNativeTarget(first.title)),
@@ -90,6 +96,9 @@ export function resolveCrispLibGalleryChoice (example, options = {}) {
     if (!variant) return {error: 'This Circuit example does not have the selected language.'};
     if (!example.targets.includes(device)) return {
         error: example.transformRefused[device] || `This Circuit example has no ${device} route.`
+    };
+    if (!variant.availableDevices.includes(device)) return {
+        error: `This Circuit example has no ${variant.label} firmware for ${device}.`
     };
     const native = variant.nativeByDevice[device];
     if (native) {

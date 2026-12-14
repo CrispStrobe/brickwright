@@ -87,6 +87,7 @@ test('resuming a clocked run clears the replay cursor without duplicating its la
 test('firmware replay captures the starting pose even if START advances before rendering', async () => {
     const {p} = pane();
     p.session.lockstep = true;
+    p.state.route = 'firmware';
     p.compileFirmware = () => ({program: {instructions: ['start']}});
     p.firmware = {program: {key: '["start"]', start: async () => p.session.tick(12)}};
     await p.runFirmware();
@@ -283,6 +284,7 @@ test('readings history clears on rewind or scene replacement and stays hidden du
     readings.sensor = distance(9);
     p.sample(80, true);
     assert.deepEqual(p.readingsRows().sensors[0].values, [9]);
+    p.state.status = 'paused';
     p.state.replayAt = 0;
     assert.deepEqual(p.readingsRows(), {motors: [], sensors: []});
     p.state.replayAt = null;
@@ -332,7 +334,8 @@ test('a short archived frame shows its age in milliseconds and announces it on t
     const ReplayPane = new Function('React', `${code}\nreturn ReplayPane;`)(React);
     const p = new ReplayPane();
     p.state = {status: 'paused', mode: 'simulate', replayAt: 0, replayFrames: 2};
-    p.replay = {frames: [{t: 0}, {t: 12}]};
+    p.session = {};
+    p.replay = {session: p.session, frames: [{t: 0}, {t: 12}]};
     p.text = {replay: 'Replay', replayNow: 'now'};
     const archived = renderToStaticMarkup(p.renderReplay());
     assert.match(archived, /aria-valuetext="−12 ms"/);
@@ -348,4 +351,221 @@ test('an invalid session time cannot replace the last valid simulation time show
     p.frame(10);
     assert.equal(p.state.simMs, 100);
     assert.deepEqual(times(p), []);
+});
+
+for (const replacement of ['closed scene', 'new scene', 'new runtime']) {
+    test(`an in-thread physics callback can move to a ${replacement} without publishing the old frame`, () => {
+        const {p, seen} = pane({status: 'running'});
+        p.props = {vm: {runtime: {}}};
+        p.last = 0;
+        p.session.tick = () => {
+            if (replacement === 'closed scene') p.session = null;
+            else if (replacement === 'new scene') p.session = {time: 500, viewSnapshot: () => ({bodyIds: []})};
+            else { p.props.vm.runtime = {}; p.session.time = 500; }
+        };
+        assert.doesNotThrow(() => p.frame(10));
+        assert.equal(p.state.simMs, 0);
+        assert.deepEqual(seen, []);
+    });
+}
+
+test('a Pause during first-pose collection prevents the animation frame from advancing the paused world', () => {
+    const {p} = pane({status: 'running'});
+    p.last = 0;
+    p.session.viewSnapshot = () => {
+        p.state.status = 'paused';
+        return {bodyIds: [], bodies: new Float32Array()};
+    };
+    p.frame(12);
+    assert.equal(p.session.time, 0);
+    assert.deepEqual(times(p), [0]);
+});
+
+test('a disposed Robot Lab frame does not schedule another callback', () => {
+    const {p, seen} = pane({status: 'running'});
+    p.raf = 42;
+    p.disposed = true;
+    p.frame(12);
+    assert.equal(p.raf, 42);
+    assert.deepEqual(times(p), []);
+    assert.deepEqual(seen, []);
+});
+
+test('an inert clock callback that replaces the active clock leaves the replacement installed', () => {
+    const {p} = pane({status: 'running'});
+    let stopped = 0;
+    const latest = {installed: true, noteFrame () {}, uninstall () { stopped++; }};
+    p.clock = {installed: true, noteFrame () { p.clock = latest; }};
+    p.frame(12);
+    assert.equal(p.clock, latest);
+    assert.equal(stopped, 0);
+    assert.deepEqual(times(p), []);
+});
+
+test('a queued frame failure does not mark a later scene as failed', () => {
+    const {p} = pane({status: 'running'});
+    const pending = [];
+    p.t = (_key, {error}) => error;
+    p.session.failed = new Error('Obsolete physics');
+    const apply = p.setState;
+    p.setState = update => pending.push(update);
+    p.frame(12);
+    p.session = {time: 0};
+    p.state.status = 'ready';
+    pending.forEach(apply);
+    assert.equal(p.state.status, 'ready');
+    assert.equal(p.state.message, undefined);
+});
+
+test('rendering with a replay cursor from an earlier scene cannot draw that scene’s pose', () => {
+    const {p, seen} = pane({status: 'paused'});
+    p.record(true);
+    p.record(false);
+    p.state.replayAt = 0;
+    const livePose = {bodyIds: ['replacement'], bodies: new Float32Array(7)};
+    p.session = {viewSnapshot: () => livePose};
+    p.renderScene();
+    assert.equal(seen.at(-1)[0], livePose);
+    assert.equal(seen.at(-1)[1].sampleInk, false);
+});
+
+test('a scene retired while obtaining a pose never renders into the retired view', () => {
+    const {p, seen} = pane();
+    p.session.viewSnapshot = () => {
+        p.session = {};
+        return {bodyIds: ['retired']};
+    };
+    p.renderScene();
+    assert.deepEqual(seen, []);
+});
+
+test('a paused replacement does not acquire a replay timeline until it runs', () => {
+    const {p} = pane({status: 'paused'});
+    p.record(true);
+    p.state.replayAt = 0;
+    p.session = {time: 0, viewSnapshot: () => ({bodyIds: ['new'], bodies: new Float32Array(7)})};
+    p.record(false);
+    assert.equal(p.replay, null);
+    assert.equal(p.state.replayAt, null);
+    assert.equal(p.state.replayFrames, 0);
+});
+
+test('two replay trims within a batched React update preserve the same selected pose', () => {
+    const {p} = pane({status: 'paused'});
+    for (const t of [0, 100, 200, 300]) {
+        p.session.time = t;
+        p.record(true);
+    }
+    const selected = p.replay.frames[2];
+    p.state.replayAt = 2;
+    const pending = [];
+    const apply = p.setState;
+    p.setState = update => pending.push(update);
+    p.session.time = 20050;
+    p.record(false);
+    p.session.time = 20150;
+    p.record(false);
+    pending.forEach(apply);
+    assert.equal(p.state.replayAt, 0);
+    assert.equal(p.replay.frames[p.state.replayAt], selected);
+});
+
+test('an archived-state update queued before Reset cannot advertise the old timeline', () => {
+    const {p} = pane({status: 'paused'});
+    const pending = [];
+    const apply = p.setState;
+    p.setState = update => pending.push(update);
+    p.record(true);
+    p.session.time = 30;
+    p.record(false);
+    p.session = {};
+    p.clearReplay();
+    pending.forEach(apply);
+    assert.equal(p.state.replayAt, null);
+    assert.equal(p.state.replayFrames, 0);
+});
+
+test('Pause exposes an unannounced replay frame even when its pose has not advanced', () => {
+    const {p} = pane({status: 'running'});
+    for (const t of [0, 50, 100]) {
+        p.session.time = t;
+        p.record(true);
+    }
+    assert.equal(p.state.replayFrames, 2);
+    p.state.status = 'paused';
+    p.record(false);
+    assert.equal(p.state.replayFrames, 3);
+});
+
+test('switching APIs in the same scene clears the old sensors without feeding them into new trends', () => {
+    const {p} = pane({status: 'running'});
+    p.api = deviceApi({}, {sensor: distance(3)});
+    p.sample(0, true);
+    p.api = deviceApi({}, {sensor: distance(8)});
+    assert.equal(p.readingsRows().sensors[0].now, '…');
+    p.sample(1, true);
+    assert.deepEqual(p.readingsRows().sensors[0].values, [8]);
+});
+
+test('a reading fetched while the API is replaced cannot publish into its replacement', () => {
+    const {p} = pane({status: 'running'});
+    const old = deviceApi({}, {sensor: distance(3)});
+    const latest = deviceApi({}, {sensor: distance(8)});
+    old.readSensor = () => {
+        p.api = latest;
+        return distance(3);
+    };
+    p.api = old;
+    p.sample(0, true);
+    assert.equal(p.readingsRows().sensors[0].now, '…');
+    p.sample(1, true);
+    assert.deepEqual(p.readingsRows().sensors[0].values, [8]);
+});
+
+test('removed sensors do not retain chart histories if later reattached to the same port', () => {
+    const initial = updateReadings(new Map(), deviceApi({}, {sensor: distance(3)}), 0, true);
+    const disconnected = updateReadings(initial, deviceApi(), 100, true);
+    assert.equal(disconnected.size, 0);
+    assert.equal(initial.get('sensor-sensor').values[0], 3);
+    const reattached = updateReadings(disconnected, deviceApi({}, {sensor: distance(8)}), 200, true);
+    assert.deepEqual(reattached.get('sensor-sensor').values, [8]);
+});
+
+test('an old sensor ray does not query the replacement API, even when the new sensor shares an ID', () => {
+    const {p} = pane();
+    p.session.model = {parts: [{id: 'sensor', part: 'a'}]};
+    p.lib = {CATALOG: new Map([['a', {probe: {origin: [0, 0, 0], direction: [0, 0, -1]}}]])};
+    p.api = deviceApi({}, {sensor: distance(3)});
+    const [ray] = p.sensorRays();
+    p.api = deviceApi({}, {sensor: distance(8)});
+    const reads = [];
+    p.api.readSensor = id => { reads.push(id); return distance(8); };
+    assert.equal(ray.lengthOf(), 0);
+    assert.deepEqual(reads, []);
+});
+
+test('the replay slider ignores a replaced scene and preserves the frame shown before the archive trimmed', () => {
+    const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
+    const {transformSync} = requireGui('@babel/core');
+    const React = requireGui('react');
+    const {code} = transformSync(`class ReplayPane {${range('    renderReplay () {', '    /** Slow motion:')}}`, {
+        babelrc: false, configFile: false, presets: [requireGui.resolve('@babel/preset-react')]
+    });
+    const ReplayPane = new Function('React', `${code}\nreturn ReplayPane;`)(React);
+    const p = new ReplayPane();
+    p.state = {status: 'paused', mode: 'simulate', replayAt: null, replayFrames: 4};
+    p.session = {};
+    p.replay = {session: p.session, frames: [0, 15, 20, 35].map(t => ({t}))};
+    p.text = {replay: 'Replay', replayNow: 'now'};
+    p.setState = update => Object.assign(p.state, typeof update === 'function' ? update(p.state) : update);
+    const slider = p.renderReplay().props.children.find(child => child.type === 'input');
+    p.replay.frames.shift();
+    slider.props.onChange({target: {value: '1'}});
+    assert.equal(p.replay.frames[p.state.replayAt].t, 15);
+    slider.props.onChange({target: {value: 'NaN'}});
+    assert.equal(p.state.replayAt, 0);
+    p.session = {};
+    p.state.replayAt = null;
+    slider.props.onChange({target: {value: '2'}});
+    assert.equal(p.state.replayAt, null);
 });

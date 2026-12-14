@@ -99,16 +99,27 @@ export class RenodeLockstepDriver {
 
     /** Starts the session (if managed), pauses the machine into lockstep and records t0. */
     async begin () {
-        if (this.state !== 'idle') throw new Error(`lockstep begin: the driver is ${this.state}`);
+        if (this.state !== 'idle' || this.ending) throw new Error(`lockstep begin: the driver is ${this.ending ? 'closing' : this.state}`);
         this.state = 'beginning';
+        this.beginning = Promise.resolve().then(() => this._begin());
+        return this.beginning;
+    }
+
+    async _begin () {
+        const checkOpen = () => {
+            if (this.ending) throw new DOMException('Lockstep was closed during startup.', 'AbortError');
+        };
         try {
+            checkOpen();
             if (this.manageSession) {
                 await this._call(LOCKSTEP_OPS.sessionStart, {backend: this.backend, ...(this.topology !== 'default' ? {topology: this.topology} : {})});
                 this.sessionOpen = true;
+                checkOpen();
             }
             // Gate on the running target, as the arena gates its ops on the first frame's
             // capabilities: an older runtime is "unsupported", never a failed lockstep.begin.
             const target = await this._call(LOCKSTEP_OPS.stateRead, {});
+            checkOpen();
             if (!advertisesLockstep(target)) throw new LockstepUnsupportedError();
             /** The running target's state.read frame: what beforeLockstep may adapt to (capabilities). */
             this.targetFrame = target;
@@ -117,10 +128,13 @@ export class RenodeLockstepDriver {
                 // stops a RUNNING emulation (renode-spike-prime#59), so resume it first.
                 await this.transport.call(LOCKSTEP_OPS.run, {}); // replies 'running' (text, not a frame)
             }
+            checkOpen();
             if (this.beforeLockstep) await this.beforeLockstep();
+            checkOpen();
             const frame = readSnapshot(await this._call(LOCKSTEP_OPS.begin, {quantumUs: this.quantumUs}));
             this.frame = frame;
             this.t0Ns = this.clockNs = frame.clockNs;
+            checkOpen();
             this.seq = frame.seq;
             this.identity = frameIdentity(frame);
             this.ports = frame.ports.map(p => ({...p}));
@@ -142,7 +156,7 @@ export class RenodeLockstepDriver {
      */
     async step ({shafts, sensors, hub, motorPorts}) {
         if (this.failed) throw this.failed;
-        if (this.state !== 'running') throw new Error(`lockstep step: the driver is ${this.state}`);
+        if (this.ending || this.state !== 'running') throw new Error(`lockstep step: the driver is ${this.ending ? 'closing' : this.state}`);
         if (this._busy) throw new Error('lockstep step: one exchange is already in flight');
         const expectClockNs = this.clockNs + this.quantumUs * 1000;
         const request = stepRequest({quantumUs: this.quantumUs, expectClockNs: this.clockNs, shafts, sensors, hub});
@@ -150,7 +164,7 @@ export class RenodeLockstepDriver {
         const started = now();
         try {
             const reply = await this._call(LOCKSTEP_OPS.step, request);
-            if (this.state !== 'running') throw new Error('lockstep step: the session ended during the exchange');
+            if (this.ending || this.state !== 'running') throw new Error('lockstep step: the session ended during the exchange');
             const read = readStepFrame(reply, {expectClockNs, lastSeq: this.seq, identity: this.identity,
                 quantumUs: this.quantumUs, motorPorts});
             this.clockNs = read.clockNs;
@@ -165,8 +179,10 @@ export class RenodeLockstepDriver {
         } catch (error) {
             // Desync, contract breach, transport failure: the emulator's state is no longer
             // the Lab's. Fail closed (§2.7).
-            this.failed = error;
-            this.state = 'failed';
+            if (!this.ending) {
+                this.failed = error;
+                this.state = 'failed';
+            }
             throw error;
         } finally {
             this._busy = false;
@@ -184,32 +200,37 @@ export class RenodeLockstepDriver {
         for (const fn of this.observers) fn(frame);
     }
 
-    /** Leaves lockstep and closes the session (if managed). Safe to call twice. */
-    async end () {
-        if (this.state === 'ended') return;
-        const wasRunning = this.state === 'running' || this.state === 'failed';
+    /** Leaves lockstep and closes the session; every caller waits for the same cleanup. */
+    end () {
+        this.ending ??= Promise.resolve().then(() => this._end());
+        return this.ending;
+    }
+
+    async _end () {
+        await this.beginning?.catch(() => {});
+        const stopProgram = this.state === 'running' ? this.beforeEnd : null;
+        this.state = 'ending';
+        this.beforeEnd = null;
         const errors = [];
-        if (this.state === 'running' && this.beforeEnd) {
-            const beforeEnd = this.beforeEnd;
-            this.beforeEnd = null;
-            this.state = 'ending';
-            try { await beforeEnd(); } catch (error) { errors.push(error); }
+        if (stopProgram) {
+            try { await stopProgram(); } catch (error) { errors.push(error); }
         }
-        this.state = 'ended';
-        if (wasRunning && this.t0Ns !== null) {
+        if (this.t0Ns !== null) {
             try { await this._call(LOCKSTEP_OPS.end, {}); } catch (error) { errors.push(error); }
         }
         if (this.sessionOpen) {
             this.sessionOpen = false;
             try { await this._call(LOCKSTEP_OPS.sessionClose, {}); } catch (error) { errors.push(error); }
         }
+        this.state = 'ended';
         if (this.onEnd) {
             const onEnd = this.onEnd;
             this.onEnd = null;
-            onEnd();
+            try { onEnd(); } catch (error) { errors.push(error); }
         }
         if (errors.length) throw errors[0];
     }
+
 }
 
 export {LockstepContractError, LockstepDesyncError, LockstepUnsupportedError};

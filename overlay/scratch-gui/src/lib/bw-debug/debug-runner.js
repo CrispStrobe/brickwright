@@ -2519,7 +2519,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const chipKind = isAvr ? 'arduino_uno'
             : device === 'stm32f030' ? 'stm32f030'
                 : device === 'microbit' || device === 'microbit-v2' ? 'microbit_v2'
-                    : ['pybadge', 'pybadge-lc', 'samd51', 'arcade'].includes(device) ? 'pybadge' : null;
+                    : device === 'pico2' ? 'pico2'
+                        : ['pybadge', 'pybadge-lc', 'samd51', 'arcade'].includes(device) ? 'pybadge' : null;
         if (!chipKind) {
             throw new Error(`LabWired has no admitted board model for '${device || 'this project'}'. `
                 + 'ATtiny85/88 stay on avr8js.');
@@ -5047,6 +5048,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // Otherwise the project's own device on its bench.
             const device = String((fw.wiredBoard && fw.device) || projectStc(null)?.device || '').toLowerCase();
             const chipKind = device === 'microbit' || device === 'microbit-v2' ? 'microbit_v2'
+                : device === 'pico2' ? 'pico2'
                 : ['pybadge', 'pybadge-lc', 'samd51', 'arcade'].includes(device) ? 'pybadge'
                     : device === 'stm32f030' ? 'stm32f030'
                         : ['arduino-uno', 'arduino-nano', 'atmega328p'].includes(device) ? 'arduino_uno' : null;

@@ -1,0 +1,824 @@
+TAP version 13
+# Subtest: the Arcade probe lowers the authored image, position, movement and tone to C
+ok 1 - the Arcade probe lowers the authored image, position, movement and tone to C
+  ---
+  duration_ms: 27.015603
+  type: 'test'
+  ...
+# Subtest: the Arcade probe refuses unsupported operations at the authored location
+ok 2 - the Arcade probe refuses unsupported operations at the authored location
+  ---
+  duration_ms: 27.55448
+  type: 'test'
+  ...
+# Subtest: integer and Boolean state, scoped values and typed procedures lower with authored locations
+ok 3 - integer and Boolean state, scoped values and typed procedures lower with authored locations
+  ---
+  duration_ms: 15.479077
+  type: 'test'
+  ...
+# Subtest: the value profile refuses fractional literal at an authored position
+ok 4 - the value profile refuses fractional literal at an authored position
+  ---
+  duration_ms: 1.74808
+  type: 'test'
+  ...
+# Subtest: the value profile refuses out-of-range literal at an authored position
+ok 5 - the value profile refuses out-of-range literal at an authored position
+  ---
+  duration_ms: 1.327737
+  type: 'test'
+  ...
+# Subtest: the value profile refuses number used as Boolean at an authored position
+ok 6 - the value profile refuses number used as Boolean at an authored position
+  ---
+  duration_ms: 1.195852
+  type: 'test'
+  ...
+# Subtest: the value profile refuses wrong argument type at an authored position
+ok 7 - the value profile refuses wrong argument type at an authored position
+  ---
+  duration_ms: 1.448116
+  type: 'test'
+  ...
+# Subtest: the value profile refuses mutated const at an authored position
+ok 8 - the value profile refuses mutated const at an authored position
+  ---
+  duration_ms: 1.250724
+  type: 'test'
+  ...
+# Subtest: the value profile refuses mixed comparison at an authored position
+ok 9 - the value profile refuses mixed comparison at an authored position
+  ---
+  duration_ms: 1.03972
+  type: 'test'
+  ...
+# Subtest: the value profile refuses unsupported division at an authored position
+ok 10 - the value profile refuses unsupported division at an authored position
+  ---
+  duration_ms: 0.859243
+  type: 'test'
+  ...
+# Subtest: the value profile refuses unbraced branch at an authored position
+ok 11 - the value profile refuses unbraced branch at an authored position
+  ---
+  duration_ms: 1.027352
+  type: 'test'
+  ...
+# Subtest: the value profile refuses procedural recursion at an authored position
+ok 12 - the value profile refuses procedural recursion at an authored position
+  ---
+  duration_ms: 0.941906
+  type: 'test'
+  ...
+# Subtest: the value profile refuses shadowed global at an authored position
+ok 13 - the value profile refuses shadowed global at an authored position
+  ---
+  duration_ms: 0.701049
+  type: 'test'
+  ...
+# Subtest: Arcade periodic callbacks lower in source order with independent deadlines
+ok 14 - Arcade periodic callbacks lower in source order with independent deadlines
+  ---
+  duration_ms: 15.131797
+  type: 'test'
+  ...
+# Subtest: the timing profile refuses zero period at an authored position
+ok 15 - the timing profile refuses zero period at an authored position
+  ---
+  duration_ms: 4.403085
+  type: 'test'
+  ...
+# Subtest: the timing profile refuses period outside the supported range at an authored position
+ok 16 - the timing profile refuses period outside the supported range at an authored position
+  ---
+  duration_ms: 6.891491
+  type: 'test'
+  ...
+# Subtest: the timing profile refuses computed period at an authored position
+ok 17 - the timing profile refuses computed period at an authored position
+  ---
+  duration_ms: 0.731243
+  type: 'test'
+  ...
+# Subtest: the timing profile refuses async callback at an authored position
+ok 18 - the timing profile refuses async callback at an authored position
+  ---
+  duration_ms: 10.690866
+  type: 'test'
+  ...
+# Subtest: the timing profile refuses parameterized callback at an authored position
+ok 19 - the timing profile refuses parameterized callback at an authored position
+  ---
+  duration_ms: 1.133319
+  type: 'test'
+  ...
+# Subtest: the timing profile refuses expression-bodied callback at an authored position
+ok 20 - the timing profile refuses expression-bodied callback at an authored position
+  ---
+  duration_ms: 0.861306
+  type: 'test'
+  ...
+# Subtest: the timing profile refuses wait inside periodic callback at an authored position
+ok 21 - the timing profile refuses wait inside periodic callback at an authored position
+  ---
+  duration_ms: 1.029966
+  type: 'test'
+  ...
+# Subtest: the timing profile refuses tone inside periodic callback at an authored position
+ok 22 - the timing profile refuses tone inside periodic callback at an authored position
+  ---
+  duration_ms: 0.765124
+  type: 'test'
+  ...
+# Subtest: the Arcade probe bounds the number of registered periodic callbacks
+ok 23 - the Arcade probe bounds the number of registered periodic callbacks
+  ---
+  duration_ms: 2.089206
+  type: 'test'
+  ...
+# Subtest: Arcade sprite lifecycle lowers to independent slots with positioned operations
+ok 24 - Arcade sprite lifecycle lowers to independent slots with positioned operations
+  ---
+  duration_ms: 8.406897
+  type: 'test'
+  ...
+# Subtest: the sprite profile refuses replacement without destruction at an authored position
+ok 25 - the sprite profile refuses replacement without destruction at an authored position
+  ---
+  duration_ms: 0.812765
+  type: 'test'
+  ...
+# Subtest: the sprite profile refuses destroying a different sprite at an authored position
+ok 26 - the sprite profile refuses destroying a different sprite at an authored position
+  ---
+  duration_ms: 0.500772
+  type: 'test'
+  ...
+# Subtest: the sprite profile refuses an intervening statement at an authored position
+ok 27 - the sprite profile refuses an intervening statement at an authored position
+  ---
+  duration_ms: 4.073756
+  type: 'test'
+  ...
+# Subtest: the sprite profile refuses a destruction effect at an authored position
+ok 28 - the sprite profile refuses a destruction effect at an authored position
+  ---
+  duration_ms: 0.759686
+  type: 'test'
+  ...
+# Subtest: the sprite profile refuses an undeclared operation at an authored position
+ok 29 - the sprite profile refuses an undeclared operation at an authored position
+  ---
+  duration_ms: 0.591416
+  type: 'test'
+  ...
+# Subtest: the sprite profile refuses an alias at an authored position
+ok 30 - the sprite profile refuses an alias at an authored position
+  ---
+  duration_ms: 0.879904
+  type: 'test'
+  ...
+# Subtest: the Arcade probe bounds the number of named sprite slots
+ok 31 - the Arcade probe bounds the number of named sprite slots
+  ---
+  duration_ms: 2.046463
+  type: 'test'
+  ...
+# Subtest: Arcade overlap queries are Boolean and image replacement keeps the same slot
+ok 32 - Arcade overlap queries are Boolean and image replacement keeps the same slot
+  ---
+  duration_ms: 1.570948
+  type: 'test'
+  ...
+# Subtest: the collision profile refuses non-sprite operand at an authored position
+ok 33 - the collision profile refuses non-sprite operand at an authored position
+  ---
+  duration_ms: 1.025029
+  type: 'test'
+  ...
+# Subtest: the collision profile refuses omitted operand at an authored position
+ok 34 - the collision profile refuses omitted operand at an authored position
+  ---
+  duration_ms: 1.018028
+  type: 'test'
+  ...
+# Subtest: the collision profile refuses optional invocation at an authored position
+ok 35 - the collision profile refuses optional invocation at an authored position
+  ---
+  duration_ms: 1.260037
+  type: 'test'
+  ...
+# Subtest: the collision profile refuses Boolean overlap used as a number at an authored position
+ok 36 - the collision profile refuses Boolean overlap used as a number at an authored position
+  ---
+  duration_ms: 1.022345
+  type: 'test'
+  ...
+# Subtest: the collision profile refuses query used as an effect at an authored position
+ok 37 - the collision profile refuses query used as an effect at an authored position
+  ---
+  duration_ms: 2.446745
+  type: 'test'
+  ...
+# Subtest: the collision profile refuses image supplied by variable at an authored position
+ok 38 - the collision profile refuses image supplied by variable at an authored position
+  ---
+  duration_ms: 2.371985
+  type: 'test'
+  ...
+# Subtest: the collision profile refuses image wider than 16 pixels at an authored position
+ok 39 - the collision profile refuses image wider than 16 pixels at an authored position
+  ---
+  duration_ms: 2.016407
+  type: 'test'
+  ...
+# Subtest: Arcade overlap event parameters bind by requested kind, independently of slot order
+ok 40 - Arcade overlap event parameters bind by requested kind, independently of slot order
+  ---
+  duration_ms: 4.335885
+  type: 'test'
+  ...
+# Subtest: the event profile refuses equal kinds at an authored position
+ok 41 - the event profile refuses equal kinds at an authored position
+  ---
+  duration_ms: 2.41541
+  type: 'test'
+  ...
+# Subtest: the event profile refuses a missing kind at an authored position
+ok 42 - the event profile refuses a missing kind at an authored position
+  ---
+  duration_ms: 1.913346
+  type: 'test'
+  ...
+# Subtest: the event profile refuses a custom kind at an authored position
+ok 43 - the event profile refuses a custom kind at an authored position
+  ---
+  duration_ms: 1.913315
+  type: 'test'
+  ...
+# Subtest: the event profile refuses multiple sprites of the selected kind at an authored position
+ok 44 - the event profile refuses multiple sprites of the selected kind at an authored position
+  ---
+  duration_ms: 1.870642
+  type: 'test'
+  ...
+# Subtest: the event profile refuses multiple registrations at an authored position
+ok 45 - the event profile refuses multiple registrations at an authored position
+  ---
+  duration_ms: 3.750718
+  type: 'test'
+  ...
+# Subtest: the event profile refuses a missing parameter at an authored position
+ok 46 - the event profile refuses a missing parameter at an authored position
+  ---
+  duration_ms: 1.806617
+  type: 'test'
+  ...
+# Subtest: the event profile refuses duplicate parameter names at an authored position
+ok 47 - the event profile refuses duplicate parameter names at an authored position
+  ---
+  duration_ms: 2.175965
+  type: 'test'
+  ...
+# Subtest: the event profile refuses a parameter shadowing a sprite at an authored position
+ok 48 - the event profile refuses a parameter shadowing a sprite at an authored position
+  ---
+  duration_ms: 1.758535
+  type: 'test'
+  ...
+# Subtest: the event profile refuses asynchronous callback syntax at an authored position
+ok 49 - the event profile refuses asynchronous callback syntax at an authored position
+  ---
+  duration_ms: 2.043228
+  type: 'test'
+  ...
+# Subtest: the event profile refuses rebinding an event parameter at an authored position
+ok 50 - the event profile refuses rebinding an event parameter at an authored position
+  ---
+  duration_ms: 1.70035
+  type: 'test'
+  ...
+# Subtest: the event profile refuses changing kind on recreation at an authored position
+ok 51 - the event profile refuses changing kind on recreation at an authored position
+  ---
+  duration_ms: 2.639211
+  type: 'test'
+  ...
+# Subtest: the event profile refuses suspension at an authored position
+ok 52 - the event profile refuses suspension at an authored position
+  ---
+  duration_ms: 2.379426
+  type: 'test'
+  ...
+# Subtest: Arcade composition lowers backdrop changes, layer values and independent flags
+ok 53 - Arcade composition lowers backdrop changes, layer values and independent flags
+  ---
+  duration_ms: 1.348789
+  type: 'test'
+  ...
+# Subtest: the composition profile refuses computed backdrop images at an authored position
+ok 54 - the composition profile refuses computed backdrop images at an authored position
+  ---
+  duration_ms: 1.395427
+  type: 'test'
+  ...
+# Subtest: the composition profile refuses non-Boolean visibility at an authored position
+ok 55 - the composition profile refuses non-Boolean visibility at an authored position
+  ---
+  duration_ms: 0.988544
+  type: 'test'
+  ...
+# Subtest: the composition profile refuses the combined Ghost flag at an authored position
+ok 56 - the composition profile refuses the combined Ghost flag at an authored position
+  ---
+  duration_ms: 0.980633
+  type: 'test'
+  ...
+# Subtest: the composition profile refuses Boolean z assignment at an authored position
+ok 57 - the composition profile refuses Boolean z assignment at an authored position
+  ---
+  duration_ms: 0.761698
+  type: 'test'
+  ...
+# Subtest: the composition profile refuses palette indices above 15 at an authored position
+ok 58 - the composition profile refuses palette indices above 15 at an authored position
+  ---
+  duration_ms: 0.785294
+  type: 'test'
+  ...
+# Subtest: backdrops accept a full screen and reject either dimension beyond it
+ok 59 - backdrops accept a full screen and reject either dimension beyond it
+  ---
+  duration_ms: 6.493482
+  type: 'test'
+  ...
+# Subtest: Arcade camera operations and literal backgrounds lower with named targets and distinct alignments
+ok 60 - Arcade camera operations and literal backgrounds lower with named targets and distinct alignments
+  ---
+  duration_ms: 5.269644
+  type: 'test'
+  ...
+# Subtest: the camera profile refuses Boolean camera coordinates at an authored position
+ok 61 - the camera profile refuses Boolean camera coordinates at an authored position
+  ---
+  duration_ms: 1.598389
+  type: 'test'
+  ...
+# Subtest: the camera profile refuses non-sprite camera targets at an authored position
+ok 62 - the camera profile refuses non-sprite camera targets at an authored position
+  ---
+  duration_ms: 1.040282
+  type: 'test'
+  ...
+# Subtest: the camera profile refuses an unknown background alignment at an authored position
+ok 63 - the camera profile refuses an unknown background alignment at an authored position
+  ---
+  duration_ms: 0.861186
+  type: 'test'
+  ...
+# Subtest: the camera profile refuses a computed layer distance at an authored position
+ok 64 - the camera profile refuses a computed layer distance at an authored position
+  ---
+  duration_ms: 0.83698
+  type: 'test'
+  ...
+# Subtest: the camera profile refuses a fourth layer argument at an authored position
+ok 65 - the camera profile refuses a fourth layer argument at an authored position
+  ---
+  duration_ms: 1.117295
+  type: 'test'
+  ...
+# Subtest: the camera profile refuses layer registration inside a callback at an authored position
+ok 66 - the camera profile refuses layer registration inside a callback at an authored position
+  ---
+  duration_ms: 1.178407
+  type: 'test'
+  ...
+# Subtest: Arcade parallax bounds startup layer count and implements distance defaults
+ok 67 - Arcade parallax bounds startup layer count and implements distance defaults
+  ---
+  duration_ms: 4.196749
+  type: 'test'
+  ...
+# Subtest: Arcade tilemaps lower named and inline maps, tile placement, and removal
+ok 68 - Arcade tilemaps lower named and inline maps, tile placement, and removal
+  ---
+  duration_ms: 7.107472
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses non-hex data at an authored position
+ok 69 - the tilemap profile refuses non-hex data at an authored position
+  ---
+  duration_ms: 0.880915
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses zero width at an authored position
+ok 70 - the tilemap profile refuses zero width at an authored position
+  ---
+  duration_ms: 0.594862
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses excess map width at an authored position
+ok 71 - the tilemap profile refuses excess map width at an authored position
+  ---
+  duration_ms: 0.899382
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses missing tile bytes at an authored position
+ok 72 - the tilemap profile refuses missing tile bytes at an authored position
+  ---
+  duration_ms: 0.481654
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses extra tile bytes at an authored position
+ok 73 - the tilemap profile refuses extra tile bytes at an authored position
+  ---
+  duration_ms: 0.804522
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses missing tile image at an authored position
+ok 74 - the tilemap profile refuses missing tile image at an authored position
+  ---
+  duration_ms: 0.680779
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses incorrect wall mask dimensions at an authored position
+ok 75 - the tilemap profile refuses incorrect wall mask dimensions at an authored position
+  ---
+  duration_ms: 0.961425
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses invalid wall index at an authored position
+ok 76 - the tilemap profile refuses invalid wall index at an authored position
+  ---
+  duration_ms: 0.459801
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses computed tileset at an authored position
+ok 77 - the tilemap profile refuses computed tileset at an authored position
+  ---
+  duration_ms: 0.533201
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses oversized tile image at an authored position
+ok 78 - the tilemap profile refuses oversized tile image at an authored position
+  ---
+  duration_ms: 0.772996
+  type: 'test'
+  ...
+# Subtest: the tilemap profile refuses unknown scale at an authored position
+ok 79 - the tilemap profile refuses unknown scale at an authored position
+  ---
+  duration_ms: 0.571647
+  type: 'test'
+  ...
+# Subtest: Arcade tile placement refuses a number used as a tile location
+ok 80 - Arcade tile placement refuses a number used as a tile location
+  ---
+  duration_ms: 0.714389
+  type: 'test'
+  ...
+# Subtest: the Arcade probe bounds literal tilemap storage
+ok 81 - the Arcade probe bounds literal tilemap storage
+  ---
+  duration_ms: 3.196978
+  type: 'test'
+  ...
+# Subtest: Arcade wall masks and synchronous location fields lower into the native movement path
+ok 82 - Arcade wall masks and synchronous location fields lower into the native movement path
+  ---
+  duration_ms: 2.088285
+  type: 'test'
+  ...
+# Subtest: the wall profile refuses a duplicate registration at an authored position
+ok 83 - the wall profile refuses a duplicate registration at an authored position
+  ---
+  duration_ms: 1.212727
+  type: 'test'
+  ...
+# Subtest: the wall profile refuses an absent kind at an authored position
+ok 84 - the wall profile refuses an absent kind at an authored position
+  ---
+  duration_ms: 1.209642
+  type: 'test'
+  ...
+# Subtest: the wall profile refuses a missing location parameter at an authored position
+ok 85 - the wall profile refuses a missing location parameter at an authored position
+  ---
+  duration_ms: 0.607801
+  type: 'test'
+  ...
+# Subtest: the wall profile refuses an unsupported location member at an authored position
+ok 86 - the wall profile refuses an unsupported location member at an authored position
+  ---
+  duration_ms: 0.677734
+  type: 'test'
+  ...
+# Subtest: the wall profile refuses movement inside the synchronous handler at an authored position
+ok 87 - the wall profile refuses movement inside the synchronous handler at an authored position
+  ---
+  duration_ms: 0.529705
+  type: 'test'
+  ...
+# Subtest: controller events retain their edge and held-state queries in generated C
+ok 88 - controller events retain their edge and held-state queries in generated C
+  ---
+  duration_ms: 2.498793
+  type: 'test'
+  ...
+# Subtest: Arcade intervals precede frame callbacks and frame callbacks keep registration order
+ok 89 - Arcade intervals precede frame callbacks and frame callbacks keep registration order
+  ---
+  duration_ms: 4.177835
+  type: 'test'
+  ...
+# Subtest: Arcade coordinate expressions preserve half-pixel state until the authored integer projection
+ok 90 - Arcade coordinate expressions preserve half-pixel state until the authored integer projection
+  ---
+  duration_ms: 3.134515
+  type: 'test'
+  ...
+# Subtest: literal Arcade tile edits use matching image bytes and typed, inline locations
+ok 91 - literal Arcade tile edits use matching image bytes and typed, inline locations
+  ---
+  duration_ms: 4.505717
+  type: 'test'
+  ...
+# Subtest: named Arcade images resolve in tilemaps, edits, sprites and backdrops
+ok 92 - named Arcade images resolve in tilemaps, edits, sprites and backdrops
+  ---
+  duration_ms: 5.258673
+  type: 'test'
+  ...
+# Subtest: Arcade tile overlap binds the watched image and callback location to native tile edits
+ok 93 - Arcade tile overlap binds the watched image and callback location to native tile edits
+  ---
+  duration_ms: 6.093889
+  type: 'test'
+  ...
+# Subtest: Arcade image animation lowers named and literal frames with positioned profile checks
+ok 94 - Arcade image animation lowers named and literal frames with positioned profile checks
+  ---
+  duration_ms: 5.892161
+  type: 'test'
+  ...
+# Subtest: Arcade velocity lowers integer setters and reads for an admitted scene
+ok 95 - Arcade velocity lowers integer setters and reads for an admitted scene
+  ---
+  duration_ms: 5.900488
+  type: 'test'
+  ...
+# Subtest: Arcade velocity and wall contact coexist without reentrant velocity changes
+ok 96 - Arcade velocity and wall contact coexist without reentrant velocity changes
+  ---
+  duration_ms: 5.583554
+  type: 'test'
+  ...
+# Subtest: Arcade controller movement lowers independent speeds and explicit fractional projections
+ok 97 - Arcade controller movement lowers independent speeds and explicit fractional projections
+  ---
+  duration_ms: 3.370925
+  type: 'test'
+  ...
+# Subtest: Arcade viewport flags lower for a scene with or without a tilemap
+ok 98 - Arcade viewport flags lower for a scene with or without a tilemap
+  ---
+  duration_ms: 4.442593
+  type: 'test'
+  ...
+# Subtest: Arcade tile wall responses lower alongside ghosting and wall callbacks
+ok 99 - Arcade tile wall responses lower alongside ghosting and wall callbacks
+  ---
+  duration_ms: 1.346876
+  type: 'test'
+  ...
+# Subtest: the delivered archive runs compiled graphics, keyboard input and audio outside its build tree
+ok 100 - the delivered archive runs compiled graphics, keyboard input and audio outside its build tree
+  ---
+  duration_ms: 3060.702498
+  type: 'test'
+  ...
+# Subtest: an edited source changes the delivered native movement, tone and framebuffer
+ok 101 - an edited source changes the delivered native movement, tone and framebuffer
+  ---
+  duration_ms: 2833.069038
+  type: 'test'
+  ...
+# Subtest: identical input bytes and tools produce identical archive bytes across input and output paths
+ok 102 - identical input bytes and tools produce identical archive bytes across input and output paths
+  ---
+  duration_ms: 3108.037038
+  type: 'test'
+  ...
+# Subtest: ambient tar options cannot silently remove the executable from a successful package
+ok 103 - ambient tar options cannot silently remove the executable from a successful package
+  ---
+  duration_ms: 4035.059271
+  type: 'test'
+  ...
+# Subtest: the runtime record names the real SDL dependency and its observed loader closure
+ok 104 - the runtime record names the real SDL dependency and its observed loader closure
+  ---
+  duration_ms: 498.217525
+  type: 'test'
+  ...
+# Subtest: packaging refuses unsupported source without publishing an archive or retaining staging files
+ok 105 - packaging refuses unsupported source without publishing an archive or retaining staging files
+  ---
+  duration_ms: 516.456016
+  type: 'test'
+  ...
+# Subtest: an existing destination is preserved and cannot be overwritten by packaging
+ok 106 - an existing destination is preserved and cannot be overwritten by packaging
+  ---
+  duration_ms: 570.697703
+  type: 'test'
+  ...
+# Subtest: package verification rejects corrupt source and executable bytes
+ok 107 - package verification rejects corrupt source and executable bytes
+  ---
+  duration_ms: 53.077698
+  type: 'test'
+  ...
+# Subtest: package verification rejects changed permissions, symlink payloads and unlisted files
+ok 108 - package verification rejects changed permissions, symlink payloads and unlisted files
+  ---
+  duration_ms: 34.249599
+  type: 'test'
+  ...
+# Subtest: a concurrent publisher cannot replace the first completed archive
+ok 109 - a concurrent publisher cannot replace the first completed archive
+  ---
+  duration_ms: 4439.26034
+  type: 'test'
+  ...
+# Subtest: verification rejects source-record mismatch and fabricated compatibility summaries
+ok 110 - verification rejects source-record mismatch and fabricated compatibility summaries
+  ---
+  duration_ms: 48.906049
+  type: 'test'
+  ...
+# Subtest: the observed runtime closure cannot omit required transitive libraries
+ok 111 - the observed runtime closure cannot omit required transitive libraries
+  ---
+  duration_ms: 15.728318
+  type: 'test'
+  ...
+# Subtest: wrong-CPU and non-ELF artifacts fail structural inspection
+ok 112 - wrong-CPU and non-ELF artifacts fail structural inspection
+  ---
+  duration_ms: 1.319054
+  type: 'test'
+  ...
+# Subtest: an ELF with an unresolved required library is refused before packaging
+ok 113 - an ELF with an unresolved required library is refused before packaging
+  ---
+  duration_ms: 17.396369
+  type: 'test'
+  ...
+# Subtest: the public package CLI returns a real archive and rejects invalid arguments
+ok 114 - the public package CLI returns a real archive and rejects invalid arguments
+  ---
+  duration_ms: 4124.308209
+  type: 'test'
+  ...
+# Subtest: a long-lived builder refuses changed compiler modules instead of misattributing cached code
+ok 115 - a long-lived builder refuses changed compiler modules instead of misattributing cached code
+  ---
+  duration_ms: 3745.071804
+  type: 'test'
+  ...
+# Subtest: compiler imports cached before the package API cannot be attributed to newer files
+ok 116 - compiler imports cached before the package API cannot be attributed to newer files
+  ---
+  duration_ms: 866.85248
+  type: 'test'
+  ...
+# Subtest: the packaging worker does not use a caller's cached CommonJS TypeScript parser
+ok 117 - the packaging worker does not use a caller's cached CommonJS TypeScript parser
+  ---
+  duration_ms: 3889.846579
+  type: 'test'
+  ...
+# (node:1501) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-app/source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: public app build returns a relocated graphical ELF with source-bound shared contracts
+ok 118 - public app build returns a relocated graphical ELF with source-bound shared contracts
+  ---
+  duration_ms: 3994.728087
+  type: 'test'
+  ...
+# Subtest: a pinned build changes native behavior for a new revision while later caller edits cannot replace the captured request
+ok 119 - a pinned build changes native behavior for a new revision while later caller edits cannot replace the captured request
+  ---
+  duration_ms: 3587.920544
+  type: 'test'
+  ...
+# Subtest: a saved editor document builds through the public CLI without removing its generation preferences
+ok 120 - a saved editor document builds through the public CLI without removing its generation preferences
+  ---
+  duration_ms: 14594.893533
+  type: 'test'
+  ...
+# Subtest: saved SB3 context changes retain program behavior while authored edits change the delivered ELF
+ok 121 - saved SB3 context changes retain program behavior while authored edits change the delivered ELF
+  ---
+  duration_ms: 14823.433946
+  type: 'test'
+  ...
+# Subtest: an actual SDK lock mismatch refuses the compiled result and removes unpublished output
+ok 122 - an actual SDK lock mismatch refuses the compiled result and removes unpublished output
+  ---
+  duration_ms: 2811.959126
+  type: 'test'
+  ...
+# Subtest: statement source maps retain authored CRLF lines and exact source and generated identities
+ok 123 - statement source maps retain authored CRLF lines and exact source and generated identities
+  ---
+  duration_ms: 1.985841
+  type: 'test'
+  ...
+# Subtest: the provider refuses other source ownership, execution routes, assets and unimplemented request settings
+ok 124 - the provider refuses other source ownership, execution routes, assets and unimplemented request settings
+  ---
+  duration_ms: 38.054345
+  type: 'test'
+  ...
+# Subtest: CLI refuses an implicit or unknown provider and keeps source and destination bytes
+ok 125 - CLI refuses an implicit or unknown provider and keeps source and destination bytes
+  ---
+  duration_ms: 533.897518
+  type: 'test'
+  ...
+# Subtest: unsupported authored code is located and a refused build leaves no output or staging directory
+ok 126 - unsupported authored code is located and a refused build leaves no output or staging directory
+  ---
+  duration_ms: 430.86074
+  type: 'test'
+  ...
+# Subtest: a publisher arriving after compilation keeps its empty directory and the losing build removes its stage
+ok 127 - a publisher arriving after compilation keeps its empty directory and the losing build removes its stage
+  ---
+  duration_ms: 3356.224896
+  type: 'test'
+  ...
+# Subtest: changed executable, archive, map and source identities cannot pass the public receipt verifier
+ok 128 - changed executable, archive, map and source identities cannot pass the public receipt verifier
+  ---
+  duration_ms: 871.24152
+  type: 'test'
+  ...
+# Subtest: public verification detects lost executable permission without changing the compiled program or receipt
+ok 129 - public verification detects lost executable permission without changing the compiled program or receipt
+  ---
+  duration_ms: 602.083341
+  type: 'test'
+  ...
+# Subtest: desktop CLI launches the exact relocated ELF via GIO with quoted metacharacters and no extra arguments
+ok 130 - desktop CLI launches the exact relocated ELF via GIO with quoted metacharacters and no extra arguments
+  ---
+  duration_ms: 1018.063807
+  type: 'test'
+  ...
+# Subtest: desktop CLI refuses contained output, symlink aliases and unsupported executable paths without publishing
+ok 131 - desktop CLI refuses contained output, symlink aliases and unsupported executable paths without publishing
+  ---
+  duration_ms: 1889.514534
+  type: 'test'
+  ...
+# Subtest: desktop CLI refuses receipt or program damage and restored bytes without owner execute permission
+ok 132 - desktop CLI refuses receipt or program damage and restored bytes without owner execute permission
+  ---
+  duration_ms: 793.271674
+  type: 'test'
+  ...
+# Subtest: desktop CLI rejects invalid launcher identities even when the compiled application and its receipt verify
+ok 133 - desktop CLI rejects invalid launcher identities even when the compiled application and its receipt verify
+  ---
+  duration_ms: 11017.224317
+  type: 'test'
+  ...
+# Subtest: a pre-aborted build refuses without changing the filesystem
+ok 134 - a pre-aborted build refuses without changing the filesystem
+  ---
+  duration_ms: 1.908637
+  type: 'test'
+  ...
+# Subtest: cancellation stops a live compiler and removes its unpublished application
+ok 135 - cancellation stops a live compiler and removes its unpublished application
+  ---
+  duration_ms: 282.799534
+  type: 'test'
+  ...
+1..135
+# tests 135
+# suites 0
+# pass 135
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 93678.929491
