@@ -5288,6 +5288,41 @@
       "artwork": "16bffca505da984bc761c70082cab4fcbad052c9eacfcb7e205bfaf4e02da6d5.svg",
       "bytes": 64717
     },
+    "crisplib-via-lcd20-ack-basic": {
+      "source": "crisplib-via-lcd20/circuit.json",
+      "input": "836b300ace138076f6d7d349ee895be17c3575d0858f809430edcda034be182f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5daba79af82f57b967c0d0fd7d9c31d4dd8481dffe653ec1cf50fac5dee9d887.svg",
+      "bytes": 71959
+    },
+    "crisplib-via-lcd20-cowgol": {
+      "source": "crisplib-via-lcd20/circuit.json",
+      "input": "836b300ace138076f6d7d349ee895be17c3575d0858f809430edcda034be182f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5daba79af82f57b967c0d0fd7d9c31d4dd8481dffe653ec1cf50fac5dee9d887.svg",
+      "bytes": 71959
+    },
+    "crisplib-via-lcd20-crispbasic": {
+      "source": "crisplib-via-lcd20/circuit.json",
+      "input": "836b300ace138076f6d7d349ee895be17c3575d0858f809430edcda034be182f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5daba79af82f57b967c0d0fd7d9c31d4dd8481dffe653ec1cf50fac5dee9d887.svg",
+      "bytes": 71959
+    },
+    "crisplib-via-lcd20-logo": {
+      "source": "crisplib-via-lcd20/circuit.json",
+      "input": "836b300ace138076f6d7d349ee895be17c3575d0858f809430edcda034be182f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5daba79af82f57b967c0d0fd7d9c31d4dd8481dffe653ec1cf50fac5dee9d887.svg",
+      "bytes": 71959
+    },
+    "crisplib-via-lcd20-pascal": {
+      "source": "crisplib-via-lcd20/circuit.json",
+      "input": "836b300ace138076f6d7d349ee895be17c3575d0858f809430edcda034be182f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5daba79af82f57b967c0d0fd7d9c31d4dd8481dffe653ec1cf50fac5dee9d887.svg",
+      "bytes": 71959
+    },
     "crisplib-via-spi-sensors-ack-basic": {
       "source": "crisplib-via-spi-sensors/circuit.json",
       "input": "e7fd780649d1d6e00e35b1611954527a7cc855347cadaf2c523dacaf3b311deb",
@@ -5462,6 +5497,41 @@
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
       "artwork": "f02cfe6399e5b7d228474024edfb65a55f00b5e61ac3b249b9ebf355c534f157.svg",
       "bytes": 70208
+    },
+    "crisplib-z80-lcd20-ack-basic": {
+      "source": "crisplib-z80-lcd20/circuit.json",
+      "input": "e87851c8adee4aea74e07057028df632f43ca97b2d61f29b8e2d7f3564caebd3",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "f2fc1ee39a2c22920482f61bc4d4fd7e63910b475bccac4f5b6347a119d797c6.svg",
+      "bytes": 88088
+    },
+    "crisplib-z80-lcd20-cowgol": {
+      "source": "crisplib-z80-lcd20/circuit.json",
+      "input": "e87851c8adee4aea74e07057028df632f43ca97b2d61f29b8e2d7f3564caebd3",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "f2fc1ee39a2c22920482f61bc4d4fd7e63910b475bccac4f5b6347a119d797c6.svg",
+      "bytes": 88088
+    },
+    "crisplib-z80-lcd20-crispbasic": {
+      "source": "crisplib-z80-lcd20/circuit.json",
+      "input": "e87851c8adee4aea74e07057028df632f43ca97b2d61f29b8e2d7f3564caebd3",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "f2fc1ee39a2c22920482f61bc4d4fd7e63910b475bccac4f5b6347a119d797c6.svg",
+      "bytes": 88088
+    },
+    "crisplib-z80-lcd20-logo": {
+      "source": "crisplib-z80-lcd20/circuit.json",
+      "input": "e87851c8adee4aea74e07057028df632f43ca97b2d61f29b8e2d7f3564caebd3",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "f2fc1ee39a2c22920482f61bc4d4fd7e63910b475bccac4f5b6347a119d797c6.svg",
+      "bytes": 88088
+    },
+    "crisplib-z80-lcd20-pascal": {
+      "source": "crisplib-z80-lcd20/circuit.json",
+      "input": "e87851c8adee4aea74e07057028df632f43ca97b2d61f29b8e2d7f3564caebd3",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "f2fc1ee39a2c22920482f61bc4d4fd7e63910b475bccac4f5b6347a119d797c6.svg",
+      "bytes": 88088
     },
     "crisplib-z80-sensor-snapshots-ack-basic": {
       "source": "crisplib-z80-sensor-snapshots/circuit.json",

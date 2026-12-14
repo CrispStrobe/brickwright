@@ -1,22 +1,29 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Connect through the loaded extension's own block primitives. Requests for the
-// same provider are serialized, including cancellation cleanup, so a delayed
-// old connect cannot disconnect a newer Lab connection.
+// same runtime are serialized across providers, including cancellation and
+// cleanup, so a delayed connect cannot outlive a provider handoff.
 const queues = new WeakMap();
 const legacyQueues = new WeakMap();
 const legacyState = runtime => {
     let state = legacyQueues.get(runtime);
-    if (!state) { state = {tail: Promise.resolve(), failure: null, radio: null}; legacyQueues.set(runtime, state); }
+    if (!state) { state = {tail: Promise.resolve(), failure: null, radio: null, closing: null}; legacyQueues.set(runtime, state); }
     return state;
 };
 
 export const labProviderRetirementFailure = vm => legacyQueues.get(vm?.runtime)?.failure || null;
 
 const releaseLegacyRadio = async (state, radio) => {
-    if (!radio || state.radio !== radio) return;
+    if (!radio) return;
+    if (state.closing?.radio === radio) return state.closing.result;
+    if (state.radio !== radio) return;
     state.radio = null;
-    try { await radio.disconnect(); }
-    catch (error) { state.failure ||= error; throw error; }
+    const result = Promise.resolve().then(() => radio.disconnect()).catch(error => {
+        state.failure ||= error;
+        throw error;
+    });
+    state.closing = {radio, result};
+    try { await result; }
+    finally { state.closing = null; }
 };
 
 export const retireLabLegacyRadio = radio => {
@@ -35,9 +42,9 @@ export const serializeLabLegacyConnection = ({vm, connect, isCurrent = () => tru
     if (!runtime || typeof connect !== 'function') throw new TypeError('The program runtime is unavailable.');
     const state = legacyState(runtime);
     const previous = state.tail;
-    const retirements = [...(queues.get(runtime)?.values() || [])].map(queue =>
-        queue.ticket ? queue.ticket.cancel() : queue.tail);
-    const retired = Promise.all(retirements).catch(error => { if (!state.failure) state.failure = error; throw error; });
+    const queue = queues.get(runtime);
+    const retirement = queue?.ticket ? queue.ticket.cancel() : queue?.tail;
+    const retired = Promise.resolve(retirement).catch(error => { if (!state.failure) state.failure = error; throw error; });
     const ready = Promise.all([previous, retired]).then(async () => {
         if (state.failure) throw state.failure;
         if (!isCurrent()) throw abort();
@@ -89,7 +96,7 @@ const planFor = (id, route) => {
 // must stop clocks/invalidate routes immediately, without awaiting that cleanup
 // before displaying a replacement scene.
 export const createLabExtensionConnection = ({vm, extensionId, route, isCurrent = () => true,
-    host = globalThis, wait = sleep, timeoutMs = 15000} = {}) => {
+    host = globalThis, wait = sleep, timeoutMs = 15000, beforeConnect = () => {}} = {}) => {
     const plan = planFor(extensionId, route);
     const runtime = vm?.runtime;
     if (!runtime?._primitives) throw new TypeError('The program runtime is unavailable.');
@@ -102,10 +109,11 @@ export const createLabExtensionConnection = ({vm, extensionId, route, isCurrent 
         if (typeof fn !== 'function') throw new Error(`The ${extensionId} extension is not loaded (${opcode}).`);
         primitives.set(opcode, fn);
     }
-    let byId = queues.get(runtime);
-    if (!byId) { byId = new Map(); queues.set(runtime, byId); }
-    if (!byId.has(extensionId)) byId.set(extensionId, {tail: Promise.resolve(), ticket: null, providerOwner: null});
-    const queue = byId.get(extensionId);
+    let queue = queues.get(runtime);
+    if (!queue) {
+        queue = {tail: Promise.resolve(), ticket: null, providerOwner: null};
+        queues.set(runtime, queue);
+    }
     const enqueue = work => {
         const result = queue.tail.then(work);
         // Only the internal queue settles errors here. The caller's ready and
@@ -119,9 +127,10 @@ export const createLabExtensionConnection = ({vm, extensionId, route, isCurrent 
     const previousResult = previousCleanup.then(() => null, error => ({error}));
     const ticket = {active: true, cancel: null};
     queue.ticket = ticket;
-    const current = () => ticket.active && queue.ticket === ticket && isCurrent() &&
+    const isActive = () => ticket.active && queue.ticket === ticket &&
         (!plan.portReport || runtime.peripheralExtensions?.[extensionId] === peripheral) &&
-        [...primitives].every(([opcode, fn]) => runtime._primitives[`${extensionId}_${opcode}`] === fn);
+        [...primitives].every(([opcode, fn]) => runtime._primitives?.[`${extensionId}_${opcode}`] === fn);
+    const current = () => isActive() && isCurrent() && isActive();
     const invoke = async (opcode, args = {}) => {
         if (!current()) throw abort();
         const result = await primitives.get(opcode)(args, {runtime});
@@ -151,6 +160,11 @@ export const createLabExtensionConnection = ({vm, extensionId, route, isCurrent 
         await previousLegacy;
         if (previous) throw previous.error;
         if (legacy.failure) throw legacy.failure;
+        if (!current()) throw abort();
+        await releaseLegacyRadio(legacy, legacy.radio);
+        if (!current()) throw abort();
+        // Install routes only once the old runtime producer has retired.
+        await beforeConnect();
         if (!current()) throw abort();
         queue.providerOwner = ticket;
         try {
@@ -194,5 +208,5 @@ export const createLabExtensionConnection = ({vm, extensionId, route, isCurrent 
             throw error;
         }
     });
-    return {ready, cancel: ticket.cancel};
+    return {ready, cancel: ticket.cancel, isActive};
 };

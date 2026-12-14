@@ -439,7 +439,12 @@ test('CP/M input refuses a VDP machine without a usable ACIA', () => {
 });
 
 test('CP/M Stop drops pending input and an idle or destroyed runner refuses retained screen callbacks', async t => {
-    t.mock.method(globalThis, 'fetch', async url => new Response(shippedRom(new URL(url).pathname.split('/').at(-1))));
+    const roms = new Map(['cpm22-64k.bin', 'cpm-bios-vdp.bin', 'bbcbasic.com']
+        .map(name => [`http://localhost/static/roms/${name}`, shippedRom(name)]));
+    const fetchRom = t.mock.method(globalThis, 'fetch', async url => {
+        assert.ok(roms.has(url), `Unexpected CP/M ROM request: ${url}`);
+        return new Response(roms.get(url));
+    });
     const document = globalThis.document;
     globalThis.document = {baseURI: 'http://localhost/'};
     const runner = createDebugRunner({targetKind: 'z80',
@@ -461,6 +466,8 @@ test('CP/M Stop drops pending input and an idle or destroyed runner refuses reta
         assert.equal(send(fullPaste), true, 'the old paste released all its queue capacity');
         runner.destroy();
         assert.equal(send('OLD'), false);
+        assert.deepEqual(new Set(fetchRom.mock.calls.map(call => call.arguments[0])), new Set(roms.keys()),
+            'every fetch uses its complete shipped ROM URL, including optional BBC BASIC');
     } finally {
         runner.destroy();
         if (document === undefined) delete globalThis.document;

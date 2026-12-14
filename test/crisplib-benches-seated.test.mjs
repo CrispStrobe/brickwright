@@ -4,6 +4,7 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 import {crispLibCircuitAvailability, reseatCrispLibCircuit} from '../overlay/scratch-gui/src/lib/code-example-crisplib-board.js';
+import {peripheralFixtures} from '../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
 
 // The CrispLib benches are seated with bw-circuit-ui's scripts/seat-examples.mjs
 // (with the 3V3-fed Pico fix, the 74HCT sidecar fallback and the BH1750 module): parts sit on breadboards
@@ -12,8 +13,6 @@ import {crispLibCircuitAvailability, reseatCrispLibCircuit} from '../overlay/scr
 const {Circuit} = await loadCircuitModel(fileURLToPath(new URL('..', import.meta.url)));
 const dir = new URL('../overlay/scratch-gui/static/code-examples/', import.meta.url);
 const benches = readdirSync(dir).filter(name => /^crisplib-.*bench.*\.json$/.test(name));
-const {devices, transformRefused} = crispLibCircuitAvailability();
-const machines = devices.map(device => typeof device === 'string' ? device : device.id).filter(id => !transformRefused[id]);
 
 test('every CrispLib bench is a seated breadboard build', () => {
     assert.ok(benches.length >= 18, `found ${benches.length} benches`);
@@ -40,9 +39,24 @@ test('seated Uno benches still reseat onto every supported machine', () => {
     for (const name of benches) {
         const authored = JSON.parse(readFileSync(new URL(name, dir), 'utf8'));
         if (!authored.parts.some(part => part.id === 'uno')) continue;
-        for (const machine of machines) {
-            const data = reseatCrispLibCircuit(structuredClone(authored), 'bench', machine);
-            assert.equal(Circuit.fromJSON(data).netlistError, null, `${name} on ${machine}`);
+        const identities = Object.entries(peripheralFixtures).filter(([, fixture]) => fixture === name)
+            .map(([bench]) => bench);
+        assert.ok(identities.length, `${name} has no advertised CrispLib bench identity`);
+        for (const bench of identities) {
+            const {devices, targets, transformRefused} = crispLibCircuitAvailability(bench);
+            assert.ok(targets.length, `${bench} has no supported target`);
+            const machines = devices.map(device => typeof device === 'string' ? device : device.id);
+            assert.deepEqual(machines.filter(machine => !transformRefused[machine]), targets);
+            for (const machine of machines) {
+                const label = `${name} (${bench}) on ${machine}`;
+                if (transformRefused[machine]) {
+                    assert.throws(() => reseatCrispLibCircuit(structuredClone(authored), bench, machine),
+                        {message: transformRefused[machine]}, label);
+                } else {
+                    const data = reseatCrispLibCircuit(structuredClone(authored), bench, machine);
+                    assert.equal(Circuit.fromJSON(data).netlistError, null, label);
+                }
+            }
         }
     }
 });

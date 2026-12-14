@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createLabVirtualTransports} from '../overlay/scratch-gui/src/lib/bw-sim/transports/lab-virtual-transports.js';
+import {bridgeEndpointFor, installVirtualBridge, registerVirtualBridge} from '../overlay/scratch-gui/src/lib/bw-sim/transports/virtual-bridge.js';
+import {httpEndpointFor, installVirtualFetch, registerVirtualHttp} from '../overlay/scratch-gui/src/lib/bw-sim/transports/virtual-http.js';
 import {Ev3VirtualHub} from '../overlay/scratch-gui/src/lib/bw-sim/hubs/ev3/ev3-virtual-hub.js';
 import {NxtVirtualHub} from '../overlay/scratch-gui/src/lib/bw-sim/hubs/nxt/nxt-virtual-hub.js';
 import {SpikeVirtualHub} from '../overlay/scratch-gui/src/lib/bw-sim/hubs/spike/spike-virtual-hub.js';
@@ -10,7 +12,7 @@ import {Lwp3VirtualHub} from '../overlay/scratch-gui/src/lib/bw-sim/hubs/lwp3/lw
 class PhysicalSocket { constructor (...args) { this.args = args; } }
 const scene = (...hubs) => ({hubs});
 const record = (profile, hub) => ({id: profile, profile, hub});
-const fixture = t => {
+const fixture = (t, {autoDispose = true} = {}) => {
     t.mock.timers.enable({apis: ['setTimeout']});
     const calls = [];
     const fetch = async (...args) => { calls.push(args); return 'physical'; };
@@ -18,7 +20,7 @@ const fixture = t => {
     const host = {WebSocket: PhysicalSocket, fetch};
     const navigatorHost = {serial};
     const controller = createLabVirtualTransports({host, navigatorHost});
-    t.after(() => controller.dispose());
+    if (autoDispose) t.after(() => controller.dispose());
     return {controller, host, navigatorHost, fetch, serial, calls};
 };
 const WAIT = Uint8Array.from([7, 0, 1, 0, 0, 0, 0, 0x83, 3]);
@@ -268,4 +270,208 @@ test('the EV3 binary bridge answers its actual status control without routing it
     await controller.setScene(null);
     t.mock.timers.tick(0);
     assert.equal(replies.length, 1, 'late status cannot revive a closed scene');
+});
+
+test('two Lab hosts isolate EV3, NXT and HTTP routes even when a route has no brick', async t => {
+    const {controller: first, host: a} = fixture(t);
+    const b = {WebSocket: PhysicalSocket, fetch: async () => 'native B'};
+    const second = createLabVirtualTransports({host: b, navigatorHost: {}});
+    t.after(() => second.dispose());
+    const hub = new Ev3VirtualHub();
+    hub.pressButton(1, true);
+    await first.setScene(scene(record('ev3', hub),
+        record('technic-hub', new Lwp3VirtualHub({id: 'first'}))));
+    await second.setScene(scene(record('nxt', new NxtVirtualHub()),
+        record('technic-hub', new Lwp3VirtualHub({id: 'second'}))));
+    await first.setEnabled(true);
+    await second.setEnabled(true);
+
+    const east = new a.WebSocket('ws://localhost:8080');
+    const west = new b.WebSocket('ws://localhost:8080');
+    const nxt = new b.WebSocket('ws://localhost:8765');
+    t.mock.timers.tick(0);
+    assert.deepEqual([east.readyState, west.readyState, nxt.readyState], [1, 3, 1]);
+    assert.deepEqual(await (await a.fetch('http://localhost:8080/button/up')).json(), {value: true});
+    assert.equal((await b.fetch('http://localhost:8080/button/up')).status, 503);
+    for (const [host, id] of [[a, 'first'], [b, 'second']]) {
+        const [device] = await (await host.fetch('http://localhost:8080/scan', {method: 'POST'})).json();
+        assert.ok(device.id.endsWith(`-${id}`));
+    }
+    await first.dispose();
+    assert.equal(nxt.readyState, 1);
+    assert.equal(await b.fetch('http://localhost:8080/other'), 'native B');
+});
+
+test('one host routes new connections to its newest controller and restores the previous controller on release', async t => {
+    const {controller: first, host, navigatorHost} = fixture(t);
+    const second = createLabVirtualTransports({host, navigatorHost});
+    t.after(() => second.dispose());
+    const hub = new Ev3VirtualHub();
+    hub.pressButton(1, true);
+    await first.setScene(scene(record('ev3', hub)));
+    await first.setEnabled(true);
+    const original = new host.WebSocket('ws://localhost:8080');
+    t.mock.timers.tick(0);
+    await second.setScene(scene(record('nxt', new NxtVirtualHub())));
+    await second.setEnabled(true);
+    const missing = new host.WebSocket('ws://localhost:8080');
+    const replacement = new host.WebSocket('ws://localhost:8765');
+    t.mock.timers.tick(0);
+    assert.deepEqual([original.readyState, missing.readyState, replacement.readyState], [1, 3, 1]);
+    assert.equal((await host.fetch('http://localhost:8080/button/up')).status, 503);
+    assert.match((await navigatorHost.serial.requestPort()).peripheral.name, /NXT/);
+    await second.dispose();
+    assert.equal(original.readyState, 1);
+    assert.equal(replacement.readyState, 3);
+    assert.deepEqual(await (await host.fetch('http://localhost:8080/button/up')).json(), {value: true});
+    assert.match((await navigatorHost.serial.requestPort()).peripheral.name, /EV3/);
+});
+
+test('standalone loopback registrations stay global while scoped ones are private and take priority', async t => {
+    const {controller, host} = fixture(t);
+    const guest = {WebSocket: PhysicalSocket, fetch: async () => 'physical guest'};
+    const localWs = 'ws://localhost:8080';
+    const localHttp = 'http://localhost:8080/button/up';
+    const standaloneBridge = {port: 8080, framing: 'text', peripheral: {open: () => ({receive () {}})}};
+    const standaloneHttp = {port: 8080, matches: url => url.pathname === '/button/up', handle: () => ({status: 201})};
+    for (const release of [installVirtualBridge({host: guest}), installVirtualFetch({host: guest}),
+        registerVirtualBridge(standaloneBridge), registerVirtualHttp(standaloneHttp)]) t.after(release);
+    await controller.setEnabled(true);
+    assert.equal(bridgeEndpointFor(localWs), standaloneBridge);
+    assert.equal(httpEndpointFor(localHttp), standaloneHttp);
+    assert.notEqual(bridgeEndpointFor(localWs, host), standaloneBridge);
+    assert.notEqual(httpEndpointFor(localHttp, host), standaloneHttp);
+    assert.equal(bridgeEndpointFor(localWs, guest), standaloneBridge);
+    assert.equal(httpEndpointFor(localHttp, guest), standaloneHttp);
+    assert.equal((await host.fetch(localHttp)).status, 503);
+    assert.equal((await guest.fetch(localHttp)).status, 201);
+    const refused = new host.WebSocket(localWs);
+    const opened = new guest.WebSocket(localWs);
+    t.after(() => opened.close());
+    t.mock.timers.tick(0);
+    assert.deepEqual([refused.readyState, opened.readyState], [3, 1]);
+});
+
+test('a WebSocket match that unregisters its own endpoint cannot mask the next matching endpoint', t => {
+    const {host} = fixture(t);
+    t.after(installVirtualBridge({host}));
+    const path = 'ws://localhost:37578';
+    const peripheral = {open: () => ({receive () {}})};
+    const matches = () => { remove(); return true; };
+    const remove = registerVirtualBridge({port: 37578, framing: 'binary', peripheral, matches});
+    const fallback = {port: 37578, framing: 'text', peripheral};
+    t.after(registerVirtualBridge(fallback));
+    const socket = new host.WebSocket(path);
+    t.after(() => socket.close());
+    t.mock.timers.tick(0);
+    assert.equal(socket.endpoint, fallback);
+    assert.equal(socket.readyState, 1);
+});
+
+test('HTTP matching skips an endpoint that unregisters itself during matching', async t => {
+    const {host} = fixture(t);
+    t.after(installVirtualFetch({host}));
+    const matches = () => { remove(); return true; };
+    const remove = registerVirtualHttp({port: 37578, matches, handle: () => assert.fail('retired route ran')});
+    t.after(registerVirtualHttp({port: 37578, handle: () => ({status: 202})}));
+    assert.equal((await host.fetch('http://localhost:37578')).status, 202);
+});
+
+const withSlowSerialRetirement = async (t, options) => {
+    const result = fixture(t, options);
+    const {controller, navigatorHost} = result;
+    await controller.setScene(scene(record('ev3', new Ev3VirtualHub())));
+    await controller.setEnabled(true);
+    const port = await navigatorHost.serial.requestPort();
+    await port.open({baudRate: 115200});
+    const close = port.session.close;
+    const completion = Promise.withResolvers();
+    port.session.close = () => { close(); return completion.promise; };
+    t.after(completion.resolve);
+    return {...result, completion};
+};
+
+const assertRetirement = async (completion, start, join) => {
+    const original = start();
+    let joined = false;
+    const repeated = join().then(() => { joined = true; });
+    await new Promise(resolve => setImmediate(resolve));
+    try { assert.equal(joined, false, 'the second transition must wait for the pending close'); }
+    finally { completion.resolve(); }
+    await Promise.all([original, repeated]);
+    assert.equal(joined, true);
+};
+
+test('repeating the current scene waits for the previous scene retirement', async t => {
+    const {controller, completion} = await withSlowSerialRetirement(t);
+    await assertRetirement(completion, () => controller.setScene(null), () => controller.setScene(null));
+});
+
+test('repeating disable waits for serial retirement in the disabled controller', async t => {
+    const {controller, completion} = await withSlowSerialRetirement(t);
+    await assertRetirement(completion, () => controller.setEnabled(false), () => controller.setEnabled(false));
+});
+
+test('repeated disposal waits on the original disposal', async t => {
+    const {controller, completion} = await withSlowSerialRetirement(t);
+    await assertRetirement(completion, () => controller.dispose(), () => controller.dispose());
+});
+
+test('enabling again joins the previous retirement for callers awaiting the transition', async t => {
+    const {controller, completion} = await withSlowSerialRetirement(t);
+    await assertRetirement(completion, () => controller.setEnabled(false), () => controller.setEnabled(true));
+    assert.equal(controller.enabled, true);
+});
+
+test('later disposal waits for retirement started by scene replacement', async t => {
+    const {controller, completion} = await withSlowSerialRetirement(t);
+    await assertRetirement(completion, () => controller.setScene(null), () => controller.dispose());
+});
+
+test('all disposal callers receive the original cleanup rejection', async t => {
+    const {controller, completion} = await withSlowSerialRetirement(t, {autoDispose: false});
+    const first = controller.dispose();
+    const repeated = controller.dispose();
+    const reason = new Error('serial teardown failed');
+    const outcomes = Promise.allSettled([first, repeated]);
+    completion.reject(reason);
+    const [a, b] = await outcomes;
+    assert.equal(a.status, 'rejected');
+    assert.equal(b.status, 'rejected');
+    assert.equal(b.reason, a.reason);
+    assert.match(a.reason.message, /cleanup failed/);
+});
+
+test('switching scenes inside host setup binds the winner once both wrappers are installed', async t => {
+    const {controller, host, navigatorHost, fetch} = fixture(t);
+    const winner = new Ev3VirtualHub();
+    winner.pressButton(1, true);
+    let switched;
+    Object.defineProperty(host, 'fetch', {configurable: true, get () {
+        switched ??= controller.setScene(scene(record('ev3', winner)));
+        return fetch;
+    }});
+    await controller.setScene(scene(record('nxt', new NxtVirtualHub())));
+    await controller.setEnabled(true);
+    await switched;
+    assert.equal(controller.enabled, true);
+    assert.deepEqual(await (await host.fetch('http://localhost:8080/button/up')).json(), {value: true});
+    assert.match((await navigatorHost.serial.requestPort()).peripheral.name, /EV3/);
+    const socket = new host.WebSocket('ws://localhost:8080');
+    t.mock.timers.tick(0);
+    assert.equal(socket.readyState, 1);
+});
+
+test('failure during wrapper installation rolls back a scene selected by the host getter', async t => {
+    const {controller, host, fetch, serial, navigatorHost} = fixture(t);
+    let switched;
+    Object.defineProperty(host, 'fetch', {configurable: false, get () {
+        switched ??= controller.setScene(scene(record('ev3', new Ev3VirtualHub())));
+        return fetch;
+    }});
+    await assert.rejects(controller.setEnabled(true), /fetch|redefine/);
+    await switched;
+    assert.equal(controller.enabled, false);
+    assert.equal(host.WebSocket, PhysicalSocket);
+    assert.equal(navigatorHost.serial, serial);
 });

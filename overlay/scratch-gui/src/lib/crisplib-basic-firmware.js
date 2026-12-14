@@ -140,7 +140,7 @@ const stc89Profiles = [
     fixture: `crisplib-stc89-${scenario}/circuit.json`, args: ['build', provider], extension: 'ihx'
 }));
 
-const z80Profiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
+const z80Profiles = ['gpio-peripherals', 'keypad', 'lcd20'].map(scenario => ({
     id: `z80-${scenario}`, group: 'z80-latch', builder: 'z80-circuit',
     ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario)),
     fixture: `crisplib-z80-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'com'
@@ -155,6 +155,8 @@ const viaProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
 
 export const crispBasicFirmwareProfiles = Object.freeze([
     ...stm32Profiles, ...picoProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
+    {id: 'via-lcd20', ...profileLabels('65C02 with W65C22', 'lcd20'), group: 'w65c22', builder: 'w65c22-i2c',
+        fixture: 'crisplib-via-lcd20/circuit.json', args: ['build', 'lcd20'], extension: 'rom'},
     {id: 'via-l293d', ...profileLabels('Eater 6502 with W65C22', 'l293d', 'Eater 6502 mit W65C22'), group: 'w65c22',
         fixture: 'crisplib-via-l293d/circuit.json', args: ['build'], extension: 'rom'},
     {id: 'z80-l293d', ...profileLabels('Z80/CP/M', 'l293d'), group: 'z80-latch',
@@ -189,6 +191,8 @@ const builders = {
     'microbit-v2': ['build-microbit-v2-circuit.sh', 'Arm GNU Toolchain with newlib-nano on PATH.'],
     atmega328p: ['build-atmega328p-circuit.sh', 'avr-gcc and avr-objcopy on PATH.'],
     w65c22: ['build-w65c22-l293d.sh', 'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable.'],
+    'w65c22-i2c': ['build-w65c22-i2c-examples.sh',
+        'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable. Use the Eater W65C22 map.'],
     'w65c22-gpio-peripherals': ['build-w65c22-gpio-peripherals.sh',
         'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable. Use the reference W65C22 and ROM map.'],
     stc89: ['build-stc89-circuit.sh', 'SDCC and Python 3 on PATH. The VEML7700 recipe also requires sdas8051 and a C preprocessor. The firmware uses a 22.1184 MHz oscillator.'],

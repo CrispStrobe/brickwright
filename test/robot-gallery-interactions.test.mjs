@@ -216,6 +216,7 @@ test('keyboard and scroll append gallery batches without replacing earlier cards
     assert.deepEqual(first, models.slice(0, 24).map(model => model.file));
     view.owner.activeElement = view.last;
     assert.equal(view.key('Tab').prevented, true);
+    // gate-shapes-allow (WINDOWED-SEARCH): this array prefix is the initial card batch; the checks below cover the count and complete order.
     assert.deepEqual(ids().slice(0, 24), first);
     assert.equal(ids().length, 48);
     assert.equal(view.focused.at(-1), 'next card action');

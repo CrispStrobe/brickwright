@@ -9,7 +9,8 @@ enum arcade_sprite_flag {
     ARCADE_INVISIBLE = 1u << 0,
     ARCADE_GHOST_THROUGH_SPRITES = 1u << 1,
     ARCADE_RELATIVE_TO_CAMERA = 1u << 2,
-    ARCADE_GHOST_THROUGH_WALLS = 1u << 3
+    ARCADE_GHOST_THROUGH_WALLS = 1u << 3,
+    ARCADE_GHOST_THROUGH_TILES = 1u << 4
 };
 
 enum arcade_alignment {
@@ -21,14 +22,22 @@ struct arcade_tile_image {
     const unsigned char *pixels;
 };
 
+enum { ARCADE_TILE_LIMIT = 256 };
+
 struct arcade_tilemap {
     int width, height, size;
-    const unsigned char *cells;
-    const struct arcade_tile_image *images;
-    const unsigned char *walls;
+    unsigned char *cells;
+    struct arcade_tile_image *images;
+    unsigned char *walls;
+    int image_count;
 };
 
-void game_set_tilemap(const struct arcade_tilemap *map);
+void game_set_tilemap(struct arcade_tilemap *map);
+void game_watch_tile(unsigned slot, const struct arcade_tile_image *tile);
+void game_set_tile(int32_t column, int32_t row, const struct arcade_tile_image *tile);
+void game_set_wall(int32_t column, int32_t row, bool on);
+bool game_tile_equals(int32_t column, int32_t row, const struct arcade_tile_image *tile);
+bool game_tile_is_wall(int32_t column, int32_t row);
 void game_place_on_tile(unsigned slot, int32_t column, int32_t row);
 void game_camera_at(int32_t x, int32_t y);
 void game_camera_follow(int slot);
@@ -58,6 +67,7 @@ void arcade_tick(uint64_t millis);
 void arcade_observe_overlap(void);
 void arcade_overlap(void);
 void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row);
+void arcade_overlap_tile(int32_t tile_column, int32_t tile_row);
 enum arcade_button {
     ARCADE_BUTTON_LEFT, ARCADE_BUTTON_RIGHT, ARCADE_BUTTON_A,
     ARCADE_BUTTON_UP, ARCADE_BUTTON_DOWN, ARCADE_BUTTON_B, ARCADE_BUTTON_COUNT

@@ -105,6 +105,7 @@ after(async () => {
             const archive = join(resolve(destination), 'provider-result.tar.gz');
             const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
                 !['TAR_OPTIONS', 'GZIP', 'POSIXLY_CORRECT'].includes(name) && !/^(?:LD_|DYLD_)/.test(name)));
+            // gate-shapes-allow: declared GNU tar transports bytes; extracted members, executable mode and receipt are verified below, and tool failure throws.
             const tar = args => execFileSync('tar', args, {
                 env, encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024
             });
@@ -437,7 +438,9 @@ test('desktop CLI launches the exact relocated ELF via GIO with quoted metachara
     // Exec must directly name this file as one quoted argument. Validation
     // and GIO's actual argv below catch incorrect key-value/argument escaping.
     assert.match(contents, /^Exec="\/(?:[^"\\\n]|\\\\["$`]|\\\\\\\\)*"$/m);
+    // gate-shapes-allow: desktop-file-utils is an explicit native-workflow dependency; validation must succeed before the independent GIO execution below.
     execFileSync('desktop-file-validate', [launcher], {timeout: 5000});
+    // gate-shapes-allow: the workflow installs Python/GLib; the owned probe verifies the child's /proc executable and exact argv against the relocated ELF.
     const launch = execFileSync('python3', [join(root, 'test/native-app-package/desktop-launch.py'), launcher, program], {
         cwd: output, encoding: 'utf8', timeout: 12000,
         env: {PATH: process.env.PATH, SDL_VIDEODRIVER: 'dummy', SDL_AUDIODRIVER: 'dummy', LANG: 'C.UTF-8'}

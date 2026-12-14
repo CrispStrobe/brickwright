@@ -146,7 +146,7 @@ const HISTORICAL_X86_CUI_V5_V7 = '91d8434a79d373cef2837c137ab356356f1a3b44';
 const HISTORICAL_X86_V8_CUI = '1bc233c9297e03abb9b7eb603e045b4e92b0bb40';
 const CURRENT_X86_CUI = 'a5860b9cf6cb0e7f652130ce987d51dc42651b8b';
 // CURRENT_X86_CUI retains the F9 epoch meaning; only these F10 values are live.
-const LIVE_X86_CUI = 'afc665ee5e17651ca8e7b8097b2f42b147cb55b5';
+const LIVE_X86_CUI = '985238f943ff79dae0ad227b0faa8f7746f74925';
 // The CUI the consumed, whole-file-sealed F10 controllers were shipped at. Like
 // HISTORICAL_X86_F10_SB3, it stays in their exact F10 map field after the live
 // pin moves on (to LIVE_X86_CUI); no other position may carry it.
@@ -160,7 +160,7 @@ const HISTORICAL_X86_CURRENT_BOARD = '836867513c3e7fac420ddaa32c17e1c7b6d3e513';
 // the reviewed bodies (historicalSb3Spans) and this declaration may carry.
 const HISTORICAL_X86_SB3 = '1cbaeed325f5a890e43b78a4211acae8f801f2d2';
 // The live supplier identity follows the current pin, separate from consumed F10.
-const LIVE_X86_SB3 = 'f7c5020594ebeca192bb74968265629b71b3154b';
+const LIVE_X86_SB3 = '204cfc87e4f160f7c22103ee7c1c1665297bbf39';
 // Consumed F10 controllers remain whole-file sealed at this shipped epoch.
 const HISTORICAL_X86_F10_SB3 = '8e53c1621a1b9eeb42e0565f987c4c47ab598961';
 const HISTORICAL_X86_FINITE_V7_PINS = "FINITE_V7_PINS = {'bw-board':'" + HISTORICAL_X86_CURRENT_BOARD + "','bw-circuit-ui':'" + HISTORICAL_X86_V8_CUI + "','sb3-creator':'" + HISTORICAL_X86_SB3 + "'}";
@@ -286,20 +286,37 @@ const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
     // commit it was built from (2026-12-09, C64/CPC lane). That is a build input of a
     // checked-in binary, not the vendored crispbasic pin, and moving it on a pin bump
     // would misstate where the bytes came from. Rebuilding a ROM re-binds these hashes.
+    // Current C64 bytes were shipped by 32ef60548; CPC's third Compact bank and
+    // firmware rebuild were integrated by 79c5e0dce. These manifest seals bind
+    // those complete shipped records, not a new measurement at today's pin.
     'overlay/scratch-gui/static/c64-open/manifest.json': {
-        sha256: 'e88f4278553b03023d93d8f246b8b269554329fce67bfeeed831d2cb7aaee5cf',
+        sha256: '36d210d5334f8f7c7512493c5e274d9dcc43fbbbd0e4e9a155eecfaca4d06e8e',
         repo: 'crispbasic',
         fields: [
             /"compact-c64\.prg":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g]
     },
     'overlay/scratch-gui/static/cpc-open/manifest.json': {
-        sha256: '31e999ebfe19974175bb39abb5b2d2601bac0c9eef5859a8bf931674afcbb110',
+        sha256: 'b6bbb568427fab25407d037b1382d31b27927bed8c07f79a7bdb08f950a80951',
         repo: 'crispbasic',
         fields: [
             /"crispbasic-cpc\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
             /"crispbasic-cpc-asm\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
             /"compact-cpc-slot0\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
-            /"compact-cpc-slot1\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g]
+            /"compact-cpc-slot1\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"compact-cpc-slot2\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g]
+    },
+    // The Starter service copied this complete manifest from 79c5e0dce in
+    // 31e3139e. Its README and loader keep that exact runtime set together;
+    // only these five source fields in its unchanged bytes share the role.
+    'services/electron-cpc/static/cpc-open/manifest.json': {
+        sha256: 'b6bbb568427fab25407d037b1382d31b27927bed8c07f79a7bdb08f950a80951',
+        repo: 'crispbasic',
+        fields: [
+            /"crispbasic-cpc\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"crispbasic-cpc-asm\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"compact-cpc-slot0\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"compact-cpc-slot1\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"compact-cpc-slot2\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g]
     },
     'docs/receipts/crispbasic-live-pin-source-20261129.json': {
         sha256: 'e859d58bcd714d97ca68d7ff36ca459b9b52f3b7068ff196b8100e6a3ed80d7f',
@@ -953,7 +970,8 @@ test('supplier source comparisons preserve exact evidence without admitting arbi
         const sourceKnown = {current: new Set(), previous: new Map(),
             history: new Map(shas.map(sha => [sha, rule.repo]))};
         assert.equal(roleOf(file), 'receipt');
-        assert.equal(historicalSupplierSourceSpans(file, text, sourceKnown).length, rule.fields.length);
+        const sourceSlots = historicalSupplierSourceSpans(file, text, sourceKnown);
+        assert.equal(sourceSlots.length, rule.fields.length);
         assert.deepEqual(judgeFile(file, text, sourceKnown), []);
         assert.ok(judgeFile('docs/receipts/unreviewed-source-comparison.json', text, sourceKnown).length > 0,
             'the same never-pinned source remains forbidden in an unreviewed receipt');
@@ -962,8 +980,11 @@ test('supplier source comparisons preserve exact evidence without admitting arbi
         const sealMismatch = /(?:frozen supplier-source comparison|sealed completed-study source) changed/;
         assert.throws(() => judgeFile(file, text + '\n', sourceKnown),
             sealMismatch, 'even whitespace drift invalidates the seal');
-        assert.throws(() => judgeFile(file, text.replace(shas[0], 'f'.repeat(40)), sourceKnown),
-            sealMismatch, 'a new source cannot inherit the reviewed role');
+        for (const at of sourceSlots) {
+            const changed = text.slice(0, at) + 'f'.repeat(40) + text.slice(at + 40);
+            assert.throws(() => judgeFile(file, changed, sourceKnown),
+                sealMismatch, 'a new source in any field cannot inherit the reviewed role');
+        }
         const wrongSupplier = {...sourceKnown, history: new Map(shas.map(sha => [sha, 'bw-circuit-ui']))};
         assert.throws(() => judgeFile(file, text, wrongSupplier), /wrong repository/);
     }

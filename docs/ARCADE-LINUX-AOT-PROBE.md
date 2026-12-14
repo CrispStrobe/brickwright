@@ -348,6 +348,68 @@ positions, axis assignments and a subtractive move with a signed-limit
 operand against the native coordinate guard.
 
 
+## Named image constants
+
+The Linux compiler accepts a top-level `const` assigned a literal `img`,
+or an `export const` image inside a named namespace such as `myTiles`.
+Reference the image by name in sprite creation and image changes,
+backgrounds and parallax layers, tilesets, and tile writes and comparisons.
+Size checks use the consuming API's dimensions. Sprite image references
+are limited to 16 × 16 pixels.
+
+The [fixture](../scripts/probes/arcade-linux-aot/named-images-game.ts)
+uses a named background, sprite, and tileset and compares live tile editing
+with pinned MakeCode Arcade. This subset covers immutable image constants
+declared in the authored TypeScript.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-named-images namedImages
+```
+
+
+## Live tile and wall edits
+
+Pass an inline `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
+`tiles.setWallAt`, `tiles.tileAtLocationEquals`, and
+`tiles.tileAtLocationIsWall`. Use a literal `img` or a named image constant for image edits and
+comparisons. Arcade matches images by dimensions and pixel content. Each
+declared map retains its edited cells, walls and tileset when another map
+becomes active. Image and collision state can be edited independently.
+
+The [fixture](../scripts/probes/arcade-linux-aot/tile-edit-game.ts) blocks the
+player at a closed gate, changes the image and removes the wall, then passes
+through the gate. It also checks map switches, a wall added to an initially
+empty mask, and out-of-map queries. The native stress replay fills all 256
+tile slots and checks the boundary and reuse of a registered image.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-edits tileEdits
+```
+
+Schedule tile writes outside synchronous wall-hit callbacks, where collision
+processing is still in progress.
+
+
+## Tile overlap events
+
+Register one synchronous `scene.onOverlapTile(kind, image, handler)` for a
+kind with one named sprite. Use a literal or named image for the tile. The
+handler can read `location.column` and `location.row` and pass the location
+directly to tile queries and edits. It can replace a collected tile so it
+fires once per pickup. Schedule sprite movement, destruction and map changes
+outside this callback.
+
+The [fixture](../scripts/probes/arcade-linux-aot/tile-contact-game.ts)
+collects two coins while moving. It restores a coin under a stationary
+sprite, verifies that `GhostThroughTiles` suppresses contact, then collects
+it when the flag clears. `GhostThroughWalls` lets the sprite collect a tile
+behind a wall. The score marker confirms the contact effects before drawing.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-contact tileContact
+```
+
+
 ## Walls and hit callbacks
 
 The [wall fixture](../scripts/probes/arcade-linux-aot/wall-game.ts) moves a
@@ -374,8 +436,8 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven physics, wall bounce and automatic destruction, tile
-overlap events, editing map cells at runtime, project asset lookup, camera
+Velocity-driven physics, wall bounce and automatic destruction, general tile
+overlap handlers, stored tile locations, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.
 
@@ -395,4 +457,13 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-cont
 The verifier compares Linux SDL frames and sprite poses with pinned PXT and
 checks the expected positions from the authored handlers. Unsupported
 controller events, duplicate registrations and invalid replay buttons produce
-diagnostics. The standalone host clears held keyboard state on focus loss.
+diagnostics. The standalone host clears held keyboard state on focus loss. It also
+accepts one SDL-mapped gamepad at a time. Use the directional pad and the
+A and B face buttons. Keyboard and gamepad contribute to the same Arcade
+button state. Unplugging a gamepad clears its contribution and releases
+buttons that the keyboard is no longer holding.
+
+The controller verifier runs the same replay through a virtual SDL gamepad,
+then exercises a held button shared with the keyboard, removal and
+reconnection. In an ELF probe replay, prefix an input with `pad:` to send
+it through that virtual gamepad. Use `pad:disconnect` to remove it.

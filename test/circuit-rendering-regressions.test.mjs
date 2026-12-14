@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHitTest, partBounds} from 'bw-circuit-ui/interaction/hittest.js';
 import {computeLeadMap, straddleRefRow} from 'bw-circuit-ui/model/footprints.js';
 import {runDrc} from 'bw-circuit-ui/model/drc.js';
+import {scopeAfter} from './helpers/js-scope.mjs';
 
 const ui = 'node_modules/bw-circuit-ui/src';
 const canvas = readFileSync(`${ui}/components/BoardCanvas.jsx`, 'utf8');
@@ -66,15 +67,32 @@ test('wire hit paths match their visible curves and supply shorts warn', () => {
     assert.ok(runDrc(circuit, {powered: true}).some(warning => warning.rule === 'supply-short'));
 });
 
-test('Instruments are collapsed until the debugger needs them', () => {
-    // Owner rule 2026-12-08: running code, SIM and a booted machine do NOT pull
-    // the instruments panel open; only an active debugger does, and loading an
-    // example hides it again unless the debugger is on.
+test('Instruments start collapsed and respect the debugger and an admitted example preference', () => {
+    // The 2026-12-12 gallery policy adds an explicit per-example opt-in.
+    // Ordinary examples still collapse Instruments unless a debugger lives there.
+    // Running code, SIM and a booted machine do not pull the panel open.
     assert.match(designer, /useState\(!!debuggerOn\)/);
     assert.doesNotMatch(designer, /useState\(!!debuggerOn \|\| !!benchOpen\)/);
     // Same block, not the same line: the effect must sit inside the condition.
     assert.match(designer, /if \(debuggerOn\)\s*\{?[^}]*?setRightOpen\(true\)/);
-    assert.match(designer, /if \(!debuggerOnRef\.current\) setRightOpen\(false\)/);
+    assert.match(designer, /setRightOpen\(debuggerOnRef\.current \|\| circuitData\.openInstruments === true\)/);
+    const focus = new Function('canvasFocusToken', 'debuggerOnRef', 'circuitData',
+        'setSelectorsOpen', 'setRightOpen', scopeAfter(designer,
+            'useEffect(() => {\n    if (canvasFocusToken == null) return;'));
+    for (const debuggerOn of [false, true]) {
+        for (const [circuitData, optedIn] of [[undefined, false], [{openInstruments: false}, false],
+            [{openInstruments: true}, true], [{openInstruments: 'true'}, false]]) {
+            const selectors = [];
+            const instruments = [];
+            focus('accepted-example', {current: debuggerOn}, circuitData,
+                value => selectors.push(value), value => instruments.push(value));
+            assert.deepEqual(selectors, [false]);
+            assert.deepEqual(instruments, debuggerOn || optedIn ? [] : [false],
+                JSON.stringify({debuggerOn, circuitData}));
+        }
+    }
+    focus(null, {current: false}, undefined,
+        () => assert.fail('no gallery handoff'), () => assert.fail('no gallery handoff'));
 });
 
 test('simulated potentiometers own their pointer gesture and stay within their footprint', () => {

@@ -55,6 +55,20 @@ const fixtures = {
         filename: 'tilemap-game.ts',
         commands: ['right', 'left', 'a', 'a', 'a']
     },
+    tileContact: {
+        filename: 'tile-contact-game.ts',
+        commands: ['right', 'right', 'right', 'right', 'right', 'down', 'wait=50', 'up', 'b', 'wait=50']
+    },
+    tileEdits: {
+        filename: 'tile-edit-game.ts',
+        commands: ['right', 'a', 'right', 'b', 'up', 'b', 'left', 'down'],
+        colors: ['e5cdc4', 'e5cdc4', '78dc52', '78dc52', '003fad', 'ff8135', '78dc52', '91463d', 'fff609']
+    },
+    namedImages: {
+        filename: 'named-images-game.ts',
+        commands: ['right', 'a', 'right', 'b', 'up', 'b', 'left', 'down'],
+        colors: ['e5cdc4', 'e5cdc4', '78dc52', '78dc52', '003fad', 'ff8135', '78dc52', '91463d', 'fff609']
+    },
     coordinates: {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
@@ -92,6 +106,9 @@ const walls = fixture === 'walls';
 const controller = fixture === 'controller';
 const updates = fixture === 'updates';
 const coordinates = fixture === 'coordinates';
+const namedImages = fixture === 'namedImages';
+const tileEdits = fixture === 'tileEdits' || namedImages;
+const tileContact = fixture === 'tileContact';
 const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -166,6 +183,13 @@ if (lifetime) {
     assert.deepEqual(native.map(positions), hero.map(([x, y]) => [under, above, [2, x, y, 4, 4], hud]));
     assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
         [[0, 0], [32, 24], [0, 0], [0, 0], [24, 28], [0, 0]]);
+} else if (tileContact) {
+    const centers = [10, 13, 16, 19, 22, 25, 25, 25, 25, 31, 31];
+    const scores = [10, 10, 13, 13, 13, 16, 16, 16, 19, 22, 22];
+    assert.deepEqual(native.map(positions), centers.map((x, index) => [[0, x, 12, 4, 4], [1, scores[index], 29, 2, 2]]));
+} else if (tileEdits) {
+    const centers = [20, 22, 22, 25, 25, 25, 25, 25, 25];
+    assert.deepEqual(native.map(positions), centers.map(x => [[0, x, 12, 4, 4], [1, 10, 40, 2, 2]]));
 } else if (coordinates) {
     const hero = [[-14, -10, 4, 4], [-14.5, -9.5, 3, 5], [-14.5, 6, 3, 5],
         [-17.5, 6, 3, 5], [-17.5, 6, 3, 5], [163, 135, 3, 5], [-12, -8, 3, 5]];
@@ -182,6 +206,7 @@ if (lifetime) {
 }
 
 let timingBoundary;
+let gamepad;
 let lifetimeBoundary;
 if (lifetime) {
     const reuseDir = join(work, 'slot-reuse');
@@ -217,6 +242,23 @@ if (lifetime) {
     const delayed = probe(delayedDir, ['wait=5000', 'wait=20']);
     assert.deepEqual(delayed.map(({ms, x, y}) => [ms, x, y]), [[0, 36, 61], [5000, 40, 64], [5020, 41, 67]]);
 } else if (controller) {
+    const padDir = join(work, 'gamepad');
+    await mkdir(padDir);
+    const padCommands = commands.map(command => command.startsWith('wait=') ? command : 'pad:' + command);
+    assert.deepEqual(probe(padDir, padCommands), native);
+    for (const {frame} of native) {
+        const name = `frame-${frame}.rgb`;
+        assert.deepEqual(await readFile(join(padDir, name)), await readFile(join(work, name)));
+    }
+    const mixedDir = join(work, 'mixed-input');
+    await mkdir(mixedDir);
+    const mixed = probe(mixedDir, ['+up', 'pad:+up', '-up', 'pad:+b', 'pad:-b',
+        'pad:disconnect', 'pad:+up', '+up', 'pad:disconnect', '-up']);
+    const mixedPositions = mixed.map(({x, y}) => [x, y]);
+    assert.deepEqual(mixedPositions, [[30, 60], [30, 53], [30, 53], [30, 53], [40, 53], [40, 55],
+        [40, 58], [40, 51], [40, 51], [40, 51], [40, 54]]);
+    gamepad = {matchedFrames: native.length, mixedPositions};
+
     const duplicateDir = join(work, 'duplicate-input');
     await mkdir(duplicateDir);
     const duplicate = probe(duplicateDir, ['-up', '+up', '+up', 'wait=2000', '-up', '-up']);
@@ -240,7 +282,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls) {
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -262,6 +304,21 @@ if (withValues) {
     const diagnostic = `values-overflow.ts:${line}: Arcade integer result is outside the signed 32-bit subset.`;
     assert.equal(result.stderr.trim(), diagnostic);
     arithmeticBoundary = {line, exitStatus: result.status, diagnostic};
+}
+
+let tileCapacity;
+if (fixture === 'tileEdits') {
+    const header = 'tiles.setCurrentTilemap(tiles.createTilemap(hex`020001000000`, img`..`, [img`..`], TileScale.Four))';
+    const writes = Array.from({length: 256}, (_, index) =>
+        `tiles.setTileAt(tiles.getTileLocation(0, 0), img\`${index.toString(16).padStart(3, '0')}\`)`);
+    const reuse = 'tiles.setTileAt(tiles.getTileLocation(1, 0), img`00d`)';
+    const player = 'let player = sprites.create(img`1`, SpriteKind.Player)';
+    const counter = await buildArcadeProbe([header, player, ...writes, reuse].join('\n'),
+        join(work, 'full-tileset'), 'full-tileset.ts');
+    run(counter.elfPath, ['--probe', counter.work], {env: headlessEnv, timeout: 20000});
+    const rgb = await readFile(join(counter.work, 'frame-0.rgb'));
+    tileCapacity = {lastAdmitted: rgb.subarray(6, 9).toString('hex'), reused: rgb.subarray(18, 21).toString('hex')};
+    assert.deepEqual(tileCapacity, {lastAdmitted: '91463d', reused: 'e5cdc4'});
 }
 
 const input = {'main.ts': source, 'pxt.json': JSON.stringify({
@@ -370,6 +427,18 @@ for (const [index, sampleIndex] of anchors.entries()) {
             assert.deepEqual(colors, ['003fad', '78dc52', '87f2ff']);
         }
     }
+    if (tileContact) {
+        const coins = ['111', '111', '011', '011', '011', '001', '011', '011', '001', '000', '000'];
+        for (const [offset, present] of [...coins[index]].entries()) {
+            assert.equal(colorAt(actual, 16 + offset * 8, 8), present === '1' ? 'fff609' : '000000');
+        }
+    }
+    if (namedImages) assert.equal(colorAt(actual, 0, 0), 'ff93c4', `Named backdrop in frame ${index}`);
+    if (tileEdits) {
+        const tiles = ['ff2121', 'ff2121', '78dc52', '78dc52', '003fad', '003fad', '78dc52', '78dc52', '000000'];
+        assert.equal(colorAt(actual, 27, 8), tiles[index], `Edited tile pixel in frame ${index}`);
+        assert.equal(colorAt(actual, 9, 39), colors[index], `Tile query indicator in frame ${index}`);
+    }
     if (walls) {
         const colors = ['ff2121', '87f2ff', 'ff8135', 'ff8135', 'ff8135', 'ff8135',
             'ff8135', 'fff609', 'fff609', 'fff609'];
@@ -391,7 +460,9 @@ const receipt = {
     pxtVersions: pxtTarget.versions,
     ...(arithmeticBoundary && {arithmeticBoundary}),
     ...(timingBoundary && {timingBoundary}),
+    ...(gamepad && {gamepad}),
     ...(lifetimeBoundary && {lifetimeBoundary}),
+    ...(tileCapacity && {tileCapacity}),
     frames
 };
 await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
@@ -402,5 +473,8 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     tilemap: 'tilemaps, sprite placement and camera bounds',
     walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',
     updates: 'frame callbacks and the scene clock',
-    coordinates: 'computed positions, dimensions and fractional sprite centers'};
+    coordinates: 'computed positions, dimensions and fractional sprite centers',
+    namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
+    tileContact: 'tile collection, stationary contact and ghost flags',
+    tileEdits: 'tile image and wall edits, queries and per-map persistence'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);

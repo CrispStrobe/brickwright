@@ -1992,7 +1992,7 @@ the exported archive, importing the result, and replaying the edited
 program on the same board.
 
 ```sh
-node scripts/verify-crisplib-display-sensor-servo-matrix.mjs
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs uno nano microbit-v2 stm32f030 stm32g030 pico
 ```
 
 Pass a board name such as `nano` or `microbit-v2` to run a subset. The
@@ -2004,3 +2004,25 @@ timing. Fault cases cover address and page-data NACK, the BMP280 chip ID,
 an AVR timer stall, and a disconnected micro:bit, Pico, or STM32 servo signal.
 
 [Device APIs, wiring and build instructions](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md)
+
+### HD44780 20×4 on Z80 and 65C02
+
+Choose **CrispLib HD44780 20×4 text** in **Circuit → Examples**.
+Z80/CP/M loads a `.COM` image and the latch at `0x40` and buffer at
+`0x41`. On **6502 Breadboard**, the C-emitting consumers use Eater's
+VIA at `$6000`. The ACK EM BASIC and ACK Pascal choices load the ROM
+with the G-Pascal VIA at `$7FF0`. Both 65C02 configurations drive the
+LCD over PB6 and PB7.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs z80 via
+```
+
+The ten board and language routes passed 50 wired simulator cases.
+The two boots per language check all four display rows, including the
+character in column 20, and confirm the bus returns to idle. The three
+fault cases inject an address NACK and hold SCL or SDA independently.
+The edited CrispBASIC export for each board was rebuilt and imported
+before its wired replay.
+
+[HD44780 API, wiring, and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#hd44780-on-z80-and-65c02)

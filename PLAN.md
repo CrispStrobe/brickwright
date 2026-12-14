@@ -1,6 +1,6 @@
 # Brickwright improvement plan
 
-## Native graphical applications — 13 December 2026
+## Native graphical applications — 14 December 2026
 
 The [native application compilation roadmap](docs/NATIVE-APP-COMPILATION-ROADMAP.md)
 scopes actual compiled app exports for macOS, Windows, Linux, Android, iOS and
@@ -48,6 +48,16 @@ After relocation, `brickwright app desktop my-app --out launchers` checks
 the delivery and generates a Linux desktop entry for its installed path.
 The general Blocks/pseudocode/BASIC and editor export, qualified platform floor,
 desktop menu presentation and other OS/CPU cells remain open under NA-05/10.
+
+**14 December continuation.** The Linux executable, shared receipts and
+desktop launcher have been rechecked, and the production editor now meets
+its unchanged startup budget. Electron lesson rendering and offline project
+replay also pass the supplementary browser check. [Integration PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759)
+remains unmerged: five CrispLib breadboard fixtures, references to ROM
+execution evidence and complete wired compiler execution still need qualification,
+followed by selected CI on the resulting head. The wired target-loading fault
+is repaired. The [continuation evidence](docs/NATIVE-APP-COMPILATION-ROADMAP.md#integration-continuation--14-december-2026)
+records those integration blockers and the open native platform cells.
 
 ## 386DX on a breadboard and functional PC
 

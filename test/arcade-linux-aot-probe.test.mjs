@@ -259,8 +259,8 @@ const oneTile = 'tiles.createTilemap(hex`0100010000`, img`.`, [img`5`], TileScal
 
 test('Arcade tilemaps lower named and inline maps, tile placement, and removal', () => {
     const emitted = lowerArcadeProbe(tilemapSource, 'tilemap-game.ts');
-    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{24, 18, 8, tilemap_0_cells, tilemap_0_images, 0\};/);
-    assert.match(emitted, /struct arcade_tilemap tilemap_1 = \{5, 4, 16, tilemap_1_cells, tilemap_1_images, 0\};/);
+    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{24, 18, 8, tilemap_0_cells, tilemap_0_images, tilemap_0_walls, \d+\};/);
+    assert.match(emitted, /struct arcade_tilemap tilemap_1 = \{5, 4, 16, tilemap_1_cells, tilemap_1_images, tilemap_1_walls, \d+\};/);
     assert.match(emitted, /game_set_tilemap\(&tilemap_1\);/);
     assert.match(emitted, /game_set_tilemap\(0\);/);
     assert.match(emitted, /game_place_on_tile\(2, 3, 2\);/);
@@ -303,8 +303,8 @@ const wallSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/wa
 
 test('Arcade wall masks and synchronous location fields lower into the native movement path', () => {
     const emitted = lowerArcadeProbe(wallSource, 'wall-game.ts');
-    assert.match(emitted, /static const unsigned char tilemap_0_walls\[\] = \{/);
-    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{12, 10, 8, tilemap_0_cells, tilemap_0_images, tilemap_0_walls\};/);
+    assert.match(emitted, /static unsigned char tilemap_0_walls\[\] = \{/);
+    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{12, 10, 8, tilemap_0_cells, tilemap_0_images, tilemap_0_walls, \d+\};/);
     assert.match(emitted, /arcade_hit_wall\(unsigned slot, int32_t wall_column, int32_t wall_row\)/);
     assert.match(emitted, /wall_column[\s\S]*?wall_row/);
     assert.match(emitted, /game_flag\(0, ARCADE_GHOST_THROUGH_WALLS, true\);/);
@@ -369,4 +369,50 @@ test('Arcade coordinate expressions preserve half-pixel state until the authored
         /coordinate-game\.ts:\d+:\d+ Use =, \+= or -=/);
     assert.throws(() => lowerArcadeProbe(source.replace('hero.setPosition(originX, originY)', 'hero.setPosition(true, originY)'),
         'coordinate-game.ts'), /coordinate-game\.ts:\d+:\d+ Expected an Arcade number value/);
+});
+
+test('literal Arcade tile edits use matching image bytes and typed, inline locations', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-edit-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-edit-game.ts');
+    assert.match(result, /game_set_tile\(value_\d+, 1, &(arcade_tile_\d+)\);[\s\S]*?game_tile_equals\(value_\d+, 1, &\1\)/);
+    assert.match(result, /game_set_wall\(4, 1, true\)/);
+    assert.match(result, /game_tile_is_wall\(-1, 1\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('tiles.getTileLocation(4, 1), true', '4, true'),
+        'tile-edit-game.ts'), /tile-edit-game\.ts:\d+:\d+ Expected tiles.getTileLocation/);
+    assert.throws(() => lowerArcadeProbe(source.replace('tiles.getTileLocation(4, 1), true', 'tiles.getTileLocation(4, 1), 1'),
+        'tile-edit-game.ts'), /tile-edit-game\.ts:\d+:\d+ Expected an Arcade boolean value/);
+    assert.throws(() => lowerArcadeProbe(wallSource.replace('hits += 1', 'tiles.setWallAt(location, false)'),
+        'wall-game.ts'), /wall-game\.ts:\d+:\d+ Edit tiles outside the synchronous wall callback/);
+});
+
+test('named Arcade images resolve in tilemaps, edits, sprites and backdrops', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/named-images-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'named-images-game.ts');
+    assert.match(result, /game_backdrop\(1, 1, pixels\)/);
+    assert.match(result, /game_sprite\(0, 4, 4, pixels\)/);
+    assert.match(result, /game_image\(1, 2, 2, pixels\)/);
+    assert.match(result, /game_set_tile\(value_\d+, 1, &arcade_tile_\d+\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('const heroImage', 'let heroImage'), 'named-images-game.ts'),
+        /named-images-game\.ts:\d+:1 Declare each Arcade image as a const literal/);
+    assert.throws(() => lowerArcadeProbe(source.replace('myTiles.closedGate]', 'myTiles.missing]'), 'named-images-game.ts'),
+        /named-images-game\.ts:\d+:\d+ Unknown Arcade image asset “myTiles.missing”/);
+    assert.throws(() => lowerArcadeProbe(source.replace('export const empty', 'const empty'), 'named-images-game.ts'),
+        /named-images-game\.ts:\d+:5 Declare each namespace member as an exported const/);
+    assert.throws(() => lowerArcadeProbe(source.replace('sprites.create(heroImage', 'sprites.create(myTiles.wide')
+        .replace('namespace myTiles {', 'namespace myTiles {\n    export const wide = img`22222222222222222`'),
+    'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 16 × 16/);
+});
+
+test('Arcade tile overlap binds the watched image and callback location to native tile edits', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-contact-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-contact-game.ts');
+    assert.match(result, /game_watch_tile\(tile_overlap_slot, &arcade_tile_\d+\)/);
+    assert.match(result, /arcade_overlap_tile\(int32_t tile_column, int32_t tile_row\)[\s\S]*?game_set_tile\(tile_column, tile_row,/);
+    assert.match(result, /ARCADE_GHOST_THROUGH_TILES/);
+    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'hero.x += 1'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Move sprites outside the synchronous tile overlap callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'player.destroy()'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Destroy sprites outside the synchronous tile overlap callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('location.column >= 2', 'location.x >= 2'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Use column or row to read the tile overlap location/);
 });

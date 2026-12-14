@@ -1,0 +1,1182 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "cpu",
+      "kind": "w65c02",
+      "x": 75,
+      "y": 230,
+      "params": {}
+    },
+    {
+      "id": "ram",
+      "kind": "62256",
+      "x": 330,
+      "y": 215,
+      "params": {}
+    },
+    {
+      "id": "rom",
+      "kind": "28c256",
+      "x": 565,
+      "y": 215,
+      "params": {}
+    },
+    {
+      "id": "via1",
+      "kind": "w65c22",
+      "x": 795,
+      "y": 225,
+      "params": {}
+    },
+    {
+      "id": "acia",
+      "kind": "w65c51",
+      "x": 75,
+      "y": 490,
+      "params": {}
+    },
+    {
+      "id": "glue1",
+      "kind": "74hc00",
+      "x": 340,
+      "y": 455,
+      "params": {}
+    },
+    {
+      "id": "glue2",
+      "kind": "74hc00",
+      "x": 570,
+      "y": 455,
+      "params": {}
+    },
+    {
+      "id": "vcc1",
+      "kind": "vcc",
+      "x": 110,
+      "y": 65,
+      "params": {}
+    },
+    {
+      "id": "gnd1",
+      "kind": "gnd",
+      "x": 260,
+      "y": 65,
+      "params": {}
+    },
+    {
+      "id": "backpack",
+      "kind": "pcf8574",
+      "x": 1060,
+      "y": 255,
+      "terminals": [
+        "sda",
+        "scl",
+        "vcc",
+        "gnd",
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "int",
+        "a0",
+        "a1",
+        "a2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "lcd",
+      "kind": "hd44780",
+      "x": 1285,
+      "y": 300,
+      "terminals": [
+        "vss",
+        "vdd",
+        "v0",
+        "rs",
+        "rw",
+        "e",
+        "d0",
+        "d1",
+        "d2",
+        "d3",
+        "d4",
+        "d5",
+        "d6",
+        "d7",
+        "a",
+        "k"
+      ],
+      "params": {
+        "cols": 20,
+        "rows": 4
+      }
+    },
+    {
+      "id": "lcdLedR",
+      "kind": "resistor",
+      "x": 1240,
+      "y": 475,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 220
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 855,
+      "y": 115,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 985,
+      "y": 115,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    }
+  ],
+  "wires": [
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "cpu",
+      "toTerminal": "vdd"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "cpu",
+      "toTerminal": "vss"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "ram",
+      "toTerminal": "vcc"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "ram",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "rom",
+      "toTerminal": "vcc"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "rom",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "via1",
+      "toTerminal": "vdd"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "via1",
+      "toTerminal": "vss"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "acia",
+      "toTerminal": "vdd"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "acia",
+      "toTerminal": "vss"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "glue1",
+      "toTerminal": "vcc"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "glue1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "glue2",
+      "toTerminal": "vcc"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "glue2",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a0",
+      "to": "ram",
+      "toTerminal": "a0"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a1",
+      "to": "ram",
+      "toTerminal": "a1"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a2",
+      "to": "ram",
+      "toTerminal": "a2"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a3",
+      "to": "ram",
+      "toTerminal": "a3"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a4",
+      "to": "ram",
+      "toTerminal": "a4"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a5",
+      "to": "ram",
+      "toTerminal": "a5"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a6",
+      "to": "ram",
+      "toTerminal": "a6"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a7",
+      "to": "ram",
+      "toTerminal": "a7"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a8",
+      "to": "ram",
+      "toTerminal": "a8"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a9",
+      "to": "ram",
+      "toTerminal": "a9"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a10",
+      "to": "ram",
+      "toTerminal": "a10"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a11",
+      "to": "ram",
+      "toTerminal": "a11"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a12",
+      "to": "ram",
+      "toTerminal": "a12"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a13",
+      "to": "ram",
+      "toTerminal": "a13"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a14",
+      "to": "ram",
+      "toTerminal": "a14"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a0",
+      "to": "rom",
+      "toTerminal": "a0"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a1",
+      "to": "rom",
+      "toTerminal": "a1"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a2",
+      "to": "rom",
+      "toTerminal": "a2"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a3",
+      "to": "rom",
+      "toTerminal": "a3"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a4",
+      "to": "rom",
+      "toTerminal": "a4"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a5",
+      "to": "rom",
+      "toTerminal": "a5"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a6",
+      "to": "rom",
+      "toTerminal": "a6"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a7",
+      "to": "rom",
+      "toTerminal": "a7"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a8",
+      "to": "rom",
+      "toTerminal": "a8"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a9",
+      "to": "rom",
+      "toTerminal": "a9"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a10",
+      "to": "rom",
+      "toTerminal": "a10"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a11",
+      "to": "rom",
+      "toTerminal": "a11"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a12",
+      "to": "rom",
+      "toTerminal": "a12"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a13",
+      "to": "rom",
+      "toTerminal": "a13"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a14",
+      "to": "rom",
+      "toTerminal": "a14"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d0",
+      "to": "ram",
+      "toTerminal": "d0"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d1",
+      "to": "ram",
+      "toTerminal": "d1"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d2",
+      "to": "ram",
+      "toTerminal": "d2"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d3",
+      "to": "ram",
+      "toTerminal": "d3"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d4",
+      "to": "ram",
+      "toTerminal": "d4"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d5",
+      "to": "ram",
+      "toTerminal": "d5"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d6",
+      "to": "ram",
+      "toTerminal": "d6"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d7",
+      "to": "ram",
+      "toTerminal": "d7"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d0",
+      "to": "rom",
+      "toTerminal": "d0"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d1",
+      "to": "rom",
+      "toTerminal": "d1"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d2",
+      "to": "rom",
+      "toTerminal": "d2"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d3",
+      "to": "rom",
+      "toTerminal": "d3"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d4",
+      "to": "rom",
+      "toTerminal": "d4"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d5",
+      "to": "rom",
+      "toTerminal": "d5"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d6",
+      "to": "rom",
+      "toTerminal": "d6"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d7",
+      "to": "rom",
+      "toTerminal": "d7"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d0",
+      "to": "via1",
+      "toTerminal": "d0"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d1",
+      "to": "via1",
+      "toTerminal": "d1"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d2",
+      "to": "via1",
+      "toTerminal": "d2"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d3",
+      "to": "via1",
+      "toTerminal": "d3"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d4",
+      "to": "via1",
+      "toTerminal": "d4"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d5",
+      "to": "via1",
+      "toTerminal": "d5"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d6",
+      "to": "via1",
+      "toTerminal": "d6"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d7",
+      "to": "via1",
+      "toTerminal": "d7"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d0",
+      "to": "acia",
+      "toTerminal": "d0"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d1",
+      "to": "acia",
+      "toTerminal": "d1"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d2",
+      "to": "acia",
+      "toTerminal": "d2"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d3",
+      "to": "acia",
+      "toTerminal": "d3"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d4",
+      "to": "acia",
+      "toTerminal": "d4"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d5",
+      "to": "acia",
+      "toTerminal": "d5"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d6",
+      "to": "acia",
+      "toTerminal": "d6"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "d7",
+      "to": "acia",
+      "toTerminal": "d7"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "rwb",
+      "to": "ram",
+      "toTerminal": "web"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "rwb",
+      "to": "via1",
+      "toTerminal": "rwb"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "rwb",
+      "to": "acia",
+      "toTerminal": "rwb"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "phi2o",
+      "to": "via1",
+      "toTerminal": "phi2"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "phi2o",
+      "to": "acia",
+      "toTerminal": "phi2"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "ram",
+      "toTerminal": "oeb"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "rom",
+      "toTerminal": "oeb"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "rom",
+      "toTerminal": "web"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a15",
+      "to": "glue1",
+      "toTerminal": "1a"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a15",
+      "to": "glue1",
+      "toTerminal": "1b"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a14",
+      "to": "glue1",
+      "toTerminal": "2a"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a14",
+      "to": "glue1",
+      "toTerminal": "2b"
+    },
+    {
+      "from": "glue1",
+      "fromTerminal": "1y",
+      "to": "glue1",
+      "toTerminal": "3a"
+    },
+    {
+      "from": "glue1",
+      "fromTerminal": "2y",
+      "to": "glue1",
+      "toTerminal": "3b"
+    },
+    {
+      "from": "glue1",
+      "fromTerminal": "1y",
+      "to": "glue1",
+      "toTerminal": "4a"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a14",
+      "to": "glue1",
+      "toTerminal": "4b"
+    },
+    {
+      "from": "glue1",
+      "fromTerminal": "1y",
+      "to": "rom",
+      "toTerminal": "ceb"
+    },
+    {
+      "from": "glue1",
+      "fromTerminal": "3y",
+      "to": "ram",
+      "toTerminal": "csb"
+    },
+    {
+      "from": "glue1",
+      "fromTerminal": "4y",
+      "to": "via1",
+      "toTerminal": "cs2b"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a13",
+      "to": "via1",
+      "toTerminal": "cs1"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a0",
+      "to": "via1",
+      "toTerminal": "rs0"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a1",
+      "to": "via1",
+      "toTerminal": "rs1"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a2",
+      "to": "via1",
+      "toTerminal": "rs2"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a3",
+      "to": "via1",
+      "toTerminal": "rs3"
+    },
+    {
+      "from": "glue1",
+      "fromTerminal": "4y",
+      "to": "glue2",
+      "toTerminal": "1a"
+    },
+    {
+      "from": "glue1",
+      "fromTerminal": "4y",
+      "to": "glue2",
+      "toTerminal": "1b"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a13",
+      "to": "glue2",
+      "toTerminal": "2a"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a13",
+      "to": "glue2",
+      "toTerminal": "2b"
+    },
+    {
+      "from": "glue2",
+      "fromTerminal": "1y",
+      "to": "glue2",
+      "toTerminal": "3a"
+    },
+    {
+      "from": "glue2",
+      "fromTerminal": "2y",
+      "to": "glue2",
+      "toTerminal": "3b"
+    },
+    {
+      "from": "glue2",
+      "fromTerminal": "3y",
+      "to": "acia",
+      "toTerminal": "cs1b"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a12",
+      "to": "acia",
+      "toTerminal": "cs0"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a0",
+      "to": "acia",
+      "toTerminal": "rs0"
+    },
+    {
+      "from": "cpu",
+      "fromTerminal": "a1",
+      "to": "acia",
+      "toTerminal": "rs1"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "cpu",
+      "toTerminal": "irqb"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "cpu",
+      "toTerminal": "nmib"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "cpu",
+      "toTerminal": "rdy"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "cpu",
+      "toTerminal": "be"
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "vcc1",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "vcc1",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "a0"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "vcc1",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "a1"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "vcc1",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "a2"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "vcc1",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "vdd"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "vcc1",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "lcdLedR",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "gnd1",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "gnd1",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "vss"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "gnd1",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "v0"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "gnd1",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "k"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w29",
+      "from": {
+        "part": "gnd1",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d0"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w30",
+      "from": {
+        "part": "gnd1",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d1"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w31",
+      "from": {
+        "part": "gnd1",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "gnd1",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d3"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w50",
+      "from": {
+        "part": "backpack",
+        "terminal": "p0"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "rs"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w51",
+      "from": {
+        "part": "backpack",
+        "terminal": "p1"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "rw"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w52",
+      "from": {
+        "part": "backpack",
+        "terminal": "p2"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "e"
+      },
+      "color": "orange"
+    },
+    {
+      "id": "w53",
+      "from": {
+        "part": "backpack",
+        "terminal": "p4"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d4"
+      },
+      "color": "yellow"
+    },
+    {
+      "id": "w54",
+      "from": {
+        "part": "backpack",
+        "terminal": "p5"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d5"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w55",
+      "from": {
+        "part": "backpack",
+        "terminal": "p6"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d6"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "w56",
+      "from": {
+        "part": "backpack",
+        "terminal": "p7"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d7"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w57",
+      "from": {
+        "part": "lcdLedR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "a"
+      },
+      "color": "black"
+    },
+    {
+      "id": "scl-supply",
+      "from": {
+        "part": "vcc1",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "scl-pull",
+      "from": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "via1",
+        "terminal": "pb6"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "scl-lcd",
+      "from": {
+        "part": "via1",
+        "terminal": "pb6"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "scl"
+      },
+      "color": "green"
+    },
+    {
+      "id": "sda-supply",
+      "from": {
+        "part": "vcc1",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "sda-pull",
+      "from": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "via1",
+        "terminal": "pb7"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "sda-lcd",
+      "from": {
+        "part": "via1",
+        "terminal": "pb7"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "sda"
+      },
+      "color": "green"
+    }
+  ]
+}

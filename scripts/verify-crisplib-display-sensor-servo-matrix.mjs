@@ -15,7 +15,9 @@ const platforms = {
     'microbit-v2': 'microbit-v2',
     stm32f030: 'stm32',
     stm32g030: 'stm32g030',
-    pico: 'pico'
+    pico: 'pico',
+    z80: 'z80',
+    via: 'via'
 };
 const selected = process.argv.slice(2);
 assert.ok(selected.every(profile => Object.hasOwn(platforms, profile)),
@@ -25,12 +27,13 @@ let cases = 0;
 let failures = 0;
 for (const profile of new Set(selected.length ? selected : Object.keys(platforms))) {
     const platform = platforms[profile];
-    for (const device of parts) {
+    for (const device of ['z80', 'via'].includes(profile) ? ['lcd20'] : parts) {
         const name = `crisplib-${platform}-${device}`;
         const entries = index.filter(entry => entry.id.startsWith(`${name}-`) && entry.files?.rom);
         assert.equal(entries.length, 5, name);
-        for (const {id, files: {rom}} of entries) {
-            const result = spawnSync(process.execPath, [verifier, profile, device, fileURLToPath(new URL(rom, examples))],
+        for (const {id, machinePreset, files: {rom}} of entries) {
+            const board = profile === 'via' ? machinePreset === 'ack-eater65c02' ? 'gpascal' : 'eater' : profile;
+            const result = spawnSync(process.execPath, [verifier, board, device, fileURLToPath(new URL(rom, examples))],
                 {encoding: 'utf8'});
             ++routes;
             if (result.status !== 0) {

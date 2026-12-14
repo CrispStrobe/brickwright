@@ -67,10 +67,53 @@ BBCSDL migration is not a prerequisite. See the upstream
 
 ## Current evidence and boundaries
 
-Brickwright source baseline:
+**Historical planning baseline, 13 December 2026:**
 [`9ed0d10ac9735265ee9e749e81957660536ae216`](https://github.com/CrispStrobe/brickwright/tree/9ed0d10ac9735265ee9e749e81957660536ae216).
 The newer compiled CrispBASIC Wasm/Arcade integration at that revision is
 useful host evidence; it does not qualify desktop or mobile app packages.
+
+### Integration continuation — 14 December 2026
+
+[PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759) remains unmerged.
+The following results include local continuation work under the
+[qualification repair claim](../lanes/2026-12-14-native-app-qualification-repair.md);
+they do not establish a fresh hosted verdict for the eventual integration head.
+
+| Check | Observed result |
+| --- | --- |
+| Selected Linux lowering, package and provider checks | 128/128 passed, including the actual native delivery path and integrated Arcade tile-overlap callbacks |
+| Source/build contracts | 46/46 passed |
+| Full source suite | 1,110/1,110 passed |
+| Supplier pin-history and absence checks | 73/73 passed with the full histories present |
+| Emitted production editor startup payload | 1,281 KiB gzip, below the unchanged 1,300 KiB ceiling |
+
+The four test runs above reported zero skips. They retain the bounded Linux
+profile and the distinction between building, independently executing and
+signing an application.
+
+The missing Electron availability import is repaired; 19 real React tests
+passed. A supplementary offline replay in Chromium 158 also exited
+successfully: NMOS/W65C02/Z80/Electron gallery choices, English and German
+Starter and Expanded lessons, German INTRO-to-PIANO debugger controls, saved
+song edits and offline `.sb3` reruns. Its browser version and flags differ from
+CI, so this is additional rendered evidence rather than a replacement for the
+selected CI browser checks or a native platform qualification.
+
+The wired gallery's missing `resolveCodeTarget` import is also repaired.
+All ten split-actions tests pass, including the actual callback, shipped
+sources and benches, target aliases and a removed-import mutation. The rebuilt
+browser passes STM32 source/bench loading and ATmega328P/ESP8266 status-LED
+execution. The final 6502 C case loads the correct source and circuit, but
+its hosted compiler POST returned `ERR_EMPTY_RESPONSE`; the local build also
+lacked the optional LabWired Wasm asset. Its checksum execution remains
+unqualified locally, with the original assertions unchanged.
+
+**Before merge:** complete physical seating for the five new CrispLib
+peripheral benches, repair the remaining references to ROM execution evidence,
+and obtain the complete wired compiler replay with its required services and
+assets. Keep the existing behavior and seating assertions, then require
+selected CI on the resulting integration head. All NA parent tasks and the
+platform completion cells remain open.
 
 ### Authored source and compiler representation
 

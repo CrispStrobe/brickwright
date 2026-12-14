@@ -262,3 +262,16 @@ permissions when downloading the complete result from GitHub Actions. Its
 `execution.json` binding the tested source, ELF, archive and native observations.
 The build receipt continues to record execution as unperformed; the independent
 qualification record reports the observed dummy-driver run.
+
+### Integration record — 14 December 2026
+
+The local continuation of [PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759)
+reran the selected Linux lowering, package and provider checks: 128/128 passed,
+including the latest Arcade tile-overlap callback integration.
+The separate source/build contract run passed 46/46. Both runs reported zero
+skips. These results retain the experimental authored Arcade profile and its
+independent native execution evidence; they do not close the platform limits
+listed above. The PR remains unmerged, with repository integration repairs
+and selected CI on the resulting head still required. See the
+[dated continuation record](NATIVE-APP-COMPILATION-ROADMAP.md#integration-continuation--14-december-2026)
+for the remaining blockers and supplementary editor browser evidence.

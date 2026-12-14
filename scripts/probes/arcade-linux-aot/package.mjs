@@ -173,10 +173,12 @@ export async function verifyArcadePackageDirectory (directory) {
     }
     const names = runtime.systemLibraries.map(item => item.soname);
     if (!same(names, sorted(names)) || elf.directDependencies.some(name => !names.includes(name)) ||
+        // gate-shapes-allow (SEGMENT-MATCH): the full interpreter path already matches the ELF above; this inventory uses loader SONAMEs.
         !names.includes(elf.interpreter.split('/').at(-1)) || !elf.directDependencies.includes('libSDL2-2.0.so.0')) {
         throw new Error('Package system dependency inventory is incomplete.');
     }
     const libraries = new Map(runtime.systemLibraries.map(item => [item.soname, item]));
+    // gate-shapes-allow (SEGMENT-MATCH): the full interpreter path is checked above; its SONAME seeds the library dependency closure.
     const reachable = new Set([elf.interpreter.split('/').at(-1), ...elf.directDependencies]);
     for (const name of reachable) {
         const library = libraries.get(name);

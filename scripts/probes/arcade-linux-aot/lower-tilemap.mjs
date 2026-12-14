@@ -36,7 +36,7 @@ export function lowerArcadeTilemap (ts, form, index, {name, call, refuse, litera
     if (cells.some(tile => tile >= images.elements.length)) refuse(data, 'A tile index exceeds the supplied tileset.');
     const symbol = 'tilemap_' + index;
     const bytes = Array.from({length: height}, (_, y) => cells.slice(y * width, (y + 1) * width).join(', '));
-    const declarations = [`static const unsigned char ${symbol}_cells[] = {\n    ${bytes.join(',\n    ')}\n};`];
+    const declarations = [`static unsigned char ${symbol}_cells[] = {\n    ${bytes.join(',\n    ')}\n};`];
     const tiles = images.elements.map((image, i) => {
         const rows = literalImage(image, size, size);
         const tile = symbol + '_image_' + i;
@@ -44,13 +44,9 @@ export function lowerArcadeTilemap (ts, form, index, {name, call, refuse, litera
             Array.from(row, paletteIndex).join(', ')).join(',\n    ')}\n};`);
         return `{${rows[0].length}, ${rows.length}, ${tile}}`;
     });
-    declarations.push(`static const struct arcade_tile_image ${symbol}_images[] = {\n    ${tiles.join(',\n    ')}\n};`);
-    const solid = mask.some(row => row.includes('2'));
-    const wallData = solid ? symbol + '_walls' : '0';
-    if (solid) {
-        const flags = mask.map(row => Array.from(row, pixel => pixel === '2' ? 1 : 0).join(', '));
-        declarations.push(`static const unsigned char ${wallData}[] = {\n    ${flags.join(',\n    ')}\n};`);
-    }
-    declarations.push(`static const struct arcade_tilemap ${symbol} = {${width}, ${height}, ${size}, ${symbol}_cells, ${symbol}_images, ${wallData}};`);
+    declarations.push(`static struct arcade_tile_image ${symbol}_images[ARCADE_TILE_LIMIT] = {\n    ${tiles.join(',\n    ')}\n};`);
+    const flags = mask.map(row => Array.from(row, pixel => pixel === '2' ? 1 : 0).join(', '));
+    declarations.push(`static unsigned char ${symbol}_walls[] = {\n    ${flags.join(',\n    ')}\n};`);
+    declarations.push(`static struct arcade_tilemap ${symbol} = {${width}, ${height}, ${size}, ${symbol}_cells, ${symbol}_images, ${symbol}_walls, ${tiles.length}};`);
     return {symbol, declarations};
 }
