@@ -98,7 +98,7 @@ void game_start_image_animation(unsigned slot, const struct arcade_image *const 
 void game_stop_image_animation(unsigned slot);
 bool game_overlaps(unsigned first, unsigned second);
 void game_register_overlap(int32_t first, int32_t second, void (*callback)(unsigned, unsigned));
-enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND };
+enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND, ARCADE_EXACT, ARCADE_TRUNC };
 int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding);
 enum arcade_edge { ARCADE_EDGE_LEFT, ARCADE_EDGE_RIGHT, ARCADE_EDGE_TOP, ARCADE_EDGE_BOTTOM };
 int32_t game_sprite_edge(unsigned slot, enum arcade_edge edge, const char *source, int line);
@@ -116,6 +116,22 @@ int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade
 void game_control_sprite(unsigned slot, int32_t x, int32_t y);
 void game_move(unsigned slot, int64_t dx, int64_t dy);
 void game_tone(int hz, int milliseconds);
+enum arcade_info_field { ARCADE_INFO_SCORE, ARCADE_INFO_LIFE, ARCADE_INFO_COUNTDOWN };
+enum arcade_info_color { ARCADE_INFO_BORDER, ARCADE_INFO_BACKGROUND, ARCADE_INFO_FONT };
+int32_t game_info_value(enum arcade_info_field field);
+bool game_info_has(enum arcade_info_field field);
+void game_info_set(enum arcade_info_field field, int32_t amount, bool relative);
+void game_info_on_score(int32_t threshold, void (*callback)(void));
+void game_info_on_end(bool countdown, void (*callback)(void));
+void game_info_show(enum arcade_info_field field, bool visible);
+void game_info_color(enum arcade_info_color target, int32_t ink);
+int32_t game_info_get_color(enum arcade_info_color target);
+void game_info_heart(const struct arcade_image *heart);
+void game_info_timer(int64_t milliseconds, bool relative);
+void game_info_stop_timer(void);
+int64_t game_info_countdown_ms(void);
+int32_t game_info_countdown(enum arcade_rounding rounding, const char *source, int line);
+
 uint64_t game_runtime_ms(void);
 
 void arcade_start(void);

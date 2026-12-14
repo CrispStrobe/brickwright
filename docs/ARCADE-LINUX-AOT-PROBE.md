@@ -115,6 +115,24 @@ in `2026-12-14-cycle112-sprite-lifecycle.json` and
 `2026-12-14-cycle112-sprite-lifecycle-delta.json` under
 `/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS.
 
+### Cycle 112 after the HUD batch
+
+On the same 1,199 archived Arcade entries, the probe now records 56 Linux
+smoke passes. All 53 previous passes still pass with identical sampled RGB
+frames. The three additions compile with pinned MakeCode. One shows a
+visible response under the audit schedule. That archived project matched
+nine additional full RGB frames and sprite poses against pinned PXT using
+Right, A and B input. Its VPS receipt is in
+`/tmp/bw-arcade-hud-corpus-project-qualified-2/receipt.json`.
+The remaining verdicts are 465
+project or asset refusals, 523 lowering refusals and 155 empty programs.
+
+Previously, 112 entries stopped on one of the score, life or countdown
+operations added here. Their first diagnostics now point elsewhere or the
+program runs. The per-project verdicts and transitions are saved on the VPS
+under `/mnt/storage/brickwright-corpora/native-linux-audit` with the
+`2026-12-14-cycle112-gameplay-hud` prefix.
+
 ### Corpus follow-up
 
 - **Package and source authority.** Use the per-project report to rank bundled
@@ -215,6 +233,41 @@ diagnostics for a stalled loop, zero remainder divisor and overflow.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-loops loops
+```
+
+## Single-player score, life and countdown
+
+Use `info.setScore`, `info.changeScoreBy`, `info.setLife` and
+`info.changeLifeBy` with signed 32-bit integers. `info.score()` lazily
+initializes to zero and `info.life()` to three. Reading either value can
+change the corresponding `hasScore()` or `hasLife()` result. Set or change a
+value to display its HUD unless `showScore` or `showLife` has already set
+its visibility. HUD colors, color getters and custom life images up to
+8 × 8 pixels follow the pinned single-player layout.
+
+`info.onScore` registers up to sixteen distinct thresholds. The latest
+registration for a threshold wins. A write triggers each crossed threshold
+in either direction, in registration order. Life zero dispatches once
+during HUD drawing and a later `setLife` can revive the player. Score,
+life and countdown callbacks run synchronously. An unhandled life-zero or
+countdown event ends the Linux gameplay run. The MakeCode game-over dialog
+and its effects remain a separate runtime feature.
+
+`info.startCountdown` and `info.changeCountdownBy` accept integer seconds
+and decimal literals that represent whole milliseconds. `info.stopCountdown`
+clears the deadline. `info.showCountdown(false)` hides the display and
+defers expiry dispatch while the timer keeps counting. Direct comparisons
+preserve millisecond precision. Passing `info.countdown()` directly to
+`setScore` or `setLife` truncates toward zero. For general integer
+expressions, use `Math.floor`, `Math.ceil` or `Math.round` on fractional
+countdown reads.
+Starting a new countdown from `info.onCountdownEnd` preserves the new
+deadline. The renderer uses the pinned seconds, hundredths and minutes
+layouts and the pinned final-seconds color alternation.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-score-life scoreLifeHud
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-countdown countdownHud
 ```
 
 ## Periodic updates

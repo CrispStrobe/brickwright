@@ -830,3 +830,35 @@ for (const [label, before, replacement, expected] of [
         assert.match(lowerArcadeProbe(overlapSource.replace(before, replacement)), expected);
     });
 }
+
+const scoreLifeHudSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/score-life-hud-game.ts', import.meta.url), 'utf8');
+const countdownHudSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/countdown-hud-game.ts', import.meta.url), 'utf8');
+
+test('Arcade HUD reads and changes score and life and registers synchronous threshold callbacks', () => {
+    const generated = lowerArcadeProbe(scoreLifeHudSource, 'score-life.ts');
+    for (const token of [
+        'game_info_has(ARCADE_INFO_SCORE)', 'game_info_value(ARCADE_INFO_LIFE)',
+        'game_info_on_score(1, arcade_info_event_0)', 'game_info_on_score(1, arcade_info_event_1)',
+        'game_info_on_end(false, arcade_info_event_3)', 'game_info_set(ARCADE_INFO_SCORE, 5, true)',
+        'game_info_set(ARCADE_INFO_LIFE, -2, true)', 'game_info_show(ARCADE_INFO_LIFE, false)',
+        'game_info_color(ARCADE_INFO_BACKGROUND, -2)', 'game_info_get_color(ARCADE_INFO_FONT)',
+        'game_info_heart(&arcade_tile_'
+    ]) assert.ok(generated.includes(token), token);
+    assert.throws(() => lowerArcadeProbe(scoreLifeHudSource.replace('info.onScore(2, () =>', 'info.onScore(2, async () =>')),
+        /Expected a synchronous, parameterless Arcade HUD callback/);
+    assert.throws(() => lowerArcadeProbe(scoreLifeHudSource.replace('info.showLife(false)', 'info.showLife(0)')),
+        /Expected an Arcade boolean value/);
+});
+
+test('Arcade countdown keeps millisecond deadlines and explicit numeric projections', () => {
+    const generated = lowerArcadeProbe(countdownHudSource, 'countdown.ts');
+    for (const token of [
+        'game_info_timer(1020, false)', 'game_info_timer(60000, true)', 'game_info_on_end(true, arcade_info_event_0)',
+        'game_info_stop_timer()', 'game_info_show(ARCADE_INFO_COUNTDOWN, false)',
+        'game_info_countdown(ARCADE_FLOOR',
+        'game_info_countdown(ARCADE_CEIL', 'game_info_countdown(ARCADE_ROUND', 'game_info_countdown(ARCADE_TRUNC', 'game_info_countdown_ms()'
+    ]) assert.ok(generated.includes(token), token);
+    assert.match(lowerArcadeProbe('const seconds = info.countdown()'), /game_info_countdown\(ARCADE_EXACT/);
+    assert.throws(() => lowerArcadeProbe(countdownHudSource.replace('info.startCountdown(1.02)', 'info.startCountdown(0.0015)')),
+        /Use an Arcade countdown duration representable in signed 32-bit milliseconds/);
+});

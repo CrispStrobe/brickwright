@@ -95,6 +95,15 @@ const fixtures = {
         commands: ['left', 'a', 'right', 'b'],
         colors: ['fff609', '78dc52', '003fad', 'ff8135', '249ca3']
     },
+    scoreLifeHud: {
+        filename: 'score-life-hud-game.ts',
+        commands: ['+a@20', '-a@20', '+b@20', '-b@20', '+left@20', '-left@20', '+right@20', '-right@20',
+            '+up@20', '-up@20']
+    },
+    countdownHud: {
+        filename: 'countdown-hud-game.ts',
+        commands: Array(13).fill('wait=20')
+    },
     spriteLifecycle: {
         filename: 'lifecycle-kinds-game.ts',
         commands: ['+a@20', '-a@20', '+b@20', '-b@20', '+left@20', '-left@20']
@@ -248,6 +257,8 @@ const projectImages = fixture === 'projectImages';
 const projectTilemaps = fixture === 'projectTilemaps';
 const projectAnimations = fixture === 'projectAnimations';
 const loops = fixture === 'loops';
+const scoreLifeHud = fixture === 'scoreLifeHud';
+const countdownHud = fixture === 'countdownHud';
 const spriteLifecycle = fixture === 'spriteLifecycle';
 const projectiles = fixture === 'projectiles';
 const spriteTileQueries = fixture === 'spriteTileQueries';
@@ -446,6 +457,11 @@ if (lifetime) {
     const expectedHero = [[27,28],[30.5,28],[30.5,28],[30.5,28],[33.5,28],[36.5,28],
         [27,36],[27,38.5],[46,38.5],[30,28]];
     assert.deepEqual(native.map(positions), expectedHero.map(([x, y]) => [[0, x, y, 5, 5], [1, 12, 12, 2, 2]]));
+} else if (scoreLifeHud) {
+    const sprites = [[0, 3, 3, 3, 3], [1, 156, 4, 3, 3]];
+    assert.deepEqual(native.map(positions), native.map(() => sprites));
+} else if (countdownHud) {
+    assert.ok(native.every(frame => frame.sprites.length === 0 && !frame.gameOver));
 } else if (spriteLifecycle) {
     const hero = [0, 80, 70, 40, 20], larger = [0, 84, 71, 48, 22];
     const touching = [hero, [1, 25, 32, 2, 2], [2, 25, 32, 4, 2]];
@@ -571,7 +587,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !loops && !spriteLifecycle && !projectiles && !spriteTileQueries && !projectGameplayBatch && !projectAnimations && !projectTilemaps && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
+} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !loops && !scoreLifeHud && !countdownHud && !spriteLifecycle && !projectiles && !spriteTileQueries && !projectGameplayBatch && !projectAnimations && !projectTilemaps && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -616,6 +632,36 @@ if (loops) {
         assert.equal(result.stderr.trim(), `${name}:${line}: ${diagnostic}`);
         loopBoundaries.push({label, line, exitStatus: result.status, diagnostic});
     }
+}
+
+let hudBoundaries;
+if (scoreLifeHud) {
+    hudBoundaries = {};
+    for (const [mode, source] of [
+        ['life', [
+            'info.setLife(1)',
+            'controller.A.onEvent(ControllerButtonEvent.Pressed, () => { info.changeLifeBy(-1) })',
+            'controller.B.onEvent(ControllerButtonEvent.Pressed, () => { info.setLife(2) })'
+        ].join('\n')],
+        ['countdown', ['info.startCountdown(0.02)', 'controller.B.onEvent(ControllerButtonEvent.Pressed, () => { info.startCountdown(1) })'].join('\n')]
+    ]) {
+        const build = await buildArcadeProbe(source, join(work, 'default-' + mode + '-end'), 'hud-default-' + mode + '.ts');
+        const commands = mode === 'life' ? ['a', 'b'] : ['wait=20', 'b'];
+        const result = run(build.elfPath, ['--probe', build.work, ...commands], {env: headlessEnv, timeout: 5000})
+            .trim().split('\n').map(line => JSON.parse(line));
+        assert.deepEqual(result.map(frame => frame.gameOver === true), [false, true, true]);
+        hudBoundaries[mode] = 'Game ended on the default handler and subsequent input did not restart it';
+    }
+    const cycle = [
+        'info.onScore(1, () => { info.setScore(info.score() > 0 ? 0 : 2) })',
+        'info.setScore(2)'
+    ].join('\n');
+    const recursive = await buildArcadeProbe(cycle, join(work, 'score-nesting'), 'hud-score-nesting.ts');
+    const result = spawnSync(recursive.elfPath, ['--probe', recursive.work, 'wait=20'],
+        {encoding: 'utf8', env: headlessEnv, timeout: 5000});
+    assert.equal(result.status, 1, result.error?.message || result.stderr);
+    assert.match(result.stderr, /Arcade score callbacks exceeded the nesting limit/);
+    hudBoundaries.nesting = result.stderr.trim();
 }
 
 let largeTileCoverage;
@@ -672,10 +718,10 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = spriteLifecycle || projectiles || spriteTileQueries || projectGameplayBatch || projectAnimations || projectImages || cameraShake || storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = scoreLifeHud || countdownHud || spriteLifecycle || projectiles || spriteTileQueries || projectGameplayBatch || projectAnimations || projectImages || cameraShake || storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (spriteLifecycle || projectiles || steering || acceleration || movingOverlap || overlapRegistrations || tileRegistrations || storedLocations || projectImages) {
+if (scoreLifeHud || spriteLifecycle || projectiles || steering || acceleration || movingOverlap || overlapRegistrations || tileRegistrations || storedLocations || projectImages) {
     // At 100 samples/s, apply input between the previous and upcoming 20 ms frames.
     for (const [index, command] of commands.entries()) {
         const edge = /^([+-])(left|right|up|down|a|b)@20$/.exec(command);
@@ -683,7 +729,7 @@ if (spriteLifecycle || projectiles || steering || acceleration || movingOverlap 
             down: edge[1] === '+'});
         anchors.push((index + 1) * 2);
     }
-} else if (spriteTileQueries || projectGameplayBatch || projectAnimations || cameraShake || tileWallResponse || wallRegistrations || screenEdges || velocityWalls || velocity || animation || updates) {
+} else if (countdownHud || spriteTileQueries || projectGameplayBatch || projectAnimations || cameraShake || tileWallResponse || wallRegistrations || screenEdges || velocityWalls || velocity || animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -811,6 +857,14 @@ for (const [index, sampleIndex] of anchors.entries()) {
             `One-shot animation holds its final image in frame ${index}`);
     }
     if (loops) assert.equal(colorAt(actual, 0, 0), colors[index], `Loop arithmetic in frame ${index}`);
+    if (scoreLifeHud) {
+        const colors = ['e5cdc4', '78dc52', '78dc52', '003fad', '003fad', 'ff8135', 'ff8135'];
+        assert.equal(colorAt(actual, 159, 119), colors[index] ?? '249ca3', 'Score and life state marker');
+    }
+    if (countdownHud) {
+        const color = index < 6 ? '000000' : index < 9 ? '003fad' : index < 12 ? 'ff8135' : '78dc52';
+        assert.equal(colorAt(actual, 159, 119), color, 'Countdown event marker');
+    }
     if (spriteLifecycle) {
         const color = index < 3 ? '000000' : index < 5 ? '003fad' : 'ff8135';
         assert.equal(colorAt(actual, 159, 119), color, 'Lifecycle state marker');
@@ -895,6 +949,7 @@ const receipt = {
     ...(lifetimeBoundary && {lifetimeBoundary}),
     ...(tileCapacity && {tileCapacity}),
     ...(loopBoundaries && {loopBoundaries}),
+    ...(hudBoundaries && {hudBoundaries}),
     ...(largeTileCoverage && {largeTileCoverage}),
     frames
 };
@@ -909,6 +964,8 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
     loops: 'bounded loops, control flow and integer operations',
+    scoreLifeHud: 'single-player score and life HUD, thresholds, styling and revival',
+    countdownHud: 'countdown precision, hide/show, restart, stop and expiry',
     spriteLifecycle: 'large sprites, live kinds and sprite lifecycle callbacks',
     projectiles: 'named projectile launches and 64-pixel animation frames',
     spriteTileQueries: 'sprite geometry, lifespan and kind queries, seeded random values and tile queries',

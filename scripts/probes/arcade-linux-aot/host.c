@@ -3,6 +3,7 @@
 #include "values.h"
 
 #include <SDL.h>
+#include <inttypes.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -123,6 +124,24 @@ static int last_hz;
 static uint64_t frame_millis, clock_millis;
 static uint32_t random_state;
 
+enum { HUD_Z = 100, MAX_SCORE_HANDLERS = 16, MAX_SCORE_CALLBACK_DEPTH = 32 };
+static struct arcade_hud {
+    uint64_t generation;
+    int64_t deadline;
+    int32_t score, life;
+    bool score_set, life_set, life_expired, timer_active, game_over;
+    bool visible[3], visibility_set[2];
+    int32_t colors[3];
+    const struct arcade_image *heart;
+    void (*life_zero)(void);
+    void (*countdown_end)(void);
+    struct score_handler {
+        int32_t threshold;
+        void (*callback)(void);
+    } score_handlers[MAX_SCORE_HANDLERS];
+    unsigned score_count, score_depth;
+} hud = {.colors = {3, 1, 3}};
+
 static void fail(const char *action) {
     fprintf(stderr, "%s: %s\n", action, SDL_GetError());
     exit(EXIT_FAILURE);
@@ -166,6 +185,147 @@ void game_flag(unsigned slot, enum arcade_sprite_flag flag, bool enabled) {
 static int64_t floor_divide(int64_t value, int divisor) {
     return value / divisor - (value < 0 && value % divisor != 0);
 }
+
+static void init_hud(void) {
+    if (!hud.generation) hud.generation = ++sprite_generation;
+}
+
+static int32_t wrap_int32(int64_t value) {
+    const uint32_t bits = (uint32_t)value;
+    return (int32_t)(bits <= INT32_MAX ? bits : (int64_t)bits - INT64_C(4294967296));
+}
+
+int32_t game_info_value(enum arcade_info_field field) {
+    init_hud();
+    if (field == ARCADE_INFO_SCORE) {
+        hud.score_set = true;
+        return hud.score;
+    }
+    if (!hud.life_set && !hud.life_expired) {
+        hud.life = 3;
+        hud.life_set = true;
+    }
+    return hud.life_set ? hud.life : 0;
+}
+
+bool game_info_has(enum arcade_info_field field) {
+    init_hud();
+    return field == ARCADE_INFO_SCORE ? hud.score_set : hud.life_set;
+}
+
+void game_info_set(enum arcade_info_field field, int32_t amount, bool relative) {
+    init_hud();
+    if (!hud.visibility_set[field]) hud.visible[field] = true;
+    const int32_t before = game_info_value(field);
+    const int32_t next = relative ? wrap_int32((int64_t)before + amount) : amount;
+    if (field == ARCADE_INFO_LIFE) {
+        hud.life_set = true;
+        hud.life_expired = false;
+        hud.life = next;
+        return;
+    }
+    hud.score = next;
+    if (hud.score_depth++ == MAX_SCORE_CALLBACK_DEPTH) {
+        SDL_SetError("Arcade score callbacks exceeded the nesting limit");
+        fail("Dispatch Arcade score event");
+    }
+    for (unsigned index = 0; index < hud.score_count; index++) {
+        const struct score_handler *entry = &hud.score_handlers[index];
+        const int32_t target = entry->threshold;
+        if ((before < target && hud.score >= target) || (before > target && hud.score <= target)) {
+            entry->callback();
+        }
+    }
+    hud.score_depth--;
+}
+
+void game_info_on_score(int32_t threshold, void (*callback)(void)) {
+    init_hud();
+    for (unsigned index = 0; index < hud.score_count; index++) {
+        if (hud.score_handlers[index].threshold == threshold) {
+            hud.score_handlers[index].callback = callback;
+            return;
+        }
+    }
+    if (hud.score_count == MAX_SCORE_HANDLERS) {
+        SDL_SetError("Too many Arcade score thresholds");
+        fail("Register Arcade score event");
+    }
+    hud.score_handlers[hud.score_count++] = (struct score_handler){threshold, callback};
+}
+
+void game_info_on_end(bool countdown, void (*callback)(void)) {
+    init_hud();
+    if (countdown) hud.countdown_end = callback;
+    else hud.life_zero = callback;
+}
+
+void game_info_show(enum arcade_info_field field, bool visible) {
+    init_hud();
+    hud.visible[field] = visible;
+    if (field != ARCADE_INFO_COUNTDOWN) hud.visibility_set[field] = true;
+}
+
+void game_info_color(enum arcade_info_color target, int32_t ink) {
+    init_hud();
+    hud.colors[target] = ink < 0 ? 0 : ink > 15 ? 15 : ink;
+}
+
+int32_t game_info_get_color(enum arcade_info_color target) {
+    init_hud();
+    const int32_t defaults[] = {3, 1, 3};
+    return hud.colors[target] ? hud.colors[target] : defaults[target];
+}
+
+void game_info_heart(const struct arcade_image *heart) {
+    init_hud();
+    hud.heart = heart;
+}
+
+int64_t game_info_countdown_ms(void) {
+    init_hud();
+    return hud.timer_active && hud.deadline ? hud.deadline - (int64_t)clock_millis : 0;
+}
+
+void game_info_timer(int64_t milliseconds, bool relative) {
+    init_hud();
+    const int64_t duration = (relative ? game_info_countdown_ms() : 0) + milliseconds;
+    if (duration < INT32_MIN || duration > INT32_MAX) {
+        SDL_SetError("Arcade countdown must fit in signed 32-bit milliseconds");
+        fail("Set Arcade countdown");
+    }
+    hud.deadline = (int64_t)clock_millis + duration;
+    hud.timer_active = true;
+    hud.visible[ARCADE_INFO_COUNTDOWN] = true;
+}
+
+void game_info_stop_timer(void) {
+    init_hud();
+    hud.timer_active = false;
+    hud.visible[ARCADE_INFO_COUNTDOWN] = false;
+}
+
+int32_t game_info_countdown(enum arcade_rounding rounding, const char *source, int line) {
+    const int64_t millis = game_info_countdown_ms();
+    switch (rounding) {
+    case ARCADE_TRUNC:
+        return arcade_checked_number(millis / 1000, source, line);
+    case ARCADE_FLOOR:
+        return arcade_checked_number(floor_divide(millis, 1000), source, line);
+    case ARCADE_CEIL:
+        return arcade_checked_number(-floor_divide(-millis, 1000), source, line);
+    case ARCADE_ROUND:
+        return arcade_checked_number(floor_divide(millis + 500, 1000), source, line);
+    default:
+        if (millis % 1000) {
+            fprintf(stderr, "%s:%d: Round a fractional Arcade countdown with Math.floor, Math.ceil or Math.round.\n",
+                source, line);
+            exit(EXIT_FAILURE);
+        }
+        return arcade_checked_number(millis / 1000, source, line);
+    }
+}
+
 
 static int64_t smaller64(int64_t a, int64_t b) {
     return a < b ? a : b;
@@ -1312,6 +1472,196 @@ static void draw_tilemap(SDL_Renderer *renderer) {
     }
 }
 
+/*
+ * Numeric glyphs and heart artwork from the pinned MakeCode Arcade SDK.
+ * The small font is derived from the micro:bit DAL font.
+ *
+ * Copyright (c) Microsoft Corporation. All rights reserved.
+ * Copyright (c) 2016 British Broadcasting Corporation.
+ * The micro:bit font was provided by Lancaster University by arrangement with the BBC.
+ *
+ * MIT License
+ *
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE
+ */
+enum { HUD_CHARACTER_WIDTH = 6, HUD_CHARACTER_HEIGHT = 8 };
+static const unsigned char hud_font8[][HUD_CHARACTER_WIDTH] = {
+    {0x00, 0x3c, 0x42, 0x42, 0x3c, 0x00},
+    {0x00, 0x44, 0x7e, 0x40, 0x00, 0x00},
+    {0x00, 0x44, 0x62, 0x52, 0x4c, 0x00},
+    {0x00, 0x42, 0x4a, 0x4e, 0x32, 0x00},
+    {0x30, 0x28, 0x24, 0x7e, 0x20, 0x00},
+    {0x00, 0x4e, 0x4a, 0x4a, 0x32, 0x00},
+    {0x00, 0x3c, 0x4a, 0x4a, 0x30, 0x00},
+    {0x00, 0x02, 0x62, 0x12, 0x0e, 0x00},
+    {0x00, 0x34, 0x4a, 0x4a, 0x34, 0x00},
+    {0x00, 0x0c, 0x52, 0x52, 0x3c, 0x00},
+    {0x10, 0x10, 0x10, 0x10, 0x10, 0x00},
+    {0x00, 0x00, 0x60, 0x60, 0x00, 0x00},
+    {0x00, 0x00, 0x6c, 0x6c, 0x00, 0x00},
+};
+
+static const unsigned char hud_font5[][HUD_CHARACTER_WIDTH] = {
+    {0x0e, 0x11, 0x11, 0x0e, 0x00, 0x00},
+    {0x00, 0x12, 0x1f, 0x10, 0x00, 0x00},
+    {0x19, 0x15, 0x15, 0x12, 0x00, 0x00},
+    {0x09, 0x11, 0x15, 0x0b, 0x00, 0x00},
+    {0x0c, 0x0a, 0x09, 0x1f, 0x08, 0x00},
+    {0x17, 0x15, 0x15, 0x15, 0x09, 0x00},
+    {0x08, 0x14, 0x16, 0x15, 0x08, 0x00},
+    {0x11, 0x09, 0x05, 0x03, 0x01, 0x00},
+    {0x0a, 0x15, 0x15, 0x15, 0x0a, 0x00},
+    {0x02, 0x15, 0x0d, 0x05, 0x02, 0x00},
+    {0x00, 0x04, 0x04, 0x04, 0x00, 0x00},
+};
+
+static const unsigned char hud_heart_pixels[] = {
+    0, 12, 2, 2, 0, 2, 2, 0,
+    12, 2, 2, 2, 2, 2, 4, 2,
+    12, 2, 2, 2, 2, 4, 2, 2,
+    12, 2, 2, 2, 2, 2, 2, 2,
+    0, 12, 2, 2, 2, 2, 2, 0,
+    0, 0, 12, 2, 2, 2, 0, 0,
+    0, 0, 0, 12, 2, 0, 0, 0,
+};
+
+static const struct arcade_image default_heart = {8, 7, hud_heart_pixels};
+static const unsigned char hud_multiplier[] = {
+    1, 0, 0, 0, 1,
+    0, 1, 0, 1, 0,
+    0, 0, 1, 0, 0,
+    0, 1, 0, 1, 0,
+    1, 0, 0, 0, 1
+};
+
+static void hud_rect(SDL_Renderer *renderer, int x, int width, int height, unsigned ink) {
+    SDL_Rect rect = {x, 0, width, height};
+    color(renderer, ink);
+    if (SDL_RenderFillRect(renderer, &rect) < 0) fail("Draw Arcade HUD rectangle");
+}
+
+static void hud_text(SDL_Renderer *renderer, const char *text, int x, int y, bool small, unsigned ink) {
+    const unsigned char (*glyphs)[HUD_CHARACTER_WIDTH] = small ? hud_font5 : hud_font8;
+    const int height = small ? 5 : HUD_CHARACTER_HEIGHT;
+    color(renderer, ink);
+    for (; *text; text++, x += HUD_CHARACTER_WIDTH) {
+        int glyph;
+        if (*text >= '0' && *text <= '9') glyph = *text - '0';
+        else if (*text == '-') glyph = 10;
+        else if (!small && *text == '.') glyph = 11;
+        else if (!small && *text == ':') glyph = 12;
+        else continue;
+        for (int column = 0; column < HUD_CHARACTER_WIDTH; column++) {
+            for (int row = 0; row < height; row++) {
+                if ((glyphs[glyph][column] & (1u << row)) &&
+                    SDL_RenderDrawPoint(renderer, x + column, y + row) < 0) fail("Draw Arcade HUD text");
+            }
+        }
+    }
+}
+
+static void draw_score(SDL_Renderer *renderer) {
+    const bool small = hud.score >= 1000000;
+    char text[16];
+    const int width = HUD_CHARACTER_WIDTH * snprintf(text, sizeof(text), "%" PRId32, hud.score);
+    hud_rect(renderer, WIDTH - width - 2, width + 2, HUD_CHARACTER_HEIGHT + 3, hud.colors[ARCADE_INFO_BORDER]);
+    hud_rect(renderer, WIDTH - width - 1, width + 1, HUD_CHARACTER_HEIGHT + 2, hud.colors[ARCADE_INFO_BACKGROUND]);
+    hud_text(renderer, text, WIDTH - width, small ? 2 : 1, small, hud.colors[ARCADE_INFO_FONT]);
+}
+
+static void draw_lives(SDL_Renderer *renderer) {
+    const struct arcade_image *heart = hud.heart ? hud.heart : &default_heart;
+    const int step = heart->width + 1;
+    const int32_t life = hud.life;
+    if (life < 0) return;
+    if (life <= 4) {
+        const int width = life * step + 3;
+        hud_rect(renderer, 0, width, heart->height + 4, hud.colors[ARCADE_INFO_BORDER]);
+        hud_rect(renderer, 0, width - 1, heart->height + 3, hud.colors[ARCADE_INFO_BACKGROUND]);
+        for (int index = 0; index < life; index++) {
+            draw_image(renderer, heart->width, heart->height, heart->pixels, 1 + index * step, 1, true);
+        }
+    } else {
+        enum { MULTIPLIER_SIZE = 5 };
+        char text[16];
+        const int text_width = HUD_CHARACTER_WIDTH * snprintf(text, sizeof(text), "%" PRId32, life) - 1;
+        const int width = heart->width + MULTIPLIER_SIZE + text_width + 5;
+        hud_rect(renderer, 0, width, heart->height + 4, hud.colors[ARCADE_INFO_BORDER]);
+        hud_rect(renderer, 0, width - 1, heart->height + 3, hud.colors[ARCADE_INFO_BACKGROUND]);
+        draw_image(renderer, heart->width, heart->height, heart->pixels, 1, 1, true);
+        unsigned char multiplier[sizeof(hud_multiplier)];
+        for (unsigned index = 0; index < sizeof(hud_multiplier); index++) {
+            multiplier[index] = hud_multiplier[index] ? hud.colors[ARCADE_INFO_FONT] : 0;
+        }
+        draw_image(renderer, MULTIPLIER_SIZE, MULTIPLIER_SIZE, multiplier,
+            heart->width + 2, HUD_CHARACTER_HEIGHT - MULTIPLIER_SIZE - 1, true);
+        hud_text(renderer, text, heart->width + 3 + MULTIPLIER_SIZE, 1, false, hud.colors[ARCADE_INFO_FONT]);
+    }
+}
+
+static void draw_countdown(SDL_Renderer *renderer, int32_t millis) {
+    const int seconds = millis / 1000;
+    const int width = HUD_CHARACTER_WIDTH * 5 - 2;
+    const int left = WIDTH / 2 - width / 2 + 1;
+    const bool blink = seconds < 10 && (seconds & 1);
+    const unsigned ink = hud.colors[blink ? ARCADE_INFO_BACKGROUND : ARCADE_INFO_FONT];
+    const unsigned panel = hud.colors[blink ? ARCADE_INFO_FONT : ARCADE_INFO_BACKGROUND];
+    hud_rect(renderer, left - 3, width + 6, HUD_CHARACTER_HEIGHT + 3, hud.colors[ARCADE_INFO_BORDER]);
+    hud_rect(renderer, left - 2, width + 4, HUD_CHARACTER_HEIGHT + 2, panel);
+    char text[16];
+    if (seconds < 60) {
+        snprintf(text, sizeof(text), "%02d.", seconds);
+        hud_text(renderer, text, left, 1, false, ink);
+        snprintf(text, sizeof(text), "%02d", millis % 1000 / 10);
+        hud_text(renderer, text, left + 3 * HUD_CHARACTER_WIDTH, 3, true, ink);
+    } else {
+        snprintf(text, sizeof(text), "%02d:%02d", seconds / 60, seconds % 60);
+        hud_text(renderer, text, left, 1, false, ink);
+    }
+}
+
+static void end_arcade_run(void) {
+    hud.game_over = true;
+    if (audio) SDL_ClearQueuedAudio(audio);
+}
+
+static void draw_hud(SDL_Renderer *renderer) {
+    if (hud.score_set && hud.visible[ARCADE_INFO_SCORE]) draw_score(renderer);
+    if (hud.life_set && hud.visible[ARCADE_INFO_LIFE]) draw_lives(renderer);
+    if (!hud.game_over && hud.life_set && hud.life <= 0) {
+        hud.life_set = false;
+        hud.life_expired = true;
+        if (hud.life_zero) hud.life_zero();
+        else end_arcade_run();
+    }
+    if (hud.timer_active && hud.visible[ARCADE_INFO_COUNTDOWN]) {
+        const int64_t remaining = hud.deadline - (int64_t)(hud.game_over ? frame_millis : clock_millis);
+        draw_countdown(renderer, remaining > 0 ? (int32_t)remaining : 0);
+        if (!hud.game_over && remaining <= 0) {
+            hud.timer_active = false;
+            if (hud.countdown_end) hud.countdown_end();
+            else end_arcade_run();
+        }
+    }
+}
+
 static void draw(SDL_Renderer *renderer) {
     color(renderer, (unsigned)background);
     if (SDL_RenderClear(renderer) < 0) fail("Clear Arcade screen");
@@ -1319,32 +1669,40 @@ static void draw(SDL_Renderer *renderer) {
     for (unsigned index = 0; index < layer_count; index++) draw_parallax(renderer, &layers[index]);
 
     // Keep creation order intact for contact checks. Sort the visible subset by depth.
-    unsigned ordered[MAX_SPRITES], visible = 0;
+    struct render_entry {unsigned slot; uint64_t generation;} ordered[MAX_SPRITES];
+    unsigned visible = 0;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
         if (sprite->flags & ARCADE_INVISIBLE) continue;
         unsigned position = visible++;
-        while (position > 0 && sprites[ordered[position - 1]].z > sprite->z) {
+        while (position > 0 && sprites[ordered[position - 1].slot].z > sprite->z) {
             ordered[position] = ordered[position - 1];
             position--;
         }
-        ordered[position] = slot;
+        ordered[position] = (struct render_entry){slot, sprite->generation};
     }
     bool draw_map = tilemap != NULL;
+    bool draw_info = hud.generation != 0;
     for (unsigned index = 0; index < visible; index++) {
-        const struct arcade_sprite *sprite = &sprites[ordered[index]];
+        const struct arcade_sprite *sprite = &sprites[ordered[index].slot];
         if (draw_map && (sprite->z > TILEMAP_Z ||
             (sprite->z == TILEMAP_Z && sprite->generation > tilemap_generation))) {
             draw_tilemap(renderer);
             draw_map = false;
         }
+        if (draw_info && (sprite->z > HUD_Z || (sprite->z == HUD_Z && sprite->generation > hud.generation))) {
+            draw_hud(renderer);
+            draw_info = false;
+        }
+        if (!sprite->alive || sprite->generation != ordered[index].generation) continue;
         const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
         const int64_t x = floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.rendered_x);
         const int64_t y = floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.rendered_y);
         draw_image(renderer, sprite->width, sprite->height, sprite->pixels, x, y, true);
     }
     if (draw_map) draw_tilemap(renderer);
+    if (draw_info) draw_hud(renderer);
 }
 
 uint64_t game_runtime_ms(void) {
@@ -1383,6 +1741,10 @@ static void destroy_offscreen_sprites(void) {
 }
 
 static void update(SDL_Renderer *renderer, uint64_t millis) {
+    if (hud.game_over) {
+        draw(renderer);
+        return;
+    }
     const uint64_t delta = millis - frame_millis;
     frame_millis = millis;
     if (tilemap) {
@@ -1417,7 +1779,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     destroy_offscreen_sprites();
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
-    dispatch_overlaps();
+    if (!hud.game_over) dispatch_overlaps();
 }
 
 static const struct controller_button {
@@ -1446,7 +1808,7 @@ bool game_button_pressed(enum arcade_button button) {
 static void set_button(unsigned index, bool *held, bool down) {
     const bool was_pressed = game_button_pressed(index);
     held[index] = down;
-    if (was_pressed == game_button_pressed(index)) return;
+    if (hud.game_over || was_pressed == game_button_pressed(index)) return;
     if (down) buttons[index].pressed();
     else buttons[index].released();
 }
@@ -1578,7 +1940,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
             sprite->flags & ARCADE_GHOST_THROUGH_SPRITES ? "true" : "false",
             sprite->flags & ARCADE_RELATIVE_TO_CAMERA ? "true" : "false");
     }
-    puts("]}");
+    puts(hud.game_over ? "],\"gameOver\":true}" : "]}");
 }
 
 static unsigned long parse_probe_wait(const char *wait, const char *command) {

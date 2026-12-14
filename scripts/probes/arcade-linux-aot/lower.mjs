@@ -28,6 +28,20 @@ const INTEGER_MATH = new Map([
 
 const RANDOM_CALLS = new Set(['randint', 'Math.randomRange', 'tiles.getRandomTileByType', 'tiles.placeOnRandomTile']);
 
+const INFO_VALUE_CALLS = new Map([
+    ['info.score', ['game_info_value', 'SCORE', 'number']], ['info.life', ['game_info_value', 'LIFE', 'number']],
+    ['info.hasScore', ['game_info_has', 'SCORE', 'boolean']], ['info.hasLife', ['game_info_has', 'LIFE', 'boolean']]
+]);
+const INFO_VALUE_WRITES = new Map([
+    ['info.setScore', ['SCORE', false]], ['info.changeScoreBy', ['SCORE', true]],
+    ['info.setLife', ['LIFE', false]], ['info.changeLifeBy', ['LIFE', true]]
+]);
+
+const COUNTDOWN_COMPARISONS = new Map([
+    ['<', '<'], ['<=', '<='], ['>', '>'], ['>=', '>='],
+    ['==', '=='], ['===', '=='], ['!=', '!='], ['!==', '!=']
+]);
+
 const SPRITE_KINDS = new Map([
     ['SpriteKind.Player', 1000], ['SpriteKind.Projectile', 1], ['SpriteKind.Food', 1001], ['SpriteKind.Enemy', 1002]
 ]);
@@ -104,6 +118,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     let layerCount = 0;
     const overlaps = [];
     const spriteEvents = [];
+    const infoEvents = [];
     const tileOverlaps = [];
     const wallHits = [];
     let contact;
@@ -116,7 +131,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const namedAnimations = new Map();
     const emittedAnimations = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'screen', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment']);
     const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression);
     const checkDrawOrder = node => {
         let draws = 0, cameraReads = 0;
@@ -136,6 +151,25 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         return `#line ${location.line} ${JSON.stringify(location.filename)}\n${statement}`;
     };
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
+    const bareCountdown = node => {
+        while (ts.isParenthesizedExpression(node)) node = node.expression;
+        if (!ts.isCallExpression(node) || name(node.expression) !== 'info.countdown') return false;
+        call(node, 0);
+        return true;
+    };
+    const countdownMilliseconds = (node, scope) => {
+        if (ts.isParenthesizedExpression(node)) return countdownMilliseconds(node.expression, scope);
+        const negative = ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken &&
+            ts.isNumericLiteral(node.operand);
+        if (negative || ts.isNumericLiteral(node)) {
+            const millis = Number(negative ? node.operand.text : node.text) * (negative ? -1000 : 1000);
+            if (!Number.isInteger(millis) || millis < -2147483648 || millis > 2147483647) {
+                refuse(node, 'Use an Arcade countdown duration representable in signed 32-bit milliseconds.');
+            }
+            return String(millis);
+        }
+        return '(int64_t)(' + integerExpression(node, scope) + ') * 1000';
+    };
     const sprites = new Map();
     const pendingSprites = new Set();
     const spriteKinds = new Map(SPRITE_KINDS);
@@ -363,6 +397,15 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         return emitAnimation(node.elements.map(image => imageReference(image, MAX_SPRITE_IMAGE)));
     };
     function arcadeExpression (form, scope) {
+        if (ts.isBinaryExpression(form)) {
+            const comparison = COUNTDOWN_COMPARISONS.get(form.operatorToken.getText(file));
+            if (!comparison) return null;
+            const leftTimer = bareCountdown(form.left), rightTimer = bareCountdown(form.right);
+            if (!leftTimer && !rightTimer) return null;
+            const left = leftTimer ? 'game_info_countdown_ms()' : countdownMilliseconds(form.left, scope);
+            const right = rightTimer ? 'game_info_countdown_ms()' : countdownMilliseconds(form.right, scope);
+            return {type: 'boolean', code: '((' + left + ') ' + comparison + ' (' + right + '))'};
+        }
         if (ts.isIdentifier(form)) {
             return form.text === contact?.name ? {type: TILE_LOCATION,
                 code: `(struct arcade_tile_location){${contact.prefix}_column, ${contact.prefix}_row, true}`} : null;
@@ -419,6 +462,21 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             return null;
         }
         const api = name(form.expression);
+        const infoValue = INFO_VALUE_CALLS.get(api);
+        if (infoValue) {
+            call(form, 0);
+            const [functionName, field, type] = infoValue;
+            return {type, code: functionName + '(ARCADE_INFO_' + field + ')'};
+        }
+        const infoColor = /^info\.(border|background|font)Color$/.exec(api);
+        if (infoColor) {
+            call(form, 0);
+            return {type: 'number', code: 'game_info_get_color(ARCADE_INFO_' + infoColor[1].toUpperCase() + ')'};
+        }
+        if (api === 'info.countdown') {
+            call(form, 0);
+            return {type: 'number', code: 'game_info_countdown(ARCADE_EXACT, __FILE__, __LINE__)'};
+        }
         const target = spriteMember(form.expression);
         if (target?.member === 'kind') {
             call(form, 0);
@@ -489,6 +547,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const rounding = CENTER_ROUNDING.get(api);
         if (rounding) {
             const [coordinate] = call(form, 1);
+            if (ts.isCallExpression(coordinate) && name(coordinate.expression) === 'info.countdown') {
+                call(coordinate, 0);
+                return {type: 'number', code: 'game_info_countdown(' + rounding + ', __FILE__, __LINE__)'};
+            }
             const target = spriteMember(coordinate);
             if (target?.member === 'vx' || target?.member === 'vy') {
                 return {type: 'number', code:
@@ -641,6 +703,37 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
             const [kind] = call(form, 1);
             return `game_destroy_sprites(${integerExpression(kind, scope)});`;
+        }
+        const infoWrite = INFO_VALUE_WRITES.get(api);
+        if (infoWrite) {
+            const [amount] = call(form, 1);
+            const [field, relative] = infoWrite;
+            const value = !relative && bareCountdown(amount) ? 'game_info_countdown(ARCADE_TRUNC, __FILE__, __LINE__)' :
+                integerExpression(amount, scope);
+            return 'game_info_set(ARCADE_INFO_' + field + ', ' + value + ', ' + relative + ');';
+        }
+        const infoShow = /^info\.show(Score|Life|Countdown)$/.exec(api);
+        if (infoShow) {
+            const [visible] = call(form, 1);
+            const value = values.requireType(visible, values.expression(visible, scope), 'boolean');
+            return 'game_info_show(ARCADE_INFO_' + infoShow[1].toUpperCase() + ', ' + value + ');';
+        }
+        const infoColor = /^info\.set(Border|Background|Font)Color$/.exec(api);
+        if (infoColor) {
+            const [ink] = call(form, 1);
+            return 'game_info_color(ARCADE_INFO_' + infoColor[1].toUpperCase() + ', ' + integerExpression(ink, scope) + ');';
+        }
+        if (api === 'info.setLifeImage') {
+            const [image] = call(form, 1);
+            return 'game_info_heart(' + imageReference(image, 8) + ');';
+        }
+        if (api === 'info.startCountdown' || api === 'info.changeCountdownBy') {
+            const [seconds] = call(form, 1);
+            return 'game_info_timer(' + countdownMilliseconds(seconds, scope) + ', ' + (api === 'info.changeCountdownBy') + ');';
+        }
+        if (api === 'info.stopCountdown') {
+            call(form, 0);
+            return 'game_info_stop_timer();';
         }
         if (api === 'scene.setBackgroundColor') {
             const [color] = call(form, 1);
@@ -850,6 +943,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             spriteEvents.push({callback, symbol});
             start.push(located(statement, 'game_register_sprite_event(' + spriteKind(kind) + ', ' +
                 (api === 'sprites.onCreated') + ', ' + symbol + ');'));
+        } else if (api === 'info.onScore' || api === 'info.onLifeZero' || api === 'info.onCountdownEnd') {
+            const scoreEvent = api === 'info.onScore';
+            const args = call(form, scoreEvent ? 2 : 1);
+            const callback = args.at(-1);
+            if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless Arcade HUD callback.');
+            const symbol = 'arcade_info_event_' + infoEvents.length;
+            infoEvents.push({callback, symbol});
+            const registration = scoreEvent ? 'game_info_on_score(' + integerExpression(args[0], globals) :
+                'game_info_on_end(' + (api === 'info.onCountdownEnd');
+            start.push(located(statement, registration + ', ' + symbol + ');'));
         } else if (api === 'scene.onHitWall') {
             if (wallHits.length === 16) refuse(form, 'Use up to 16 wall hit registrations.');
             const [kind, callback] = call(form, 2);
@@ -1079,6 +1182,8 @@ ${located(statement.expression, `while (${test});`)}`);
         return 'static void ' + symbol + '(' + slots.map(slot => 'unsigned ' + slot).join(', ') + ') ' +
             body(dispatch([...slots.map(slot => '(void)' + slot + ';'), ...effects]));
     };
+    const hudHandlers = infoEvents.map(({callback, symbol}) => 'static ' +
+        functionCode(symbol, dispatch(statements(callback.body, new Map(globals), true))));
     const lifecycleHandlers = spriteEvents.map(({callback, symbol}) => spriteCallback(callback, symbol));
     const overlapHandlers = overlaps.map((overlap, index) => {
         const symbol = 'arcade_overlap_' + index;
@@ -1119,7 +1224,7 @@ ${located(statement.expression, `while (${test});`)}`);
     const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile', 'tile_overlap');
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,
-        'static unsigned arcade_loop_budget, arcade_script_depth;', ...declared, ...procedures, ...lifecycleHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, functionCode('arcade_start', dispatch(start)),
+        'static unsigned arcade_loop_budget, arcade_script_depth;', ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, functionCode('arcade_start', dispatch(start)),
         `void arcade_tick(uint64_t millis) ${body(frame)}`,
         ...controllerHandlers
     ].join('\n\n') + '\n';
