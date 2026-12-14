@@ -1,0 +1,143 @@
+name: Immutable native app history qualification
+on:
+  push:
+    branches: [qualify/native-app-final-history-20261214]
+    paths: [.github/workflows/native-app-history-20261214.yml]
+permissions:
+  contents: read
+concurrency:
+  group: native-app-final-history-20261214
+  cancel-in-progress: false
+jobs:
+  history:
+    name: Immutable native app history (137 cases)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Check out the exact application candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d81fab79929ca8bd2df40a5f0adb7ee9e0cc01a4
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verify the immutable candidate and complete root
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-app-history"
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True).strip()
+          candidate = 'd81fab79929ca8bd2df40a5f0adb7ee9e0cc01a4'
+          tree = '63c6fc0793914efc128695062e1f66f434c46ff3'
+          parents = ['e60984ca4ede743e068547d0852cd480a441a5a1', '011d926798859e7f1363932ae05c0afdcb912e1c']
+          assert git('rev-parse', 'HEAD') == candidate
+          assert git('rev-parse', 'HEAD^{tree}') == tree
+          assert git('show', '-s', '--format=%P', 'HEAD').split() == parents
+          assert len(git('ls-tree', 'HEAD').splitlines()) == 43
+          assert git('rev-parse', '--is-shallow-repository') == 'false'
+          assert not git('status', '--porcelain=v1')
+          record = dict(candidate=candidate, tree=tree, parents=parents, rootEntries=43)
+          out = Path(os.environ['RUNNER_TEMP']) / 'native-app-history' / 'candidate.json'
+          out.write_text(json.dumps(record, indent=2) + '\n')
+          print(json.dumps(record, indent=2))
+          PY
+      - name: Install the exact root lock without lifecycle scripts
+        run: |
+          set -euo pipefail
+          git config --global url.https://github.com/.insteadOf ssh://git@github.com/
+          git config --global --add url.https://github.com/.insteadOf git@github.com:
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code
+      - name: Fetch all four genuine full supplier histories
+        run: |
+          set -euo pipefail
+          BW_HISTORY_ROOT="$RUNNER_TEMP/native-app-supplier-histories"
+          mkdir -p "$BW_HISTORY_ROOT"
+          for repo in bw-board bw-circuit-ui sb3-creator crispbasic; do
+            git clone --bare --filter=blob:none "https://github.com/CrispStrobe/$repo.git" "$BW_HISTORY_ROOT/$repo.git"
+            pin="$(node -p "require('./vendor-pins.json')[process.argv[1]]" "$repo")"
+            git -C "$BW_HISTORY_ROOT/$repo.git" fetch --no-tags origin "$pin:refs/qualification/current-pin"
+            test "$(git -C "$BW_HISTORY_ROOT/$repo.git" rev-parse --is-shallow-repository)" = false
+            git -C "$BW_HISTORY_ROOT/$repo.git" cat-file -e "$pin^{commit}"
+          done
+          {
+            echo "BW_VENDOR_HISTORY_DIR=$BW_HISTORY_ROOT"
+            echo "BW_BOARD_DIR=$BW_HISTORY_ROOT/bw-board.git"
+            echo "BW_CIRCUIT_UI_DIR=$BW_HISTORY_ROOT/bw-circuit-ui.git"
+            echo "SB3_CREATOR_DIR=$BW_HISTORY_ROOT/sb3-creator.git"
+            echo "CRISPBASIC_DIR=$BW_HISTORY_ROOT/crispbasic.git"
+          } >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'native-app-supplier-histories'
+          pins = json.loads(Path('vendor-pins.json').read_text())
+          records = {}
+          for name in ['bw-board', 'bw-circuit-ui', 'sb3-creator', 'crispbasic']:
+              def git(*args):
+                  return subprocess.check_output(['git', '-C', str(root / (name + '.git')), *args], text=True).strip()
+              records[name] = dict(pin=pins[name], head=git('rev-parse', 'HEAD'),
+                  shallow=git('rev-parse', '--is-shallow-repository'),
+                  commits=int(git('rev-list', '--all', '--count')))
+              assert records[name]['shallow'] == 'false'
+          out = Path(os.environ['RUNNER_TEMP']) / 'native-app-history' / 'supplier-histories.json'
+          out.write_text(json.dumps(records, indent=2) + '\n')
+          print(json.dumps(records, indent=2))
+          PY
+      - name: Run every unchanged history and refusal test
+        run: |
+          set -euo pipefail
+          BW_HISTORY_OUTPUT="$RUNNER_TEMP/native-app-history"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 \
+            --test-reporter=tap --test-reporter-destination=stdout \
+            --test-reporter=./scripts/lib/test-census-reporter.mjs \
+            --test-reporter-destination="$BW_HISTORY_OUTPUT/history.census.json" \
+            test/pin-move-chain.test.mjs \
+            test/pin-move-chain-absence.test.mjs \
+            test/pin-only-moves-with-flag.test.mjs \
+            test/package-provenance.test.mjs \
+            test/pinned-packages.test.mjs \
+            test/package-upstream-notices.test.mjs \
+            test/package-source-authority.test.mjs \
+            test/crispbasic-vendor-identity.test.mjs \
+            test/pin-file-integrity.test.mjs \
+            test/static-provenance.test.mjs \
+            test/i80386-freedos-circuits-source.test.mjs \
+            | tee "$BW_HISTORY_OUTPUT/history.tap"
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          out = Path(os.environ['RUNNER_TEMP']) / 'native-app-history'
+          tap = (out / 'history.tap').read_text()
+          totals = {key: int(re.findall(r'^# ' + key + r' (\d+)$', tap, re.M)[-1])
+              for key in ['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo']}
+          assert totals == {'tests': 137, 'pass': 136, 'fail': 0, 'cancelled': 0, 'skipped': 1, 'todo': 0}, totals
+          assert re.findall(r'# SKIP ([^\r\n]+)', tap) == ['STC_COMPILER_DIR unset']
+          assert not subprocess.check_output(['git', 'status', '--porcelain=v1', '--untracked-files=no'], text=True).strip()
+          record = json.loads((out / 'candidate.json').read_text())
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True).strip()
+          assert git('rev-parse', 'HEAD') == record['candidate']
+          assert git('rev-parse', 'HEAD^{tree}') == record['tree']
+          assert git('show', '-s', '--format=%P', 'HEAD').split() == record['parents']
+          assert len(git('ls-tree', 'HEAD').splitlines()) == record['rootEntries']
+          record.update(results=totals, completeFiles=11, node=subprocess.check_output(['node', '--version'], text=True).strip())
+          (out / 'qualification.json').write_text(json.dumps(record, indent=2) + '\n')
+          print(json.dumps(record, indent=2))
+          PY
+      - name: Preserve complete evidence even on refusal
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-app-history-d81fab79929c-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-app-history
+          if-no-files-found: error
+          retention-days: 14
