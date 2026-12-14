@@ -47,6 +47,10 @@ const fixtures = {
         filename: 'compositor-game.ts',
         commands: ['right', 'right', 'left', 'a', 'left', 'a']
     },
+    cameraShake: {
+        filename: 'camera-shake-game.ts',
+        commands: Array(13).fill('wait=20')
+    },
     camera: {
         filename: 'camera-game.ts',
         commands: ['right', 'left', 'right', 'a', 'a', 'right', 'a']
@@ -168,6 +172,7 @@ const events = fixture === 'events';
 const phase = fixture === 'phase';
 const compositor = fixture === 'compositor';
 const camera = fixture === 'camera';
+const cameraShake = fixture === 'cameraShake';
 const tilemap = fixture === 'tilemap';
 const walls = fixture === 'walls';
 const controller = fixture === 'controller';
@@ -245,6 +250,13 @@ if (lifetime) {
     }), [
         [-1, true, false], [0, true, false], [1, true, false], [1, false, false],
         [1, false, true], [1, true, true], [1, true, false]
+    ]);
+} else if (cameraShake) {
+    const sprites = [[0, 100, 60, 3, 3], [1, 175, 80, 2, 2], [2, 12, 12, 2, 2]];
+    assert.deepEqual(native.map(positions), native.map(() => sprites));
+    assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]), [
+        [22, 5], [21, 16], [26, 8], [22, 13], [16, 7], [15, 5], [16, 6],
+        [15, 6], [15, 5], [16, 6], [19, 5], [18, 11], [15, 5], [15, 5]
     ]);
 } else if (camera) {
     const marker = [1, 91, 60, 3, 3], hud = [2, 12, 12, 2, 2];
@@ -458,7 +470,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
+} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -516,7 +528,7 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = cameraShake || storedLocations || tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
 if (steering || acceleration || movingOverlap || overlapRegistrations || tileRegistrations || storedLocations) {
@@ -527,7 +539,7 @@ if (steering || acceleration || movingOverlap || overlapRegistrations || tileReg
             down: edge[1] === '+'});
         anchors.push((index + 1) * 2);
     }
-} else if (tileWallResponse || wallRegistrations || screenEdges || velocityWalls || velocity || animation || updates) {
+} else if (cameraShake || tileWallResponse || wallRegistrations || screenEdges || velocityWalls || velocity || animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -598,6 +610,11 @@ for (const [index, sampleIndex] of anchors.entries()) {
         ];
         const pixels = [[0,0], [1,0], [1,1], [2,2], [13,4]].map(([x, y]) => colorAt(actual, x, y));
         assert.deepEqual(pixels, palette[index], `Arcade composition colors for frame ${index}`);
+    }
+    if (cameraShake) {
+        const {cameraX, cameraY} = native[index];
+        assert.equal(colorAt(actual, 100 - cameraX, 60 - cameraY), 'ff2121', `World sprite shakes in frame ${index}`);
+        assert.equal(colorAt(actual, 11, 11), 'ff93c4', `Screen-relative HUD stays fixed in frame ${index}`);
     }
     if (camera) {
         assert.deepEqual(native[index].sprites.map(({relative}) => relative),
@@ -704,6 +721,7 @@ await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '
 const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'periodic callbacks',
     lifetime: 'sprite lifetime', collision: 'sprite overlap and image changes', events: 'sprite overlap events',
     phase: 'sprite replacement during a queued overlap', compositor: 'backdrops, layers and sprite flags',
+    cameraShake: 'seeded camera shake, damping, expiry, cancellation and restart',
     camera: 'camera follow, parallax and screen-relative sprites',
     tilemap: 'tilemaps, sprite placement and camera bounds',
     walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',

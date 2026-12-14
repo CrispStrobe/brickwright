@@ -566,3 +566,17 @@ test('Arcade tile locations can be copied, captured, passed and compared with nu
     assert.throws(() => lowerArcadeProbe(source.replace('saved === null', 'saved === firstCell'), filename),
         /stored-tile-locations-game\.ts:\d+:\d+ Compare Arcade tile locations only with null/);
 });
+
+test('Arcade camera shake lowers defaults, overrides and cancellation', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/camera-shake-game.ts', import.meta.url), 'utf8');
+    const filename = 'camera-shake-game.ts';
+    const result = lowerArcadeProbe(source, filename);
+    assert.match(result, /game_camera_shake\(12, 100\)/);
+    assert.match(result, /game_camera_shake\(4, 500\)/);
+    assert.match(result, /game_camera_shake\(0, 500\)/);
+    assert.match(result, /game_camera_shake\(9, 0\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('scene.cameraShake()', 'scene.cameraShake(true)'), filename),
+        /camera-shake-game\.ts:\d+:\d+ Expected an Arcade number value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('scene.cameraShake()', 'scene.cameraShake(1, 2, 3)'), filename),
+        /camera-shake-game\.ts:\d+:\d+ Expected optional Arcade camera shake amplitude and duration/);
+});

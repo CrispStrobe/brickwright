@@ -55,6 +55,7 @@ bool game_tile_is_wall(struct arcade_tile_location location);
 void game_place_on_tile(unsigned slot, struct arcade_tile_location location);
 void game_camera_at(int32_t x, int32_t y);
 void game_camera_follow(int slot);
+void game_camera_shake(int32_t amplitude, int32_t duration);
 void game_parallax(int width, int height, const unsigned char *pixels, int32_t distance,
     enum arcade_alignment alignment);
 void game_background(int color);

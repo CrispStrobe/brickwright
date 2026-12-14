@@ -371,6 +371,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             const [x, y] = call(form, 2);
             return `game_camera_at(${integerExpression(x, scope)}, ${integerExpression(y, scope)});`;
         }
+        if (api === 'scene.cameraShake') {
+            if (form.arguments.length > 2) refuse(form, 'Expected optional Arcade camera shake amplitude and duration.');
+            const [amplitude, duration] = call(form, form.arguments.length);
+            return `game_camera_shake(${amplitude ? integerExpression(amplitude, scope) : 4}, ${duration ? integerExpression(duration, scope) : 500});`;
+        }
         if (api === 'scene.cameraFollowSprite') {
             const [sprite] = call(form, 1);
             const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :

@@ -547,6 +547,25 @@ Schedule tile writes outside synchronous wall-hit callbacks, where collision
 processing is still in progress.
 
 
+## Camera shake
+
+Call `scene.cameraShake(amplitude, duration)` with an integer pixel
+amplitude and a duration in milliseconds. The defaults are 4 pixels
+and 500 milliseconds. A new shake replaces the active one. A
+nonpositive amplitude or duration cancels it. The shake applies to
+world sprites, the tilemap and parallax layers. Screen-relative sprites
+stay in place, and physics continues to use the logical camera bounds.
+
+The [fixture](../scripts/probes/arcade-linux-aot/camera-shake-game.ts)
+uses a seeded replay to compare exact offsets and pixels with pinned
+Arcade through damping, expiry, replacement and cancellation. The
+interactive Linux executable seeds the shake stream when it starts.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-camera-shake cameraShake
+```
+
+
 ## Stored tile locations
 
 Save a `tiles.Location` in a `let` or `const`, assign it to another
@@ -640,8 +659,7 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Project asset lookup, camera shake and installable platform packages
-remain roadmap work.
+Project asset lookup and installable platform packages remain roadmap work.
 
 
 ## Controller edges and held state
