@@ -105,8 +105,29 @@ export const posesOf = (core, mechanism, observations = null) => {
  */
 export const createSimRunner = ({J, createPhysicsCore, mechanism, hubs = [], stepMs, registry = hubRegistry}) => {
     const core = createPhysicsCore(J, mechanism, {stepHz: 1000 / stepMs});
-    const mirrors = hubs.map(({id, profile, body}) => ({hub: registry.create(profile, {id}), body}));
-    const bridge = mirrors.length ? new SimHubBridge({hubs: mirrors, core, mechanism, stepMs}) : null;
+    const mirrors = [];
+    let destroyed = false;
+    const destroy = () => {
+        if (destroyed) return;
+        destroyed = true;
+        const errors = [];
+        for (const {hub} of mirrors) {
+            try { hub.dispose(); } catch (error) { errors.push(error); }
+        }
+        try { core.destroy(); } catch (error) { errors.push(error); }
+        if (errors.length) throw new AggregateError(errors, 'Physics runner cleanup failed.');
+    };
+    let bridge;
+    try {
+        for (const {id, profile, body} of hubs) mirrors.push({hub: registry.create(profile, {id}), body});
+        bridge = mirrors.length ? new SimHubBridge({hubs: mirrors, core, mechanism, stepMs}) : null;
+    } catch (error) {
+        try { destroy(); }
+        catch (cleanupError) {
+            throw new AggregateError([error, cleanupError], error?.message ?? 'Physics runner setup failed.');
+        }
+        throw error;
+    }
     let saved = null;
     return {
         core,
@@ -144,7 +165,7 @@ export const createSimRunner = ({J, createPhysicsCore, mechanism, hubs = [], ste
                     ...(diagnostic ? {startupDiagnostic: diagnostic.take()} : {})};
             } finally { diagnostic?.detach(); collector.detach(); }
         },
-        destroy: () => core.destroy()
+        destroy
     };
 };
 

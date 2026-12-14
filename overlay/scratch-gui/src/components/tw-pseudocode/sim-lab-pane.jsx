@@ -1753,7 +1753,7 @@ class SimLabPane extends React.Component {
         return this.manualPolicy?.session === this.session ? this.manualPolicy : {available: false, manualJog: null};
     }
 
-    async resolveManualControlPolicy (model, text) {
+    resolveManualControlPolicy (model, text) {
         try {
             // Do not recognize an import after the parser refused additional geometry or malformed input.
             if (this.lib.parseModel(text).refusals.length) return {available: true, manualJog: null};
@@ -2002,7 +2002,7 @@ class SimLabPane extends React.Component {
                 return false;
             }
         }
-        let result;
+        let result, manualPolicy, insight;
         try {
             // A model naming a part beyond the catalogue's core (sim-lab.js) loads the rest first.
             await this.lib.catalogFor(text);
@@ -2021,9 +2021,14 @@ class SimLabPane extends React.Component {
                 if (!current() || !replaceScene()) return false;
             }
             result = await SimSession.fromText(text, {hubState: this.hub, catalog: CATALOG, mat, prepared,
-                worker: this.physicsClient(), ...(firmware ? {createHub: firmware.createHub} : {})});
+                worker: this.physicsClient(), isCurrent: current, ...(firmware ? {createHub: firmware.createHub} : {})});
+            if (result.session && current()) {
+                manualPolicy = this.resolveManualControlPolicy(result.model, text);
+                if (current()) insight = this.lib.insightOf(result.runModel, result.session.mechanism, CATALOG, result.issues);
+            }
         } catch (error) {
-            firmware?.driver.end().catch(() => {});
+            if (result?.session) result.session.dispose();
+            else firmware?.driver.end().catch(() => {});
             if (current()) this.setState({
                 ...(sceneCommitted && {status: 'failed'}),
                 programLoading: false, message: this.t('failed', {error: error.message})
@@ -2040,16 +2045,14 @@ class SimLabPane extends React.Component {
             });
             return false;
         }
-        const manualPolicy = await this.resolveManualControlPolicy(model, text);
-        if (!current()) { session.dispose(); return; }
-        const insight = this.lib.insightOf(runModel, session.mechanism, CATALOG, issues);
         if (this.state.challenge) {
             const changedModel = !preserveRcxProgram && this.opened && this.opened.text !== text;
             const changedMat = mat !== this.state.mat &&
                 this.lib.CHALLENGES.find(c => c.id === this.state.challenge)?.mat !== (mat || 'plain');
             if (changedModel || changedMat) this.endChallenge({preserveRequest: Boolean(challengeRequest)});
         }
-        if (openInSimulate && this.editor) this.teardownEditor();
+        if (openInSimulate && this.editor && current()) this.teardownEditor();
+        if (!current()) { session.dispose(); return; }
         this.opened = {text, name};
         this.session = session;
         this.setState({modelFile: name, shipped, mat, route,
@@ -2085,9 +2088,9 @@ class SimLabPane extends React.Component {
         this.measurementSelection = experimentIssue ? [] : savedExperiments?.selection || this.measurementRecording.selectionFor(text, this.measurementContext.modelSha256);
         if (rcxImage) this.rcxHub()?.loadProgram(rcxImage);
         if (this.api) this.api.sessionChanged();
-        // The worker could not run the scene (no WebAssembly in workers, say): the physics runs
-        // here, and later models do not try the worker again.
-        if (session.workerError && this.physics && !session.lockstep) { this.physics.terminate(); this.physics = false; }
+        // A scene-specific fallback keeps a healthy worker available for the
+        // next model. A failed transport cannot accept any further requests.
+        if (session.workerError && this.physics?.failed && !session.lockstep) { this.physics.terminate(); this.physics = false; }
         const viewIsCurrent = () => !this.disposed && token === this.loadToken && this.session === session;
         let view3d = 'webgl';
         try {

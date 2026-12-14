@@ -335,3 +335,20 @@ test('disposing in-thread physics twice keeps its core retired and ignores later
     session.tick(25);
     assert.equal(session.time, time);
 });
+
+test('a malformed initial worker pose retires that scene before in-thread fallback', async t => {
+    const closed = [];
+    const {session} = await SimSession.fromText(modelText('driving-base.ldr'), {
+        hubState: new VirtualSpikeHubState(), catalog: CATALOG,
+        worker: {
+            simLoad: async () => ({scene: 13, t: 0, bodies: new Float64Array(0), joints: new Float64Array(0)}),
+            simDispose: async scene => { closed.push(scene); }
+        }
+    });
+    t.after(() => session.dispose());
+    assert.equal(session.worker, false);
+    assert.match(session.workerError, /invalid initial scene snapshot/);
+    assert.deepEqual(closed, [13]);
+    session.tick(25);
+    assert.equal(session.time, 25);
+});

@@ -447,7 +447,7 @@ const modelLoaderFixture = () => {
         releaseView: method('releaseView', '    teardown (', {}, {}),
         rememberMeasurementHistory: method('rememberMeasurementHistory', '    /** Current project model', {}, {}),
         configureMeasurementObservations: method('configureMeasurementObservations', '    changeMeasurements (', {}, {}),
-        resolveManualControlPolicy: async () => manualPolicy,
+        resolveManualControlPolicy: () => manualPolicy,
         lib: {CATALOG: {}, serializeModel, catalogFor: async () => {}, SimSession: {fromText: async () =>
             ({session, issues: [], model, runModel: model})}, insightOf: () => ({blockers: []}),
             createMeasurementReader: () => ({read: () => []}), measurementPresets: () => [],
@@ -858,4 +858,67 @@ test('a different model clears the old challenge result even when staying on the
     assert.equal(pane.state.mat, 'sumo');
     assert.equal(pane.state.challenge, null);
     assert.equal(pane.state.challengeResult, null);
+});
+
+test('the pane gives model loading an ownership check that expires on a newer selection', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    let handedOff;
+    pane.lib.SimSession.fromText = async (_text, {isCurrent}) => {
+        handedOff = isCurrent;
+        assert.equal(typeof isCurrent, 'function');
+        assert.equal(isCurrent(), true);
+        pane.loadToken = {};
+        return {session: null, model: {}, issues: []};
+    };
+    await openText.call(pane, '0 model', 'model.ldr', null);
+    assert.equal(handedOff(), false);
+});
+
+for (const stage of ['policy', 'insight']) {
+    test(`an exception preparing ${stage} retires the uninstalled physics scene`, async () => {
+        const {pane, openText, session, calls} = modelLoaderFixture();
+        const error = new Error(`${stage} failed`);
+        session.dispose = () => calls.push(['dispose']);
+        const fail = () => { throw error; };
+        if (stage === 'policy') pane.resolveManualControlPolicy = fail;
+        else pane.lib.insightOf = fail;
+        assert.equal(await openText.call(pane, '0 model', 'model.ldr', null), false);
+        assert.equal(pane.state.status, 'failed');
+        assert.equal(pane.state.message, error.message);
+        assert.equal(pane.session, undefined);
+        assert.deepEqual(calls.map(([name]) => name), ['teardown', 'dispose']);
+    });
+}
+
+test('reentrant editor teardown cannot admit its superseded physics scene', async () => {
+    const {pane, openText, session, calls} = modelLoaderFixture();
+    const winner = {time: 99};
+    pane.editor = {};
+    pane.teardownEditor = () => { pane.loadToken = {}; pane.session = winner; };
+    session.dispose = () => calls.push(['dispose']);
+    await openText.call(pane, '0 model', 'model.ldr', null, {openInSimulate: true});
+    assert.equal(pane.session, winner);
+    assert.deepEqual(calls.map(([name]) => name), ['teardown', 'dispose']);
+});
+
+test('falling back for one scene preserves a healthy worker for the next model', async () => {
+    const {pane, openText, session} = modelLoaderFixture();
+    const worker = {failed: null, terminate: () => assert.fail('scene refusal terminated the worker')};
+    pane.physics = worker;
+    pane.physicsClient = () => pane.physics;
+    session.workerError = 'scene omitted a physics capability';
+    await openText.call(pane, '0 model', 'model.ldr', null);
+    assert.equal(pane.physics, worker);
+    assert.equal(pane.state.status, 'ready');
+});
+
+test('falling back after a terminal worker error retires the dead worker', async () => {
+    const {pane, openText, session} = modelLoaderFixture();
+    let terminated = 0;
+    pane.physics = {failed: new Error('transport failed'), terminate: () => { terminated++; }};
+    pane.physicsClient = () => pane.physics;
+    session.workerError = 'transport failed';
+    await openText.call(pane, '0 model', 'model.ldr', null);
+    assert.equal(terminated, 1);
+    assert.equal(pane.physics, false);
 });

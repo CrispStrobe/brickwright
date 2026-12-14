@@ -207,17 +207,34 @@ export const hubBodyOf = (model, mechanism, catalog) => hubsOf(model, mechanism,
  * firmware's, say; it returns null to take the family's default), and the default
  * adapters wrap `hubState` — which only one hub of a scene can do.
  */
+const disposeHubs = hubs => {
+    const errors = [];
+    for (const {hub} of hubs) {
+        try { hub.dispose(); } catch (error) { errors.push(error); }
+    }
+    return errors;
+};
+
 const makeHubs = ({defs, registry, hubState, createHub}) => {
+    const hubs = [];
     let shared = false;
-    return defs.map((h, index) => {
-        // The Robot Lab's own hub wraps no hub state and is no firmware's to emulate.
-        if (h.profile === 'lab-direct') return {...h, hub: registry.create(h.profile, {id: h.id})};
-        const made = createHub ? createHub({...h, index}) : null;
-        if (made) return {...h, hub: made};
-        if (shared) throw new Error(`hub '${h.id}': two hubs of a scene cannot share one hub state`);
-        shared = true;
-        return {...h, hub: registry.create(h.profile, {id: h.id, hubState})};
-    });
+    try {
+        for (const [index, h] of defs.entries()) {
+            // The Robot Lab's own hub wraps no hub state and is no firmware's to emulate.
+            let hub = h.profile === 'lab-direct' ? registry.create(h.profile, {id: h.id}) : createHub?.({...h, index});
+            if (!hub) {
+                if (shared) throw new Error(`hub '${h.id}': two hubs of a scene cannot share one hub state`);
+                shared = true;
+                hub = registry.create(h.profile, {id: h.id, hubState});
+            }
+            hubs.push({...h, hub});
+        }
+    } catch (error) {
+        const cleanup = disposeHubs(hubs);
+        if (cleanup.length) throw new AggregateError([error, ...cleanup], error?.message ?? 'Scene hub setup failed.');
+        throw error;
+    }
+    return hubs;
 };
 
 /**
@@ -232,6 +249,10 @@ const nonFiniteBody = bodies => {
     for (let i = 0; i < bodies.length; i++) if (!Number.isFinite(bodies[i])) return Math.floor(i / 7);
     return -1;
 };
+
+const validWorkerSnapshot = (reply, bodies, joints) => Number.isFinite(reply?.t) &&
+    reply.bodies?.length === bodies * 7 && reply.joints?.length === joints * 2 &&
+    Array.prototype.every.call(reply.joints, Number.isFinite);
 
 /**
  * Why a run stops when the solver diverges: a NaN or infinite pose never heals, and stepping
@@ -299,17 +320,25 @@ export class SimSession {
             this.failed = null;
         } else {
             this.core = createPhysicsCore(J, mechanism, {stepHz: 1000 / STEP_MS});
-            // Without a hub there is nothing to drive, but the model still falls and settles.
-            this.bridge = hubs.length ? new SimHubBridge({hubs, core: this.core, mechanism}) : null;
-            this.failed = null;
-            if (this.lockstep) {
-                this.runner = new LockstepRunner({bridge: this.bridge, hubs: this.hubs.map(({hub}) => hub),
-                    onAdvance: runner => { this.time = runner.stats.simulatedMs; this._advanced(); },
-                    onFail: error => {
-                        this.failed = error;
-                        this._viewSnapshot = null;
-                    }});
-                this.stats = this.runner.stats;
+            try {
+                // Without a hub there is nothing to drive, but the model still falls and settles.
+                this.bridge = hubs.length ? new SimHubBridge({hubs, core: this.core, mechanism}) : null;
+                this.failed = null;
+                if (this.lockstep) {
+                    this.runner = new LockstepRunner({bridge: this.bridge, hubs: this.hubs.map(({hub}) => hub),
+                        onAdvance: runner => { this.time = runner.stats.simulatedMs; this._advanced(); },
+                        onFail: error => {
+                            this.failed = error;
+                            this._viewSnapshot = null;
+                        }});
+                    this.stats = this.runner.stats;
+                }
+            } catch (error) {
+                try { this.core.destroy(); }
+                catch (cleanupError) {
+                    throw new AggregateError([error, cleanupError], error?.message ?? 'In-thread physics setup failed.');
+                }
+                throw error;
             }
         }
     }
@@ -319,31 +348,71 @@ export class SimSession {
      * With `worker` (a PhysicsClient) the physics runs there; if the worker cannot load the
      * scene, it runs on this thread and `session.workerError` says why. `prepared` can reuse
      * the same model, catalog and mat from a pure prepareModel preflight.
+     * `isCurrent` can retire a queued load without admitting its hubs or falling back.
      */
     static async fromText (text, {hubState, catalog, mat = null, autoPorts: importAutoPorts, worker = null,
-        registry = hubRegistry, createHub = null, prepared}) {
+        registry = hubRegistry, createHub = null, prepared, isCurrent = () => true}) {
+        if (!isCurrent()) return {session: null, issues: [], model: null, runModel: null};
         const {model, runModel, mechanism, issues} = prepared || prepareModel(text, catalog, {mat, autoPorts: importAutoPorts});
-        if (!mechanism) return {session: null, issues, model, runModel};
-        let workerError = null;
+        const unavailable = {session: null, issues, model, runModel};
+        if (!mechanism || !isCurrent()) return unavailable;
         const defs = sceneHubDefs(model, mechanism, catalog, {all: Boolean(createHub), registry});
         const hubs = makeHubs({defs, registry, hubState, createHub});
-        if (worker && hubs.some(({hub}) => isNonRewindable(hub))) {
-            // Refused, not failed: the worker stays usable for the next scene.
-            workerError = `${L3_HUB_NEEDS_LOCKSTEP}: an emulated hub cannot be rewound, so this scene runs on the main thread`;
-            worker = null;
-        }
-        if (worker) {
-            try {
-                const loaded = await worker.simLoad({mechanism, hubs: defs, stepMs: STEP_MS});
-                return {session: new SimSession({hubState, model, runModel, mechanism, catalog, mat, worker, loaded, registry, hubs}), issues, model, runModel};
-            } catch (error) {
-                workerError = error.message || String(error);
+        let workerError = null;
+        let loaded = null;
+        let transferred = false;
+        const retireWorkerScene = async () => {
+            if (!loaded) return;
+            const {scene} = loaded;
+            loaded = null;
+            try { await worker.simDispose(scene); }
+            catch (error) {
+                if (!worker.failed) throw error;
+            }
+        };
+        const admit = options => {
+            const session = new SimSession({hubState, model, runModel, mechanism, catalog, mat, registry, hubs, ...options});
+            transferred = true;
+            if (!isCurrent()) {
+                session.dispose();
+                return unavailable;
+            }
+            session.workerError = workerError;
+            return {session, issues, model, runModel};
+        };
+        try {
+            if (!isCurrent()) return unavailable;
+            if (worker && hubs.some(({hub}) => isNonRewindable(hub))) {
+                // Refused, not failed: the worker stays usable for the next scene.
+                workerError = `${L3_HUB_NEEDS_LOCKSTEP}: an emulated hub cannot be rewound, so this scene runs on the main thread`;
+                worker = null;
+            }
+            if (worker) {
+                try {
+                    loaded = await worker.simLoad({mechanism, hubs: defs, stepMs: STEP_MS});
+                    if (!isCurrent()) return unavailable;
+                    if (!validWorkerSnapshot(loaded, mechanism.bodies.length, mechanism.joints.length) ||
+                        nonFiniteBody(loaded.bodies) !== -1) {
+                        throw new Error('The physics worker returned an invalid initial scene snapshot.');
+                    }
+                } catch (error) {
+                    workerError = error?.message || String(error);
+                    await retireWorkerScene();
+                }
+                // Failed hub installation may have touched the shared hub.
+                // Roll it back instead of reusing a partially plugged adapter.
+                if (loaded) return admit({worker, loaded});
+            }
+            if (!isCurrent()) return unavailable;
+            const J = await loadJolt();
+            if (!isCurrent()) return unavailable;
+            return admit({J});
+        } finally {
+            if (!transferred) {
+                try { await retireWorkerScene(); }
+                finally { disposeHubs(hubs); }
             }
         }
-        const J = await loadJolt();
-        const session = new SimSession({hubState, model, runModel, mechanism, catalog, mat, J, registry, hubs});
-        session.workerError = workerError;
-        return {session, issues, model, runModel};
     }
 
     /**
@@ -553,8 +622,7 @@ export class SimSession {
             }
         }
         // A malformed or diverged batch reaches neither the hubs nor the mirror.
-        if (!Number.isFinite(reply.t) || reply.bodies?.length !== this.core.bodyIds.length * 7 ||
-            reply.joints?.length !== this.core.jointIds.length * 2 || !Array.prototype.every.call(reply.joints, Number.isFinite)) {
+        if (!validWorkerSnapshot(reply, this.core.bodyIds.length, this.core.jointIds.length)) {
             throw new Error('The physics worker returned an invalid scene snapshot.');
         }
         const bad = nonFiniteBody(reply.bodies);
