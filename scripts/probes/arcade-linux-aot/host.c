@@ -170,10 +170,23 @@ void game_set_tilemap(struct arcade_tilemap *map) {
     if (map) current_tile_size = map->size;
 }
 
-void game_place_on_tile(unsigned slot, int32_t column, int32_t row) {
-    if (!tilemap_generation) return;
-    const int64_t x = (int64_t)column * current_tile_size + current_tile_size / 2;
-    const int64_t y = (int64_t)row * current_tile_size + current_tile_size / 2;
+struct arcade_tile_location game_tile_location(int32_t column, int32_t row) {
+    // MakeCode keeps the TileMap object after a level is cleared.
+    return (struct arcade_tile_location){column, row, tilemap_generation != 0};
+}
+
+int32_t game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line) {
+    if (!location.valid) {
+        fprintf(stderr, "%s:%d: Cannot read a field of a null Arcade tile location.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return column ? location.column : location.row;
+}
+
+void game_place_on_tile(unsigned slot, struct arcade_tile_location location) {
+    if (!location.valid || !tilemap_generation) return;
+    const int64_t x = (int64_t)location.column * current_tile_size + current_tile_size / 2;
+    const int64_t y = (int64_t)location.row * current_tile_size + current_tile_size / 2;
     if (x < -POSITION_LIMIT || x > POSITION_LIMIT || y < -POSITION_LIMIT || y > POSITION_LIMIT) {
         SDL_SetError("Arcade tile location is outside the guarded fixed-point range");
         fail("Place Arcade sprite");
@@ -458,31 +471,31 @@ static int64_t tile_write_coordinate(int32_t coordinate, int size) {
     return floor_divide(signed_center, size);
 }
 
-void game_set_tile(int32_t column, int32_t row, const struct arcade_image *image) {
-    if (!tilemap) return;
+void game_set_tile(struct arcade_tile_location location, const struct arcade_image *image) {
+    if (!location.valid || !tilemap) return;
     const int index = tile_image_index(tilemap, image);
-    const int64_t x = tile_write_coordinate(column, tilemap->size);
-    const int64_t y = tile_write_coordinate(row, tilemap->size);
+    const int64_t x = tile_write_coordinate(location.column, tilemap->size);
+    const int64_t y = tile_write_coordinate(location.row, tilemap->size);
     if (index >= 0 && !outside_tilemap(tilemap, x, y)) {
         tilemap->cells[y * tilemap->width + x] = (unsigned char)index;
     }
 }
 
-void game_set_wall(int32_t column, int32_t row, bool on) {
-    if (!tilemap) return;
-    const int64_t x = tile_write_coordinate(column, tilemap->size);
-    const int64_t y = tile_write_coordinate(row, tilemap->size);
+void game_set_wall(struct arcade_tile_location location, bool on) {
+    if (!location.valid || !tilemap) return;
+    const int64_t x = tile_write_coordinate(location.column, tilemap->size);
+    const int64_t y = tile_write_coordinate(location.row, tilemap->size);
     if (!outside_tilemap(tilemap, x, y)) tilemap->walls[y * tilemap->width + x] = on;
 }
 
-bool game_tile_equals(int32_t column, int32_t row, const struct arcade_image *image) {
-    if (!tilemap) return false;
+bool game_tile_equals(struct arcade_tile_location location, const struct arcade_image *image) {
+    if (!location.valid || !tilemap) return false;
     const int index = tile_image_index(tilemap, image);
-    return index >= 0 && map_tile_index(tilemap, column, row) == (unsigned)index;
+    return index >= 0 && map_tile_index(tilemap, location.column, location.row) == (unsigned)index;
 }
 
-bool game_tile_is_wall(int32_t column, int32_t row) {
-    return tilemap && map_wall(tilemap, column, row);
+bool game_tile_is_wall(struct arcade_tile_location location) {
+    return location.valid && tilemap && map_wall(tilemap, location.column, location.row);
 }
 
 static bool is_on_wall(const struct arcade_sprite *sprite, const struct arcade_tilemap *map) {

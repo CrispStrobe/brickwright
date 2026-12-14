@@ -526,7 +526,7 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-name
 
 ## Live tile and wall edits
 
-Pass an inline `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
+Pass a stored location or `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
 `tiles.setWallAt`, `tiles.tileAtLocationEquals`, and
 `tiles.tileAtLocationIsWall`. Use a literal `img` or a named image constant for image edits and
 comparisons. Arcade matches images by dimensions and pixel content. Each
@@ -545,6 +545,30 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile
 
 Schedule tile writes outside synchronous wall-hit callbacks, where collision
 processing is still in progress.
+
+
+## Stored tile locations
+
+Save a `tiles.Location` in a `let` or `const`, assign it to another
+location variable, or pass it to a synchronous procedure. Wall-hit and
+tile-overlap callbacks can save the location they receive. Read
+`column` and `row` as integers, and check optional locations with
+`=== null` or `!== null`.
+
+A stored location keeps its column and row across a map switch. Tile
+queries, edits and sprite placement use those coordinates on the current
+map. Before any tilemap is installed, `tiles.getTileLocation` returns
+`null`. Queries on a null location return false and edits or placement
+have no effect. Reading a field of a null location stops with a source
+line diagnostic.
+
+The [fixture](../scripts/probes/arcade-linux-aot/stored-tile-locations-game.ts)
+saves a pickup location, switches to a map with a smaller tile size, and
+uses the stored value to edit and place a sprite on the new map.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-stored-tile-locations storedLocations
+```
 
 
 ## Tile overlap events
@@ -616,9 +640,8 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Stored tile locations, project asset lookup, camera shake and installable
-platform packages remain
-roadmap work.
+Project asset lookup, camera shake and installable platform packages
+remain roadmap work.
 
 
 ## Controller edges and held state

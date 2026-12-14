@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createRequire} from 'node:module';
-import {arcadeValues} from './lower-values.mjs';
+import {arcadeValues, TILE_LOCATION} from './lower-values.mjs';
 import {lowerArcadeTilemap, paletteIndex} from './lower-tilemap.mjs';
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
@@ -156,15 +156,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         const slot = spriteSlot(node.expression.text);
         return slot === undefined ? null : {slot, member: node.name.text};
     };
-    const tileLocation = (form, scope) => {
-        if (contact && ts.isIdentifier(form) && form.text === contact.name) {
-            return `${contact.prefix}_column, ${contact.prefix}_row`;
-        }
-        if (!ts.isCallExpression(form) || name(form.expression) !== 'tiles.getTileLocation') {
-            refuse(form, 'Expected tiles.getTileLocation with a column and row.');
-        }
-        const [column, row] = call(form, 2);
-        return `${integerExpression(column, scope)}, ${integerExpression(row, scope)}`;
+    const tileLocation = (form, scope) => values.requireType(form, values.expression(form, scope), TILE_LOCATION);
+    const isLocation = (form, scope) => {
+        if (ts.isParenthesizedExpression(form)) return isLocation(form.expression, scope);
+        if (ts.isIdentifier(form)) return form.text === contact?.name || scope.get(form.text)?.type === TILE_LOCATION;
+        return ts.isCallExpression(form) && name(form.expression) === 'tiles.getTileLocation';
     };
     const imageReference = (node, maxSize = 32) => {
         const rows = literalImage(node, maxSize, maxSize);
@@ -186,12 +182,22 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         return '&' + image.symbol;
     };
     function arcadeExpression (form, scope) {
+        if (ts.isIdentifier(form)) {
+            return form.text === contact?.name ? {type: TILE_LOCATION,
+                code: `(struct arcade_tile_location){${contact.prefix}_column, ${contact.prefix}_row, true}`} : null;
+        }
         if (ts.isPropertyAccessExpression(form)) {
             if (!form.questionDotToken && contact && name(form.expression) === contact.name) {
                 if (form.name.text === 'column' || form.name.text === 'row') {
                     return {type: 'number', code: `${contact.prefix}_${form.name.text}`};
                 }
                 refuse(form, `Use column or row to read the ${contact.kind} location.`);
+            }
+            if (!form.questionDotToken && isLocation(form.expression, scope)) {
+                const field = form.name.text;
+                if (field !== 'column' && field !== 'row') refuse(form, 'Use column or row to read an Arcade tile location.');
+                return {type: 'number', code:
+                    `game_tile_location_axis(${tileLocation(form.expression, scope)}, ${field === 'column'}, __FILE__, __LINE__)`};
             }
             const target = spriteMember(form);
             if (target?.member === 'vx' || target?.member === 'vy') {
@@ -209,6 +215,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             return null;
         }
         const api = name(form.expression);
+        if (api === 'tiles.getTileLocation') {
+            const [column, row] = call(form, 2);
+            return {type: TILE_LOCATION,
+                code: `game_tile_location(${integerExpression(column, scope)}, ${integerExpression(row, scope)})`};
+        }
         if (api === 'tiles.tileAtLocationEquals') {
             const [location, image] = call(form, 2);
             return {type: 'boolean', code: `game_tile_equals(${tileLocation(location, scope)}, ${imageReference(image)})`};
@@ -476,6 +487,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             start.push(located(statement, property));
             continue;
         }
+        if (ts.isBinaryExpression(form) && ts.isIdentifier(form.left) && globals.get(form.left.text)?.type === TILE_LOCATION) {
+            start.push(located(statement, values.assignment(form, globals)));
+            continue;
+        }
         if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported sprite assignment.');
         const api = name(form.expression);
         if (api === 'sprites.onOverlap') {
@@ -570,6 +585,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 if (property) return located(statement, property);
                 const operator = operation.operatorToken.kind;
                 if (ts.isIdentifier(operation.left)) {
+                    if (operation.left.text === contact?.name) refuse(operation.left, 'Keep the callback tile location binding unchanged.');
                     const actor = sprites.get(operation.left.text);
                     if (callbackSprites.has(operation.left.text) || (actor && callbackSprites.size)) {
                         refuse(operation, 'A collision callback can change a sprite in place but cannot replace its binding.');
