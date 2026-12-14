@@ -25,8 +25,8 @@ test('the Arcade probe lowers the authored image, position, movement and tone to
 });
 
 test('the Arcade probe refuses unsupported operations at the authored location', () => {
-    assert.throws(() => lowerArcadeProbe(source.replace('cursor.x += 8', 'pause(100)')),
-        /game\.ts:12:5 A callback can move the sprite/);
+    assert.throws(() => lowerArcadeProbe(source.replace('cursor.x += 8', 'pause(100, 200)')),
+        /game\.ts:12:5 Expected an Arcade call with 1 argument/);
     assert.throws(() => lowerArcadeProbe(source.replace('ControllerButtonEvent.Pressed', 'ControllerButtonEvent.Repeated')),
         /game\.ts:11:26 Use a Pressed or Released controller event/);
     assert.throws(() => lowerArcadeProbe(source.replace('30, 60', 'cursor.x, 60')), /A sprite center can be fractional/);
@@ -82,7 +82,7 @@ for (const [label, before, after, diagnostic] of [
     ['async callback', '200, function', '200, async function', /synchronous, parameterless periodic callback/],
     ['parameterized callback', '200, function ()', '200, function (count)', /synchronous, parameterless periodic callback/],
     ['expression-bodied callback', '400, () => {\n    cursor.y += -pulses\n}', '400, () => movePulse()', /synchronous, parameterless periodic callback/],
-    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /outside the value subset/],
+    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /Pause is supported in startup, controller and background scripts/],
     ['tone inside periodic callback', '    cursor.y += -pulses', '    music.playTone(440, 80)', /final statement of a button callback/]
 ]) {
     test(`the timing profile refuses ${label} at an authored position`, () => {
@@ -185,7 +185,7 @@ for (const [label, before, after, diagnostic] of [
     ['a parameter shadowing a sprite', 'target: Sprite, player: Sprite', 'hero: Sprite, player: Sprite', /unique sprite name/],
     ['asynchronous callback syntax', 'function (target:', 'async function (target:', /synchronous overlap callback/],
     ['rebinding an event parameter', 'player.y += 1', 'player = hero', /cannot replace its binding/],
-    ['suspension', 'player.y += 1', 'pause(100)', /outside the value subset/]
+    ['suspension', 'player.y += 1', 'pause(100)', /Pause is supported in startup, controller and background scripts/]
 ]) {
     test(`the event profile refuses ${label} at an authored position`, () => {
         assert.ok(overlapSource.includes(before));
@@ -1066,4 +1066,31 @@ test('Arcade compiles a local attached status lookup and typed zero event', () =
     assert.match(c, /game_register_status\(1, ARCADE_STATUS_ZERO, false, 0, arcade_status_event_0\)/);
     assert.match(c, /struct arcade_sprite_ref arcade_local_status_0 = game_find_status\(1, 0\)/);
     assert.match(c, /game_write_status\(game_resolve_sprite\(arcade_local_status_0, __FILE__, __LINE__\), false, 50, -1\)/);
+});
+
+test('Arcade lowers cooperative loop waits and per-invocation locals into a resumable script', () => {
+    const source = `
+        let x = 0
+        forever(() => {
+            for (let i = 0; i < 4; i++) {
+                if (i === 1) {
+                    basic.pause(60)
+                    continue
+                }
+                const delay = 40
+                loops.pause(delay)
+                x += i
+            }
+        })
+    `;
+    const c = lowerArcadeProbe(source, 'fiber.ts');
+    assert.match(c, /struct arcade_background_0_locals/);
+    assert.match(c, /case 2: goto arcade_resume_2/);
+    assert.match(c, /game_fiber_pause\(fiber, locals->value_\d+, 2\)/);
+    assert.match(c, /arcade_background_0_start\(true, false\)/);
+});
+
+test('Arcade guards frame callbacks from cooperative suspension at the authored line', () => {
+    assert.throws(() => lowerArcadeProbe('game.onUpdate(() => { pause(20) })', 'fiber.ts'),
+        /fiber\.ts:1:23 Pause is supported in startup, controller and background scripts/);
 });

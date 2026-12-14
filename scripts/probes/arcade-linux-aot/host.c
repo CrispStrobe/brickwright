@@ -2750,6 +2750,116 @@ static void destroy_offscreen_sprites(void) {
     }
 }
 
+enum { MAX_FIBERS = 64, MAX_QUEUED_CONTROLLER_EVENTS = 6 };
+struct arcade_fiber {
+    void (*run)(struct arcade_fiber *);
+    void (*continuation)(void);
+    void *locals;
+    size_t local_size;
+    uint64_t due, order;
+    unsigned step, pending;
+    bool repeat, after_frame, controller;
+};
+static struct arcade_fiber fibers[MAX_FIBERS];
+static uint64_t fiber_order;
+
+static struct arcade_fiber *reserve_fiber(void) {
+    for (unsigned index = 0; index < MAX_FIBERS; index++) {
+        struct arcade_fiber *fiber = &fibers[index];
+        if (!fiber->run && !fiber->continuation) return fiber;
+    }
+    SDL_SetError("The Arcade game has more than 64 live cooperative fibers");
+    fail("Schedule Arcade fiber");
+    return NULL;
+}
+
+static void schedule_fiber(struct arcade_fiber *fiber, uint64_t due, bool after_frame) {
+    fiber->due = due;
+    fiber->after_frame = after_frame;
+    fiber->order = ++fiber_order;
+}
+
+void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate) {
+    if (immediate) {
+        for (unsigned index = 0; index < MAX_FIBERS; index++) {
+            struct arcade_fiber *active = &fibers[index];
+            if (active->controller && active->run == run) {
+                if (active->pending < MAX_QUEUED_CONTROLLER_EVENTS) active->pending++;
+                return;
+            }
+        }
+    }
+    struct arcade_fiber *fiber = reserve_fiber();
+    *fiber = (struct arcade_fiber){.run = run, .local_size = local_size, .repeat = repeat, .controller = immediate};
+    if (local_size && !(fiber->locals = calloc(1, local_size))) {
+        fputs("Unable to allocate Arcade fiber locals.\n", stderr);
+        exit(EXIT_FAILURE);
+    }
+    if (immediate) run(fiber);
+    else schedule_fiber(fiber, clock_millis, true);
+}
+
+void *game_fiber_locals(const struct arcade_fiber *fiber) {
+    return fiber->locals;
+}
+
+unsigned game_fiber_step(const struct arcade_fiber *fiber) {
+    return fiber->step;
+}
+
+void game_fiber_pause(struct arcade_fiber *fiber, int32_t millis, unsigned step) {
+    fiber->step = step;
+    schedule_fiber(fiber, clock_millis + (millis > 0 ? (uint64_t)millis : 1), false);
+}
+
+static void release_fiber(struct arcade_fiber *fiber) {
+    free(fiber->locals);
+    *fiber = (struct arcade_fiber){0};
+}
+
+void game_fiber_complete(struct arcade_fiber *fiber) {
+    if (hud.game_over || (!fiber->repeat && !fiber->pending)) {
+        release_fiber(fiber);
+        return;
+    }
+    fiber->step = 0;
+    if (fiber->locals) memset(fiber->locals, 0, fiber->local_size);
+    if (fiber->controller) {
+        fiber->pending--;
+        fiber->run(fiber);
+    } else {
+        schedule_fiber(fiber, clock_millis + (fiber->after_frame ? FRAME_PERIOD_MS : 0), true);
+    }
+}
+
+void game_pause_then(int32_t millis, void (*resume)(void)) {
+    struct arcade_fiber *fiber = reserve_fiber();
+    *fiber = (struct arcade_fiber){.continuation = resume};
+    schedule_fiber(fiber, clock_millis + (millis > 0 ? (uint64_t)millis : 1), false);
+}
+
+static void tick_fibers(uint64_t millis, bool after_frame) {
+    const uint64_t ready_through = fiber_order;
+    while (!hud.game_over && !dialog.active) {
+        struct arcade_fiber *next = NULL;
+        for (unsigned index = 0; index < MAX_FIBERS; index++) {
+            struct arcade_fiber *fiber = &fibers[index];
+            if (fiber->after_frame == after_frame && fiber->order && fiber->order <= ready_through && fiber->due <= millis &&
+                (!next || fiber->due < next->due || (fiber->due == next->due && fiber->order < next->order))) {
+                next = fiber;
+            }
+        }
+        if (!next) return;
+        next->order = 0;
+        if (next->run) next->run(next);
+        else {
+            void (*resume)(void) = next->continuation;
+            release_fiber(next);
+            resume();
+        }
+    }
+}
+
 static void update(SDL_Renderer *renderer, uint64_t millis) {
     tick_music(millis);
     if (dialog.active && update_dialog_input()) {
@@ -2758,6 +2868,9 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         draw_dialog(renderer);
         return;
     }
+    // Timed resumes can affect the next draw. Background starts and repeat
+    // dispatches run after the scene has presented its current frame.
+    if (fiber_order) tick_fibers(millis, false);
     if (hud.game_over) {
         draw(renderer);
         if (show_finish) draw_finish(renderer);
@@ -2809,6 +2922,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         draw(renderer);
         draw_finish(renderer);
     }
+    if (fiber_order) tick_fibers(millis, true);
 }
 
 static const struct controller_button {
@@ -3115,6 +3229,7 @@ int main(int argc, char **argv) {
         }
     }
 
+    for (unsigned index = 0; index < MAX_FIBERS; index++) release_fiber(&fibers[index]);
     disconnect_probe_gamepad();
     if (gamepad) SDL_GameControllerClose(gamepad);
     SDL_CloseAudioDevice(audio);

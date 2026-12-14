@@ -253,6 +253,15 @@ operations outside the native subset. Cat Simulator, the newly passing
 project, carries the dependency without calling it. Dedicated status-bar
 programs supplied the end-to-end rendering and behavior checks.
 
+
+### Cycle 112 after cooperative scripts
+
+The run reached 136 of the 1,199 archived Arcade projects, up from 131.
+Every previous pass retained its sampled RGB hashes. All five additions
+compiled with pinned MakeCode. The remaining verdicts were 452 project
+or asset refusals, 454 source-lowering refusals, 156 empty programs and
+one runtime failure. These are bounded smoke checks.
+
 ## Backend decision
 
 Retain direct lowering as the first AOT implementation candidate and use
@@ -369,6 +378,32 @@ status classes and other package releases remain outside this route.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-status-bars.mjs /tmp/arcade-status-bars
+```
+
+## Cooperative scripts
+
+`pause`, `basic.pause` and `loops.pause` wait without stopping rendering,
+controller input, audio or sprite movement. Top-level pauses resume the
+startup statements in source order. The controller registers handlers when
+startup reaches their registrations.
+
+Use `forever`, `basic.forever` or `game.forever` for repeated background
+callbacks and `control.runInParallel` for a one-shot background callback.
+A paused loop stays suspended until its deadline. Each controller handler
+queues repeated events until its current invocation ends. Different handlers
+can run independently, and each invocation gets fresh local state. Pauses inside `if`, `for`, `while` and
+`do` blocks preserve the current iteration, sprite references and local
+values. Background callbacks can use a parameterless early return.
+
+The Linux scheduler runs against the render clock. Deadlines are served at
+the next tick. The scheduler supports up to 16 background registrations and
+64 live cooperative fibers. Pauses inside synchronous frame, interval,
+collision and lifecycle callbacks remain outside this subset. Existing
+startup and direct button dialogs and blocking music retain their qualified
+routes. Use nonblocking audio in cooperative callbacks.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-fibers.mjs /tmp/arcade-fibers
 ```
 
 ## Integer values and conditional procedures

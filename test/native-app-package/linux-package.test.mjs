@@ -110,6 +110,27 @@ test('the delivered archive runs compiled graphics, keyboard input and audio out
     await replay(app, built.archivePath, 'original', [[30, 60, 0], [38, 60, 0], [38, 52, 1], [30, 52, 1]], 440, 3840);
 });
 
+test('the extracted archive includes and rebuilds all runtime source and notices', async () => {
+    const manifest = await verifyArcadePackageDirectory(app);
+    for (const name of ['particle-host', 'status-bar-host']) {
+        for (const suffix of ['inc', 'LICENSE']) {
+            const path = `runtime/${name}.${suffix}`;
+            const data = await readFile(join(app, path));
+            assert.equal(sha256(data), manifest.files.find(file => file.path === path).sha256);
+        }
+    }
+    const executable = join(work, 'rebuilt-from-archive');
+    const args = manifest.buildInputs.arguments.map(arg => arg.replaceAll('$RUNTIME', join(app, 'runtime'))
+        .replaceAll('$SDL_PREFIX', process.env.BW_ARCADE_PROBE_SDL_PREFIX || ''));
+    run(process.env.BW_ARCADE_PROBE_CC || 'cc', [...args.slice(0, -1), executable], {cwd: app});
+    const frames = join(work, 'rebuilt-frames');
+    await mkdir(frames);
+    run(executable, ['--probe', frames, 'right', 'a', 'left'], {
+        env: {PATH: '', SDL_VIDEODRIVER: 'dummy', SDL_AUDIODRIVER: 'dummy'}
+    });
+    assert.deepEqual(await readFile(join(frames, 'frame-3.rgb')), expectedFrame(30, 52));
+});
+
 test('an edited source changes the delivered native movement, tone and framebuffer', async () => {
     const changed = source.replace('cursor.x += 8', 'cursor.x += 13')
         .replace('cursor.x += -8', 'cursor.x += -13').replace('440, 80', '660, 45');
@@ -169,7 +190,7 @@ test('the runtime record names the real SDL dependency and its observed loader c
 test('packaging refuses unsupported source without publishing an archive or retaining staging files', async () => {
     const input = join(work, 'unsupported.ts');
     const output = join(work, 'must-not-exist.tar.gz');
-    await writeFile(input, source.replace('cursor.x += 8', 'pause(100)'));
+    await writeFile(input, source.replace('cursor.x += 8', 'control.pauseUntil(() => true)'));
     const before = (await readdir(work)).sort();
     await assert.rejects(packageArcadeProbe({input, output}), /(?:game|unsupported)\.ts:12:5 .*outside|callback can move/i);
     await assert.rejects(lstat(output), {code: 'ENOENT'});

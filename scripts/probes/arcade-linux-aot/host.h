@@ -217,6 +217,13 @@ void game_info_stop_timer(void);
 int64_t game_info_countdown_ms(void);
 int32_t game_info_countdown(enum arcade_rounding rounding, const char *source, int line);
 
+struct arcade_fiber;
+void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate);
+void *game_fiber_locals(const struct arcade_fiber *fiber);
+unsigned game_fiber_step(const struct arcade_fiber *fiber);
+void game_fiber_pause(struct arcade_fiber *fiber, int32_t millis, unsigned step);
+void game_fiber_complete(struct arcade_fiber *fiber);
+void game_pause_then(int32_t millis, void (*resume)(void));
 uint64_t game_runtime_ms(void);
 
 void arcade_start(void);

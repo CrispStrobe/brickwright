@@ -8,6 +8,8 @@ import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-til
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
 const ts = requireGui('typescript');
 
+const PAUSE_CALLS = new Set(['pause', 'basic.pause', 'loops.pause']);
+const FOREVER_CALLS = new Set(['forever', 'basic.forever', 'game.forever']);
 const BUTTONS = new Map(
     ['left', 'right', 'A', 'up', 'down', 'B'].map(button => ['controller.' + button, button.toLowerCase()])
 );
@@ -127,6 +129,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const handlers = new Map();
     const intervals = [];
     const updates = [];
+    const backgroundFibers = [];
     let layerCount = 0;
     const overlaps = [];
     const spriteEvents = [];
@@ -188,7 +191,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     })), emit);
     const music = arcadeMusic(ts, {name, call, integer, refuse}, projectFiles);
     const waitsForMusicAtStartup = file.statements.some(statement => ts.isExpressionStatement(statement) &&
-        ts.isCallExpression(statement.expression) && music.waits(statement.expression));
+        ts.isCallExpression(statement.expression) && (music.waits(statement.expression) || isPause(statement.expression)));
     const registrationFlags = [];
     function registerDispatch (statement) {
         if (!waitsForMusicAtStartup) return null;
@@ -356,7 +359,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     }
     classifySpriteWrites(file);
 
-    const namedSprite = (node, message, optional = false) => {
+    const namedSprite = (node, message, optional = false, scope = globals) => {
+        const local = ts.isIdentifier(node) && scope.get(node.text);
+        if (local?.ref) return optional ? `game_optional_sprite(${local.ref})` : local.symbol;
         const slot = ts.isIdentifier(node) ? (optional ? optionalSpriteSlot(node.text) : spriteSlot(node.text)) : undefined;
         if (slot === undefined) refuse(node, message);
         return slot;
@@ -391,7 +396,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             refuse(initializer, 'Use an image and the documented optional kind or projectile arguments.');
         }
         const origin = from && from.kind !== ts.SyntaxKind.NullKeyword ?
-            namedSprite(from, 'Launch a projectile from a named Arcade sprite.', true) : -1;
+            namedSprite(from, 'Launch a projectile from a named Arcade sprite.', true, scope) : -1;
         return imageCall(image, managed ? 'game_spawn_projectile' : 'game_projectile', slot, invoke => bind +
             orderedIntegers([vx, vy, customKind], scope,
                 ([x, y, kind]) => invoke([kind, x, y, origin, ...location]), [0, 0, 1]));
@@ -466,7 +471,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     };
     const statusLookup = (node, scope) => {
         const [kind, actor] = call(node, 2);
-        return `game_find_status(${integerExpression(kind, scope)}, ${namedSprite(actor, 'Find a status bar on a named Arcade sprite.')})`;
+        return `game_find_status(${integerExpression(kind, scope)}, ${namedSprite(actor, 'Find a status bar on a named Arcade sprite.', false, scope)})`;
     };
     const spriteMember = (node, scope) => {
         if (!ts.isPropertyAccessExpression(node) || node.questionDotToken) return null;
@@ -477,7 +482,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (!ts.isIdentifier(node.expression)) return null;
         const key = node.expression.text;
         const local = scope.get(key);
-        if (local?.type === 'status') return {slot: local.symbol, member, status: true, local: true};
+        if (local && ['status', 'sprite'].includes(local.type)) return {slot: local.symbol, member, status: local.type === 'status', local: true};
         const slot = spriteSlot(key);
         const status = callbackSprites.has(key) ? statusCallbackNames.has(key) : statusBindingNames.has(key);
         return slot === undefined ? null : {slot, member, key, status};
@@ -868,7 +873,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (method === 'attachToSprite') {
             const [actor, padding, offset] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
             const attached = actor.kind === ts.SyntaxKind.NullKeyword ? -1 :
-                namedSprite(actor, 'Attach a status bar to a named Arcade sprite or null.', true);
+                namedSprite(actor, 'Attach a status bar to a named Arcade sprite or null.', true, scope);
             return orderedIntegers([padding, offset], scope,
                 ([p, o]) => `game_attach_status(${slot}, ${attached}, ${Boolean(padding)}, ${p}, ${o})`, [0, 0]) + ';';
         }
@@ -1094,7 +1099,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 if (kind) effectKind(kind);
                 return '(void)0;';
             }
-            namedSprite(sprite, 'Destroy a named Arcade sprite.');
+            const ref = ts.isIdentifier(sprite) && scope.get(sprite.text)?.ref;
+            namedSprite(sprite, 'Destroy a named Arcade sprite.', true, scope);
+            if (ref) return kind ? timedDestroy(`game_optional_sprite(${ref})`, kind, duration, scope) :
+                `game_destroy_ref(${ref}, true, __FILE__, __LINE__);`;
             if (kind) return timedDestroy(optionalSpriteSlot(sprite.text), kind, duration, scope);
             return destroySprite(sprite.text, true);
         }
@@ -1259,8 +1267,15 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const api = name(form.expression);
         if (suspends(form)) {
             const resume = 'arcade_resume_start_' + startupWaits.length;
-            start.push(located(statement, suspensionCall(form, resume)));
+            start.push(located(statement, suspensionCall(form, resume, globals)));
             startupWaits.push({resume, next: start.length});
+        } else if (FOREVER_CALLS.has(api) || api === 'control.runInParallel') {
+            const [callback] = call(form, 1);
+            if (!syncCallback(callback)) refuse(callback, 'Use a parameterless Arcade background callback.');
+            if (backgroundFibers.length === 16) refuse(form, 'Use up to 16 Arcade background callbacks.');
+            const symbol = 'arcade_background_' + backgroundFibers.length;
+            backgroundFibers.push({block: callback.body, symbol});
+            start.push(located(statement, `${symbol}_start(${FOREVER_CALLS.has(api)}, false);`));
         } else if (api === 'sprites.onOverlap') {
             if (overlaps.length === 16) refuse(form, 'Use up to 16 sprite overlap registrations.');
             const [a, b, callback] = call(form, 3);
@@ -1379,11 +1394,25 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     }
 
     function suspends (form) {
-        return isDialog(form) || music.waits(form);
+        return isPause(form) || isDialog(form) || music.waits(form);
     }
 
-    function suspensionCall (form, resume) {
+    function suspensionCall (form, resume, scope) {
+        if (isPause(form)) return `game_pause_then(${pauseMillis(form, scope)}, ${resume});`;
         return isDialog(form) ? dialogCall(form, resume) : music.emit(form, resume);
+    }
+
+    function isPause (node) {
+        return ts.isCallExpression(node) && PAUSE_CALLS.has(name(node.expression));
+    }
+
+    function pauseMillis (form, scope) {
+        const [duration] = call(form, 1);
+        return integerExpression(duration, scope);
+    }
+
+    function containsPause (node) {
+        return isPause(node) || Boolean(ts.forEachChild(node, child => containsPause(child) || undefined));
     }
 
     function isDialog (node) {
@@ -1418,13 +1447,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         return values.requireType(test, values.expression(test, scope), 'boolean');
     }
 
-    function loopStatement (statement, parentScope, callback) {
+    function loopStatement (statement, parentScope, callback, fiber) {
         const scope = new Map(parentScope);
         const block = statement.statement;
         if (!ts.isBlock(block)) refuse(block, 'Use braces for Arcade loop bodies.');
         const loopBody = () => body([
             located(statement, 'arcade_loop_step(&arcade_loop_budget, __FILE__, __LINE__);'),
-            ...statements(block, new Map(scope), callback, false, true)
+            ...statements(block, new Map(scope), callback, false, true, fiber)
         ]);
         if (ts.isForStatement(statement)) {
             const {initializer, condition, incrementor} = statement;
@@ -1433,12 +1462,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             }
             const value = values.declare(initializer, scope);
             if (value.type !== 'number') refuse(initializer, 'Use an integer for-loop counter.');
+            if (fiber) persistFiberValue(fiber, value);
             const test = booleanCondition(condition, scope);
             const update = values.update(incrementor, scope) ||
                 (ts.isBinaryExpression(incrementor) && ts.isIdentifier(incrementor.left) ?
                     values.assignment(incrementor, scope) : null);
             if (!update) refuse(incrementor, 'Update a named Arcade integer in the for loop.');
-            return located(statement, `for (int32_t ${value.symbol} = ${value.initializer}; ${test}; ${update.slice(0, -1)}) ${loopBody()}`);
+            return located(statement, `for (${fiber ? '' : 'int32_t '}${value.symbol} = ${value.initializer}; ${test}; ${update.slice(0, -1)}) ${loopBody()}`);
         }
         const test = booleanCondition(statement.expression, scope);
         if (ts.isDoStatement(statement)) {
@@ -1449,37 +1479,48 @@ ${located(statement.expression, `while (${test});`)}`);
     }
 
     let statusLocal = 0;
-    function statements (block, scope, callback = false, allowTone = false, inLoop = false) {
+    function persistFiberValue (fiber, value, type = values.cType(value.type)) {
+        fiber.fields.push(`${type} ${value.symbol};`);
+        value.symbol = 'locals->' + value.symbol;
+    }
+
+    function statements (block, scope, callback = false, allowTone = false, inLoop = false, fiber = null) {
         return block.statements.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
                 const [bar] = statement.declarationList.declarations;
-                if (isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer)) {
+                if (isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer) || fiber && isSpriteInitializer(bar.initializer)) {
+                    const status = isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer);
                     if (statement.modifiers || statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(bar.name) ||
                         scope.has(bar.name.text) || reserved.has(bar.name.text) ||
-                        bar.type && name(bar.type) !== 'StatusBarSprite') {
-                        refuse(statement, 'Declare one local status bar with a unique name.');
+                        bar.type && name(bar.type) !== (status ? 'StatusBarSprite' : 'Sprite')) {
+                        refuse(statement, 'Declare one local Arcade sprite or status bar with a unique name.');
                     }
-                    const id = 'arcade_local_status_' + statusLocal++;
+                    const storage = {symbol: 'arcade_local_status_' + statusLocal++};
+                    if (fiber) persistFiberValue(fiber, storage, 'struct arcade_sprite_ref');
+                    const id = storage.symbol;
                     const lookup = isStatusLookup(bar.initializer);
                     const symbol = `game_resolve_sprite(${id}, __FILE__, __LINE__)`;
-                    const code = lookup ? `struct arcade_sprite_ref ${id} = ${statusLookup(bar.initializer, scope)};` :
-                        'struct arcade_sprite_ref ' + createSprite(bar.initializer, {managed: true, slot: id}, scope);
-                    scope.set(bar.name.text, {name: bar.name.text, symbol, type: 'status', mutable: false});
-                    return located(statement, code + ` (void)${id};`);
+                    const init = lookup ? `${id} = ${statusLookup(bar.initializer, scope)};` :
+                        createSprite(bar.initializer, {managed: true, slot: id}, scope);
+                    scope.set(bar.name.text, {name: bar.name.text, symbol, ref: id, type: status ? 'status' : 'sprite', mutable: false});
+                    return located(statement, (fiber ? '' : 'struct arcade_sprite_ref ') + init + ` (void)${id};`);
                 }
                 const value = values.declaration(statement, scope);
-                return located(statement, `${values.cType(value.type)} ${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
+                const type = values.cType(value.type);
+                if (fiber) persistFiberValue(fiber, value);
+                return located(statement, `${fiber ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
             }
-            if (isLoop(statement)) return loopStatement(statement, scope, callback);
+            if (isLoop(statement)) return loopStatement(statement, scope, callback, fiber);
+            if (ts.isReturnStatement(statement) && fiber && !statement.expression) return located(statement, 'goto arcade_script_end;');
             if (ts.isBreakStatement(statement) || ts.isContinueStatement(statement)) {
                 if (!inLoop || statement.label) refuse(statement, 'Use an unlabelled break or continue inside an Arcade loop.');
                 return located(statement, ts.isBreakStatement(statement) ? 'break;' : 'continue;');
             }
             if (ts.isIfStatement(statement)) {
                 const condition = booleanCondition(statement.expression, scope);
-                const then = braced(statement.thenStatement, scope, callback, inLoop);
+                const then = braced(statement.thenStatement, scope, callback, inLoop, fiber);
                 const otherwise = statement.elseStatement ?
-                    ' else ' + braced(statement.elseStatement, scope, callback, inLoop) : '';
+                    ' else ' + braced(statement.elseStatement, scope, callback, inLoop, fiber) : '';
                 return located(statement, `if (${condition}) ${then}${otherwise}`);
             }
             const operation = expression(statement);
@@ -1506,6 +1547,13 @@ ${located(statement.expression, `while (${test});`)}`);
                 }
             }
             if (ts.isCallExpression(operation)) {
+                if (isPause(operation)) {
+                    if (!fiber) refuse(operation, 'Pause is supported in startup, controller and background scripts.');
+                    const step = ++fiber.steps;
+                    return located(statement, `game_fiber_pause(fiber, ${pauseMillis(operation, scope)}, ${step}); goto arcade_fiber_return;
+arcade_resume_${step}:;`);
+                }
+                if (fiber && suspends(operation)) refuse(operation, 'Use nonblocking audio in cooperative Arcade callbacks.');
                 const visual = visualCall(operation, scope);
                 if (visual) return located(statement, visual);
                 const api = name(operation.expression);
@@ -1533,9 +1581,9 @@ ${located(statement.expression, `while (${test});`)}`);
         });
     }
 
-    function braced (block, scope, callback, inLoop) {
+    function braced (block, scope, callback, inLoop, fiber) {
         if (!ts.isBlock(block)) refuse(block, 'Use braces for Arcade conditional branches.');
-        return body(statements(block, new Map(scope), callback, false, inLoop));
+        return body(statements(block, new Map(scope), callback, false, inLoop, fiber));
     }
 
     function body (lines) {
@@ -1569,10 +1617,42 @@ ${located(statement.expression, `while (${test});`)}`);
     const updateCalls = updates.map(({block, ready}) =>
         (ready ? `if (${ready}) ` : '') + body(statements(block, new Map(globals), true)));
     const frame = dispatch([...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls]);
+    const lowerFiber = (block, symbol, allowTone) => {
+        const fiber = {fields: [], steps: 0};
+        const effects = statements(block, new Map(globals), true, allowTone, false, fiber);
+        const locals = `${symbol}_locals`;
+        const steps = Array.from({length: fiber.steps}, (_, index) =>
+            `case ${index + 1}: goto arcade_resume_${index + 1};`);
+        return [
+            ...(fiber.fields.length ? [`struct ${locals} ${body(fiber.fields)};`] : []),
+            `static void ${symbol}_step(struct arcade_fiber *fiber) ${body([
+                ...(fiber.fields.length ? [`struct ${locals} *locals = game_fiber_locals(fiber);`] : []),
+                'if (arcade_script_depth++ == 0) arcade_loop_budget = ARCADE_LOOP_LIMIT;',
+                ...(steps.length ? [`switch (game_fiber_step(fiber)) ${body([...steps, 'default: break;'])}`] : []),
+                ...effects,
+                ...(effects.some(line => line.includes('goto arcade_script_end;')) ? ['arcade_script_end:;'] : []),
+                'arcade_script_depth--;',
+                'game_fiber_complete(fiber);',
+                ...(steps.length ? ['return;', 'arcade_fiber_return:;', 'arcade_script_depth--;'] : [])
+            ])}`,
+            `static void ${symbol}_start(bool repeat, bool immediate) ${body([
+                `game_start_fiber(${symbol}_step, ${fiber.fields.length ? 'sizeof(struct ' + locals + ')' : 0}, repeat, immediate);`
+            ])}`
+        ];
+    };
+    const generatedBackground = backgroundFibers.flatMap(({block, symbol}) => lowerFiber(block, symbol, false));
     const lowerButton = event => {
         const symbol = 'arcade_' + event;
         const handler = handlers.get(event);
         if (!handler) return [functionCode(symbol, [])];
+        if (containsPause(handler.block)) {
+            const internal = symbol + '_fiber';
+            return [...lowerFiber(handler.block, internal, true), functionCode(symbol, [
+                'if (game_has_ended()) return;',
+                ...(handler.ready ? [`if (!${handler.ready}) return;`] : []),
+                `${internal}_start(false, true);`
+            ])];
+        }
         const segments = [];
         let current = [];
         for (const statement of handler.block.statements) {
@@ -1669,7 +1749,7 @@ ${located(statement.expression, `while (${test});`)}`);
     startup.push(functionCode('arcade_start', dispatch(start.slice(0, startupWaits[0]?.next))));
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...music.declarations, ...registrationFlags,
-        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...startup,
+        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startup,
         `void arcade_tick(uint64_t millis) ${body(frame)}`,
         ...controllerHandlers
     ].join('\n\n') + '\n';

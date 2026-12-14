@@ -10,9 +10,11 @@ import {applicationSha256, canonicalApplicationJson, validateApplicationSnapshot
 import {ApplicationContractError, createBuildReceipt, validateApplicationDescriptor, validateBuildReceipt}
     from '../overlay/scratch-gui/src/lib/bw-app/contract.js';
 import {verifyArcadePackageDirectory} from './probes/arcade-linux-aot/package.mjs';
+import {legacyRuntimeFiles, packagePaths} from './probes/arcade-linux-aot/package-layout.mjs';
 
 export const LINUX_ARCADE_PROVIDER = Object.freeze({id: 'arcade-linux-x86_64-experimental', version: '1'});
 export const LINUX_ARCADE_HOST_ABI = 'brickwright-arcade-probe-sdl2-v1';
+
 const operations = ['arcade.probe-v1'];
 // Ordinary Code documents retain preferences for their generated language
 // views. These preferences leave the exact authored Arcade listing authoritative.
@@ -22,8 +24,8 @@ const operations = ['arcade.probe-v1'];
 const authoredOptions = Object.freeze({driver: 'shim', async: false, events: false,
     basicProfile: 'crispbasic', basicLineNumbers: true});
 const packageScript = fileURLToPath(new URL('./probes/arcade-linux-aot/package.mjs', import.meta.url));
-const payload = ['LICENSE', 'README.md', 'arcade-probe', 'generated/game.c', 'manifest.json',
-    'runtime/host.c', 'runtime/host.h', 'runtime/values.h', 'source/game.ts'];
+const payload = [...packagePaths(), 'manifest.json'];
+const legacyPayload = [...packagePaths(legacyRuntimeFiles), 'manifest.json'];
 const archiveEntries = ['arcade-app/', 'arcade-app/generated/', 'arcade-app/runtime/', 'arcade-app/source/',
     ...payload.map(name => `arcade-app/${name}`)].sort();
 const json = value => JSON.stringify(value, null, 2) + '\n';
@@ -112,7 +114,7 @@ export async function linuxArcadeDesktopEntry (root, {snapshot, descriptor, rece
     if (!same(receipt.provider, LINUX_ARCADE_PROVIDER) || receipt.hostAbi !== LINUX_ARCADE_HOST_ABI ||
         !receipt.stages.packaged || programs.length !== 1 || programs[0].path !== executable ||
         !receipt.outputs.some(item => item.role === 'package' && item.path === 'application.tar.gz') ||
-        !payload.every(name => Object.hasOwn(files, `arcade-app/${name}`)) ||
+        !legacyPayload.every(name => Object.hasOwn(files, `arcade-app/${name}`)) ||
         !Buffer.from(snapshot.source.code).equals(files['arcade-app/source/game.ts'])) {
         throw fail('app-desktop-provider', 'Use a complete application directory built by the Linux Arcade provider.');
     }
