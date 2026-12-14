@@ -188,6 +188,39 @@ test('retired observer deliveries cannot arrange another frame after the menu cl
     assert.equal(f.scheduled, 0);
 });
 
+test('an opener can focus a control inside its popup the first time the popup opens', t => {
+    const f = domFixture(t);
+    // Browsers ignore focus() on an element that is not rendered or not visible; jsdom does not.
+    const {focus} = f.window.HTMLElement.prototype;
+    f.window.HTMLElement.prototype.focus = function (...options) {
+        for (let node = this; node?.style; node = node.parentElement) {
+            if (node.style.visibility === 'hidden' || node.style.display === 'none') return;
+        }
+        focus.apply(this, options);
+    };
+    // As the Code tab opens its help and its Examples search.
+    class Opener extends React.Component {
+        constructor (props) {
+            super(props);
+            this.state = {open: false};
+        }
+        render () {
+            return h(Popup, {id: 'fixture', testId: 'panel', label: 'Help', role: 'dialog', open: this.state.open,
+                onClose: () => this.setState({open: false}),
+                onToggle: () => this.setState({open: true}, () => this.field.focus()),
+                button: h('button', {type: 'button', 'data-testid': 'trigger'}, 'Help')},
+            h('input', {'data-testid': 'field', ref: node => { this.field = node; }}));
+        }
+    }
+    f.render(h(Opener));
+    const trigger = f.by('trigger');
+    trigger.focus();
+    f.pointer(trigger, 'click');
+    assert.equal(f.document.activeElement?.dataset.testid, 'field');
+    assert.equal(f.by('panel').style.opacity, '', 'the placed panel is visible');
+    assert.equal(f.by('panel').style.pointerEvents, '');
+});
+
 test('ArrowDown on a closed trigger focuses the first eligible item, including a link', t => {
     const f = popupFixture(t, {initial: false});
     f.by('trigger').focus();
