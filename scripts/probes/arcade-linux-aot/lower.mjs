@@ -69,7 +69,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const intervals = [];
     const updates = [];
     let layerCount = 0;
-    let overlap, wallHandler, tileHandler, contact;
+    const overlaps = [];
+    let wallHandler, tileHandler, contact;
     const callbackSprites = new Map();
     const globals = new Map();
     const tilemaps = new Map();
@@ -476,14 +477,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported sprite assignment.');
         const api = name(form.expression);
         if (api === 'sprites.onOverlap') {
-            if (overlap) refuse(form, 'This probe supports one sprite overlap registration.');
+            if (overlaps.length === 16) refuse(form, 'Use up to 16 sprite overlap registrations.');
             const [a, b, callback] = call(form, 3);
             const kinds = [spriteKind(a), spriteKind(b)];
             if (kinds[0] === kinds[1]) refuse(b, 'Register two distinct sprite kinds for an overlap event.');
             if (!syncCallback(callback, 2)) {
                 refuse(callback, 'Expected a synchronous overlap callback with two named sprite parameters.');
             }
-            overlap = {kindNodes: [a, b], kinds, callback};
+            overlaps.push({kindNodes: [a, b], kinds, callback, statement});
         } else if (api === 'scene.onHitWall') {
             if (wallHandler) refuse(form, 'This probe supports one sprite wall registration.');
             const [kind, callback] = call(form, 2);
@@ -637,8 +638,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const controllerHandlers = [...BUTTONS.values()].flatMap(button => [button, button + '_released'])
         .map(event => functionCode('arcade_' + event,
             handlers.has(event) ? statements(handlers.get(event), new Map(globals), true, true) : []));
-    let observeOverlap = [], event = [];
-    if (overlap) {
+    const overlapHandlers = overlaps.map((overlap, index) => {
+        const handler = `arcade_overlap_${index}`;
         const slots = overlap.kinds.map((kind, index) => {
             const matches = [...sprites.values()].filter(sprite => sprite.kind === kind);
             if (matches.length !== 1) {
@@ -657,11 +658,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             callbackSprites.set(id.text, slots[index]);
         }
         const effects = statements(overlap.callback.body, new Map(globals), true);
-        observeOverlap = [`game_observe_overlap(${slots.join(', ')});`];
-        event = [`if (game_overlap_ready()) ${body(effects)}`];
+        start.push(located(overlap.statement, `game_register_overlap(${slots.join(', ')}, ${handler});`));
         for (const key of callbackSprites.keys()) reserved.delete(key);
         callbackSprites.clear();
-    }
+        return 'static ' + functionCode(handler, effects);
+    });
     const locationCallback = (handler, kind, prefix) => {
         if (!handler) return null;
         const actors = [...sprites.values()].filter(sprite => sprite.kind === handler.kind);
@@ -693,9 +694,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,
         ...(tile ? [`static const unsigned tile_overlap_slot = ${tile.slot};`] : []),
-        ...declared, ...procedures, functionCode('arcade_start', start),
+        ...declared, ...procedures, ...overlapHandlers, functionCode('arcade_start', start),
         `void arcade_tick(uint64_t millis) ${body(frame)}`,
-        functionCode('arcade_observe_overlap', observeOverlap), functionCode('arcade_overlap', event),
         `void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row) ${body(wallArguments)}`,
         `void arcade_overlap_tile(int32_t tile_column, int32_t tile_row) ${body([
             '(void)tile_column;', '(void)tile_row;', ...(tile?.effects || [])

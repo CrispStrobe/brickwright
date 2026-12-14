@@ -156,9 +156,8 @@ const overlapSource = await readFile(new URL('../scripts/probes/arcade-linux-aot
 
 test('Arcade overlap event parameters bind by requested kind, independently of slot order', () => {
     const emitted = lowerArcadeProbe(overlapSource, 'overlap-game.ts');
-    assert.match(emitted, /arcade_observe_overlap\(void\) \{\s+game_observe_overlap\(1, 0\);/);
-    const handler = emitted.split('void arcade_overlap(void)')[1].split('void arcade_left')[0];
-    assert.match(handler, /if \(game_overlap_ready\(\)\)/);
+    assert.match(emitted, /game_register_overlap\(1, 0, arcade_overlap_0\)/);
+    const handler = emitted.split('static void arcade_overlap_0(void)')[1].split('void arcade_start')[0];
     assert.match(handler, /game_image\(1, 4, 4, pixels\);/);
     assert.match(handler, /game_move\(0, 0, 1\);/);
     assert.match(handler, /game_destroy\(1\);/);
@@ -169,7 +168,7 @@ for (const [label, before, after, diagnostic] of [
     ['a missing kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Enemy, SpriteKind.Projectile', /exactly one named sprite/],
     ['a custom kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Custom, SpriteKind.Player', /built-in Arcade sprite kind/],
     ['multiple sprites of the selected kind', 'let hits = 0', 'let more = sprites.create(img`7`, SpriteKind.Player)\nlet hits = 0', /exactly one named sprite/],
-    ['multiple registrations', 'let hits = 0', 'sprites.onOverlap(SpriteKind.Enemy, SpriteKind.Player, (one, two) => {})\nlet hits = 0', /one sprite overlap registration/],
+    ['too many registrations', 'let hits = 0', 'sprites.onOverlap(SpriteKind.Enemy, SpriteKind.Player, (one, two) => {})\n'.repeat(16) + 'let hits = 0', /up to 16 sprite overlap registrations/],
     ['a missing parameter', 'target: Sprite, player: Sprite', 'target: Sprite', /two named sprite parameters/],
     ['duplicate parameter names', 'target: Sprite, player: Sprite', 'target: Sprite, target: Sprite', /unique sprite name/],
     ['a parameter shadowing a sprite', 'target: Sprite, player: Sprite', 'hero: Sprite, player: Sprite', /unique sprite name/],
@@ -340,7 +339,7 @@ test('controller events retain their edge and held-state queries in generated C'
 test('Arcade intervals precede frame callbacks and frame callbacks keep registration order', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/frame-update-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'frame-update-game.ts');
-    const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_observe_overlap')[0];
+    const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_hit_wall')[0];
     assert.match(tick, /next_interval_0[\s\S]*?game_move\(0,[^;]*, 0\);[\s\S]*?game_move\(0, 0, 1\);/);
     assert.match(tick, /arcade_checked_number\(game_runtime_ms\(\), __FILE__, __LINE__\)/);
     assert.match(result.split('void arcade_tick')[0], /game_runtime_ms\(\)/);
@@ -444,7 +443,7 @@ test('Arcade velocity lowers integer setters and reads for an admitted scene', a
     const registeredOverlap = source +
         '\nlet rival = sprites.create(img`2`, SpriteKind.Enemy)' +
         '\nsprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, (player, foe) => {})';
-    assert.match(lowerArcadeProbe(registeredOverlap, 'velocity-game.ts'), /game_observe_overlap\(0, 1\)/);
+    assert.match(lowerArcadeProbe(registeredOverlap, 'velocity-game.ts'), /game_register_overlap\(0, 1, arcade_overlap_0\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('ship.vy = 0', 'ship.vy = false'), 'velocity-game.ts'),
         /velocity-game\.ts:\d+:\d+ Expected an Arcade number value/);
 });
@@ -516,9 +515,15 @@ test('Arcade acceleration and friction lower integer reads, writes and guards', 
 test('Arcade deferred overlap can change both moving sprites after contact', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/moving-overlap-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'moving-overlap-game.ts');
-    const handler = result.split('void arcade_overlap(void)')[1].split('void arcade_hit_wall')[0];
-    assert.match(handler, /if \(game_overlap_ready\(\)\)/);
+    const handler = result.split('static void arcade_overlap_0(void)')[1].split('void arcade_start')[0];
     assert.match(handler, /game_set_velocity_axis\(0, true, -100\)/);
     assert.match(handler, /game_set_velocity_axis\(1, true, 0\)/);
     assert.match(handler, /game_destroy\(1\)/);
+});
+
+test('Arcade emits distinct callbacks for repeated and reversed overlap pairs', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/overlap-registrations-game.ts', import.meta.url), 'utf8');
+    const registrations = [...lowerArcadeProbe(source).matchAll(/game_register_overlap\((\d+), (\d+), arcade_overlap_(\d+)\)/g)];
+    assert.deepEqual(registrations.map(match => match.slice(1).map(Number)),
+        [[2, 0, 0], [1, 0, 1], [0, 1, 2], [2, 1, 3], [3, 1, 4]]);
 });

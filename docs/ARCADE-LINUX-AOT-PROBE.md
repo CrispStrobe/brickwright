@@ -230,9 +230,11 @@ also verifies that an image update cannot bring a destroyed sprite back.
 
 The [overlap fixture](../scripts/probes/arcade-linux-aot/overlap-game.ts)
 uses a top-level `sprites.onOverlap(kindA, kindB, handler)` registration.
-Choose two distinct built-in kinds and declare one named sprite of each.
-The handler's two sprite arguments follow the registered kind order.
-The callback runs while the pair remains in contact. It can update
+The probe accepts up to 16 registrations. Each pair uses two distinct
+built-in kinds with one named sprite of each kind. Multiple registrations
+can observe the same pair. The arguments follow each registration's kind
+order, and handlers for the same pair run in registration order.
+Callbacks can update
 values and modify or destroy the named sprites. It completes without
 suspension, plays no tone, and cannot replace a binding or call another
 procedure. A button or periodic callback can recreate a sprite with its
@@ -240,11 +242,13 @@ declared kind.
 
 The host checks contact after each movement substep, so a pair that
 touches and separates within one frame can still trigger the callback.
-Only the first contact queues a callback for that frame. The host then
-runs periodic callbacks, draws the frame, and dispatches the pending
-overlap callback. Its visible effects appear on the following frame. The receipt records the sprite state after the
-callback and the pixels drawn just before it. If an interval destroys
-or replaces either participant before dispatch, the queued callback is
+Only the first contact for each pair queues its handlers for that frame.
+When multiple pairs touch in the same substep, the probe follows the
+pinned Arcade spatial bucket traversal order. The host runs periodic
+callbacks, draws the frame, and dispatches the queued handlers. The
+receipt records the sprites after dispatch and the pixels drawn before
+it. If an interval or a preceding handler destroys, replaces, or ghosts
+either participant, any pending callbacks involving that sprite are
 discarded. A new contact is checked on the next frame.
 
 ```sh
@@ -262,6 +266,14 @@ check sprite positions and exact pixels against pinned PXT.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-moving-overlap movingOverlap
+```
+
+The [registration fixture](../scripts/probes/arcade-linux-aot/overlap-registrations-game.ts)
+checks simultaneous pairs, reversed kind arguments, and cancellation
+of a pending callback when an earlier handler destroys its sprite.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-overlap-registrations overlapRegistrations
 ```
 
 ## Backdrops, layers and sprite flags
@@ -582,7 +594,7 @@ with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
 General tile overlap handlers, stored tile locations, project asset lookup, camera
-shake, multiple registrations and installable platform packages remain
+shake, multiple tile or wall registrations and installable platform packages remain
 roadmap work.
 
 
