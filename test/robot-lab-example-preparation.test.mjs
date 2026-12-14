@@ -416,6 +416,7 @@ for (const outcome of ['model changed', 'VM changed', 'sprite changed', 'extensi
             pane.observeConnection = retire => retire();
             pane.lib.retireLabLegacyRadio = radio => retiredRadios.push(radio);
             pane.releaseRadioConnection = paneMethod('releaseRadioConnection (', '\n    connectLegacy (');
+            withRuntimeChange(pane);
             paneMethod('componentDidUpdate (', '\n    editorMenuActions (', {notifyEditorMenuActions () {}})
                 .call(pane, previousProps, {...pane.state});
             assert.equal(pane.toolbarStarting, null);
@@ -529,6 +530,11 @@ const paneMethod = (signature, end, fixtures = {}) => {
     const name = signature.replace(/^async /, '').split(' ')[0];
     return new Function(...Object.keys(fixtures), `return ({${body}}).${name};`)(...Object.values(fixtures));
 };
+
+const withRuntimeChange = pane => Object.assign(pane, {
+    changeRuntime: paneMethod('changeRuntime (', '\n    /**', {takeRobotLabExample}),
+    bindRuntime () {}, stopClock () {}, openRequestedCodeExample () {}
+});
 
 const gate = () => {
     let resolve, reject;
@@ -1173,7 +1179,7 @@ test('changing the Robot Lab VM aborts both in-flight model and program transfer
         props: {vm: {}}, state: {programLoading: true}, shippedRequest: model, programRequest: program,
         releaseRadioConnection () {}, setState: applyState
     };
-    update.call(pane, {vm: previousVm}, {...pane.state});
+    update.call(withRuntimeChange(pane), {vm: previousVm}, {...pane.state});
     assert.equal(model.signal.aborted, true);
     assert.equal(program.signal.aborted, true);
     assert.equal(pane.state.programLoading, false);

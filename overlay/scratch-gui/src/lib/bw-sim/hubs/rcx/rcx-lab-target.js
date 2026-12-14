@@ -28,7 +28,10 @@ export const robotLabRcxTarget = (getHub, {onLoaded = null} = {}) => Object.free
         if (!hub) return {ok: false, log: 'the Robot Lab scene has no RCX (nothing was loaded)'};
         const loaded = hub.loadProgram(bytes);
         if (!loaded.ok) return loaded;
+        const superseded = () => ({ok: false, log: 'the Robot Lab RCX changed during the download', target: ROBOT_LAB_RCX_TARGET});
+        if (getHub() !== hub) return superseded();
         const started = options.run === false ? false : hub.run();
+        if (getHub() !== hub) return superseded();
         if (onLoaded) onLoaded(bytes, hub);
         return {ok: true, log: `Robot Lab RCX: ${loaded.log}${started ? ', running' : ''}`, target: ROBOT_LAB_RCX_TARGET};
     }

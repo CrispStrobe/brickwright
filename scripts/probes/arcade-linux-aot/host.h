@@ -67,6 +67,8 @@ void game_position(unsigned slot, int32_t x, int32_t y);
 void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate);
 void game_set_velocity(unsigned slot, int32_t x, int32_t y);
 void game_set_velocity_axis(unsigned slot, bool horizontal, int32_t speed);
+void game_set_motion_rate(unsigned slot, bool horizontal, bool friction, int32_t rate);
+int32_t game_sprite_motion_rate(unsigned slot, bool horizontal, bool friction);
 int32_t game_sprite_velocity(unsigned slot, bool horizontal, const char *source, int line);
 int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade_rounding rounding);
 void game_control_sprite(unsigned slot, int32_t x, int32_t y);
