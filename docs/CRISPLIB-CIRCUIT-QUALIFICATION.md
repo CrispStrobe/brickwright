@@ -2553,3 +2553,30 @@ done
 ```
 
 [Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-i2c-device-cards.md)
+
+### Individual I²C sensors on Z80 / CP/M
+
+TCS34725, INA219, MPU6050, VEML7700, and SGP30 each have a dedicated
+schematic and CP/M firmware in all five languages. The wired fixtures
+use the latch at port `$40`, the buffer at port `$41`, and CrispLib
+pins 14 for SCL and 15 for SDA. The controller bus uses 3.3 V pull-ups.
+The SGP30 uses a separate 1.8 V rail through a bidirectional shifter.
+
+The 25 routes pass 150 wired simulator runs. Each route repeats a
+cold boot, injects an address NACK, and holds each bus line low in turn.
+TCS34725 also tests the wrong chip ID and not-ready status, MPU6050
+checks the wrong chip ID, and SGP30 independently corrupts each CRC.
+The replay verifies the timing and returned bytes and checks that the
+latch releases both lines. All five edited CrispBASIC projects were
+rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-z80-i2c-sensors.mjs "$device" "$examples/crisplib-z80-$device/$language.com"
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-i2c-sensor-cards.md)

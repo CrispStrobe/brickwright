@@ -191,7 +191,8 @@ test('the Circuit gallery packages five Z80 COM images and artwork for each wire
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     for (const prefix of ['crisplib-z80-spi-sensors', 'crisplib-z80-l293d', 'crisplib-z80-sensor-snapshots', 'crisplib-z80-i2c-peripherals',
         'crisplib-z80-gpio-peripherals', 'crisplib-z80-keypad',
-        ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02'].map(part => `crisplib-z80-${part}`)]) {
+        ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30']
+            .map(part => `crisplib-z80-${part}`)]) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         assert.equal(rows.length, languages.size);
@@ -430,7 +431,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.ok(route.example.files.rom.endsWith('.hex'));
         }
     }
-    for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02']) {
+    for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',
+        'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30']) {
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
@@ -455,7 +457,7 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     assert.equal(picoColor.example.files.circuit, 'crisplib-pico-tcs34725/circuit.json');
     assert.equal(picoColor.example.files.rom, 'crisplib-pico-tcs34725/ack-basic.uf2');
     assert.equal(resolveCrispLibGalleryChoice(color).options.device, color.authored);
-    assert.ok(resolveCrispLibGalleryChoice(color, {device: 'z80'}).error);
+    assert.ok(resolveCrispLibGalleryChoice(color, {device: 'esp32'}).error);
 });
 
 test('every crispLib Circuit card can use its packaged schematic', async () => {

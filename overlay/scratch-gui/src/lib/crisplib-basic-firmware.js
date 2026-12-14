@@ -215,7 +215,7 @@ const z80Profiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario))
     })),
-    ...standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors].map(([scenario, label, labelDe]) => ({
         scenario, label: `Z80/CP/M · ${label}`, labelDe: `Z80/CP/M · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
