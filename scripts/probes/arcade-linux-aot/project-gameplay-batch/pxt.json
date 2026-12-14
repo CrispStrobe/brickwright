@@ -1,0 +1,14 @@
+{
+  "name": "Native Arcade project gameplay batch",
+  "dependencies": {
+    "device": "*"
+  },
+  "files": [
+    "main.ts",
+    "images.g.ts",
+    "tilemap.g.ts",
+    "helpers.ts",
+    "images.g.jres",
+    "tilemap.g.jres"
+  ]
+}
