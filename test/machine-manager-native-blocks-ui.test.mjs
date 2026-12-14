@@ -61,6 +61,60 @@ async function withManager (overrides, exercise) {
     } finally { renderer.unmount(); }
 }
 
+test('80386 separates the wired memory lesson from its functional AT BIOS', async () => {
+    const opened = [];
+    let closed = 0;
+    await withManager({
+        preferredMachine: 'i80386',
+        onOpenWired386DX: signal => { opened.push(signal); return true; },
+        onClose: () => { closed++; }
+    }, async (root, props) => {
+        const path = props('bw-mm-path-i80386');
+        const find = id => root.findAllByProps({'data-testid': id});
+        assert.equal(find('bw-mm-at-bios-run').length, 1);
+        assert.equal(find('bw-mm-wired-386dx-open').length, 1);
+
+        act(() => path.onChange({target: {value: 'functional'}}));
+        assert.equal(find('bw-mm-at-bios-run').length, 1);
+        assert.equal(find('bw-mm-wired-386dx-open').length, 0);
+
+        act(() => path.onChange({target: {value: 'circuit'}}));
+        assert.equal(find('bw-mm-at-bios-run').length, 0);
+        await act(async () => props('bw-mm-wired-386dx-open').onClick());
+        assert.equal(opened.length, 1);
+        assert.equal(opened[0].aborted, false);
+        assert.equal(closed, 1);
+    });
+});
+
+test('80386 lists the timer interrupt only on the Circuit path and waits for launch acceptance', async () => {
+    let finish;
+    let closed = 0;
+    await withManager({
+        preferredMachine: 'i80386',
+        onOpenWired386DXIRQ: signal => new Promise(resolve => {
+            assert.equal(signal.aborted, false);
+            finish = resolve;
+        }),
+        onClose: () => { closed++; }
+    }, async (root, props) => {
+        const path = props('bw-mm-path-i80386');
+        const find = id => root.findAllByProps({'data-testid': id});
+        assert.equal(find('bw-mm-wired-386dx-irq-open').length, 1);
+        act(() => path.onChange({target: {value: 'functional'}}));
+        assert.equal(find('bw-mm-wired-386dx-irq-open').length, 0);
+        act(() => path.onChange({target: {value: 'circuit'}}));
+        assert.equal(find('bw-mm-at-bios-run').length, 0);
+
+        let launched;
+        await act(async () => { launched = props('bw-mm-wired-386dx-irq-open').onClick(); });
+        assert.equal(closed, 0);
+        assert.equal(typeof finish, 'function');
+        await act(async () => { finish(true); await launched; });
+        assert.equal(closed, 1);
+    });
+});
+
 test('Machines imports its own Export all backup atomically', async () => {
     const machines = [config('i8086', 'Guest A'), config('i80386', 'Guest B')];
     const store = createMemoryMachineStore(machines);
