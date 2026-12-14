@@ -176,8 +176,9 @@ The corpus report and per-project transition report are saved under
 ### Cycle 112 after runtime sprites and larger maps
 
 The same 1,199 archived Arcade projects now yield 93 Linux smoke passes.
-The 80 earlier passes retain the same sampled frame hashes. Thirteen more
-projects reach the smoke run after enabling runtime sprite assignments,
+The 80 earlier passes retain the same sampled frame hashes. All 13 additions
+also compile with pinned MakeCode. They reach the smoke run after enabling
+runtime sprite assignments,
 nullable controller registration, and expanded map and tileset limits.
 There are 460 project or asset refusals, 490 lowering refusals, 155 empty
 programs and one runtime error. The runtime error reports an archived call
