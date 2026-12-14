@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
+import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createFrameChannel} from '../overlay/scratch-gui/src/lib/screen-session.js';
 
 const source = readPseudocodeImporterSource();
@@ -33,6 +34,8 @@ function fixture() {
     };
     const Editor = new Function(...Object.keys(bindings), `return class {
         ${machineMethods}
+        ${codeEditorMethod(source, 'beginCodeConsoleRun () {')}
+        ${codeEditorMethod(source, 'ownsCodeConsole (request) {')}
         ${screenKeyMethod}
         async runWorker (profile, selection, code) { ${workerRoute} }
     }`)(...Object.values(bindings));
@@ -41,7 +44,7 @@ function fixture() {
         setState(patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); },
         disposeCodeRun() { this.stopRetroMachine(); this._codeRunRequest = null; }
     });
-    return {editor, events, active: () => active};
+    return {editor, events, window, active: () => active};
 }
 
 test('a completed emulated machine retains its final frame but releases its keyboard and closes on Stop', async () => {
@@ -108,4 +111,56 @@ test('CPCBasic edits the same input line from Controller and rejects an old face
     face.keyDown('X');
     await running;
     assert.deepEqual(chars, ['K', [1, '42']]);
+});
+
+test('CPCBasic ignores old Controller keys and frames after an in-place runtime replacement', async () => {
+    const {editor, active} = fixture();
+    const chars = [];
+    let emitFrame;
+    let finish;
+    editor.props.vm.runtime = {};
+    editor.runCpcBasicSession = (_request, _code, onFrame) => {
+        editor._codeSession = {id: 'worker', sendKey: key => chars.push(key)};
+        emitFrame = onFrame;
+        return new Promise(resolve => { finish = resolve; });
+    };
+    const pending = editor.runWorker('cpcbasic', {}, '10 INPUT N$');
+    const face = active();
+    face.keyDown('A');
+    emitFrame({width: 320});
+    editor.props.vm.runtime = {};
+    face.keyDown('B');
+    emitFrame({width: 640});
+    finish();
+    await pending;
+    assert.deepEqual(chars, ['A']);
+    assert.equal(face.frames.latest.width, 320);
+});
+
+test('CPCBasic rechecks a queued Controller keystroke when React applies it', async () => {
+    const {editor, active} = fixture();
+    let update;
+    editor.runCpcBasicSession = async () => {
+        editor._codeSession = {id: 'worker'};
+        editor.state.codeInput = {runId: 'worker', requestId: 1};
+    };
+    const pending = editor.runWorker('cpcbasic', {}, '10 INPUT N$');
+    editor.setState = patch => { update = patch; };
+    active().keyDown('X');
+    editor._codeRunRoute = {};
+    assert.equal(update(editor.state), null);
+    await pending;
+});
+
+test('CPCBasic releases a mounted Controller face when the runtime changes during mounting', async () => {
+    const {editor, window, active} = fixture();
+    const mount = window.bwMountScreenSession;
+    window.bwMountScreenSession = face => {
+        const release = mount(face);
+        editor.props.vm.runtime = {};
+        return release;
+    };
+    editor.runCpcBasicSession = () => assert.fail('The retired Controller must not start a worker');
+    await editor.runWorker('cpcbasic', {}, '10 END');
+    assert.equal(active(), null);
 });
