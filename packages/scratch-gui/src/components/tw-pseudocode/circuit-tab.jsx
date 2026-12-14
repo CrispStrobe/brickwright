@@ -165,6 +165,8 @@ const DEVICE_DOCKS = new Set(['controller', 'microbit', 'arcade', 'cpx', 'ardubo
 const matchesFirmwareBoard = (part, device) => {
     const kind = normalizeDeviceId(part.kind === 'mcu' ? part.params?.device : part.kind);
     const target = normalizeDeviceId(device);
+    if (target === 'pico2') return kind === 'pi-pico' && part.params?.variant === 'pico2';
+    if (target === 'pi-pico' && part.params?.variant === 'pico2') return false;
     return kind === target || (target === 'microbit' && ['microbit-v2', 'microbit-breakout'].includes(kind));
 };
 
@@ -2850,13 +2852,14 @@ class CircuitTab extends React.Component {
                 cpu.kind === 'z80' ? 'z80' : 'i8086');
             const stm32Kind = {stm32f030: 'stm32f0', stm32g030: 'stm32g0'}[ex.authored];
             const picoImage = ex.authored === 'pico' && ex.files?.rom?.endsWith('.uf2');
+            const pico2Image = ex.authored === 'pico2' && ex.firmwareChip === 'rp2350' && ex.files?.rom?.endsWith('.elf');
             const stc89Image = ex.authored === 'stc89c52rc' && ex.files?.rom?.endsWith('.ihx');
             const microbitImage = ex.firmwareChip === 'nrf52833' && ex.authored === 'microbit' && ex.files?.rom?.endsWith('.hex');
             const firmwareDevice = avrImage ? (pick || ex.authored) : picoImage ? 'pi_pico' : ex.authored;
             const firmwareKind = avrImage ? 'avr8js' : picoImage ? 'rp2040js' : stc89Image ? 'emulator' :
-                microbitImage ? 'labwired' : ex.files?.rom?.endsWith('.bin') && stm32Kind;
+                (microbitImage || pico2Image) ? 'labwired' : ex.files?.rom?.endsWith('.bin') && stm32Kind;
             const wiredFirmware = firmwareKind && data.parts.some(part => matchesFirmwareBoard(part, firmwareDevice));
-            if ((avrImage || stc89Image || microbitImage) && !wiredFirmware) throw new Error(`The circuit has no matching ${firmwareDevice} board.`);
+            if ((avrImage || stc89Image || microbitImage || pico2Image) && !wiredFirmware) throw new Error(`The circuit has no matching ${firmwareDevice} board.`);
             const wiredCpu = circuitFirmware?.kind === 'z80' ? 'z80' : 'w65c02';
             const wiredBlink = !circuitFirmware && ex.id === 'i8086-blink' && exampleMachine === 'i8086';
             const wiredBoot = this.state.Designer?.supportsWiredExampleBoot &&
@@ -2956,7 +2959,7 @@ class CircuitTab extends React.Component {
                     const bytes = new Uint8Array(await response.arrayBuffer());
                     if (!isCurrent()) return cancelled;
                     directMedia = {format: 'firmware', kind: firmwareKind, keepCircuitView: true, startPaused,
-                        ...(microbitImage && {labwiredChip: ''}),
+                        ...((microbitImage || pico2Image) && {labwiredChip: ''}),
                         firmware: {name: romPath.split('/').pop(), device: firmwareDevice, bytes,
                             ...(stc89Image && {fCpu: 22118400})}};
                 } else if (romPath && exampleMachine && !circuitFirmware && !prepareWiredSource) {
