@@ -138,6 +138,29 @@ void game_register_overlap(int32_t first, int32_t second, void (*callback)(unsig
 enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND, ARCADE_EXACT, ARCADE_TRUNC };
 int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding);
 enum arcade_edge { ARCADE_EDGE_LEFT, ARCADE_EDGE_RIGHT, ARCADE_EDGE_TOP, ARCADE_EDGE_BOTTOM };
+enum arcade_status_flag {
+    ARCADE_STATUS_SMOOTH = 1u << 0, ARCADE_STATUS_LABEL_AT_END = 1u << 1,
+    ARCADE_STATUS_CLAMP = 1u << 2, ARCADE_STATUS_INVERT = 1u << 3,
+    ARCADE_STATUS_HIDE_PREVIEW = 1u << 4, ARCADE_STATUS_KEEP = 1u << 5, ARCADE_STATUS_IGNORE_EVENTS = 1u << 6
+};
+enum arcade_status_comparison {
+    ARCADE_STATUS_ZERO, ARCADE_STATUS_EQ, ARCADE_STATUS_NEQ, ARCADE_STATUS_LT,
+    ARCADE_STATUS_LTE, ARCADE_STATUS_GT, ARCADE_STATUS_GTE
+};
+void game_create_status(unsigned slot, int32_t width, int32_t height, int32_t kind);
+struct arcade_sprite_ref game_spawn_status(int32_t width, int32_t height, int32_t kind, const char *source, int line);
+void game_attach_status(unsigned slot, int target, bool has_padding, int32_t padding, int32_t offset);
+struct arcade_sprite_ref game_find_status(int32_t kind, unsigned anchor);
+void game_status_colors(unsigned slot, int32_t fill, int32_t background, bool has_drain, int32_t drain);
+void game_status_border(unsigned slot, int32_t width, int32_t ink);
+void game_status_size(unsigned slot, int32_t width, int32_t height);
+void game_status_label(unsigned slot, const char *label, int32_t ink);
+void game_status_direction(unsigned slot, enum arcade_edge direction);
+void game_status_padding(unsigned slot, int32_t offset, int32_t padding);
+void game_status_flag(unsigned slot, unsigned flag, bool enabled);
+int32_t game_status_value(unsigned slot, bool maximum);
+void game_write_status(unsigned slot, bool maximum, int32_t value, int adjustment);
+void game_register_status(int32_t kind, int comparison, bool percentage, int32_t threshold, void (*callback)(unsigned));
 int32_t game_sprite_edge(unsigned slot, enum arcade_edge edge, const char *source, int line);
 int32_t game_sprite_edge_rounded(unsigned slot, enum arcade_edge edge, enum arcade_rounding rounding);
 void game_set_edge(unsigned slot, enum arcade_edge edge, int32_t coordinate);

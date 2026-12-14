@@ -159,6 +159,17 @@ export const EXTENSIONS = [
         usedBy: ['dependency of arcade-carnival']
     },
     {
+        id: 'pxt-status-bar',
+        spec: 'github:jwunderl/pxt-status-bar#v0.4.2',
+        repo: 'jwunderl/pxt-status-bar',
+        tag: 'v0.4.2',
+        commit: '917b24b4a9b61b581734b2d44cd418f211a55586',
+        licence: 'MIT',
+        holder: 'Joey Wunderlich',
+        target: 'arcade',
+        usedBy: ['archived MakeCode Arcade projects']
+    },
+    {
         id: 'arcade-text',
         spec: 'github:microsoft/arcade-text#v1.3.0',
         repo: 'microsoft/arcade-text',

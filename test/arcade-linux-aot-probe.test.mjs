@@ -1044,3 +1044,26 @@ test('Arcade refuses a sprite-only effect as a screen effect at the authored lin
     assert.throws(() => lowerArcadeProbe('effects.fire.startScreenEffect()', 'particles.ts'),
         /particles\.ts:1:1 .*admitted MakeCode screen particle effect/);
 });
+
+test('Arcade compiles a local attached status lookup and typed zero event', () => {
+    const source = [
+        'const ship = sprites.create(img`2 2`, SpriteKind.Player)',
+        'const hp = statusbars.create(20, 4, StatusBarKind.Health)',
+        'hp.attachToSprite(ship)',
+        'hp.setLabel("HP?")',
+        'statusbars.onZero(StatusBarKind.Health, (status: StatusBarSprite) => {',
+        '    status.setColor(4, 12)',
+        '})',
+        'controller.A.onEvent(ControllerButtonEvent.Pressed, () => {',
+        '    const bar = statusbars.getStatusBarAttachedTo(StatusBarKind.Health, ship)',
+        '    bar.value -= 50',
+        '})'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'status.ts');
+    assert.match(c, /game_create_status\(1, 20, 4, 1\)/);
+    assert.match(c, /game_attach_status\(1, 0, false, 0, 0\)/);
+    assert.ok(c.includes(String.raw`game_status_label(1, "HP\?", 0)`));
+    assert.match(c, /game_register_status\(1, ARCADE_STATUS_ZERO, false, 0, arcade_status_event_0\)/);
+    assert.match(c, /struct arcade_sprite_ref arcade_local_status_0 = game_find_status\(1, 0\)/);
+    assert.match(c, /game_write_status\(game_resolve_sprite\(arcade_local_status_0, __FILE__, __LINE__\), false, 50, -1\)/);
+});

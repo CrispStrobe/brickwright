@@ -47,7 +47,7 @@ const SPRITE_KINDS = new Map([
     ['SpriteKind.Player', 1000], ['SpriteKind.Projectile', 1], ['SpriteKind.Food', 1001], ['SpriteKind.Enemy', 1002]
 ]);
 const SPRITE_CREATORS = new Set([
-    'sprites.create', 'sprites.createProjectile', 'sprites.createProjectileFromSide', 'sprites.createProjectileFromSprite'
+    'sprites.create', 'sprites.createProjectile', 'sprites.createProjectileFromSide', 'sprites.createProjectileFromSprite', 'statusbars.create'
 ]);
 const MAX_SPRITE_IMAGE = 64;
 
@@ -130,11 +130,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     let layerCount = 0;
     const overlaps = [];
     const spriteEvents = [];
+    const statusEvents = [];
     const infoEvents = [];
     const tileOverlaps = [];
     const wallHits = [];
     let contact;
     const callbackSprites = new Map();
+    const statusCallbackNames = new Set();
     let inDeferredOverlap = false;
     const globals = new Map();
     const tilemaps = new Map();
@@ -144,7 +146,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const namedAnimations = new Map();
     const emittedAnimations = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment', 'statusbars', 'StatusBarKind', 'StatusBarFlag', 'StatusBarSprite']);
     const sequenceSlots = [];
     const randomness = new WeakMap();
     const drawsRandom = node => {
@@ -176,7 +178,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const located = (node, statement) => {
         const location = sourceLocation(node.getStart(file));
         // These effects can synchronously invoke a user callback that ends the game.
-        const terminal = authoredFinish && /(?:^|[\s(])(?:game_info_set|game_(?:spawn_sprite|spawn_projectile|sprite|destroy(?:_ref)?|projectile(?:_from)?))\(/.test(statement) ?
+        const terminal = authoredFinish && /(?:^|[\s(])(?:game_info_set|game_write_status|game_(?:spawn_sprite|spawn_projectile|sprite|destroy(?:_ref)?|projectile(?:_from)?))\(/.test(statement) ?
             ' if (game_has_ended()) goto arcade_script_end;' : '';
         return `#line ${location.line} ${JSON.stringify(location.filename)}\n${statement}${terminal}`;
     };
@@ -218,6 +220,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const pendingSprites = new Set();
     const spriteKinds = new Map(SPRITE_KINDS);
     let nextKind = 1003;
+    const statusKinds = new Map(['Health', 'Energy', 'Magic', 'EnemyHealth'].map((kind, index) =>
+        ['StatusBarKind.' + kind, index + 1]));
+    let nextStatusKind = 5;
     const imageAssets = new Map();
     let projectAssets;
     const isProjectImage = node => node && ts.isTaggedTemplateExpression(node) &&
@@ -311,13 +316,19 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         return kind;
     };
     const isSpriteInitializer = node => node && ts.isCallExpression(node) && SPRITE_CREATORS.has(name(node.expression));
+    const statusBindingNames = new Set();
+    const isStatusInitializer = node => node && ts.isCallExpression(node) && name(node.expression) === 'statusbars.create';
+    const isStatusLookup = node => node && ts.isCallExpression(node) &&
+        name(node.expression) === 'statusbars.getStatusBarAttachedTo';
     const managedSpriteNames = new Set();
     const startupSpriteWrites = new Set();
     const startupSpriteNames = new Set();
     for (const statement of file.statements) {
         if (!ts.isVariableStatement(statement)) continue;
-        for (const {name: id, initializer} of statement.declarationList.declarations) {
-            if (ts.isIdentifier(id) && isSpriteInitializer(initializer)) startupSpriteNames.add(id.text);
+        for (const {name: id, initializer, type} of statement.declarationList.declarations) {
+            if (!ts.isIdentifier(id)) continue;
+            if (isSpriteInitializer(initializer)) startupSpriteNames.add(id.text);
+            if (isStatusInitializer(initializer) || type && name(type) === 'StatusBarSprite') statusBindingNames.add(id.text);
         }
     }
     const precedingDestroy = (statement, key) => {
@@ -359,6 +370,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const source = sourceLocation(initializer.getStart(file));
         const location = managed ? [JSON.stringify(source.filename), source.line] : [];
         const bind = actor?.managed ? actor.slot + ' = ' : '';
+        if (api === 'statusbars.create') {
+            const [width, height, kind] = call(initializer, 3);
+            return bind + orderedIntegers([width, height, kind], scope, args => managed ?
+                `game_spawn_status(${[...args, ...location].join(', ')})` : `game_create_status(${[slot, ...args].join(', ')})`) + ';';
+        }
         if (api === 'sprites.create' && arity >= 1 && arity <= 2) {
             const [image, kind] = call(initializer, arity);
             const value = kind ? integerExpression(kind, scope) : -1;
@@ -407,7 +423,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         return createSprite(operation.right, actor, scope);
     };
-    const declareSpriteKinds = namespace => {
+    const declareSpriteKinds = (namespace, status = false) => {
+        const owner = status ? 'StatusBarKind' : 'SpriteKind';
+        const kinds = status ? statusKinds : spriteKinds;
         for (const statement of namespace.body.statements) {
             if (ts.isEmptyStatement(statement)) continue;
             if (!ts.isVariableStatement(statement) || statement.modifiers?.length !== 1 ||
@@ -419,13 +437,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 const initializer = declaration.initializer;
                 if (!ts.isIdentifier(declaration.name) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(declaration.name.text) ||
                     (declaration.type && declaration.type.kind !== ts.SyntaxKind.NumberKeyword) ||
-                    !initializer || !ts.isCallExpression(initializer) || name(initializer.expression) !== 'SpriteKind.create') {
-                    refuse(declaration, 'Initialize each custom kind with SpriteKind.create().');
+                    !initializer || !ts.isCallExpression(initializer) || name(initializer.expression) !== owner + '.create') {
+                    refuse(declaration, `Initialize each custom kind with ${owner}.create().`);
                 }
                 call(initializer, 0);
-                const kind = 'SpriteKind.' + declaration.name.text;
-                if (spriteKinds.has(kind)) refuse(declaration.name, 'Declare a unique Arcade sprite kind.');
-                spriteKinds.set(kind, nextKind++);
+                const kind = owner + '.' + declaration.name.text;
+                if (kinds.has(kind)) refuse(declaration.name, 'Declare a unique Arcade sprite kind.');
+                kinds.set(kind, status ? nextStatusKind++ : nextKind++);
             }
         }
     };
@@ -446,10 +464,23 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         return actor?.managed && !callbackSprites.has(key) ?
             `game_destroy_ref(${actor.slot}, ${allowNull}, __FILE__, __LINE__);` : `game_destroy(${spriteSlot(key)});`;
     };
-    const spriteMember = node => {
-        if (!ts.isPropertyAccessExpression(node) || node.questionDotToken || !ts.isIdentifier(node.expression)) return null;
-        const slot = spriteSlot(node.expression.text);
-        return slot === undefined ? null : {slot, member: node.name.text, key: node.expression.text};
+    const statusLookup = (node, scope) => {
+        const [kind, actor] = call(node, 2);
+        return `game_find_status(${integerExpression(kind, scope)}, ${namedSprite(actor, 'Find a status bar on a named Arcade sprite.')})`;
+    };
+    const spriteMember = (node, scope) => {
+        if (!ts.isPropertyAccessExpression(node) || node.questionDotToken) return null;
+        const member = node.name.text;
+        if (isStatusLookup(node.expression)) return {
+            slot: `game_resolve_sprite(${statusLookup(node.expression, scope)}, __FILE__, __LINE__)`, member, status: true
+        };
+        if (!ts.isIdentifier(node.expression)) return null;
+        const key = node.expression.text;
+        const local = scope.get(key);
+        if (local?.type === 'status') return {slot: local.symbol, member, status: true, local: true};
+        const slot = spriteSlot(key);
+        const status = callbackSprites.has(key) ? statusCallbackNames.has(key) : statusBindingNames.has(key);
+        return slot === undefined ? null : {slot, member, key, status};
     };
     const tileLocation = (form, scope) => values.requireType(form, values.expression(form, scope), TILE_LOCATION);
     const isLocation = (form, scope) => {
@@ -558,6 +589,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             }
             const screenProperty = name(form);
             if (spriteKinds.has(screenProperty)) return {type: 'number', code: String(spriteKinds.get(screenProperty))};
+            if (statusKinds.has(screenProperty)) return {type: 'number', code: String(statusKinds.get(screenProperty))};
             if (screenProperty === 'screen.width' || screenProperty === 'screen.height') {
                 return {type: 'number', code: `game_screen_dimension(${screenProperty === 'screen.width'})`};
             }
@@ -572,7 +604,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                     return {type: 'number', code: `game_tile_count(${imageReference(image)})`};
                 }
             }
-            const target = spriteMember(form);
+            const target = spriteMember(form, scope);
+            if (target?.status && ['value', 'max'].includes(target.member)) {
+                return {type: 'number', code: `game_status_value(${target.slot}, ${target.member === 'max'})`};
+            }
             const edge = EDGES.get(target?.member);
             if (edge) return {type: 'number', code: `game_sprite_edge(${target.slot}, ${edge}, __FILE__, __LINE__)`};
             if (target?.member === 'z') return {type: 'number', code: `game_sprite_z(${target.slot})`};
@@ -613,7 +648,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             call(form, 0);
             return {type: 'number', code: 'game_info_countdown(ARCADE_EXACT, __FILE__, __LINE__)'};
         }
-        const target = spriteMember(form.expression);
+        const target = spriteMember(form.expression, scope);
         if (target?.member === 'kind') {
             call(form, 0);
             return {type: 'number', code: 'game_sprite_kind(' + target.slot + ')'};
@@ -685,7 +720,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 call(coordinate, 0);
                 return {type: 'number', code: 'game_info_countdown(' + rounding + ', __FILE__, __LINE__)'};
             }
-            const target = spriteMember(coordinate);
+            const target = spriteMember(coordinate, scope);
             if (target?.member === 'vx' || target?.member === 'vy') {
                 return {type: 'number', code:
                     `game_sprite_velocity_rounded(${target.slot}, ${target.member === 'vx'}, ${rounding})`};
@@ -715,9 +750,15 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     }
     const setSpriteProperty = (operation, scope) => {
         if (!ts.isBinaryExpression(operation)) return null;
-        const target = spriteMember(operation.left);
+        const target = spriteMember(operation.left, scope);
         if (!target) return null;
         const operator = operation.operatorToken.kind;
+        if (target.status && ['value', 'max'].includes(target.member)) {
+            const modes = new Map([[ts.SyntaxKind.EqualsToken, 0], [ts.SyntaxKind.PlusEqualsToken, 1],
+                [ts.SyntaxKind.MinusEqualsToken, -1]]);
+            if (!modes.has(operator)) refuse(operation, 'Assign or increment a status bar value with =, += or -=.');
+            return `game_write_status(${target.slot}, ${target.member === 'max'}, ${integerExpression(operation.right, scope)}, ${modes.get(operator)});`;
+        }
         if (target.member === 'lifespan') {
             if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite lifespan with =.');
             return `game_set_lifespan(${target.slot}, ${integerExpression(operation.right, scope)});`;
@@ -798,6 +839,54 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     };
     const timedDestroy = (slot, kind, duration, scope) => orderedIntegers([duration], scope,
         args => `game_destroy_effect(${slot}, ${effectKind(kind)}, ${args[0]})`, [0]) + ';';
+    const statusFlags = new Map([
+        ['SmoothTransition', 'SMOOTH'], ['LabelAtEnd', 'LABEL_AT_END'], ['ConstrainAssignedValue', 'CLAMP'],
+        ['InvertFillDirection', 'INVERT'], ['HideTargetPreview', 'HIDE_PREVIEW'], ['NoAutoDestroy', 'KEEP'],
+        ['IgnoreValueEvents', 'IGNORE_EVENTS']
+    ].map(([flag, native]) => ['StatusBarFlag.' + flag, 'ARCADE_STATUS_' + native]));
+    const statusMethods = new Map([
+        ['setBarBorder', 'game_status_border'], ['setBarSize', 'game_status_size'], ['setOffsetPadding', 'game_status_padding']
+    ]);
+    const statusCall = (form, target, scope) => {
+        const slot = target.slot;
+        const method = target.member;
+        const native = statusMethods.get(method);
+        if (native) return orderedIntegers(call(form, 2), scope, args => `${native}(${slot}, ${args.join(', ')})`) + ';';
+        if (method === 'setColor') {
+            const [fill, background, drain] = call(form, Math.max(2, Math.min(3, form.arguments.length)));
+            return orderedIntegers([fill, background, drain], scope,
+                ([a, b, d]) => `game_status_colors(${slot}, ${a}, ${b}, ${Boolean(drain)}, ${d})`, [0, 0, 0]) + ';';
+        }
+        if (method === 'setLabel') {
+            const [label, ink] = call(form, Math.max(1, Math.min(2, form.arguments.length)));
+            if (!ts.isStringLiteralLike(label) || !/^[ -~]{0,20}$/.test(label.text)) {
+                refuse(label, 'Use an ASCII status bar label of up to 20 characters.');
+            }
+            const text = JSON.stringify(label.text).replaceAll('?', String.raw`\?`);
+            return `game_status_label(${slot}, ${text}, ${ink ? integerExpression(ink, scope) : 0});`;
+        }
+        if (method === 'attachToSprite') {
+            const [actor, padding, offset] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
+            const attached = actor.kind === ts.SyntaxKind.NullKeyword ? -1 :
+                namedSprite(actor, 'Attach a status bar to a named Arcade sprite or null.', true);
+            return orderedIntegers([padding, offset], scope,
+                ([p, o]) => `game_attach_status(${slot}, ${attached}, ${Boolean(padding)}, ${p}, ${o})`, [0, 0]) + ';';
+        }
+        if (method === 'positionDirection') {
+            const [direction] = call(form, 1);
+            const match = /^CollisionDirection\.(Left|Right|Top|Bottom)$/.exec(name(direction));
+            if (!match) refuse(direction, 'Use an Arcade CollisionDirection for a status bar.');
+            return `game_status_direction(${slot}, ARCADE_EDGE_${match[1].toUpperCase()});`;
+        }
+        if (method === 'setStatusBarFlag') {
+            const [flag, enabled] = call(form, 2);
+            const constant = statusFlags.get(name(flag));
+            if (!constant) refuse(flag, 'Use an admitted StatusBarFlag.');
+            const value = values.requireType(enabled, values.expression(enabled, scope), 'boolean');
+            return `game_status_flag(${slot}, ${constant}, ${value});`;
+        }
+        return null;
+    };
     const visualCall = (form, scope) => {
         const api = name(form.expression);
         const effect = screenEffect(form, api, scope);
@@ -985,7 +1074,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             return `game_camera_follow(${slot});`;
         }
         if (api === 'scene.addBackgroundLayer') refuse(form, 'Register parallax background layers at startup.');
-        const target = spriteMember(form.expression);
+        const target = spriteMember(form.expression, scope);
+        if (target?.status) {
+            const statusOperation = statusCall(form, target, scope);
+            if (statusOperation) return statusOperation;
+        }
         if (target?.member === 'setKind') {
             const [kind] = call(form, 1);
             return 'game_set_sprite_kind(' + target.slot + ', ' + integerExpression(kind, scope) + ');';
@@ -1041,7 +1134,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
             const [kind, duration] = call(form, Math.min(2, form.arguments.length));
             if (kind) return timedDestroy(target.slot, kind, duration, scope);
-            return destroySprite(target.key, false);
+            return target.local || !target.key ? `game_destroy(${target.slot});` : destroySprite(target.key, false);
         }
         return null;
     };
@@ -1062,8 +1155,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (statement.modifiers || !ts.isIdentifier(statement.name) || !statement.body ||
                 !ts.isModuleBlock(statement.body)) refuse(statement, 'Declare an Arcade namespace with a body.');
             const namespace = statement.name.text;
-            if (namespace === 'SpriteKind') {
-                declareSpriteKinds(statement);
+            if (namespace === 'SpriteKind' || namespace === 'StatusBarKind') {
+                declareSpriteKinds(statement, namespace === 'StatusBarKind');
                 continue;
             }
             if (reserved.has(namespace) || globals.has(namespace)) refuse(statement, 'Declare a unique Arcade image namespace.');
@@ -1109,7 +1202,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             }
             const initializesSprite = isSpriteInitializer(initializer);
             const type = declaration.type && name(declaration.type);
-            const nullSprite = type === 'Sprite' && (!initializer || initializer.kind === ts.SyntaxKind.NullKeyword);
+            const nullSprite = ['Sprite', 'StatusBarSprite'].includes(type) && (!initializer || initializer.kind === ts.SyntaxKind.NullKeyword);
             if (!initializesSprite && !nullSprite) {
                 const value = values.declaration(statement, globals);
                 start.push(located(statement, `${value.symbol} = ${value.initializer};`));
@@ -1119,7 +1212,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             const mutable = Boolean(flags & ts.NodeFlags.Let);
             if (statement.modifiers || (!mutable && (!(flags & ts.NodeFlags.Const) || nullSprite)) ||
                 statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(declaration.name) ||
-                (type && type !== 'Sprite')) refuse(statement, 'Declare one named sprite with let or const.');
+                (type && !['Sprite', 'StatusBarSprite'].includes(type))) refuse(statement, 'Declare one named sprite with let or const.');
             const sprite = declaration.name.text;
             if (reserved.has(sprite) || globals.has(sprite)) refuse(declaration, 'Declare a unique sprite name.');
             reserved.add(sprite);
@@ -1187,6 +1280,28 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             spriteEvents.push({callback, symbol});
             start.push(located(statement, 'game_register_sprite_event(' + spriteKind(kind) + ', ' +
                 (api === 'sprites.onCreated') + ', ' + symbol + ');'));
+        } else if (api === 'statusbars.onZero' || api === 'statusbars.onStatusReached') {
+            if (statusEvents.length === 32) refuse(form, 'Use up to 32 status bar event registrations.');
+            const zero = api === 'statusbars.onZero';
+            const args = call(form, zero ? 2 : 5);
+            const callback = args.at(-1);
+            if (!syncCallback(callback, 1)) refuse(callback, 'Use a synchronous status bar callback with one parameter.');
+            const symbol = 'arcade_status_event_' + statusEvents.length;
+            statusEvents.push({callback, symbol});
+            let comparison = 'ZERO', percentage = false, threshold = 0;
+            if (!zero) {
+                const match = /^statusbars\.StatusComparison\.(EQ|NEQ|LT|LTE|GT|GTE)$/.exec(name(args[1]));
+                if (!match) refuse(args[1], 'Use a statusbars.StatusComparison member.');
+                comparison = match[1];
+                const type = name(args[2]);
+                if (!['statusbars.ComparisonType.Percentage', 'statusbars.ComparisonType.Fixed'].includes(type)) {
+                    refuse(args[2], 'Use Percentage or Fixed status bar comparison.');
+                }
+                percentage = type.endsWith('.Percentage');
+                threshold = integerExpression(args[3], globals);
+            }
+            const kind = integerExpression(args[0], globals);
+            start.push(located(statement, `game_register_status(${kind}, ARCADE_STATUS_${comparison}, ${percentage}, ${threshold}, ${symbol});`));
         } else if (api === 'info.onScore' || api === 'info.onLifeZero' || api === 'info.onCountdownEnd') {
             const scoreEvent = api === 'info.onScore';
             const args = call(form, scoreEvent ? 2 : 1);
@@ -1333,9 +1448,25 @@ ${located(statement.expression, `while (${test});`)}`);
         return located(statement, `while (${test}) ${loopBody()}`);
     }
 
+    let statusLocal = 0;
     function statements (block, scope, callback = false, allowTone = false, inLoop = false) {
         return block.statements.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
+                const [bar] = statement.declarationList.declarations;
+                if (isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer)) {
+                    if (statement.modifiers || statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(bar.name) ||
+                        scope.has(bar.name.text) || reserved.has(bar.name.text) ||
+                        bar.type && name(bar.type) !== 'StatusBarSprite') {
+                        refuse(statement, 'Declare one local status bar with a unique name.');
+                    }
+                    const id = 'arcade_local_status_' + statusLocal++;
+                    const lookup = isStatusLookup(bar.initializer);
+                    const symbol = `game_resolve_sprite(${id}, __FILE__, __LINE__)`;
+                    const code = lookup ? `struct arcade_sprite_ref ${id} = ${statusLookup(bar.initializer, scope)};` :
+                        'struct arcade_sprite_ref ' + createSprite(bar.initializer, {managed: true, slot: id}, scope);
+                    scope.set(bar.name.text, {name: bar.name.text, symbol, type: 'status', mutable: false});
+                    return located(statement, code + ` (void)${id};`);
+                }
                 const value = values.declaration(statement, scope);
                 return located(statement, `${values.cType(value.type)} ${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
             }
@@ -1471,17 +1602,18 @@ ${located(statement.expression, `while (${test});`)}`);
         return code;
     };
     const controllerHandlers = [...BUTTONS.values()].flatMap(button => [button, button + '_released']).flatMap(lowerButton);
-    const spriteCallback = (definition, symbol, deferred = false) => {
+    const spriteCallback = (definition, symbol, deferred = false, status = false) => {
         const slots = definition.parameters.map((parameter, index) => {
             const id = parameter.name;
             if (!ts.isIdentifier(id) || parameter.dotDotDotToken || parameter.questionToken ||
-                parameter.initializer || parameter.modifiers || (parameter.type && name(parameter.type) !== 'Sprite') ||
+                parameter.initializer || parameter.modifiers || (parameter.type && name(parameter.type) !== (status ? 'StatusBarSprite' : 'Sprite')) ||
                 reserved.has(id.text) || globals.has(id.text)) {
                 refuse(parameter, 'Give each callback parameter a unique sprite name.');
             }
             const slot = 'actor_' + index;
             reserved.add(id.text);
             callbackSprites.set(id.text, slot);
+            if (status) statusCallbackNames.add(id.text);
             return slot;
         });
         inDeferredOverlap = deferred;
@@ -1489,12 +1621,14 @@ ${located(statement.expression, `while (${test});`)}`);
         inDeferredOverlap = false;
         for (const key of callbackSprites.keys()) reserved.delete(key);
         callbackSprites.clear();
+        statusCallbackNames.clear();
         return 'static void ' + symbol + '(' + slots.map(slot => 'unsigned ' + slot).join(', ') + ') ' +
             body(dispatch([...slots.map(slot => '(void)' + slot + ';'), ...effects]));
     };
     const hudHandlers = infoEvents.map(({callback, symbol}) => 'static ' +
         functionCode(symbol, dispatch(statements(callback.body, new Map(globals), true))));
     const lifecycleHandlers = spriteEvents.map(({callback, symbol}) => spriteCallback(callback, symbol));
+    const statusHandlers = statusEvents.map(({callback, symbol}) => spriteCallback(callback, symbol, false, true));
     const overlapHandlers = overlaps.map(({callback, symbol, registration}) => {
         if (!waitsForMusicAtStartup) start.push(registration);
         return spriteCallback(callback, symbol, true);
@@ -1535,7 +1669,7 @@ ${located(statement.expression, `while (${test});`)}`);
     startup.push(functionCode('arcade_start', dispatch(start.slice(0, startupWaits[0]?.next))));
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...music.declarations, ...registrationFlags,
-        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...startup,
+        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...startup,
         `void arcade_tick(uint64_t millis) ${body(frame)}`,
         ...controllerHandlers
     ].join('\n\n') + '\n';

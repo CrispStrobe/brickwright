@@ -242,6 +242,17 @@ MakeCode replays. The remaining verdicts were 467 project or asset refusals,
 The corpus report, grouped first blockers, and archived replay receipts are
 under `/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS.
 
+
+### Cycle 112 after status bars
+
+The same 1,199 archived Arcade projects yielded 131 smoke passes with all
+130 earlier frame sequences unchanged. The two qualified status-bar releases
+cleared project admission for 16 more entries. One passed smoke and pinned
+MakeCode compilation, one lowered to an empty program, and 14 reached source
+operations outside the native subset. Cat Simulator, the newly passing
+project, carries the dependency without calling it. Dedicated status-bar
+programs supplied the end-to-end rendering and behavior checks.
+
 ## Backend decision
 
 Retain direct lowering as the first AOT implementation candidate and use
@@ -333,6 +344,31 @@ RGB frame and sprite positions.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-particles.mjs /tmp/arcade-particles
+```
+
+## Status bars
+
+Linux projects can declare `pxt-status-bar` from `jwunderl/pxt-status-bar`
+at v0.4.1 or v0.4.2, including their pinned commit spellings. Both compile
+offline with the bundled MakeCode compiler. The native route supports
+named and callback-local status bars, built-in and custom kinds, reads
+and writes of integer `value` and `max`, and lookup by kind and attached
+sprite. Bars follow a moving sprite and can be retained when it is
+destroyed. They share the Arcade sprite compositor and respect camera
+position and depth.
+
+Use `setColor`, `setBarBorder`, `setBarSize`, `setLabel`,
+`positionDirection` and `setOffsetPadding` to style a bar. Bars support
+the package's rendering and lifecycle flags, including smooth transitions
+and reverse fill. `onZero` and `onStatusReached` accept synchronous
+callbacks with one bar parameter. Use percentage or fixed thresholds.
+
+Labels accept up to 20 ASCII characters. The bar itself is at most 160 ×
+120 pixels. Display-image callbacks, collection results, user-defined
+status classes and other package releases remain outside this route.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-status-bars.mjs /tmp/arcade-status-bars
 ```
 
 ## Integer values and conditional procedures
