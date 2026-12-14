@@ -201,6 +201,11 @@ jobs:
           BW_KIM1_BOARD_SHA: ${{ steps.pins.outputs.bw-board }}
           BW_KIM1_UI_SHA: ${{ steps.pins.outputs.bw-circuit-ui }}
         run: node scripts/verify-kim1-circuits-browser.mjs http://127.0.0.1:8242/
+      - name: Exercise wired 386DX COM1 through Machines and Controller
+        if: ${{ !cancelled() && steps.serve_app.outcome == 'success' }}
+        timeout-minutes: 4
+        shell: bash
+        run: node scripts/verify-wired-386dx-com1-browser.mjs http://127.0.0.1:8242/ | tee artifacts/kim1-app/wired-386dx-com1.log
       - name: Run edited KIM-1 BASIC through Code and Controller
         if: ${{ !cancelled() && steps.serve_app.outcome == 'success' }}
         timeout-minutes: 4
