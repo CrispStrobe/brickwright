@@ -2121,3 +2121,45 @@ The rebuilt ELF replayed successfully with the saved wiring. Qualification
 covers the simulator.
 
 [Named APIs, Pico 2 wiring, and rebuild commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#pico-2-rp2350)
+
+### Pico and Pico 2 GPIO, PWM, and L293D
+
+The shared **CrispLib GPIO and motor timing** card now has native firmware
+and a matching schematic on Pico and Pico 2. Start the circuit, then
+press and release the button to see the LED PWM and motor sequence. Pico 2
+also appears on the standalone **CrispLib L293D motor** and **CrispLib
+Shift registers, display, and analog input** cards. Each route offers ACK
+EM BASIC, CrispBASIC, CrispLogo, Cowgol, and ACK Pascal.
+
+| Board and example | Firmware routes | Wired replay cases |
+| --- | ---: | ---: |
+| Pico GPIO and motor timing | 5 | 15 |
+| Pico 2 GPIO and motor timing | 5 | 20 |
+| Pico 2 L293D motor | 5 | 15 |
+| Pico 2 shift registers, display, and analog input | 5 | 25 |
+
+The motor replays check forward, reverse, coast, and brake, and confirm
+that resetting the running controller releases the bridge enable. The
+timing bench verifies button bounce, LED current during the high pulse,
+duty cycle, and idle-low stop. Pico 2 also verifies that a held button
+keeps the motor disabled. The mixed bench verifies the shift order,
+display LED currents, keypad scan and release, and TMP36 conversion
+through MCP3008, including incorrect 74HC165 input and grounded MISO.
+
+Each new CrispBASIC ZIP recipe was rebuilt from edited source and
+reimported using the schematic it was exported from. Qualification covers
+wired simulators.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for lang in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-gpio-motor-firmware.mjs "$examples/crisplib-pico-gpio-motor/$lang.uf2"
+  node scripts/verify-crisplib-gpio-motor-firmware.mjs "$examples/crisplib-pico2-gpio-motor/$lang.elf" pico2
+  node scripts/verify-crisplib-l293d-firmware.mjs "$examples/crisplib-pico2-l293d/$lang.elf" pico2
+  node scripts/verify-crisplib-gpio-peripherals.mjs pico2 "$examples/crisplib-pico2-gpio-peripherals/$lang.elf"
+done
+```
+
+[GPIO and PWM](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-motor.md) ·
+[L293D](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-l293d.md) ·
+[Shift registers, keypad, display, and TMP36](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-peripherals.md)

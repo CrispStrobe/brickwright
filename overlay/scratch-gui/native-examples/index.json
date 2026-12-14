@@ -9248,5 +9248,360 @@
       "introDE": "crisplib-pico2-sh1106-text/intro.de.md"
     },
     "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-motor-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 GPIO, button, LED PWM and motor · ACK EM BASIC",
+      "de": "CrispLib Pico 2 GPIO, Taster, LED-PWM und Motor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-motor/circuit.json",
+      "rom": "crisplib-pico2-gpio-motor/ack-basic.elf",
+      "intro": "crisplib-pico2-gpio-motor/intro.md",
+      "introDE": "crisplib-pico2-gpio-motor/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-motor-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 GPIO, button, LED PWM and motor · CrispBASIC",
+      "de": "CrispLib Pico 2 GPIO, Taster, LED-PWM und Motor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-motor/circuit.json",
+      "rom": "crisplib-pico2-gpio-motor/crispbasic.elf",
+      "intro": "crisplib-pico2-gpio-motor/intro.md",
+      "introDE": "crisplib-pico2-gpio-motor/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-motor-logo",
+    "title": {
+      "en": "CrispLib Pico 2 GPIO, button, LED PWM and motor · CrispLogo",
+      "de": "CrispLib Pico 2 GPIO, Taster, LED-PWM und Motor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-motor/circuit.json",
+      "rom": "crisplib-pico2-gpio-motor/logo.elf",
+      "intro": "crisplib-pico2-gpio-motor/intro.md",
+      "introDE": "crisplib-pico2-gpio-motor/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-motor-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 GPIO, button, LED PWM and motor · Cowgol",
+      "de": "CrispLib Pico 2 GPIO, Taster, LED-PWM und Motor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-motor/circuit.json",
+      "rom": "crisplib-pico2-gpio-motor/cowgol.elf",
+      "intro": "crisplib-pico2-gpio-motor/intro.md",
+      "introDE": "crisplib-pico2-gpio-motor/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-motor-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 GPIO, button, LED PWM and motor · ACK Pascal",
+      "de": "CrispLib Pico 2 GPIO, Taster, LED-PWM und Motor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-motor/circuit.json",
+      "rom": "crisplib-pico2-gpio-motor/pascal.elf",
+      "intro": "crisplib-pico2-gpio-motor/intro.md",
+      "introDE": "crisplib-pico2-gpio-motor/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico-gpio-motor-ack-basic",
+    "title": {
+      "en": "CrispLib Pico GPIO, button, LED PWM and motor · ACK EM BASIC",
+      "de": "CrispLib Pico GPIO, Taster, LED-PWM und Motor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-motor/circuit.json",
+      "rom": "crisplib-pico-gpio-motor/ack-basic.uf2",
+      "intro": "crisplib-pico-gpio-motor/intro.md",
+      "introDE": "crisplib-pico-gpio-motor/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-motor-crispbasic",
+    "title": {
+      "en": "CrispLib Pico GPIO, button, LED PWM and motor · CrispBASIC",
+      "de": "CrispLib Pico GPIO, Taster, LED-PWM und Motor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-motor/circuit.json",
+      "rom": "crisplib-pico-gpio-motor/crispbasic.uf2",
+      "intro": "crisplib-pico-gpio-motor/intro.md",
+      "introDE": "crisplib-pico-gpio-motor/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-motor-logo",
+    "title": {
+      "en": "CrispLib Pico GPIO, button, LED PWM and motor · CrispLogo",
+      "de": "CrispLib Pico GPIO, Taster, LED-PWM und Motor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-motor/circuit.json",
+      "rom": "crisplib-pico-gpio-motor/logo.uf2",
+      "intro": "crisplib-pico-gpio-motor/intro.md",
+      "introDE": "crisplib-pico-gpio-motor/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-motor-cowgol",
+    "title": {
+      "en": "CrispLib Pico GPIO, button, LED PWM and motor · Cowgol",
+      "de": "CrispLib Pico GPIO, Taster, LED-PWM und Motor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-motor/circuit.json",
+      "rom": "crisplib-pico-gpio-motor/cowgol.uf2",
+      "intro": "crisplib-pico-gpio-motor/intro.md",
+      "introDE": "crisplib-pico-gpio-motor/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-motor-pascal",
+    "title": {
+      "en": "CrispLib Pico GPIO, button, LED PWM and motor · ACK Pascal",
+      "de": "CrispLib Pico GPIO, Taster, LED-PWM und Motor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-motor/circuit.json",
+      "rom": "crisplib-pico-gpio-motor/pascal.uf2",
+      "intro": "crisplib-pico-gpio-motor/intro.md",
+      "introDE": "crisplib-pico-gpio-motor/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico2-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 L293D motor control · ACK EM BASIC",
+      "de": "CrispLib Pico 2 L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-l293d/circuit.json",
+      "rom": "crisplib-pico2-l293d/ack-basic.elf",
+      "intro": "crisplib-pico2-l293d/intro.md",
+      "introDE": "crisplib-pico2-l293d/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 L293D motor control · CrispBASIC",
+      "de": "CrispLib Pico 2 L293D-Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-l293d/circuit.json",
+      "rom": "crisplib-pico2-l293d/crispbasic.elf",
+      "intro": "crisplib-pico2-l293d/intro.md",
+      "introDE": "crisplib-pico2-l293d/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-l293d-logo",
+    "title": {
+      "en": "CrispLib Pico 2 L293D motor control · CrispLogo",
+      "de": "CrispLib Pico 2 L293D-Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-l293d/circuit.json",
+      "rom": "crisplib-pico2-l293d/logo.elf",
+      "intro": "crisplib-pico2-l293d/intro.md",
+      "introDE": "crisplib-pico2-l293d/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-l293d-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 L293D motor control · Cowgol",
+      "de": "CrispLib Pico 2 L293D-Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-l293d/circuit.json",
+      "rom": "crisplib-pico2-l293d/cowgol.elf",
+      "intro": "crisplib-pico2-l293d/intro.md",
+      "introDE": "crisplib-pico2-l293d/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-l293d-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 L293D motor control · ACK Pascal",
+      "de": "CrispLib Pico 2 L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-l293d/circuit.json",
+      "rom": "crisplib-pico2-l293d/pascal.elf",
+      "intro": "crisplib-pico2-l293d/intro.md",
+      "introDE": "crisplib-pico2-l293d/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers, keypad and TMP36 · ACK EM BASIC",
+      "de": "CrispLib Pico 2 Schieberegister, Tastenfeld und TMP36 · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico2-gpio-peripherals/ack-basic.elf",
+      "intro": "crisplib-pico2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers, keypad and TMP36 · CrispBASIC",
+      "de": "CrispLib Pico 2 Schieberegister, Tastenfeld und TMP36 · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico2-gpio-peripherals/crispbasic.elf",
+      "intro": "crisplib-pico2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-peripherals-logo",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers, keypad and TMP36 · CrispLogo",
+      "de": "CrispLib Pico 2 Schieberegister, Tastenfeld und TMP36 · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico2-gpio-peripherals/logo.elf",
+      "intro": "crisplib-pico2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers, keypad and TMP36 · Cowgol",
+      "de": "CrispLib Pico 2 Schieberegister, Tastenfeld und TMP36 · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico2-gpio-peripherals/cowgol.elf",
+      "intro": "crisplib-pico2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-peripherals-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers, keypad and TMP36 · ACK Pascal",
+      "de": "CrispLib Pico 2 Schieberegister, Tastenfeld und TMP36 · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-peripherals/circuit.json",
+      "rom": "crisplib-pico2-gpio-peripherals/pascal.elf",
+      "intro": "crisplib-pico2-gpio-peripherals/intro.md",
+      "introDE": "crisplib-pico2-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
   }
 ]

@@ -72,7 +72,8 @@ if (sdkPath) {
     const sourcesIn = async dir => (await readdir(resolve(sdkPath, dir), {withFileTypes: true}))
         .filter(file => file.isFile() && /\.[chs]$/.test(file.name)).map(file => `${dir}/${file.name}`).sort();
     const common = await readFiles([
-        'LICENSE', 'bindings/circuit/basic-native.json', ...await sourcesIn('include/crisp'),
+        'LICENSE', 'bindings/circuit/basic-native.json', 'bindings/basic/circuit-arguments.h',
+        ...await sourcesIn('include/crisp'),
         ...['gpio.c', 'l293d_circuit.c', 'circuit_api.c', 'circuit_text.c', 'circuit_devices.c', 'i2c_gpio.c',
             'hd44780.c', 'pcf8574.c', 'i2c_peripherals.c', 'i2c_sensors.c', 'spi_peripherals.c',
             'ssd1306_canvas.c', 'ssd1306_circuit.c', 'ssd1306_font.h', 'lcd_circuit.c',
