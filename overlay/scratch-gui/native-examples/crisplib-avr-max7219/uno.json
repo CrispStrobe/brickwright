@@ -1,0 +1,168 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 300,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_uno",
+      "x": 200,
+      "y": 210,
+      "terminals": [
+        "5v",
+        "d10",
+        "d11",
+        "d13",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "matrix",
+      "kind": "max7219",
+      "x": 480,
+      "y": 210,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "din",
+        "clk",
+        "cs",
+        "dout"
+      ],
+      "params": {}
+    },
+    {
+      "id": "selectPull",
+      "kind": "resistor",
+      "x": 360,
+      "y": 75,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-matrix-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-matrix-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-selectPull-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "selectPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "selectPull-b-matrix-cs",
+      "from": {
+        "part": "selectPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "cs"
+      }
+    },
+    {
+      "id": "MCU-P1.6-matrix-cs",
+      "from": {
+        "part": "avr",
+        "terminal": "d10"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "cs"
+      }
+    },
+    {
+      "id": "MCU-P1.2-matrix-clk",
+      "from": {
+        "part": "avr",
+        "terminal": "d13"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "MCU-P1.3-matrix-din",
+      "from": {
+        "part": "avr",
+        "terminal": "d11"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "avr-ground",
+      "from": {
+        "part": "avr",
+        "terminal": "gnd2"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "avr-supply",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "5v"
+      }
+    }
+  ]
+}

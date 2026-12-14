@@ -138,7 +138,8 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     for (const board of ['uno', 'nano']) {
         assert.deepEqual(options([{kind: `arduino_${board}`}]),
             ['l293d', 'gpio-peripherals', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
-                'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30']
+                'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+                'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']
                 .map(scenario => `avr-${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),

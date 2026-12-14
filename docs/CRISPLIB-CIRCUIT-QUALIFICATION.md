@@ -2343,3 +2343,32 @@ done
 ```
 
 [Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-i2c-sensor-cards.md)
+
+### Individual SPI and I²C devices on Uno R3 and classic Nano
+
+MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page mode have separate Uno
+and Nano schematics. Each of the 25 ATmega328P HEX images runs on both
+boards. The SPI circuits use 5 V, including MCP3008 VREF. The I²C circuits
+shift the 5 V controller bus to 3.3 V at the peripheral.
+
+The 50 board and language routes pass 210 wired simulator runs. Each
+route repeats a cold boot. MAX7219 checks every row and stays in shutdown
+when LOAD is open. MCP3008 checks single-ended and differential codes,
+conversion time, and an open MISO connection. Each I²C route tests address
+NACK, held SCL, and held SDA. The replay verifies the BH1750 reading, the
+AS5600 register traffic, and the SSD1306 glyph and final display byte.
+All ten edited CrispBASIC projects were rebuilt from ZIP, reimported, and
+replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-avr-spi-devices.mjs "$board" "$device" "$examples/crisplib-avr-$device/$language.hex"
+    done
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-spi-device-cards.md)

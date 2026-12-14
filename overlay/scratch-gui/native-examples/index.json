@@ -13798,5 +13798,655 @@
       "arduino-uno": "crisplib-avr-sgp30/uno.json",
       "arduino-nano": "crisplib-avr-sgp30/nano.json"
     }
+  },
+  {
+    "id": "crisplib-avr-max7219-ack-basic",
+    "title": {
+      "en": "CrispLib AVR MAX7219 LED matrix · ACK EM BASIC",
+      "de": "CrispLib AVR MAX7219 LED-Matrix · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219/uno.json",
+      "rom": "crisplib-avr-max7219/ack-basic.hex",
+      "intro": "crisplib-avr-max7219/intro.md",
+      "introDE": "crisplib-avr-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219/uno.json",
+      "arduino-nano": "crisplib-avr-max7219/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-max7219-crispbasic",
+    "title": {
+      "en": "CrispLib AVR MAX7219 LED matrix · CrispBASIC",
+      "de": "CrispLib AVR MAX7219 LED-Matrix · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219/uno.json",
+      "rom": "crisplib-avr-max7219/crispbasic.hex",
+      "intro": "crisplib-avr-max7219/intro.md",
+      "introDE": "crisplib-avr-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219/uno.json",
+      "arduino-nano": "crisplib-avr-max7219/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-max7219-logo",
+    "title": {
+      "en": "CrispLib AVR MAX7219 LED matrix · CrispLogo",
+      "de": "CrispLib AVR MAX7219 LED-Matrix · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219/uno.json",
+      "rom": "crisplib-avr-max7219/logo.hex",
+      "intro": "crisplib-avr-max7219/intro.md",
+      "introDE": "crisplib-avr-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219/uno.json",
+      "arduino-nano": "crisplib-avr-max7219/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-max7219-cowgol",
+    "title": {
+      "en": "CrispLib AVR MAX7219 LED matrix · Cowgol",
+      "de": "CrispLib AVR MAX7219 LED-Matrix · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219/uno.json",
+      "rom": "crisplib-avr-max7219/cowgol.hex",
+      "intro": "crisplib-avr-max7219/intro.md",
+      "introDE": "crisplib-avr-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219/uno.json",
+      "arduino-nano": "crisplib-avr-max7219/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-max7219-pascal",
+    "title": {
+      "en": "CrispLib AVR MAX7219 LED matrix · ACK Pascal",
+      "de": "CrispLib AVR MAX7219 LED-Matrix · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219/uno.json",
+      "rom": "crisplib-avr-max7219/pascal.hex",
+      "intro": "crisplib-avr-max7219/intro.md",
+      "introDE": "crisplib-avr-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219/uno.json",
+      "arduino-nano": "crisplib-avr-max7219/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp3008-ack-basic",
+    "title": {
+      "en": "CrispLib AVR MCP3008 ADC · ACK EM BASIC",
+      "de": "CrispLib AVR MCP3008 ADC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp3008/uno.json",
+      "rom": "crisplib-avr-mcp3008/ack-basic.hex",
+      "intro": "crisplib-avr-mcp3008/intro.md",
+      "introDE": "crisplib-avr-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp3008/uno.json",
+      "arduino-nano": "crisplib-avr-mcp3008/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp3008-crispbasic",
+    "title": {
+      "en": "CrispLib AVR MCP3008 ADC · CrispBASIC",
+      "de": "CrispLib AVR MCP3008 ADC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp3008/uno.json",
+      "rom": "crisplib-avr-mcp3008/crispbasic.hex",
+      "intro": "crisplib-avr-mcp3008/intro.md",
+      "introDE": "crisplib-avr-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp3008/uno.json",
+      "arduino-nano": "crisplib-avr-mcp3008/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp3008-logo",
+    "title": {
+      "en": "CrispLib AVR MCP3008 ADC · CrispLogo",
+      "de": "CrispLib AVR MCP3008 ADC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp3008/uno.json",
+      "rom": "crisplib-avr-mcp3008/logo.hex",
+      "intro": "crisplib-avr-mcp3008/intro.md",
+      "introDE": "crisplib-avr-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp3008/uno.json",
+      "arduino-nano": "crisplib-avr-mcp3008/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp3008-cowgol",
+    "title": {
+      "en": "CrispLib AVR MCP3008 ADC · Cowgol",
+      "de": "CrispLib AVR MCP3008 ADC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp3008/uno.json",
+      "rom": "crisplib-avr-mcp3008/cowgol.hex",
+      "intro": "crisplib-avr-mcp3008/intro.md",
+      "introDE": "crisplib-avr-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp3008/uno.json",
+      "arduino-nano": "crisplib-avr-mcp3008/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp3008-pascal",
+    "title": {
+      "en": "CrispLib AVR MCP3008 ADC · ACK Pascal",
+      "de": "CrispLib AVR MCP3008 ADC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp3008/uno.json",
+      "rom": "crisplib-avr-mcp3008/pascal.hex",
+      "intro": "crisplib-avr-mcp3008/intro.md",
+      "introDE": "crisplib-avr-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp3008/uno.json",
+      "arduino-nano": "crisplib-avr-mcp3008/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-bh1750-ack-basic",
+    "title": {
+      "en": "CrispLib AVR BH1750 light sensor · ACK EM BASIC",
+      "de": "CrispLib AVR BH1750 Lichtsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-bh1750/uno.json",
+      "rom": "crisplib-avr-bh1750/ack-basic.hex",
+      "intro": "crisplib-avr-bh1750/intro.md",
+      "introDE": "crisplib-avr-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bh1750/uno.json",
+      "arduino-nano": "crisplib-avr-bh1750/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-bh1750-crispbasic",
+    "title": {
+      "en": "CrispLib AVR BH1750 light sensor · CrispBASIC",
+      "de": "CrispLib AVR BH1750 Lichtsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-bh1750/uno.json",
+      "rom": "crisplib-avr-bh1750/crispbasic.hex",
+      "intro": "crisplib-avr-bh1750/intro.md",
+      "introDE": "crisplib-avr-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bh1750/uno.json",
+      "arduino-nano": "crisplib-avr-bh1750/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-bh1750-logo",
+    "title": {
+      "en": "CrispLib AVR BH1750 light sensor · CrispLogo",
+      "de": "CrispLib AVR BH1750 Lichtsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-bh1750/uno.json",
+      "rom": "crisplib-avr-bh1750/logo.hex",
+      "intro": "crisplib-avr-bh1750/intro.md",
+      "introDE": "crisplib-avr-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bh1750/uno.json",
+      "arduino-nano": "crisplib-avr-bh1750/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-bh1750-cowgol",
+    "title": {
+      "en": "CrispLib AVR BH1750 light sensor · Cowgol",
+      "de": "CrispLib AVR BH1750 Lichtsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-bh1750/uno.json",
+      "rom": "crisplib-avr-bh1750/cowgol.hex",
+      "intro": "crisplib-avr-bh1750/intro.md",
+      "introDE": "crisplib-avr-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bh1750/uno.json",
+      "arduino-nano": "crisplib-avr-bh1750/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-bh1750-pascal",
+    "title": {
+      "en": "CrispLib AVR BH1750 light sensor · ACK Pascal",
+      "de": "CrispLib AVR BH1750 Lichtsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-bh1750/uno.json",
+      "rom": "crisplib-avr-bh1750/pascal.hex",
+      "intro": "crisplib-avr-bh1750/intro.md",
+      "introDE": "crisplib-avr-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bh1750/uno.json",
+      "arduino-nano": "crisplib-avr-bh1750/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-as5600-ack-basic",
+    "title": {
+      "en": "CrispLib AVR AS5600 angle sensor · ACK EM BASIC",
+      "de": "CrispLib AVR AS5600 Winkelsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-as5600/uno.json",
+      "rom": "crisplib-avr-as5600/ack-basic.hex",
+      "intro": "crisplib-avr-as5600/intro.md",
+      "introDE": "crisplib-avr-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-as5600/uno.json",
+      "arduino-nano": "crisplib-avr-as5600/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-as5600-crispbasic",
+    "title": {
+      "en": "CrispLib AVR AS5600 angle sensor · CrispBASIC",
+      "de": "CrispLib AVR AS5600 Winkelsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-as5600/uno.json",
+      "rom": "crisplib-avr-as5600/crispbasic.hex",
+      "intro": "crisplib-avr-as5600/intro.md",
+      "introDE": "crisplib-avr-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-as5600/uno.json",
+      "arduino-nano": "crisplib-avr-as5600/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-as5600-logo",
+    "title": {
+      "en": "CrispLib AVR AS5600 angle sensor · CrispLogo",
+      "de": "CrispLib AVR AS5600 Winkelsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-as5600/uno.json",
+      "rom": "crisplib-avr-as5600/logo.hex",
+      "intro": "crisplib-avr-as5600/intro.md",
+      "introDE": "crisplib-avr-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-as5600/uno.json",
+      "arduino-nano": "crisplib-avr-as5600/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-as5600-cowgol",
+    "title": {
+      "en": "CrispLib AVR AS5600 angle sensor · Cowgol",
+      "de": "CrispLib AVR AS5600 Winkelsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-as5600/uno.json",
+      "rom": "crisplib-avr-as5600/cowgol.hex",
+      "intro": "crisplib-avr-as5600/intro.md",
+      "introDE": "crisplib-avr-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-as5600/uno.json",
+      "arduino-nano": "crisplib-avr-as5600/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-as5600-pascal",
+    "title": {
+      "en": "CrispLib AVR AS5600 angle sensor · ACK Pascal",
+      "de": "CrispLib AVR AS5600 Winkelsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-as5600/uno.json",
+      "rom": "crisplib-avr-as5600/pascal.hex",
+      "intro": "crisplib-avr-as5600/intro.md",
+      "introDE": "crisplib-avr-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-as5600/uno.json",
+      "arduino-nano": "crisplib-avr-as5600/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ssd1306-ack-basic",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED display · ACK EM BASIC",
+      "de": "CrispLib AVR SSD1306 OLED-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ssd1306/uno.json",
+      "rom": "crisplib-avr-ssd1306/ack-basic.hex",
+      "intro": "crisplib-avr-ssd1306/intro.md",
+      "introDE": "crisplib-avr-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ssd1306/uno.json",
+      "arduino-nano": "crisplib-avr-ssd1306/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ssd1306-crispbasic",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED display · CrispBASIC",
+      "de": "CrispLib AVR SSD1306 OLED-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ssd1306/uno.json",
+      "rom": "crisplib-avr-ssd1306/crispbasic.hex",
+      "intro": "crisplib-avr-ssd1306/intro.md",
+      "introDE": "crisplib-avr-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ssd1306/uno.json",
+      "arduino-nano": "crisplib-avr-ssd1306/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ssd1306-logo",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED display · CrispLogo",
+      "de": "CrispLib AVR SSD1306 OLED-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ssd1306/uno.json",
+      "rom": "crisplib-avr-ssd1306/logo.hex",
+      "intro": "crisplib-avr-ssd1306/intro.md",
+      "introDE": "crisplib-avr-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ssd1306/uno.json",
+      "arduino-nano": "crisplib-avr-ssd1306/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ssd1306-cowgol",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED display · Cowgol",
+      "de": "CrispLib AVR SSD1306 OLED-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ssd1306/uno.json",
+      "rom": "crisplib-avr-ssd1306/cowgol.hex",
+      "intro": "crisplib-avr-ssd1306/intro.md",
+      "introDE": "crisplib-avr-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ssd1306/uno.json",
+      "arduino-nano": "crisplib-avr-ssd1306/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ssd1306-pascal",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED display · ACK Pascal",
+      "de": "CrispLib AVR SSD1306 OLED-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ssd1306/uno.json",
+      "rom": "crisplib-avr-ssd1306/pascal.hex",
+      "intro": "crisplib-avr-ssd1306/intro.md",
+      "introDE": "crisplib-avr-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ssd1306/uno.json",
+      "arduino-nano": "crisplib-avr-ssd1306/nano.json"
+    }
   }
 ]
