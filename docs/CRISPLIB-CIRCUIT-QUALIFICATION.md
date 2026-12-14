@@ -2201,3 +2201,35 @@ done
 [5 V I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md) ·
 [SPI and I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md) ·
 [Sensor snapshot APIs and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#use-the-examples)
+
+### Individual I²C devices on Pico and Pico 2
+
+The PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 cards each
+offer **Pico** and **Pico 2** for ACK EM BASIC, CrispBASIC, CrispLogo,
+Cowgol, and ACK Pascal. They load a UF2 for Pico and an ARM ELF for
+Pico 2 with the matching schematic and 5 V device-side level shifter.
+
+The 50 firmware routes pass two cold boots, held SCL, held SDA, and a
+missing-peripheral case each. The replay checks open-drain pin release,
+idle voltages on both sides of the level shifter, and standard-mode I²C
+clock timing. It checks PCF8574 LED current and readback, both LCD rows,
+the DS3231's coherent time read, the DAC voltage, and EEPROM contents
+and write-cycle delay. The HD44780 examples send strings in all five
+languages. Existing STC89 device replays use the same electrical
+assertions.
+
+Each board and device has an editable CrispBASIC ZIP recipe. The ten
+edited programs were rebuilt and the results replayed against the
+saved circuits. Testing covers the wired simulators.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-pico-i2c-device.mjs "$device" "$examples/crisplib-pico-$device/$lang.uf2" --pico
+    node scripts/verify-crisplib-pico-i2c-device.mjs "$device" "$examples/crisplib-pico2-$device/$lang.elf"
+  done
+done
+```
+
+[Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-device-cards.md)

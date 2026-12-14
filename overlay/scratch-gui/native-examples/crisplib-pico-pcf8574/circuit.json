@@ -1,0 +1,621 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 172,
+      "y": 40,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 289,
+      "y": 41,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "supply3v3",
+      "kind": "battery",
+      "x": 55,
+      "y": 40,
+      "params": {
+        "volts": 3.3
+      }
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 370,
+      "y": 188,
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 132,
+      "y": 245,
+      "terminals": [
+        "3v3",
+        "gnd_1",
+        "gp5",
+        "gp4"
+      ],
+      "params": {}
+    },
+    {
+      "id": "expander",
+      "kind": "pcf8574",
+      "x": 555,
+      "y": 300,
+      "terminals": [
+        "sda",
+        "scl",
+        "vcc",
+        "gnd",
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "int",
+        "a0",
+        "a1",
+        "a2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "expButton",
+      "kind": "button",
+      "x": 760,
+      "y": 230,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "pressed": true
+      }
+    },
+    {
+      "id": "expLedR",
+      "kind": "resistor",
+      "x": 705,
+      "y": 100,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "expLed",
+      "kind": "led",
+      "x": 800,
+      "y": 100,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "yellow",
+        "vf": 2
+      }
+    },
+    {
+      "id": "probeR1",
+      "kind": "resistor",
+      "x": 725,
+      "y": 400,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000000
+      }
+    },
+    {
+      "id": "probeR3",
+      "kind": "resistor",
+      "x": 670,
+      "y": 460,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000000
+      }
+    },
+    {
+      "id": "probeR4",
+      "kind": "resistor",
+      "x": 725,
+      "y": 460,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000000
+      }
+    },
+    {
+      "id": "probeR5",
+      "kind": "resistor",
+      "x": 780,
+      "y": 460,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000000
+      }
+    },
+    {
+      "id": "probeR6",
+      "kind": "resistor",
+      "x": 670,
+      "y": 520,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000000
+      }
+    },
+    {
+      "id": "probeR7",
+      "kind": "resistor",
+      "x": 725,
+      "y": 520,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000000
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 320,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 455,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "logic-power-ground",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "logic-power-level",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "level-power-5v",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "level-ground",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "scl-low-side",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv1"
+      }
+    },
+    {
+      "id": "sda-low-side",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv2"
+      }
+    },
+    {
+      "id": "pico-vdd",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      }
+    },
+    {
+      "id": "pico-ground",
+      "from": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-expander-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "expander",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "VCC-vcc-expLedR-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "expLedR",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "GND-gnd-expander-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "expander",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "GND-gnd-expander-a0",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "expander",
+        "terminal": "a0"
+      }
+    },
+    {
+      "id": "GND-gnd-expander-a1",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "expander",
+        "terminal": "a1"
+      }
+    },
+    {
+      "id": "GND-gnd-expander-a2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "expander",
+        "terminal": "a2"
+      }
+    },
+    {
+      "id": "GND-gnd-expButton-b",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "expButton",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.7-expander-sda",
+      "from": {
+        "part": "level",
+        "terminal": "hv2"
+      },
+      "to": {
+        "part": "expander",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "MCU-P1.6-expander-scl",
+      "from": {
+        "part": "level",
+        "terminal": "hv1"
+      },
+      "to": {
+        "part": "expander",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "expander-p0-expButton-a",
+      "from": {
+        "part": "expander",
+        "terminal": "p0"
+      },
+      "to": {
+        "part": "expButton",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "expander-p2-expLed-cathode",
+      "from": {
+        "part": "expander",
+        "terminal": "p2"
+      },
+      "to": {
+        "part": "expLed",
+        "terminal": "cathode"
+      }
+    },
+    {
+      "id": "expLedR-b-expLed-anode",
+      "from": {
+        "part": "expLedR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "expLed",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "peripheral-w43",
+      "from": {
+        "part": "expander",
+        "terminal": "p1"
+      },
+      "to": {
+        "part": "probeR1",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "peripheral-w44",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "probeR1",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "peripheral-w45",
+      "from": {
+        "part": "expander",
+        "terminal": "p3"
+      },
+      "to": {
+        "part": "probeR3",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "peripheral-w46",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "probeR3",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "peripheral-w47",
+      "from": {
+        "part": "expander",
+        "terminal": "p4"
+      },
+      "to": {
+        "part": "probeR4",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "peripheral-w48",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "probeR4",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "peripheral-w49",
+      "from": {
+        "part": "expander",
+        "terminal": "p5"
+      },
+      "to": {
+        "part": "probeR5",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "peripheral-w50",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "probeR5",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "peripheral-w51",
+      "from": {
+        "part": "expander",
+        "terminal": "p6"
+      },
+      "to": {
+        "part": "probeR6",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "peripheral-w52",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "probeR6",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "peripheral-w53",
+      "from": {
+        "part": "expander",
+        "terminal": "p7"
+      },
+      "to": {
+        "part": "probeR7",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "peripheral-w54",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "probeR7",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.6-pullScl-b",
+      "from": {
+        "part": "level",
+        "terminal": "hv1"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.7-pullSda-b",
+      "from": {
+        "part": "level",
+        "terminal": "hv2"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    }
+  ]
+}

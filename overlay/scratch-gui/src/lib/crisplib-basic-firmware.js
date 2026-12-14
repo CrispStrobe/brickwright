@@ -120,6 +120,24 @@ const picoProfiles = ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-
     fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
 }));
 
+const standaloneI2cDevices = [
+    ['pcf8574', 'PCF8574 expander', 'PCF8574-Portexpander'],
+    ['mcp4725', 'MCP4725 DAC', 'MCP4725-DAC'],
+    ['at24c02', 'AT24C02 EEPROM', 'AT24C02-EEPROM'],
+    ['ds3231', 'DS3231 clock', 'DS3231-Uhr'],
+    ['hd44780', 'HD44780 16×2 display', 'HD44780-16×2-Anzeige']
+];
+
+const picoI2cProfiles = [
+    ['pico', 'Pico RP2040', 'uf2'],
+    ['pico2', 'Pico 2 (RP2350)', 'elf']
+].flatMap(([board, name, extension]) => standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+    id: `${board}-${scenario}`, group: 'rp2040',
+    label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`,
+    fixture: `crisplib-${board}-${scenario}/circuit.json`, args: [scenario, 'build', board], extension
+})));
+
+
 const pico2Profiles = [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 'l293d',
     'i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].map(scenario => ({
     id: 'pico2-' + scenario, group: 'rp2040',
@@ -140,11 +158,7 @@ const stc89Profiles = [
     ['shift-registers', 'Shift registers and seven-segment digit', 'Schieberegister und Siebensegmentanzeige'],
     ['tmp36', 'TMP36 temperature', 'TMP36-Temperatur'],
     ['keypad', '4×4 keypad', '4×4-Tastenfeld'],
-    ['pcf8574', 'PCF8574 expander', 'PCF8574-Portexpander'],
-    ['mcp4725', 'MCP4725 DAC', 'MCP4725-DAC'],
-    ['at24c02', 'AT24C02 EEPROM', 'AT24C02-EEPROM'],
-    ['ds3231', 'DS3231 clock', 'DS3231-Uhr'],
-    ['hd44780', 'HD44780 16×2 display', 'HD44780-16×2-Anzeige'],
+    ...standaloneI2cDevices,
     ['tcs34725', 'TCS34725 color sensor', 'TCS34725-Farbsensor'],
     ['ina219', 'INA219 current and bus voltage', 'INA219 Strom und Busspannung'],
     ['mpu6050', 'MPU6050 motion sensor', 'MPU6050-Bewegungssensor'],
@@ -181,7 +195,7 @@ const viaProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
 }));
 
 export const crispBasicFirmwareProfiles = Object.freeze([
-    ...stm32Profiles, ...picoProfiles, ...pico2Profiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
+    ...stm32Profiles, ...picoProfiles, ...pico2Profiles, ...picoI2cProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
     ...retroDisplays.map(scenario => ({
         id: `via-${scenario}`, ...profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22'),
         group: 'w65c22', builder: 'w65c22-i2c', fixture: `crisplib-via-${scenario}/circuit.json`,

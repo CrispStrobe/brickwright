@@ -34,3 +34,16 @@ export function clockFrames(trace, completedOnly = false) {
         return {...record, values, ack};
     });
 }
+
+export function assertStandardMode(trace) {
+    let lastClockEdge;
+    for (const edge of trace) {
+        if (lastClockEdge?.scl === edge.scl) continue;
+        if (lastClockEdge) {
+            const minimumUs = lastClockEdge.scl ? 4 : 4.7;
+            assert.ok(edge.time - lastClockEdge.time >= minimumUs,
+                `I²C clock changed too soon: ${JSON.stringify([lastClockEdge, edge])}`);
+        }
+        lastClockEdge = edge;
+    }
+}

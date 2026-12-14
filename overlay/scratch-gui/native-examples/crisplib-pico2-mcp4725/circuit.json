@@ -1,0 +1,321 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 172,
+      "y": 40,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 289,
+      "y": 41,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "supply3v3",
+      "kind": "battery",
+      "x": 55,
+      "y": 40,
+      "params": {
+        "volts": 3.3
+      }
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 370,
+      "y": 188,
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 132,
+      "y": 245,
+      "terminals": [
+        "3v3",
+        "gnd_1",
+        "gp5",
+        "gp4"
+      ],
+      "params": {
+        "variant": "pico2"
+      }
+    },
+    {
+      "id": "dac",
+      "kind": "mcp4725",
+      "x": 650,
+      "y": 300,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "a0",
+        "out"
+      ],
+      "params": {}
+    },
+    {
+      "id": "dacLoad",
+      "kind": "resistor",
+      "x": 785,
+      "y": 315,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 100000
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 320,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 455,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "logic-power-ground",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "logic-power-level",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "level-power-5v",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "level-ground",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "scl-low-side",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv1"
+      }
+    },
+    {
+      "id": "sda-low-side",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv2"
+      }
+    },
+    {
+      "id": "pico-vdd",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      }
+    },
+    {
+      "id": "pico-ground",
+      "from": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-dac-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "VCC-vcc-dac-a0",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "a0"
+      }
+    },
+    {
+      "id": "GND-gnd-dac-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "GND-gnd-dacLoad-b",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "dacLoad",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.6-dac-scl",
+      "from": {
+        "part": "level",
+        "terminal": "hv1"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "MCU-P1.7-dac-sda",
+      "from": {
+        "part": "level",
+        "terminal": "hv2"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "dac-out-dacLoad-a",
+      "from": {
+        "part": "dac",
+        "terminal": "out"
+      },
+      "to": {
+        "part": "dacLoad",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "MCU-P1.6-pullScl-b",
+      "from": {
+        "part": "level",
+        "terminal": "hv1"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.7-pullSda-b",
+      "from": {
+        "part": "level",
+        "terminal": "hv2"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    }
+  ]
+}

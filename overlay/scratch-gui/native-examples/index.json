@@ -9873,5 +9873,880 @@
     },
     "kind": "circuit",
     "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pcf8574-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 PCF8574 expander · ACK EM BASIC",
+      "de": "CrispLib Pico 2 PCF8574-Portexpander · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-pcf8574/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/ack-basic.elf",
+      "intro": "crisplib-pico2-pcf8574/intro.md",
+      "introDE": "crisplib-pico2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pcf8574-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 PCF8574 expander · CrispBASIC",
+      "de": "CrispLib Pico 2 PCF8574-Portexpander · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-pcf8574/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/crispbasic.elf",
+      "intro": "crisplib-pico2-pcf8574/intro.md",
+      "introDE": "crisplib-pico2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pcf8574-logo",
+    "title": {
+      "en": "CrispLib Pico 2 PCF8574 expander · CrispLogo",
+      "de": "CrispLib Pico 2 PCF8574-Portexpander · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-pcf8574/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/logo.elf",
+      "intro": "crisplib-pico2-pcf8574/intro.md",
+      "introDE": "crisplib-pico2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pcf8574-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 PCF8574 expander · Cowgol",
+      "de": "CrispLib Pico 2 PCF8574-Portexpander · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-pcf8574/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/cowgol.elf",
+      "intro": "crisplib-pico2-pcf8574/intro.md",
+      "introDE": "crisplib-pico2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pcf8574-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 PCF8574 expander · ACK Pascal",
+      "de": "CrispLib Pico 2 PCF8574-Portexpander · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-pcf8574/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/pascal.elf",
+      "intro": "crisplib-pico2-pcf8574/intro.md",
+      "introDE": "crisplib-pico2-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-hd44780-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 HD44780 16×2 display · ACK EM BASIC",
+      "de": "CrispLib Pico 2 HD44780-16×2-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-hd44780/circuit.json",
+      "rom": "crisplib-pico2-hd44780/ack-basic.elf",
+      "intro": "crisplib-pico2-hd44780/intro.md",
+      "introDE": "crisplib-pico2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-hd44780-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 HD44780 16×2 display · CrispBASIC",
+      "de": "CrispLib Pico 2 HD44780-16×2-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-hd44780/circuit.json",
+      "rom": "crisplib-pico2-hd44780/crispbasic.elf",
+      "intro": "crisplib-pico2-hd44780/intro.md",
+      "introDE": "crisplib-pico2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-hd44780-logo",
+    "title": {
+      "en": "CrispLib Pico 2 HD44780 16×2 display · CrispLogo",
+      "de": "CrispLib Pico 2 HD44780-16×2-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-hd44780/circuit.json",
+      "rom": "crisplib-pico2-hd44780/logo.elf",
+      "intro": "crisplib-pico2-hd44780/intro.md",
+      "introDE": "crisplib-pico2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-hd44780-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 HD44780 16×2 display · Cowgol",
+      "de": "CrispLib Pico 2 HD44780-16×2-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-hd44780/circuit.json",
+      "rom": "crisplib-pico2-hd44780/cowgol.elf",
+      "intro": "crisplib-pico2-hd44780/intro.md",
+      "introDE": "crisplib-pico2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-hd44780-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 HD44780 16×2 display · ACK Pascal",
+      "de": "CrispLib Pico 2 HD44780-16×2-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-hd44780/circuit.json",
+      "rom": "crisplib-pico2-hd44780/pascal.elf",
+      "intro": "crisplib-pico2-hd44780/intro.md",
+      "introDE": "crisplib-pico2-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ds3231-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 DS3231 clock · ACK EM BASIC",
+      "de": "CrispLib Pico 2 DS3231-Uhr · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ds3231/circuit.json",
+      "rom": "crisplib-pico2-ds3231/ack-basic.elf",
+      "intro": "crisplib-pico2-ds3231/intro.md",
+      "introDE": "crisplib-pico2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ds3231-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 DS3231 clock · CrispBASIC",
+      "de": "CrispLib Pico 2 DS3231-Uhr · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ds3231/circuit.json",
+      "rom": "crisplib-pico2-ds3231/crispbasic.elf",
+      "intro": "crisplib-pico2-ds3231/intro.md",
+      "introDE": "crisplib-pico2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ds3231-logo",
+    "title": {
+      "en": "CrispLib Pico 2 DS3231 clock · CrispLogo",
+      "de": "CrispLib Pico 2 DS3231-Uhr · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ds3231/circuit.json",
+      "rom": "crisplib-pico2-ds3231/logo.elf",
+      "intro": "crisplib-pico2-ds3231/intro.md",
+      "introDE": "crisplib-pico2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ds3231-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 DS3231 clock · Cowgol",
+      "de": "CrispLib Pico 2 DS3231-Uhr · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ds3231/circuit.json",
+      "rom": "crisplib-pico2-ds3231/cowgol.elf",
+      "intro": "crisplib-pico2-ds3231/intro.md",
+      "introDE": "crisplib-pico2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-ds3231-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 DS3231 clock · ACK Pascal",
+      "de": "CrispLib Pico 2 DS3231-Uhr · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-ds3231/circuit.json",
+      "rom": "crisplib-pico2-ds3231/pascal.elf",
+      "intro": "crisplib-pico2-ds3231/intro.md",
+      "introDE": "crisplib-pico2-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp4725-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 MCP4725 DAC · ACK EM BASIC",
+      "de": "CrispLib Pico 2 MCP4725-DAC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp4725/circuit.json",
+      "rom": "crisplib-pico2-mcp4725/ack-basic.elf",
+      "intro": "crisplib-pico2-mcp4725/intro.md",
+      "introDE": "crisplib-pico2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp4725-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 MCP4725 DAC · CrispBASIC",
+      "de": "CrispLib Pico 2 MCP4725-DAC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp4725/circuit.json",
+      "rom": "crisplib-pico2-mcp4725/crispbasic.elf",
+      "intro": "crisplib-pico2-mcp4725/intro.md",
+      "introDE": "crisplib-pico2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp4725-logo",
+    "title": {
+      "en": "CrispLib Pico 2 MCP4725 DAC · CrispLogo",
+      "de": "CrispLib Pico 2 MCP4725-DAC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp4725/circuit.json",
+      "rom": "crisplib-pico2-mcp4725/logo.elf",
+      "intro": "crisplib-pico2-mcp4725/intro.md",
+      "introDE": "crisplib-pico2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp4725-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 MCP4725 DAC · Cowgol",
+      "de": "CrispLib Pico 2 MCP4725-DAC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp4725/circuit.json",
+      "rom": "crisplib-pico2-mcp4725/cowgol.elf",
+      "intro": "crisplib-pico2-mcp4725/intro.md",
+      "introDE": "crisplib-pico2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-mcp4725-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 MCP4725 DAC · ACK Pascal",
+      "de": "CrispLib Pico 2 MCP4725-DAC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-mcp4725/circuit.json",
+      "rom": "crisplib-pico2-mcp4725/pascal.elf",
+      "intro": "crisplib-pico2-mcp4725/intro.md",
+      "introDE": "crisplib-pico2-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-at24c02-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 AT24C02 EEPROM · ACK EM BASIC",
+      "de": "CrispLib Pico 2 AT24C02-EEPROM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-at24c02/circuit.json",
+      "rom": "crisplib-pico2-at24c02/ack-basic.elf",
+      "intro": "crisplib-pico2-at24c02/intro.md",
+      "introDE": "crisplib-pico2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-at24c02-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 AT24C02 EEPROM · CrispBASIC",
+      "de": "CrispLib Pico 2 AT24C02-EEPROM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-at24c02/circuit.json",
+      "rom": "crisplib-pico2-at24c02/crispbasic.elf",
+      "intro": "crisplib-pico2-at24c02/intro.md",
+      "introDE": "crisplib-pico2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-at24c02-logo",
+    "title": {
+      "en": "CrispLib Pico 2 AT24C02 EEPROM · CrispLogo",
+      "de": "CrispLib Pico 2 AT24C02-EEPROM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-at24c02/circuit.json",
+      "rom": "crisplib-pico2-at24c02/logo.elf",
+      "intro": "crisplib-pico2-at24c02/intro.md",
+      "introDE": "crisplib-pico2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-at24c02-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 AT24C02 EEPROM · Cowgol",
+      "de": "CrispLib Pico 2 AT24C02-EEPROM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-at24c02/circuit.json",
+      "rom": "crisplib-pico2-at24c02/cowgol.elf",
+      "intro": "crisplib-pico2-at24c02/intro.md",
+      "introDE": "crisplib-pico2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-at24c02-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 AT24C02 EEPROM · ACK Pascal",
+      "de": "CrispLib Pico 2 AT24C02-EEPROM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-at24c02/circuit.json",
+      "rom": "crisplib-pico2-at24c02/pascal.elf",
+      "intro": "crisplib-pico2-at24c02/intro.md",
+      "introDE": "crisplib-pico2-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico-pcf8574-ack-basic",
+    "title": {
+      "en": "CrispLib Pico PCF8574 expander · ACK EM BASIC",
+      "de": "CrispLib Pico PCF8574-Portexpander · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-pcf8574/circuit.json",
+      "rom": "crisplib-pico-pcf8574/ack-basic.uf2",
+      "intro": "crisplib-pico-pcf8574/intro.md",
+      "introDE": "crisplib-pico-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-pcf8574-crispbasic",
+    "title": {
+      "en": "CrispLib Pico PCF8574 expander · CrispBASIC",
+      "de": "CrispLib Pico PCF8574-Portexpander · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-pcf8574/circuit.json",
+      "rom": "crisplib-pico-pcf8574/crispbasic.uf2",
+      "intro": "crisplib-pico-pcf8574/intro.md",
+      "introDE": "crisplib-pico-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-pcf8574-logo",
+    "title": {
+      "en": "CrispLib Pico PCF8574 expander · CrispLogo",
+      "de": "CrispLib Pico PCF8574-Portexpander · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-pcf8574/circuit.json",
+      "rom": "crisplib-pico-pcf8574/logo.uf2",
+      "intro": "crisplib-pico-pcf8574/intro.md",
+      "introDE": "crisplib-pico-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-pcf8574-cowgol",
+    "title": {
+      "en": "CrispLib Pico PCF8574 expander · Cowgol",
+      "de": "CrispLib Pico PCF8574-Portexpander · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-pcf8574/circuit.json",
+      "rom": "crisplib-pico-pcf8574/cowgol.uf2",
+      "intro": "crisplib-pico-pcf8574/intro.md",
+      "introDE": "crisplib-pico-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-pcf8574-pascal",
+    "title": {
+      "en": "CrispLib Pico PCF8574 expander · ACK Pascal",
+      "de": "CrispLib Pico PCF8574-Portexpander · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-pcf8574/circuit.json",
+      "rom": "crisplib-pico-pcf8574/pascal.uf2",
+      "intro": "crisplib-pico-pcf8574/intro.md",
+      "introDE": "crisplib-pico-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-hd44780-ack-basic",
+    "title": {
+      "en": "CrispLib Pico HD44780 16×2 display · ACK EM BASIC",
+      "de": "CrispLib Pico HD44780-16×2-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-hd44780/circuit.json",
+      "rom": "crisplib-pico-hd44780/ack-basic.uf2",
+      "intro": "crisplib-pico-hd44780/intro.md",
+      "introDE": "crisplib-pico-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-hd44780-crispbasic",
+    "title": {
+      "en": "CrispLib Pico HD44780 16×2 display · CrispBASIC",
+      "de": "CrispLib Pico HD44780-16×2-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-hd44780/circuit.json",
+      "rom": "crisplib-pico-hd44780/crispbasic.uf2",
+      "intro": "crisplib-pico-hd44780/intro.md",
+      "introDE": "crisplib-pico-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-hd44780-logo",
+    "title": {
+      "en": "CrispLib Pico HD44780 16×2 display · CrispLogo",
+      "de": "CrispLib Pico HD44780-16×2-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-hd44780/circuit.json",
+      "rom": "crisplib-pico-hd44780/logo.uf2",
+      "intro": "crisplib-pico-hd44780/intro.md",
+      "introDE": "crisplib-pico-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-hd44780-cowgol",
+    "title": {
+      "en": "CrispLib Pico HD44780 16×2 display · Cowgol",
+      "de": "CrispLib Pico HD44780-16×2-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-hd44780/circuit.json",
+      "rom": "crisplib-pico-hd44780/cowgol.uf2",
+      "intro": "crisplib-pico-hd44780/intro.md",
+      "introDE": "crisplib-pico-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-hd44780-pascal",
+    "title": {
+      "en": "CrispLib Pico HD44780 16×2 display · ACK Pascal",
+      "de": "CrispLib Pico HD44780-16×2-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-hd44780/circuit.json",
+      "rom": "crisplib-pico-hd44780/pascal.uf2",
+      "intro": "crisplib-pico-hd44780/intro.md",
+      "introDE": "crisplib-pico-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ds3231-ack-basic",
+    "title": {
+      "en": "CrispLib Pico DS3231 clock · ACK EM BASIC",
+      "de": "CrispLib Pico DS3231-Uhr · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ds3231/circuit.json",
+      "rom": "crisplib-pico-ds3231/ack-basic.uf2",
+      "intro": "crisplib-pico-ds3231/intro.md",
+      "introDE": "crisplib-pico-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ds3231-crispbasic",
+    "title": {
+      "en": "CrispLib Pico DS3231 clock · CrispBASIC",
+      "de": "CrispLib Pico DS3231-Uhr · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ds3231/circuit.json",
+      "rom": "crisplib-pico-ds3231/crispbasic.uf2",
+      "intro": "crisplib-pico-ds3231/intro.md",
+      "introDE": "crisplib-pico-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ds3231-logo",
+    "title": {
+      "en": "CrispLib Pico DS3231 clock · CrispLogo",
+      "de": "CrispLib Pico DS3231-Uhr · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ds3231/circuit.json",
+      "rom": "crisplib-pico-ds3231/logo.uf2",
+      "intro": "crisplib-pico-ds3231/intro.md",
+      "introDE": "crisplib-pico-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ds3231-cowgol",
+    "title": {
+      "en": "CrispLib Pico DS3231 clock · Cowgol",
+      "de": "CrispLib Pico DS3231-Uhr · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ds3231/circuit.json",
+      "rom": "crisplib-pico-ds3231/cowgol.uf2",
+      "intro": "crisplib-pico-ds3231/intro.md",
+      "introDE": "crisplib-pico-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-ds3231-pascal",
+    "title": {
+      "en": "CrispLib Pico DS3231 clock · ACK Pascal",
+      "de": "CrispLib Pico DS3231-Uhr · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-ds3231/circuit.json",
+      "rom": "crisplib-pico-ds3231/pascal.uf2",
+      "intro": "crisplib-pico-ds3231/intro.md",
+      "introDE": "crisplib-pico-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp4725-ack-basic",
+    "title": {
+      "en": "CrispLib Pico MCP4725 DAC · ACK EM BASIC",
+      "de": "CrispLib Pico MCP4725-DAC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp4725/circuit.json",
+      "rom": "crisplib-pico-mcp4725/ack-basic.uf2",
+      "intro": "crisplib-pico-mcp4725/intro.md",
+      "introDE": "crisplib-pico-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp4725-crispbasic",
+    "title": {
+      "en": "CrispLib Pico MCP4725 DAC · CrispBASIC",
+      "de": "CrispLib Pico MCP4725-DAC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp4725/circuit.json",
+      "rom": "crisplib-pico-mcp4725/crispbasic.uf2",
+      "intro": "crisplib-pico-mcp4725/intro.md",
+      "introDE": "crisplib-pico-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp4725-logo",
+    "title": {
+      "en": "CrispLib Pico MCP4725 DAC · CrispLogo",
+      "de": "CrispLib Pico MCP4725-DAC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp4725/circuit.json",
+      "rom": "crisplib-pico-mcp4725/logo.uf2",
+      "intro": "crisplib-pico-mcp4725/intro.md",
+      "introDE": "crisplib-pico-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp4725-cowgol",
+    "title": {
+      "en": "CrispLib Pico MCP4725 DAC · Cowgol",
+      "de": "CrispLib Pico MCP4725-DAC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp4725/circuit.json",
+      "rom": "crisplib-pico-mcp4725/cowgol.uf2",
+      "intro": "crisplib-pico-mcp4725/intro.md",
+      "introDE": "crisplib-pico-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-mcp4725-pascal",
+    "title": {
+      "en": "CrispLib Pico MCP4725 DAC · ACK Pascal",
+      "de": "CrispLib Pico MCP4725-DAC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-mcp4725/circuit.json",
+      "rom": "crisplib-pico-mcp4725/pascal.uf2",
+      "intro": "crisplib-pico-mcp4725/intro.md",
+      "introDE": "crisplib-pico-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-at24c02-ack-basic",
+    "title": {
+      "en": "CrispLib Pico AT24C02 EEPROM · ACK EM BASIC",
+      "de": "CrispLib Pico AT24C02-EEPROM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-at24c02/circuit.json",
+      "rom": "crisplib-pico-at24c02/ack-basic.uf2",
+      "intro": "crisplib-pico-at24c02/intro.md",
+      "introDE": "crisplib-pico-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-at24c02-crispbasic",
+    "title": {
+      "en": "CrispLib Pico AT24C02 EEPROM · CrispBASIC",
+      "de": "CrispLib Pico AT24C02-EEPROM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-at24c02/circuit.json",
+      "rom": "crisplib-pico-at24c02/crispbasic.uf2",
+      "intro": "crisplib-pico-at24c02/intro.md",
+      "introDE": "crisplib-pico-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-at24c02-logo",
+    "title": {
+      "en": "CrispLib Pico AT24C02 EEPROM · CrispLogo",
+      "de": "CrispLib Pico AT24C02-EEPROM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-at24c02/circuit.json",
+      "rom": "crisplib-pico-at24c02/logo.uf2",
+      "intro": "crisplib-pico-at24c02/intro.md",
+      "introDE": "crisplib-pico-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-at24c02-cowgol",
+    "title": {
+      "en": "CrispLib Pico AT24C02 EEPROM · Cowgol",
+      "de": "CrispLib Pico AT24C02-EEPROM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-at24c02/circuit.json",
+      "rom": "crisplib-pico-at24c02/cowgol.uf2",
+      "intro": "crisplib-pico-at24c02/intro.md",
+      "introDE": "crisplib-pico-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-at24c02-pascal",
+    "title": {
+      "en": "CrispLib Pico AT24C02 EEPROM · ACK Pascal",
+      "de": "CrispLib Pico AT24C02-EEPROM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-at24c02/circuit.json",
+      "rom": "crisplib-pico-at24c02/pascal.uf2",
+      "intro": "crisplib-pico-at24c02/intro.md",
+      "introDE": "crisplib-pico-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

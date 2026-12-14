@@ -142,11 +142,12 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
         ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => `microbit-v2-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico'}]),
-        ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo']
-            .map(scenario => `pico-${scenario}`));
+        ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo',
+            'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780'].map(scenario => `pico-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico', params: {variant: 'pico2'}}]),
         [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 'l293d',
-            'i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].map(scenario => 'pico2-' + scenario));
+            'i2c-peripherals', 'spi-sensors', 'sensor-snapshots', 'pcf8574', 'mcp4725',
+            'at24c02', 'ds3231', 'hd44780'].map(scenario => 'pico2-' + scenario));
     for (const board of ['stm32f030', 'stm32g030']) {
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
             ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo']
