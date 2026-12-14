@@ -34,12 +34,16 @@ exports; NA-10 completes only when it returns the requested runnable package.
 ## 386DX on a breadboard and functional PC
 
 The [wired 386DX milestones](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
-track W386-00 through W386-14. Start with the bw-board CPU and the Harris 286
-bus qualification patterns. The first lesson uses an owned reset EPROM,
-wired POST and four SRAM byte lanes. Its tests must see the reset fetch,
-READY# waits, byte selection and resulting errors when a data lane is
-disconnected. Qualify accelerated wired execution against clock stepping
-before extending the lesson to ISA, DOS and protected mode.
+track W386-00 through W386-14. The supplier lessons now execute the
+owned reset ROM, exercise four SRAM lanes and POST, and echo serial
+input through a wired COM1 UART. The exact supplier pins and Machines
+and Controller changes are staged for built-app acceptance.
+
+Next, wire PIC and PIT register accesses and timer output, then qualify
+interrupt acknowledge and ordered bus ownership changes. Compare the
+accelerated wired region with clock stepping before claiming equivalent
+execution. ISA, DOS and protected-mode exercises need the same edited
+circuit to drive the guest's I/O.
 
 The [functional 386 plan](docs/TARGET-EMULATOR-PERFORMANCE.md#functional-386-performance)
 evaluates Tiny386 with one backend owning CPU, memory, virtual time and

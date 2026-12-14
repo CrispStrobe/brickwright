@@ -22,10 +22,11 @@ An interpreter/VM or WebView package does not close a native-program AOT task.
 
 ## 386 machines
 
-- [ ] **W386-00 through W386-14.** Build a circuit-driven 386DX with
-  clock-stepped and accelerated modes. First prove an original reset ROM,
-  wired POST and SRAM, then qualify interrupts, ISA devices, DOS and
-  protected mode. [Wired 386DX roadmap](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
+- [ ] **Wired 386DX lessons.** The SRAM/POST and byte-level COM1 suppliers
+  have landed. Complete Brickwright's built-app acceptance for Machines,
+  Circuit and Controller, then wire PIC, PIT and ISA. DOS, protected
+  mode, and parity between clock-stepped and accelerated execution
+  remain open. [Wired 386DX roadmap](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
 - [ ] **Functional 386 PC.** Prototype Tiny386 for the existing functional
   PC route. Batch UI traffic at execution boundaries. Compare throughput,
   responsiveness and hardware-facing behavior across browser and native
