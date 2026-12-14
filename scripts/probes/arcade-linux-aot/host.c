@@ -87,12 +87,17 @@ static struct {
 } camera = {.follow = -1};
 static struct arcade_tilemap *tilemap;
 static uint64_t tilemap_generation;
-enum { MAX_TILE_OVERLAP_HANDLERS = 16 };
+enum { MAX_LOCATION_HANDLERS = 16 };
+static struct wall_handler {
+    unsigned slots;
+    arcade_location_callback callback;
+} wall_handlers[MAX_LOCATION_HANDLERS];
+static unsigned wall_handler_count;
 static struct tile_overlap_handler {
     unsigned slots;
     const struct arcade_image *tile;
-    void (*callback)(unsigned, int32_t, int32_t);
-} tile_overlap_handlers[MAX_TILE_OVERLAP_HANDLERS];
+    arcade_location_callback callback;
+} tile_overlap_handlers[MAX_LOCATION_HANDLERS];
 static unsigned tile_overlap_count, tile_overlap_slots;
 static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
@@ -528,6 +533,22 @@ static bool blocks_on_wall(const struct arcade_sprite *sprite) {
 enum axis_wall_response { WALL_NONE, WALL_STOP, WALL_BOUNCE };
 struct motion_wall_response { enum axis_wall_response x, y; };
 
+void game_register_wall_hit(unsigned slots, arcade_location_callback callback) {
+    if (wall_handler_count == MAX_LOCATION_HANDLERS) {
+        SDL_SetError("Too many Arcade wall hit callbacks");
+        fail("Register Arcade wall hit");
+    }
+    wall_handlers[wall_handler_count++] = (struct wall_handler){slots, callback};
+}
+
+static void dispatch_wall_hits(unsigned slot, int32_t column, int32_t row) {
+    // The pinned runtime selects every handler for this hit before running any of them.
+    for (unsigned index = 0; index < wall_handler_count; index++) {
+        const struct wall_handler *handler = &wall_handlers[index];
+        if (handler->slots & (1u << slot)) handler->callback(slot, column, row);
+    }
+}
+
 static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_tilemap *map, struct wall_bounds ink,
         bool horizontal, bool forward, int64_t other_delta) {
     struct arcade_sprite *sprite = &sprites[slot];
@@ -559,7 +580,7 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
     if (horizontal) sprite->x_fp = SUBPIXELS * start + sprite->width * HALF_PIXEL;
     else sprite->y_fp = SUBPIXELS * start + sprite->height * HALF_PIXEL;
     for (unsigned i = 0; i < count && blocks_on_wall(sprite); i++) {
-        arcade_hit_wall(slot, hits[i].column, hits[i].row);
+        dispatch_wall_hits(slot, hits[i].column, hits[i].row);
     }
     if (sprite->flags & ARCADE_DESTROY_ON_WALL) game_destroy(slot);
     if (!blocks_on_wall(sprite)) return WALL_NONE;
@@ -576,8 +597,8 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
 }
 
 void game_register_tile_overlap(unsigned slots, const struct arcade_image *tile,
-        void (*callback)(unsigned, int32_t, int32_t)) {
-    if (tile_overlap_count == MAX_TILE_OVERLAP_HANDLERS) {
+        arcade_location_callback callback) {
+    if (tile_overlap_count == MAX_LOCATION_HANDLERS) {
         SDL_SetError("Too many Arcade tile overlap callbacks");
         fail("Register Arcade tile overlap");
     }

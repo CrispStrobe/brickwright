@@ -89,6 +89,10 @@ const fixtures = {
         filename: 'acceleration-game.ts',
         commands: ['+right@20', 'wait=20', 'wait=20', '-right@20', ...Array(6).fill('wait=20')]
     },
+    wallRegistrations: {
+        filename: 'wall-registrations-game.ts',
+        commands: Array(6).fill('wait=20')
+    },
     tileWallResponse: {
         filename: 'tile-wall-response-game.ts',
         commands: Array(6).fill('wait=20')
@@ -170,6 +174,7 @@ const velocityWalls = fixture === 'velocityWalls';
 const steering = fixture === 'steering';
 const screenEdges = fixture === 'screenEdges';
 const tileWallResponse = fixture === 'tileWallResponse';
+const wallRegistrations = fixture === 'wallRegistrations';
 const acceleration = fixture === 'acceleration';
 const movingOverlap = fixture === 'movingOverlap';
 const overlapRegistrations = fixture === 'overlapRegistrations';
@@ -293,6 +298,12 @@ if (lifetime) {
     assert.deepEqual(poses.slice(0, 4).map(pose => pose[2][1]), [36, 37.19921875, 38, 34.40234375]);
     assert.equal(poses[7][0][1] - poses[8][0][1], 5, 'Acceleration averages old velocity with capped speed');
     assert.equal(poses[8][0][1] - poses[9][0][1], 10, 'Velocity stays capped at 500 pixels/s');
+} else if (wallRegistrations) {
+    const horizontal = [37, 38, 32, 26, 20, 14, 8];
+    assert.deepEqual(native.map(positions), horizontal.map((x, index) => [
+        [0, x, 24, 4, 4], [1, 21, index === 0 ? 60 : 62, 4, 4], [2, 32 + index * 4, 43, 4, 4],
+        ...(index === 0 ? [[3, 37, 34, 4, 4]] : []), [4, 12, 12, 2, 2]
+    ]));
 } else if (tileWallResponse) {
     const horizontal = [37, 38, 32, 26, 20, 14, 8];
     const vertical = [60, 62, 56, 50, 44, 38, 32];
@@ -438,7 +449,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !tileRegistrations && !velocityWalls && !screenEdges && !tileWallResponse && !acceleration && !movingOverlap && !overlapRegistrations) {
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls && !tileEdits && !tileContact && !tileRegistrations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -496,7 +507,7 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
+const fps = tileRegistrations || overlapRegistrations || movingOverlap || acceleration || tileWallResponse || wallRegistrations || screenEdges || steering || velocityWalls || velocity || animation || updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
 if (steering || acceleration || movingOverlap || overlapRegistrations || tileRegistrations) {
@@ -507,7 +518,7 @@ if (steering || acceleration || movingOverlap || overlapRegistrations || tileReg
             down: edge[1] === '+'});
         anchors.push((index + 1) * 2);
     }
-} else if (tileWallResponse || screenEdges || velocityWalls || velocity || animation || updates) {
+} else if (tileWallResponse || wallRegistrations || screenEdges || velocityWalls || velocity || animation || updates) {
     // The pinned simulator starts at t=0. Sample between its 20 ms frames.
     anchors.push(...commands.map((_, index) => 2 * (index + 1)));
 } else if (events) {
@@ -608,6 +619,13 @@ for (const [index, sampleIndex] of anchors.entries()) {
         const color = index < 3 ? 'ff8135' : index < 7 ? '78dc52' : '249ca3';
         assert.equal(colorAt(actual, 11, 11), color, `Acceleration and friction indicator in frame ${index}`);
     }
+    if (wallRegistrations) {
+        const [horizontal, vertical, ghost] = positions(native[index]);
+        const spriteColors = [horizontal, vertical, ghost].map(([, x, y]) => colorAt(actual, x - 1, y - 1));
+        assert.deepEqual(spriteColors, index === 0 ? ['ff8135', 'ff8135', '249ca3'] : ['87f2ff', 'fff609', '249ca3']);
+        assert.equal(colorAt(actual, 11, 11), index === 0 ? 'ff8135' : '78dc52',
+            `Later wall handler runs after the projectile removes itself in frame ${index}`);
+    }
     if (tileWallResponse) {
         assert.equal(colorAt(actual, 11, 11), index < 2 ? 'ff8135' : '78dc52',
             `Wall handler saw the incoming projectile in frame ${index}`);
@@ -682,6 +700,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     velocityWalls: 'velocity-driven wall contact, axis stopping and tile pickup',
     steering: 'controller steering, digital diagonals, wall contact and release',
     screenEdges: 'screen containment, bounce, camera movement and off-screen cleanup',
+    wallRegistrations: 'ordered wall hit handlers, shared sprite kinds and destruction during contact',
     tileWallResponse: 'tile wall reflections, projectile destruction and ghosting',
     overlapRegistrations: 'simultaneous pairs, repeated handlers and cancellation on destruction',
     movingOverlap: 'transient sprite contacts, deferred effects and ghost filtering',
