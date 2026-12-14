@@ -304,14 +304,14 @@ test('Arcade wall masks and synchronous location fields lower into the native mo
     const emitted = lowerArcadeProbe(wallSource, 'wall-game.ts');
     assert.match(emitted, /static unsigned char tilemap_0_walls\[\] = \{/);
     assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{12, 10, 8, tilemap_0_cells, tilemap_0_images, tilemap_0_walls, \d+\};/);
-    assert.match(emitted, /arcade_hit_wall\(unsigned slot, int32_t wall_column, int32_t wall_row\)/);
+    assert.match(emitted, /arcade_wall_hit_0\(unsigned wall_slot, int32_t wall_column, int32_t wall_row\)/);
     assert.match(emitted, /wall_column[\s\S]*?wall_row/);
     assert.match(emitted, /game_flag\(0, ARCADE_GHOST_THROUGH_WALLS, true\);/);
 });
 
 for (const [label, before, after, diagnostic] of [
-    ['a duplicate registration', 'let hits = 0', 'scene.onHitWall(SpriteKind.Player, (one, two) => {})\nlet hits = 0', /one sprite wall registration/],
-    ['an absent kind', 'scene.onHitWall(SpriteKind.Player', 'scene.onHitWall(SpriteKind.Projectile', /exactly one named sprite/],
+    ['too many registrations', 'let hits = 0', 'scene.onHitWall(SpriteKind.Player, (one, two) => {})\n'.repeat(16) + 'let hits = 0', /up to 16 wall hit registrations/],
+    ['an absent kind', 'scene.onHitWall(SpriteKind.Player', 'scene.onHitWall(SpriteKind.Projectile', /at least one named sprite/],
     ['a missing location parameter', 'target: Sprite, location: tiles.Location', 'target: Sprite', /sprite and location parameters/],
     ['an unsupported location member', 'location.column === 4', 'location.x === 4', /Use column or row/],
     ['movement inside the synchronous handler', '    hits += 1', '    target.x += 1', /Move sprites outside the synchronous wall callback/],
@@ -339,7 +339,7 @@ test('controller events retain their edge and held-state queries in generated C'
 test('Arcade intervals precede frame callbacks and frame callbacks keep registration order', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/frame-update-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'frame-update-game.ts');
-    const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_hit_wall')[0];
+    const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_left')[0];
     assert.match(tick, /next_interval_0[\s\S]*?game_move\(0,[^;]*, 0\);[\s\S]*?game_move\(0, 0, 1\);/);
     assert.match(tick, /arcade_checked_number\(game_runtime_ms\(\), __FILE__, __LINE__\)/);
     assert.match(result.split('void arcade_tick')[0], /game_runtime_ms\(\)/);
@@ -496,7 +496,7 @@ test('Arcade tile wall responses lower alongside ghosting and wall callbacks', a
     assert.match(result, /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
     assert.match(result, /game_flag\(2, ARCADE_DESTROY_ON_WALL, true\)/);
     assert.match(result, /game_flag\(3, ARCADE_GHOST_THROUGH_WALLS, true\)/);
-    assert.match(result, /void arcade_hit_wall\(/);
+    assert.match(result, /game_register_wall_hit\(4, arcade_wall_hit_0\)/);
 });
 
 test('Arcade acceleration and friction lower integer reads, writes and guards', async () => {
@@ -541,4 +541,14 @@ test('Arcade tile handlers receive the triggering sprite and support repeated re
     const extra = '\nscene.onOverlapTile(SpriteKind.Player, coin, (runner, contact) => {})';
     assert.throws(() => lowerArcadeProbe(source + extra.repeat(14), 'tile-registrations-game.ts'),
         /tile-registrations-game\.ts:\d+:\d+ Use up to 16 tile overlap registrations/);
+});
+
+test('Arcade wall handlers receive the triggering sprite and preserve multiple registrations', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/wall-registrations-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'wall-registrations-game.ts');
+    const registrations = [...result.matchAll(/game_register_wall_hit\((\d+), arcade_wall_hit_(\d+)\)/g)];
+    assert.deepEqual(registrations.map(match => match.slice(1).map(Number)), [[7, 0], [7, 1], [8, 2], [8, 3]]);
+    assert.match(result, /game_sprite_velocity\(wall_slot, true, __FILE__, __LINE__\)/);
+    assert.match(result, /game_image\(wall_slot, 4, 4, pixels\)/);
+    assert.match(result, /game_destroy\(wall_slot\)/);
 });

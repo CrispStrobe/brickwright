@@ -589,11 +589,13 @@ checks and resolves clipping at its destination. It can cross walls
 between those positions. Map edges are solid.
 
 Set `SpriteFlag.GhostThroughWalls` to let a sprite pass walls. This flag
-is independent of sprite-to-sprite overlap. An optional top-level
-`scene.onHitWall` registration can observe a uniquely named sprite of a
-built-in kind. The synchronous callback receives the sprite and a location
-with integer `column` and `row` fields. The callback can update values and
-apply visual effects. Movement and map switches happen outside the
+is independent of sprite-to-sprite overlap. Register up to 16 synchronous
+`scene.onHitWall` handlers. Each receives the sprite of the registered
+kind that hit the wall and a location with integer `column` and `row`
+fields. Handlers for a hit run in registration order. A handler can read
+the pre-impact velocity, apply visual effects, or destroy the sprite.
+Destroying it ends later contacts while leaving the remaining handlers for
+the current hit eligible. Movement and map changes happen outside the
 callback. Touching several cells with the same tile index gives one hit
 for that tile index on the checked axis.
 
@@ -601,12 +603,21 @@ for that tile index on the checked axis.
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-walls walls
 ```
 
+The [wall registration fixture](../scripts/probes/arcade-linux-aot/wall-registrations-game.ts)
+checks separate impacts by sprites of the same kind, handler order,
+callback effects after destruction, and a sprite that ghosts through
+the same wall.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-wall-registrations wallRegistrations
+```
+
 Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Stored tile locations, project asset lookup, camera shake, multiple wall
-registrations and installable platform packages remain
+Stored tile locations, project asset lookup, camera shake and installable
+platform packages remain
 roadmap work.
 
 
