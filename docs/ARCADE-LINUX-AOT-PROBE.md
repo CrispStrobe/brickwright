@@ -133,6 +133,26 @@ program runs. The per-project verdicts and transitions are saved on the VPS
 under `/mnt/storage/brickwright-corpora/native-linux-audit` with the
 `2026-12-14-cycle112-gameplay-hud` prefix.
 
+### Cycle 112 after dialogs and game-over
+
+Using the same 1,199 archived Arcade entries, 58 pass the Linux smoke
+schedule. All 56 previous passes retain their sampled RGB hashes. Two
+projects were newly admitted, one with a startup splash and one that
+immediately ends in a win. An additional replay dismissed the archived
+splash, used B to score and reached countdown expiry. The second project
+displayed its win panel and held it across further input. The other results
+are 465 project or asset refusals, 521 lowering refusals and 155 empty
+programs. Project validation still refuses 278 entries first for unsupported
+dependencies and 137 first for `main.py`.
+
+The headless replay compared 16 full RGB frames with pinned PXT across
+startup, button callbacks, pagination and all six layouts. Five native
+terminal-outcome traces cover explicit wins, legacy losses, termination
+inside a score callback, life zero and countdown expiry. Twenty-one earlier
+fixtures reproduced all 203 recorded frames. The full audit, focused replay,
+archive replay and regression receipt are stored in
+`/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS.
+
 ### Corpus follow-up
 
 - **Package and source authority.** Use the per-project report to rank bundled
