@@ -543,10 +543,8 @@ class SimLabPane extends React.Component {
         window.addEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = true;
         this.unregisterMenu = registerEditorMenuActions('robots', () => this.editorMenuActions());
-        this.onProgramStart = () => {
-            if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
-        };
-        this.props.vm?.runtime?.on('PROJECT_RUN_START', this.onProgramStart);
+        try { this.bindRuntime(); }
+        catch (error) { this.setState({message: error.message || String(error)}); }
         window.__bwSimLab = {
             get status () { return this._pane.state.status; },
             get issues () { return this._pane.state.issues; },
@@ -592,6 +590,7 @@ class SimLabPane extends React.Component {
         }
         try {
             this.lib = await import(/* webpackChunkName: "bw-sim-lab" */ '../../lib/bw-sim/sim-lab.js');
+            if (!this.disposed) this.bindRuntime();
         } catch (error) {
             if (!this.disposed) {
                 this.exampleHostError = error?.message || this.text.exampleFailedUnknown;
@@ -602,11 +601,9 @@ class SimLabPane extends React.Component {
             return;
         }
         if (this.disposed) return;
-        this.registerRcxTarget();
         // The scene's radio hubs (LWP3: BOOST, Powered Up, Technic, SPIKE Essential; WeDo 2.0) as virtual BLE
         // peripherals, for the LEGO extensions to reach over Web Bluetooth or Scratch Link (virtual-hub/lab-ble-peripherals.js).
         this.unregisterBle = this.lib.registerRobotLabBlePeripherals(() => (this.session ? this.session.hubs.map(h => h.hub) : []));
-        this.installApi();
         this.installConnections();
         this.raf = requestAnimationFrame(this.frame);
         try {
@@ -674,13 +671,111 @@ class SimLabPane extends React.Component {
         }
     };
 
+    bindRuntime () {
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
+        let binding = this.runtimeBinding;
+        const rcxTarget = this.lib?.ROBOT_LAB_RCX_TARGET;
+        // The target selector belongs to the runtime, including when a new VM
+        // wrapper replaces another wrapper around the same runtime.
+        const keepRcxTarget = rcxTarget && binding?.vm !== vm && binding?.runtime === runtime &&
+            binding?.unregisterRcx && runtime?.rcxDownloadTarget === rcxTarget;
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        if (!binding || binding.vm !== vm || binding.runtime !== runtime) {
+            const previous = binding;
+            const next = {vm, runtime, api: null, unregisterRcx: null};
+            next.current = () => !this.disposed && this.runtimeBinding === next &&
+                this.props.vm === vm && this.props.vm?.runtime === runtime;
+            next.onProgramStart = () => {
+                if (next.current() && (this.state.manualOverride || this.driveHold)) this.setManualOverride(false);
+            };
+            binding = this.runtimeBinding = next;
+            attempt(() => this.releaseRuntime(previous));
+            if (next.current() && runtime) attempt(() => {
+                runtime.on('PROJECT_RUN_START', next.onProgramStart);
+                if (!next.current()) runtime.removeListener('PROJECT_RUN_START', next.onProgramStart);
+            });
+        }
+        if (binding.current() && this.lib) {
+            if (!binding.api) attempt(() => this.installApi(binding));
+            if (binding.current() && !binding.unregisterRcx) attempt(() => this.registerRcxTarget(binding));
+            if (binding.current() && binding.unregisterRcx && keepRcxTarget) {
+                attempt(() => this.lib.selectRcxTarget(runtime, rcxTarget));
+            }
+        }
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab runtime binding failed.');
+    }
+
+    releaseRuntime (binding) {
+        if (!binding) return;
+        const {runtime, api, onProgramStart, unregisterRcx} = binding;
+        if (this.runtimeBinding === binding) this.runtimeBinding = null;
+        if (api && this.api === api) this.api = null;
+        binding.api = null;
+        binding.unregisterRcx = null;
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        attempt(() => runtime?.removeListener('PROJECT_RUN_START', onProgramStart));
+        attempt(() => { if (api && runtime?.robotLab === api) delete runtime.robotLab; });
+        attempt(() => unregisterRcx?.());
+        attempt(() => api?.dispose());
+        if (errors.length) throw new AggregateError(errors, 'Robot Lab runtime cleanup failed.');
+    }
+
+    changeRuntime (previousVM) {
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
+        const previousRuntime = this.runtimeBinding?.runtime ?? previousVM?.runtime;
+        const {session, shippedRequest, programRequest} = this;
+        const current = () => !this.disposed && this.props.vm === vm && this.props.vm?.runtime === runtime &&
+            this.session === session;
+        this.runConnection = null;
+        this.shippedRequest = null;
+        this.programRequest = null;
+        this.toolbarStarting = null;
+        const errors = [];
+        const attempt = cleanup => {
+            try { cleanup(); } catch (error) { errors.push(error); }
+        };
+        attempt(() => this.bindRuntime());
+        if (current() && (this.state.manualOverride || this.driveHold)) attempt(() => this.setManualOverride(false));
+        if (current()) attempt(() => this.releaseRadioConnection());
+        if (current()) attempt(() => this.stopClock());
+        if (current() && this.connections) {
+            const connections = this.connections;
+            attempt(() => this.observeConnection(() => {
+                const {hubId, bricks} = connections.snapshot();
+                const selected = bricks.some(brick => brick.id === hubId) ? hubId : null;
+                return connections.setScene(session, {hubId: selected});
+            }, session));
+        }
+        attempt(() => shippedRequest?.abort());
+        attempt(() => programRequest?.abort());
+        if (previousRuntime !== runtime) attempt(() => {
+            takeRobotLabExample(previousRuntime)?.onResult?.({ok: false, cancelled: true});
+        });
+        if (!current()) return;
+        const pause = session && !session.lockstep && ['running', 'stopping'].includes(this.state.status);
+        if (pause || this.state.programLoading || errors.length) this.setState({
+            ...(pause ? {status: 'paused'} : {}),
+            ...(this.state.programLoading ? {programLoading: false} : {}),
+            ...(errors.length ? {message: errors.map(error => error.message || String(error)).join(' / ')} : {})
+        });
+        this.openRequestedCodeExample();
+    }
+
     /**
      * The Robot Lab API (docs/SIM-LAB.md "Steering the Lab") over this pane: blocks reach it as
      * `runtime.robotLab` (looked up at each call, the runtime.nqcCompile hook pattern), the gates
      * and the JS driver as window.__bwSimLab.api. It is ours while this pane is mounted.
      */
-    installApi () {
-        this.api = this.lib.createRobotLabApi({
+    installApi (binding) {
+        const api = this.lib.createRobotLabApi({
             getSession: () => this.session,
             getStatus: () => this.state.status,
             listModels: () => this.lib.MODELS.map(m => ({id: modelKey(m).replace(/\.ldr$/i, ''), title: m.title})),
@@ -694,8 +789,9 @@ class SimLabPane extends React.Component {
             drawing: () => (this.view && this.view.penStrokes ? this.view.penStrokes() : []),
             locale: () => this.locale
         });
-        const runtime = this.props.vm && this.props.vm.runtime;
-        if (runtime) runtime.robotLab = this.api;
+        if (!binding.current()) { api.dispose(); return; }
+        binding.api = this.api = api;
+        if (binding.runtime) binding.runtime.robotLab = api;
     }
 
     /** The coordinator captures the old scene/VM before any asynchronous provider work. */
@@ -985,16 +1081,8 @@ class SimLabPane extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
-        if (prevProps.vm !== this.props.vm) {
-            prevProps.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart);
-            this.props.vm?.runtime?.on('PROJECT_RUN_START', this.onProgramStart);
-            if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
-            this.releaseRadioConnection();
-            this.shippedRequest?.abort();
-            this.programRequest?.abort();
-            this.programRequest = null;
-            this.toolbarStarting = null;
-            if (this.state.programLoading) this.setState({programLoading: false});
+        if (prevProps.vm !== this.props.vm || (this.runtimeBinding && this.runtimeBinding.runtime !== this.props.vm?.runtime)) {
+            this.changeRuntime(prevProps.vm);
         }
         if (this.driveHold && !this.matchesDrive(this.driveHold)) this.releaseDriveInput();
         if (this.state.manualOverride && !this.manualControlsActive()) this.setManualOverride(false);
@@ -1040,7 +1128,6 @@ class SimLabPane extends React.Component {
         window.removeEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = false;
         attempt(() => this.unregisterMenu?.());
-        attempt(() => this.props.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart));
         // Flush the last Build edit before handing control to another pane.
         attempt(() => this.onBundleCollect());
         if (this.session && (this.state.status === 'running' || this.state.status === 'stopping')) {
@@ -1060,20 +1147,15 @@ class SimLabPane extends React.Component {
         this.connections = null;
         if (connections) attempt(() => this.observeConnection(() => connections.dispose()));
         attempt(() => this.teardownEditor());
-        for (const key of ['unregisterRcx', 'unregisterBle', 'unregisterBt']) {
+        for (const key of ['unregisterBle', 'unregisterBt']) {
             const unregister = this[key];
             this[key] = null;
             attempt(() => unregister?.());
         }
-        const {physics, api} = this;
+        const {physics} = this;
         this.physics = null;
-        this.api = null;
         attempt(() => physics?.terminate());
-        const runtime = this.props.vm?.runtime;
-        if (api) {
-            if (runtime && runtime.robotLab === api) delete runtime.robotLab;
-            attempt(() => api.dispose());
-        }
+        attempt(() => this.releaseRuntime(this.runtimeBinding));
         if (window.__bwSimLab?._pane === this) {
             delete window.__bwSimLab;
             attempt(() => window.dispatchEvent(new CustomEvent(ROBOT_LAB_EVENTS.owner, {detail: {active: false}})));
@@ -2586,18 +2668,21 @@ class SimLabPane extends React.Component {
      * "Robot Lab RCX" as an `rcxDownload` target (lib/rcx/rcx-targets.js): the RCX blocks and the
      * NQC tab send to the scene's RCX once the user picks it below; the IR tower stays the default.
      */
-    registerRcxTarget () {
-        const runtime = this.props.vm && this.props.vm.runtime;
-        if (!runtime || this.unregisterRcx) return;
-        this.unregisterRcx = this.lib.registerRcxTarget(runtime, this.lib.robotLabRcxTarget(() => this.rcxHub(), {
+    registerRcxTarget (binding) {
+        const {runtime, current} = binding;
+        if (!runtime) return;
+        const hubFor = () => current() ? this.rcxHub() : null;
+        const unregister = this.lib.registerRcxTarget(runtime, this.lib.robotLabRcxTarget(hubFor, {
             onLoaded: (_bytes, hub) => {
-                // A download that started the program (the NQC tab, the RCX blocks) runs the world too.
-                if (hub.status === 'running' && this.session && !this.session.lockstep && this.state.status !== 'running') {
+                // A download that started the program owns its captured RCX.
+                if (hubFor() === hub && hub.status === 'running' && !this.session.lockstep && this.state.status !== 'running') {
                     this.startClock();
-                    this.setState({status: 'running', info: ''});
+                    if (hubFor() === hub) this.setState({status: 'running', info: ''});
                 }
             }
         }));
+        if (current()) binding.unregisterRcx = unregister;
+        else unregister();
     }
 
     setRcxTarget (id) {

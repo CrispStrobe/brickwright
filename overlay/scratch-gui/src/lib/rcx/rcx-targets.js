@@ -59,7 +59,9 @@ export const virtualDownload = (runtime, bytes, options = {}) => {
     const id = options.target || rcxTargetOf(runtime);
     if (id === TOWER_TARGET) return null;
     const target = targetsOf(runtime).get(id);
-    if (!target) return Promise.resolve({ok: false, log: `the RCX download target '${id}' is not available (nothing was sent)`});
-    return Promise.resolve().then(() => target.download(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), options))
-        .catch(e => ({ok: false, log: String((e && e.message) || e)}));
+    const unavailable = () => ({ok: false, log: `the RCX download target '${id}' is not available (nothing was sent)`});
+    return Promise.resolve().then(() => {
+        if (!target || targetsOf(runtime).get(id) !== target) return unavailable();
+        return target.download(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), options);
+    }).catch(e => ({ok: false, log: String((e && e.message) || e)}));
 };

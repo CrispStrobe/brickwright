@@ -1014,13 +1014,16 @@ test('unmount releases independent registrations and runtime resources after ear
         unregisterMenu: () => fault('menu'), onBundleCollect: () => fault('bundle'),
         teardown: () => fault('scene'), teardownEditor: () => fault('editor'),
         connections: {dispose: () => events.push('connections')}, observeConnection: fn => fn(),
-        unregisterRcx: () => fault('RCX'), unregisterBle: () => events.push('BLE'), unregisterBt: () => events.push('Classic'),
-        physics: {terminate: () => events.push('worker')}, api
+        unregisterBle: () => events.push('BLE'), unregisterBt: () => events.push('Classic'),
+        physics: {terminate: () => events.push('worker')}, api,
+        runtimeBinding: {runtime, api, onProgramStart: () => {}, unregisterRcx: () => fault('RCX')},
+        releaseRuntime: method('releaseRuntime', '    changeRuntime (', {}, {})
     };
     host.__bwSimLab = {_pane: pane};
     assert.throws(() => unmount.call(pane), error => error instanceof AggregateError &&
-        error.errors.map(cause => cause.message).join(',') === 'menu,bundle,scene,editor,RCX');
-    assert.deepEqual(events, ['VM listener', 'frame', 'connections', 'BLE', 'Classic', 'worker', 'API', 'retired']);
+        error.errors.slice(0, 4).map(cause => cause.message).join(',') === 'menu,bundle,scene,editor' &&
+        error.errors[4]?.errors[0]?.message === 'RCX');
+    assert.deepEqual(events, ['frame', 'connections', 'BLE', 'Classic', 'worker', 'VM listener', 'API', 'retired']);
     assert.equal(pane.disposed, true);
     assert.equal(pane.physics, null);
     assert.equal(runtime.robotLab, undefined);

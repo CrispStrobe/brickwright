@@ -21,7 +21,7 @@ const ast = babel.parseSync(source, {babelrc: false, configFile: false, parserOp
 const paneClass = ast.program.body.find(node => node.type === 'ClassDeclaration' && node.id.name === 'SimLabPane');
 const names = ['apiEnsureRunning', 'drive', 'drivePorts', 'matchesDrive', 'releaseDriveInput', 'stopDrive', 'onDriveKey', 'setDriveSpeed', 'onDriveBlur', 'onDriveVisibility', 'onDrivePointerEnd',
     'renderDrive', 'renderMixer', 'renderConnections', 'manualControlPolicy', 'resolveManualControlPolicy',
-    'setManualOverride', 'manualControlsActive', 'closeManualControls', 'componentDidUpdate'];
+    'setManualOverride', 'manualControlsActive', 'closeManualControls', 'componentDidUpdate', 'bindRuntime', 'releaseRuntime', 'changeRuntime'];
 const methods = names.map(name => {
     const method = paneClass.body.body.find(node => node.key?.name === name);
     assert.ok(method, `production ${name} method`);
@@ -32,8 +32,8 @@ const code = babel.transformSync(`class PaneMethods {${methods.join('\n')}}\nmod
 }).code;
 const loaded = {exports: {}};
 const testDocument = {hidden: false};
-new Function('React', 'SimLabMotorMixer', 'manualDriveAllowed', 'setMixerMotorJog', 'setMixerMotorPower', 'stopMixerMotors', 'createManualPolicyResolver', 'MIXER_OPEN_KEY', 'notifyEditorMenuActions', 'document', 'module', code)(
-    React, () => null, manualDriveAllowed, setMixerMotorJog, setMixerMotorPower, stopMixerMotors, createManualPolicyResolver, 'mixer-test', () => {}, testDocument, loaded);
+new Function('React', 'SimLabMotorMixer', 'manualDriveAllowed', 'setMixerMotorJog', 'setMixerMotorPower', 'stopMixerMotors', 'createManualPolicyResolver', 'MIXER_OPEN_KEY', 'notifyEditorMenuActions', 'document', 'takeRobotLabExample', 'module', code)(
+    React, () => null, manualDriveAllowed, setMixerMotorJog, setMixerMotorPower, stopMixerMotors, createManualPolicyResolver, 'mixer-test', () => {}, testDocument, () => null, loaded);
 const PaneMethods = loaded.exports;
 const limits = MODELS.find(model => model.file === 'resonance-lab.ldr').manualJog;
 
@@ -55,6 +55,8 @@ const pane = ({manualJog = limits, pair = ['A', 'B'], status = 'ready'} = {}) =>
     context.shippedModel = () => ({manualJog});
     context.spikeScene = () => true;
     context.startClock = () => calls.push(['clock']);
+    context.stopClock = () => {};
+    context.openRequestedCodeExample = () => {};
     context.setState = update => {
         const value = typeof update === 'function' ? update(context.state) : update;
         if (value) Object.assign(context.state, value);
@@ -428,19 +430,23 @@ test('changing speed after a remap releases the old ports without driving the ne
 test('changing VMs retires manual motion and moves the program-start listener to the new VM', () => {
     const {context, calls} = pane({manualJog: {}});
     drivePad(context).props.onKeyDown(keyEvent('ArrowUp'));
-    const listener = () => {};
-    context.onProgramStart = listener;
     context.releaseRadioConnection = () => {};
     const previousState = {...context.state};
-    const previousProps = {vm: {runtime: {removeListener: (...args) => calls.push(['remove', ...args])}}};
+    const previousProps = {vm: {runtime: {on () {}, removeListener: (...args) => calls.push(['remove', ...args])}}};
+    context.props = previousProps;
+    context.bindRuntime();
+    const previousListener = context.runtimeBinding.onProgramStart;
     context.props = {vm: {runtime: {on: (...args) => calls.push(['add', ...args])}}};
     calls.length = 0;
     context.componentDidUpdate(previousProps, previousState);
+    const nextListener = context.runtimeBinding.onProgramStart;
+    assert.notEqual(previousListener, nextListener);
     assert.deepEqual(calls, [
-        ['remove', 'PROJECT_RUN_START', listener], ['add', 'PROJECT_RUN_START', listener],
-        ['stop', 'A'], ['stop', 'B'], ['motor-stop', 'a0', 'hold']
+        ['remove', 'PROJECT_RUN_START', previousListener], ['add', 'PROJECT_RUN_START', nextListener],
+        ['stop', 'A'], ['stop', 'B'], ['motor-stop', 'a0', 'hold'], ['status', 'paused']
     ]);
     assert.equal(context.state.manualOverride, false);
+    assert.equal(context.state.status, 'paused');
 });
 
 test('manual sliders discard non-finite power, values outside their range and missing motors', () => {
