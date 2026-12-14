@@ -87,6 +87,7 @@ test('resuming a clocked run clears the replay cursor without duplicating its la
 test('firmware replay captures the starting pose even if START advances before rendering', async () => {
     const {p} = pane();
     p.session.lockstep = true;
+    p.state.route = 'firmware';
     p.compileFirmware = () => ({program: {instructions: ['start']}});
     p.firmware = {program: {key: '["start"]', start: async () => p.session.tick(12)}};
     await p.runFirmware();

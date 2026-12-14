@@ -170,6 +170,11 @@ export class LockstepProgram {
         const last = this.queue.at(-1) ?? this.pending?.op ?? null;
         if (last === PROGRAM_OP.STOP) return Promise.resolve(true);
         if (last === null && !this.running) return Promise.resolve(false);
+        // Legacy snapshots cannot distinguish a retry from the same STOP reply.
+        if (this.failed && !this.coherentPublications && this.lastReplyOp === PROGRAM_OP.STOP) {
+            return Promise.reject(this.failed);
+        }
+        this.failed = null;
         this.queue.push(PROGRAM_OP.STOP);
         return this._pump().then(() => true);
     }
@@ -177,13 +182,13 @@ export class LockstepProgram {
     async _pump () {
         if (this.pending || this.queue.length === 0) return;
         const op = this.queue.shift();
-        this.pending = {op, requestSeq: null};
+        const pending = this.pending = {op, requestSeq: null, earlyReply: null};
         try {
             const reply = parseReply(await this.transport.call(LOCKSTEP_OPS.programControl,
                 {bytes: Array.from(encodeCommand(op, this.id))}));
             const requestSeq = reply?.data?.requestSeq;
             if (!Number.isSafeInteger(requestSeq) || (this.coherentPublications && !publicationSequence(requestSeq))) throw new Error('the emulator did not acknowledge the submission');
-            this.pending.requestSeq = requestSeq;
+            pending.requestSeq = requestSeq;
             this.sent.push({op, requestSeq});
         } catch (error) {
             this.pending = null;
@@ -191,6 +196,11 @@ export class LockstepProgram {
             this.failed = new FirmwareRunError(`${OP_NAME[op]} was not accepted: ${error.message}`, {code: 'control-refused'});
             this.onChange(this);
             throw this.failed;
+        }
+        if (pending.earlyReply) {
+            const {frame, publication, observedPublication} = pending.earlyReply;
+            pending.earlyReply = null;
+            this._acceptReply(frame, publication, observedPublication);
         }
         this.onChange(this);
     }
@@ -234,42 +244,55 @@ export class LockstepProgram {
         return before !== this.state;
     }
 
+    _acceptReply (frame, publication, observedPublication = this.lastPublication) {
+        const {pending} = this;
+        const raw = frame?.lifecycle?.nuttxProgramReply;
+        if (!pending || !Array.isArray(raw) || raw.length !== 20 || raw[2] !== pending.op ||
+            (!this.coherentPublications && raw[2] === this.lastReplyOp)) {
+            return null;
+        }
+        const replySeq = frame.lifecycle.nuttxProgramReplySeq;
+        if (pending.requestSeq === null) {
+            // The step response may reach us before the transport acknowledges submit.
+            // Keep the candidate while waiting for the real request sequence.
+            if (!this.coherentPublications || publicationSequence(replySeq)) pending.earlyReply = {frame, publication, observedPublication: this.lastPublication};
+            return null;
+        }
+        if (this.coherentPublications && replySeq !== pending.requestSeq) return null;
+
+        const {op} = pending;
+        this.pending = null;
+        this.lastReplyOp = op;
+        let acknowledged = false;
+        try {
+            if (raw.some(value => !Number.isInteger(value) || value < 0 || value > 255)) throw new Error('reply bytes out of range');
+            const reply = decodeReply(new Uint8Array(raw), {op, id: this.id});
+            if (reply.result !== 0) {
+                this.queue = [];
+                this.failed = new FirmwareRunError(`the firmware refused ${OP_NAME[op]} (${reply.result})`,
+                    {code: 'control-refused', result: reply.result});
+            } else if (this.coherentPublications && observedPublication === this.lastPublication) {
+                // ACK state may precede the status refresh. An early ACK must also
+                // preserve status we already read from a newer publication.
+                this.state = reply.state;
+                this.stateFresh = false;
+                this.statusBarrier = {floor: publication};
+                acknowledged = true;
+            }
+        } catch (error) {
+            this.queue = [];
+            this.failed = new FirmwareRunError(`the firmware's ${OP_NAME[op]} reply was not readable: ${error.message}`, {code: 'control-refused'});
+        }
+        // The next control in line goes out now (between steps; the transport serializes).
+        if (!this.failed && this.queue.length) this._pump().catch(() => {});
+        return acknowledged;
+    }
+
     /** A lockstep snapshot (the driver calls this for every one it accepts). */
     observe (frame) {
         const publication = this.coherentPublications ? this._publication(frame) : undefined;
-        let acknowledged = false;
-        let changed = false;
-        const raw = frame?.lifecycle?.nuttxProgramReply;
-        if (this.pending && Array.isArray(raw) && raw.length === 20 && raw[2] === this.pending.op && raw[2] !== this.lastReplyOp &&
-            (!this.coherentPublications || (publicationSequence(this.pending.requestSeq) &&
-                frame.lifecycle.nuttxProgramReplySeq === this.pending.requestSeq))) {
-            const op = this.pending.op;
-            this.pending = null;
-            this.lastReplyOp = op;
-            changed = true;
-            try {
-                if (raw.some(value => !Number.isInteger(value) || value < 0 || value > 255)) throw new Error('reply bytes out of range');
-                const reply = decodeReply(new Uint8Array(raw), {op, id: this.id});
-                if (reply.result !== 0) {
-                    this.queue = [];
-                    this.failed = new FirmwareRunError(`the firmware refused ${OP_NAME[op]} (${reply.result})`,
-                        {code: 'control-refused', result: reply.result});
-                } else if (this.coherentPublications) {
-                    // ACK state is genuine but may precede the status refresh. Never
-                    // let this frame's old COMPLETE/STOPPED undo a new START.
-                    this.state = reply.state;
-                    this.stateFresh = false;
-                    this.statusBarrier = {floor: publication};
-                    acknowledged = true;
-                }
-            } catch (error) {
-                this.queue = [];
-                this.failed = new FirmwareRunError(`the firmware's ${OP_NAME[op]} reply was not readable: ${error.message}`, {code: 'control-refused'});
-            }
-            // The next control in line goes out now (between steps; the transport serializes).
-            if (!this.failed && this.queue.length) this._pump().catch(() => {});
-        }
-        if (!acknowledged) changed = this._readStatus(frame, publication) || changed;
-        if (changed) this.onChange(this);
+        const reply = this._acceptReply(frame, publication);
+        const statusChanged = reply !== true && this._readStatus(frame, publication);
+        if (reply !== null || statusChanged) this.onChange(this);
     }
 }

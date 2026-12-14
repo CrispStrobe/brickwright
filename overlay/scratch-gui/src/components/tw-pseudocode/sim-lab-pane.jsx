@@ -746,6 +746,7 @@ class SimLabPane extends React.Component {
         const current = () => !this.disposed && this.props.vm === vm && this.props.vm?.runtime === runtime &&
             this.session === session;
         this.runConnection = null;
+        this.firmwareControl = null;
         this.shippedRequest = null;
         this.programRequest = null;
         this.toolbarStarting = null;
@@ -757,6 +758,10 @@ class SimLabPane extends React.Component {
         if (current() && (this.state.manualOverride || this.driveHold)) attempt(() => this.setManualOverride(false));
         if (current()) attempt(() => this.releaseRadioConnection());
         if (current()) attempt(() => this.stopClock());
+        const firmwareProgram = this.firmware?.program;
+        if (current() && session?.lockstep && firmwareProgram && (firmwareProgram.running || !firmwareProgram.idle)) {
+            attempt(() => this.pauseFirmware());
+        }
         if (current() && this.connections) {
             const connections = this.connections;
             attempt(() => this.observeConnection(() => {
@@ -1714,6 +1719,16 @@ class SimLabPane extends React.Component {
         this.unregisterBt = null;
         this.manualPolicy = null;
         this.runConnection = null;
+        const firmware = this.firmwareOpening ?? this.firmware;
+        this.firmwareOpening = null;
+        this.firmware = null;
+        if (firmware) {
+            const retirement = this.firmwareRetirement = Promise.resolve(firmware).then(route => route?.driver.end(), () => {});
+            const release = () => {
+                if (this.firmwareRetirement === retirement) this.firmwareRetirement = null;
+            };
+            retirement.then(release, release);
+        }
         const errors = [];
         const attempt = cleanup => {
             try { cleanup(); } catch (error) { errors.push(error); }
@@ -2158,7 +2173,6 @@ class SimLabPane extends React.Component {
             this.measurementPreview = null; this.measurementPreviewReader = null; this.measurementReader = null;
             this.measurementRows = []; this.measurementSampleTime = null; this.measurementRowsTime = null;
             this.clearReplay();
-            this.firmware = null;
             try { this.teardown({preserveProgram, keepRenderer: true}); }
             catch (error) {
                 const failure = pauseError ? new AggregateError([pauseError, error], error.message) : error;
@@ -2182,8 +2196,19 @@ class SimLabPane extends React.Component {
             // is named in the pane; the route still opens, with no program (the robot stands).
             // The route compiles once state.read shows the image's instruction ABI (ops 7/8 or not).
             try {
-                firmware = await this.lib.openFirmwareRoute({capabilities: this.renodeCapabilities(), hubState: this.hub,
-                    compile: abi => this.compileFirmware(abi), onProgramChange: control => this.onFirmwareProgram(control)});
+                await this.firmwareRetirement;
+                if (!current()) return false;
+                const opening = this.firmwareOpening = Promise.resolve().then(() => current() ?
+                    this.lib.openFirmwareRoute({capabilities: this.renodeCapabilities(), hubState: this.hub,
+                        compile: abi => current() ? this.compileFirmware(abi) : {program: null, error: null},
+                        onProgramChange: control => this.onFirmwareProgram(control)}) : null);
+                try {
+                    firmware = await opening;
+                } catch (error) {
+                    if (this.firmwareOpening === opening) this.firmwareOpening = null;
+                    throw error;
+                }
+                if (!firmware) return false;
                 if (!current()) { firmware.driver.end().catch(() => {}); return; }
                 refusal = firmware.compiled?.error ?? null;
             } catch (error) {
@@ -2389,71 +2414,97 @@ class SimLabPane extends React.Component {
      * emulated hub with it: program packets cannot cross during lockstep), then START.
      */
     async runFirmware () {
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        if (this.disposed || this.state.route !== 'firmware') return;
         const control = this.firmwareControl = {};
+        const ownsCommand = () => !this.disposed && this.firmwareControl === control && this.state.route === 'firmware' &&
+            this.props?.vm === vm && vm?.runtime === runtime;
+        const {session: initialSession, loadToken: initialLoad, shippedRequest: initialModel} = this;
+        const ownsInitialScene = () => ownsCommand() && this.session === initialSession &&
+            this.loadToken === initialLoad && this.shippedRequest === initialModel;
         const compiled = this.compileFirmware();
+        if (!ownsInitialScene()) return;
         if (compiled.error) {
-            this.setState({message: firmwareRefusalSentence(this.locale, compiled.error)});
+            this.setState(() => ownsInitialScene() ? {message: firmwareRefusalSentence(this.locale, compiled.error)} : null);
             return;
         }
         const key = JSON.stringify(compiled.program.instructions);
         if (this.firmware?.program?.key !== key) {
-            this.setState({info: this.text.firmwareReloading});
+            this.setState(() => ownsInitialScene() ? {info: this.text.firmwareReloading} : null);
             const opened = this.opened;
-            if (!opened) return;
+            if (!opened || !ownsInitialScene()) return;
             const opening = this.openText(opened.text, opened.name, this.state.shipped);
             const {loadToken, shippedRequest} = this;
             const admitted = await opening;
-            if (admitted === false || this.disposed || this.firmwareControl !== control || this.state.route !== 'firmware' ||
-                this.loadToken !== loadToken || this.shippedRequest !== shippedRequest ||
+            if (admitted === false || !ownsCommand() || this.loadToken !== loadToken || this.shippedRequest !== shippedRequest ||
                 this.firmware?.program?.key !== key) return;
         }
-        const program = this.firmware?.program;
+        const {session, firmware, shippedRequest, loadToken} = this;
+        const program = firmware?.program;
         if (!program) return;
-        const {shippedRequest} = this;
-        if (this.session) this.record(true);
-        this.setState({status: 'running', info: '', message: ''});
+        const current = () => ownsCommand() && this.firmware === firmware && this.session === session &&
+            this.shippedRequest === shippedRequest && this.loadToken === loadToken;
         try {
-            await program.start();
+            if (session) this.record(true);
+            if (!current()) return;
+            this.setState(() => current() ? {status: 'running', info: '', message: ''} : null);
+            if (current()) await program.start();
         } catch (error) {
-            if (!this.disposed && this.firmwareControl === control &&
-                this.firmware?.program === program && this.shippedRequest === shippedRequest) {
-                this.setState({status: 'paused', message: this.t('firmwareControlFailed', {error: error.message})});
-            }
+            if (!current()) return;
+            this.setState(() => current() ? {status: 'paused', message: this.t('firmwareControlFailed', {
+                error: error?.message || String(error)
+            })} : null);
         }
     }
 
     /** Pause on the firmware route: STOP, and the clock runs on until the hub has taken it (the robot brakes). */
-    pauseFirmware () {
+    async pauseFirmware () {
+        if (this.disposed) return;
         const control = this.firmwareControl = {};
-        const program = this.firmware?.program;
-        if (!program || (!program.running && program.idle)) { this.setState({status: 'paused'}); return; }
-        const {shippedRequest} = this;
-        this.setState({status: 'stopping'});
-        program.stop().catch(error => {
-            if (!this.disposed && this.firmwareControl === control &&
-                this.firmware?.program === program && this.shippedRequest === shippedRequest) {
-                this.setState({status: 'paused', message: this.t('firmwareControlFailed', {error: error.message})});
-            }
-        });
+        const {session, firmware, shippedRequest, loadToken} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const current = () => !this.disposed && this.firmwareControl === control && this.firmware === firmware &&
+            this.session === session && this.shippedRequest === shippedRequest && this.loadToken === loadToken &&
+            this.props?.vm === vm && vm?.runtime === runtime;
+        const program = firmware?.program;
+        if (!program || (!program.running && program.idle)) {
+            this.setState(() => current() ? {status: 'paused'} : null);
+            return;
+        }
+        this.setState(() => current() ? {status: 'stopping'} : null);
+        try {
+            if (current()) await program.stop();
+        } catch (error) {
+            if (!current()) return;
+            this.setState(() => current() ? {status: 'paused', message: this.t('firmwareControlFailed', {
+                error: error?.message || String(error)
+            })} : null);
+        }
     }
 
     /** The emulated hub's program changed state (lib/bw-sim/routes/renode-lockstep/program.js onChange). */
     onFirmwareProgram (control) {
         if (this.disposed || this.firmware?.program !== control) return;
-        const {status} = this.state;
-        const settled = !control.running && control.idle;
-        const active = status === 'running' || status === 'stopping';
-        if (control.failed) {
-            this.setState({status: status === 'stopping' || (active && settled) ? 'paused' : status,
-                message: this.t('firmwareControlFailed', {error: control.failed.message})});
-            return;
-        }
-        if (control.stateName === 'fault' && (control.fault !== null || settled)) {
-            this.setState({status: active && settled ? 'paused' : status,
-                message: this.t('firmwareFault', {error: control.fault ?? this.text.exampleFailedUnknown})});
-            return;
-        }
-        if (status === 'stopping' && settled) this.setState({status: 'paused'});
+        const {session, firmware, firmwareControl} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const {running, idle, failed, stateName, fault} = control;
+        this.setState(({status}) => {
+            if (this.disposed || this.firmware !== firmware || this.session !== session ||
+                this.firmwareControl !== firmwareControl || this.props?.vm !== vm || vm?.runtime !== runtime) return null;
+            const settled = !running && idle;
+            const active = status === 'running' || status === 'stopping';
+            if (failed) return {status: status === 'stopping' || (active && settled) ? 'paused' : status,
+                message: this.t('firmwareControlFailed', {error: failed.message})};
+            if (stateName === 'fault' && (fault !== null || settled)) return {status: active && settled ? 'paused' : status,
+                message: this.t('firmwareFault', {error: fault ?? this.text.exampleFailedUnknown})};
+            if (settled && active && (status === 'stopping' || stateName === 'complete' || stateName === 'stopped')) {
+                return {status: 'paused'};
+            }
+            return null;
+        });
     }
 
     frame (now) {
