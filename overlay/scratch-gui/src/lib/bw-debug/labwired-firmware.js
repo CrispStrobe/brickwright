@@ -122,7 +122,7 @@ function ihexImage (text, flashBytes, boardIds = null) {
 
 /**
  * @param {{name?:string,bytes?:Uint8Array|null,text?:string|null}} firmware
- * @param {'microbit_v2'|'pybadge'|'stm32f030'|'arduino_uno'} chipKind
+ * @param {'microbit_v2'|'pybadge'|'pico2'|'stm32f030'|'arduino_uno'} chipKind
  * @returns {{image:Uint8Array,address?:number,format:string,omitted:number,
  *   extraSegments?:Array<{address:number,bytes:Uint8Array}>}} `extraSegments`:
  *   records to load beside the image (an nRF .hex's UICR words)
@@ -131,6 +131,7 @@ export function labwiredFirmwareImage (firmware, chipKind) {
     const bytes = firmware && firmware.bytes instanceof Uint8Array ? firmware.bytes : null;
     const text = firmware && typeof firmware.text === 'string' ? firmware.text : null;
     if (bytes && hasMagic(bytes, ELF_MAGIC)) return {image: bytes, format: 'elf', omitted: 0};
+    if (chipKind === 'pico2') throw new Error('The wired Pico 2 runner requires an RP2350 ARM ELF image');
     if (bytes && bytes.length >= 8 && u32(bytes, 0) === UF2_MAGIC0 && u32(bytes, 4) === UF2_MAGIC1) {
         const out = uf2Image(bytes);
         return {...out, format: 'uf2', omitted: 0};

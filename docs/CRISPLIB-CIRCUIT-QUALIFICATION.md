@@ -2097,3 +2097,24 @@ The archived BMP280 host vectors and 20,000 deterministic comparisons
 against the previous fixed-width decoder produced matching results.
 
 [Named APIs, wiring, and complete programs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#bmp280-and-rc-servo-on-stc89c52rc)
+
+### Pico 2 (RP2350) display, BMP280, and servo
+
+The shared BMP280, RC servo, HD44780 20×4, SSD1306 text, and SH1106 text
+cards offer **Pico 2** for CrispBASIC, CrispLogo, and Cowgol. The loader
+uses each lesson's RP2350 ARM ELF with its original wiring in LabWired.
+The picker changes the available languages when the chip changes. The
+ACK consumers need an RP2350 ACK runtime.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs pico2
+```
+
+The 15 firmware images passed 78 wired LabWired cases. The replay measures
+the two servo pulse widths and frame period. It
+compares the four LCD rows and both OLED images and checks the BMP280
+compensated readings. The fault scenarios exercise address NACK, a wrong
+BMP280 ID, OLED page-data NACK, held SCL and SDA, and a disconnected
+servo signal. Physical-board qualification remains pending.
+
+[Named APIs, Pico 2 wiring, and rebuild commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#pico-2-rp2350)

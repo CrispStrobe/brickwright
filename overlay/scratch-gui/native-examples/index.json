@@ -8798,5 +8798,275 @@
       "intro": "crisplib-stc89-servo/intro.md",
       "introDE": "crisplib-stc89-servo/intro.de.md"
     }
+  },
+  {
+    "id": "crisplib-pico2-bmp280-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 BMP280 temperature and pressure · CrispBASIC",
+      "de": "CrispLib Pico 2 BMP280 Temperatur und Druck · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-bmp280/circuit.json",
+      "rom": "crisplib-pico2-bmp280/crispbasic.elf",
+      "intro": "crisplib-pico2-bmp280/intro.md",
+      "introDE": "crisplib-pico2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-bmp280-logo",
+    "title": {
+      "en": "CrispLib Pico 2 BMP280 temperature and pressure · CrispLogo",
+      "de": "CrispLib Pico 2 BMP280 Temperatur und Druck · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-bmp280/circuit.json",
+      "rom": "crisplib-pico2-bmp280/logo.elf",
+      "intro": "crisplib-pico2-bmp280/intro.md",
+      "introDE": "crisplib-pico2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-bmp280-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 BMP280 temperature and pressure · Cowgol",
+      "de": "CrispLib Pico 2 BMP280 Temperatur und Druck · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-bmp280/circuit.json",
+      "rom": "crisplib-pico2-bmp280/cowgol.elf",
+      "intro": "crisplib-pico2-bmp280/intro.md",
+      "introDE": "crisplib-pico2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-servo-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 RC servo · CrispBASIC",
+      "de": "CrispLib Pico 2 RC-Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-servo/circuit.json",
+      "rom": "crisplib-pico2-servo/crispbasic.elf",
+      "intro": "crisplib-pico2-servo/intro.md",
+      "introDE": "crisplib-pico2-servo/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-servo-logo",
+    "title": {
+      "en": "CrispLib Pico 2 RC servo · CrispLogo",
+      "de": "CrispLib Pico 2 RC-Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-servo/circuit.json",
+      "rom": "crisplib-pico2-servo/logo.elf",
+      "intro": "crisplib-pico2-servo/intro.md",
+      "introDE": "crisplib-pico2-servo/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-servo-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 RC servo · Cowgol",
+      "de": "CrispLib Pico 2 RC-Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-servo/circuit.json",
+      "rom": "crisplib-pico2-servo/cowgol.elf",
+      "intro": "crisplib-pico2-servo/intro.md",
+      "introDE": "crisplib-pico2-servo/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-lcd20-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 20×4 LCD text · CrispBASIC",
+      "de": "CrispLib Pico 2 Text auf einem 20×4-LCD · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-lcd20/circuit.json",
+      "rom": "crisplib-pico2-lcd20/crispbasic.elf",
+      "intro": "crisplib-pico2-lcd20/intro.md",
+      "introDE": "crisplib-pico2-lcd20/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-lcd20-logo",
+    "title": {
+      "en": "CrispLib Pico 2 20×4 LCD text · CrispLogo",
+      "de": "CrispLib Pico 2 Text auf einem 20×4-LCD · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-lcd20/circuit.json",
+      "rom": "crisplib-pico2-lcd20/logo.elf",
+      "intro": "crisplib-pico2-lcd20/intro.md",
+      "introDE": "crisplib-pico2-lcd20/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-lcd20-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 20×4 LCD text · Cowgol",
+      "de": "CrispLib Pico 2 Text auf einem 20×4-LCD · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-lcd20/circuit.json",
+      "rom": "crisplib-pico2-lcd20/cowgol.elf",
+      "intro": "crisplib-pico2-lcd20/intro.md",
+      "introDE": "crisplib-pico2-lcd20/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-oled-text-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED text · CrispBASIC",
+      "de": "CrispLib Pico 2 SSD1306 OLED text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-oled-text/circuit.json",
+      "rom": "crisplib-pico2-oled-text/crispbasic.elf",
+      "intro": "crisplib-pico2-oled-text/intro.md",
+      "introDE": "crisplib-pico2-oled-text/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-oled-text-logo",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED text · CrispLogo",
+      "de": "CrispLib Pico 2 SSD1306 OLED text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-oled-text/circuit.json",
+      "rom": "crisplib-pico2-oled-text/logo.elf",
+      "intro": "crisplib-pico2-oled-text/intro.md",
+      "introDE": "crisplib-pico2-oled-text/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-oled-text-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 SSD1306 OLED text · Cowgol",
+      "de": "CrispLib Pico 2 SSD1306 OLED text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-oled-text/circuit.json",
+      "rom": "crisplib-pico2-oled-text/cowgol.elf",
+      "intro": "crisplib-pico2-oled-text/intro.md",
+      "introDE": "crisplib-pico2-oled-text/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sh1106-text-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 SH1106 OLED text · CrispBASIC",
+      "de": "CrispLib Pico 2 SH1106 OLED text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-sh1106-text/circuit.json",
+      "rom": "crisplib-pico2-sh1106-text/crispbasic.elf",
+      "intro": "crisplib-pico2-sh1106-text/intro.md",
+      "introDE": "crisplib-pico2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sh1106-text-logo",
+    "title": {
+      "en": "CrispLib Pico 2 SH1106 OLED text · CrispLogo",
+      "de": "CrispLib Pico 2 SH1106 OLED text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-sh1106-text/circuit.json",
+      "rom": "crisplib-pico2-sh1106-text/logo.elf",
+      "intro": "crisplib-pico2-sh1106-text/intro.md",
+      "introDE": "crisplib-pico2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-sh1106-text-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 SH1106 OLED text · Cowgol",
+      "de": "CrispLib Pico 2 SH1106 OLED text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-sh1106-text/circuit.json",
+      "rom": "crisplib-pico2-sh1106-text/cowgol.elf",
+      "intro": "crisplib-pico2-sh1106-text/intro.md",
+      "introDE": "crisplib-pico2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
   }
 ]

@@ -29,15 +29,16 @@ const avr = profile === 'uno' || profile === 'nano';
 const microbit = profile === 'microbit-v2';
 const g030 = profile === 'stm32g030';
 const pico = profile === 'pico';
+const pico2 = profile === 'pico2';
 const z80 = profile === 'z80';
 const via = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const retro = z80 || via;
 const displayParts = ['lcd20', 'oled-text', 'sh1106-text'];
 const supported = retro ? displayParts : ['bmp280', 'servo', ...displayParts];
-assert.ok(path && (retro || avr || microbit || pico || g030 || profile === 'stm32f030') && supported.includes(part),
+assert.ok(path && (retro || avr || microbit || pico || pico2 || g030 || profile === 'stm32f030') && supported.includes(part),
     'Usage: node scripts/verify-crisplib-display-sensor-servo.mjs BOARD DEVICE FIRMWARE [CASE ...]');
 const platform = z80 ? 'z80' : via ? 'via' :
-    avr ? 'avr' : microbit || pico ? profile : g030 ? 'stm32g030' : 'stm32';
+    avr ? 'avr' : microbit || pico || pico2 ? profile : g030 ? 'stm32g030' : 'stm32';
 const fixture = JSON.parse(await readFile(new URL(
     `../overlay/scratch-gui/native-examples/crisplib-${platform}-${part}/${avr ? profile : 'circuit'}.json`, import.meta.url), 'utf8'));
 const program = await readFile(path);
@@ -47,7 +48,7 @@ const image = avr ? parseIntelHex(program.toString('utf8')) :
 const [sclPin, sdaPin, servoPin] = z80 ? ['buffer.1a1', 'buffer.1a0'] :
     via ? ['via1.PB6', 'via1.PB7'] :
         avr ? ['a5', 'a4', 'd9'] : microbit ? ['p0', 'p1', 'p8'] :
-            pico ? ['gp5', 'gp4', 'gp9'] : ['pa0', 'pa1', 'pa3'];
+            pico || pico2 ? ['gp5', 'gp4', 'gp9'] : ['pa0', 'pa1', 'pa3'];
 const outputPins = z80 ? ['latch.Q4', 'latch.Q5'] : [sclPin, sdaPin];
 let z80Config;
 if (z80) {
@@ -61,10 +62,10 @@ const servo = part === 'servo', bmp = part === 'bmp280', lcd = part === 'lcd20';
 const sh1106 = part === 'sh1106-text';
 const cases = ['cold-boot-1', 'cold-boot-2', ...(servo ?
     avr ? ['timer-stall'] : ['missing-signal'] : ['missing', ...(bmp ? ['bad-id'] : lcd ? [] : ['page-nack'])]),
-    ...(retro ? ['held-scl', 'held-sda'] : [])];
+    ...((retro || pico2) && !servo ? ['held-scl', 'held-sda'] : [])];
 assert.ok(requested.every(name => cases.includes(name)), 'Unknown replay case');
 const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.meta.url);
-const wasm = microbit ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
+const wasm = (microbit || pico2) ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
 if (wasm) wasm.initSync({module: await readFile(new URL('labwired_wasm_bg.wasm', labwiredRoot))});
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
@@ -75,10 +76,11 @@ async function replay(scenario) {
         data.wires = data.wires.filter(w => w.to.part !== 'servo' || w.to.terminal !== 'signal');
     const held = scenario === 'held-scl' || scenario === 'held-sda';
     if (held) {
-        const [part, terminal] = (scenario === 'held-scl' ? sclPin : sdaPin).split('.');
+        const pin = scenario === 'held-scl' ? sclPin : sdaPin;
+        const [part, terminal] = pico2 ? ['pico', pin] : pin.split('.');
         data.parts.push({id: 'hold', kind: 'switch', x: 360, y: 120, params: {}});
         data.wires.push(
-            {id: 'hold-ground', from: {part: z80 ? 'GND' : 'gnd1', terminal: 'gnd'}, to: {part: 'hold', terminal: 'a'}},
+            {id: 'hold-ground', from: {part: z80 || pico2 ? 'GND' : 'gnd1', terminal: 'gnd'}, to: {part: 'hold', terminal: 'a'}},
             {id: 'hold-line', from: {part, terminal: terminal.toLowerCase()}, to: {part: 'hold', terminal: 'b'}}
         );
     }
@@ -111,8 +113,9 @@ async function replay(scenario) {
         };
     }
 
-    const lab = microbit ? await createDebugTarget('labwired', {
-        wasm, board, firmware: image, firmwareAddress: 0, chipKind: 'microbit_v2'
+    const lab = (microbit || pico2) ? await createDebugTarget('labwired', {
+        wasm, board, firmware: image, ...(microbit && {firmwareAddress: 0}),
+        chipKind: pico2 ? 'pico2' : 'microbit_v2'
     }) : null;
     if (lab) assert.deepEqual(lab.refusals, []);
     const adapter = lab?.adapter ??
@@ -218,10 +221,12 @@ async function replay(scenario) {
         return {output: output.trim(), pulses, minAngle, maxAngle};
     }
     if (held) {
-        const display = board.getDeviceState(lcd ? 'lcd' : id);
-        assert.equal(display.displayOn, false);
-        if (lcd) assert.ok(display.text.every(row => !row.trim()));
-        else assert.ok(display.fb.every(pixel => !pixel));
+        if (!bmp) {
+            const display = board.getDeviceState(lcd ? 'lcd' : id);
+            assert.equal(display.displayOn, false);
+            if (lcd) assert.ok(display.text.every(row => !row.trim()));
+            else assert.ok(display.fb.every(pixel => !pixel));
+        }
         board.setControl('hold', 0);
         assert.deepEqual([board.readPin(sclPin), board.readPin(sdaPin)], [1, 1], details);
         return {fault: scenario, released: true};
