@@ -2451,3 +2451,27 @@ done
 ```
 
 [Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-i2c-device-cards.md)
+
+### Individual I²C sensors on micro:bit V2
+
+TCS34725, INA219, MPU6050, VEML7700, and SGP30 each have a wired schematic
+and nRF52833 firmware in all five languages. The breakout uses P0 for SCL
+and P1 for SDA. The SGP30 runs at 1.8 V through a bidirectional level shifter.
+
+The 25 routes pass 150 wired simulator runs. Each route repeats a cold boot,
+injects an address NACK, and holds each bus line low in turn. TCS34725 adds
+wrong-ID and not-ready cases, MPU6050 adds a wrong-ID case, and SGP30 corrupts
+each CRC byte separately. The verifier checks idle voltage, timing, data,
+and pin release. All five edited CrispBASIC projects were rebuilt from ZIP,
+reimported, and replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-microbit-i2c-sensors.mjs "$device" "$examples/crisplib-microbit-v2-$device/$language.hex"
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-i2c-sensor-cards.md)

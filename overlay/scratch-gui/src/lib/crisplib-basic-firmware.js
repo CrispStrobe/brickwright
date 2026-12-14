@@ -132,7 +132,7 @@ const microbitProfiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario))
     })),
-    ...standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors].map(([scenario, label, labelDe]) => ({
         scenario, label: `micro:bit V2 · ${label}`, labelDe: `micro:bit V2 · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
