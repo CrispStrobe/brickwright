@@ -15,6 +15,11 @@ four frames and sound observations. The [full integration](https://github.com/Cr
 found additional failures, including frozen pin history, debugger and external
 ROM test coverage. Exact-head CI remains required before merge.
 
+
+## Hosted history recovery — 14 December 2026
+
+The local executor went offline during the remaining history checks. This lane also owns a temporary, isolated qualification workflow at `.github/workflows/native-app-history-20261214.yml` on branch `qualify/native-app-final-history-20261214`. It checks out immutable candidate `d81fab79929ca8bd2df40a5f0adb7ee9e0cc01a4`, verifies its tree `63c6fc0793914efc128695062e1f66f434c46ff3`, ordered parents and 43 root entries, fetches all four genuine full supplier histories, and executes the same eleven complete test files. The unchanged history and refusal assertions must complete before the guarded update of PR #2759. The temporary workflow is execution infrastructure only and is not included in the application candidate or merged into main. Retain the interrupted local observations; require 137 registered tests, 136 passes and only the named existing STC prerequisite skip. The selected downstream Build, native and complete CrispBASIC production checks remain required before merge.
+
 ## Final candidate coordination — 14 December 2026
 
 The CPC, physical-seat, ROM/matrix execution-reference and current-pin failures have bounded local repairs with original failures and rejection controls retained. The complete historical/provenance group passes with all four genuine supplier histories. The keypad carrier owner has landed in Circuit UI #235. Main subsequently added Pico 2 supplier changes and further Arcade/Robot behavior; combine those exact owner changes, regenerate supplier-derived records and rerun affected native/source checks before publishing one final candidate. Earlier local totals remain evidence only for their recorded sources. Selected hosted checks still govern landing.
