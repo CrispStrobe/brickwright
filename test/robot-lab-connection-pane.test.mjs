@@ -43,7 +43,7 @@ const fixture = () => {
         ['installConnections', '    observeConnection ('], ['observeConnection', '    releaseRadioConnection ('],
         ['releaseRadioConnection', '    connectLegacy ('], ['releaseView', '    teardown ('], ['connectLegacy', '    connectConnection ('], ['connectConnection', '    selectConnection ('],
         ['selectConnection', '    disconnectConnection ('], ['disconnectConnection', '    /** loadModel'],
-        ['apiStop', '    /** A motor was told'], ['stopDrive', '    /** Hold-to-drive']
+        ['apiStop', '    /** A motor was told'], ['stopDrive', '    releaseDriveInput ('], ['releaseDriveInput', '    /** Hold-to-drive']
     ]) pane[name] = method(name, end, host, navigatorHost);
     pane.installConnections();
     return {pane, events, scene, vm, hub};
