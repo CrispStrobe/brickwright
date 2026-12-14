@@ -12,10 +12,10 @@ import vm from 'node:vm';
 const {parse} = createRequire(import.meta.url)('acorn');
 const root = path.resolve(import.meta.dirname, '..');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-export const DWG_WORKER_SHA256 = '69575e2073e2d21294df2d24766d595879c74e23a147d55c0e9cfa8a299c3b08';
+export const DWG_WORKER_SHA256 = '7195e6e1cc7e2ffa367daa822b9c8c209009da2c4a3dbf5098301297c39f6498';
 export const DWG_FACTORY_SHA256 = 'd225cc313329a7afb6d61415cfbc8606366adaf654598204146cc1764455f9a3';
 const fixtureDirectory = path.join(root, 'test/fixtures/cad/browser');
-const defaultWorker = path.join(root, 'overlay/scratch-gui/static/cad-sdk/assets/sketch-dwg.worker-Dj3mh9Ky.js');
+const defaultWorker = path.join(root, 'overlay/scratch-gui/static/cad-sdk/assets/sketch-dwg.worker-CobF5ige.js');
 
 export function generateCadBrowserDwg ({worker = defaultWorker,
     factory = path.join(fixtureDirectory, 'sketch-dwg-fixture.ts')} = {}) {

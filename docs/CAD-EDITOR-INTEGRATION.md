@@ -158,6 +158,32 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Licences and credits, LDraw, fillets in kernelCAD scripts, stable face names (14 December 2026)
+
+Lite pins CrispCAD SDK `674e05153ed652e8b5e76a9bc97eec6bae389844` (previously `3d2cc5f`). No host code change.
+
+- **Licences.** Imported parts keep their source and licence; **File › Source and licence…** shows and records them.
+  Exports carry the credits: STL in a JSON file beside it, 3MF inside, STEP, OBJ and LDraw as comment lines. CC BY, CC BY-SA
+  and permissive licences are accepted. Non-commercial ones ask on import **and again at every export**. No-derivatives,
+  "all rights reserved" and unknown licences are refused on import. The kernelCAD import used to take CC0 and MIT only.
+- **LDraw.** **Import LDraw model…** (`.ldr`, `.mpd`, `.dat`), **Insert LDraw part…** and `.dat` export. Official parts are
+  closed into printable solids where their surfaces allow it; the others come in as reference surfaces, with the reason.
+  Parts are only fetched from the mirror (`crispstrobe.github.io/ldraw-stl`) after the user allows it.
+- **Layerling projects** (`.lyl`) import.
+- **kernelCAD scripts.** A script workspace with a live preview, many more operations, and fillets, chamfers and shells,
+  which become editable exact features. The converter places parts by `at` and lofts curved outlines as kernelCAD does.
+- **Face names.** Fillet edges, dimensions, datums, tolerances and mates name a face after what made it, no longer by a
+  number the kernel could change. A number in an older file is followed where that is certain or proven; otherwise the
+  editor asks (**Keep**) or asks to choose again.
+- **Drawings.** Ordinate and baseline dimension sets; distances and diameters on any body; dimensions that follow their edge.
+- **Tools.** Parameter sweep, compare revisions, one design parameter driving several scripts, watertight unions of
+  touching parts, and **Connect to an agent…** (a program on the same computer, after the user pastes its address).
+
+Document version 59 (previously 54). Files of version 54 and older open unchanged and keep their version until a newer feature
+is used. The previous SDK refuses files of version 55 and later. The exact kernel goes from 0.1.12 to 0.1.13. It still loads on first use
+only, now also when a kernelCAD script has a fillet, chamfer or shell: 3.7 MB gzipped. Opening the CAD tab takes 4.62 MB gzipped
+(4.44 MB before); the SDK directory is 65.2 MB (64.5 MB).
+
 ## Kernel lab catalog, importers and exporters, typed commands, drawing tools (10 December 2026)
 
 Lite pins CrispCAD SDK `3d2cc5f40da8239462e68036104f34a029d1bf5b` (previously `64d1cef`). New in the
