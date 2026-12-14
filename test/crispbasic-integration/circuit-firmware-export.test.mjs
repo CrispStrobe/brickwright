@@ -141,7 +141,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),
         ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad', 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
-            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'lcd20', 'oled-text', 'sh1106-text']
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo', 'lcd20', 'oled-text', 'sh1106-text']
             .map(scenario => `stc89-${scenario}`));
     assert.deepEqual(options([{kind: 'z80'}]), ['z80-gpio-peripherals', 'z80-keypad', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text', 'z80-l293d']);
     assert.deepEqual(options([{kind: 'w65c02'}]), ['via-gpio-peripherals', 'via-keypad', 'via-lcd20', 'via-oled-text', 'via-sh1106-text', 'via-l293d']);

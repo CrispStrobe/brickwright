@@ -3657,6 +3657,41 @@
       "artwork": "3432426c05ec55fa9e804d09da2a15bfa45f383779d666cfb97ba85c7a63ade9.svg",
       "bytes": 9442
     },
+    "crisplib-stc89-bmp280-ack-basic": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
+    "crisplib-stc89-bmp280-cowgol": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
+    "crisplib-stc89-bmp280-crispbasic": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
+    "crisplib-stc89-bmp280-logo": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
+    "crisplib-stc89-bmp280-pascal": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
     "crisplib-stc89-button-led-ack-basic": {
       "source": "crisplib-stc89-button-led/circuit.json",
       "input": "a1ebd66157bc89f6f7792c39d3ce561bfdee08ab2f8cf6faa0a0ff0c3b594c4f",
@@ -4111,6 +4146,41 @@
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
       "artwork": "3bfd21d83689d38130c307cab62990b1a0b78cab6672925bfdc8fa91302b1e1a.svg",
       "bytes": 15465
+    },
+    "crisplib-stc89-servo-ack-basic": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
+    },
+    "crisplib-stc89-servo-cowgol": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
+    },
+    "crisplib-stc89-servo-crispbasic": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
+    },
+    "crisplib-stc89-servo-logo": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
+    },
+    "crisplib-stc89-servo-pascal": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
     },
     "crisplib-stc89-sgp30-ack-basic": {
       "source": "crisplib-stc89-sgp30/circuit.json",

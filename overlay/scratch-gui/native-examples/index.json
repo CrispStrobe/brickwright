@@ -8628,5 +8628,175 @@
       "intro": "crisplib-stc89-sh1106-text/intro.md",
       "introDE": "crisplib-stc89-sh1106-text/intro.de.md"
     }
+  },
+  {
+    "id": "crisplib-stc89-bmp280-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · ACK EM BASIC",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · ACK EM BASIC"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280/ack-basic.ihx",
+      "intro": "crisplib-stc89-bmp280/intro.md",
+      "introDE": "crisplib-stc89-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stc89-bmp280-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · CrispBASIC",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · CrispBASIC"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280/crispbasic.ihx",
+      "intro": "crisplib-stc89-bmp280/intro.md",
+      "introDE": "crisplib-stc89-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stc89-bmp280-logo",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · CrispLogo",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · CrispLogo"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280/logo.ihx",
+      "intro": "crisplib-stc89-bmp280/intro.md",
+      "introDE": "crisplib-stc89-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stc89-bmp280-cowgol",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · Cowgol",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · Cowgol"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280/cowgol.ihx",
+      "intro": "crisplib-stc89-bmp280/intro.md",
+      "introDE": "crisplib-stc89-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stc89-bmp280-pascal",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · ACK Pascal",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · ACK Pascal"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280/pascal.ihx",
+      "intro": "crisplib-stc89-bmp280/intro.md",
+      "introDE": "crisplib-stc89-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stc89-servo-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 RC servo · ACK EM BASIC",
+      "de": "CrispLib STC89 RC-Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo/ack-basic.ihx",
+      "intro": "crisplib-stc89-servo/intro.md",
+      "introDE": "crisplib-stc89-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stc89-servo-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 RC servo · CrispBASIC",
+      "de": "CrispLib STC89 RC-Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo/crispbasic.ihx",
+      "intro": "crisplib-stc89-servo/intro.md",
+      "introDE": "crisplib-stc89-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stc89-servo-logo",
+    "title": {
+      "en": "CrispLib STC89 RC servo · CrispLogo",
+      "de": "CrispLib STC89 RC-Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo/logo.ihx",
+      "intro": "crisplib-stc89-servo/intro.md",
+      "introDE": "crisplib-stc89-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stc89-servo-cowgol",
+    "title": {
+      "en": "CrispLib STC89 RC servo · Cowgol",
+      "de": "CrispLib STC89 RC-Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo/cowgol.ihx",
+      "intro": "crisplib-stc89-servo/intro.md",
+      "introDE": "crisplib-stc89-servo/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stc89-servo-pascal",
+    "title": {
+      "en": "CrispLib STC89 RC servo · ACK Pascal",
+      "de": "CrispLib STC89 RC-Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo/pascal.ihx",
+      "intro": "crisplib-stc89-servo/intro.md",
+      "introDE": "crisplib-stc89-servo/intro.de.md"
+    }
   }
 ]

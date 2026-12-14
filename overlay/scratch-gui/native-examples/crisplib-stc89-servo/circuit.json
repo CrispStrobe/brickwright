@@ -1,0 +1,87 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 190,
+      "y": 235,
+      "terminals": [
+        "P1.0"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    },
+    {
+      "id": "servo",
+      "kind": "servo",
+      "x": 430,
+      "y": 225,
+      "terminals": [
+        "signal",
+        "vcc",
+        "gnd"
+      ],
+      "params": {
+        "minPulseUs": 1000,
+        "maxPulseUs": 2000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "MCU-P1.0-servo-signal",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.0"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "signal"
+      }
+    },
+    {
+      "id": "VCC-vcc-servo-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-servo-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "gnd"
+      }
+    }
+  ]
+}

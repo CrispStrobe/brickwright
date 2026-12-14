@@ -28,7 +28,7 @@ export async function replayStc89Wired(data, firmware, {configure, complete, dea
     const pins = new Map();
     board.setPower(true);
     configure?.(board);
-    sample(board);
+    sample(board, pins);
     let time = 0n;
     // The lines change only at GPIO edges. Advance the circuit before
     // delivering an edge or reading a pin, and once per UART polling slice.
@@ -48,7 +48,7 @@ export async function replayStc89Wired(data, firmware, {configure, complete, dea
             assert.equal(mode, 'quasi');
             pins.set(pin, high);
             board.setPin(pin, mode, high);
-            sample(board);
+            sample(board, pins);
         }
     });
     assert.equal(load8051Hex(wasm, firmware), 0);
