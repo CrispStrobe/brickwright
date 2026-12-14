@@ -19,7 +19,7 @@ jobs:
       - name: Check out the exact application candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: d81fab79929ca8bd2df40a5f0adb7ee9e0cc01a4
+          ref: e9496d3605b70b92b3415e5ef56e97b722a5eef5
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -35,15 +35,37 @@ jobs:
           from pathlib import Path
           def git(*args):
               return subprocess.check_output(['git', *args], text=True).strip()
-          candidate = 'd81fab79929ca8bd2df40a5f0adb7ee9e0cc01a4'
-          tree = '63c6fc0793914efc128695062e1f66f434c46ff3'
-          parents = ['e60984ca4ede743e068547d0852cd480a441a5a1', '011d926798859e7f1363932ae05c0afdcb912e1c']
+          candidate = 'e9496d3605b70b92b3415e5ef56e97b722a5eef5'
+          tree = '2719826cf3c19bf41705a2f23c897a198c0089cd'
+          parents = ['d81fab79929ca8bd2df40a5f0adb7ee9e0cc01a4']
           assert git('rev-parse', 'HEAD') == candidate
           assert git('rev-parse', 'HEAD^{tree}') == tree
           assert git('show', '-s', '--format=%P', 'HEAD').split() == parents
           assert len(git('ls-tree', 'HEAD').splitlines()) == 43
           assert git('rev-parse', '--is-shallow-repository') == 'false'
           assert not git('status', '--porcelain=v1')
+          import hashlib
+          original_path = 'docs/receipts/2026-12-14-native-final-record-generation.json'
+          archive_path = 'docs/validation/native-app-final-gates-20261214/final-combination/record-generation/original-receipt.json.md'
+          base = 'd81fab79929ca8bd2df40a5f0adb7ee9e0cc01a4'
+          changes = sorted(git('diff', '--name-status', base, candidate).splitlines())
+          assert changes == sorted(['M\t' + original_path, 'A\t' + archive_path])
+          original = subprocess.check_output(['git', 'show', base + ':' + original_path])
+          archived = Path(archive_path).read_bytes()
+          payload = archived.split(b'\n```json\n', 1)[1]
+          assert payload.endswith(b'```\n')
+          assert payload[:-4] == original
+          assert len(original) == 59746
+          assert hashlib.sha256(original).hexdigest() == '8b0625b903d69081d869b6e5adb68b71c056354e73652c8798153a637effc5ff'
+          old_record = json.loads(original)
+          active_record = json.loads(Path(original_path).read_text())
+          context = active_record['ackCircuitCurrentBoardField'].pop('beforeEvidence')
+          old_record['ackCircuitCurrentBoardField'].pop('before')
+          assert active_record == old_record
+          assert context['record'] == archive_path
+          assert context['jsonPointer'] == '/ackCircuitCurrentBoardField/before'
+          assert context['originalReceiptSha256'] == hashlib.sha256(original).hexdigest()
+          assert context['originalReceiptBytes'] == len(original)
           record = dict(candidate=candidate, tree=tree, parents=parents, rootEntries=43)
           out = Path(os.environ['RUNNER_TEMP']) / 'native-app-history' / 'candidate.json'
           out.write_text(json.dumps(record, indent=2) + '\n')
@@ -121,6 +143,19 @@ jobs:
               for key in ['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo']}
           assert totals == {'tests': 137, 'pass': 136, 'fail': 0, 'cancelled': 0, 'skipped': 1, 'todo': 0}, totals
           assert re.findall(r'# SKIP ([^\r\n]+)', tap) == ['STC_COMPILER_DIR unset']
+          census = json.loads((out / 'history.census.json').read_text())
+          rows = {Path(name).name: row for name, row in census['files'].items()}
+          expected_files = ["pin-move-chain.test.mjs","pin-move-chain-absence.test.mjs","pin-only-moves-with-flag.test.mjs","package-provenance.test.mjs","pinned-packages.test.mjs","package-upstream-notices.test.mjs","package-source-authority.test.mjs","crispbasic-vendor-identity.test.mjs","pin-file-integrity.test.mjs","static-provenance.test.mjs","i80386-freedos-circuits-source.test.mjs"]
+          assert len(rows) == len(census['files']) == 11
+          assert set(rows) == set(expected_files)
+          assert census['events'] == sum(row['tests'] for row in rows.values()) == 137
+          assert all(row['tests'] > 0 and row['failed'] == 0 and not row['todo'] for row in rows.values())
+          assert rows['pin-move-chain.test.mjs']['tests'] == 70
+          assert rows['i80386-freedos-circuits-source.test.mjs']['tests'] == 8
+          skipped = [item for row in rows.values() for item in row['skipped']]
+          assert len(skipped) == 1 and skipped[0]['reason'] == 'STC_COMPILER_DIR unset'
+          print('Complete per-file census:')
+          print(json.dumps(census, indent=2))
           assert not subprocess.check_output(['git', 'status', '--porcelain=v1', '--untracked-files=no'], text=True).strip()
           record = json.loads((out / 'candidate.json').read_text())
           def git(*args):
@@ -137,7 +172,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: native-app-history-d81fab79929c-attempt-${{ github.run_attempt }}
+          name: native-app-history-e9496d3605b7-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/native-app-history
           if-no-files-found: error
           retention-days: 14
