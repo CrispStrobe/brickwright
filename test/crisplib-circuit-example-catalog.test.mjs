@@ -311,12 +311,7 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             for (const variant of card.variants) {
                 const expected = variant.nativeByDevice[device];
                 const choice = resolveCrispLibGalleryChoice(card, {device, variant: variant.id, bench: 'wrong.json'});
-                if (!variant.availableDevices.includes(device)) {
-                    assert.equal(device, 'pico2');
-                    assert.ok(['ACK EM BASIC', 'ACK Pascal'].includes(variant.label));
-                    assert.ok(choice.error, variant.label);
-                    continue;
-                }
+                assert.ok(variant.availableDevices.includes(device), `${card.id} / ${device} / ${variant.label}`);
                 assert.equal(choice.error, undefined);
                 if (!expected) {
                     assert.equal(choice.example, card);
@@ -341,11 +336,13 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     for (const example of native) assert.deepEqual(visited.get(example.id), new Set(example.targets), example.id);
 
     const cardsById = new Map(cards.map(card => [card.id, card]));
-    const displayBoards = ['arduino-uno', 'arduino-nano', 'microbit', 'pico', 'stm32f030', 'stm32g030', 'stc89c52rc'];
+    const displayBoards = ['arduino-uno', 'arduino-nano', 'microbit', 'pico', 'pico2', 'stm32f030', 'stm32g030', 'stc89c52rc'];
     for (const family of ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo']) {
         const card = cardsById.get(`crisplib-${family}`);
-        assert.deepEqual(card.variants.filter(variant => variant.nativeByDevice.pico2).map(variant => variant.label),
-            ['CrispBASIC', 'CrispLogo', 'Cowgol']);
+        for (const variant of card.variants) {
+            assert.ok(variant.nativeByDevice.pico2.files.rom.endsWith('.elf'));
+            assert.equal(variant.nativeByDevice.pico2.firmwareChip, 'rp2350');
+        }
         for (const chip of displayBoards) {
             assert.ok(card.variants.every(variant => variant.nativeByDevice[chip]), `${card.id} / ${chip}`);
         }

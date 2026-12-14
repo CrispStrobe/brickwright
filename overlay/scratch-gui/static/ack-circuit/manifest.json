@@ -14,8 +14,8 @@
     },
     {
       "path": "basic-firmware.json",
-      "bytes": 390556,
-      "sha256": "a6090057cf8ebe708e40b533f2bfb1c8e69c439927e876e555afa1790c3ed09d"
+      "bytes": 393391,
+      "sha256": "3529a8f3b69ef6aa4eb2011b25c93111a0aa66b2e9bcf13934661aa5f2dbcbdf"
     },
     {
       "path": "compiler-runtime.mjs",
@@ -125,7 +125,7 @@
   ],
   "sources": {
     "crisplib": {
-      "revision": "9f074e7edc234b011518fe34d06f65ffa466d960",
+      "revision": "06a6bc49eb054262ff5cbd0a5a7eef84dd8fb9c6",
       "license": "MIT"
     },
     "ackInterpreter": {
@@ -147,7 +147,7 @@
       "toolchain": "Emscripten 3.1.64"
     },
     "bwBoard": {
-      "revision": "88aa7696e7a6d160e709b6a8c3de02927f73274b"
+      "revision": "5a484bf669734f84215cc0ddf43b173363aa7142"
     }
   }
 }

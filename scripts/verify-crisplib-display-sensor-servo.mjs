@@ -126,6 +126,8 @@ async function replay(scenario) {
     if (pico) adapter.bootFromFlash(image);
     const trace = [], pulses = [];
     let output = '', rise, previousLevel, timerStalled = false, minAngle = 90, maxAngle = 90;
+    let simulatorHalt;
+    lab?.target.onHalt(event => {simulatorHalt = event.message ?? event.summary ?? event.reason;});
     const complete = /^(?:BUS|SENSOR|SERVO|LCD|OLED)(?:[ -](?:OK|ERROR)| FAULT -\d+)\r?\n/m;
     if (scenario === 'timer-stall') {
         for (const address of [0x84, 0x85]) {
@@ -183,8 +185,11 @@ async function replay(scenario) {
     try {
         lab?.target.run();
         for (let ms = 0; ms < deadlineMs; ms += 5) {
-            if (lab) lab.target.runFor(5_000_000);
-            else adapter.advanceNs(5_000_000);
+            if (lab) {
+                if (lab.target.runFor(5_000_000) === 'halted' && !complete.test(output)) {
+                    assert.fail(`LabWired stopped during ${scenario}: ${simulatorHalt}`);
+                }
+            } else adapter.advanceNs(5_000_000);
             if (servo) {
                 minAngle = Math.min(minAngle, state.actualAngle);
                 maxAngle = Math.max(maxAngle, state.actualAngle);

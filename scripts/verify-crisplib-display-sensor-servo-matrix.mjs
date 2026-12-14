@@ -39,7 +39,7 @@ for (const profile of new Set(selectedBoards.length ? selectedBoards : boards)) 
         if (selectedParts.length && !selectedParts.includes(device)) continue;
         const name = `crisplib-${platform}-${device}`;
         const entries = index.filter(entry => entry.id.startsWith(`${name}-`) && entry.files?.rom);
-        assert.equal(entries.length, profile === 'pico2' ? 3 : 5, name);
+        assert.equal(entries.length, 5, name);
         for (const {id, machinePreset, files: {rom}} of entries) {
             const board = profile === 'via' ? machinePreset === 'ack-eater65c02' ? 'gpascal' : 'eater' : profile;
             const image = fileURLToPath(new URL(rom, examples));

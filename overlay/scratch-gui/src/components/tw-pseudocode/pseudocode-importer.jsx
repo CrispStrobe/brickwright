@@ -6546,7 +6546,11 @@ class PseudocodeImporter extends React.Component {
             const name = `crispbasic.${profile.extension}`;
             const status = pickLocale(this.props.locale) === 'de' ? 'CrispLib-Firmware geladen.' : 'CrispLib firmware loaded.';
             const retro = profile.group === 'z80-latch' || profile.group === 'w65c22';
-            if (profile.group === 'rp2040' || retro) {
+            if (device === 'pico2') {
+                this.deliverAssembly({format: 'firmware', kind: 'labwired', target: device,
+                    labwiredChip: '', keepCircuitView: true, startPaused: true,
+                    firmware: {name, device, bytes, wiredBoard: board, wiredCircuitCurrent: matchesCircuit}}, null, status);
+            } else if (profile.group === 'rp2040' || retro) {
                 const z80 = profile.group === 'z80-latch';
                 const config = z80 ? await crispBasicZ80MachineConfig(profile, model) :
                     retro && await this.blinkCircuitConfig('6502', model);
