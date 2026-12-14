@@ -140,7 +140,9 @@ const stc89Profiles = [
     fixture: `crisplib-stc89-${scenario}/circuit.json`, args: ['build', provider], extension: 'ihx'
 }));
 
-const z80Profiles = ['gpio-peripherals', 'keypad', 'lcd20'].map(scenario => ({
+const retroDisplays = ['lcd20', 'oled-text', 'sh1106-text'];
+
+const z80Profiles = ['gpio-peripherals', 'keypad', ...retroDisplays].map(scenario => ({
     id: `z80-${scenario}`, group: 'z80-latch', builder: 'z80-circuit',
     ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario)),
     fixture: `crisplib-z80-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'com'
@@ -155,8 +157,11 @@ const viaProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
 
 export const crispBasicFirmwareProfiles = Object.freeze([
     ...stm32Profiles, ...picoProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
-    {id: 'via-lcd20', ...profileLabels('65C02 with W65C22', 'lcd20'), group: 'w65c22', builder: 'w65c22-i2c',
-        fixture: 'crisplib-via-lcd20/circuit.json', args: ['build', 'lcd20'], extension: 'rom'},
+    ...retroDisplays.map(scenario => ({
+        id: `via-${scenario}`, ...profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22'),
+        group: 'w65c22', builder: 'w65c22-i2c', fixture: `crisplib-via-${scenario}/circuit.json`,
+        args: ['build', scenario], extension: 'rom'
+    })),
     {id: 'via-l293d', ...profileLabels('Eater 6502 with W65C22', 'l293d', 'Eater 6502 mit W65C22'), group: 'w65c22',
         fixture: 'crisplib-via-l293d/circuit.json', args: ['build'], extension: 'rom'},
     {id: 'z80-l293d', ...profileLabels('Z80/CP/M', 'l293d'), group: 'z80-latch',
