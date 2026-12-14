@@ -1,4 +1,4 @@
-import {codeExampleBasicProfile, codeExampleMachines, examplesForCode, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {codeExampleAcceptsTarget, codeExampleBasicProfile, codeExampleMachines, examplesForCode, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 // SPDX-License-Identifier: BSD-3-Clause
 // Exercise the actual importer methods and durable document adapters together.
 // Only compiler, VM and browser-storage edges are controlled here; rendered UI,
@@ -137,7 +137,7 @@ test('loading a Code example replaces the old project title with the localized e
     let title = 'micro:bit Pin I/O';
     editor.props = {locale: 'de', dispatch: action => { title = action.title; }};
     editor.state = {buffers: {}, codeExampleLibrary: {
-        codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
+        codeExampleAcceptsTarget, codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
     }};
     editor.publishGameControls = () => {};
     editor.L = {stError: message => `Error: ${message}`};
@@ -182,7 +182,7 @@ for (const outcome of ['install', 'supersede', 'cancel', 'gallery-superseded-bef
         editor.props = {vm: {runtime: {}}, dispatch: action => titles.push(action.title)};
         const program = {language: 'c', machine: 'i8086'};
         editor.state = {lang: 'c', libraryTarget: 'i8086', libraryProgram: program, buffers: {c: 'old'},
-            codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null}};
+            codeExampleLibrary: {codeExampleAcceptsTarget, codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null}};
         editor.L = {stError: String};
         editor.setState = function (update, done) {
             if (gallerySuperseded && typeof update === 'function' && done) galleryCurrent = false;
@@ -237,7 +237,7 @@ test('selecting a fallback example never changes the active machine when the use
     editor.L = {noChips: 'Scratch stage'};
     editor.codeDevice = () => 'arduino-nano';
     const original = editor.state = {lang: 'cowgol', codeExampleLibrary: {
-        codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
+        codeExampleAcceptsTarget, codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
     }};
     editor.setState = () => assert.fail('cancelled example changed Code state');
     await editor.chooseCodeExample({id: 'cowgol-branch', title: 'Choose a response', language: 'cowgol',
@@ -256,7 +256,7 @@ test('a CP1 example keeps the active trainer even when the underlying document n
     const opened = [];
     editor.props = {dispatch: action => opened.push(action.title)};
     editor.state = {lang: 'pseudocode', cp1Active: true, codeExampleLibrary: {
-        codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
+        codeExampleAcceptsTarget, codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
     }};
     editor.codeDevice = () => 'stc89c52rc';
     editor.setState = applyEditorState;
@@ -970,7 +970,7 @@ test('opening the generic 8052 gallery example selects its UART machine and ACK 
     const titles = [];
     editor.props = {locale: 'en', dispatch: action => titles.push(action.title)};
     editor.state = {lang: 'c', buffers: {c: 'return 0;'}, codeExampleLibrary: {
-        codeExampleBasicProfile, codeExampleMachines, resolveCodeExampleTarget
+        codeExampleAcceptsTarget, codeExampleBasicProfile, codeExampleMachines, resolveCodeExampleTarget
     }};
     editor.publishGameControls = () => {};
     editor.L = {noChips: 'Scratch stage', stError: message => `Error: ${message}`};
@@ -1014,7 +1014,7 @@ test('gallery replacements and machine switches retain other Pascal dialect draf
     const makeEditor = () => {
         const e = new Editor();
         e.props = {locale: 'en', vm: {runtime: {}}, dispatch () {}};
-        e.state = {buffers: {}, codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile}};
+        e.state = {buffers: {}, codeExampleLibrary: {codeExampleAcceptsTarget, codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile}};
         e.setState = applyEditorState;
         e.publishGameControls = () => {};
         e.L = {stError: String};
@@ -1064,7 +1064,7 @@ test('opening the P5 checksum uses its Stage profile and restores the original A
     });
     const pane = new Editor();
     pane.props = {locale: 'en', vm: {runtime: {}}, dispatch () {}};
-    pane.state = {buffers: {}, codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile}};
+    pane.state = {buffers: {}, codeExampleLibrary: {codeExampleAcceptsTarget, codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile}};
     pane.setState = applyEditorState;
     pane.publishGameControls = () => {};
     pane.L = {stError: String};

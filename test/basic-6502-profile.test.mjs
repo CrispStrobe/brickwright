@@ -81,7 +81,7 @@ const methods = [
     'async starterProgress (action, visits, file) {',
     'async runBasic () {', 'commandBasic6502 (command) {', 'stopBasic6502 () {',
     "async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits, backend, element} = {}) {",
-    'stopCodeRun () {', 'disposeCodeRun ({retainBbcScreen = false} = {}) {', 'closeBbcZ80Screen () {',
+    'stopCodeRun () {', 'disposeCodeRun ({retainBbcScreen = false, consoleAdmission} = {}) {', 'closeBbcZ80Screen () {',
     'closeCrispBasicScreen () {', 'writeAutosave () {'
 ].map(signature => codeEditorMethod(importer, signature)).join('\n')
     .replace('import(/* webpackIgnore: true */ url.href)', 'loadWorkerModule(url)');
