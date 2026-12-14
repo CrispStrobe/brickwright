@@ -1,0 +1,2 @@
+
+sync-i8086-bios: <prior-board-source>/rom/bios.asm does not exist. --dir must name a bw-board checkout; <prior-board-source> does not look like one.

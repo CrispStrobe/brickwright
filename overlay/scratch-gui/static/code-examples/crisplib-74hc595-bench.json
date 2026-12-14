@@ -2,10 +2,19 @@
   "vcc": 5,
   "parts": [
     {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
       "id": "VCC",
       "kind": "vcc",
-      "x": 38,
-      "y": 100,
+      "x": 58,
+      "y": 115,
       "terminals": [
         "vcc"
       ],
@@ -14,8 +23,8 @@
     {
       "id": "GND",
       "kind": "gnd",
-      "x": 38,
-      "y": 250,
+      "x": 134,
+      "y": 115,
       "terminals": [
         "gnd"
       ],
@@ -24,8 +33,8 @@
     {
       "id": "uno",
       "kind": "arduino_uno",
-      "x": 205,
-      "y": 105,
+      "x": 392,
+      "y": -12,
       "terminals": [
         "d10",
         "d11",
@@ -38,8 +47,8 @@
     {
       "id": "shift",
       "kind": "74hc595",
-      "x": 460,
-      "y": 150,
+      "x": 64,
+      "y": 349,
       "terminals": [
         "vcc",
         "gnd",
@@ -57,214 +66,347 @@
         "qg",
         "qh"
       ],
-      "params": {}
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "qb": "f3",
+          "qc": "f4",
+          "qd": "f5",
+          "qe": "f6",
+          "qf": "f7",
+          "qg": "f8",
+          "qh": "f9",
+          "gnd": "f10",
+          "qh_s": "e10",
+          "srclr": "e9",
+          "srclk": "e8",
+          "rclk": "e7",
+          "oe": "e6",
+          "ser": "e5",
+          "qa": "e4",
+          "vcc": "e3"
+        }
+      }
     },
     {
       "id": "r0",
       "kind": "resistor",
-      "x": 610,
-      "y": 75,
+      "x": 232,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a15",
+          "b": "a19"
+        }
       }
     },
     {
       "id": "led0",
       "kind": "led",
-      "x": 680,
-      "y": 75,
+      "x": 316,
+      "y": 255,
       "terminals": [
         "anode",
         "cathode"
       ],
       "params": {
         "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "a21",
+          "cathode": "a22"
+        }
       }
     },
     {
       "id": "r1",
       "kind": "resistor",
-      "x": 730,
-      "y": 75,
+      "x": 372,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a25",
+          "b": "a29"
+        }
       }
     },
     {
       "id": "led1",
       "kind": "led",
-      "x": 800,
-      "y": 75,
+      "x": 456,
+      "y": 255,
       "terminals": [
         "anode",
         "cathode"
       ],
       "params": {
         "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "a31",
+          "cathode": "a32"
+        }
       }
     },
     {
       "id": "r2",
       "kind": "resistor",
-      "x": 850,
-      "y": 75,
+      "x": 512,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a35",
+          "b": "a39"
+        }
       }
     },
     {
       "id": "led2",
       "kind": "led",
-      "x": 920,
-      "y": 75,
+      "x": 596,
+      "y": 255,
       "terminals": [
         "anode",
         "cathode"
       ],
       "params": {
         "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "a41",
+          "cathode": "a42"
+        }
       }
     },
     {
       "id": "r3",
       "kind": "resistor",
-      "x": 970,
-      "y": 75,
+      "x": 652,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a45",
+          "b": "a49"
+        }
       }
     },
     {
       "id": "led3",
       "kind": "led",
-      "x": 1040,
-      "y": 75,
+      "x": 736,
+      "y": 255,
       "terminals": [
         "anode",
         "cathode"
       ],
       "params": {
         "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "a51",
+          "cathode": "a52"
+        }
       }
     },
     {
       "id": "r4",
       "kind": "resistor",
-      "x": 610,
-      "y": 260,
+      "x": 792,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a55",
+          "b": "a59"
+        }
       }
     },
     {
       "id": "led4",
       "kind": "led",
-      "x": 680,
-      "y": 260,
+      "x": 232,
+      "y": 349,
       "terminals": [
         "anode",
         "cathode"
       ],
       "params": {
         "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "f15",
+          "cathode": "f16"
+        }
       }
     },
     {
       "id": "r5",
       "kind": "resistor",
-      "x": 730,
-      "y": 260,
+      "x": 288,
+      "y": 349,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "f19",
+          "b": "f23"
+        }
       }
     },
     {
       "id": "led5",
       "kind": "led",
-      "x": 800,
-      "y": 260,
+      "x": 372,
+      "y": 349,
       "terminals": [
         "anode",
         "cathode"
       ],
       "params": {
         "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "f25",
+          "cathode": "f26"
+        }
       }
     },
     {
       "id": "r6",
       "kind": "resistor",
-      "x": 850,
-      "y": 260,
+      "x": 428,
+      "y": 349,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "f29",
+          "b": "f33"
+        }
       }
     },
     {
       "id": "led6",
       "kind": "led",
-      "x": 920,
-      "y": 260,
+      "x": 512,
+      "y": 349,
       "terminals": [
         "anode",
         "cathode"
       ],
       "params": {
         "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "f35",
+          "cathode": "f36"
+        }
       }
     },
     {
       "id": "r7",
       "kind": "resistor",
-      "x": 970,
-      "y": 260,
+      "x": 568,
+      "y": 349,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "f39",
+          "b": "f43"
+        }
       }
     },
     {
       "id": "led7",
       "kind": "led",
-      "x": 1040,
-      "y": 260,
+      "x": 652,
+      "y": 349,
       "terminals": [
         "anode",
         "cathode"
       ],
       "params": {
         "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "f45",
+          "cathode": "f46"
+        }
       }
     }
   ],
@@ -631,6 +773,240 @@
         "part": "GND",
         "terminal": "gnd"
       }
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "t+2"
+      },
+      "color": "red",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "t-2"
+      },
+      "color": "black",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:gen_0",
+      "boardId": "bb1",
+      "a": "a3",
+      "b": "t+3",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_1",
+      "boardId": "bb1",
+      "a": "g10",
+      "b": "b-10",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_2",
+      "boardId": "bb1",
+      "a": "a9",
+      "b": "t+9",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_3",
+      "boardId": "bb1",
+      "a": "a6",
+      "b": "t-6",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_4",
+      "boardId": "bb1",
+      "a": "a4",
+      "b": "b15",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb1:gen_5",
+      "boardId": "bb1",
+      "a": "b19",
+      "b": "b21",
+      "color": "blue"
+    },
+    {
+      "ref": "bbw:bb1:gen_6",
+      "boardId": "bb1",
+      "a": "b22",
+      "b": "t-22",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_7",
+      "boardId": "bb1",
+      "a": "g3",
+      "b": "b25",
+      "color": "yellow"
+    },
+    {
+      "ref": "bbw:bb1:gen_8",
+      "boardId": "bb1",
+      "a": "b29",
+      "b": "b31",
+      "color": "orange"
+    },
+    {
+      "ref": "bbw:bb1:gen_9",
+      "boardId": "bb1",
+      "a": "b32",
+      "b": "t-32",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_10",
+      "boardId": "bb1",
+      "a": "g4",
+      "b": "b35",
+      "color": "purple"
+    },
+    {
+      "ref": "bbw:bb1:gen_11",
+      "boardId": "bb1",
+      "a": "b39",
+      "b": "b41",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb1:gen_12",
+      "boardId": "bb1",
+      "a": "b42",
+      "b": "t-42",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_13",
+      "boardId": "bb1",
+      "a": "g5",
+      "b": "b45",
+      "color": "blue"
+    },
+    {
+      "ref": "bbw:bb1:gen_14",
+      "boardId": "bb1",
+      "a": "b49",
+      "b": "b51",
+      "color": "yellow"
+    },
+    {
+      "ref": "bbw:bb1:gen_15",
+      "boardId": "bb1",
+      "a": "b52",
+      "b": "t-52",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_16",
+      "boardId": "bb1",
+      "a": "g6",
+      "b": "b55",
+      "color": "orange"
+    },
+    {
+      "ref": "bbw:bb1:gen_17",
+      "boardId": "bb1",
+      "a": "b59",
+      "b": "g15",
+      "color": "purple"
+    },
+    {
+      "ref": "bbw:bb1:gen_18",
+      "boardId": "bb1",
+      "a": "g16",
+      "b": "b-16",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_19",
+      "boardId": "bb1",
+      "a": "g7",
+      "b": "g19",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb1:gen_20",
+      "boardId": "bb1",
+      "a": "g23",
+      "b": "g25",
+      "color": "blue"
+    },
+    {
+      "ref": "bbw:bb1:gen_21",
+      "boardId": "bb1",
+      "a": "g26",
+      "b": "b-26",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_22",
+      "boardId": "bb1",
+      "a": "g8",
+      "b": "g29",
+      "color": "yellow"
+    },
+    {
+      "ref": "bbw:bb1:gen_23",
+      "boardId": "bb1",
+      "a": "g33",
+      "b": "g35",
+      "color": "orange"
+    },
+    {
+      "ref": "bbw:bb1:gen_24",
+      "boardId": "bb1",
+      "a": "g36",
+      "b": "b-36",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_25",
+      "boardId": "bb1",
+      "a": "g9",
+      "b": "g39",
+      "color": "purple"
+    },
+    {
+      "ref": "bbw:bb1:gen_26",
+      "boardId": "bb1",
+      "a": "g43",
+      "b": "g45",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb1:gen_27",
+      "boardId": "bb1",
+      "a": "g46",
+      "b": "b-46",
+      "color": "black"
     }
   ]
 }

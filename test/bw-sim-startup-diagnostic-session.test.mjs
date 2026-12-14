@@ -23,7 +23,7 @@ const session=()=>{
     Object.assign(s,{mechanism,worker:true,scene:1,time:0,_steps:0,_ticks:[],_pendingMs:0,_inFlight:null,_idle:[],
         _disposed:false,failed:null,bridge:null,hubs:[],listeners:new Set(),_measurementObservation:null,
         _precisionAnalysis:createPrecisionAnalysis(null),stats:{batches:0,steps:0,redos:0,diverged:0,droppedMs:0,roundTripMs:0,maxRoundTripMs:0,workerMs:0,mainMs:0},
-        core:{time:0,bodyIds:['body'],update(r){events.push('update');this.time=r.t;}},
+        core:{time:0,bodyIds:['body'],jointIds:['hinge'],update(r){events.push('update');this.time=r.t;}},
         client:{simBatch:request=>new Promise(resolve=>requests.push({request,resolve})),simDispose:async()=>{events.push('dispose');}}});
     s.onAdvance(()=>events.push('advance'));
     const send=()=>{s._ticks=[5];s._pendingMs=5;s._send();};

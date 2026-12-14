@@ -21,6 +21,10 @@ precision controls and selection arithmetic as standalone CAD. Host callbacks
 provide file import/export, autosave and the global Undo/Redo surface. Native
 exports use Brickwright's existing Files/share integration.
 
+The app asks for `sdk.js` and `cad-assets/manifold.wasm` with the SDK's commit in the address (`?v=<commit>`, set at build time
+by `PinnedCadSdkPlugin`). Their names stay the same across updates and the service worker answers them from its cache first, so
+without it a returning user's first visit ran the old SDK against a server that no longer had its other files.
+
 ## Visibility and lifecycle
 
 The build flag is off by default, as with FPGA. Shipping web builds explicitly

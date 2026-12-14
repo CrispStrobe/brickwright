@@ -9,7 +9,9 @@ import {examplesForCode, matchesCodeExampleScope, galleryExamplesForCode} from '
 for (const machine of ['eater6502', 'w65c02']) test(`${machine} exposes twelve distinct cc65 examples on its C run profile`, () => {
     const language = 'c';
     const runProfile = 'bw-run-direct-c';
-    assert.deepEqual(codeLanguageRoutes(language, machine, {remoteToolchains: true}).map(route => route.id), ['direct-c']);
+    // LLVM-MOS targets the Eater board only. These examples still belong to cc65.
+    assert.deepEqual(codeLanguageRoutes(language, machine, {remoteToolchains: true}).map(route => route.id),
+        machine === 'eater6502' ? ['direct-c', 'llvm-mos'] : ['direct-c']);
     const examples = galleryExamplesForCode.filter(example => matchesCodeExampleScope(example, {machine, language, runProfile}));
     assert.equal(examples.length, 12);
     for (const key of ['id', 'source']) assert.equal(new Set(examples.map(example => example[key])).size, 12);

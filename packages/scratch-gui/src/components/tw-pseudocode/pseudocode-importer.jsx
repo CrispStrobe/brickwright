@@ -204,7 +204,7 @@ import {
 import {createFrameChannel} from '../../lib/screen-session.js';
 
 import {prepareStarter, validStarterState, validStarterFile, starterFile} from '../../lib/basic-electron-starter-state.js';
-import {buildCrispBasicWasm, forgetCrispBasicCheckpoint, CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_EXPORTS} from '../../lib/crispbasic-wasm-build.js';
+import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, forgetCrispBasicCheckpoint, CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_EXPORTS} from '../../lib/crispbasic-wasm-build.js';
 
 import {PASCUAL_EXPORT_ACTION, pascualTranslatorPath} from '../../lib/bw-lang/pascual-export.js';
 

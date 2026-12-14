@@ -1,0 +1,6 @@
+static provenance re-admitted:
+  overlay/scratch-gui/static/dos/msdos200-base.provenance.json
+  packages/scratch-gui/static/dos/msdos200-base.provenance.json
+  overlay/scratch-gui/static/roms/cpm-roms.provenance.json
+  packages/scratch-gui/static/roms/cpm-roms.provenance.json
+  overlay/scratch-gui/static/roms/free-386-bios.provenance.json

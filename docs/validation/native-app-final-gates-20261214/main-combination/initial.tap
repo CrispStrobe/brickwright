@@ -1,0 +1,2064 @@
+TAP version 13
+# (node:16) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-sim/sim-session.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# node:internal/modules/cjs/loader:1576
+#   const err = new Error(message);
+#               ^
+# Error: Cannot find module '@babel/core'
+# Require stack:
+# - <repo>/packages/scratch-gui/package.json
+#     at Module._resolveFilename (node:internal/modules/cjs/loader:1576:15)
+#     at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+#     at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+#     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+#     at Module._load (node:internal/modules/cjs/loader:1343:5)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+#     at Module.require (node:internal/modules/cjs/loader:1686:12)
+#     at require (node:internal/modules/helpers:157:16)
+#     at file://<repo>/test/bw-sim-manual-jog-pane.test.mjs:17:15
+#     at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: [
+#     '<repo>/packages/scratch-gui/package.json'
+#   ]
+# }
+# Node.js v24.24.0
+# Subtest: test/bw-sim-manual-jog-pane.test.mjs
+not ok 1 - test/bw-sim-manual-jog-pane.test.mjs
+  ---
+  duration_ms: 200.682792
+  type: 'test'
+  location: '<repo>/test/bw-sim-manual-jog-pane.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# (node:28) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/example-bench.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: named CrispBASIC display and servo Stop examples keep the last output visible
+ok 2 - named CrispBASIC display and servo Stop examples keep the last output visible
+  ---
+  duration_ms: 1.888806
+  type: 'test'
+  ...
+# Subtest: CrispLib Circuit checks are discoverable as editable Code examples
+ok 3 - CrispLib Circuit checks are discoverable as editable Code examples
+  ---
+  duration_ms: 78.376535
+  type: 'test'
+  ...
+# Subtest: new CrispLib peripherals include five editable programs and matching schematic artwork
+ok 4 - new CrispLib peripherals include five editable programs and matching schematic artwork
+  ---
+  duration_ms: 7.16645
+  type: 'test'
+  ...
+# Subtest: the Circuit gallery serves five native ROMs and artwork for each wired W65C22 bench
+ok 5 - the Circuit gallery serves five native ROMs and artwork for each wired W65C22 bench
+  ---
+  duration_ms: 38.557244
+  type: 'test'
+  ...
+# Subtest: the ATmega328P lessons offer the Uno and Nano circuits for the same HEX image
+ok 6 - the ATmega328P lessons offer the Uno and Nano circuits for the same HEX image
+  ---
+  duration_ms: 120.665343
+  type: 'test'
+  ...
+# Subtest: the STC89 gallery packages five native images and artwork for each wired bench
+ok 7 - the STC89 gallery packages five native images and artwork for each wired bench
+  ---
+  duration_ms: 101.768656
+  type: 'test'
+  ...
+# Subtest: the micro:bit V2 gallery packages five native images on each wired breakout
+ok 8 - the micro:bit V2 gallery packages five native images on each wired breakout
+  ---
+  duration_ms: 277.002206
+  type: 'test'
+  ...
+# Subtest: the Circuit gallery packages five Z80 COM images and artwork for each wired bench
+ok 9 - the Circuit gallery packages five Z80 COM images and artwork for each wired bench
+  ---
+  duration_ms: 24.453759
+  type: 'test'
+  ...
+# Subtest: the Circuit gallery packages each native MCU bench with five flash images and schematics
+ok 10 - the Circuit gallery packages each native MCU bench with five flash images and schematics
+  ---
+  duration_ms: 400.497543
+  type: 'test'
+  ...
+# Subtest: the Circuit gallery chip selector keeps the language and falls back to the authored variant
+ok 11 - the Circuit gallery chip selector keeps the language and falls back to the authored variant
+  ---
+  duration_ms: 11.242925
+  type: 'test'
+  ...
+# Subtest: CrispLib chip and language choices preserve each qualified native circuit and firmware pair
+ok 12 - CrispLib chip and language choices preserve each qualified native circuit and firmware pair
+  ---
+  duration_ms: 287.898577
+  type: 'test'
+  ...
+# Subtest: every crispLib Circuit card can use its packaged schematic
+ok 13 - every crispLib Circuit card can use its packaged schematic
+  ---
+  duration_ms: 16.969924
+  type: 'test'
+  ...
+# (node:40) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-toolbar-text.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Robot Edit menus reuse real grouped commands and omit render-only controls and duplicate history
+ok 14 - Robot Edit menus reuse real grouped commands and omit render-only controls and duplicate history
+  ---
+  duration_ms: 6.364874
+  type: 'test'
+  ...
+# Subtest: Robot registry revalidates selection, running state and explicit full-tab ownership at click time
+ok 15 - Robot registry revalidates selection, running state and explicit full-tab ownership at click time
+  ---
+  duration_ms: 4.757853
+  type: 'test'
+  ...
+# Subtest: Robot File commands share localized rows and preserve busy, library and model guards
+ok 16 - Robot File commands share localized rows and preserve busy, library and model guards
+  ---
+  duration_ms: 4.993182
+  type: 'test'
+  ...
+# Subtest: Robot menu refresh follows command/UI changes without physics-frame notifications
+ok 17 - Robot menu refresh follows command/UI changes without physics-frame notifications
+  ---
+  duration_ms: 3.605348
+  type: 'test'
+  ...
+# (node:48) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-sim/transports/lab-connection-coordinator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pane wiring retires old model motors, Connect leaves execution idle and Run starts through the coordinator
+ok 18 - pane wiring retires old model motors, Connect leaves execution idle and Run starts through the coordinator
+  ---
+  duration_ms: 9.695774
+  type: 'test'
+  ...
+# Subtest: a stale same-scene provider failure cannot replace feedback from a newer action
+ok 19 - a stale same-scene provider failure cannot replace feedback from a newer action
+  ---
+  duration_ms: 1.497247
+  type: 'test'
+  ...
+# Subtest: one throwing motor-list producer does not prevent retirement of another old brick
+ok 20 - one throwing motor-list producer does not prevent retirement of another old brick
+  ---
+  duration_ms: 1.394415
+  type: 'test'
+  ...
+# Subtest: API Stop cancels a pending green flag without stopping the running script
+ok 21 - API Stop cancels a pending green flag without stopping the running script
+  ---
+  duration_ms: 1.967182
+  type: 'test'
+  ...
+# Subtest: explicit SPIKE Connect enables only its selected native hub and leaves execution paused
+ok 22 - explicit SPIKE Connect enables only its selected native hub and leaves execution paused
+  ---
+  duration_ms: 0.988193
+  type: 'test'
+  ...
+# Subtest: the transport coordinator does not claim firmware or RCX program ownership
+ok 23 - the transport coordinator does not claim firmware or RCX program ownership
+  ---
+  duration_ms: 3.150575
+  type: 'test'
+  ...
+# Subtest: pane feedback preserves the operation and clock-cleanup errors without an unhandled rejection
+ok 24 - pane feedback preserves the operation and clock-cleanup errors without an unhandled rejection
+  ---
+  duration_ms: 1.358611
+  type: 'test'
+  ...
+# Subtest: pane feedback publication failures retain the original operation error
+ok 25 - pane feedback publication failures retain the original operation error
+  ---
+  duration_ms: 0.936616
+  type: 'test'
+  ...
+# Subtest: a failed Run reports the paused world before a delayed provider finishes cleanup
+ok 26 - a failed Run reports the paused world before a delayed provider finishes cleanup
+  ---
+  duration_ms: 1.464007
+  type: 'test'
+  ...
+# Subtest: switching from a delayed Bluetooth provider to the bridge waits for the old producer before admission
+ok 27 - switching from a delayed Bluetooth provider to the bridge waits for the old producer before admission
+  ---
+  duration_ms: 9.28768
+  type: 'test'
+  ...
+# Subtest: an old Bluetooth session cannot send its real direct command into a replacement scene
+ok 28 - an old Bluetooth session cannot send its real direct command into a replacement scene
+  ---
+  duration_ms: 2.398221
+  type: 'test'
+  ...
+# Subtest: model teardown closes every owned Bluetooth link even when one link callback throws
+ok 29 - model teardown closes every owned Bluetooth link even when one link callback throws
+  ---
+  duration_ms: 4.262451
+  type: 'test'
+  ...
+# Subtest: a closed Bluetooth peer cannot close a later peer sharing the same link
+ok 30 - a closed Bluetooth peer cannot close a later peer sharing the same link
+  ---
+  duration_ms: 2.438991
+  type: 'test'
+  ...
+# Subtest: failed second-family Bluetooth registration rolls back its own first registration
+ok 31 - failed second-family Bluetooth registration rolls back its own first registration
+  ---
+  duration_ms: 0.948174
+  type: 'test'
+  ...
+# Subtest: Bluetooth open rolls back its returned handle when opening retires the scene registration
+ok 32 - Bluetooth open rolls back its returned handle when opening retires the scene registration
+  ---
+  duration_ms: 1.159327
+  type: 'test'
+  ...
+# Subtest: a Bluetooth Run refused by uncertain provider cleanup cannot fall through to a green flag
+ok 33 - a Bluetooth Run refused by uncertain provider cleanup cannot fall through to a green flag
+  ---
+  duration_ms: 3.74196
+  type: 'test'
+  ...
+# Subtest: API model replacement preserves its caller while retiring old routes, clock and motors
+ok 34 - API model replacement preserves its caller while retiring old routes, clock and motors
+  ---
+  duration_ms: 1.542434
+  type: 'test'
+  ...
+# Subtest: model preservation refuses non-boolean options before retiring the current scene
+ok 35 - model preservation refuses non-boolean options before retiring the current scene
+  ---
+  duration_ms: 1.070644
+  type: 'test'
+  ...
+# Subtest: the actual API loader carries caller preservation through shipped and inline model paths
+ok 36 - the actual API loader carries caller preservation through shipped and inline model paths
+  ---
+  duration_ms: 0.529484
+  type: 'test'
+  ...
+# Subtest: a replaced Robot Lab API load cannot report the replacement model as its own success
+ok 37 - a replaced Robot Lab API load cannot report the replacement model as its own success
+  ---
+  duration_ms: 0.287816
+  type: 'test'
+  ...
+# Subtest: actual pane teardown forwards caller preservation and still disposes old world resources
+ok 38 - actual pane teardown forwards caller preservation and still disposes old world resources
+  ---
+  duration_ms: 0.870249
+  type: 'test'
+  ...
+# Subtest: actual shipped loader forwards caller preservation without importing a replacement program
+ok 39 - actual shipped loader forwards caller preservation without importing a replacement program
+  ---
+  duration_ms: 0.68959
+  type: 'test'
+  ...
+# Subtest: the Robot Lab API rejects an unadmitted replacement without losing the Build editor or Reset source
+ok 40 - the Robot Lab API rejects an unadmitted replacement without losing the Build editor or Reset source
+  ---
+  duration_ms: 2.777031
+  type: 'test'
+  ...
+# Subtest: actual model loader preserves caller=true through async scene installation
+ok 41 - actual model loader preserves caller=true through async scene installation
+  ---
+  duration_ms: 2.723462
+  type: 'test'
+  ...
+# Subtest: actual model loader preserves caller=false through async scene installation
+ok 42 - actual model loader preserves caller=false through async scene installation
+  ---
+  duration_ms: 0.654299
+  type: 'test'
+  ...
+# Subtest: the model loader opens the supplied gallery mat as part of the new scene
+ok 43 - the model loader opens the supplied gallery mat as part of the new scene
+  ---
+  duration_ms: 1.117865
+  type: 'test'
+  ...
+# Subtest: a mat closes an incompatible challenge after the new scene is admitted
+ok 44 - a mat closes an incompatible challenge after the new scene is admitted
+  ---
+  duration_ms: 1.35068
+  type: 'test'
+  ...
+# Subtest: an admitted gallery model leaves Build when the simulation is ready to install
+ok 45 - an admitted gallery model leaves Build when the simulation is ready to install
+  ---
+  duration_ms: 0.708569
+  type: 'test'
+  ...
+# Subtest: model replacement dismisses instructions before the new model finishes loading
+ok 46 - model replacement dismisses instructions before the new model finishes loading
+  ---
+  duration_ms: 0.606848
+  type: 'test'
+  ...
+# Subtest: API caller preservation still cancels a pending toolbar Run without starting it later
+ok 47 - API caller preservation still cancels a pending toolbar Run without starting it later
+  ---
+  duration_ms: 1.010406
+  type: 'test'
+  ...
+# Subtest: a replaced asynchronous API load cannot install its scene or leak preservation into the UI successor
+ok 48 - a replaced asynchronous API load cannot install its scene or leak preservation into the UI successor
+  ---
+  duration_ms: 0.760906
+  type: 'test'
+  ...
+# Subtest: a pending model build cannot install after a new gallery selection starts
+ok 49 - a pending model build cannot install after a new gallery selection starts
+  ---
+  duration_ms: 0.503085
+  type: 'test'
+  ...
+# Subtest: a late drawing failure leaves the replacement Robot Lab view and status alone
+ok 50 - a late drawing failure leaves the replacement Robot Lab view and status alone
+  ---
+  duration_ms: 0.992971
+  type: 'test'
+  ...
+# Subtest: a pending shipped API fetch cannot replace a newer UI model or feedback (HTTP success=true)
+ok 51 - a pending shipped API fetch cannot replace a newer UI model or feedback (HTTP success=true)
+  ---
+  duration_ms: 1.239425
+  type: 'test'
+  ...
+# Subtest: a pending shipped API fetch cannot replace a newer UI model or feedback (HTTP success=false)
+ok 52 - a pending shipped API fetch cannot replace a newer UI model or feedback (HTTP success=false)
+  ---
+  duration_ms: 0.635882
+  type: 'test'
+  ...
+# Subtest: a current shipped request retains its identity through model installation and project-title publication
+ok 53 - a current shipped request retains its identity through model installation and project-title publication
+  ---
+  duration_ms: 1.047541
+  type: 'test'
+  ...
+# Subtest: project-title callback reentrancy cannot publish old lesson or help text over a successor model
+ok 54 - project-title callback reentrancy cannot publish old lesson or help text over a successor model
+  ---
+  duration_ms: 0.960332
+  type: 'test'
+  ...
+# Subtest: a stale shipped handoff is refused before any model or teardown effect
+ok 55 - a stale shipped handoff is refused before any model or teardown effect
+  ---
+  duration_ms: 0.509324
+  type: 'test'
+  ...
+# Subtest: a Robot Lab example's mat rebuild retains its own download
+ok 56 - a Robot Lab example's mat rebuild retains its own download
+  ---
+  duration_ms: 1.831662
+  type: 'test'
+  ...
+# Subtest: a Robot Lab example's mat rebuild leaves a newer download alone
+ok 57 - a Robot Lab example's mat rebuild leaves a newer download alone
+  ---
+  duration_ms: 1.179687
+  type: 'test'
+  ...
+# Subtest: pausing Robot Lab stops its RCX task and floats the motor until Run
+ok 58 - pausing Robot Lab stops its RCX task and floats the motor until Run
+  ---
+  duration_ms: 37.050412
+  type: 'test'
+  ...
+# Subtest: Robot Lab preserves the RCX program only when needed to open a replacement model
+ok 59 - Robot Lab preserves the RCX program only when needed to open a replacement model
+  ---
+  duration_ms: 1.750261
+  type: 'test'
+  ...
+# Subtest: Robot Lab preserves the RCX program only when needed to reset the current model
+ok 60 - Robot Lab preserves the RCX program only when needed to reset the current model
+  ---
+  duration_ms: 1.285092
+  type: 'test'
+  ...
+# Subtest: Robot Lab preserves the RCX program only when needed to move the current model to another mat
+ok 61 - Robot Lab preserves the RCX program only when needed to move the current model to another mat
+  ---
+  duration_ms: 1.320975
+  type: 'test'
+  ...
+# Subtest: an admitted Robot Lab challenge arms on the new mat after retiring the previous judge
+ok 62 - an admitted Robot Lab challenge arms on the new mat after retiring the previous judge
+  ---
+  duration_ms: 1.890619
+  type: 'test'
+  ...
+# Subtest: a failed physical rebuild leaves the previous challenge selection and score intact
+ok 63 - a failed physical rebuild leaves the previous challenge selection and score intact
+  ---
+  duration_ms: 1.211744
+  type: 'test'
+  ...
+# Subtest: a different model clears the old challenge result even when staying on the same mat
+ok 64 - a different model clears the old challenge result even when staying on the same mat
+  ---
+  duration_ms: 0.919451
+  type: 'test'
+  ...
+# Subtest: the pane gives model loading an ownership check that expires on a newer selection
+ok 65 - the pane gives model loading an ownership check that expires on a newer selection
+  ---
+  duration_ms: 0.58145
+  type: 'test'
+  ...
+# Subtest: an exception preparing policy retires the uninstalled physics scene
+ok 66 - an exception preparing policy retires the uninstalled physics scene
+  ---
+  duration_ms: 0.693547
+  type: 'test'
+  ...
+# Subtest: an exception preparing insight retires the uninstalled physics scene
+ok 67 - an exception preparing insight retires the uninstalled physics scene
+  ---
+  duration_ms: 0.511256
+  type: 'test'
+  ...
+# Subtest: reentrant editor teardown cannot admit its superseded physics scene
+ok 68 - reentrant editor teardown cannot admit its superseded physics scene
+  ---
+  duration_ms: 0.71606
+  type: 'test'
+  ...
+# Subtest: falling back for one scene preserves a healthy worker for the next model
+ok 69 - falling back for one scene preserves a healthy worker for the next model
+  ---
+  duration_ms: 0.805473
+  type: 'test'
+  ...
+# Subtest: falling back after a terminal worker error retires the dead worker
+ok 70 - falling back after a terminal worker error retires the dead worker
+  ---
+  duration_ms: 0.694238
+  type: 'test'
+  ...
+# Subtest: model teardown still retires routes, drawings and physics when several callbacks fail
+ok 71 - model teardown still retires routes, drawings and physics when several callbacks fail
+  ---
+  duration_ms: 1.282148
+  type: 'test'
+  ...
+# Subtest: retiring a scene cannot erase a reentrant successor or its drawing subscription
+ok 72 - retiring a scene cannot erase a reentrant successor or its drawing subscription
+  ---
+  duration_ms: 0.900002
+  type: 'test'
+  ...
+# Subtest: renderer failure during detach cannot prevent releasing the view and its GPU context
+ok 73 - renderer failure during detach cannot prevent releasing the view and its GPU context
+  ---
+  duration_ms: 1.049845
+  type: 'test'
+  ...
+# Subtest: renderer failure during probe cannot prevent releasing the view and its GPU context
+ok 74 - renderer failure during probe cannot prevent releasing the view and its GPU context
+  ---
+  duration_ms: 0.734828
+  type: 'test'
+  ...
+# Subtest: renderer failure during dispose cannot prevent releasing the view and its GPU context
+ok 75 - renderer failure during dispose cannot prevent releasing the view and its GPU context
+  ---
+  duration_ms: 0.811292
+  type: 'test'
+  ...
+# Subtest: editor listener failures cannot keep its renderer, thumbnails or pending preview alive
+ok 76 - editor listener failures cannot keep its renderer, thumbnails or pending preview alive
+  ---
+  duration_ms: 0.635811
+  type: 'test'
+  ...
+# Subtest: unmount releases independent registrations and runtime resources after earlier retirement faults
+ok 77 - unmount releases independent registrations and runtime resources after earlier retirement faults
+  ---
+  duration_ms: 1.298983
+  type: 'test'
+  ...
+# Subtest: a failed old-scene retirement reports the failure and refuses to admit a replacement
+ok 78 - a failed old-scene retirement reports the failure and refuses to admit a replacement
+  ---
+  duration_ms: 0.620659
+  type: 'test'
+  ...
+# Subtest: an error closing the Build editor retires the newly prepared scene
+ok 79 - an error closing the Build editor retires the newly prepared scene
+  ---
+  duration_ms: 0.531497
+  type: 'test'
+  ...
+# Subtest: a reentrant scene retirement leaves the newer model loading state untouched
+ok 80 - a reentrant scene retirement leaves the newer model loading state untouched
+  ---
+  duration_ms: 0.658875
+  type: 'test'
+  ...
+# Subtest: a renderer cleanup fault still permits the fallback view to open
+ok 81 - a renderer cleanup fault still permits the fallback view to open
+  ---
+  duration_ms: 0.990647
+  type: 'test'
+  ...
+# (node:60) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/robot-lab-events.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dropdown prepares the example mat before one model build and program import
+ok 82 - dropdown prepares the example mat before one model build and program import
+  ---
+  duration_ms: 2.650514
+  type: 'test'
+  ...
+# Subtest: model-only API load preserves the caller mat and leaves its program alone
+ok 83 - model-only API load preserves the caller mat and leaves its program alone
+  ---
+  duration_ms: 0.224042
+  type: 'test'
+  ...
+# Subtest: an automatic example mat change leaves the challenge attached until scene admission
+ok 84 - an automatic example mat change leaves the challenge attached until scene admission
+  ---
+  duration_ms: 0.476546
+  type: 'test'
+  ...
+# Subtest: a superseded Robot Lab gallery success leaves the newer open alone
+ok 85 - a superseded Robot Lab gallery success leaves the newer open alone
+  ---
+  duration_ms: 8.507821
+  type: 'test'
+  ...
+# Subtest: a superseded Robot Lab gallery failure leaves the newer open alone
+ok 86 - a superseded Robot Lab gallery failure leaves the newer open alone
+  ---
+  duration_ms: 1.318763
+  type: 'test'
+  ...
+# Subtest: a Robot Lab model-plus-program open can be retried after its sprite changes
+ok 87 - a Robot Lab model-plus-program open can be retried after its sprite changes
+  ---
+  duration_ms: 2.300366
+  type: 'test'
+  ...
+# Subtest: opening a Robot Lab model from a lesson leaves focus in the lesson
+ok 88 - opening a Robot Lab model from a lesson leaves focus in the lesson
+  ---
+  duration_ms: 1.197193
+  type: 'test'
+  ...
+# Subtest: closing a gallery lesson reopens the gallery while a normal lesson returns to the toolbar
+ok 89 - closing a gallery lesson reopens the gallery while a normal lesson returns to the toolbar
+  ---
+  duration_ms: 0.497727
+  type: 'test'
+  ...
+# Subtest: a refused gallery model leaves the existing program and title alone
+ok 90 - a refused gallery model leaves the existing program and title alone
+  ---
+  duration_ms: 2.105603
+  type: 'test'
+  ...
+# Subtest: a failed gallery download leaves the active Build editor intact
+ok 91 - a failed gallery download leaves the active Build editor intact
+  ---
+  duration_ms: 1.189822
+  type: 'test'
+  ...
+# Subtest: a failed gallery admission leaves the active Build editor intact
+ok 92 - a failed gallery admission leaves the active Build editor intact
+  ---
+  duration_ms: 0.782088
+  type: 'test'
+  ...
+# Subtest: a Robot Lab dropdown network failure leaves the existing model available
+ok 93 - a Robot Lab dropdown network failure leaves the existing model available
+  ---
+  duration_ms: 0.734687
+  type: 'test'
+  ...
+# Subtest: a Robot Lab dropdown HTTP failure leaves the existing model available
+ok 94 - a Robot Lab dropdown HTTP failure leaves the existing model available
+  ---
+  duration_ms: 0.192906
+  type: 'test'
+  ...
+# Subtest: a Robot Lab dropdown response body failure leaves the existing model available
+ok 95 - a Robot Lab dropdown response body failure leaves the existing model available
+  ---
+  duration_ms: 0.135741
+  type: 'test'
+  ...
+# Subtest: a Robot Lab route change preserves the newer selection
+ok 96 - a Robot Lab route change preserves the newer selection
+  ---
+  duration_ms: 0.303119
+  type: 'test'
+  ...
+# Subtest: a Robot Lab route change preserves the newer model
+ok 97 - a Robot Lab route change preserves the newer model
+  ---
+  duration_ms: 0.260065
+  type: 'test'
+  ...
+# Subtest: a Robot Lab route change preserves the newer route
+ok 98 - a Robot Lab route change preserves the newer route
+  ---
+  duration_ms: 0.166486
+  type: 'test'
+  ...
+# Subtest: a Robot Lab route change preserves the current model
+ok 99 - a Robot Lab route change preserves the current model
+  ---
+  duration_ms: 0.160438
+  type: 'test'
+  ...
+# Subtest: a Robot Lab mat change keeps a newer selection intact
+ok 100 - a Robot Lab mat change keeps a newer selection intact
+  ---
+  duration_ms: 0.510306
+  type: 'test'
+  ...
+# Subtest: a Robot Lab mat change keeps a newer scene intact
+ok 101 - a Robot Lab mat change keeps a newer scene intact
+  ---
+  duration_ms: 0.333504
+  type: 'test'
+  ...
+# Subtest: a Robot Lab mat change keeps a newer mat intact
+ok 102 - a Robot Lab mat change keeps a newer mat intact
+  ---
+  duration_ms: 0.15533
+  type: 'test'
+  ...
+# Subtest: a Robot Lab mat change keeps a newer request intact
+ok 103 - a Robot Lab mat change keeps a newer request intact
+  ---
+  duration_ms: 0.185534
+  type: 'test'
+  ...
+# Subtest: a Robot Lab mat change keeps a current scene intact
+ok 104 - a Robot Lab mat change keeps a current scene intact
+  ---
+  duration_ms: 0.153717
+  type: 'test'
+  ...
+# Subtest: a refused mat rebuild keeps the existing scene, mat, and challenge
+ok 105 - a refused mat rebuild keeps the existing scene, mat, and challenge
+  ---
+  duration_ms: 1.058877
+  type: 'test'
+  ...
+# Subtest: a Robot Lab file read handles a newer selection
+ok 106 - a Robot Lab file read handles a newer selection
+  ---
+  duration_ms: 0.468303
+  type: 'test'
+  ...
+# Subtest: a Robot Lab file read handles a aborted request
+ok 107 - a Robot Lab file read handles a aborted request
+  ---
+  duration_ms: 0.294617
+  type: 'test'
+  ...
+# Subtest: a Robot Lab file read handles a replacement VM
+ok 108 - a Robot Lab file read handles a replacement VM
+  ---
+  duration_ms: 0.120138
+  type: 'test'
+  ...
+# Subtest: a Robot Lab file read handles a current import
+ok 109 - a Robot Lab file read handles a current import
+  ---
+  duration_ms: 0.306104
+  type: 'test'
+  ...
+# Subtest: a refused Robot Lab file leaves the previous Reset source and import issues intact
+ok 110 - a refused Robot Lab file leaves the previous Reset source and import issues intact
+  ---
+  duration_ms: 1.250341
+  type: 'test'
+  ...
+# Subtest: a later Robot Lab program request aborts an older response body
+ok 111 - a later Robot Lab program request aborts an older response body
+  ---
+  duration_ms: 5.949578
+  type: 'test'
+  ...
+# Subtest: Robot Lab Blocks import handles model changed during extension loading
+ok 112 - Robot Lab Blocks import handles model changed during extension loading
+  ---
+  duration_ms: 0.996535
+  type: 'test'
+  ...
+# Subtest: Robot Lab Blocks import handles VM changed during extension loading
+ok 113 - Robot Lab Blocks import handles VM changed during extension loading
+  ---
+  duration_ms: 1.209341
+  type: 'test'
+  ...
+# Subtest: Robot Lab Blocks import handles sprite changed during extension loading
+ok 114 - Robot Lab Blocks import handles sprite changed during extension loading
+  ---
+  duration_ms: 0.227477
+  type: 'test'
+  ...
+# Subtest: Robot Lab Blocks import handles extension failed during extension loading
+ok 115 - Robot Lab Blocks import handles extension failed during extension loading
+  ---
+  duration_ms: 0.315897
+  type: 'test'
+  ...
+# Subtest: Robot Lab Blocks import handles success during extension loading
+ok 116 - Robot Lab Blocks import handles success during extension loading
+  ---
+  duration_ms: 0.258122
+  type: 'test'
+  ...
+# Subtest: a Robot Lab extension rejection without an Error clears program loading and permits retry
+ok 117 - a Robot Lab extension rejection without an Error clears program loading and permits retry
+  ---
+  duration_ms: 0.55332
+  type: 'test'
+  ...
+# Subtest: a Robot Lab program fetch rejection without a reason clears program loading
+ok 118 - a Robot Lab program fetch rejection without a reason clears program loading
+  ---
+  duration_ms: 0.56114
+  type: 'test'
+  ...
+# Subtest: Code-triggered RCX example handles compile failed
+ok 119 - Code-triggered RCX example handles compile failed
+  ---
+  duration_ms: 1.758964
+  type: 'test'
+  ...
+# Subtest: Code-triggered RCX example handles model changed
+ok 120 - Code-triggered RCX example handles model changed
+  ---
+  duration_ms: 0.747086
+  type: 'test'
+  ...
+# Subtest: Code-triggered RCX example handles VM changed
+ok 121 - Code-triggered RCX example handles VM changed
+  ---
+  duration_ms: 0.537366
+  type: 'test'
+  ...
+# Subtest: Code-triggered RCX example handles download superseded
+ok 122 - Code-triggered RCX example handles download superseded
+  ---
+  duration_ms: 0.576403
+  type: 'test'
+  ...
+# Subtest: Code-triggered RCX example handles success
+ok 123 - Code-triggered RCX example handles success
+  ---
+  duration_ms: 0.351711
+  type: 'test'
+  ...
+# Subtest: a replaced Robot Lab model does not open its old Build editor
+ok 124 - a replaced Robot Lab model does not open its old Build editor
+  ---
+  duration_ms: 0.727827
+  type: 'test'
+  ...
+# Subtest: an obsolete Robot Lab firmware reload leaves the replacement model alone
+ok 125 - an obsolete Robot Lab firmware reload leaves the replacement model alone
+  ---
+  duration_ms: 0.868436
+  type: 'test'
+  ...
+# Subtest: an obsolete Robot Lab firmware start leaves the replacement model alone
+ok 126 - an obsolete Robot Lab firmware start leaves the replacement model alone
+  ---
+  duration_ms: 0.54715
+  type: 'test'
+  ...
+# Subtest: an obsolete Robot Lab firmware stop leaves the replacement model alone
+ok 127 - an obsolete Robot Lab firmware stop leaves the replacement model alone
+  ---
+  duration_ms: 0.501743
+  type: 'test'
+  ...
+# Subtest: a stale Robot Lab reset does not arm a challenge for the replacement model
+ok 128 - a stale Robot Lab reset does not arm a challenge for the replacement model
+  ---
+  duration_ms: 0.454182
+  type: 'test'
+  ...
+# Subtest: a refused Robot Lab reset does not arm a fresh challenge on the retained scene
+ok 129 - a refused Robot Lab reset does not arm a fresh challenge on the retained scene
+  ---
+  duration_ms: 0.395415
+  type: 'test'
+  ...
+# Subtest: an earlier Robot Lab challenge setup does not arm the newer challenge
+ok 130 - an earlier Robot Lab challenge setup does not arm the newer challenge
+  ---
+  duration_ms: 0.339643
+  type: 'test'
+  ...
+# Subtest: a same-mat Robot Lab challenge arms once after its selection is committed
+ok 131 - a same-mat Robot Lab challenge arms once after its selection is committed
+  ---
+  duration_ms: 0.528843
+  type: 'test'
+  ...
+# Subtest: Simulate restores the previous model after Robot Lab Build fails before creating an editor
+ok 132 - Simulate restores the previous model after Robot Lab Build fails before creating an editor
+  ---
+  duration_ms: 0.335547
+  type: 'test'
+  ...
+# Subtest: Robot Lab reports a failed model export without starting a download
+ok 133 - Robot Lab reports a failed model export without starting a download
+  ---
+  duration_ms: 0.565868
+  type: 'test'
+  ...
+# Subtest: a delayed catalogue part does not change the replacement editor's placing tool
+ok 134 - a delayed catalogue part does not change the replacement editor's placing tool
+  ---
+  duration_ms: 0.299464
+  type: 'test'
+  ...
+# Subtest: a delayed catalogue part does not change the newer part's placing tool
+ok 135 - a delayed catalogue part does not change the newer part's placing tool
+  ---
+  duration_ms: 0.284111
+  type: 'test'
+  ...
+# Subtest: Robot Lab export keeps the author of the current model
+ok 136 - Robot Lab export keeps the author of the current model
+  ---
+  duration_ms: 0.614019
+  type: 'test'
+  ...
+# Subtest: queued Robot Lab previews do not transfer to a replacement palette
+ok 137 - queued Robot Lab previews do not transfer to a replacement palette
+  ---
+  duration_ms: 0.60833
+  type: 'test'
+  ...
+# Subtest: Robot Lab does not report an example ready after its required mat rebuild is cancelled
+ok 138 - Robot Lab does not report an example ready after its required mat rebuild is cancelled
+  ---
+  duration_ms: 0.547891
+  type: 'test'
+  ...
+# Subtest: Robot Lab toolbar Run handles the replacement after preparing an example
+ok 139 - Robot Lab toolbar Run handles the replacement after preparing an example
+  ---
+  duration_ms: 0.491858
+  type: 'test'
+  ...
+# Subtest: Robot Lab toolbar Run handles the current scene after preparing an example
+ok 140 - Robot Lab toolbar Run handles the current scene after preparing an example
+  ---
+  duration_ms: 0.31038
+  type: 'test'
+  ...
+# Subtest: a replaced Robot Lab scene can start its example before the old example settles
+ok 141 - a replaced Robot Lab scene can start its example before the old example settles
+  ---
+  duration_ms: 0.250401
+  type: 'test'
+  ...
+# Subtest: running a prepared replacement scene retires an older Robot Lab toolbar start
+ok 142 - running a prepared replacement scene retires an older Robot Lab toolbar start
+  ---
+  duration_ms: 0.214167
+  type: 'test'
+  ...
+# Subtest: a failed local Robot Lab file read releases the canceled program loading state
+ok 143 - a failed local Robot Lab file read releases the canceled program loading state
+  ---
+  duration_ms: 0.38466
+  type: 'test'
+  ...
+# Subtest: entering Robot Lab Build clears loading for the program request it cancels
+ok 144 - entering Robot Lab Build clears loading for the program request it cancels
+  ---
+  duration_ms: 0.626017
+  type: 'test'
+  ...
+# Subtest: a refused switch to Simulate retains unsaved Robot Lab edits and their previous Reset source
+ok 145 - a refused switch to Simulate retains unsaved Robot Lab edits and their previous Reset source
+  ---
+  duration_ms: 1.050465
+  type: 'test'
+  ...
+# Subtest: a refused stored Robot Lab model preserves the active mat, Reset source and notes
+ok 146 - a refused stored Robot Lab model preserves the active mat, Reset source and notes
+  ---
+  duration_ms: 1.153368
+  type: 'test'
+  ...
+# Subtest: a refused inline Robot Lab model releases the canceled program loading state
+ok 147 - a refused inline Robot Lab model releases the canceled program loading state
+  ---
+  duration_ms: 0.254317
+  type: 'test'
+  ...
+# Subtest: a refused Robot Lab route change preserves the retained scene and its route
+ok 148 - a refused Robot Lab route change preserves the retained scene and its route
+  ---
+  duration_ms: 0.402366
+  type: 'test'
+  ...
+# Subtest: a current Robot Lab firmware refused start makes Run available again
+ok 149 - a current Robot Lab firmware refused start makes Run available again
+  ---
+  duration_ms: 0.265133
+  type: 'test'
+  ...
+# Subtest: a current Robot Lab firmware fault makes Run available again
+ok 150 - a current Robot Lab firmware fault makes Run available again
+  ---
+  duration_ms: 0.218324
+  type: 'test'
+  ...
+# Subtest: a current Robot Lab firmware fault without a code makes Run available again
+ok 151 - a current Robot Lab firmware fault without a code makes Run available again
+  ---
+  duration_ms: 0.116913
+  type: 'test'
+  ...
+# Subtest: a stale Robot Lab firmware fault cannot change the active program
+ok 152 - a stale Robot Lab firmware fault cannot change the active program
+  ---
+  duration_ms: 0.205905
+  type: 'test'
+  ...
+# Subtest: a Robot Lab firmware retry keeps stepping until the new START is answered
+ok 153 - a Robot Lab firmware retry keeps stepping until the new START is answered
+  ---
+  duration_ms: 0.132606
+  type: 'test'
+  ...
+# Subtest: Reset stops the current Robot Lab program before waiting for a model download
+ok 154 - Reset stops the current Robot Lab program before waiting for a model download
+  ---
+  duration_ms: 0.257301
+  type: 'test'
+  ...
+# Subtest: a refused Robot Lab challenge mat change leaves the current result in place
+ok 155 - a refused Robot Lab challenge mat change leaves the current result in place
+  ---
+  duration_ms: 0.210141
+  type: 'test'
+  ...
+# Subtest: a refused Robot Lab challenge reset leaves the current result in place
+ok 156 - a refused Robot Lab challenge reset leaves the current result in place
+  ---
+  duration_ms: 0.225634
+  type: 'test'
+  ...
+# Subtest: an RCX compiler rejection without an error clears the bundled example busy state
+ok 157 - an RCX compiler rejection without an error clears the bundled example busy state
+  ---
+  duration_ms: 0.427854
+  type: 'test'
+  ...
+# Subtest: a shipped Robot Lab model cannot import its program into a replacement VM
+ok 158 - a shipped Robot Lab model cannot import its program into a replacement VM
+  ---
+  duration_ms: 5.173609
+  type: 'test'
+  ...
+# Subtest: a mounted Robot Lab consumes each example once with the pane listener first
+ok 159 - a mounted Robot Lab consumes each example once with the pane listener first
+  ---
+  duration_ms: 0.845311
+  type: 'test'
+  ...
+# Subtest: a mounted Robot Lab consumes each example once with the GUI listener first
+ok 160 - a mounted Robot Lab consumes each example once with the GUI listener first
+  ---
+  duration_ms: 0.114529
+  type: 'test'
+  ...
+# Subtest: a cold Robot Lab consumes only the latest queued example on startup
+ok 161 - a cold Robot Lab consumes only the latest queued example on startup
+  ---
+  duration_ms: 0.191483
+  type: 'test'
+  ...
+# Subtest: a superseded Code handoff cannot compile or run RCX
+ok 162 - a superseded Code handoff cannot compile or run RCX
+  ---
+  duration_ms: 0.621029
+  type: 'test'
+  ...
+# Subtest: a superseded Code handoff cannot show its error
+ok 163 - a superseded Code handoff cannot show its error
+  ---
+  duration_ms: 0.231212
+  type: 'test'
+  ...
+# Subtest: changing VMs during Robot Lab download suppresses the previous open
+ok 164 - changing VMs during Robot Lab download suppresses the previous open
+  ---
+  duration_ms: 0.329578
+  type: 'test'
+  ...
+# Subtest: changing VMs during Robot Lab scene preparation suppresses the previous open
+ok 165 - changing VMs during Robot Lab scene preparation suppresses the previous open
+  ---
+  duration_ms: 0.228198
+  type: 'test'
+  ...
+# Subtest: changing the Robot Lab VM aborts both in-flight model and program transfers
+ok 166 - changing the Robot Lab VM aborts both in-flight model and program transfers
+  ---
+  duration_ms: 0.622982
+  type: 'test'
+  ...
+# Subtest: stopping a Robot Lab example releases it without waiting for the Code editor
+ok 167 - stopping a Robot Lab example releases it without waiting for the Code editor
+  ---
+  duration_ms: 0.647568
+  type: 'test'
+  ...
+# Subtest: closing a lesson during download leaves the reopened gallery alone
+ok 168 - closing a lesson during download leaves the reopened gallery alone
+  ---
+  duration_ms: 0.302668
+  type: 'test'
+  ...
+# Subtest: closing a lesson aborts its own program load
+ok 169 - closing a lesson aborts its own program load
+  ---
+  duration_ms: 0.3034
+  type: 'test'
+  ...
+# Subtest: closing a lesson preserves a newer program load
+ok 170 - closing a lesson preserves a newer program load
+  ---
+  duration_ms: 0.082852
+  type: 'test'
+  ...
+# Subtest: closing a lesson during scene preparation prevents its program from starting
+ok 171 - closing a lesson during scene preparation prevents its program from starting
+  ---
+  duration_ms: 0.132196
+  type: 'test'
+  ...
+# Subtest: a refused (missing) model selection leaves the active scene and program alone
+ok 172 - a refused (missing) model selection leaves the active scene and program alone
+  ---
+  duration_ms: 0.166366
+  type: 'test'
+  ...
+# Subtest: a refused (blocked) model selection leaves the active scene and program alone
+ok 173 - a refused (blocked) model selection leaves the active scene and program alone
+  ---
+  duration_ms: 0.050305
+  type: 'test'
+  ...
+# Subtest: a refused (aborted) model selection leaves the active scene and program alone
+ok 174 - a refused (aborted) model selection leaves the active scene and program alone
+  ---
+  duration_ms: 0.032247
+  type: 'test'
+  ...
+# Subtest: Robot Lab leaves a running model alone until the replacement file is ready
+ok 175 - Robot Lab leaves a running model alone until the replacement file is ready
+  ---
+  duration_ms: 1.512199
+  type: 'test'
+  ...
+# Subtest: opening a Code example leaves a gallery opened during its download visible
+ok 176 - opening a Code example leaves a gallery opened during its download visible
+  ---
+  duration_ms: 0.487622
+  type: 'test'
+  ...
+# Subtest: superseded LDD imports do not prepare the extended catalog
+ok 177 - superseded LDD imports do not prepare the extended catalog
+  ---
+  duration_ms: 0.285513
+  type: 'test'
+  ...
+# Subtest: a scene loader exception is reported as a file error
+ok 178 - a scene loader exception is reported as a file error
+  ---
+  duration_ms: 0.213887
+  type: 'test'
+  ...
+# Subtest: queued import notes are only applied to the scene that was imported
+ok 179 - queued import notes are only applied to the scene that was imported
+  ---
+  duration_ms: 0.253655
+  type: 'test'
+  ...
+# Subtest: a physics-refused model keeps the previous scene identity and unsaved Build edits
+ok 180 - a physics-refused model keeps the previous scene identity and unsaved Build edits
+  ---
+  duration_ms: 0.400303
+  type: 'test'
+  ...
+# Subtest: the gallery accepts a working Robot Lab scene with a renderer warning
+ok 181 - the gallery accepts a working Robot Lab scene with a renderer warning
+  ---
+  duration_ms: 0.306073
+  type: 'test'
+  ...
+# Subtest: only the current Robot Lab export can report its error
+ok 182 - only the current Robot Lab export can report its error
+  ---
+  duration_ms: 0.484598
+  type: 'test'
+  ...
+# Subtest: firmware stays stopped after the replacement scene refuses to load
+ok 183 - firmware stays stopped after the replacement scene refuses to load
+  ---
+  duration_ms: 0.206105
+  type: 'test'
+  ...
+# Subtest: leaving Build keeps the model filename and reports a serialization failure without dropping edits
+ok 184 - leaving Build keeps the model filename and reports a serialization failure without dropping edits
+  ---
+  duration_ms: 0.200137
+  type: 'test'
+  ...
+# Subtest: exporting from Build uses the original filename and the edited model’s author
+ok 185 - exporting from Build uses the original filename and the edited model’s author
+  ---
+  duration_ms: 0.421965
+  type: 'test'
+  ...
+# Subtest: closing Challenges while a scene loads does not reopen the panel or arm the judge
+ok 186 - closing Challenges while a scene loads does not reopen the panel or arm the judge
+  ---
+  duration_ms: 0.299103
+  type: 'test'
+  ...
+# Subtest: closing Challenges also cancels a queued React update that would have reopened it
+ok 187 - closing Challenges also cancels a queued React update that would have reopened it
+  ---
+  duration_ms: 0.291432
+  type: 'test'
+  ...
+# Subtest: an unexpected challenge setup failure is displayed without replacing the active challenge
+ok 188 - an unexpected challenge setup failure is displayed without replacing the active challenge
+  ---
+  duration_ms: 0.221017
+  type: 'test'
+  ...
+# Subtest: a catalogue preview for the same part shares one slot and marks the image transient
+ok 189 - a catalogue preview for the same part shares one slot and marks the image transient
+  ---
+  duration_ms: 0.38481
+  type: 'test'
+  ...
+# Subtest: cancelled Build previews settle queued rows and the replacement starts before old downloads finish
+ok 190 - cancelled Build previews settle queued rows and the replacement starts before old downloads finish
+  ---
+  duration_ms: 0.392111
+  type: 'test'
+  ...
+# Subtest: a rejected thumbnail cache restore falls back to the draw queue without forcing a failed-paint update
+ok 191 - a rejected thumbnail cache restore falls back to the draw queue without forcing a failed-paint update
+  ---
+  duration_ms: 1.711073
+  type: 'test'
+  ...
+# Subtest: an acknowledged Robot Lab open stays on Code with the pane listener first
+ok 192 - an acknowledged Robot Lab open stays on Code with the pane listener first
+  ---
+  duration_ms: 0.380833
+  type: 'test'
+  ...
+# Subtest: an acknowledged Robot Lab open stays on Code with the GUI listener first
+ok 193 - an acknowledged Robot Lab open stays on Code with the GUI listener first
+  ---
+  duration_ms: 0.117174
+  type: 'test'
+  ...
+# Subtest: a cold Robot Lab cancels the superseded queued request and claims the latest one after restoration
+ok 194 - a cold Robot Lab cancels the superseded queued request and claims the latest one after restoration
+  ---
+  duration_ms: 0.320344
+  type: 'test'
+  ...
+# Subtest: closing the Code picker removes a cold Robot Lab request from the project
+ok 195 - closing the Code picker removes a cold Robot Lab request from the project
+  ---
+  duration_ms: 0.493521
+  type: 'test'
+  ...
+# Subtest: a cold Robot Lab reports a failed GUI chunk to Code
+ok 196 - a cold Robot Lab reports a failed GUI chunk to Code
+  ---
+  duration_ms: 0.139186
+  type: 'test'
+  ...
+# Subtest: a cold Robot Lab reports a failed simulation import to Code
+ok 197 - a cold Robot Lab reports a failed simulation import to Code
+  ---
+  duration_ms: 0.064075
+  type: 'test'
+  ...
+# Subtest: cancellation by Code settles a running handoff once while the old load drains
+ok 198 - cancellation by Code settles a running handoff once while the old load drains
+  ---
+  duration_ms: 0.334856
+  type: 'test'
+  ...
+# Subtest: cancellation by a replacement scene settles a running handoff once while the old load drains
+ok 199 - cancellation by a replacement scene settles a running handoff once while the old load drains
+  ---
+  duration_ms: 0.084415
+  type: 'test'
+  ...
+# Subtest: Code handoff preserves the active scene when the candidate is cancelled during preparation
+ok 200 - Code handoff preserves the active scene when the candidate is cancelled during preparation
+  ---
+  duration_ms: 0.37191
+  type: 'test'
+  ...
+# Subtest: Code handoff preserves the active scene when the candidate is scene refused
+ok 201 - Code handoff preserves the active scene when the candidate is scene refused
+  ---
+  duration_ms: 0.200206
+  type: 'test'
+  ...
+# Subtest: a Code gallery RCX load publishes source after download
+ok 202 - a Code gallery RCX load publishes source after download
+  ---
+  duration_ms: 0.419471
+  type: 'test'
+  ...
+# Subtest: a Code gallery RCX load leaves the draft alone on download failure
+ok 203 - a Code gallery RCX load leaves the draft alone on download failure
+  ---
+  duration_ms: 0.214869
+  type: 'test'
+  ...
+# Subtest: a queued Code example prepares the Robot Lab tab without switching away from Code
+ok 204 - a queued Code example prepares the Robot Lab tab without switching away from Code
+  ---
+  duration_ms: 0.874965
+  type: 'test'
+  ...
+# Subtest: Code recipes choose their shipped Blocks route instead of inheriting a previous firmware session
+ok 205 - Code recipes choose their shipped Blocks route instead of inheriting a previous firmware session
+  ---
+  duration_ms: 0.479961
+  type: 'test'
+  ...
+# Subtest: opening an example with an unavailable program preserves the running scene
+ok 206 - opening an example with an unavailable program preserves the running scene
+  ---
+  duration_ms: 0.33741
+  type: 'test'
+  ...
+# Subtest: opening an example with an interrupted program body preserves the running scene
+ok 207 - opening an example with an interrupted program body preserves the running scene
+  ---
+  duration_ms: 0.143903
+  type: 'test'
+  ...
+# Subtest: opening an example with an blank program preserves the running scene
+ok 208 - opening an example with an blank program preserves the running scene
+  ---
+  duration_ms: 0.10139
+  type: 'test'
+  ...
+# Subtest: opening an example with an invalid Blocks JSON preserves the running scene
+ok 209 - opening an example with an invalid Blocks JSON preserves the running scene
+  ---
+  duration_ms: 0.132777
+  type: 'test'
+  ...
+# Subtest: opening an example with an malformed Blocks extensions preserves the running scene
+ok 210 - opening an example with an malformed Blocks extensions preserves the running scene
+  ---
+  duration_ms: 0.16885
+  type: 'test'
+  ...
+# Subtest: opening an example with an empty Blocks project preserves the running scene
+ok 211 - opening an example with an empty Blocks project preserves the running scene
+  ---
+  duration_ms: 0.135961
+  type: 'test'
+  ...
+# Subtest: a Blocks example downloaded for one sprite cannot replace its model after the sprite changes
+ok 212 - a Blocks example downloaded for one sprite cannot replace its model after the sprite changes
+  ---
+  duration_ms: 0.275007
+  type: 'test'
+  ...
+# Subtest: a regular model open preserves the previous scene after missing parts catalogue
+ok 213 - a regular model open preserves the previous scene after missing parts catalogue
+  ---
+  duration_ms: 0.365021
+  type: 'test'
+  ...
+# Subtest: a regular model open preserves the previous scene after invalid geometry
+ok 214 - a regular model open preserves the previous scene after invalid geometry
+  ---
+  duration_ms: 0.183081
+  type: 'test'
+  ...
+# Subtest: a regular model open preserves the previous scene after cancelled during preparation
+ok 215 - a regular model open preserves the previous scene after cancelled during preparation
+  ---
+  duration_ms: 0.145886
+  type: 'test'
+  ...
+# Subtest: a model export from a replacement scene cannot publish stale bytes
+ok 216 - a model export from a replacement scene cannot publish stale bytes
+  ---
+  duration_ms: 0.507561
+  type: 'test'
+  ...
+# Subtest: a model export from a replacement project cannot publish stale bytes
+ok 217 - a model export from a replacement project cannot publish stale bytes
+  ---
+  duration_ms: 0.235919
+  type: 'test'
+  ...
+# Subtest: a model export from a replacement editor cannot publish stale bytes
+ok 218 - a model export from a replacement editor cannot publish stale bytes
+  ---
+  duration_ms: 0.092907
+  type: 'test'
+  ...
+# Subtest: a model export from a newer save cannot publish stale bytes
+ok 219 - a model export from a newer save cannot publish stale bytes
+  ---
+  duration_ms: 0.360143
+  type: 'test'
+  ...
+# Subtest: the Robot Lab example stays busy through mat preparation and reports a late build failure
+ok 220 - the Robot Lab example stays busy through mat preparation and reports a late build failure
+  ---
+  duration_ms: 0.322788
+  type: 'test'
+  ...
+# Subtest: a scene retired by a pause listener leaves the working simulation in place
+ok 221 - a scene retired by a pause listener leaves the working simulation in place
+  ---
+  duration_ms: 0.269749
+  type: 'test'
+  ...
+# Subtest: Meridian model and source are fetched once and passed intact to scene and program admission
+ok 222 - Meridian model and source are fetched once and passed intact to scene and program admission
+  ---
+  duration_ms: 0.662141
+  type: 'test'
+  ...
+# Subtest: a queued Code example is visible before notifying the outgoing picker
+ok 223 - a queued Code example is visible before notifying the outgoing picker
+  ---
+  duration_ms: 0.119768
+  type: 'test'
+  ...
+# Subtest: a queued Code example settles when the outgoing picker triggers abort
+ok 224 - a queued Code example settles when the outgoing picker triggers abort
+  ---
+  duration_ms: 0.143182
+  type: 'test'
+  ...
+# Subtest: a queued Code example settles when the outgoing picker triggers selection change
+ok 225 - a queued Code example settles when the outgoing picker triggers selection change
+  ---
+  duration_ms: 0.053249
+  type: 'test'
+  ...
+# Subtest: repeating a queued Code request keeps one abort listener and delivers one reply
+ok 226 - repeating a queued Code request keeps one abort listener and delivers one reply
+  ---
+  duration_ms: 0.139256
+  type: 'test'
+  ...
+# Subtest: a detached Code abort handler cannot cancel a later queue record using the same detail
+ok 227 - a detached Code abort handler cannot cancel a later queue record using the same detail
+  ---
+  duration_ms: 0.164623
+  type: 'test'
+  ...
+# Subtest: a stale unclaimed Code event leaves the newer queued selection available
+ok 228 - a stale unclaimed Code event leaves the newer queued selection available
+  ---
+  duration_ms: 0.17539
+  type: 'test'
+  ...
+# Subtest: a repeated live handoff opens the scene and acknowledges Code once
+ok 229 - a repeated live handoff opens the scene and acknowledges Code once
+  ---
+  duration_ms: 0.157694
+  type: 'test'
+  ...
+# Subtest: a Code request receives the actual RCX result when the scene reports compile failed
+ok 230 - a Code request receives the actual RCX result when the scene reports compile failed
+  ---
+  duration_ms: 0.23632
+  type: 'test'
+  ...
+# Subtest: a Code request receives the actual RCX result when the scene reports no hub
+ok 231 - a Code request receives the actual RCX result when the scene reports no hub
+  ---
+  duration_ms: 0.066299
+  type: 'test'
+  ...
+# Subtest: a Code request receives the actual RCX result when the scene reports replaced runtime
+ok 232 - a Code request receives the actual RCX result when the scene reports replaced runtime
+  ---
+  duration_ms: 0.036083
+  type: 'test'
+  ...
+# Subtest: a Code request receives the actual RCX result when the scene reports replaced hub on run
+ok 233 - a Code request receives the actual RCX result when the scene reports replaced hub on run
+  ---
+  duration_ms: 0.147458
+  type: 'test'
+  ...
+# Subtest: opening via gallery cannot overwrite a model and program opened by an outgoing cancellation
+ok 234 - opening via gallery cannot overwrite a model and program opened by an outgoing cancellation
+  ---
+  duration_ms: 0.621791
+  type: 'test'
+  ...
+# Subtest: opening via dropdown cannot overwrite a model and program opened by an outgoing cancellation
+ok 235 - opening via dropdown cannot overwrite a model and program opened by an outgoing cancellation
+  ---
+  duration_ms: 0.060109
+  type: 'test'
+  ...
+# Subtest: opening via file import cannot overwrite a model and program opened by an outgoing cancellation
+ok 236 - opening via file import cannot overwrite a model and program opened by an outgoing cancellation
+  ---
+  duration_ms: 0.370289
+  type: 'test'
+  ...
+# Subtest: opening via inline cannot overwrite a model and program opened by an outgoing cancellation
+ok 237 - opening via inline cannot overwrite a model and program opened by an outgoing cancellation
+  ---
+  duration_ms: 0.167328
+  type: 'test'
+  ...
+# Subtest: a program load stops before fetching if cancellation started a newer program
+ok 238 - a program load stops before fetching if cancellation started a newer program
+  ---
+  duration_ms: 0.219795
+  type: 'test'
+  ...
+# Subtest: trying to load a model with no example leaves the pending program alone
+ok 239 - trying to load a model with no example leaves the pending program alone
+  ---
+  duration_ms: 0.461163
+  type: 'test'
+  ...
+# Subtest: an invalid Code editor acknowledgement fails the example and clears the loading state
+ok 240 - an invalid Code editor acknowledgement fails the example and clears the loading state
+  ---
+  duration_ms: 0.633949
+  type: 'test'
+  ...
+# Subtest: changing the runtime while model data arrives prevents the old model from reaching the scene
+ok 241 - changing the runtime while model data arrives prevents the old model from reaching the scene
+  ---
+  duration_ms: 0.595051
+  type: 'test'
+  ...
+# Subtest: an RCX target listener that replaces the scene prevents sending the compiled image
+ok 242 - an RCX target listener that replaces the scene prevents sending the compiled image
+  ---
+  duration_ms: 0.310109
+  type: 'test'
+  ...
+# Subtest: closing a lesson cannot abort a newer standalone program started during its own load
+ok 243 - closing a lesson cannot abort a newer standalone program started during its own load
+  ---
+  duration_ms: 0.215378
+  type: 'test'
+  ...
+# Subtest: Pause cancels the exact program being prepared by toolbar Run
+ok 244 - Pause cancels the exact program being prepared by toolbar Run
+  ---
+  duration_ms: 0.854755
+  type: 'test'
+  ...
+# Subtest: block Stop cancels the exact program being prepared by toolbar Run
+ok 245 - block Stop cancels the exact program being prepared by toolbar Run
+  ---
+  duration_ms: 0.454162
+  type: 'test'
+  ...
+# Subtest: change route cancels the exact program being prepared by toolbar Run
+ok 246 - change route cancels the exact program being prepared by toolbar Run
+  ---
+  duration_ms: 0.407242
+  type: 'test'
+  ...
+# Subtest: disconnect cancels the exact program being prepared by toolbar Run
+ok 247 - disconnect cancels the exact program being prepared by toolbar Run
+  ---
+  duration_ms: 0.449395
+  type: 'test'
+  ...
+# Subtest: preparing the toolbar program can pause an old running program and still start the new one
+ok 248 - preparing the toolbar program can pause an old running program and still start the new one
+  ---
+  duration_ms: 0.815177
+  type: 'test'
+  ...
+# Subtest: Stop preserves the newer Run scheduled by cancellation of an earlier toolbar program
+ok 249 - Stop preserves the newer Run scheduled by cancellation of an earlier toolbar program
+  ---
+  duration_ms: 0.46627
+  type: 'test'
+  ...
+# Subtest: toolbar preparation from an older runtime cannot run the new project
+ok 250 - toolbar preparation from an older runtime cannot run the new project
+  ---
+  duration_ms: 0.184313
+  type: 'test'
+  ...
+# (node:68) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/virtual-hub/connect-virtual-hub.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pause stops a Classic Bluetooth program before releasing the model
+ok 251 - pause stops a Classic Bluetooth program before releasing the model
+  ---
+  duration_ms: 9.503981
+  type: 'test'
+  ...
+# Subtest: public start resumes a connected paused virtual SPIKE without reconnecting or clearing holds
+ok 252 - public start resumes a connected paused virtual SPIKE without reconnecting or clearing holds
+  ---
+  duration_ms: 0.997497
+  type: 'test'
+  ...
+# Subtest: public start retains ordinary admission for fresh, disconnected and non-SPIKE routes
+ok 253 - public start retains ordinary admission for fresh, disconnected and non-SPIKE routes
+  ---
+  duration_ms: 0.969445
+  type: 'test'
+  ...
+# Subtest: toolbar Run still reconnects and starts a new program from a paused virtual scene
+ok 254 - toolbar Run still reconnects and starts a new program from a paused virtual scene
+  ---
+  duration_ms: 1.455956
+  type: 'test'
+  ...
+# Subtest: bt: a fast connection starts clock and program after the actual React commit
+ok 255 - bt: a fast connection starts clock and program after the actual React commit
+  ---
+  duration_ms: 1.119657
+  type: 'test'
+  ...
+# Subtest: bt: greenFlag false starts only the clock
+ok 256 - bt: greenFlag false starts only the clock
+  ---
+  duration_ms: 1.893152
+  type: 'test'
+  ...
+# Subtest: bt: Stop during connection cannot revive the run
+ok 257 - bt: Stop during connection cannot revive the run
+  ---
+  duration_ms: 0.919632
+  type: 'test'
+  ...
+# Subtest: bt: model replacement during connection cannot revive the run
+ok 258 - bt: model replacement during connection cannot revive the run
+  ---
+  duration_ms: 0.588591
+  type: 'test'
+  ...
+# Subtest: bt: Stop before the running commit prevents connection and startup
+ok 259 - bt: Stop before the running commit prevents connection and startup
+  ---
+  duration_ms: 0.575322
+  type: 'test'
+  ...
+# Subtest: bt: a replaced model cannot receive an old connection error
+ok 260 - bt: a replaced model cannot receive an old connection error
+  ---
+  duration_ms: 0.755548
+  type: 'test'
+  ...
+# Subtest: bt: a current connection failure preserves the established route behavior
+ok 261 - bt: a current connection failure preserves the established route behavior
+  ---
+  duration_ms: 0.733055
+  type: 'test'
+  ...
+# Subtest: radio: a fast connection starts clock and program after the actual React commit
+ok 262 - radio: a fast connection starts clock and program after the actual React commit
+  ---
+  duration_ms: 1.021602
+  type: 'test'
+  ...
+# Subtest: radio: greenFlag false starts only the clock
+ok 263 - radio: greenFlag false starts only the clock
+  ---
+  duration_ms: 0.366733
+  type: 'test'
+  ...
+# Subtest: radio: Stop during connection cannot revive the run
+ok 264 - radio: Stop during connection cannot revive the run
+  ---
+  duration_ms: 0.637464
+  type: 'test'
+  ...
+# Subtest: radio: model replacement during connection cannot revive the run
+ok 265 - radio: model replacement during connection cannot revive the run
+  ---
+  duration_ms: 0.60765
+  type: 'test'
+  ...
+# Subtest: radio: Stop before the running commit prevents connection and startup
+ok 266 - radio: Stop before the running commit prevents connection and startup
+  ---
+  duration_ms: 0.320684
+  type: 'test'
+  ...
+# Subtest: radio: a replaced model cannot receive an old connection error
+ok 267 - radio: a replaced model cannot receive an old connection error
+  ---
+  duration_ms: 0.311441
+  type: 'test'
+  ...
+# Subtest: radio: a current connection failure preserves the established route behavior
+ok 268 - radio: a current connection failure preserves the established route behavior
+  ---
+  duration_ms: 0.61458
+  type: 'test'
+  ...
+# Subtest: spike: a fast connection starts clock and program after the actual React commit
+ok 269 - spike: a fast connection starts clock and program after the actual React commit
+  ---
+  duration_ms: 0.280886
+  type: 'test'
+  ...
+# Subtest: spike: greenFlag false starts only the clock
+ok 270 - spike: greenFlag false starts only the clock
+  ---
+  duration_ms: 0.295016
+  type: 'test'
+  ...
+# Subtest: spike: Stop during connection cannot revive the run
+ok 271 - spike: Stop during connection cannot revive the run
+  ---
+  duration_ms: 0.269489
+  type: 'test'
+  ...
+# Subtest: spike: model replacement during connection cannot revive the run
+ok 272 - spike: model replacement during connection cannot revive the run
+  ---
+  duration_ms: 0.285964
+  type: 'test'
+  ...
+# Subtest: spike: Stop before the running commit prevents connection and startup
+ok 273 - spike: Stop before the running commit prevents connection and startup
+  ---
+  duration_ms: 0.886763
+  type: 'test'
+  ...
+# Subtest: spike: a replaced model cannot receive an old connection error
+ok 274 - spike: a replaced model cannot receive an old connection error
+  ---
+  duration_ms: 0.308177
+  type: 'test'
+  ...
+# Subtest: spike: a current connection failure preserves the established route behavior
+ok 275 - spike: a current connection failure preserves the established route behavior
+  ---
+  duration_ms: 0.291251
+  type: 'test'
+  ...
+# Subtest: bt: a newer Run owns startup even after an older connection completes
+ok 276 - bt: a newer Run owns startup even after an older connection completes
+  ---
+  duration_ms: 0.711474
+  type: 'test'
+  ...
+# Subtest: bt: manual Drive cannot be replaced by a pending program connection
+ok 277 - bt: manual Drive cannot be replaced by a pending program connection
+  ---
+  duration_ms: 0.51358
+  type: 'test'
+  ...
+# Subtest: bt: model replacement before the React commit prevents connection
+ok 278 - bt: model replacement before the React commit prevents connection
+  ---
+  duration_ms: 0.451678
+  type: 'test'
+  ...
+# Subtest: radio: a newer Run owns startup even after an older connection completes
+ok 279 - radio: a newer Run owns startup even after an older connection completes
+  ---
+  duration_ms: 0.468183
+  type: 'test'
+  ...
+# Subtest: radio: manual Drive cannot be replaced by a pending program connection
+ok 280 - radio: manual Drive cannot be replaced by a pending program connection
+  ---
+  duration_ms: 0.369817
+  type: 'test'
+  ...
+# Subtest: radio: model replacement before the React commit prevents connection
+ok 281 - radio: model replacement before the React commit prevents connection
+  ---
+  duration_ms: 0.270511
+  type: 'test'
+  ...
+# Subtest: spike: a newer Run owns startup even after an older connection completes
+ok 282 - spike: a newer Run owns startup even after an older connection completes
+  ---
+  duration_ms: 0.685435
+  type: 'test'
+  ...
+# Subtest: spike: manual Drive cannot be replaced by a pending program connection
+ok 283 - spike: manual Drive cannot be replaced by a pending program connection
+  ---
+  duration_ms: 0.307836
+  type: 'test'
+  ...
+# Subtest: spike: model replacement before the React commit prevents connection
+ok 284 - spike: model replacement before the React commit prevents connection
+  ---
+  duration_ms: 0.219405
+  type: 'test'
+  ...
+# Subtest: bt: VM replacement during a provider wait cannot start either VM
+ok 285 - bt: VM replacement during a provider wait cannot start either VM
+  ---
+  duration_ms: 0.470908
+  type: 'test'
+  ...
+# Subtest: radio: VM replacement during a provider wait cannot start either VM
+ok 286 - radio: VM replacement during a provider wait cannot start either VM
+  ---
+  duration_ms: 0.377319
+  type: 'test'
+  ...
+# Subtest: spike: VM replacement during a provider wait cannot start either VM
+ok 287 - spike: VM replacement during a provider wait cannot start either VM
+  ---
+  duration_ms: 0.388845
+  type: 'test'
+  ...
+# Subtest: a successful retry clears the previous virtual hub connection error
+ok 288 - a successful retry clears the previous virtual hub connection error
+  ---
+  duration_ms: 0.478909
+  type: 'test'
+  ...
+# Subtest: a stock radio scan with no devices reaches the connection deadline and drops its listener
+ok 289 - a stock radio scan with no devices reaches the connection deadline and drops its listener
+  ---
+  duration_ms: 1.420974
+  type: 'test'
+  ...
+# Subtest: a failed stock radio scan drops its peripheral listener
+ok 290 - a failed stock radio scan drops its peripheral listener
+  ---
+  duration_ms: 0.255178
+  type: 'test'
+  ...
+# Subtest: a stock radio scan ignores an empty list and connects once to a discovered hub
+ok 291 - a stock radio scan ignores an empty list and connects once to a discovered hub
+  ---
+  duration_ms: 0.462334
+  type: 'test'
+  ...
+# Subtest: a replaced stock radio run cannot connect a pad discovered by its old scan
+ok 292 - a replaced stock radio run cannot connect a pad discovered by its old scan
+  ---
+  duration_ms: 0.295698
+  type: 'test'
+  ...
+# Subtest: bt: a block API stop retires a connection before the paused commit
+ok 293 - bt: a block API stop retires a connection before the paused commit
+  ---
+  duration_ms: 1.223381
+  type: 'test'
+  ...
+# Subtest: radio: a block API stop retires a connection before the paused commit
+ok 294 - radio: a block API stop retires a connection before the paused commit
+  ---
+  duration_ms: 0.55378
+  type: 'test'
+  ...
+# Subtest: spike: a block API stop retires a connection before the paused commit
+ok 295 - spike: a block API stop retires a connection before the paused commit
+  ---
+  duration_ms: 0.378901
+  type: 'test'
+  ...
+# Subtest: bt: a replacement runtime cannot receive the queued running state
+ok 296 - bt: a replacement runtime cannot receive the queued running state
+  ---
+  duration_ms: 0.329438
+  type: 'test'
+  ...
+# Subtest: bt: replacement of the runtime inside the same VM retires its outstanding connection
+ok 297 - bt: replacement of the runtime inside the same VM retires its outstanding connection
+  ---
+  duration_ms: 0.338611
+  type: 'test'
+  ...
+# Subtest: bt: retiring a Run during clock admission prevents the green flag
+ok 298 - bt: retiring a Run during clock admission prevents the green flag
+  ---
+  duration_ms: 0.503856
+  type: 'test'
+  ...
+# Subtest: bt: a scene replaced during old clock cleanup never starts a connection
+ok 299 - bt: a scene replaced during old clock cleanup never starts a connection
+  ---
+  duration_ms: 0.883818
+  type: 'test'
+  ...
+# Subtest: bt: a program being replaced while connecting cannot start its old green flag
+ok 300 - bt: a program being replaced while connecting cannot start its old green flag
+  ---
+  duration_ms: 0.468373
+  type: 'test'
+  ...
+# Subtest: radio: a replacement runtime cannot receive the queued running state
+ok 301 - radio: a replacement runtime cannot receive the queued running state
+  ---
+  duration_ms: 0.211343
+  type: 'test'
+  ...
+# Subtest: radio: replacement of the runtime inside the same VM retires its outstanding connection
+ok 302 - radio: replacement of the runtime inside the same VM retires its outstanding connection
+  ---
+  duration_ms: 0.25696
+  type: 'test'
+  ...
+# Subtest: radio: retiring a Run during clock admission prevents the green flag
+ok 303 - radio: retiring a Run during clock admission prevents the green flag
+  ---
+  duration_ms: 0.454423
+  type: 'test'
+  ...
+# Subtest: radio: a scene replaced during old clock cleanup never starts a connection
+ok 304 - radio: a scene replaced during old clock cleanup never starts a connection
+  ---
+  duration_ms: 0.250181
+  type: 'test'
+  ...
+# Subtest: radio: a program being replaced while connecting cannot start its old green flag
+ok 305 - radio: a program being replaced while connecting cannot start its old green flag
+  ---
+  duration_ms: 0.345131
+  type: 'test'
+  ...
+# Subtest: spike: a replacement runtime cannot receive the queued running state
+ok 306 - spike: a replacement runtime cannot receive the queued running state
+  ---
+  duration_ms: 0.239855
+  type: 'test'
+  ...
+# Subtest: spike: replacement of the runtime inside the same VM retires its outstanding connection
+ok 307 - spike: replacement of the runtime inside the same VM retires its outstanding connection
+  ---
+  duration_ms: 0.280776
+  type: 'test'
+  ...
+# Subtest: spike: retiring a Run during clock admission prevents the green flag
+ok 308 - spike: retiring a Run during clock admission prevents the green flag
+  ---
+  duration_ms: 0.469555
+  type: 'test'
+  ...
+# Subtest: spike: a scene replaced during old clock cleanup never starts a connection
+ok 309 - spike: a scene replaced during old clock cleanup never starts a connection
+  ---
+  duration_ms: 0.255108
+  type: 'test'
+  ...
+# Subtest: spike: a program being replaced while connecting cannot start its old green flag
+ok 310 - spike: a program being replaced while connecting cannot start its old green flag
+  ---
+  duration_ms: 0.262448
+  type: 'test'
+  ...
+# Subtest: bt: changing the selected radio during connection refuses the old Run
+ok 311 - bt: changing the selected radio during connection refuses the old Run
+  ---
+  duration_ms: 0.492439
+  type: 'test'
+  ...
+# Subtest: radio: changing the selected radio during connection refuses the old Run
+ok 312 - radio: changing the selected radio during connection refuses the old Run
+  ---
+  duration_ms: 0.294646
+  type: 'test'
+  ...
+# Subtest: connected SPIKE block Start does not resume a replacement project after installing its clock
+ok 313 - connected SPIKE block Start does not resume a replacement project after installing its clock
+  ---
+  duration_ms: 0.381034
+  type: 'test'
+  ...
+# Subtest: a clock is installed only with the runtime and scene that supplied its initial sample
+ok 314 - a clock is installed only with the runtime and scene that supplied its initial sample
+  ---
+  duration_ms: 0.442415
+  type: 'test'
+  ...
+# Subtest: a replacement RCX never inherits the running state from a previous hub
+ok 315 - a replacement RCX never inherits the running state from a previous hub
+  ---
+  duration_ms: 0.911369
+  type: 'test'
+  ...
+# (node:76) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-sim/api/robot-lab-api.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: replacing a VM moves the Robot Lab API to the new runtime and closes the old handle
+ok 316 - replacing a VM moves the Robot Lab API to the new runtime and closes the old handle
+  ---
+  duration_ms: 4.530688
+  type: 'test'
+  ...
+# Subtest: a late program-start notification from the old runtime cannot stop new manual input
+ok 317 - a late program-start notification from the old runtime cannot stop new manual input
+  ---
+  duration_ms: 0.956305
+  type: 'test'
+  ...
+# Subtest: the virtual RCX target moves to the new runtime and an old target handle loses its brick
+ok 318 - the virtual RCX target moves to the new runtime and an old target handle loses its brick
+  ---
+  duration_ms: 0.777441
+  type: 'test'
+  ...
+# Subtest: a VM wrapper change invalidates its old API even when it shares the runtime
+ok 319 - a VM wrapper change invalidates its old API even when it shares the runtime
+  ---
+  duration_ms: 0.284041
+  type: 'test'
+  ...
+# Subtest: a runtime arriving after pane startup receives its API and RCX target
+ok 320 - a runtime arriving after pane startup receives its API and RCX target
+  ---
+  duration_ms: 0.281748
+  type: 'test'
+  ...
+# Subtest: a VM swap before the Lab chunk arrives binds hooks to the latest runtime only
+ok 321 - a VM swap before the Lab chunk arrives binds hooks to the latest runtime only
+  ---
+  duration_ms: 0.491467
+  type: 'test'
+  ...
+# Subtest: changing projects cancels the queued old Code example and drains the current one
+ok 322 - changing projects cancels the queued old Code example and drains the current one
+  ---
+  duration_ms: 1.153197
+  type: 'test'
+  ...
+# Subtest: swapping runtime beneath the same VM cancels work queued for its prior runtime
+ok 323 - swapping runtime beneath the same VM cancels work queued for its prior runtime
+  ---
+  duration_ms: 1.351481
+  type: 'test'
+  ...
+# Subtest: a VM swap pauses the retained scene, cancels Run, and rebinds the selected brick
+ok 324 - a VM swap pauses the retained scene, cancels Run, and rebinds the selected brick
+  ---
+  duration_ms: 1.375697
+  type: 'test'
+  ...
+# Subtest: a failed old listener removal still releases its API and RCX and binds the new VM
+ok 325 - a failed old listener removal still releases its API and RCX and binds the new VM
+  ---
+  duration_ms: 0.927553
+  type: 'test'
+  ...
+# Subtest: unmount detaches its captured runtime even if props already point at a different VM
+ok 326 - unmount detaches its captured runtime even if props already point at a different VM
+  ---
+  duration_ms: 0.966982
+  type: 'test'
+  ...
+# Subtest: a pending Start on the old API settles when the pane moves to a different project
+ok 327 - a pending Start on the old API settles when the pane moves to a different project
+  ---
+  duration_ms: 0.662661
+  type: 'test'
+  ...
+# Subtest: a queued virtual RCX download is refused after target removal
+ok 328 - a queued virtual RCX download is refused after target removal
+  ---
+  duration_ms: 0.383598
+  type: 'test'
+  ...
+# Subtest: a queued virtual RCX download is refused after target replacement
+ok 329 - a queued virtual RCX download is refused after target replacement
+  ---
+  duration_ms: 0.449466
+  type: 'test'
+  ...
+# Subtest: an RCX replacement during load cannot publish or start the wrong hub
+ok 330 - an RCX replacement during load cannot publish or start the wrong hub
+  ---
+  duration_ms: 0.12815
+  type: 'test'
+  ...
+# Subtest: an RCX replacement during run cannot publish or start the wrong hub
+ok 331 - an RCX replacement during run cannot publish or start the wrong hub
+  ---
+  duration_ms: 0.086949
+  type: 'test'
+  ...
+# Subtest: a same-runtime VM handoff keeps the RCX selection tied to its new target
+ok 332 - a same-runtime VM handoff keeps the RCX selection tied to its new target
+  ---
+  duration_ms: 0.460987
+  type: 'test'
+  ...
+# Subtest: a reentrant VM swap retires even a listener that finishes registering late
+ok 333 - a reentrant VM swap retires even a listener that finishes registering late
+  ---
+  duration_ms: 0.33787
+  type: 'test'
+  ...
+1..333
+# tests 333
+# suites 0
+# pass 332
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2769.147445

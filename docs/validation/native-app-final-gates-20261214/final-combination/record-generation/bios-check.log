@@ -1,0 +1,10 @@
+8086 BIOS provenance
+  rom        overlay/scratch-gui/static/roms/i8086-bios.bin
+  sha256     996e0a1d14a9a96747b42dc0b1035544f596586a4f6e7ac77ea888a507412f4c
+  assembler  node_modules/bw-board/src/i8086-asm.js
+  bw-board   <board-source> @ af38f0f
+  pin        af38f0f (vendor-pins.json)
+  built      996e0a1d14a9a96747b42dc0b1035544f596586a4f6e7ac77ea888a507412f4c  from the working tree at rom/bios.asm
+  reset      FFFF:0000 -> F000h:005Ah  (jmp far, verified)
+
+the committed ROM is this source. Nothing to do.

@@ -17,6 +17,7 @@ const DEVICE_DATA = {
   'atmega168p':    { label: 'ATmega168P',      short: '168P'   },
   'atmega328p':    { label: 'ATmega328P',      short: '328P'   },
   'atmega2560':    { label: 'ATmega2560',      short: '2560'   },
+  'pico2':         { label: 'Pico 2',          short: 'Pico 2' },
   'pico':          { label: 'Pico',            short: 'Pico'   },
   'attiny85':      { label: 'ATtiny85',        short: 't85'    },
   'attiny88':      { label: 'ATtiny88',        short: 't88'    },

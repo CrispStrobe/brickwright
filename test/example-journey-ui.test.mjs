@@ -1,4 +1,4 @@
-import {isDrawingOnlyExample, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import * as codeExampleLibrary from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {packageSourceFile} from './helpers/package-source.mjs';
 // The example journey: browse, pick a device, see which example you are in.
 //
@@ -33,9 +33,9 @@ import {readFileSync} from 'node:fs';
 import {resolve, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {scopeAfter} from './helpers/js-scope.mjs';
-import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {codeLanguageRoutes, codeProfileMachines} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
-import {pythonCodeProfiles} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
+import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
 import {asmPickerExamples, blinkChoices, blinkFamily, blinkSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {isSpectrumDevice} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -103,12 +103,6 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
     const body = scopeAfter(source, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
     const end = body.indexOf('        const filterCatalog =');
     assert.ok(end > 0, 'the actual renderer must select its visible rows before creating controls');
-    const librarySource = read('lib/code-example-library.js');
-    const start = librarySource.indexOf('const stringList =');
-    const stop = librarySource.indexOf('const asCStarter =');
-    assert.ok(start >= 0 && stop > start, 'the actual library target and surface helpers exist');
-    const helpers = new Function('normalizeDeviceId', 'pythonCodeProfiles', 'resolveExampleBench', 'isDrawingOnlyExample', librarySource.slice(start, stop)
-        .replace(/^export /gm, '') + '\nreturn {codeExampleMachines, codeExampleSurfaces, codeExampleLanguages, codeExampleBasicProfile, matchesCodeExampleScope, matchesCodeExampleSearch, groupCodeExamples};')(normalizeDeviceId, pythonCodeProfiles, resolveExampleBench, isDrawingOnlyExample);
     const examplesForCode = [
         {id: 'uno-basic', language: 'basic', devices: ['ARDUINO-UNO'], kind: 'circuit', source: 'PRINT 1'},
         {id: 'pico-basic', language: 'basic', machine: 'pico', kind: 'circuit', source: 'PRINT 2'},
@@ -118,14 +112,16 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
     const context = {props: {locale: 'en'}, L: {noChips: 'Stage'},
         selectedBasicProfile: () => profile, codeProfileEnvironment: () => ({}), _asmExamples: () => [],
         basicProfileLabel: id => id,
-        state: {codeExampleLibrary: {...helpers, examplesForCode: [...examplesForCode, ...extra], existing: []},
+        state: {codeExampleLibrary: {...codeExampleLibrary, examplesForCode: [...examplesForCode, ...extra], existing: []},
             catalog: [{id: 'uno-catalog', devices: ['ARDUINO-UNO'], files: {program: 'program.bw', circuit: 'circuit.json'}}],
             ...filters}};
     const select = new Function('pickLocale', 'LANG_LABEL', 'DEVICE_CHIP_LABELS', 'DEVICE_BY_ID',
         'CATALOG_BATCH_SIZE', 'full', 'activeMachine', 'activeLanguage', 'runProfile', 'codeLanguageRoutes', 'codeProfileMachines',
-        'cowgolExampleRunProfile', body.slice(1, end) + '\nreturn visibleRows;');
+        'cowgolExampleRunProfile', 'PYBADGE_BASIC_PROFILE', 'MICROBIT_BASIC_SOURCE_PROFILE',
+        body.slice(1, end) + '\nreturn visibleRows;');
     return select.call(context, locale => locale, {basic: 'BASIC', python: 'Python', pseudocode: 'Pseudocode'},
-        {}, {}, 48, full, machine, language, undefined, codeLanguageRoutes, codeProfileMachines, profile => profile)
+        {}, {}, 48, full, machine, language, undefined, codeLanguageRoutes, codeProfileMachines, profile => profile,
+        PYBADGE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE)
         .map(group => group.variants[0].id);
 };
 
@@ -151,7 +147,7 @@ const assertCatalogTargets = source => {
     }}), ['uno-basic']);
 };
 
-test('Circuit examples stay general while Code keeps quick examples scoped to the chosen target', () => {
+test('Circuit examples stay general while Code keeps quick examples scoped to the chosen target', async () => {
     const browser = code(read('bw-circuit-ui/components/ExamplesBrowser.jsx'));
     assert.ok(browser.length > 2000, 'the catalogue source did not load');
     assert.doesNotMatch(browser, /deviceCompat\s*\(|deviceCompatReason/);
@@ -159,12 +155,31 @@ test('Circuit examples stay general while Code keeps quick examples scoped to th
     const importer = code(readPseudocodeImporterSource());
     assertCatalogTargets(importer);
     const picker = scopeAfter(importer, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
-    // A picked variant resolves its target first; a machine-less variant in the full library opens on the stage.
-    assert.match(picker, /library\.resolveCodeExampleTarget\(variant, selectedMachine, this\.activeCodeMachine\(\)\)/);
-    assert.match(picker, /this\.chooseCodeExample\([\s\S]*full && !getMachines\(variant\)\.length \? 'stage' : selectedMachine, undefined, true\)/);
+    // Execute the current picker callback with its real target/language
+    // resolver. Observe only the handoff to the example installation method.
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+    const load = new AsyncFunction('variant', 'selectedMachine', 'activeMachine', 'language', 'library',
+        scopeAfter(picker, 'const load = variant => this.selectCatalogVariant(async () =>'));
+    const chosen = [];
+    const context = {state: {lang: 'basic'}, activeCodeMachine: () => 'arduino-uno',
+        chooseCodeExample: (...args) => chosen.push(args)};
+    const stage = {id: 'stage-basic', language: 'basic', surfaces: ['stage'], source: 'PRINT 3'};
+    const pico = {id: 'pico-basic', language: 'basic', machine: 'pico', source: 'PRINT 2'};
+    await load.call(context, stage, null, 'arduino-uno', 'basic', codeExampleLibrary);
+    await load.call(context, pico, 'pico', 'arduino-uno', 'basic', codeExampleLibrary);
+    assert.deepEqual(chosen, [[stage, null, undefined, true], [pico, 'pico', undefined, true]],
+        'the full library preserves Stage ownership and an explicit machine selection');
+    assert.equal(codeExampleLibrary.resolveCodeExampleTarget(...chosen[0].slice(0, 2), 'arduino-uno'), null,
+        'a Stage example cannot inherit the currently selected board');
     assert.match(picker, /onClick=\{\(\) => this\.openFullCatalog\(\)\}[\s\S]*bw-open-full-example-library/);
     const choose = scopeAfter(importer, 'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false)');
-    assert.match(choose, /this\.loadCatalogExample\(example, exampleMachine, \{useAuthoredTarget: !exampleMachine, request\}\)/);
+    const options = new Function('example', 'exampleMachine', 'library', 'request',
+        `return (${scopeAfter(choose, 'this.loadCatalogExample(example, exampleMachine,')});`);
+    const request = {};
+    assert.deepEqual(options(stage, null, codeExampleLibrary, request),
+        {useAuthoredTarget: true, stageTarget: true, request});
+    assert.deepEqual(options(pico, 'pico', codeExampleLibrary, request),
+        {useAuthoredTarget: false, stageTarget: false, request});
     assert.doesNotMatch(importer, /data-testid="bw-catalog-device"/);
 });
 

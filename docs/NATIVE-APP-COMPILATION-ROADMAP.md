@@ -1,10 +1,106 @@
 # Native graphical application compilation
 
-Status: scoped, open work, requested on 13 December 2026. This document does
-not mark a new compiler, runtime or platform as implemented. It extends the
+## Related native guest targets — 14 December 2026
+
+The [NES/Amiga roadmap](NES-AMIGA-ROADMAP.md) is a separate, coordinated target track. RETRO-01 shares NA-03/04's platform seam with CrispBASIC CBAPP, not its desktop SDL ABI inside a guest. Reuse the merged [Arcade TS-to-C native probe](ARCADE-LINUX-AOT-PROBE.md) (#2760–#2778 and later admitted slices): NA-02/03 already have concrete implementation evidence, while their complete gates remain open. Extract portable scene/game semantics from SDL presentation and input/audio; constrain NES tile/sprite/asset and RAM behavior, use explicit Amiga OCS/OS providers. RETRO-03 follows NA-03d's existing Scratch game-model C backend, not a second generator. Genuine .nes, bare 68000/boot media and HUNK artifacts have their own compiler/runtime/debug/release receipts. Do not block or relabel modern desktop/mobile/Wasm AOT, PXT firmware or optional VM exports. Native guest profiles and installed emulator packages are separate products.
+
+Status: full platform cells remain open; bounded deliveries are recorded below.
+Requested on 13 December 2026. This document extends the
 [project plan](../PLAN.md), the [JavaScript/Python export plan](CODE-RUNTIME-AND-GAME-EXPORT.md)
 and the [LLVM roadmap](LLVM-WASM-ROADMAP.md) without replacing their recorded
 qualification or pending work.
+
+### First contract delivery — 13 December 2026
+
+The [application source and build contract](NATIVE-APP-CONTRACT.md) now
+implements a bounded NA-00/01 foundation and the preparatory NA-10 CLI path:
+immutable Blocks/authored snapshots, source/asset-bound projection validation,
+aggregate structural refusals, versioned descriptors, provider/toolchain/SDK
+locks, output/dependency/source-map receipts and actual binary format/CPU checks.
+The CLI exposes `app snapshot`, `app describe`, `app inspect` and `app verify`,
+plus the explicit experimental `app build` provider below and `app desktop`
+for creating a launcher after relocation.
+Focused source, receipt, artifact and CLI tests run in the default PR source suite.
+
+The existing Code export adapters remain separate consumers. A separate
+[bounded Linux Arcade AOT probe](ARCADE-LINUX-AOT-PROBE.md) has also landed;
+its observed frame/input/audio behavior does not close general Arcade support.
+The [Linux CLI provider](NATIVE-APP-LINUX-PROVIDER.md) now connects an explicitly
+admitted authored JavaScript/Arcade document to the probe and shared contracts.
+It returns an ELF application directory and archive, exact source/statement
+maps, build locks and verified receipts. Build/link/package are separate from
+execution/signing, and cancellation preserves existing destinations.
+The public verifier checks Unix executable permissions separately from binary
+digests, including a permission-only corruption and repair of the delivered ELF.
+Blocks/pseudocode/BASIC adapters, other editor modes, external-resource and
+project-archive adapters, production source-profile admission, portable SDL
+lifecycle and platform qualification
+remain open. No new platform cell is qualified by the contract itself.
+
+### Saved editor document delivery — 14 December 2026
+
+The Linux provider now accepts the ordinary authored JavaScript/Arcade Code
+document with its reviewed generation preferences retained. The shim driver,
+synchronous generation without event wrappers, CrispBASIC projection
+preference and either BASIC line-number setting have explicit admission.
+Unknown, mistyped or other settings refuse at their option paths. The selected
+authored text, revision and complete preference object remain in the snapshot;
+the provider never deletes options or regenerates the source to admit it.
+
+The source regression constructs the actual editor state and exercises its
+authored-source, autosave and reopen methods. Its complete saved fixture is
+also the input to the native CLI replay: snapshot, describe, build, relocate
+and execute with no development tools on `PATH`. A BASIC preference-only
+change keeps identical program bytes and native observations while changing
+the source and receipt identities. An authored edit changes the executable,
+movement and tone. Stale descriptors and selected generated views still fail.
+
+This is a bounded NA-00/10 source handoff. General `.sb3` surface/resource
+adapters, editor build/export controls and general Blocks/pseudocode/BASIC
+applications remain open. The [provider guide](NATIVE-APP-LINUX-PROVIDER.md)
+lists the exact admitted options and build-identity boundary. The source
+producer check runs in the default source suite; the Linux workflow executes
+the native consumer and retains the tested package.
+
+Local qualification passed 6 actual-editor producer tests, the complete
+1,116-test source suite, 131 Linux lowering/package/provider checks and 15
+integration policy/mirror checks, all with zero skips. The combined native
+run includes the landed image-animation and Fx8 velocity implementations.
+Fresh hosted qualification and the independent integration blockers below
+still govern PR #2759; this local result does not mark its merge complete.
+
+### Authored saved-project delivery — 14 December 2026
+
+`brickwright app snapshot saved-arcade.sb3 --kind authored` now reads the
+current project bundle's explicitly selected authored Arcade document. It
+preserves text, revision and complete editor preferences. The optional source
+`origin` records the exact archive and consumed project/bundle members; its
+selected-source digest must match the captured document. The shared descriptor,
+source map and build receipt bind that origin through the full snapshot digest.
+Standalone JSON and Blocks snapshot identities are unchanged.
+
+The saved graph and referenced Scratch media are validated as archive context,
+and the GUI's normal empty Controller is admitted. They never become runtime
+resources or substitute for the selected program. Other project surfaces,
+customized/nonempty Controllers, legacy/future bundles and unknown resources
+remain explicit refusals. Native source admission still rejects unsupported
+external-resource operations and selected generated views.
+
+All 11 real-producer checks pass: the actual editor, GUI Controller collection
+callback and project-bundle save routine reproduce the retained archive. All
+135 Linux lowering/package/provider checks also pass with zero skips, including
+saved SB3 through snapshot, describe, build, relocation and execution with an
+empty `PATH`. An unrelated saved image change keeps authored source and program
+behavior while changing archive/snapshot/receipt identities; a code edit changes
+the executable, movement and tone. The native job installs the already locked
+JSZip dependency closure with TypeScript and retains the tested input SB3.
+The full source suite passes 1,161/1,161, including 45 CLI checks; the claim,
+tracked mirror, audit and CI-census checks pass 31/31. All report zero skips.
+
+This closes the bounded NA-00/10 authored Arcade archive handoff. Complete
+project-surface/resource conversion, editor build controls and all parent
+platform milestones remain open. PR #2759 still requires selected integration
+checks; this source adapter does not waive independent failures.
 
 ## Goal and architectural decision
 
@@ -41,10 +137,97 @@ BBCSDL migration is not a prerequisite. See the upstream
 
 ## Current evidence and boundaries
 
-Brickwright source baseline:
+**Historical planning baseline, 13 December 2026:**
 [`9ed0d10ac9735265ee9e749e81957660536ae216`](https://github.com/CrispStrobe/brickwright/tree/9ed0d10ac9735265ee9e749e81957660536ae216).
 The newer compiled CrispBASIC Wasm/Arcade integration at that revision is
 useful host evidence; it does not qualify desktop or mobile app packages.
+
+### Integration continuation — 14 December 2026
+
+[PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759) owns this integration.
+The following earlier results include local continuation work under the
+[qualification repair claim](../lanes/2026-12-14-native-app-qualification-repair.md);
+they do not establish a fresh hosted verdict for the eventual integration head.
+
+| Check | Observed result |
+| --- | --- |
+| Selected Linux lowering, package and provider checks | 128/128 passed, including the actual native delivery path and integrated Arcade tile-overlap callbacks |
+| Source/build contracts | 46/46 passed |
+| Full source suite | 1,110/1,110 passed |
+| Supplier pin-history and absence checks | 73/73 passed with the full histories present |
+| Emitted production editor startup payload | 1,281 KiB gzip, below the unchanged 1,300 KiB ceiling |
+
+The four test runs above reported zero skips. They retain the bounded Linux
+profile and the distinction between building, independently executing and
+signing an application.
+
+The missing Electron availability import is repaired; 19 real React tests
+passed. A supplementary offline replay in Chromium 158 also exited
+successfully: NMOS/W65C02/Z80/Electron gallery choices, English and German
+Starter and Expanded lessons, German INTRO-to-PIANO debugger controls, saved
+song edits and offline `.sb3` reruns. Its browser version and flags differ from
+CI, so this is additional rendered evidence rather than a replacement for the
+selected CI browser checks or a native platform qualification.
+
+The wired gallery's missing `resolveCodeTarget` import is also repaired.
+All ten split-actions tests pass, including the actual callback, shipped
+sources and benches, target aliases and a removed-import mutation. The rebuilt
+browser passes STM32 source/bench loading and ATmega328P/ESP8266 status-LED
+execution. The final 6502 C case loads the correct source and circuit, but
+its hosted compiler POST returned `ERR_EMPTY_RESPONSE`; the local build also
+lacked the optional LabWired Wasm asset. Its checksum execution remains
+unqualified locally, with the original assertions unchanged.
+
+**Earlier follow-up:** the preceding candidate `1dceb6cf` passed the hosted
+[132-test native package run](https://github.com/CrispStrobe/brickwright/actions/runs/49217171991)
+and the compiled Electron/6502 and graphics steps in the
+[CrispBASIC run](https://github.com/CrispStrobe/brickwright/actions/runs/49217171977).
+Its source checks, production build and corpus also passed. Remaining
+simulation mock failures, audit report comparison and the six-route micro:bit
+matrix expectation are repaired under the
+[bounded fixture claim](../lanes/2026-12-14-native-app-integration-fixtures.md).
+Only the two actually executed Pico suites acquire execution pointers.
+
+### Final execution qualification — 14 December 2026
+
+The complete native Linux lowering/package/provider run passes **139/139**
+checks, including moving sprite overlaps and multiple sprite/tile callback
+registrations. Its 15 recorded compiler/provider inputs remain unchanged
+through the final main and supplier combination. The final source suite passes
+**1,217/1,217**, and the final Controller lifecycle/handoff group passes
+**185/185**, both with zero skips. The source suite uses a 192 MiB Node heap
+limit after two retained process interruptions; no assertions or selection changed.
+The earlier Robot/gallery/firmware/catalog observation remains **543/543** at its
+recorded main2ea inputs. The later main2609 group completes 24 files with 938
+passes and two existing PicoBB skips; its firmware-export process is interrupted
+and requires complete hosted qualification.
+
+Five peripheral fixtures retain accepted seats and their original electrical
+partitions through the actual Circuit loader and save/reopen. The membrane
+keypad uses an explicit eight-lead ribbon/header carrier. Missing carriers,
+row shorts and disconnected controller rail feeds fail. The final combination
+preserves main's 55 Pico 2 ELF images and five Pico GPIO/motor UF2 images.
+Its supplier qualification executes 45 named firmware routes and 205
+simulator scenarios across five languages, with rejection controls retained.
+
+The ROM campaign has 216 passing checks across 19 files, composed from the
+latest complete-file executions. Original failures and bounded cursor/capacity
+harness repairs remain recorded. All 152 compiled Electron matrix builds and
+four HTTP build/debug checks passed. The seven CPC tests retain all bilingual
+reports as framed diagnostics, with zero raw stdout. Nineteen execution
+pointers identify those actual successful runs. All 182 recorded ROM inputs
+and the three matrix/HTTP sources still match the final combination.
+
+The [complete qualification record](validation/native-app-final-gates-20261214/README.md)
+and [final supplier record](validation/native-app-final-gates-20261214/final-combination/README.md)
+distinguish measured source identities, package verification methods, original
+failures and the local HTTPS limit on complete ASM execution. The current
+supplier owners have landed. The published candidate must pass the complete
+selected production, Build, native Linux and supplier gates. In particular,
+the entire CrispBASIC production job must execute ASM, profile-picker and
+matrix-UI commands successfully. Earlier dated observations remain intact;
+all NA parent tasks and platform cells retain their independent completion
+criteria.
 
 ### Authored source and compiler representation
 
@@ -233,6 +416,16 @@ locations without destroying the editable project.
 
 **P0 · Brickwright export/build integration · depends on NA-00.**
 
+**Implemented contract slice:** `bw-app` now provides the shared v1 producer
+and consumer validators and a CLI receipt verifier. It distinguishes execution
+kinds and stages; binds source, assets, target, required operations, dependency
+inventory and exact compiler/runtime/SDK locks; and checks supplied artifacts
+and source maps. Native verification also checks executable ELF entry mappings
+and POSIX owner-execute permission. The bounded authored Arcade Linux provider
+uses this contract; broader profile admission and editor integration remain
+open. See [the contract](NATIVE-APP-CONTRACT.md) and
+[the provider guide](NATIVE-APP-LINUX-PROVIDER.md).
+
 - [ ] Define a descriptor for source/profile, entry points, required runtime
   operations, assets, target, app identity and build settings.
 - [ ] Name native AOT, Wasm AOT, JS/Python package, interpreter and explicit
@@ -248,6 +441,13 @@ artifact presented as AOT are rejected with actionable diagnostics.
 ### NA-02 — Select Arcade lowering and SDL reuse with a vertical probe
 
 **P0 · Brickwright Arcade integration + compiler/runtime suppliers · depends on NA-00/01.**
+
+**Landed probe slice:** the [Linux Arcade AOT probe](ARCADE-LINUX-AOT-PROBE.md)
+records actual SDL/ELF execution for one strictly admitted source subset and
+PXT frame/input comparison. It has a separate owner and receipt; the PXT VM
+reference failed with `NO_BASE_HEX`, and general lowering and the complete task
+acceptance remain open. The bounded authored Linux provider now connects this
+probe to the shared source/build contract.
 
 - [ ] Reproduce the pinned PXT Thumb/firmware and VM/SDL paths with one game.
   Inventory TypeScript SDK code, native shims, assets, fibers, GC and licenses;
@@ -270,6 +470,14 @@ in NA-03/04. A wrapped VM or native-only renderer does not pass this probe.
 ### NA-03 — Implement admitted native semantics in bounded slices
 
 **P1 · sb3-creator general lowering/runtime; Brickwright Arcade adapter or selected PXT backend · depends on NA-02.**
+
+**Landed probe slices:** the separate [Linux Arcade AOT probe](ARCADE-LINUX-AOT-PROBE.md)
+now records bounded integer values, control flow and procedures, periodic update
+callbacks, and sprite destruction/recreation with creation-order layering. Its
+documented fixtures compare native SDL frames with pinned PXT and exercise late
+timers and repeated replacement. These admitted subsets do not yet provide the
+general value, scheduling, ownership or graphics semantics required below; the
+shared source/build contract and installable package integration remain open.
 
 - [ ] **NA-03a, values and control:** define the derived native representation,
   numeric/string/list conversions, variables, arrays, procedures, closures and
@@ -358,6 +566,22 @@ chosen source profile, or on pinned CBAPP-00–03 through NA-09 for BASIC.**
 Each platform build/qualification cell can close independently without
 broad Scratch/Arcade/IDE parity. The parent stays open until its named CPU
 cells and required profile-specific acceptance pass.
+
+**Experimental Linux delivery slice:** the
+[Linux AOT package command](LINUX-AOT-PACKAGING.md) returns an actual
+relocatable x86-64 ELF archive for the admitted Arcade TypeScript probe.
+It includes exact source, generated C, runtime sources, file checksums and
+the observed system-library dependency closure. Independent qualification
+extracts and executes original and edited game archives without the build
+tree or development tools on PATH, checking full frames, input and queued
+sound. SDL2 and platform libraries remain declared system dependencies.
+The package builder keeps execution `not-run`; the qualification publishes
+its own archive-bound observations. This is a bounded NA-05a delivery slice;
+`app desktop` verifies the delivered provider directory and generates an
+external [desktop entry](NATIVE-APP-LINUX-PROVIDER.md#generate-a-linux-desktop-entry)
+for the actual installed location. The general Blocks/pseudocode source
+contract, OS floor, desktop menu presentation, saved data, physical
+display/audio providers and additional CPUs remain open.
 
 - [ ] **NA-05a, Linux:** first relocate an x86-64 ELF graphical app using
   the admitted host, libraries/assets and declared X11/Wayland/audio paths.
@@ -483,6 +707,24 @@ correctly labeled and cannot satisfy an AOT acceptance check.
 ### NA-10 — Connect editor and CLI exports to actual build providers
 
 **P1 · Brickwright editor/CLI/build integration · depends on NA-00/01 and one working platform backend.**
+
+**Bounded CLI delivery:** `app build` now offers
+`arcade-linux-x86_64-experimental` for an explicitly authored JavaScript
+document targeting Arcade. Its Linux x86-64 directory contains the actual ELF,
+relocatable archive, immutable source/descriptor, statement map and common
+receipt. The [provider guide](NATIVE-APP-LINUX-PROVIDER.md) defines strict
+admission, observed build locks, progress/cancellation and qualification.
+This closes the initial shared-contract-to-native-provider connection only;
+the three parent tasks below remain open for the full requested source and
+editor coverage.
+
+The CLI input/descriptor/receipt boundary is implemented as `brickwright app`.
+The Linux provider returns the requested artifact before reporting build
+success. Saved authored Arcade documents now retain their reviewed editor
+preferences through that same CLI path, with actual editor persistence and
+native replay coverage. Archive/resource adapters and editor provider
+controls, progress and cancellation remain
+part of this task; the existing standalone export actions keep their own scope.
 
 - [ ] Expose target/profile, actual capability, required build provider and
   package result through the existing export UI/CLI. Preserve authored source

@@ -1,0 +1,18 @@
+{
+  "source": "test/robot-editor-menu.test.mjs",
+  "actualGuardAccepted": true,
+  "mutations": [
+    {
+      "name": "cleanup removed",
+      "rejected": true
+    },
+    {
+      "name": "cleanup unguarded",
+      "rejected": true
+    },
+    {
+      "name": "flag moved after cleanup",
+      "rejected": true
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+TAP version 13
+# (node:12) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+# --import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("/home/agent/bw-pico2-gpio-proof-17864/board-loader.mjs", pathToFileURL("./")); register("/home/agent/bw-pico2-gpio-proof-17864/board-loader.mjs", pathToFileURL("./"));'
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Pico 2 keeps its RP2350 execution descriptor and admitted board pads
+ok 1 - Pico 2 keeps its RP2350 execution descriptor and admitted board pads
+  ---
+  duration_ms: 2.766085
+  type: 'test'
+  ...
+# Subtest: Pico 2 adapter options retain physical attachments and exclude supply rails
+ok 2 - Pico 2 adapter options retain physical attachments and exclude supply rails
+  ---
+  duration_ms: 2.571787
+  type: 'test'
+  ...
+# Subtest: Pico 2 refuses a generic controller and names an unsupported physical pad
+ok 3 - Pico 2 refuses a generic controller and names an unsupported physical pad
+  ---
+  duration_ms: 0.609121
+  type: 'test'
+  ...
+# Subtest: Pico 2 direct I2C republishes direction with no pad edge
+ok 4 - Pico 2 direct I2C republishes direction with no pad edge
+  ---
+  duration_ms: 5.062025
+  type: 'test'
+  ...
+# Subtest: Pico 2 shifted I2C republishes direction with no pad edge
+ok 5 - Pico 2 shifted I2C republishes direction with no pad edge
+  ---
+  duration_ms: 0.813063
+  type: 'test'
+  ...
+# Subtest: Pico 2 ordinary GPIO keeps its complete watch map without tight feedback
+ok 6 - Pico 2 ordinary GPIO keeps its complete watch map without tight feedback
+  ---
+  duration_ms: 0.48638
+  type: 'test'
+  ...
+# Subtest: Pico 2 I2C publishes the driven latch instead of a stale captured input level
+not ok 7 - Pico 2 I2C publishes the driven latch instead of a stale captured input level
+  ---
+  duration_ms: 2.493131
+  type: 'test'
+  location: '/home/agent/bw-board-pico2-gpio-17864/test/labwired-pico2.test.mjs:131:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+    +     high: true,
+    -     high: false,
+          mode: 'pushpull',
+          pin: 'gp4'
+        },
+        {
+          high: true,
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      pin: 'gp4'
+      mode: 'pushpull'
+      high: false
+    1:
+      pin: 'gp5'
+      mode: 'pushpull'
+      high: true
+  actual:
+    0:
+      pin: 'gp4'
+      mode: 'pushpull'
+      high: true
+    1:
+      pin: 'gp5'
+      mode: 'pushpull'
+      high: true
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/agent/bw-board-pico2-gpio-17864/test/labwired-pico2.test.mjs:154:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: Pico 2 keypad_4x4 feedback follows direction changes while the pad remains low
+not ok 8 - Pico 2 keypad_4x4 feedback follows direction changes while the pad remains low
+  ---
+  duration_ms: 1.493822
+  type: 'test'
+  location: '/home/agent/bw-board-pico2-gpio-17864/test/labwired-pico2.test.mjs:162:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    undefined !== 75
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 75
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/agent/bw-board-pico2-gpio-17864/test/labwired-pico2.test.mjs:195:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: Pico 2 74hc165 feedback follows direction changes while the pad remains low
+not ok 9 - Pico 2 74hc165 feedback follows direction changes while the pad remains low
+  ---
+  duration_ms: 0.707217
+  type: 'test'
+  location: '/home/agent/bw-board-pico2-gpio-17864/test/labwired-pico2.test.mjs:162:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    undefined !== 75
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 75
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/agent/bw-board-pico2-gpio-17864/test/labwired-pico2.test.mjs:195:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: Pico 2 mcp3008 feedback follows direction changes while the pad remains low
+not ok 10 - Pico 2 mcp3008 feedback follows direction changes while the pad remains low
+  ---
+  duration_ms: 0.613609
+  type: 'test'
+  location: '/home/agent/bw-board-pico2-gpio-17864/test/labwired-pico2.test.mjs:162:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    undefined !== 75
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 75
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/agent/bw-board-pico2-gpio-17864/test/labwired-pico2.test.mjs:195:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 6
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 772.532177

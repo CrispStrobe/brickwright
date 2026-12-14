@@ -47,6 +47,7 @@ try {
                 else await expanded.click();
                 const controller = page.locator('[data-bw-stage-dock="controller"]');
                 const serial = controller.getByTestId('bw-serial-console').filter({hasText: new RegExp(`${serialResult}[ -]OK`)}).first();
+                // gate-shapes-allow (EVENT-AS-STATE): the newly loaded runner owns this persistent serial receipt; the board-state checks follow.
                 await serial.waitFor({state: 'visible', timeout: 180000});
                 await page.waitForFunction(snapshots => {
                     const board = window.__board;

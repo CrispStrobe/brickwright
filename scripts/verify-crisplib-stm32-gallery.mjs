@@ -90,6 +90,7 @@ try {
             const sh1106 = scenario === 'sh1106-text';
             const face = `[data-part-face="${sh1106 ? 'sh1106' : 'ssd1306'}"] canvas`;
             const screen = page.locator(face);
+            // gate-shapes-allow (EVENT-AS-STATE): synchronisation before checking the complete framebuffer and rendered pixels below.
             await screen.waitFor({state: 'visible'});
             await page.waitForFunction(({expected, selector}) => {
                 const state = window.__board?.getDeviceState('oled');
@@ -108,6 +109,7 @@ try {
                 });
             }, {expected: expectedOledFrame(sh1106), selector: face}, {timeout: 180000});
         } else if (scenario === 'lcd20') {
+            // gate-shapes-allow (EVENT-AS-STATE): synchronisation before checking display power, contrast, all four rendered rows and dimensions.
             await page.locator('wokwi-lcd2004:visible').first().waitFor({state: 'visible'});
             await page.waitForFunction(() => {
                 const state = window.__board?.getDeviceState('lcd');
@@ -119,6 +121,7 @@ try {
             }, undefined, {timeout: 180000});
         } else if (scenario === 'i2c-peripherals') {
             const lcd = page.locator('wokwi-lcd1602:visible').first();
+            // gate-shapes-allow (EVENT-AS-STATE): synchronisation before checking rendered LCD text, power, contrast and peripheral results.
             await lcd.waitFor({state: 'visible'});
             await page.waitForFunction(() => {
                 const board = window.__board;
@@ -137,6 +140,7 @@ try {
             else await expanded.click();
             const controller = page.locator('[data-bw-stage-dock="controller"]');
             const serial = controller.getByTestId('bw-serial-console').filter({hasText: /SENSOR[ -]OK/}).first();
+            // gate-shapes-allow (EVENT-AS-STATE): the newly loaded runner owns this persistent serial receipt; the board-state checks follow.
             await serial.waitFor({state: 'visible', timeout: 180000});
             await page.waitForFunction(colorOnly => {
                 const board = window.__board;

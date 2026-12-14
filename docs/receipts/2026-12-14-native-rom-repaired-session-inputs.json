@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-14",
+  "node": "v24.24.0",
+  "base": "c83564784b567a859cb72704413057282cd91962",
+  "reference": "ff123355407f79a91f808e31222dcca5d51ea87f",
+  "runtimeSha256": "31160f93e4d4bb5a4a0ea4fbfa362cec5e6a8069da1d963048b43d1a2217f107",
+  "osSha256": "b63f851d79498f598999d923b7c9f62e2525c34f0b9cd2d4b328b89d622dcda4",
+  "basicSha256": "45bd55dc0f6f0f8f1fe9e2481de7def206565eec8f600ba3068b849ca4132079",
+  "supplier": {
+    "repository": "CrispStrobe/bw-board",
+    "commit": "c584734bbe72fc962e8a089b7de97614262afad9",
+    "verifiedBlobs": {
+      "src/nmos6502.js": "69b7509c6a8f76d39dea2651417248db0b2444bb",
+      "src/w65c02.js": "0da494fce5ea5d8e7e4be42418e4e6e78fe0629b"
+    }
+  },
+  "filesSha256": {
+    "test/crispbasic-electron-session.test.mjs": "c862191a237c7138298e77c94fcc90513fa3f206adf3675e000bd8c45675ea91",
+    "test/helpers/electron-wave-frame.mjs": "06fe976d421edbc02b039ddb7ef6791c356b98067331e66b2b182e5208a78e73",
+    "test/electron-wave-frame.test.mjs": "dedcd91c6bd615cc452e6cbf530cae5f21ba757a5884024812490de086475564",
+    "test/source-suite.json": "bb06cd37686c7efd37ee4841686f517abb58e01c202c7edfe9995c59971df3f6"
+  },
+  "invocation": {
+    "environment": {
+      "ELKJS": "<pinned-reference>",
+      "ELECTRON_ROMS": "<pinned-reference>"
+    },
+    "argv": [
+      "node",
+      "--test",
+      "--test-concurrency=1",
+      "--test-reporter=tap",
+      "--test-reporter-destination=<evidence>/repaired-session.tap",
+      "--test-reporter=./scripts/lib/test-census-reporter.mjs",
+      "--test-reporter-destination=<evidence>/repaired-session.census.json",
+      "test/crispbasic-electron-session.test.mjs",
+      "test/electron-wave-frame.test.mjs"
+    ]
+  },
+  "scope": "Test-only phase admission for the uniformly opaque black/yellow eight-pixel MOS cursor underline at (24..31,191) in BIORHYTHMS MODE 1 INPUT LINE frames. Every other RGBA byte and all INKEY frame bytes remain exact."
+}

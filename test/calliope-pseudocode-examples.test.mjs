@@ -51,7 +51,7 @@ for (const example of [...calliopePseudocodeExamples, ...microbitPseudocodeExamp
         assert.deepEqual(generated.warnings, []);
         assert.match(generated.py, /^from microbit import \*/m);
         const id = example.id.replace(`${machine}-pseudocode-`, '');
-        assert.equal(usesMicrobitSensors(generated.py), ['light-meter', 'temperature', 'tilt'].includes(id));
+        assert.equal(usesMicrobitSensors(generated.py), ['light-meter', 'temperature', 'tilt', 'pin-monitor'].includes(id));
         const outputs = expectedPython[id].map(pattern => machine === 'microbit' ?
             new RegExp(pattern.source.replaceAll('Calliope', 'micro:bit'), pattern.flags) : pattern);
         for (const expected of outputs) {
