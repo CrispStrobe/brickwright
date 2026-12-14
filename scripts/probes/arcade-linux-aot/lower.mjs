@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createRequire} from 'node:module';
 import {arcadeValues, TILE_LOCATION} from './lower-values.mjs';
-import {arcadeProjectImageLookup} from './project.mjs';
-import {lowerArcadeTilemap, paletteIndex} from './lower-tilemap.mjs';
+import {arcadeProjectAssetLookup} from './project.mjs';
+import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-tilemap.mjs';
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
 const ts = requireGui('typescript');
@@ -81,16 +81,25 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const emittedImages = new Map();
     const animationFrames = [];
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'animation', 'Math', 'TileScale', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
     const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
     const sprites = new Map();
     const imageAssets = new Map();
     let projectAssets;
-    const isProjectImage = node => node && ts.isTaggedTemplateExpression(node) && name(node.tag) === 'assets.image';
+    const isProjectImage = node => node && ts.isTaggedTemplateExpression(node) &&
+        ['assets.image', 'assets.tile'].includes(name(node.tag));
     const isImageInitializer = node => node && ts.isTaggedTemplateExpression(node) &&
         (name(node.tag) === 'img' || isProjectImage(node));
+    const isProjectMap = node => node && ts.isTaggedTemplateExpression(node) && name(node.tag) === 'tilemap';
+    const assetLookup = node => {
+        try {
+            return projectAssets ||= arcadeProjectAssetLookup(projectFiles);
+        } catch (error) {
+            refuse(node, `Could not read Arcade project galleries. ${error.message}`);
+        }
+    };
     const imageAssetName = node => {
         if (ts.isIdentifier(node)) return node.text;
         if (ts.isPropertyAccessExpression(node) && !node.questionDotToken && ts.isIdentifier(node.expression)) {
@@ -107,14 +116,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 refuse(image, 'Expected a literal Arcade img image, a project assets.image template or a constant image name.');
             }
             if (isProjectImage(image)) {
-                try {
-                    projectAssets ||= arcadeProjectImageLookup(projectFiles);
-                } catch (error) {
-                    refuse(image, `Could not read Arcade project image galleries. ${error.message}`);
-                }
                 const key = image.template.text.trim();
-                const asset = projectAssets.lookup('image', key);
-                if (!asset) refuse(image, `Unknown Arcade project image “${key}”.`);
+                const kind = name(image.tag) === 'assets.tile' ? 'tile' : 'image';
+                const asset = assetLookup(image).lookup(kind, key);
+                if (!asset) refuse(image, `Unknown Arcade project ${kind} “${key}”.`);
                 if (asset.width > maxWidth || asset.height > maxHeight) {
                     refuse(image, `Expected a rectangular Arcade image up to ${maxWidth} × ${maxHeight} pixels.`);
                 }
@@ -310,9 +315,18 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const step = operator === ts.SyntaxKind.MinusEqualsToken ? `-(int64_t)(${amount})` : amount;
         return `game_move(${target.slot}, ${horizontal ? `${step}, 0` : `0, ${step}`});`;
     };
-    const createTilemap = form => {
-        if (mapDefinitions.length === 8) refuse(form, 'This probe supports up to eight literal tilemaps.');
-        const map = lowerArcadeTilemap(ts, form, mapDefinitions.length, {name, call, refuse, literalImage});
+    const projectTilemap = (form, fresh) => {
+        if (!ts.isNoSubstitutionTemplateLiteral(form.template)) refuse(form, 'Expected a literal Arcade project tilemap name.');
+        const key = form.template.text.trim();
+        const lookup = assetLookup(form);
+        const entry = lookup.tilemap(key);
+        if (!entry) refuse(form, `Unknown Arcade project tilemap “${key}”.`);
+        return lowerProjectTilemap(entry, form, mapDefinitions.length, lookup, refuse, fresh);
+    };
+    const createTilemap = (form, fresh = false) => {
+        if (mapDefinitions.length === 8) refuse(form, 'This probe supports up to eight tilemap instances.');
+        const map = isProjectMap(form) ? projectTilemap(form, fresh) :
+            lowerArcadeTilemap(ts, form, mapDefinitions.length, {name, call, refuse, literalImage});
         mapDefinitions.push(map);
         return map;
     };
@@ -322,10 +336,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (contact) refuse(form, `Switch the tilemap outside the synchronous ${contact.kind} callback.`);
             const [map] = call(form, 1);
             if (map.kind === ts.SyntaxKind.NullKeyword) return 'game_set_tilemap(0);';
-            const reference = ts.isIdentifier(map) ? tilemaps.get(map.text) : createTilemap(map);
+            const reference = ts.isIdentifier(map) ? tilemaps.get(map.text) : createTilemap(map, true);
             if (!reference) refuse(map, 'Expected a declared Arcade tilemap.');
             reference.used = true;
-            return `game_set_tilemap(&${reference.symbol});`;
+            const {symbol, imageCount} = reference;
+            return reference.fresh ?
+                `game_set_fresh_tilemap(&${symbol}, ${symbol}_cells_initial, ${symbol}_walls_initial, ${imageCount});` :
+                `game_set_tilemap(&${symbol});`;
         }
         if (api === 'tiles.placeOnTile') {
             if (contact) refuse(form, `Move sprites outside the synchronous ${contact.kind} callback.`);
@@ -474,7 +491,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 declareImage(statement);
                 continue;
             }
-            if (initializer && ts.isCallExpression(initializer) && name(initializer.expression) === 'tiles.createTilemap') {
+            if (isProjectMap(initializer) ||
+                (initializer && ts.isCallExpression(initializer) && name(initializer.expression) === 'tiles.createTilemap')) {
                 if (statement.modifiers || !(statement.declarationList.flags & ts.NodeFlags.Const) ||
                     statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(declaration.name) ||
                     (declaration.type && name(declaration.type) !== 'tiles.TileMapData') ||

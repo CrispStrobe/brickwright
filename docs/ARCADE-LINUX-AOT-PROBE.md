@@ -520,10 +520,10 @@ in sprite and background calls, in animation frames, or as image
 constants. The same size and palette rules apply as for `img` literals.
 A missing image reports the source location.
 
-This project route covers image galleries with one TypeScript source.
-Extension packages, additional TypeScript modules and named tilemap
-assets need further support. The existing `build.mjs game.ts` command
-continues to accept standalone listings that use inline artwork.
+This project route covers artwork and tilemap galleries with one
+TypeScript source. Extension packages and additional TypeScript modules
+need further support. The existing `build.mjs game.ts` command continues
+to accept standalone listings that use inline artwork.
 
 The [fixture](../scripts/probes/arcade-linux-aot/project-images/pxt.json)
 uses asymmetric transparent artwork from a real image gallery. The replay
@@ -532,6 +532,29 @@ a hash for every project file.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-images projectImages
+```
+
+
+## Project tilemaps and tiles
+
+Include `tilemap.g.jres` in the project manifest alongside `main.ts`.
+Use a `tilemap` tagged template with the map's display name or ID. The
+compiler reads the cells, wall mask, and tileset from the gallery. The
+tileset can use project tiles and images from the pinned Arcade catalog.
+Use an `assets.tile` template to refer to a project tile by name, including
+when replacing a tile at runtime.
+
+A top-level `const` assigned a map template keeps its edited cells and
+walls when you leave and re-enter it. An inline template in
+`tiles.setCurrentTilemap` or `tiles.setTilemap` loads a fresh copy each
+time. The same map dimensions and tile sizes apply as for inline maps.
+
+The [fixture](../scripts/probes/arcade-linux-aot/project-tilemaps/pxt.json)
+loads project and built-in terrain, opens a wall, switches levels, then
+re-enters both the edited map and a fresh copy.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-tilemaps projectTilemaps
 ```
 
 
@@ -689,7 +712,7 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Named tilemap assets and installable platform packages remain roadmap work.
+Installable platform packages remain roadmap work.
 
 
 ## Controller edges and held state

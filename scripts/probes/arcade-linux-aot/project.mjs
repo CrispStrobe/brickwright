@@ -2,6 +2,9 @@
 import {readFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {createAssetKindLookup} from '../../../overlay/scratch-gui/src/lib/bw-makecode/asset-kind-lookup.js';
+import {decodeMkcdImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
+import {BUILTIN_IMAGES} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-builtin-images.js';
+import {parseTileAssetEntries} from '../../../overlay/scratch-gui/src/lib/bw-makecode/tile-assets.js';
 
 const GALLERY = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.g\.jres$/;
 
@@ -45,11 +48,27 @@ export async function readArcadeProbeProject (manifestPath) {
     return projectFiles;
 }
 
-export function arcadeProjectImageLookup (projectFiles) {
+export function arcadeProjectAssetLookup (projectFiles) {
     const galleries = Object.create(null);
+    const mapGalleries = Object.create(null);
+    const tilemaps = new Map(), tiles = new Map();
     for (const [filename, source] of Object.entries(projectFiles || {})) {
         if (!GALLERY.test(filename)) continue;
         const gallery = readRecord(source, filename);
+        const maps = Object.values(gallery).filter(entry => entry?.mimeType === 'application/mkcd-tilemap');
+        if (maps.length) {
+            mapGalleries[filename] = source;
+            for (const map of maps) {
+                for (const key of [map.displayName, map.id]) {
+                    if (typeof key === 'string' && key && !tilemaps.has(key)) tilemaps.set(key, map);
+                }
+            }
+            for (const {key, tile} of parseTileAssetEntries(source)) {
+                const member = `myTiles.${key.split('.').at(-1)}`;
+                if (tiles.has(member)) throw new Error(`${filename}: Duplicate project tile member ${member}.`);
+                tiles.set(member, tile);
+            }
+        }
         // The PXT project loader emits an image factory for the conventional
         // image gallery or another generated gallery that carries image metadata.
         if (filename === 'images.g.jres' || Object.entries(gallery).some(([id, entry]) =>
@@ -57,5 +76,11 @@ export function arcadeProjectImageLookup (projectFiles) {
             galleries[filename] = source;
         }
     }
-    return createAssetKindLookup(galleries);
+    const images = createAssetKindLookup(galleries);
+    const tileFactories = createAssetKindLookup(mapGalleries);
+    return {
+        lookup: (kind, key) => (kind === 'tile' ? tileFactories : images).lookup(kind, key),
+        tilemap: key => tilemaps.get(key),
+        tileImage: id => tiles.get(id) || (Object.hasOwn(BUILTIN_IMAGES, id) ? decodeMkcdImage(BUILTIN_IMAGES[id]) : null)
+    };
 }

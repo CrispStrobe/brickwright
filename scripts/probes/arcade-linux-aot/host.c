@@ -206,6 +206,14 @@ void game_set_tilemap(struct arcade_tilemap *map) {
     if (map) current_tile_size = map->size;
 }
 
+void game_set_fresh_tilemap(struct arcade_tilemap *map, const unsigned char *cells, const unsigned char *walls, int image_count) {
+    const size_t count = (size_t)map->width * (size_t)map->height;
+    memcpy(map->cells, cells, count);
+    memcpy(map->walls, walls, count);
+    map->image_count = image_count;
+    game_set_tilemap(map);
+}
+
 struct arcade_tile_location game_tile_location(int32_t column, int32_t row) {
     // MakeCode keeps the TileMap object after a level is cleared.
     return (struct arcade_tile_location){column, row, tilemap_generation != 0};

@@ -299,7 +299,7 @@ test('Arcade tile placement refuses a number used as a tile location', () => {
 test('the Arcade probe bounds literal tilemap storage', () => {
     const set = `\ntiles.setCurrentTilemap(${oneTile})\n`;
     assert.doesNotThrow(() => lowerArcadeProbe(source + set.repeat(8)));
-    assert.throws(() => lowerArcadeProbe(source + set.repeat(9)), /up to eight literal tilemaps/);
+    assert.throws(() => lowerArcadeProbe(source + set.repeat(9)), /up to eight tilemap instances/);
 });
 
 const wallSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/wall-game.ts', import.meta.url), 'utf8');
@@ -627,4 +627,33 @@ test('Arcade project loader requires manifest-scoped local assets and one execut
     await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example'}), /built-in device dependency only/);
     await writeFile(join(directory, 'images.g.jres'), 'bad json');
     await assert.rejects(read(['main.ts', 'images.g.jres']), /images\.g\.jres:/);
+});
+
+test('Arcade project maps use the pinned gallery names and generate fresh inline loads', async () => {
+    const manifest = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/project-tilemaps/pxt.json', import.meta.url));
+    const files = await readArcadeProbeProject(manifest);
+    const source = files['main.ts'];
+    const result = lowerArcadeProbe(source, 'main.ts', files);
+    assert.match(result, /struct arcade_tilemap tilemap_0 = \{8, 4, 16, tilemap_0_cells, tilemap_0_images, tilemap_0_walls, 3\}/);
+    assert.match(result, /game_set_tilemap\(&tilemap_0\)/);
+    assert.match(result, /game_set_tilemap\(&tilemap_1\)/);
+    assert.match(result, /game_set_fresh_tilemap\(&tilemap_2, tilemap_2_cells_initial, tilemap_2_walls_initial, 3\)/);
+    assert.match(result, /tilemap_2_walls_initial\[\] = \{\s+0, 0, 0, 0, 0, 0, 0, 0,\s+0, 0, 0, 1, 0, 0, 0, 0/);
+    assert.match(result, /game_set_tile\(value_\d+, &arcade_tile_\d+\)/);
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts'), /main\.ts:4:\d+ Unknown Arcade project tilemap “Workshop”/);
+    assert.throws(() => lowerArcadeProbe(source.replace('assets.tile', 'assets.image'), 'main.ts', files),
+        /Unknown Arcade project image “Open gate”/);
+    const updateGallery = update => {
+        const gallery = JSON.parse(files['tilemap.g.jres']);
+        update(gallery);
+        return {...files, 'tilemap.g.jres': JSON.stringify(gallery)};
+    };
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', updateGallery(g => { g.levelA.tileset[1] = 'myTiles.absent'; })),
+        /Unknown Arcade tileset image “myTiles.absent”/);
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', updateGallery(g => { g.levelA.data = 'bad base64!'; })),
+        /Expected a base64-encoded Arcade project tilemap/);
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts', updateGallery(g => {
+        const bytes = Buffer.from(Buffer.from(g.levelA.data, 'base64').toString('utf8'), 'hex');
+        g.levelA.data = Buffer.from(bytes.subarray(0, -1).toString('hex')).toString('base64');
+    })), /Project tilemap cells and wall mask must match the map dimensions/);
 });

@@ -77,6 +77,11 @@ const fixtures = {
         commands: ['right', 'a', 'right', 'b', 'up', 'b', 'left', 'down'],
         colors: ['e5cdc4', 'e5cdc4', '78dc52', '78dc52', '003fad', 'ff8135', '78dc52', '91463d', 'fff609']
     },
+    projectTilemaps: {
+        filename: 'project-tilemaps/main.ts',
+        project: 'project-tilemaps/pxt.json',
+        commands: ['right', 'a', 'b', 'up', 'down', 'right', 'a', 'down']
+    },
     projectImages: {
         filename: 'project-images/main.ts',
         project: 'project-images/pxt.json',
@@ -200,6 +205,7 @@ const tileContact = fixture === 'tileContact';
 const tileRegistrations = fixture === 'tileRegistrations';
 const storedLocations = fixture === 'storedLocations';
 const projectImages = fixture === 'projectImages';
+const projectTilemaps = fixture === 'projectTilemaps';
 const {filename, project, commands, expected, colors} = fixtures[fixture];
 const projectFiles = project ? await readArcadeProbeProject(join(hostDirectory, project)) : null;
 const source = projectFiles ? projectFiles['main.ts'] : await readFile(join(hostDirectory, filename), 'utf8');
@@ -289,6 +295,10 @@ if (lifetime) {
         const walker = index === 2 ? [0, 31, 60, 6, 4] : [0, 30, 60, 4, 4];
         assert.deepEqual(pose, index < 11 ? [walker, marker] : [marker, walker]);
     }
+} else if (projectTilemaps) {
+    const marker = [1, 8, 8, 2, 2];
+    assert.deepEqual(native.map(positions),
+        [44, 47, 50, 50, 50, 44, 47, 50, 44].map(x => [[0, x, 24, 2, 2], marker]));
 } else if (projectImages) {
     const ship = [0, 20, 40, 4, 3], animated = [0, 19.5, 40.5, 3, 4];
     const marker = [1, 32, 40, 4, 3], changed = [1, 31.5, 40.5, 3, 4];
@@ -483,7 +493,7 @@ if (lifetime) {
         assert.equal(result.status, 1, result.error?.message || result.stderr);
         assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
+} else if (!collision && !events && !phase && !compositor && !camera && !cameraShake && !tilemap && !walls && !tileEdits && !projectTilemaps && !projectImages && !tileContact && !tileRegistrations && !storedLocations && !velocityWalls && !screenEdges && !tileWallResponse && !wallRegistrations && !acceleration && !movingOverlap && !overlapRegistrations) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -679,6 +689,12 @@ for (const [index, sampleIndex] of anchors.entries()) {
         assert.equal(colorAt(actual, 59, 59), index < 2 ? 'fff609' : '8e2ec4',
             `One-shot animation holds its final image in frame ${index}`);
     }
+    if (projectTilemaps) {
+        const open = index === 2 || index === 4 || index === 7;
+        if (index !== 3) assert.equal(colorAt(actual, 51, 20), open ? '78dc52' : 'ff2121',
+            `Mutable and freshly loaded project tilemaps in frame ${index}`);
+        assert.equal(colorAt(actual, 7, 7), index === 0 ? 'ff8135' : 'ff2121', `Wall handler in frame ${index}`);
+    }
     if (projectImages) {
         assert.equal(colorAt(actual, 1, 0), index < 4 ? '249ca3' : '000000', `Project backdrop in frame ${index}`);
         assert.equal(colorAt(actual, 18, 38), index === 0 ? '000000' : '87f2ff', `Project animation in frame ${index}`);
@@ -746,6 +762,7 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
+    projectTilemaps: 'project JRES terrain, walls and fresh versus retained map instances',
     projectImages: 'project JRES artwork in sprites, animations and backdrops',
     namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
     velocity: 'fractional velocity, reversal, frame timing and speed limits',
