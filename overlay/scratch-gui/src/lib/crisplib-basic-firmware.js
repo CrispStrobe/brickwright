@@ -210,9 +210,16 @@ const stc89Profiles = [
 
 const retroDisplays = ['lcd20', 'oled-text', 'sh1106-text'];
 
-const z80Profiles = ['gpio-peripherals', 'keypad', ...retroDisplays].map(scenario => ({
-    id: `z80-${scenario}`, group: 'z80-latch', builder: 'z80-circuit',
-    ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario)),
+const z80Profiles = [
+    ...['gpio-peripherals', 'keypad', ...retroDisplays].map(scenario => ({
+        scenario,
+        ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario))
+    })),
+    ...standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+        scenario, label: `Z80/CP/M · ${label}`, labelDe: `Z80/CP/M · ${labelDe}`
+    }))
+].map(({scenario, ...labels}) => ({
+    id: `z80-${scenario}`, group: 'z80-latch', builder: 'z80-circuit', ...labels,
     fixture: `crisplib-z80-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'com'
 }));
 

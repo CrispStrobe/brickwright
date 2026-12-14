@@ -18403,5 +18403,430 @@
       "introDE": "crisplib-stm32g030-ssd1306/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pcf8574-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander \u00b7 ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574/ack-basic.com",
+      "intro": "crisplib-z80-pcf8574/intro.md",
+      "introDE": "crisplib-z80-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pcf8574-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander \u00b7 CrispBASIC",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574/crispbasic.com",
+      "intro": "crisplib-z80-pcf8574/intro.md",
+      "introDE": "crisplib-z80-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pcf8574-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander \u00b7 CrispLogo",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574/logo.com",
+      "intro": "crisplib-z80-pcf8574/intro.md",
+      "introDE": "crisplib-z80-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pcf8574-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander \u00b7 Cowgol",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574/cowgol.com",
+      "intro": "crisplib-z80-pcf8574/intro.md",
+      "introDE": "crisplib-z80-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pcf8574-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander \u00b7 ACK Pascal",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574/pascal.com",
+      "intro": "crisplib-z80-pcf8574/intro.md",
+      "introDE": "crisplib-z80-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-hd44780-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 16\u00d72 display \u00b7 ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M HD44780-16\u00d72-Anzeige \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-hd44780/circuit.json",
+      "rom": "crisplib-z80-hd44780/ack-basic.com",
+      "intro": "crisplib-z80-hd44780/intro.md",
+      "introDE": "crisplib-z80-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-hd44780-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 16\u00d72 display \u00b7 CrispBASIC",
+      "de": "CrispLib Z80/CP/M HD44780-16\u00d72-Anzeige \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-hd44780/circuit.json",
+      "rom": "crisplib-z80-hd44780/crispbasic.com",
+      "intro": "crisplib-z80-hd44780/intro.md",
+      "introDE": "crisplib-z80-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-hd44780-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 16\u00d72 display \u00b7 CrispLogo",
+      "de": "CrispLib Z80/CP/M HD44780-16\u00d72-Anzeige \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-hd44780/circuit.json",
+      "rom": "crisplib-z80-hd44780/logo.com",
+      "intro": "crisplib-z80-hd44780/intro.md",
+      "introDE": "crisplib-z80-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-hd44780-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 16\u00d72 display \u00b7 Cowgol",
+      "de": "CrispLib Z80/CP/M HD44780-16\u00d72-Anzeige \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-hd44780/circuit.json",
+      "rom": "crisplib-z80-hd44780/cowgol.com",
+      "intro": "crisplib-z80-hd44780/intro.md",
+      "introDE": "crisplib-z80-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-hd44780-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M HD44780 16\u00d72 display \u00b7 ACK Pascal",
+      "de": "CrispLib Z80/CP/M HD44780-16\u00d72-Anzeige \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-hd44780/circuit.json",
+      "rom": "crisplib-z80-hd44780/pascal.com",
+      "intro": "crisplib-z80-hd44780/intro.md",
+      "introDE": "crisplib-z80-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-ds3231-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock \u00b7 ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231/ack-basic.com",
+      "intro": "crisplib-z80-ds3231/intro.md",
+      "introDE": "crisplib-z80-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-ds3231-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock \u00b7 CrispBASIC",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231/crispbasic.com",
+      "intro": "crisplib-z80-ds3231/intro.md",
+      "introDE": "crisplib-z80-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-ds3231-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock \u00b7 CrispLogo",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231/logo.com",
+      "intro": "crisplib-z80-ds3231/intro.md",
+      "introDE": "crisplib-z80-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-ds3231-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock \u00b7 Cowgol",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231/cowgol.com",
+      "intro": "crisplib-z80-ds3231/intro.md",
+      "introDE": "crisplib-z80-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-ds3231-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock \u00b7 ACK Pascal",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231/pascal.com",
+      "intro": "crisplib-z80-ds3231/intro.md",
+      "introDE": "crisplib-z80-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-mcp4725-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP4725 DAC \u00b7 ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M MCP4725-DAC \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp4725/circuit.json",
+      "rom": "crisplib-z80-mcp4725/ack-basic.com",
+      "intro": "crisplib-z80-mcp4725/intro.md",
+      "introDE": "crisplib-z80-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-mcp4725-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP4725 DAC \u00b7 CrispBASIC",
+      "de": "CrispLib Z80/CP/M MCP4725-DAC \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp4725/circuit.json",
+      "rom": "crisplib-z80-mcp4725/crispbasic.com",
+      "intro": "crisplib-z80-mcp4725/intro.md",
+      "introDE": "crisplib-z80-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-mcp4725-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP4725 DAC \u00b7 CrispLogo",
+      "de": "CrispLib Z80/CP/M MCP4725-DAC \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp4725/circuit.json",
+      "rom": "crisplib-z80-mcp4725/logo.com",
+      "intro": "crisplib-z80-mcp4725/intro.md",
+      "introDE": "crisplib-z80-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-mcp4725-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP4725 DAC \u00b7 Cowgol",
+      "de": "CrispLib Z80/CP/M MCP4725-DAC \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp4725/circuit.json",
+      "rom": "crisplib-z80-mcp4725/cowgol.com",
+      "intro": "crisplib-z80-mcp4725/intro.md",
+      "introDE": "crisplib-z80-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-mcp4725-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP4725 DAC \u00b7 ACK Pascal",
+      "de": "CrispLib Z80/CP/M MCP4725-DAC \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp4725/circuit.json",
+      "rom": "crisplib-z80-mcp4725/pascal.com",
+      "intro": "crisplib-z80-mcp4725/intro.md",
+      "introDE": "crisplib-z80-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-at24c02-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M AT24C02 EEPROM \u00b7 ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M AT24C02-EEPROM \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-at24c02/circuit.json",
+      "rom": "crisplib-z80-at24c02/ack-basic.com",
+      "intro": "crisplib-z80-at24c02/intro.md",
+      "introDE": "crisplib-z80-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-at24c02-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M AT24C02 EEPROM \u00b7 CrispBASIC",
+      "de": "CrispLib Z80/CP/M AT24C02-EEPROM \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-at24c02/circuit.json",
+      "rom": "crisplib-z80-at24c02/crispbasic.com",
+      "intro": "crisplib-z80-at24c02/intro.md",
+      "introDE": "crisplib-z80-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-at24c02-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M AT24C02 EEPROM \u00b7 CrispLogo",
+      "de": "CrispLib Z80/CP/M AT24C02-EEPROM \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-at24c02/circuit.json",
+      "rom": "crisplib-z80-at24c02/logo.com",
+      "intro": "crisplib-z80-at24c02/intro.md",
+      "introDE": "crisplib-z80-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-at24c02-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M AT24C02 EEPROM \u00b7 Cowgol",
+      "de": "CrispLib Z80/CP/M AT24C02-EEPROM \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-at24c02/circuit.json",
+      "rom": "crisplib-z80-at24c02/cowgol.com",
+      "intro": "crisplib-z80-at24c02/intro.md",
+      "introDE": "crisplib-z80-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-at24c02-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M AT24C02 EEPROM \u00b7 ACK Pascal",
+      "de": "CrispLib Z80/CP/M AT24C02-EEPROM \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-at24c02/circuit.json",
+      "rom": "crisplib-z80-at24c02/pascal.com",
+      "intro": "crisplib-z80-at24c02/intro.md",
+      "introDE": "crisplib-z80-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

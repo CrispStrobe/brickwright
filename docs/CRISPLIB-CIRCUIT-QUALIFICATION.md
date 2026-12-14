@@ -2528,3 +2528,28 @@ done
 ```
 
 [Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-spi-device-cards.md)
+
+### Individual 5 V I²C devices on Z80 / CP/M
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have dedicated
+schematics and CP/M firmware in all five languages. The wired Z80
+fixtures use the latch at port `$40`, the buffer at port `$41`, and
+CrispLib pins 14 for SCL and 15 for SDA. Both lines have 5 V pull-ups.
+
+The 25 routes pass 125 wired simulator runs. Each route repeats a
+cold boot, injects an address NACK, and holds each bus line low in turn.
+The replay checks that the latch releases both lines. It also checks
+the expander readback and LED, both LCD rows, RTC seconds, DAC voltage,
+and EEPROM contents after the write-cycle delay. The five edited
+CrispBASIC projects were rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-z80-i2c-device.mjs "$device" "$examples/crisplib-z80-$device/$language.com"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-i2c-device-cards.md)

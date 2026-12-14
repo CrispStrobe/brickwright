@@ -190,7 +190,8 @@ test('the Circuit gallery packages five Z80 COM images and artwork for each wire
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     for (const prefix of ['crisplib-z80-spi-sensors', 'crisplib-z80-l293d', 'crisplib-z80-sensor-snapshots', 'crisplib-z80-i2c-peripherals',
-        'crisplib-z80-gpio-peripherals', 'crisplib-z80-keypad']) {
+        'crisplib-z80-gpio-peripherals', 'crisplib-z80-keypad',
+        ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02'].map(part => `crisplib-z80-${part}`)]) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         assert.equal(rows.length, languages.size);
@@ -427,6 +428,17 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.equal(route.example.firmwareChip, 'nrf52833');
             assert.equal(route.example.files.circuit, 'crisplib-microbit-v2-' + family + '/circuit.json');
             assert.ok(route.example.files.rom.endsWith('.hex'));
+        }
+    }
+    for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02']) {
+        const card = cardsById.get('crisplib-' + family);
+        assert.equal(card.variants.length, 5);
+        for (const variant of card.variants) {
+            const route = resolveCrispLibGalleryChoice(card, {device: 'z80', variant: variant.id});
+            assert.equal(route.example, variant.nativeByDevice.z80);
+            assert.equal(route.options.device, 'z80');
+            assert.equal(route.example.files.circuit, 'crisplib-z80-' + family + '/circuit.json');
+            assert.ok(route.example.files.rom.endsWith('.com'));
         }
     }
     const motor = cardsById.get('crisplib-motor');
