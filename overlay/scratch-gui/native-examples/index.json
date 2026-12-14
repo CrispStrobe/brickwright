@@ -12498,5 +12498,655 @@
     },
     "kind": "circuit",
     "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-avr-pcf8574-ack-basic",
+    "title": {
+      "en": "CrispLib AVR PCF8574 expander · ACK EM BASIC",
+      "de": "CrispLib AVR PCF8574-Portexpander · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-pcf8574/uno.json",
+      "rom": "crisplib-avr-pcf8574/ack-basic.hex",
+      "intro": "crisplib-avr-pcf8574/intro.md",
+      "introDE": "crisplib-avr-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pcf8574/uno.json",
+      "arduino-nano": "crisplib-avr-pcf8574/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-pcf8574-crispbasic",
+    "title": {
+      "en": "CrispLib AVR PCF8574 expander · CrispBASIC",
+      "de": "CrispLib AVR PCF8574-Portexpander · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-pcf8574/uno.json",
+      "rom": "crisplib-avr-pcf8574/crispbasic.hex",
+      "intro": "crisplib-avr-pcf8574/intro.md",
+      "introDE": "crisplib-avr-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pcf8574/uno.json",
+      "arduino-nano": "crisplib-avr-pcf8574/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-pcf8574-logo",
+    "title": {
+      "en": "CrispLib AVR PCF8574 expander · CrispLogo",
+      "de": "CrispLib AVR PCF8574-Portexpander · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-pcf8574/uno.json",
+      "rom": "crisplib-avr-pcf8574/logo.hex",
+      "intro": "crisplib-avr-pcf8574/intro.md",
+      "introDE": "crisplib-avr-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pcf8574/uno.json",
+      "arduino-nano": "crisplib-avr-pcf8574/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-pcf8574-cowgol",
+    "title": {
+      "en": "CrispLib AVR PCF8574 expander · Cowgol",
+      "de": "CrispLib AVR PCF8574-Portexpander · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-pcf8574/uno.json",
+      "rom": "crisplib-avr-pcf8574/cowgol.hex",
+      "intro": "crisplib-avr-pcf8574/intro.md",
+      "introDE": "crisplib-avr-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pcf8574/uno.json",
+      "arduino-nano": "crisplib-avr-pcf8574/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-pcf8574-pascal",
+    "title": {
+      "en": "CrispLib AVR PCF8574 expander · ACK Pascal",
+      "de": "CrispLib AVR PCF8574-Portexpander · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-pcf8574/uno.json",
+      "rom": "crisplib-avr-pcf8574/pascal.hex",
+      "intro": "crisplib-avr-pcf8574/intro.md",
+      "introDE": "crisplib-avr-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pcf8574/uno.json",
+      "arduino-nano": "crisplib-avr-pcf8574/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-hd44780-ack-basic",
+    "title": {
+      "en": "CrispLib AVR HD44780 16×2 display · ACK EM BASIC",
+      "de": "CrispLib AVR HD44780-16×2-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-hd44780/uno.json",
+      "rom": "crisplib-avr-hd44780/ack-basic.hex",
+      "intro": "crisplib-avr-hd44780/intro.md",
+      "introDE": "crisplib-avr-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-hd44780/uno.json",
+      "arduino-nano": "crisplib-avr-hd44780/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-hd44780-crispbasic",
+    "title": {
+      "en": "CrispLib AVR HD44780 16×2 display · CrispBASIC",
+      "de": "CrispLib AVR HD44780-16×2-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-hd44780/uno.json",
+      "rom": "crisplib-avr-hd44780/crispbasic.hex",
+      "intro": "crisplib-avr-hd44780/intro.md",
+      "introDE": "crisplib-avr-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-hd44780/uno.json",
+      "arduino-nano": "crisplib-avr-hd44780/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-hd44780-logo",
+    "title": {
+      "en": "CrispLib AVR HD44780 16×2 display · CrispLogo",
+      "de": "CrispLib AVR HD44780-16×2-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-hd44780/uno.json",
+      "rom": "crisplib-avr-hd44780/logo.hex",
+      "intro": "crisplib-avr-hd44780/intro.md",
+      "introDE": "crisplib-avr-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-hd44780/uno.json",
+      "arduino-nano": "crisplib-avr-hd44780/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-hd44780-cowgol",
+    "title": {
+      "en": "CrispLib AVR HD44780 16×2 display · Cowgol",
+      "de": "CrispLib AVR HD44780-16×2-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-hd44780/uno.json",
+      "rom": "crisplib-avr-hd44780/cowgol.hex",
+      "intro": "crisplib-avr-hd44780/intro.md",
+      "introDE": "crisplib-avr-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-hd44780/uno.json",
+      "arduino-nano": "crisplib-avr-hd44780/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-hd44780-pascal",
+    "title": {
+      "en": "CrispLib AVR HD44780 16×2 display · ACK Pascal",
+      "de": "CrispLib AVR HD44780-16×2-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-hd44780/uno.json",
+      "rom": "crisplib-avr-hd44780/pascal.hex",
+      "intro": "crisplib-avr-hd44780/intro.md",
+      "introDE": "crisplib-avr-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-hd44780/uno.json",
+      "arduino-nano": "crisplib-avr-hd44780/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ds3231-ack-basic",
+    "title": {
+      "en": "CrispLib AVR DS3231 clock · ACK EM BASIC",
+      "de": "CrispLib AVR DS3231-Uhr · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ds3231/uno.json",
+      "rom": "crisplib-avr-ds3231/ack-basic.hex",
+      "intro": "crisplib-avr-ds3231/intro.md",
+      "introDE": "crisplib-avr-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ds3231/uno.json",
+      "arduino-nano": "crisplib-avr-ds3231/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ds3231-crispbasic",
+    "title": {
+      "en": "CrispLib AVR DS3231 clock · CrispBASIC",
+      "de": "CrispLib AVR DS3231-Uhr · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ds3231/uno.json",
+      "rom": "crisplib-avr-ds3231/crispbasic.hex",
+      "intro": "crisplib-avr-ds3231/intro.md",
+      "introDE": "crisplib-avr-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ds3231/uno.json",
+      "arduino-nano": "crisplib-avr-ds3231/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ds3231-logo",
+    "title": {
+      "en": "CrispLib AVR DS3231 clock · CrispLogo",
+      "de": "CrispLib AVR DS3231-Uhr · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ds3231/uno.json",
+      "rom": "crisplib-avr-ds3231/logo.hex",
+      "intro": "crisplib-avr-ds3231/intro.md",
+      "introDE": "crisplib-avr-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ds3231/uno.json",
+      "arduino-nano": "crisplib-avr-ds3231/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ds3231-cowgol",
+    "title": {
+      "en": "CrispLib AVR DS3231 clock · Cowgol",
+      "de": "CrispLib AVR DS3231-Uhr · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ds3231/uno.json",
+      "rom": "crisplib-avr-ds3231/cowgol.hex",
+      "intro": "crisplib-avr-ds3231/intro.md",
+      "introDE": "crisplib-avr-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ds3231/uno.json",
+      "arduino-nano": "crisplib-avr-ds3231/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-ds3231-pascal",
+    "title": {
+      "en": "CrispLib AVR DS3231 clock · ACK Pascal",
+      "de": "CrispLib AVR DS3231-Uhr · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-ds3231/uno.json",
+      "rom": "crisplib-avr-ds3231/pascal.hex",
+      "intro": "crisplib-avr-ds3231/intro.md",
+      "introDE": "crisplib-avr-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-ds3231/uno.json",
+      "arduino-nano": "crisplib-avr-ds3231/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp4725-ack-basic",
+    "title": {
+      "en": "CrispLib AVR MCP4725 DAC · ACK EM BASIC",
+      "de": "CrispLib AVR MCP4725-DAC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp4725/uno.json",
+      "rom": "crisplib-avr-mcp4725/ack-basic.hex",
+      "intro": "crisplib-avr-mcp4725/intro.md",
+      "introDE": "crisplib-avr-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp4725/uno.json",
+      "arduino-nano": "crisplib-avr-mcp4725/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp4725-crispbasic",
+    "title": {
+      "en": "CrispLib AVR MCP4725 DAC · CrispBASIC",
+      "de": "CrispLib AVR MCP4725-DAC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp4725/uno.json",
+      "rom": "crisplib-avr-mcp4725/crispbasic.hex",
+      "intro": "crisplib-avr-mcp4725/intro.md",
+      "introDE": "crisplib-avr-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp4725/uno.json",
+      "arduino-nano": "crisplib-avr-mcp4725/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp4725-logo",
+    "title": {
+      "en": "CrispLib AVR MCP4725 DAC · CrispLogo",
+      "de": "CrispLib AVR MCP4725-DAC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp4725/uno.json",
+      "rom": "crisplib-avr-mcp4725/logo.hex",
+      "intro": "crisplib-avr-mcp4725/intro.md",
+      "introDE": "crisplib-avr-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp4725/uno.json",
+      "arduino-nano": "crisplib-avr-mcp4725/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp4725-cowgol",
+    "title": {
+      "en": "CrispLib AVR MCP4725 DAC · Cowgol",
+      "de": "CrispLib AVR MCP4725-DAC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp4725/uno.json",
+      "rom": "crisplib-avr-mcp4725/cowgol.hex",
+      "intro": "crisplib-avr-mcp4725/intro.md",
+      "introDE": "crisplib-avr-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp4725/uno.json",
+      "arduino-nano": "crisplib-avr-mcp4725/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-mcp4725-pascal",
+    "title": {
+      "en": "CrispLib AVR MCP4725 DAC · ACK Pascal",
+      "de": "CrispLib AVR MCP4725-DAC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-mcp4725/uno.json",
+      "rom": "crisplib-avr-mcp4725/pascal.hex",
+      "intro": "crisplib-avr-mcp4725/intro.md",
+      "introDE": "crisplib-avr-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-mcp4725/uno.json",
+      "arduino-nano": "crisplib-avr-mcp4725/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-at24c02-ack-basic",
+    "title": {
+      "en": "CrispLib AVR AT24C02 EEPROM · ACK EM BASIC",
+      "de": "CrispLib AVR AT24C02-EEPROM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-at24c02/uno.json",
+      "rom": "crisplib-avr-at24c02/ack-basic.hex",
+      "intro": "crisplib-avr-at24c02/intro.md",
+      "introDE": "crisplib-avr-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-at24c02/uno.json",
+      "arduino-nano": "crisplib-avr-at24c02/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-at24c02-crispbasic",
+    "title": {
+      "en": "CrispLib AVR AT24C02 EEPROM · CrispBASIC",
+      "de": "CrispLib AVR AT24C02-EEPROM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-at24c02/uno.json",
+      "rom": "crisplib-avr-at24c02/crispbasic.hex",
+      "intro": "crisplib-avr-at24c02/intro.md",
+      "introDE": "crisplib-avr-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-at24c02/uno.json",
+      "arduino-nano": "crisplib-avr-at24c02/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-at24c02-logo",
+    "title": {
+      "en": "CrispLib AVR AT24C02 EEPROM · CrispLogo",
+      "de": "CrispLib AVR AT24C02-EEPROM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-at24c02/uno.json",
+      "rom": "crisplib-avr-at24c02/logo.hex",
+      "intro": "crisplib-avr-at24c02/intro.md",
+      "introDE": "crisplib-avr-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-at24c02/uno.json",
+      "arduino-nano": "crisplib-avr-at24c02/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-at24c02-cowgol",
+    "title": {
+      "en": "CrispLib AVR AT24C02 EEPROM · Cowgol",
+      "de": "CrispLib AVR AT24C02-EEPROM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-at24c02/uno.json",
+      "rom": "crisplib-avr-at24c02/cowgol.hex",
+      "intro": "crisplib-avr-at24c02/intro.md",
+      "introDE": "crisplib-avr-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-at24c02/uno.json",
+      "arduino-nano": "crisplib-avr-at24c02/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-at24c02-pascal",
+    "title": {
+      "en": "CrispLib AVR AT24C02 EEPROM · ACK Pascal",
+      "de": "CrispLib AVR AT24C02-EEPROM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-at24c02/uno.json",
+      "rom": "crisplib-avr-at24c02/pascal.hex",
+      "intro": "crisplib-avr-at24c02/intro.md",
+      "introDE": "crisplib-avr-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-at24c02/uno.json",
+      "arduino-nano": "crisplib-avr-at24c02/nano.json"
+    }
   }
 ]

@@ -377,6 +377,22 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
                 assert.ok(variant.nativeByDevice.pico.files.rom.endsWith('.uf2'));
         }
     }
+    for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02']) {
+        const card = cardsById.get('crisplib-' + family);
+        assert.equal(card.variants.length, 5);
+        for (const variant of card.variants) {
+            for (const board of ['uno', 'nano']) {
+                const device = 'arduino-' + board;
+                const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
+                const native = variant.nativeByDevice[device];
+                assert.equal(route.example, native);
+                assert.equal(route.options.device, device);
+                assert.equal(native.firmwareChip, 'atmega328p');
+                assert.ok(native.files.rom.endsWith('.hex'));
+                assert.equal(native.benches[device], 'crisplib-avr-' + family + '/' + board + '.json');
+            }
+        }
+    }
     const motor = cardsById.get('crisplib-motor');
     for (const chip of ['arduino-uno', 'arduino-nano', 'pico', 'microbit', 'stm32f030', 'stm32g030', 'stc89c52rc', 'z80', 'eater6502'])
         assert.ok(motor.targets.includes(chip), chip);

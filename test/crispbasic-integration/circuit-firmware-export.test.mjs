@@ -137,7 +137,8 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
     for (const board of ['uno', 'nano']) {
         assert.deepEqual(options([{kind: `arduino_${board}`}]),
-            ['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => `avr-${board}-${scenario}`));
+            ['l293d', 'gpio-peripherals', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780']
+                .map(scenario => `avr-${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
         ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => `microbit-v2-${scenario}`));

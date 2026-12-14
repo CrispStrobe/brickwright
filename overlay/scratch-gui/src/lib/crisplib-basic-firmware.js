@@ -125,7 +125,10 @@ const standaloneI2cDevices = [
     ['mcp4725', 'MCP4725 DAC', 'MCP4725-DAC'],
     ['at24c02', 'AT24C02 EEPROM', 'AT24C02-EEPROM'],
     ['ds3231', 'DS3231 clock', 'DS3231-Uhr'],
-    ['hd44780', 'HD44780 16×2 display', 'HD44780-16×2-Anzeige'],
+    ['hd44780', 'HD44780 16×2 display', 'HD44780-16×2-Anzeige']
+];
+
+const standaloneI2cSensors = [
     ['tcs34725', 'TCS34725 color sensor', 'TCS34725-Farbsensor'],
     ['ina219', 'INA219 current and bus voltage', 'INA219 Strom und Busspannung'],
     ['mpu6050', 'MPU6050 motion sensor', 'MPU6050-Bewegungssensor'],
@@ -144,7 +147,7 @@ const standaloneSpiAndI2cDevices = [
 const picoDeviceProfiles = [
     ['pico', 'Pico RP2040', 'uf2'],
     ['pico2', 'Pico 2 (RP2350)', 'elf']
-].flatMap(([board, name, extension]) => [...standaloneI2cDevices, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
+].flatMap(([board, name, extension]) => [...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
     id: `${board}-${scenario}`, group: 'rp2040',
     label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`,
     fixture: `crisplib-${board}-${scenario}/circuit.json`, args: [scenario, 'build', board], extension
@@ -159,9 +162,17 @@ const pico2Profiles = [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 
 }));
 
 const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']]
-    .flatMap(([board, name, nameDe]) => ['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => ({
-        id: `avr-${board}-${scenario}`, group: 'atmega328p',
-        ...profileLabels(name, scenario, nameDe),
+    .flatMap(([board, name, nameDe]) => [
+        ...['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => ({
+            scenario,
+            ...profileLabels(name, scenario, nameDe)
+        })),
+        ...standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+            scenario,
+            label: `${name} · ${label}`, labelDe: `${nameDe ?? name} · ${labelDe}`
+        }))
+    ].map(({scenario, ...labels}) => ({
+        id: `avr-${board}-${scenario}`, group: 'atmega328p', ...labels,
         fixture: `crisplib-avr-${scenario}/${board}.json`, args: ['build', scenario], extension: 'hex'
     })));
 
@@ -172,6 +183,7 @@ const stc89Profiles = [
     ['tmp36', 'TMP36 temperature', 'TMP36-Temperatur'],
     ['keypad', '4×4 keypad', '4×4-Tastenfeld'],
     ...standaloneI2cDevices,
+    ...standaloneI2cSensors,
     ...standaloneSpiAndI2cDevices,
     ['bmp280', scenarioNames.en.bmp280, scenarioNames.de.bmp280],
     ['servo', scenarioNames.en.servo, scenarioNames.de.servo],

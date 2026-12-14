@@ -1,0 +1,225 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 172,
+      "y": 40,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 289,
+      "y": 41,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "eeprom",
+      "kind": "at24c02",
+      "x": 630,
+      "y": 300,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "a0",
+        "a1",
+        "a2",
+        "wp"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 320,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 455,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_uno",
+      "x": 132,
+      "y": 245,
+      "terminals": [
+        "gnd2",
+        "a4",
+        "a5"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "pico-ground",
+      "from": {
+        "part": "avr",
+        "terminal": "gnd2"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-eeprom-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-eeprom-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "GND-gnd-eeprom-a0",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "a0"
+      }
+    },
+    {
+      "id": "GND-gnd-eeprom-a1",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "a1"
+      }
+    },
+    {
+      "id": "GND-gnd-eeprom-a2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "a2"
+      }
+    },
+    {
+      "id": "GND-gnd-eeprom-wp",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "wp"
+      }
+    },
+    {
+      "id": "MCU-P1.6-eeprom-scl",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "MCU-P1.7-eeprom-sda",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "MCU-P1.6-pullScl-b",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.7-pullSda-b",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    }
+  ]
+}

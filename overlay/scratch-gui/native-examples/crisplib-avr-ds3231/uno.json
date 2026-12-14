@@ -1,0 +1,179 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 172,
+      "y": 40,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 289,
+      "y": 41,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "rtc",
+      "kind": "ds3231",
+      "x": 650,
+      "y": 300,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {
+        "temperature": -10.25
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 320,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 455,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_uno",
+      "x": 132,
+      "y": 245,
+      "terminals": [
+        "gnd2",
+        "a4",
+        "a5"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "pico-ground",
+      "from": {
+        "part": "avr",
+        "terminal": "gnd2"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-rtc-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-rtc-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.6-rtc-scl",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "MCU-P1.7-rtc-sda",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "MCU-P1.6-pullScl-b",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.7-pullSda-b",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    }
+  ]
+}

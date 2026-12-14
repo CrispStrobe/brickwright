@@ -1,0 +1,225 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 172,
+      "y": 40,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 289,
+      "y": 41,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "dac",
+      "kind": "mcp4725",
+      "x": 650,
+      "y": 300,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "a0",
+        "out"
+      ],
+      "params": {}
+    },
+    {
+      "id": "dacLoad",
+      "kind": "resistor",
+      "x": 785,
+      "y": 315,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 100000
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 320,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 455,
+      "y": 56,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_uno",
+      "x": 132,
+      "y": 245,
+      "terminals": [
+        "gnd2",
+        "a4",
+        "a5"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "pico-ground",
+      "from": {
+        "part": "avr",
+        "terminal": "gnd2"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-dac-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "VCC-vcc-dac-a0",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "a0"
+      }
+    },
+    {
+      "id": "GND-gnd-dac-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "GND-gnd-dacLoad-b",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "dacLoad",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.6-dac-scl",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "MCU-P1.7-dac-sda",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "dac-out-dacLoad-a",
+      "from": {
+        "part": "dac",
+        "terminal": "out"
+      },
+      "to": {
+        "part": "dacLoad",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "MCU-P1.6-pullScl-b",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "MCU-P1.7-pullSda-b",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    }
+  ]
+}

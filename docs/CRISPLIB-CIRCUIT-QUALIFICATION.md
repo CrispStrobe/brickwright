@@ -2288,3 +2288,30 @@ done
 ```
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-device-cards.md)
+
+### Individual 5 V I²C devices on Uno R3 and classic Nano
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have separate
+Circuit cards with Uno and Nano wiring. Each of the 25 ATmega328P HEX
+images runs on both boards. The library uses A5 for SCL and A4 for SDA,
+with pull-ups to 5 V.
+
+The 50 board and language routes pass 250 wired simulator runs. Each
+route repeats a cold boot, holds each bus line low in turn, and removes
+the addressed peripheral. The verifier checks the LED current and port
+readback, both LCD lines, RTC seconds, DAC voltage, and EEPROM contents
+and write delay. All ten edited CrispBASIC projects were rebuilt from
+ZIP, reimported, and replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-avr-i2c-device.mjs "$board" "$device" "$examples/crisplib-avr-$device/$language.hex"
+    done
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-i2c-device-cards.md)
