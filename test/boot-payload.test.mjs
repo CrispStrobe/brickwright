@@ -18,6 +18,7 @@ test('boot payload accepts shared lazy engine bytes but rejects eager, absent an
         put('index.html', '<script src="gui.js"></script>');
         put('gui.js', '_bwFontWait');
         for (const [name, bytes] of Object.entries({
+            'costume-tab': 'bw-costume-new',
             'ext-music': "'drums/1-snare.mp3'", 'render-fonts': 'x-font-ttf',
             'ext-legonxt': 'ID: legonxt', 'ext-spikeprime': 'ID: spikeprime\n',
             'ext-arcade': 'font12: Adobe SIL OFL 1.1 Arcade phase work budget must be finite and positive',
@@ -48,6 +49,15 @@ test('boot payload accepts shared lazy engine bytes but rejects eager, absent an
         })) put(`chunks/${name}.js`, bytes);
         let result = run();
         assert.equal(result.status, 0, result.stdout + result.stderr);
+        put('gui.js', '_bwFontWait bw-costume-new');
+        assert.match(run().stdout, /FAIL Costume editor controls are not in the first load/);
+        put('gui.js', '_bwFontWait');
+        put('index.html', '<script src="gui.js"></script><link rel="preload" href="chunks/costume-tab.js" as="script">');
+        assert.match(run().stdout, /FAIL nothing preloads Costume editor controls/);
+        put('index.html', '<script src="gui.js"></script>');
+        put('chunks/costume-tab.js', 'empty shell');
+        assert.match(run().stdout, /FAIL the marker for Costume editor controls still discriminates/);
+        put('chunks/costume-tab.js', 'bw-costume-new');
         put('gui.js', '_bwFontWait ID: circuitplayground');
         result=run();assert.equal(result.status,1);
         assert.match(result.stdout,/FAIL Circuit Playground runtime .*not in the first load/);

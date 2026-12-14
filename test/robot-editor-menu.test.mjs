@@ -145,5 +145,5 @@ test('Robot menu refresh follows command/UI changes without physics-frame notifi
     update.call(host, {...host.props, isVisible: false}, host.state);
     assert.equal(notifications, count + 1);
     assert.match(scopeAfter(source, '    async componentDidMount ()'), /this\._menuMounted = true;[\s\S]*registerEditorMenuActions\('robots'/);
-    assert.match(scopeAfter(source, '    componentWillUnmount ()'), /this\._menuMounted = false;[\s\S]*this\.unregisterMenu\(\)/);
+    assert.match(scopeAfter(source, '    componentWillUnmount ()'), /this\._menuMounted = false;[\s\S]*attempt\(\(\) => this\.unregisterMenu\?\.\(\)\)/);
 });

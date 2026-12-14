@@ -49,6 +49,7 @@ try {
                 const serial = controller.getByTestId('bw-serial-console').filter({hasText: snapshots ? /SENSOR[ -]OK/ : mixed ? /BUS[ -]OK/ : /I2C[ -]OK/}).first();
                 // Open Controller before Sim can occupy the renderer with a firmware batch.
                 await setCircuitGalleryMode(page, 'sim', {noWaitAfter: true, timeout: 180_000});
+                // gate-shapes-allow (EVENT-AS-STATE): the newly loaded runner owns this persistent serial receipt; the board-state checks follow.
                 await serial.waitFor({state: 'visible', timeout: 180_000});
                 await page.waitForFunction(({snapshots, mixed}) => {
                     const board = window.__board;

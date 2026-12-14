@@ -5,9 +5,9 @@ export default {
   "schemaVersion": 1,
   "provenance": {
     "repository": "CrispStrobe/bw-board",
-    "commit": "7deea79d756af130ac8ec44c1a52b140a44eeb70",
+    "commit": "95d102ff301261c4e9ea559484f46585b528aad5",
     "path": "src/portable-gpio.js",
-    "blobSha": "36ae842f33b5b9a7831b4d6b28a10da3f7c61943"
+    "blobSha": "da57fb0536f9687fb70bac80c16f7aab35e576bc"
   },
   "profiles": [
     {
@@ -1067,7 +1067,7 @@ export default {
       "label": "BBC micro:bit breakout",
       "nominalVoltage": 3.3,
       "numbering": "Pn = n",
-      "help": "The model exposes P0, P1, P2, P8, P12 and P16 using their pad numbers.",
+      "help": "The model exposes P0, P1, P2, P8 and P12–P16 using their pad numbers.",
       "execution": "host-driven-circuit",
       "hardware": false,
       "nativeInterpreter": false,
@@ -1091,6 +1091,18 @@ export default {
         {
           "pin": 12,
           "terminal": "p12"
+        },
+        {
+          "pin": 13,
+          "terminal": "p13"
+        },
+        {
+          "pin": 14,
+          "terminal": "p14"
+        },
+        {
+          "pin": 15,
+          "terminal": "p15"
         },
         {
           "pin": 16,

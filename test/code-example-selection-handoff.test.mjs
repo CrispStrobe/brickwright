@@ -374,6 +374,7 @@ for (const language of ['kim1', 'microtronic']) {
             const board = {getParts: () => parts};
             const {editor, titles} = fixture();
             editor.props.vm.runtime = {circuitBoard: board, circuitModel: {getPart: id => parts.find(item => item.id === id)}};
+            editor.syncCodeRunRoute();
             editor.state.kim1PartId = part.id;
             editor.state.microtronicPartId = part.id;
             editor.selectKim1 = () => editor.setState({kim1Active: true});

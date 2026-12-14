@@ -2,7 +2,7 @@
 
 - Owner: Codex.
 - Branch: feat/arcade-aot-sprite-lifecycle.
-- Isolated VPS worktree: /mnt/volume1/brickwright-microbit-uart-integration.
+- Worktree: isolated VPS checkout.
 - Base: 535076e6.
 - Status: CLAIMED.
 - Scope: wider sprite art, live kinds and sprite events in the authored

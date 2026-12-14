@@ -130,7 +130,7 @@ import {
 } from '../../lib/academy-recovery.mjs';
 import {
     createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
-    codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION, pascalRouteRefusal,
+    codeDocumentConversionRefusal, codeTargetFromSource, resolveCodeTarget, OWNED_CONSOLE_EXECUTION, pascalRouteRefusal,
     savedPascalRunRoute, retainPascalExampleDrafts, selectPascalCrcProvider, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
 import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.js';

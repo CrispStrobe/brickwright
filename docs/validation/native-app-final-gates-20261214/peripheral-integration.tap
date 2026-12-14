@@ -1,0 +1,186 @@
+TAP version 13
+# Subtest: every shipped circuit resolves every wire endpoint into a real electrical net
+ok 1 - every shipped circuit resolves every wire endpoint into a real electrical net
+  ---
+  duration_ms: 9841.44846
+  type: 'test'
+  ...
+# Subtest: controller placement remains physically possible across the shipped corpus
+ok 2 - controller placement remains physically possible across the shipped corpus
+  ---
+  duration_ms: 221.938881
+  type: 'test'
+  ...
+# Subtest: potentiometer controls do not cover neighbouring parts in any shipped bench
+ok 3 - potentiometer controls do not cover neighbouring parts in any shipped bench
+  ---
+  duration_ms: 133.172306
+  type: 'test'
+  ...
+# Subtest: every selectable example × MCU combination resolves to an overlap-free bench
+ok 4 - every selectable example × MCU combination resolves to an overlap-free bench
+  ---
+  duration_ms: 118.884597
+  type: 'test'
+  ...
+# Subtest: every shipped part is placed: it has coordinates or a breadboard seat
+ok 5 - every shipped part is placed: it has coordinates or a breadboard seat
+  ---
+  duration_ms: 80.379861
+  type: 'test'
+  ...
+# (node:203) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://overlay/scratch-gui/src/lib/code-example-crisplib-board.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: crisplib-74hc165-bench.json retains accepted physical seats and original nets across save/reopen
+ok 6 - crisplib-74hc165-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 31.067247
+  type: 'test'
+  ...
+# Subtest: crisplib-74hc595-bench.json retains accepted physical seats and original nets across save/reopen
+ok 7 - crisplib-74hc595-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 11.132824
+  type: 'test'
+  ...
+# Subtest: crisplib-seven-segment-bench.json retains accepted physical seats and original nets across save/reopen
+ok 8 - crisplib-seven-segment-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 13.248852
+  type: 'test'
+  ...
+# Subtest: crisplib-tmp36-bench.json retains accepted physical seats and original nets across save/reopen
+ok 9 - crisplib-tmp36-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 5.102473
+  type: 'test'
+  ...
+# Subtest: crisplib-keypad-4x4-bench.json retains accepted physical seats and original nets across save/reopen
+ok 10 - crisplib-keypad-4x4-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 3.863809
+  type: 'test'
+  ...
+# Subtest: the membrane keypad requires its explicit carrier and cannot hide a new row short
+ok 11 - the membrane keypad requires its explicit carrier and cannot hide a new row short
+  ---
+  duration_ms: 9.927185
+  type: 'test'
+  ...
+# Subtest: every CrispLib bench is a seated breadboard build
+ok 12 - every CrispLib bench is a seated breadboard build
+  ---
+  duration_ms: 91.954735
+  type: 'test'
+  ...
+# Subtest: seated Uno benches still reseat onto every supported machine
+ok 13 - seated Uno benches still reseat onto every supported machine
+  ---
+  duration_ms: 347.919149
+  type: 'test'
+  ...
+# Subtest: the CrispLib machine benches in the native gallery seat every peripheral
+ok 14 - the CrispLib machine benches in the native gallery seat every peripheral
+  ---
+  duration_ms: 132.628952
+  type: 'test'
+  ...
+# (node:209) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://overlay/scratch-gui/src/lib/example-bench.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: named CrispBASIC display and servo Stop examples keep the last output visible
+ok 15 - named CrispBASIC display and servo Stop examples keep the last output visible
+  ---
+  duration_ms: 1.360334
+  type: 'test'
+  ...
+# Subtest: CrispLib Circuit checks are discoverable as editable Code examples
+ok 16 - CrispLib Circuit checks are discoverable as editable Code examples
+  ---
+  duration_ms: 137.167
+  type: 'test'
+  ...
+# Subtest: new CrispLib peripherals include five editable programs and matching schematic artwork
+ok 17 - new CrispLib peripherals include five editable programs and matching schematic artwork
+  ---
+  duration_ms: 21.616157
+  type: 'test'
+  ...
+# Subtest: the Circuit gallery serves five native ROMs and artwork for each wired W65C22 bench
+ok 18 - the Circuit gallery serves five native ROMs and artwork for each wired W65C22 bench
+  ---
+  duration_ms: 71.196698
+  type: 'test'
+  ...
+# Subtest: the ATmega328P lessons offer the Uno and Nano circuits for the same HEX image
+ok 19 - the ATmega328P lessons offer the Uno and Nano circuits for the same HEX image
+  ---
+  duration_ms: 117.283127
+  type: 'test'
+  ...
+# Subtest: the STC89 gallery packages five native images and artwork for each wired bench
+ok 20 - the STC89 gallery packages five native images and artwork for each wired bench
+  ---
+  duration_ms: 88.219216
+  type: 'test'
+  ...
+# Subtest: the micro:bit V2 gallery packages five native images on each wired breakout
+ok 21 - the micro:bit V2 gallery packages five native images on each wired breakout
+  ---
+  duration_ms: 254.312674
+  type: 'test'
+  ...
+# Subtest: the Circuit gallery packages five Z80 COM images and artwork for each wired bench
+ok 22 - the Circuit gallery packages five Z80 COM images and artwork for each wired bench
+  ---
+  duration_ms: 30.174456
+  type: 'test'
+  ...
+# Subtest: the Circuit gallery packages each native MCU bench with five flash images and schematics
+ok 23 - the Circuit gallery packages each native MCU bench with five flash images and schematics
+  ---
+  duration_ms: 112.388096
+  type: 'test'
+  ...
+# Subtest: the Circuit gallery chip selector keeps the language and falls back to the authored variant
+ok 24 - the Circuit gallery chip selector keeps the language and falls back to the authored variant
+  ---
+  duration_ms: 4.215505
+  type: 'test'
+  ...
+# Subtest: CrispLib chip and language choices preserve each qualified native circuit and firmware pair
+ok 25 - CrispLib chip and language choices preserve each qualified native circuit and firmware pair
+  ---
+  duration_ms: 219.812305
+  type: 'test'
+  ...
+# Subtest: every crispLib Circuit card can use its packaged schematic
+ok 26 - every crispLib Circuit card can use its packaged schematic
+  ---
+  duration_ms: 14.33273
+  type: 'test'
+  ...
+# Subtest: the CrispLib Circuit bundle matches its compiler pins and asset inventory
+ok 27 - the CrispLib Circuit bundle matches its compiler pins and asset inventory
+  ---
+  duration_ms: 176.747608
+  type: 'test'
+  ...
+# Subtest: the bundled Circuit manifest is mirrored for the GUI build
+ok 28 - the bundled Circuit manifest is mirrored for the GUI build
+  ---
+  duration_ms: 5.125918
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10584.93905

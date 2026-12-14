@@ -1,0 +1,76 @@
+[
+  {
+    "language": "en",
+    "bytes": 3079,
+    "sha256": "1591767e9fb2c6dd4a19ce466002b16c2c26cde0996b87e1c2f312dd8da4cbc9",
+    "minimum": 904,
+    "maxFrames": 4534,
+    "checkpoints": [
+      {
+        "key": "!",
+        "frames": 180
+      },
+      {
+        "key": "L",
+        "frames": 6
+      },
+      {
+        "key": " ",
+        "frames": 2559
+      },
+      {
+        "key": "!",
+        "frames": 4534
+      },
+      {
+        "key": "S",
+        "frames": 6
+      },
+      {
+        "key": " ",
+        "frames": 1497
+      },
+      {
+        "key": "Q",
+        "frames": 4532
+      }
+    ]
+  },
+  {
+    "language": "de",
+    "bytes": 3079,
+    "sha256": "1591767e9fb2c6dd4a19ce466002b16c2c26cde0996b87e1c2f312dd8da4cbc9",
+    "minimum": 905,
+    "maxFrames": 4534,
+    "checkpoints": [
+      {
+        "key": "!",
+        "frames": 179
+      },
+      {
+        "key": "L",
+        "frames": 7
+      },
+      {
+        "key": " ",
+        "frames": 2558
+      },
+      {
+        "key": "!",
+        "frames": 4534
+      },
+      {
+        "key": "S",
+        "frames": 6
+      },
+      {
+        "key": " ",
+        "frames": 1496
+      },
+      {
+        "key": "Q",
+        "frames": 4531
+      }
+    ]
+  }
+]

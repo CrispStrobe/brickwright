@@ -1,0 +1,74 @@
+{
+  "note": "Local execution against the uncommitted main merge through df76e896e4bda4259b6415da0cbbb113f048e8f4; final combined supplier pins are pending. This is not a hosted or final supplier verdict.",
+  "startedAt": "2026-12-14T08:19:02.121699+00:00",
+  "observedLocalHead": "0c59566f9d92b2df5cae9cf29469b61d6fa026fd",
+  "mergeHead": "df76e896e4bda4259b6415da0cbbb113f048e8f4",
+  "node": "v24.24.0",
+  "command": "node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./scripts/lib/test-census-reporter.mjs --test-reporter-destination=<evidence>/native-app-post-main-robot-pico2.census.json test/robot-editor-menu.test.mjs test/robot-lab-connection-pane.test.mjs test/robot-lab-runtime-handoff.test.mjs test/robot-lab-example-preparation.test.mjs test/bw-sim-manual-jog-pane.test.mjs test/robot-lab-run-connection.test.mjs test/crisplib-circuit-example-catalog.test.mjs",
+  "files": [
+    "test/robot-editor-menu.test.mjs",
+    "test/robot-lab-connection-pane.test.mjs",
+    "test/robot-lab-runtime-handoff.test.mjs",
+    "test/robot-lab-example-preparation.test.mjs",
+    "test/bw-sim-manual-jog-pane.test.mjs",
+    "test/robot-lab-run-connection.test.mjs",
+    "test/crisplib-circuit-example-catalog.test.mjs"
+  ],
+  "supplierPins": {
+    "bw-circuit-ui": "e14d901fe8058b01e33a25c832c673b2516abcbc",
+    "bw-board": "c584734bbe72fc962e8a089b7de97614262afad9",
+    "sb3-creator": "204cfc87e4f160f7c22103ee7c1c1665297bbf39",
+    "stc-compiler-flasher": "30f43384a9f226de3c3cb753e119dd93ca2e81ff",
+    "devices": "624cd047851e4434df5d99432dc4f1fe4035d505",
+    "stc12": "65257390341f6af333ae45af6a1fcb44ffdbd041",
+    "arrays-values": "035ab22a4d946fe5b8e367013caf898cd763e5f4",
+    "microbitplus": "3dc133320c2b9c3725bfc69b0f2d2406c4e8900f",
+    "circuitplayground": "0c4e3b4a0cee57d65474082938c352818426eebb",
+    "wedo2unified": "61cce197384885e33e0905780868b484057a49d4",
+    "spikeprime": "ff74f1309b8807713508884048292182a369f8f5",
+    "ev3comprehensive": "61cce197384885e33e0905780868b484057a49d4",
+    "legoboostunified": "61cce197384885e33e0905780868b484057a49d4",
+    "legonxt": "cc7b802cd4c149d401ef0d289baa975aed6ea443",
+    "legopoweredup": "61cce197384885e33e0905780868b484057a49d4",
+    "crispbasic": "a0bc96da41df4d617cfd82eeaec6bb41b1680a47"
+  },
+  "sourceSha256": {
+    "test/robot-editor-menu.test.mjs": "8e2ca68e33bfb18e67ef8f1f7d4cf8ee3ae809022ec2c73accdd70f17fd38971",
+    "test/robot-lab-connection-pane.test.mjs": "c9865fe066c783288cfb2933b5683d349ce0cabcb81151d9552d078ef6fabb6f",
+    "test/robot-lab-runtime-handoff.test.mjs": "d93c2f4aca340afa16d95c3c4f071fb77d0c6a63cafa9399daa44114032c8665",
+    "test/robot-lab-example-preparation.test.mjs": "f9ac5b8b3b5c799eb33e3a82f0f214b74d2b07777da934a8910825a2dddb5ed6",
+    "test/bw-sim-manual-jog-pane.test.mjs": "ca01f5ac6d3db92170cb0a39cb70bb9e0272bb69875dedd2100868becdc7efc1",
+    "test/robot-lab-run-connection.test.mjs": "c17cab0d9453a467b5218647e632e4675881fc94efa2dde13a166bfe1971f2f1",
+    "test/crisplib-circuit-example-catalog.test.mjs": "3bc5ca012f9cc9fc9e15d333d447480d255377aa0433489678c4027f3eb58feb",
+    "overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx": "7c3600a625ba0641b81f49b5579deb807615802dba76471468b451913bdc0a80",
+    "overlay/scratch-gui/src/lib/robot-lab-events.js": "2840be98e017576f2719fa0c4055576ff083b6fbe947677cffd4051ee4396b29",
+    "overlay/scratch-gui/src/lib/rcx/rcx-targets.js": "b4a6f5c5fbae60bbe48c484b1adec23f852c1d283a3c846f3bb3aae4eae823e1",
+    "overlay/scratch-gui/src/lib/bw-sim/hubs/rcx/rcx-lab-target.js": "0aa715200669aadb945a148fe80d4b2380f7d6d6cad579a615ce8b7c79ba43c8",
+    "overlay/scratch-gui/src/lib/crisplib-example-gallery.js": "79ac4a53c565fa478397c6145d3980b73cec8efc1ca62801e5f2cb0858adda40",
+    "overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx": "0385de010151d178f35e369902b1fd6a09dea7bd63645fc19deac31846dfa8b7",
+    "overlay/scratch-gui/src/lib/bw-debug/debug-runner.js": "668ab89e4d7fe310c2c356276412bd2eef9df3e911127e66e2566e9dd8b32ac4",
+    "overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js": "ac6311b29f03a3a4f00639a70f1371b57e361118522985136231eb57377949ef",
+    "overlay/scratch-gui/native-examples/index.json": "8d880bbf9937d5aba34decdc36d8743a86d9aa330493a89b61606bb49fa82639",
+    "test/helpers/js-scope.mjs": "1030ddfcf41d464039079755e00cce9fde92e531b4a8e667100796fc74e3dd3b",
+    "scripts/lib/test-census-reporter.mjs": "b2a6737c63ac84d8cd74fdbe3aac3a7cd6f3708a8baacef79cf2a2982317b6ce"
+  },
+  "completedAt": "2026-12-14T08:19:04.996314+00:00",
+  "exitCode": 1,
+  "sourceChangesDuringRun": {},
+  "tapSha256": "af301da11687dd7395ba9b6030e0a69744efcfa28bdd968e1d945e69a839e95f",
+  "censusSha256": "90b366faf40ff912197cbe7964ba0800f52d91b993f34e61438e223f1e7e3525",
+  "originalInputRecordSha256": "fc53c04eb6e6b168664b4f55a44e73491a5740760e597cf45b033da992701a4a",
+  "pathNormalization": "Public host paths use <repo>, <evidence>, <babel-node-modules>, <babel-source-node-modules>, and <runtime-node-modules>. Existing SHA-256 values preserve the original observed bytes. The separately recorded published hashes describe the normalized public artifacts.",
+  "publishedArtifacts": {
+    "initial.tap": {
+      "path": "docs/validation/native-app-final-gates-20261214/main-combination/initial.tap",
+      "observedSha256": "af301da11687dd7395ba9b6030e0a69744efcfa28bdd968e1d945e69a839e95f",
+      "publishedSha256": "edeabb7aa3db6dd955b9003c81cbc7bd5cd82326157e4845b53f723a46ab2687"
+    },
+    "initial.census.json": {
+      "path": "docs/validation/native-app-final-gates-20261214/main-combination/initial.census.json",
+      "observedSha256": "90b366faf40ff912197cbe7964ba0800f52d91b993f34e61438e223f1e7e3525",
+      "publishedSha256": "2d1fb797f842175f562b247419102d90e51c2d81fea140cbdbc46f841de4002a"
+    }
+  }
+}

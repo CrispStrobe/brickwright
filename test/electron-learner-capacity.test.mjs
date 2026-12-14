@@ -34,6 +34,15 @@ for (const id of tapeProjects) {
     });
 }
 
+test('The BASIC II ROM rejects a nonterminating full-capacity SKETCH within its finite allowance',
+    {skip: !elk}, async () => {
+        const {data} = readDataTape(await cpcCapacityTape('sketch'));
+        assert.equal(data.length, 3079);
+        const edition = {id: 'sketch', language: 'en', name: 'Nonterminating SKETCH control',
+            dataName: 'SKETCH', lines: ['10 GOTO 10']};
+        await assert.rejects(projectRun(elk, edition, '', data), /^Error: No prompt after RUN /);
+    });
+
 test('KEYBOARD rolls 730 days forward once, resumes on the same day and transfers the latest 28 on tape', async () => {
     const id = 'keyboard';
     let archive = await fullPracticeArchive();

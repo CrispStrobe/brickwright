@@ -1,5 +1,9 @@
 # LLVM in WebAssembly: executable roadmap
 
+## Related NES and base-68000 compiler profiles — 14 December 2026
+
+The [NES/Amiga roadmap](NES-AMIGA-ROADMAP.md) adds NES-01/07 to the existing MOS supplier, AMIGA-06 as an independently qualified M68k profile, RETRO-02 for the existing Code source maps/debugger and RETRO-04 for immutable intake. Eater W65C02 0.1.0 is released and remains distinct; select Ricoh 2A03 SDK/startup/linker/runtime and actual iNES artifacts, not its ROM with a new label. ACK leads the original-68000 bare and HUNK route, while LLVM M68k is an optional C/C++ feasibility/qualification path. Native-vs-offline bytes, guest observations and relocated debug metadata gate each new target; no change to current package pins or existing release claims.
+
 ## Current scope
 
 Brickwright pins [CrispLLVM v0.4.0](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0)
