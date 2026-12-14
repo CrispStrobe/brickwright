@@ -69,3 +69,190 @@ for(const paceNominal of [true,false])for(const replace of [false,true])test(
         assert.equal(replacement.time,0);
     }finally{clock.uninstall();}
 });
+
+const clockFixture = t => {
+    const tasks = [];
+    const runtime = {currentStepTime: 20, frames: 0, _step () { this.frames++; }};
+    const session = {time: 0, tick (ms) { this.time += ms; }, idle: async () => {}};
+    const clock = new SimLabClock({defer: fn => tasks.push(fn), wallNow: () => 0});
+    clock.install(runtime, session);
+    t.after(() => clock.uninstall());
+    const drain = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+    const flush = async () => { tasks.shift()?.(); await drain(); };
+    const step = async () => { runtime._step(); await flush(); };
+    return {runtime, session, clock, step, flush, drain};
+};
+
+test('a handle from a retired run cannot cancel a new program timer with the same numeric id', async t => {
+    const {runtime, session, clock, step} = clockFixture(t);
+    const oldTimer = clock.setTimeout(() => assert.fail('old timer fired'), 5000);
+    t.after(() => clock.clearTimer(oldTimer));
+    clock.uninstall();
+    clock.install(runtime, session);
+    let fired = 0;
+    clock.setTimeout(() => { fired++; }, 1);
+    clock.clearTimeout(oldTimer);
+    await step();
+    assert.equal(fired, 1);
+});
+
+test('a program timer defers nested zero-delay timers until the next simulated step', async t => {
+    const {clock, step} = clockFixture(t);
+    const fired = [];
+    clock.setTimeout(() => {
+        fired.push('outer');
+        clock.setTimeout(() => fired.push('inner'), 0);
+    }, 0);
+    await step();
+    assert.deepEqual(fired, ['outer']);
+    await step();
+    assert.deepEqual(fired, ['outer', 'inner']);
+});
+
+test('a timer that restarts the clock cannot dispatch a new run timer from the old step', async t => {
+    const {runtime, session, clock, step} = clockFixture(t);
+    const fired = [];
+    clock.setTimeout(() => {
+        clock.uninstall();
+        clock.install(runtime, session);
+        clock.setTimeout(() => fired.push('new timer'), 0);
+    }, 0);
+    await step();
+    assert.deepEqual(fired, []);
+    await step();
+    assert.deepEqual(fired, ['new timer']);
+});
+
+test('changing sessions drops a deferred tick for the old world and keeps program timers', async t => {
+    const {runtime, session, clock, step, flush} = clockFixture(t);
+    await step();
+    let fired = 0;
+    clock.setTimeout(() => { fired++; }, 20);
+    runtime._step();
+    const next = {...session, time: 1000};
+    clock.install(runtime, next);
+    await flush();
+    assert.equal(next.time, 1000);
+    assert.equal(clock.programMs, 20);
+    assert.equal(clock.simulatedMs, 20);
+    await step();
+    assert.equal(clock.simulatedMs, 40);
+    assert.equal(fired, 1);
+});
+
+test('replacing a session during a VM step never bills that step to the new world', async t => {
+    const {runtime, session, clock, flush} = clockFixture(t);
+    clock.uninstall();
+    const next = {...session, time: 100};
+    runtime._step = () => { clock.install(runtime, next); };
+    clock.install(runtime, session);
+    runtime._step();
+    await flush();
+    assert.equal(next.time, 100);
+    assert.equal(clock.owedMs, 0);
+});
+
+test('replacing an in-flight physics session ignores the old worker acknowledgement', async t => {
+    const {runtime, session, clock, step, drain} = clockFixture(t);
+    const oldBatch = Promise.withResolvers();
+    session.idle = () => oldBatch.promise;
+    await step();
+    const next = {...session, time: 100, idle: async () => {}};
+    clock.install(runtime, next);
+    oldBatch.resolve();
+    await drain();
+    assert.equal(clock.programMs, 0);
+    assert.equal(next.time, 100);
+    await step();
+    assert.equal(clock.programMs, 20);
+    assert.equal(next.time, 120);
+});
+
+test('a stored clock update beneath a newer wrapper falls back to the original runtime update after stop', t => {
+    const {runtime, session, clock} = clockFixture(t);
+    clock.uninstall();
+    runtime.updateCurrentMSecs = () => { runtime.currentMSecs = 1234; };
+    clock.install(runtime, session);
+    const installed = runtime.updateCurrentMSecs;
+    runtime.updateCurrentMSecs = () => installed();
+    clock.uninstall();
+    runtime.updateCurrentMSecs();
+    assert.equal(runtime.currentMSecs, 1234);
+});
+
+test('uninstall restores an explicitly undefined wall update and previously installed clock property', t => {
+    const {runtime, session, clock} = clockFixture(t);
+    clock.uninstall();
+    runtime.updateCurrentMSecs = undefined;
+    const previous = {now: () => 10};
+    runtime.bwProgramClock = previous;
+    clock.install(runtime, session);
+    clock.uninstall();
+    assert.ok(Object.hasOwn(runtime, 'updateCurrentMSecs'));
+    assert.equal(runtime.updateCurrentMSecs, undefined);
+    assert.equal(runtime.bwProgramClock, previous);
+});
+
+test('a failed clock installation restores its wrapped step and clears ownership', t => {
+    const {runtime, session, clock} = clockFixture(t);
+    clock.uninstall();
+    const step = runtime._step;
+    Object.defineProperty(runtime, 'bwProgramClock', {value: 'read-only'});
+    assert.throws(() => clock.install(runtime, session), TypeError);
+    assert.equal(runtime._step, step);
+    assert.equal(clock.installed, false);
+    assert.equal(runtime.bwProgramClock, 'read-only');
+    assert.equal(Object.hasOwn(runtime, 'updateCurrentMSecs'), false);
+});
+
+test('a rejected physics batch does not advance program time or run another VM step', async t => {
+    const {runtime, session, clock, step} = clockFixture(t);
+    const error = new Error('worker stopped');
+    session.idle = () => Promise.reject(error);
+    let fired = false;
+    const timer = clock.setTimeout(() => { fired = true; }, 1);
+    t.after(() => clock.clearTimeout(timer));
+    await step();
+    runtime._step();
+    assert.equal(clock.programMs, 0);
+    assert.equal(fired, false);
+    assert.equal(runtime.frames, 1);
+});
+
+test('an already failed physics session cannot accept another program step', async t => {
+    const {runtime, session, clock, step} = clockFixture(t);
+    session.failed = new Error('worker stopped');
+    await step();
+    assert.equal(runtime.frames, 0);
+    assert.equal(clock.programMs, 0);
+});
+
+test('changing speed releases a pending deadline without adding another physics step', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    const {runtime, session, clock, step, drain} = clockFixture(t);
+    clock.timeScale = 0.05;
+    await step();
+    await step();
+    runtime._step();
+    assert.equal(runtime.frames, 2);
+    assert.equal(session.time, 40);
+    assert.equal(clock.programMs, 20);
+    clock.timeScale = 1;
+    await drain();
+    assert.equal(clock.programMs, 40);
+    assert.equal(session.time, 40);
+});
+
+test('the work budget charges wall time at the scale in effect when it elapsed', t => {
+    const {runtime, session, clock} = clockFixture(t);
+    clock.uninstall();
+    let wall = 0;
+    const timer = {nowObj: {now: () => wall}};
+    runtime.sequencer = {timer};
+    clock.install(runtime, session);
+    clock.timeScale = 4;
+    wall = 10;
+    clock.timeScale = 1;
+    wall = 20;
+    assert.equal(timer.nowObj.now(), 50);
+});

@@ -63,7 +63,7 @@ export class VmStepClock {
         this.steps = 0;
         this.runtime = null;
         this.wrapped = null;
-        this.original = null;
+        this.descriptor = null;
         this.framesAsked = 0;
     }
 
@@ -82,12 +82,15 @@ export class VmStepClock {
         if (this.runtime === runtime) return false;
         if (this.runtime) this.uninstall();
         const original = runtime._step;
+        const descriptor = Object.getOwnPropertyDescriptor(runtime, '_step');
         // Bound through `this` so any other wrapper already on the instance
         // still runs: we add a step COUNT, we do not take the step over.
         const wrapped = (...args) => {
-            if (this.beforeStep && !this.beforeStep()) return undefined;
+            if (this.wrapped === wrapped && this.beforeStep && !this.beforeStep()) return undefined;
             const result = original.apply(runtime, args);
-            const ms = Number(runtime.currentStepTime) || this.nominalMs;
+            if (this.wrapped !== wrapped) return result;
+            const interval = Number(runtime.currentStepTime);
+            const ms = Number.isFinite(interval) && interval > 0 ? interval : this.nominalMs;
             this.steps += 1;
             this.pending += ms;
             if (this.afterStep) this.afterStep(ms);
@@ -95,10 +98,9 @@ export class VmStepClock {
         };
         runtime._step = wrapped;
         this.runtime = runtime;
-        this.original = original;
+        this.descriptor = descriptor;
         this.wrapped = wrapped;
-        this.framesAsked = 0;
-        this.doneMark = runtime._lastStepDoneThreads;
+        this.clear();
         return true;
     }
 
@@ -111,11 +113,15 @@ export class VmStepClock {
      */
     uninstall () {
         if (!this.runtime) return false;
-        const mine = this.runtime._step === this.wrapped;
-        if (mine) this.runtime._step = this.original;
+        const runtime = this.runtime;
+        const mine = runtime._step === this.wrapped;
         this.runtime = null;
-        this.original = null;
         this.wrapped = null;
+        if (mine) {
+            if (this.descriptor) Object.defineProperty(runtime, '_step', this.descriptor);
+            else delete runtime._step;
+        }
+        this.descriptor = null;
         return mine;
     }
 

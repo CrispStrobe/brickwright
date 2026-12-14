@@ -96,12 +96,23 @@ export class SimLabClock {
         this.steps = new VmStepClock({beforeStep: () => this._beforeStep(), afterStep: ms => this._afterStep(ms)});
         this.runtime = null;
         this.session = null;
-        /** Requested simulated time per wall time; hardware may run slower. */
-        this.timeScale = 1;
+        this._scale = 1;
         this._reset();
     }
 
+    /** Requested simulated time per wall time; hardware may run slower. */
+    get timeScale () { return this._scale; }
+
+    set timeScale (scale) {
+        if (this._scale === scale) return;
+        this._workBudget?.scaledNow.now();
+        this._scale = scale;
+        this._pace = null;
+        this._finishPace?.();
+    }
+
     _reset () {
+        this._pace = null;
         /** Program ms since install: the VM's steps the world has caught up with. */
         this.programMs = 0;
         /** Simulated ms a step has bought that the world has not yet applied. */
@@ -122,11 +133,21 @@ export class SimLabClock {
 
     /**
      * Put `runtime` (a scratch-vm Runtime) and `session` (a SimSession) on one clock.
-     * Installing again on the same runtime only swaps the session.
+     * Installing again on the same runtime keeps program time and its timers.
+     * A replacement session only advances from steps taken on that session.
      */
     install (runtime, session) {
+        if (!runtime || typeof runtime._step !== 'function') return false;
         if (this.runtime === runtime) {
-            this.session = session;
+            if (this.session !== session) {
+                this._generation++;
+                this._finishPace?.();
+                this._pace = null;
+                this.owedMs = 0;
+                this.deferred = false;
+                this.session = session;
+                this.simStart = session ? session.time - this.programMs : 0;
+            }
             return false;
         }
         if (this.runtime) this.uninstall();
@@ -137,13 +158,24 @@ export class SimLabClock {
         // Continuous with the wall clock at install: a wait already running does not jump.
         this.epoch = Date.now();
         this.simStart = session ? session.time : 0;
-        this._ownUpdate = Object.prototype.hasOwnProperty.call(runtime, 'updateCurrentMSecs') ? runtime.updateCurrentMSecs : null;
-        this._update = () => { runtime.currentMSecs = this.now(); };
-        runtime.updateCurrentMSecs = this._update;
-        runtime.currentMSecs = this.now();
-        runtime.bwProgramClock = this;
-        this._installWorkBudget(runtime);
-        this._sample();
+        this._ownUpdate = Object.getOwnPropertyDescriptor(runtime, 'updateCurrentMSecs');
+        this._ownClock = Object.getOwnPropertyDescriptor(runtime, 'bwProgramClock');
+        try {
+            const originalUpdate = runtime.updateCurrentMSecs;
+            const update = (...args) => {
+                if (this.runtime === runtime && this._update === update) runtime.currentMSecs = this.now();
+                else return originalUpdate?.apply(runtime, args);
+            };
+            this._update = update;
+            runtime.updateCurrentMSecs = update;
+            runtime.bwProgramClock = this;
+            this._installWorkBudget(runtime);
+            this._sample();
+            update();
+        } catch (error) {
+            this.uninstall();
+            throw error;
+        }
         return true;
     }
 
@@ -191,17 +223,22 @@ export class SimLabClock {
         if (!runtime) return false;
         this.steps.uninstall();
         this._uninstallWorkBudget();
-        if (runtime.updateCurrentMSecs === this._update) {
-            if (this._ownUpdate) runtime.updateCurrentMSecs = this._ownUpdate;
+        if (this._update && Object.getOwnPropertyDescriptor(runtime, 'updateCurrentMSecs')?.value === this._update) {
+            if (this._ownUpdate) Object.defineProperty(runtime, 'updateCurrentMSecs', this._ownUpdate);
             else delete runtime.updateCurrentMSecs;
         }
-        if (runtime.bwProgramClock === this) delete runtime.bwProgramClock;
+        this._update = null;
+        if (Object.getOwnPropertyDescriptor(runtime, 'bwProgramClock')?.value === this) {
+            if (this._ownClock) Object.defineProperty(runtime, 'bwProgramClock', this._ownClock);
+            else delete runtime.bwProgramClock;
+        }
         this.runtime = null;
         this.session = null;
         const pending = [...this._timers.values()];
         this._timers.clear();
         // Bumping the generation drops a flush or an application still on its way.
         this._generation += 1;
+        this._finishPace?.();
         for (const timer of pending) this._toWall(timer);
         return true;
     }
@@ -236,6 +273,7 @@ export class SimLabClock {
     // ---- the step gate (VmStepClock hooks) --------------------------------------------------
 
     _beforeStep () {
+        if (this.session?.failed || this.session?._disposed) return false;
         if (this.owedMs > 0) {
             // The world has not caught up with the last step: hold this one back.
             if (!this.deferred) this.stats.heldBack += 1;
@@ -243,12 +281,14 @@ export class SimLabClock {
             return false;
         }
         this.deferred = false;
+        this._stepGeneration = this._generation;
         this.stats.steps += 1;
         this.stats.maxSkewMs = Math.max(this.stats.maxSkewMs, Math.abs(this.simulatedMs - this.programMs));
         return true;
     }
 
     _afterStep (ms) {
+        if (this._stepGeneration !== this._generation) return;
         this.owedMs += ms;
         const generation = this._generation;
         this.defer(() => { if (generation === this._generation) this._flush(generation); });
@@ -258,25 +298,40 @@ export class SimLabClock {
         const ms = this.owedMs;
         if (ms <= 0) return;
         const session = this.session;
-        const applied = () => { if (generation === this._generation) this._applied(ms); };
-        if (!session || session.failed || session._disposed) { applied(); return; }
+        const current = () => generation === this._generation && !session?.failed && !session?._disposed;
+        if (!current()) return;
+        if (!session) { this._applied(ms); return; }
         session.tick(ms);
-        // Pace slow motion and fast forward against elapsed wall time. The VM still
-        // buys one unchanged physics interval per step, so waits and motors agree.
-        // Other callers retain their native-interval contract at 1×; the browser
-        // pane opts into the same deadlines to avoid quantized-interval drift.
-        if (this.timeScale > 0 && (this.timeScale !== 1 || this.paceNominal)) {
-            const until = this.programMs + ms;
-            session.idle().then(() => {
-                if (generation !== this._generation) return null;
-                const wait = slowMotionWait(this._pace, {scale: this.timeScale, simMs: until, nowMs: this.wallNow()});
-                this._pace = wait.pace;
-                return wait.ms > 0 ? new Promise(resolve => setTimeout(resolve, wait.ms)) : null;
-            }).then(applied, applied);
-            return;
-        }
-        this._pace = null;
-        session.idle().then(applied, applied);
+        if (!current()) return;
+
+        // Pace against wall time after physics acknowledges this step. Pending
+        // delays belong to this session and speed and may be released early.
+        session.idle().then(() => {
+            if (!current()) return null;
+            if (this.timeScale <= 0 || (this.timeScale === 1 && !this.paceNominal)) {
+                this._pace = null;
+                return null;
+            }
+            const wait = slowMotionWait(this._pace,
+                {scale: this.timeScale, simMs: this.programMs + ms, nowMs: this.wallNow()});
+            this._pace = wait.pace;
+            if (wait.ms <= 0) return null;
+            return new Promise(resolve => {
+                const finish = () => {
+                    if (this._finishPace !== finish) return;
+                    this._finishPace = null;
+                    clearTimeout(timer);
+                    resolve();
+                };
+                const timer = setTimeout(finish, wait.ms);
+                this._finishPace = finish;
+            });
+        }).then(() => {
+            if (current()) this._applied(ms);
+        }, () => {
+            // A rejected physics batch did not advance simulated time. The
+            // session reports the error and the outstanding debt gates the VM.
+        });
     }
 
     _selfPaced () {
@@ -322,7 +377,7 @@ export class SimLabClock {
     clearTimer (timer) {
         if (!timer || timer.clock !== this) return;
         timer.cancelled = true;
-        this._timers.delete(timer.id);
+        if (this._timers.get(timer.id) === timer) this._timers.delete(timer.id);
         if (timer.wall !== null) {
             if (timer.wallRepeat) clearInterval(timer.wall);
             else clearTimeout(timer.wall);
@@ -336,19 +391,17 @@ export class SimLabClock {
 
     /** Fires every timer due by programMs, in due order; an interval fires at most once per call. */
     _runTimers () {
-        const fired = new Set();
-        for (;;) {
-            let next = null;
-            for (const timer of this._timers.values()) {
-                if (timer.due > this.programMs || fired.has(timer)) continue;
-                if (!next || timer.due < next.due || (timer.due === next.due && timer.id < next.id)) next = timer;
-            }
-            if (!next) return;
-            fired.add(next);
-            if (next.every) {
-                while (next.due <= this.programMs) next.due += next.every;
-            } else this._timers.delete(next.id);
-            try { next.fn(...next.args); } catch (error) { rethrow(error); }
+        const generation = this._generation;
+        const due = [...this._timers.values()].filter(timer => timer.due <= this.programMs)
+            .sort((a, b) => a.due - b.due || a.id - b.id);
+        for (const timer of due) {
+            if (generation !== this._generation) return;
+            if (this._timers.get(timer.id) !== timer) continue;
+            if (timer.every) {
+                const elapsed = this.programMs - timer.due;
+                timer.due += (Math.floor(elapsed / timer.every) + 1) * timer.every;
+            } else this._timers.delete(timer.id);
+            try { timer.fn(...timer.args); } catch (error) { rethrow(error); }
         }
     }
 
