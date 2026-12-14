@@ -53,6 +53,8 @@ int32_t game_tile_location_pixel(struct arcade_tile_location location, bool hori
 struct arcade_tile_location game_neighbor_tile(struct arcade_tile_location location, int dx, int dy,
         const char *source, int line);
 struct arcade_tile_location game_sprite_tile(unsigned slot);
+struct arcade_tile_location game_random_tile(const struct arcade_image *image);
+unsigned game_tile_count(const struct arcade_image *image);
 void game_place_on_random_tile(unsigned slot, const struct arcade_image *image);
 void game_set_tile(struct arcade_tile_location location, const struct arcade_image *tile);
 void game_set_wall(struct arcade_tile_location location, bool on);
@@ -70,10 +72,18 @@ int64_t game_camera_property(enum arcade_camera_property property);
 void game_set_lifespan(unsigned slot, int32_t remaining);
 void game_parallax(int width, int height, const unsigned char *pixels, int32_t distance,
     enum arcade_alignment alignment);
+int32_t game_screen_dimension(bool horizontal);
+int32_t game_randint(int32_t first, int32_t second);
 void game_background(int color);
+int32_t game_background_color(void);
+void game_set_background_number(int32_t color, const char *source, int line);
 void game_backdrop(int width, int height, const unsigned char *pixels);
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels);
 void game_destroy(unsigned slot);
+unsigned game_count_sprites(unsigned mask);
+void game_destroy_sprites(unsigned mask);
+int32_t game_sprite_z(unsigned slot);
+int32_t game_sprite_lifespan(unsigned slot, const char *source, int line);
 void game_z(unsigned slot, int32_t z);
 void game_flag(unsigned slot, enum arcade_sprite_flag flag, bool enabled);
 void game_image(unsigned slot, int width, int height, const unsigned char *pixels);
@@ -84,6 +94,10 @@ bool game_overlaps(unsigned first, unsigned second);
 void game_register_overlap(unsigned first, unsigned second, void (*callback)(void));
 enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND };
 int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding);
+enum arcade_edge { ARCADE_EDGE_LEFT, ARCADE_EDGE_RIGHT, ARCADE_EDGE_TOP, ARCADE_EDGE_BOTTOM };
+int32_t game_sprite_edge(unsigned slot, enum arcade_edge edge, const char *source, int line);
+int32_t game_sprite_edge_rounded(unsigned slot, enum arcade_edge edge, enum arcade_rounding rounding);
+void game_set_edge(unsigned slot, enum arcade_edge edge, int32_t coordinate);
 int32_t game_sprite_size(unsigned slot, bool horizontal);
 void game_position(unsigned slot, int32_t x, int32_t y);
 void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate);

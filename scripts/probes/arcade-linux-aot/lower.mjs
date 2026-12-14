@@ -15,6 +15,12 @@ const CENTER_ROUNDING = new Map([
     ['Math.floor', 'ARCADE_FLOOR'], ['Math.ceil', 'ARCADE_CEIL'], ['Math.round', 'ARCADE_ROUND']
 ]);
 
+const EDGES = new Map([
+    ['left', 'ARCADE_EDGE_LEFT'], ['right', 'ARCADE_EDGE_RIGHT'],
+    ['top', 'ARCADE_EDGE_TOP'], ['bottom', 'ARCADE_EDGE_BOTTOM']
+]);
+const RANDOM_CALLS = new Set(['randint', 'Math.randomRange', 'tiles.getRandomTileByType', 'tiles.placeOnRandomTile']);
+
 const SPRITE_KINDS = new Set(['SpriteKind.Player', 'SpriteKind.Enemy', 'SpriteKind.Food', 'SpriteKind.Projectile']);
 
 const SPRITE_FLAGS = new Map([
@@ -94,10 +100,24 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const emittedImages = new Map();
     const animationFrames = [];
     const namedAnimations = new Map();
+    const queriedKinds = new Set();
     const emittedAnimations = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'ControllerButtonEvent', 'BackgroundAlignment']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment']);
     const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression);
+    const checkDrawOrder = node => {
+        let draws = 0, cameraReads = 0;
+        function visit (part) {
+            if (ts.isFunctionLike(part)) return;
+            if (ts.isCallExpression(part)) {
+                if (RANDOM_CALLS.has(name(part.expression))) draws++;
+                if (name(part.expression) === 'scene.cameraProperty') cameraReads++;
+            }
+            ts.forEachChild(part, visit);
+        }
+        visit(node);
+        if (draws && draws + cameraReads > 1) refuse(node, 'Evaluate each Arcade random draw in its own statement.');
+    };
     const located = (node, statement) => {
         const location = sourceLocation(node.getStart(file));
         return `#line ${location.line} ${JSON.stringify(location.filename)}\n${statement}`;
@@ -195,6 +215,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (!SPRITE_KINDS.has(kind)) refuse(node, 'Expected a built-in Arcade sprite kind.');
         return kind;
     };
+    const kindMask = kindNode => {
+        const kind = spriteKind(kindNode);
+        queriedKinds.add(kind);
+        return 'arcade_kind_' + kind.slice('SpriteKind.'.length);
+    };
     const spriteDefinition = form => {
         if (!ts.isCallExpression(form) || name(form.expression) !== 'sprites.create') {
             refuse(form, 'Expected sprites.create with a literal image and a built-in kind.');
@@ -213,7 +238,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (ts.isParenthesizedExpression(form)) return isLocation(form.expression, scope);
         if (ts.isIdentifier(form)) return form.text === contact?.name || scope.get(form.text)?.type === TILE_LOCATION;
         if (!ts.isCallExpression(form)) return false;
-        return name(form.expression) === 'tiles.getTileLocation' ||
+        return ['tiles.getTileLocation', 'tiles.getRandomTileByType'].includes(name(form.expression)) ||
             (ts.isPropertyAccessExpression(form.expression) && ['tilemapLocation', 'getNeighboringLocation'].includes(form.expression.name.text));
     };
     const imageRowsReference = rows => {
@@ -290,7 +315,24 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 return {type: 'number', code:
                     `${accessor}(${tileLocation(form.expression, scope)}, ${field === 'column' || field === 'x'}, __FILE__, __LINE__)`};
             }
+            if (form.name.text === 'length' && !form.questionDotToken && ts.isCallExpression(form.expression)) {
+                const producer = name(form.expression.expression);
+                if (producer === 'sprites.allOfKind') {
+                    const [kind] = call(form.expression, 1);
+                    return {type: 'number', code: `game_count_sprites(${kindMask(kind)})`};
+                }
+                if (producer === 'tiles.getTilesByType') {
+                    const [image] = call(form.expression, 1);
+                    return {type: 'number', code: `game_tile_count(${imageReference(image)})`};
+                }
+            }
             const target = spriteMember(form);
+            const edge = EDGES.get(target?.member);
+            if (edge) return {type: 'number', code: `game_sprite_edge(${target.slot}, ${edge}, __FILE__, __LINE__)`};
+            if (target?.member === 'z') return {type: 'number', code: `game_sprite_z(${target.slot})`};
+            if (target?.member === 'lifespan') {
+                return {type: 'number', code: `game_sprite_lifespan(${target.slot}, __FILE__, __LINE__)`};
+            }
             if (target?.member === 'vx' || target?.member === 'vy') {
                 return {type: 'number', code: `game_sprite_velocity(${target.slot}, ${target.member === 'vx'}, __FILE__, __LINE__)`};
             }
@@ -334,6 +376,22 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             }
             return {type: 'number', code: `arcade_checked_number(game_camera_property(ARCADE_CAMERA_${property}), __FILE__, __LINE__)`};
         }
+        if (api === 'tiles.getRandomTileByType') {
+            const [image] = call(form, 1);
+            return {type: TILE_LOCATION, code: `game_random_tile(${imageReference(image)})`};
+        }
+        if (api === 'randint' || api === 'Math.randomRange') {
+            const [first, second] = call(form, 2);
+            return {type: 'number', code: `game_randint(${integerExpression(first, scope)}, ${integerExpression(second, scope)})`};
+        }
+        if (api === 'scene.screenWidth' || api === 'scene.screenHeight') {
+            call(form, 0);
+            return {type: 'number', code: `game_screen_dimension(${api === 'scene.screenWidth'})`};
+        }
+        if (api === 'scene.backgroundColor') {
+            call(form, 0);
+            return {type: 'number', code: 'game_background_color()'};
+        }
         if (api === 'tiles.getTileLocation') {
             const [column, row] = call(form, 2);
             return {type: TILE_LOCATION,
@@ -355,6 +413,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 return {type: 'number', code:
                     `game_sprite_velocity_rounded(${target.slot}, ${target.member === 'vx'}, ${rounding})`};
             }
+            const edge = EDGES.get(target?.member);
+            if (edge) return {type: 'number', code: `game_sprite_edge_rounded(${target.slot}, ${edge}, ${rounding})`};
             if (target?.member !== 'x' && target?.member !== 'y') {
                 refuse(coordinate, 'Round a named Arcade sprite coordinate or velocity.');
             }
@@ -398,16 +458,18 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite acceleration or friction with =.');
             return `game_set_motion_rate(${target.slot}, ${target.member.endsWith('x')}, ${target.member.startsWith('f')}, ${integerExpression(operation.right, scope)});`;
         }
-        if (target.member !== 'x' && target.member !== 'y') return null;
+        const edge = EDGES.get(target.member);
+        if (target.member !== 'x' && target.member !== 'y' && !edge) return null;
         if (contact) refuse(operation, `Move sprites outside the synchronous ${contact.kind} callback.`);
         if (operator !== ts.SyntaxKind.EqualsToken && operator !== ts.SyntaxKind.PlusEqualsToken &&
             operator !== ts.SyntaxKind.MinusEqualsToken) {
             refuse(operation, 'Use =, += or -= to change this Arcade sprite coordinate.');
         }
         const amount = integerExpression(operation.right, scope);
-        const horizontal = target.member === 'x';
+        const horizontal = ['x', 'left', 'right'].includes(target.member);
         if (operator === ts.SyntaxKind.EqualsToken) {
-            return `game_set_axis(${target.slot}, ${horizontal}, ${amount});`;
+            return edge ? `game_set_edge(${target.slot}, ${edge}, ${amount});` :
+                `game_set_axis(${target.slot}, ${horizontal}, ${amount});`;
         }
         const step = operator === ts.SyntaxKind.MinusEqualsToken ? `-(int64_t)(${amount})` : amount;
         return `game_move(${target.slot}, ${horizontal ? `${step}, 0` : `0, ${step}`});`;
@@ -494,9 +556,17 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite for controller movement.');
             return `game_control_sprite(${slot}, ${x ? integerExpression(x, scope) : 100}, ${y ? integerExpression(y, scope) : 100});`;
         }
+        if (api === 'sprites.destroyAllSpritesOfKind') {
+            if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
+            const [kind] = call(form, 1);
+            return `game_destroy_sprites(${kindMask(kind)});`;
+        }
         if (api === 'scene.setBackgroundColor') {
             const [color] = call(form, 1);
-            return `game_background(${integer(color, 0, 15)});`;
+            if (ts.isNumericLiteral(color) || (ts.isPrefixUnaryExpression(color) && ts.isNumericLiteral(color.operand))) {
+                return `game_background(${integer(color, 0, 15)});`;
+            }
+            return `game_set_background_number(${integerExpression(color, scope)}, __FILE__, __LINE__);`;
         }
         if (api === 'scene.setBackgroundImage') {
             const [image] = call(form, 1);
@@ -620,6 +690,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             const initializesSprite = declaration.initializer && ts.isCallExpression(declaration.initializer) &&
                 name(declaration.initializer.expression) === 'sprites.create';
             if (!initializesSprite) {
+                if (initializer) checkDrawOrder(initializer);
                 const value = values.declaration(statement, globals);
                 start.push(located(statement, `${value.symbol} = ${value.initializer};`));
                 continue;
@@ -638,6 +709,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             continue;
         }
         const form = expression(statement);
+        checkDrawOrder(form);
         const property = setSpriteProperty(form, globals);
         if (property) {
             start.push(located(statement, property));
@@ -726,16 +798,21 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     function statements (block, scope, callback = false, allowTone = false) {
         return block.statements.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
+                for (const declaration of statement.declarationList.declarations) {
+                    if (declaration.initializer) checkDrawOrder(declaration.initializer);
+                }
                 const value = values.declaration(statement, scope);
                 return located(statement, `${values.cType(value.type)} ${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
             }
             if (ts.isIfStatement(statement)) {
+                checkDrawOrder(statement.expression);
                 const condition = values.requireType(statement.expression, values.expression(statement.expression, scope), 'boolean');
                 const then = braced(statement.thenStatement, scope, callback);
                 const otherwise = statement.elseStatement ? ' else ' + braced(statement.elseStatement, scope, callback) : '';
                 return located(statement, `if (${condition}) ${then}${otherwise}`);
             }
             const operation = expression(statement);
+            checkDrawOrder(operation);
             if (ts.isBinaryExpression(operation)) {
                 const property = setSpriteProperty(operation, scope);
                 if (property) return located(statement, property);
@@ -872,9 +949,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     });
     const wallHandlers = contactHandlers(wallHits, 'wall', 'wall', 'wall_hit');
     const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile', 'tile_overlap');
+    const kindMasks = [...queriedKinds].map(kind => {
+        const mask = [...sprites.values()].reduce((mask, sprite) => sprite.kind === kind ? mask | (1 << sprite.slot) : mask, 0);
+        return `static const unsigned arcade_kind_${kind.slice('SpriteKind.'.length)} = ${mask};`;
+    });
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,
-        ...declared, ...procedures, ...overlapHandlers, ...wallHandlers, ...tileHandlers, functionCode('arcade_start', start),
+        ...kindMasks, ...declared, ...procedures, ...overlapHandlers, ...wallHandlers, ...tileHandlers, functionCode('arcade_start', start),
         `void arcade_tick(uint64_t millis) ${body(frame)}`,
         ...controllerHandlers
     ].join('\n\n') + '\n';

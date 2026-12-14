@@ -121,6 +121,22 @@ void game_background(int color) {
     background = color;
 }
 
+int32_t game_background_color(void) {
+    return background;
+}
+
+void game_set_background_number(int32_t value, const char *source, int line) {
+    if (value < 0 || value > 15) {
+        fprintf(stderr, "%s:%d: Arcade background color must be between 0 and 15.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    game_background(value);
+}
+
+int32_t game_screen_dimension(bool horizontal) {
+    return horizontal ? WIDTH : HEIGHT;
+}
+
 void game_backdrop(int width, int height, const unsigned char *pixels) {
     backdrop.width = width;
     backdrop.height = height;
@@ -174,6 +190,12 @@ static double arcade_random(void) {
     next = (next ^ (next >> 15)) * (next | 1u);
     next ^= next + (next ^ (next >> 7)) * (next | 61u);
     return (next ^ (next >> 14)) / 4294967296.0;
+}
+
+int32_t game_randint(int32_t first, int32_t second) {
+    if (first == second) return first;
+    const int64_t minimum = smaller64(first, second), maximum = larger64(first, second);
+    return (int32_t)(minimum + (int64_t)(arcade_random() * (maximum - minimum + 1)));
 }
 
 static void update_camera(void) {
@@ -326,6 +348,34 @@ void game_destroy(unsigned slot) {
     while (creation_order[index] != slot) index++;
     draw_count--;
     memmove(&creation_order[index], &creation_order[index + 1], (draw_count - index) * sizeof(*creation_order));
+}
+
+unsigned game_count_sprites(unsigned mask) {
+    unsigned count = 0;
+    for (unsigned index = 0; index < draw_count; index++) {
+        if (mask & (1u << creation_order[index])) count++;
+    }
+    return count;
+}
+
+void game_destroy_sprites(unsigned mask) {
+    for (unsigned index = 0; index < draw_count;) {
+        const unsigned slot = creation_order[index];
+        if (mask & (1u << slot)) game_destroy(slot);
+        else index++;
+    }
+}
+
+int32_t game_sprite_z(unsigned slot) {
+    return sprites[slot].z;
+}
+
+int32_t game_sprite_lifespan(unsigned slot, const char *source, int line) {
+    if (!sprites[slot].has_lifespan) {
+        fprintf(stderr, "%s:%d: Arcade sprite lifespan is unset.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return sprites[slot].lifespan_ms;
 }
 
 void game_image(unsigned slot, int width, int height, const unsigned char *pixels) {
@@ -579,11 +629,11 @@ void game_set_wall(struct arcade_tile_location location, bool on) {
     if (!outside_tilemap(tilemap, x, y)) tilemap->walls[y * tilemap->width + x] = on;
 }
 
-void game_place_on_random_tile(unsigned slot, const struct arcade_image *image) {
-    if (!tilemap) return;
-    const int tile = tile_image_index(tilemap, image);
-    if (tile < 0) return;
+struct arcade_tile_location game_random_tile(const struct arcade_image *image) {
     struct arcade_tile_location selected = {0};
+    if (!tilemap) return selected;
+    const int tile = tile_image_index(tilemap, image);
+    if (tile < 0) return selected;
     unsigned matches = 0;
     // MakeCode samples one location with a reservoir in column-major traversal.
     for (int32_t column = 0; column < tilemap->width; column++) {
@@ -595,7 +645,21 @@ void game_place_on_random_tile(unsigned slot, const struct arcade_image *image) 
             matches++;
         }
     }
-    game_place_on_tile(slot, selected);
+    return selected;
+}
+
+void game_place_on_random_tile(unsigned slot, const struct arcade_image *image) {
+    game_place_on_tile(slot, game_random_tile(image));
+}
+
+unsigned game_tile_count(const struct arcade_image *image) {
+    if (!tilemap) return 0;
+    const int tile = tile_image_index(tilemap, image);
+    if (tile < 0) return 0;
+    unsigned count = 0;
+    const size_t cells = (size_t)tilemap->width * (size_t)tilemap->height;
+    for (size_t index = 0; index < cells; index++) if (tilemap->cells[index] == (unsigned)tile) count++;
+    return count;
 }
 
 bool game_tile_equals(struct arcade_tile_location location, const struct arcade_image *image) {
@@ -804,6 +868,40 @@ static int32_t project_fixed(int64_t fixed, enum arcade_rounding rounding) {
 int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding) {
     const struct arcade_sprite *sprite = &sprites[slot];
     return project_fixed(horizontal ? sprite->x_fp : sprite->y_fp, rounding);
+}
+
+static bool horizontal_edge(enum arcade_edge edge) {
+    return edge == ARCADE_EDGE_LEFT || edge == ARCADE_EDGE_RIGHT;
+}
+
+static int64_t sprite_edge_offset(const struct arcade_sprite *sprite, enum arcade_edge edge) {
+    const int size = horizontal_edge(edge) ? sprite->width : sprite->height;
+    return (edge == ARCADE_EDGE_LEFT || edge == ARCADE_EDGE_TOP ? -size : size) * HALF_PIXEL;
+}
+
+static int64_t sprite_edge_fixed(unsigned slot, enum arcade_edge edge) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    return (horizontal_edge(edge) ? sprite->x_fp : sprite->y_fp) + sprite_edge_offset(sprite, edge);
+}
+
+int32_t game_sprite_edge(unsigned slot, enum arcade_edge edge, const char *source, int line) {
+    const int64_t fixed = sprite_edge_fixed(slot, edge);
+    if (fixed % SUBPIXELS) {
+        fprintf(stderr, "%s:%d: Use Math.floor, Math.ceil or Math.round to read a fractional Arcade sprite edge.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return (int32_t)(fixed / SUBPIXELS);
+}
+
+int32_t game_sprite_edge_rounded(unsigned slot, enum arcade_edge edge, enum arcade_rounding rounding) {
+    return project_fixed(sprite_edge_fixed(slot, edge), rounding);
+}
+
+void game_set_edge(unsigned slot, enum arcade_edge edge, int32_t coordinate) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    const int64_t center = SUBPIXELS * (int64_t)coordinate - sprite_edge_offset(sprite, edge);
+    const bool horizontal = horizontal_edge(edge);
+    move_sprite(slot, horizontal ? center : sprite->x_fp, horizontal ? sprite->y_fp : center);
 }
 
 int32_t game_sprite_size(unsigned slot, bool horizontal) {

@@ -616,6 +616,35 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-game
 ```
 
 
+## Sprite and tile queries
+
+`scene.screenWidth()` and `scene.screenHeight()` return the active viewport
+dimensions. Sprite `left`, `right`, `top` and `bottom` can be read or assigned.
+Use `Math.floor`, `Math.ceil` or `Math.round` when an edge can be fractional.
+The probe also reads sprite `z` and the remaining lifespan of a sprite with a
+finite lifespan.
+
+Use `sprites.allOfKind(kind).length` to count live sprites of a built-in kind.
+`sprites.destroyAllSpritesOfKind(kind)` destroys those sprites without effects.
+`tiles.getTilesByType(image).length` counts matching cells in the current map.
+These two count expressions operate directly on the sprite or tile state.
+`tiles.getRandomTileByType(image)` returns a location usable with the existing
+location operations, or a null location when there are no matches.
+
+`randint` and `Math.randomRange` use the shared seeded random stream with
+inclusive integer bounds. Reversed bounds are sorted and equal bounds return
+without advancing the stream. Put each random draw in its own statement and
+read camera properties separately. `scene.setBackgroundColor` accepts
+calculated integers from 0 to 15 and `scene.backgroundColor()` reads the
+current palette index.
+
+Run the fixture against the pinned MakeCode Arcade simulator on Linux to
+check the sprite poses and full RGB frames.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-sprite-tile-queries spriteTileQueries
+```
+
 ## Named image constants
 
 The Linux compiler accepts a top-level `const` assigned a literal `img`,

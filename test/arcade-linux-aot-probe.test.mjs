@@ -714,3 +714,33 @@ test('Arcade gameplay batch lowers cross-file references, tile navigation, lifes
     assert.throws(() => lowerArcadeProbe(source.replace('CameraProperty.Top', 'CameraProperty.Unknown'), 'main.ts', files),
         /main\.ts:\d+:\d+ Use a supported Arcade CameraProperty/);
 });
+
+const spriteTileQuerySource = await readFile(
+    new URL('../scripts/probes/arcade-linux-aot/sprite-tile-query-game.ts', import.meta.url), 'utf8');
+
+test('sprite and tile queries lower to the Linux host and use the authored kind masks', () => {
+    const generated = lowerArcadeProbe(spriteTileQuerySource, 'sprite-tile-query-game.ts');
+    for (const fragment of [
+        'arcade_kind_Enemy = 6;', 'arcade_kind_Player = 1;',
+        'game_screen_dimension(true)', 'game_screen_dimension(false)',
+        'game_set_edge(0, ARCADE_EDGE_LEFT, 24)', 'game_sprite_edge(0, ARCADE_EDGE_TOP',
+        'game_sprite_edge_rounded(3, ARCADE_EDGE_RIGHT', 'game_sprite_z(0)', 'game_sprite_lifespan(0',
+        'game_count_sprites(arcade_kind_Enemy)', 'game_destroy_sprites(arcade_kind_Enemy)',
+        'game_randint(9, 4)', 'game_randint(1, 1)', 'game_background_color()',
+        'game_set_background_number(value_1', 'game_tile_count(&arcade_tile_0)', 'game_random_tile(&arcade_tile_0)'
+    ]) {
+        assert.ok(generated.includes(fragment), fragment);
+    }
+});
+
+test('the Arcade probe reports ambiguous random order and unsupported destruction effects at source', () => {
+    for (const [original, changed, message] of [
+        ['randint(9, 4)', 'randint(9, 4) + randint(1, 3)', /Evaluate each Arcade random draw/],
+        ['destroyAllSpritesOfKind(SpriteKind.Enemy)', 'destroyAllSpritesOfKind(SpriteKind.Enemy, effects.disintegrate)',
+            /argument/]
+    ]) {
+        assert.ok(spriteTileQuerySource.includes(original));
+        assert.throws(() => lowerArcadeProbe(spriteTileQuerySource.replace(original, changed), 'queries.ts'),
+            error => /^queries\.ts:\d+:\d+ /.test(error.message) && message.test(error.message));
+    }
+});
