@@ -426,7 +426,9 @@ static bool blocks_on_wall(const struct arcade_sprite *sprite) {
         !(sprite->flags & (ARCADE_GHOST_THROUGH_WALLS | ARCADE_RELATIVE_TO_CAMERA));
 }
 
-static void collide_axis(unsigned slot, const struct arcade_tilemap *map, struct wall_bounds ink,
+enum { BOUNCED_X = 1, BOUNCED_Y = 2 };
+
+static bool collide_axis(unsigned slot, const struct arcade_tilemap *map, struct wall_bounds ink,
         bool horizontal, bool forward, int64_t other_delta) {
     struct arcade_sprite *sprite = &sprites[slot];
     const int64_t x = sprite->x_fp - sprite->width * HALF_PIXEL, y = sprite->y_fp - sprite->height * HALF_PIXEL;
@@ -452,17 +454,25 @@ static void collide_axis(unsigned slot, const struct arcade_tilemap *map, struct
         seen[tile] = true;
         hits[count++] = (struct wall_hit){(int32_t)column, (int32_t)row};
     }
-    if (!count) return;
+    if (!count) return false;
     const int64_t start = forward ? axis_cell * map->size - far - 1 : (axis_cell + 1) * map->size - near;
     if (horizontal) sprite->x_fp = SUBPIXELS * start + sprite->width * HALF_PIXEL;
     else sprite->y_fp = SUBPIXELS * start + sprite->height * HALF_PIXEL;
     for (unsigned i = 0; i < count && blocks_on_wall(sprite); i++) {
         arcade_hit_wall(slot, hits[i].column, hits[i].row);
     }
-    if (blocks_on_wall(sprite)) {
-        if (horizontal) sprite->vx_fp = 0;
-        else sprite->vy_fp = 0;
+    if (sprite->flags & ARCADE_DESTROY_ON_WALL) game_destroy(slot);
+    if (!blocks_on_wall(sprite)) return false;
+    int32_t *speed = horizontal ? &sprite->vx_fp : &sprite->vy_fp;
+    if (sprite->flags & ARCADE_BOUNCE_ON_WALL) {
+        if (forward ? *speed > 0 : *speed < 0) {
+            *speed = -*speed;
+            return true;
+        }
+    } else {
+        *speed = 0;
     }
+    return false;
 }
 
 void game_watch_tile(unsigned slot, const struct arcade_image *tile) {
@@ -499,7 +509,7 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
     }
 }
 
-static void move_sprite(unsigned slot, int64_t x_fp, int64_t y_fp) {
+static unsigned move_sprite(unsigned slot, int64_t x_fp, int64_t y_fp) {
     const int64_t limit = SUBPIXELS * (int64_t)POSITION_LIMIT;
     if (x_fp < -limit || x_fp > limit || y_fp < -limit || y_fp > limit) {
         SDL_SetError("Arcade coordinate is outside the guarded fixed-point range");
@@ -510,19 +520,21 @@ static void move_sprite(unsigned slot, int64_t x_fp, int64_t y_fp) {
     sprite->x_fp = x_fp;
     sprite->y_fp = y_fp;
     const struct arcade_tilemap *map = tilemap;
-    if (!map) return;
+    if (!map) return 0;
     if (llabs(round_wall_coordinate(dx)) > WALL_STEP || llabs(round_wall_coordinate(dy)) > WALL_STEP) {
         // Direct jumps only try to resolve clipping at the destination.
         sprite->clipping = is_on_wall(sprite, map) && !resolve_clipping(sprite, map);
-        return;
+        return 0;
     }
+    unsigned bounced = 0;
     if (sprite->clipping && !is_on_wall(sprite, map)) sprite->clipping = false;
     if (blocks_on_wall(sprite)) {
         const struct wall_bounds ink = ink_bounds(sprite);
-        if (dx) collide_axis(slot, map, ink, true, dx > 0, dy);
-        if (dy && blocks_on_wall(sprite)) collide_axis(slot, map, ink, false, dy > 0, 0);
+        if (dx && collide_axis(slot, map, ink, true, dx > 0, dy)) bounced |= BOUNCED_X;
+        if (dy && blocks_on_wall(sprite) && collide_axis(slot, map, ink, false, dy > 0, 0)) bounced |= BOUNCED_Y;
     }
     observe_tile_overlap(slot, map);
+    return bounced;
 }
 
 static int32_t project_fixed(int64_t fixed, enum arcade_rounding rounding) {
@@ -696,20 +708,23 @@ static bool update_velocity(uint64_t delta) {
             const int x = abs(motion->sx) > abs(motion->dx) ? motion->dx : motion->sx;
             const int y = abs(motion->sy) > abs(motion->dy) ? motion->dy : motion->sy;
             const int32_t vx = sprite->vx_fp, vy = sprite->vy_fp;
-            move_sprite(motion->slot, sprite->x_fp + x, sprite->y_fp + y);
+            const unsigned bounced = move_sprite(motion->slot, sprite->x_fp + x, sprite->y_fp + y);
             if (sprite->alive && has_screen_edges(sprite)) constrain_to_screen(motion->slot);
             if (watched_tile && motion->slot == watched_slot) watched_processed = true;
             motion->dx = sprite->vx_fp ? motion->dx - x : 0;
             motion->dy = sprite->vy_fp ? motion->dy - y : 0;
-            if (reversed_velocity(vx, sprite->vx_fp)) {
+            // MakeCode flips remaining tile motion at impact and again when
+            // the next substep observes the reflected velocity.
+            if (((bounced & BOUNCED_X) != 0) != reversed_velocity(vx, sprite->vx_fp)) {
                 motion->dx = -motion->dx;
                 motion->sx = -motion->sx;
             }
-            if (reversed_velocity(vy, sprite->vy_fp)) {
+            if (((bounced & BOUNCED_Y) != 0) != reversed_velocity(vy, sprite->vy_fp)) {
                 motion->dy = -motion->dy;
                 motion->sy = -motion->sy;
             }
-            motion->active = abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10;
+            motion->active = sprite->alive &&
+                (abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10);
             remaining |= motion->active;
         }
     }

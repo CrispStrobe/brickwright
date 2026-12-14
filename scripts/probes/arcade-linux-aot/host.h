@@ -13,7 +13,8 @@ enum arcade_sprite_flag {
     ARCADE_GHOST_THROUGH_TILES = 1u << 4,
     ARCADE_STAY_IN_SCREEN = 1u << 5,
     ARCADE_BOUNCE_ON_WALL = 1u << 6,
-    ARCADE_AUTO_DESTROY = 1u << 7
+    ARCADE_AUTO_DESTROY = 1u << 7,
+    ARCADE_DESTROY_ON_WALL = 1u << 8
 };
 
 enum arcade_alignment {

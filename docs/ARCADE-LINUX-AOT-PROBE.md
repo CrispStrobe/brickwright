@@ -436,8 +436,7 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velo
 Use `setStayInScreen(true)` or `SpriteFlag.StayInScreen` to constrain the
 sprite's hitbox to the viewport during physics. In a scene without a tilemap,
 `setBounceOnWall(true)` or `SpriteFlag.BounceOnWall` reflects velocity at a
-screen edge and uses the rest of the substep. Tilemap wall bounce is outside
-this profile.
+screen edge and uses the rest of the substep.
 
 `SpriteFlag.AutoDestroy` removes a sprite once its full image leaves the
 viewport. The cleanup runs after authored frame callbacks and the camera
@@ -449,6 +448,23 @@ remaining, a camera pan and separate world- and screen-space cleanup.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-screen-edges screenEdges
+```
+
+
+### Tilemap wall bounce and destruction
+
+With a tilemap, `setBounceOnWall(true)` and `SpriteFlag.BounceOnWall` reflect
+velocity on the axis that runs into a solid tile. `SpriteFlag.DestroyOnWall`
+removes the sprite at impact and takes precedence over bounce. Wall-hit
+handlers see the incoming velocity before either response. A sprite flagged
+with `GhostThroughWalls` passes through solid tiles without either response.
+
+The [fixture](../scripts/probes/arcade-linux-aot/tile-wall-response-game.ts)
+checks horizontal and vertical impacts at substep speeds. It also checks a
+projectile with both response flags and a ghost crossing the same barrier.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile-wall-response tileWallResponse
 ```
 
 
@@ -540,8 +556,8 @@ Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Velocity-driven sprite collisions, acceleration, tilemap bounce and destruction on
-wall impact, general tile overlap handlers, stored tile locations, project asset lookup, camera
+Velocity-driven sprite collisions, acceleration, general tile overlap handlers,
+stored tile locations, project asset lookup, camera
 shake, multiple registrations and installable platform packages remain
 roadmap work.
 

@@ -24,6 +24,7 @@ const SPRITE_FLAGS = new Map([
     ['SpriteFlag.GhostThroughTiles', 'ARCADE_GHOST_THROUGH_TILES'],
     ['SpriteFlag.StayInScreen', 'ARCADE_STAY_IN_SCREEN'],
     ['SpriteFlag.BounceOnWall', 'ARCADE_BOUNCE_ON_WALL'],
+    ['SpriteFlag.DestroyOnWall', 'ARCADE_DESTROY_ON_WALL'],
     ['SpriteFlag.AutoDestroy', 'ARCADE_AUTO_DESTROY']
 ]);
 
@@ -68,7 +69,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const intervals = [];
     const updates = [];
     let layerCount = 0;
-    let overlap, wallHandler, tileHandler, contact, velocitySource, bounceSource;
+    let overlap, wallHandler, tileHandler, contact, velocitySource;
     const callbackSprites = new Map();
     const globals = new Map();
     const tilemaps = new Map();
@@ -386,7 +387,6 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                 [enabled] = call(form, 1);
                 constant = target.member === 'setStayInScreen' ? 'ARCADE_STAY_IN_SCREEN' : 'ARCADE_BOUNCE_ON_WALL';
             }
-            if (constant === 'ARCADE_BOUNCE_ON_WALL' && enabled.kind !== ts.SyntaxKind.FalseKeyword) bounceSource ||= form;
             const value = values.requireType(enabled, values.expression(enabled, scope), 'boolean');
             return `game_flag(${target.slot}, ${constant}, ${value});`;
         }
@@ -687,9 +687,6 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     if (wall) wallArguments.push(`if (slot == ${wall.slot}) ${body(wall.effects)}`);
     if (velocitySource && overlap) {
         refuse(velocitySource, 'Use sprite velocity in a scene without registered sprite overlaps.');
-    }
-    if (bounceSource && mapDefinitions.some(map => map.used)) {
-        refuse(bounceSource, 'Use screen-edge bounce in a scene without tilemaps.');
     }
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames,

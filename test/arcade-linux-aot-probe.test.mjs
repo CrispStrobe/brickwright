@@ -316,7 +316,6 @@ for (const [label, before, after, diagnostic] of [
     ['a missing location parameter', 'target: Sprite, location: tiles.Location', 'target: Sprite', /sprite and location parameters/],
     ['an unsupported location member', 'location.column === 4', 'location.x === 4', /Use column or row/],
     ['movement inside the synchronous handler', '    hits += 1', '    target.x += 1', /Move sprites outside the synchronous wall callback/],
-    ['bounce flags with a tilemap', 'SpriteFlag.GhostThroughWalls', 'SpriteFlag.BounceOnWall', /Use screen-edge bounce in a scene without tilemaps/]
 ]) {
     test(`the wall profile refuses ${label} at an authored position`, () => {
         assert.ok(wallSource.includes(before));
@@ -477,17 +476,27 @@ test('Arcade controller movement lowers independent speeds and explicit fraction
         'controller-movement-game.ts'), /controller-movement-game\.ts:\d+:\d+ Expected a named Arcade sprite/);
 });
 
-test('Arcade viewport flags lower with positioned rejection for tilemap bounce', async () => {
+test('Arcade viewport flags lower for a scene with or without a tilemap', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/screen-edges-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'screen-edges-game.ts');
     assert.match(result, /game_flag\(0, ARCADE_STAY_IN_SCREEN, true\)/);
     assert.match(result, /game_flag\(0, ARCADE_STAY_IN_SCREEN, false\)/);
     assert.match(result, /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
     assert.match(result, /game_flag\(2, ARCADE_AUTO_DESTROY, true\)/);
-    assert.throws(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'screen-edges-game.ts'),
-        /screen-edges-game\.ts:\d+:\d+ Use screen-edge bounce in a scene without tilemaps/);
+    assert.match(lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'screen-edges-game.ts'),
+        /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
     assert.doesNotThrow(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` +
         source.replace('setBounceOnWall(true)', 'setBounceOnWall(false)'), 'screen-edges-game.ts'));
     assert.throws(() => lowerArcadeProbe(source.replace('setStayInScreen(true)', 'setStayInScreen(1)'), 'screen-edges-game.ts'),
         /screen-edges-game\.ts:\d+:\d+ Expected an Arcade boolean value/);
+});
+
+test('Arcade tile wall responses lower alongside ghosting and wall callbacks', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-wall-response-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-wall-response-game.ts');
+    assert.match(result, /game_flag\(0, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(2, ARCADE_DESTROY_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(3, ARCADE_GHOST_THROUGH_WALLS, true\)/);
+    assert.match(result, /void arcade_hit_wall\(/);
 });
