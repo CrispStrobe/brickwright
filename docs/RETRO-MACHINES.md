@@ -1,5 +1,9 @@
 # Simulated CPC 6128 and C64 with open ROMs: state and next tasks
 
+## Related NES and Amiga lane — 14 December 2026
+
+See [NES/Amiga native compilation and emulation](NES-AMIGA-ROADMAP.md) for the new open NROM and A500 OCS machine, clean firmware, compiler/runtime, debugger and Controller tasks. Preserve this CPC/C64 checkpoint and all its media provenance rules. New core suppliers are candidates only (TetaNES, vAmiga Core/Moira); no GPL frontend or proprietary firmware/media in the normal payload. Original assembly and C fixtures, actual machine traces, exact pins and independent desktop/browser/hardware qualification precede the new Code/Controller profiles.
+
 Checkpoint of 11 December 2026. This file is the handoff for the retro-machine lane. A new
 agent should be able to continue from this file alone. It covers Brickwright and the
 CrispStrobe repositories that feed it.
