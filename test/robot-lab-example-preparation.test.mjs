@@ -1528,7 +1528,7 @@ test('closing Challenges also cancels a queued React update that would have reop
     const close = paneMethod('closeChallenges ()', '\n    /**');
     const pane = {
         state: {mat: 'plain', challengesOpen: true}, session: {},
-        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, setMat: async () => true,
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, async setMat(mat) { this.state.mat = mat; return true; },
         armChallenge () { assert.fail('closed panel armed a challenge'); },
         setState (update, done) {
             if (typeof update === 'function') queued.resolve(() => { Object.assign(this.state, update(this.state)); done(); });
@@ -2496,4 +2496,144 @@ test('firmware Run reports a sampling failure before sending START', async () =>
     assert.deepEqual(starts, []);
     assert.equal(pane.state.status, 'paused');
     assert.equal(pane.state.message, 'Sample unavailable');
+});
+
+test('repeated clicks on one challenge share its pending setup, and it can be restarted afterward', async () => {
+    const start = paneMethod('async startChallenge (id)', '\n    /**');
+    const waiting = gate();
+    const setups = [];
+    const armed = [];
+    const pane = {
+        props: {vm: {runtime: {}}}, session: {}, state: {mat: 'wall'},
+        lib: {CHALLENGES: [{id: 'wall-stop', mat: 'wall'}]},
+        reset ({challengeRequest}) { setups.push(challengeRequest); return waiting.promise; },
+        armChallenge () { armed.push(this.state.challenge); },
+        setState (change, done) { applyState.call(this, change); done?.(); }
+    };
+    const first = start.call(pane, 'wall-stop');
+    const repeat = start.call(pane, 'wall-stop');
+    waiting.resolve(true);
+    await Promise.all([first, repeat]);
+    assert.equal(setups.length, 1);
+    assert.deepEqual(armed, ['wall-stop']);
+    await start.call(pane, 'wall-stop');
+    assert.equal(setups.length, 2);
+    assert.deepEqual(armed, ['wall-stop', 'wall-stop']);
+});
+
+for (const scenario of ['wrong mat', 'runtime replaced', 'runtime replaced after failure']) {
+    test(`challenge preparation is fenced when it reports ${scenario}`, async () => {
+        const start = paneMethod('async startChallenge (id)', '\n    /**');
+        const pending = gate();
+        const vm = {runtime: {}};
+        const armed = [];
+        const pane = {
+            props: {vm}, session: {}, state: {mat: 'sumo', message: 'Latest'},
+            lib: {CHALLENGES: [{id: 'wall-stop', mat: 'wall'}]},
+            setMat: () => pending.promise,
+            setState(change, done) { applyState.call(this, change); done?.(); },
+            t: (_key, {error}) => error, armChallenge () { armed.push(this.state.challenge); }
+        };
+        const selection = start.call(pane, 'wall-stop');
+        if (scenario.startsWith('runtime')) {
+            pane.state.mat = 'wall';
+            vm.runtime = {};
+        }
+        if (scenario.endsWith('failure')) pending.reject(new Error('Stale failure'));
+        else pending.resolve(true);
+        await selection;
+        assert.deepEqual(armed, []);
+        assert.equal(pane.state.challenge, undefined);
+        assert.equal(pane.state.message, 'Latest');
+    });
+}
+
+test('the setup error queued for an older challenge does not replace newer feedback', async () => {
+    const start = paneMethod('async startChallenge (id)', '\n    /**');
+    const queued = [];
+    const pane = {
+        props: {vm: {runtime: {}}}, session: {}, state: {mat: 'plain', message: 'New selection'},
+        lib: {CHALLENGES: [{id: 'wall-stop', mat: 'wall'}]},
+        setMat: async () => { throw new Error('Old failure'); },
+        t: (_key, {error}) => error, setState: update => queued.push(update)
+    };
+    await start.call(pane, 'wall-stop');
+    pane.challengeStart = {id: 'sumo-stay'};
+    for (const apply of queued) applyState.call(pane, apply);
+    assert.equal(pane.state.message, 'New selection');
+});
+
+for (const operation of ['reset', 'mat']) {
+    test(`a challenge already retired before ${operation} cannot touch the retained world`, async () => {
+        const methods = {
+            reset: paneMethod('async reset (', '\n    setManualOverride'),
+            mat: paneMethod('async setMat (', '\n    // ---- Challenges:')
+        };
+        const effects = [];
+        const pane = {
+            challengeStart: {}, state: {status: 'running', shipped: 'example'}, session: {model: {}},
+            hub: {stopAll: () => effects.push('stop')}, lib: {serializeModel: () => 'model'},
+            openShipped: async () => { effects.push('shipped'); return false; },
+            openText: async () => { effects.push('inline'); return false; },
+            pause: () => effects.push('pause'), setState (_value, done) { done?.(); }
+        };
+        const options = {challengeRequest: {}};
+        if (operation === 'mat') assert.equal(await methods.mat.call(pane, 'wall', options), false);
+        else assert.equal(await methods.reset.call(pane, options), false);
+        assert.deepEqual(effects, []);
+    });
+}
+
+test('switching runtimes during a mat pause prevents the old mat load from reaching the new project', async () => {
+    const setMat = paneMethod('async setMat (', '\n    // ---- Challenges:');
+    const vm = {runtime: {}};
+    const effects = [];
+    const pane = {
+        props: {vm}, session: {model: {}}, state: {mat: 'plain'},
+        lib: {serializeModel: () => 'model'}, setState (_value, done) { done?.(); },
+        pause () { vm.runtime = {}; },
+        openText: async () => { effects.push('open'); return false; }
+    };
+    assert.equal(await setMat.call(pane, 'wall'), false);
+    assert.deepEqual(effects, []);
+});
+
+test('Reset refuses to load its old model if pausing selects a different session', async () => {
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
+    const effects = [];
+    const pane = {
+        state: {shipped: 'example', status: 'running'}, session: {}, hub: {stopAll: () => effects.push('stop')},
+        openShipped: async () => { effects.push('open'); return false; },
+        pause () { this.session = {}; }
+    };
+    assert.equal(await reset.call(pane), false);
+    assert.deepEqual(effects, []);
+});
+
+test('a plain Reset retires the pending challenge but keeps its active selection', async () => {
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
+    const active = {id: 'wall-stop'};
+    const pane = {
+        state: {shipped: 'example', status: 'ready', challenge: active.id}, session: {}, hub: {},
+        challengeStart: {id: 'sumo-stay'}, challengeRun: active,
+        openShipped: async () => true, armChallenge () {}
+    };
+    assert.equal(await reset.call(pane), true);
+    assert.equal(pane.challengeStart, null);
+    assert.equal(pane.state.challenge, active.id);
+});
+
+test('bringing up a different VM retires its previous challenge setup and result', () => {
+    const retire = paneMethod('endChallenge (', '\n    /**');
+    const old = {runtime: {}};
+    const pane = withRuntimeChange({
+        props: {vm: {runtime: {}}}, session: {}, state: {challenge: 'wall-stop', challengeResult: {stars: 3}},
+        challengeStart: {id: 'sumo-stay'}, challengeRun: {},
+        releaseRadioConnection () {}, setState: applyState, endChallenge: retire
+    });
+    pane.changeRuntime(old);
+    assert.equal(pane.challengeStart, null);
+    assert.equal(pane.challengeRun, null);
+    assert.equal(pane.state.challenge, null);
+    assert.equal(pane.state.challengeResult, null);
 });

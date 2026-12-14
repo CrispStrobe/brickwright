@@ -819,7 +819,7 @@ test('an admitted Robot Lab challenge arms on the new mat after retiring the pre
         openText, session: original, challengeRun: originalRun,
         state: {status: 'ready', mat: 'sumo', challenge: 'original', challengeResult: {status: 'done'}},
         endChallenge: method('endChallenge', '    /** What the judge sees', {}, {}),
-        lib: {...pane.lib, CHALLENGES: [{id: 'original', mat: 'sumo'}, {id: 'replacement', mat: 'wall'}]},
+        lib: {...pane.lib, prepareModel: () => ({mechanism: {}}), CHALLENGES: [{id: 'original', mat: 'sumo'}, {id: 'replacement', mat: 'wall'}]},
         pause () {}, armChallenge () { judges.push([this.state.challenge, this.session]); },
         setState(value, done) { Object.assign(this.state, typeof value === 'function' ? value(this.state) : value); done?.(); }
     });
@@ -1133,3 +1133,41 @@ for (const failed of [false, true]) {
         assert.equal(pane.state.modelFile, 'latest.ldr');
     });
 }
+
+test('a cancelled challenge does not replace the retained mat while its catalogue request is outstanding', async () => {
+    const {pane, openText, calls, session: prior} = modelLoaderFixture();
+    const preparing = deferred();
+    const challenge = {};
+    pane.session = prior;
+    pane.challengeStart = challenge;
+    pane.state = {mat: 'wall', status: 'ready', challenge: 'wall-stop'};
+    pane.lib.catalogFor = () => preparing.promise;
+    pane.lib.prepareModel = () => ({mechanism: {}});
+    pane.lib.SimSession.fromText = () => { calls.push(['built']); return {session: null, issues: [], model: {}}; };
+    pane.lib.runBlockers = () => [];
+    const opening = openText.call(pane, '0 next', 'next.ldr', null, {mat: 'sumo', challengeRequest: challenge});
+    pane.challengeStart = null;
+    preparing.resolve();
+    await opening;
+    assert.deepEqual(calls, []);
+    assert.equal(pane.session, prior);
+    assert.equal(pane.state.mat, 'wall');
+    assert.equal(pane.state.status, 'ready');
+});
+
+test('a late shipped download from a closed challenge never enters the scene builder', async () => {
+    const downloading = deferred();
+    const challenge = {};
+    const methodSource = source.slice(source.indexOf('    async openShipped ('),
+        source.indexOf('    /** The gallery uses'));
+    const open = new Function('fetch', 'modelKey', `return ({${methodSource}}).openShipped;`)(
+        () => downloading.promise, entry => entry.file);
+    const effects = [];
+    const pane = {challengeStart: challenge, state: {status: 'ready'}, lib: {MODELS: [{file: 'wall.ldr'}], MODELS_BASE: ''},
+        setState () {}, openText: async () => { effects.push('opened'); return false; }};
+    const opening = open.call(pane, 'wall.ldr', {challengeRequest: challenge});
+    pane.challengeStart = null;
+    downloading.resolve({ok: true, text: async () => 'model'});
+    await opening;
+    assert.deepEqual(effects, []);
+});

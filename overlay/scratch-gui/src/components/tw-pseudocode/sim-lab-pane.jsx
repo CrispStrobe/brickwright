@@ -368,6 +368,15 @@ const readBest = () => {
             Number.isFinite(result.value) && result.value >= 0));
     } catch { return {}; }
 };
+const mergeChallengeBest = (betterResult, ...books) => {
+    const merged = new Map();
+    for (const book of books) {
+        for (const [id, score] of Object.entries(book)) {
+            if (betterResult(score, merged.get(id))) merged.set(id, score);
+        }
+    }
+    return Object.fromEntries(merged);
+};
 /** The real-time factor is shown below this (a timer's jitter keeps a machine that keeps up near 1). */
 const SHOW_RTF_BELOW = 0.95;
 /** Build mode recompiles the model this long after the last edit (ms), for the issues and the motion overlay. */
@@ -750,10 +759,14 @@ class SimLabPane extends React.Component {
         this.shippedRequest = null;
         this.programRequest = null;
         this.toolbarStarting = null;
+        this.challengeStart = null;
+        this.matRequest = null;
+        this.resetRequest = null;
         const errors = [];
         const attempt = cleanup => {
             try { cleanup(); } catch (error) { errors.push(error); }
         };
+        if (this.challengeRun || this.state.challenge) attempt(() => this.endChallenge());
         attempt(() => this.bindRuntime());
         if (current() && (this.state.manualOverride || this.driveHold)) attempt(() => this.setManualOverride(false));
         if (current()) attempt(() => this.releaseRadioConnection());
@@ -1750,7 +1763,8 @@ class SimLabPane extends React.Component {
     async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, preserveRcxProgram = false,
         mat, route, openInSimulate = false, challengeRequest, measurements,
         request = new AbortController(), handoff} = {}) {
-        if (this.disposed || request.signal.aborted || handoff?.isCurrent() === false) return;
+        if (this.disposed || request.signal.aborted || handoff?.isCurrent() === false ||
+            (challengeRequest && this.challengeStart !== challengeRequest)) return;
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) return false;
         if (entry.blocked) {
@@ -1767,7 +1781,8 @@ class SimLabPane extends React.Component {
         const {signal} = request;
         const sameProject = () => this.props?.vm === vm && vm?.runtime === runtime;
         const ownsScene = () => !this.disposed && !signal.aborted && this.shippedRequest === request;
-        const current = () => ownsScene() && sameProject() && handoff?.isCurrent() !== false;
+        const current = () => ownsScene() && sameProject() && handoff?.isCurrent() !== false &&
+            (!challengeRequest || this.challengeStart === challengeRequest);
         if (previous !== request) previous?.abort();
         programToCancel?.abort();
         if (!current()) return false;
@@ -2125,11 +2140,12 @@ class SimLabPane extends React.Component {
         const vm = this.props?.vm;
         const runtime = vm?.runtime;
         const prepareBeforeReplacing = route !== 'firmware' &&
-            Boolean(handoff || (shippedRequest && (this.session || this.editor)));
+            Boolean(handoff || ((shippedRequest || challengeRequest) && (this.session || this.editor)));
         let sceneCommitted = false;
         const current = () => !this.disposed && this.loadToken === token && this.shippedRequest === shippedRequest &&
             this.props?.vm === vm && vm?.runtime === runtime && (sceneCommitted ||
-                (!shippedRequest?.signal.aborted && handoff?.isCurrent() !== false));
+                (!shippedRequest?.signal.aborted && handoff?.isCurrent() !== false &&
+                    (!challengeRequest || this.challengeStart === challengeRequest)));
         // Publish this inline open before notifying the outgoing requests.
         const previous = this.shippedRequest;
         this.shippedRequest = shippedRequest;
@@ -3244,24 +3260,30 @@ class SimLabPane extends React.Component {
     /** Puts the current model on another mat (its start pose, if the mat has one) and reloads it. */
     async setMat (mat, {programRequest, challengeRequest} = {}) {
         const {session, loadToken, shippedRequest} = this;
-        if (!session) return false;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        if (!session || this.disposed || (challengeRequest && this.challengeStart !== challengeRequest)) return false;
+        if (!challengeRequest) this.challengeStart = null;
         const {modelFile, shipped, mat: originalMat} = this.state;
-        const text = this.lib.serializeModel(session.model, {name: modelFile || 'model.ldr', precision: 12});
         const request = this.matRequest = {};
+        const ownsRequest = () => !this.disposed && this.matRequest === request && this.props?.vm === vm &&
+            vm?.runtime === runtime && (!challengeRequest || this.challengeStart === challengeRequest) &&
+            (!programRequest || (this.programRequest === programRequest && !programRequest.signal.aborted));
+        const current = () => ownsRequest() && this.session === session && this.loadToken === loadToken &&
+            this.shippedRequest === shippedRequest && this.state.mat === originalMat;
+        const text = this.lib.serializeModel(session.model, {name: modelFile || 'model.ldr', precision: 12});
+        if (!current()) return false;
         this.pause({programRequest});
+        if (!current()) return false;
         const nextMat = mat || null;
         await new Promise(resolve => this.setState({}, resolve));
-        if (this.disposed || this.matRequest !== request || this.session !== session || this.loadToken !== loadToken ||
-            this.shippedRequest !== shippedRequest || this.state.mat !== originalMat ||
-            (challengeRequest && this.challengeStart !== challengeRequest) ||
-            (programRequest && (this.programRequest !== programRequest || programRequest.signal.aborted))) return false;
+        if (!current()) return false;
         // A bundled example owns its mat rebuild and still has to report readiness afterward.
         const opening = this.openText(text, modelFile, shipped, {mat: nextMat, preserveRcxProgram: true,
             ...(programRequest && {programRequest, programLoading: true}), ...(challengeRequest && {challengeRequest})});
         const {loadToken: rebuildToken, shippedRequest: rebuildRequest} = this;
         const admitted = await opening;
-        return admitted !== false && !this.disposed && this.matRequest === request &&
-            this.loadToken === rebuildToken && this.shippedRequest === rebuildRequest &&
+        return admitted !== false && ownsRequest() && this.loadToken === rebuildToken && this.shippedRequest === rebuildRequest &&
             this.state.mat === nextMat && this.state.status !== 'failed';
     }
 
@@ -3271,25 +3293,29 @@ class SimLabPane extends React.Component {
     async startChallenge (id) {
         if (!id) { this.endChallenge(); return; }
         const challenge = this.lib.CHALLENGES.find(c => c.id === id);
-        if (!challenge || !this.session) return;
-        const request = this.challengeStart = {};
+        if (!challenge || !this.session || this.disposed || (this.challengeStart?.id === id && this.challengeStart.pending)) return;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const request = this.challengeStart = {id, pending: true};
         const options = {challengeRequest: request};
-        const ownsRequest = () => !this.disposed && this.challengeStart === request;
-        let admitted;
+        const ownsRequest = () => !this.disposed && this.challengeStart === request &&
+            this.props?.vm === vm && vm?.runtime === runtime;
         try {
-            admitted = (this.state.mat || 'plain') === challenge.mat ?
+            const admitted = (this.state.mat || 'plain') === challenge.mat ?
                 await this.reset(options) : await this.setMat(challenge.mat, options);
+            if (!admitted || !ownsRequest() || !this.session || (this.state.mat || 'plain') !== challenge.mat) return;
+            const {session, shippedRequest, loadToken} = this;
+            const current = () => ownsRequest() && this.session === session && this.shippedRequest === shippedRequest &&
+                this.loadToken === loadToken && (this.state.mat || 'plain') === challenge.mat;
+            await new Promise(resolve => this.setState(() => current() ?
+                {challenge: id, challengeResult: null, challengesOpen: true} : null, resolve));
+            if (current() && this.state.challenge === id) this.armChallenge();
         } catch (error) {
-            if (ownsRequest()) this.setState({message: this.t('failed', {error: error?.message || String(error)})});
-            return;
+            if (ownsRequest()) this.setState(() => ownsRequest() ?
+                {message: this.t('failed', {error: error?.message || String(error)})} : null);
+        } finally {
+            request.pending = false;
         }
-        if (!admitted || !ownsRequest() || !this.session) return;
-        const {session, shippedRequest, loadToken} = this;
-        const current = () => ownsRequest() && this.session === session &&
-            this.shippedRequest === shippedRequest && this.loadToken === loadToken;
-        await new Promise(resolve => this.setState(() => current() ?
-            {challenge: id, challengeResult: null, challengesOpen: true} : null, resolve));
-        if (current() && this.state.challenge === id) this.armChallenge();
     }
 
     /** Hide the panel and retire a pending setup without ending an active run. */
@@ -3300,71 +3326,93 @@ class SimLabPane extends React.Component {
 
     /** A fresh judge for the challenge under way (after a start or a Reset: the robot is at the start). */
     armChallenge () {
-        if (!this.state.challenge) return;
-        this.challengeRun = this.lib.createChallengeRun(this.state.challenge);
-        this.challengeSession = this.session;
+        const {challenge, mat} = this.state;
+        const {session, challengeRun: previous} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        if (!challenge || !session || this.disposed) return;
+        const run = this.lib.createChallengeRun(challenge);
+        if (this.disposed || this.session !== session || this.state.challenge !== challenge || this.state.mat !== mat ||
+            this.challengeRun !== previous || this.props?.vm !== vm || vm?.runtime !== runtime || (run.challenge.mat && run.challenge.mat !== (mat || 'plain'))) return;
+        this.challengeRun = run;
+        this.challengeSession = session;
         this.challengeFrom = null;
         this.challengeLast = null;
-        this.setState({challengeResult: null});
+        this.setState(() => !this.disposed && this.challengeRun === run && this.session === session &&
+            this.props?.vm === vm && vm?.runtime === runtime ? {challengeResult: null} : null);
     }
 
     endChallenge ({preserveRequest = false} = {}) {
         if (!preserveRequest) this.challengeStart = null;
         this.challengeRun = null;
         this.challengeSession = null;
+        this.challengeFrom = null;
+        this.challengeLast = null;
         this.setState({challenge: null, challengeResult: null});
     }
 
     /** What the judge sees: the robot's outline on the floor (its parts' collider corners, metres) and which of the mat's obstacles it touches. */
     challengeObservation (tS) {
-        const api = this.api;
+        const {api, view} = this;
+        if (!api) return null;
+        const mat = this.state.mat || 'plain';
         const parts = api.parts();
         const points = parts.flatMap(p => api.partOutline(p.id));
         const touching = {};
-        for (const o of this.lib.createMat(this.state.mat || 'plain').obstacles) {
+        for (const o of this.lib.createMat(mat).obstacles) {
             touching[o.id] = parts.some(p => api.touching(p.id, o.id));
         }
         // What the pens have drawn (view/pen-layer.js), for "Draw a square".
-        const drawing = this.view?.floorPenStrokes() ?? [];
+        const drawing = view?.floorPenStrokes() ?? [];
         return {tS, points, touching, drawing};
     }
 
     judgeChallenge () {
-        const t = this.session?.time;
-        if (!this.challengeRun || !Number.isFinite(t) || t < 0 || this.state?.replayAt != null) return;
+        const {session, api, view} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const t = session?.time;
+        let run = this.challengeRun;
+        const {challenge, mat, status, replayAt} = this.state || {};
+        if (this.disposed || !run || session?.failed || !Number.isFinite(t) || t < 0 || replayAt != null ||
+            (run.challenge?.mat && run.challenge.mat !== (mat || 'plain')) ||
+            (challenge !== undefined && challenge !== run.challenge?.id)) return;
+        const ownsRun = () => !this.disposed && this.session === session && this.challengeRun === run &&
+            this.props?.vm === vm && vm?.runtime === runtime && this.state?.challenge === challenge && this.state?.mat === mat;
+        const canObserve = () => ownsRun() && !session.failed && this.api === api && this.view === view && session.time === t &&
+            this.state?.status === status && this.state?.replayAt == null;
         const sampled = Number.isFinite(this.challengeLast);
-        const replacedSession = this.challengeSession && this.challengeSession !== this.session;
-        const restarted = replacedSession || (sampled && t < this.challengeLast);
-        if (restarted) this.challengeRun = this.lib.createChallengeRun(this.challengeRun.challenge.id);
-        this.challengeSession = this.session;
-        const run = this.challengeRun;
-        if (!Number.isFinite(this.challengeFrom) || restarted) this.challengeFrom = t;
+        const restarted = (this.challengeSession && this.challengeSession !== session) || (sampled && t < this.challengeLast);
         if (sampled && !restarted && t - this.challengeLast < CHALLENGE_STEP_MS) return;
+        const candidate = restarted ? this.lib.createChallengeRun(run.challenge.id) : run;
+        if (candidate.result.status !== 'running' || !canObserve()) return;
+        const from = !Number.isFinite(this.challengeFrom) || restarted ? t : this.challengeFrom;
+        const observation = this.challengeObservation((t - from) / 1000);
+        if (!canObserve() || observation == null) return;
+        if (restarted) run = this.challengeRun = candidate;
+        this.challengeSession = session;
+        this.challengeFrom = from;
         this.challengeLast = t;
         const before = run.result;
-        const r = run.step(this.challengeObservation((t - this.challengeFrom) / 1000));
-        if (r.status !== 'running') {
-            this.challengeRun = null;
-            if (r.status === 'done') this.keepBest(run.challenge, r);
-            this.pause();
+        const result = run.step(observation);
+        if (!canObserve()) return;
+        if (restarted || result.status !== before.status || result.progress !== before.progress ||
+            Math.round(result.timeS * 10) !== Math.round(before.timeS * 10)) {
+            this.setState(() => ownsRun() ? {challengeResult: result} : null);
         }
-        if (restarted || r.status !== before.status || r.progress !== before.progress ||
-            Math.round(r.timeS * 10) !== Math.round(before.timeS * 10)) this.setState({challengeResult: r});
+        if (result.status !== 'running' && ownsRun()) {
+            if (result.status === 'done') this.keepBest(run.challenge, result);
+            if (ownsRun()) this.pause();
+        }
     }
 
     keepBest (challenge, r) {
-        const stored = readBest();
         const {betterResult} = this.lib;
-        this.setState(({challengeBest}) => {
-            const best = {...stored};
-            for (const [id, result] of Object.entries(challengeBest)) {
-                if (betterResult(result, best[id])) best[id] = result;
-            }
-            if (betterResult(r, best[challenge.id])) best[challenge.id] = {stars: r.stars, value: r.value};
-            return {challengeBest: best};
-        }, () => {
+        const result = {[challenge.id]: {stars: r.stars, value: r.value}};
+        this.setState(({challengeBest}) => ({challengeBest: mergeChallengeBest(betterResult, readBest(), challengeBest, result)}), () => {
             try {
-                localStorage.setItem(CHALLENGE_BEST_KEY, JSON.stringify(this.state.challengeBest));
+                const best = mergeChallengeBest(betterResult, readBest(), this.state.challengeBest);
+                localStorage.setItem(CHALLENGE_BEST_KEY, JSON.stringify(best));
             } catch { /* the current device may block local storage */ }
         });
     }
@@ -3539,9 +3587,20 @@ class SimLabPane extends React.Component {
     }
 
     async reset ({challengeRequest} = {}) {
-        if (!this.session) return false;
+        const {session, loadToken: previousLoad, shippedRequest: previousModel} = this;
+        const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        if (!session || this.disposed || (challengeRequest && this.challengeStart !== challengeRequest)) return false;
+        if (!challengeRequest) this.challengeStart = null;
+        const request = this.resetRequest = {};
+        const ownsReset = () => !this.disposed && this.resetRequest === request && this.props?.vm === vm &&
+            vm?.runtime === runtime && (!challengeRequest || this.challengeStart === challengeRequest);
+        const current = () => ownsReset() && this.session === session &&
+            this.loadToken === previousLoad && this.shippedRequest === previousModel;
         if (this.state.status === 'running') this.pause();
+        if (!current()) return false;
         this.hub.stopAll?.();
+        if (!current()) return false;
         const {modelFile, shipped, challenge} = this.state;
         // The same model in a fresh world keeps its measurements. They are remembered by model text, and
         // a shipped model back from Build is the editor's serialisation, not the file Reset fetches again.
@@ -3551,10 +3610,9 @@ class SimLabPane extends React.Component {
         if (!opening) return false;
         const {loadToken, shippedRequest} = this;
         const admitted = await opening;
-        if (admitted === false || this.disposed || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
+        if (admitted === false || !ownsReset() || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
             this.shippedRequest !== shippedRequest || (!shipped && this.loadToken !== loadToken)) return false;
-        if (challengeRequest) return this.challengeStart === challengeRequest;
-        this.armChallenge();
+        if (!challengeRequest) this.armChallenge();
         return true;
     }
 
