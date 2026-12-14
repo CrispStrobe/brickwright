@@ -1229,12 +1229,12 @@ for (const superseded of [false, true]) {
     test(`closing a lesson ${superseded ? 'preserves a newer' : 'aborts its own'} program load`, async () => {
         const {p, events} = make();
         const request = new AbortController();
-        const program = new AbortController();
+        let program;
         const started = gate();
         const loading = gate();
         const newer = new AbortController();
-        p.loadExample = () => {
-            p.programRequest = program;
+        p.loadExample = ({request: incoming}) => {
+            program = p.programRequest = incoming ?? new AbortController();
             p.state.programLoading = true;
             started.resolve();
             return loading.promise;
@@ -1243,7 +1243,7 @@ for (const superseded of [false, true]) {
         await started.promise;
         if (superseded) p.programRequest = newer;
         request.abort();
-        assert.equal(program.signal.aborted, !superseded);
+        assert.equal(program.signal.aborted, true);
         assert.equal(newer.signal.aborted, false);
         assert.equal(p.state.programLoading, superseded);
         loading.resolve(false);
@@ -2026,4 +2026,270 @@ test('Meridian model and source are fetched once and passed intact to scene and 
         entry => entry.file);
     assert.notEqual(await loader.call(p, 'meridian-linkage.mpd', {includeProgram: true, updateTitle: true}), false);
     assert.deepEqual(events, [model, program, 'pause', 'Example']);
+});
+
+test('a queued Code example is visible before notifying the outgoing picker', () => {
+    const runtime = {};
+    const replies = [];
+    const latest = {example: 'latest'};
+    queueRobotLabExample(runtime, {example: 'old', onResult (reply) {
+        replies.push(['old', reply]);
+        queueRobotLabExample(runtime, latest);
+    }});
+    const middle = {example: 'middle', onResult: reply => replies.push(['middle', reply])};
+    assert.equal(queueRobotLabExample(runtime, middle), false);
+    assert.equal(takeRobotLabExample(runtime), latest);
+    assert.deepEqual(replies, [['old', {ok: false, cancelled: true}], ['middle', {ok: false, cancelled: true}]]);
+});
+
+for (const invalidatedBy of ['abort', 'selection change']) {
+    test(`a queued Code example settles when the outgoing picker triggers ${invalidatedBy}`, () => {
+        const runtime = {};
+        const controller = new AbortController();
+        const results = [];
+        let current = true;
+        queueRobotLabExample(runtime, {example: 'old', onResult () {
+            if (invalidatedBy === 'abort') controller.abort();
+            else current = false;
+        }});
+        const detail = {example: 'replacement', signal: controller.signal, isCurrent: () => current,
+            onResult: reply => results.push(reply)};
+        assert.equal(queueRobotLabExample(runtime, detail), false);
+        assert.equal(takeRobotLabExample(runtime), null);
+        assert.deepEqual(results, [{ok: false, cancelled: true}]);
+    });
+}
+
+test('repeating a queued Code request keeps one abort listener and delivers one reply', () => {
+    const runtime = {};
+    const controller = new AbortController();
+    const results = [];
+    const detail = {example: 'same', signal: controller.signal, onResult: reply => results.push(reply)};
+    assert.equal(queueRobotLabExample(runtime, detail), true);
+    assert.equal(queueRobotLabExample(runtime, detail), true);
+    assert.deepEqual(results, []);
+    controller.abort();
+    assert.equal(takeRobotLabExample(runtime), null);
+    assert.deepEqual(results, [{ok: false, cancelled: true}]);
+});
+
+test('a detached Code abort handler cannot cancel a later queue record using the same detail', () => {
+    const runtime = {};
+    const listeners = [];
+    const replies = [];
+    const detail = {example: 'same', signal: {addEventListener: (_name, listener) => listeners.push(listener),
+        removeEventListener () {}}, onResult: reply => replies.push(reply)};
+    queueRobotLabExample(runtime, detail);
+    takeRobotLabExample(runtime);
+    queueRobotLabExample(runtime, detail);
+    listeners[0]();
+    assert.equal(runtime.bwRobotLabCodeExample?.detail, detail);
+    assert.deepEqual(replies, []);
+    listeners[1]();
+    assert.equal(takeRobotLabExample(runtime), null);
+    assert.deepEqual(replies, [{ok: false, cancelled: true}]);
+});
+
+test('a stale unclaimed Code event leaves the newer queued selection available', async () => {
+    const runtime = {};
+    const replies = [];
+    const latest = {example: 'latest', onResult: reply => replies.push(['latest', reply])};
+    queueRobotLabExample(runtime, latest);
+    const pane = Object.assign(new RequestedExampleHost(), {api: {}, props: {vm: {runtime}},
+        openGalleryExample: () => assert.fail('an obsolete example reached the gallery')});
+    await pane.openRequestedCodeExample({detail: {example: 'old', isCurrent: () => false,
+        onResult: reply => replies.push(['old', reply])}});
+    assert.equal(takeRobotLabExample(runtime), latest);
+    assert.deepEqual(replies, [['old', {ok: false, cancelled: true}]]);
+});
+
+test('a repeated live handoff opens the scene and acknowledges Code once', async () => {
+    const waiting = gate();
+    const opened = [];
+    const replies = [];
+    const detail = {example: 'scene', onResult: reply => replies.push(reply)};
+    const pane = Object.assign(new RequestedExampleHost(), {api: {}, props: {vm: {runtime: {}}},
+        openGalleryExample (key, _program, request) {
+            opened.push(key);
+            this.shippedRequest = request;
+            return waiting.promise;
+        }});
+    const first = pane.openRequestedCodeExample({detail});
+    const repeated = pane.openRequestedCodeExample({detail});
+    waiting.resolve(true);
+    await Promise.all([first, repeated]);
+    assert.deepEqual(opened, ['scene']);
+    assert.deepEqual(replies, [{ok: true}]);
+});
+
+for (const [outcome, expected] of [
+    ['compile failed', {ok: false, error: 'Bad RCX source'}],
+    ['no hub', {ok: false, error: 'An RCX is required'}],
+    ['replaced runtime', {ok: false, cancelled: true}],
+    ['replaced hub on run', {ok: false, cancelled: true}]
+]) {
+    test(`a Code request receives the actual RCX result when the scene reports ${outcome}`, async () => {
+        const waiting = gate();
+        const replies = [];
+        const vm = {runtime: {}};
+        let hub = outcome === 'no hub' ? null : {status: 'idle'};
+        let runs = 0;
+        const pane = Object.assign(new RequestedExampleHost(), {api: {}, props: {vm}, session: {},
+            rcxHub: () => hub,
+            text: {rcxExampleNeedsHub: 'An RCX is required', exampleFailedUnknown: 'No details'},
+            setState: applyState, state: {},
+            async openGalleryExample (_key, _program, request) { this.shippedRequest = request; return true; },
+            loadRcxExample (_source, _current, _publish, onFailure) {
+                if (outcome === 'compile failed') {
+                    onFailure?.('Bad RCX source');
+                    return false;
+                }
+                return waiting.promise;
+            },
+            runRcx () { runs++; hub = {status: 'idle'}; }});
+        const opening = pane.openRequestedCodeExample({detail: {example: 'rcx-demo', source: 'task main() {}',
+            onResult: reply => replies.push(reply)}});
+        await Promise.resolve();
+        if (outcome === 'replaced runtime') vm.runtime = {};
+        waiting.resolve(true);
+        await opening;
+        assert.deepEqual(replies, [expected]);
+        assert.equal(runs, outcome === 'replaced hub on run' ? 1 : 0);
+    });
+}
+
+for (const mode of ['gallery', 'dropdown', 'file import', 'inline']) {
+    test(`opening via ${mode} cannot overwrite a model and program opened by an outgoing cancellation`, async () => {
+        const old = new AbortController();
+        const latest = new AbortController();
+        const latestProgram = new AbortController();
+        const {p, builds} = make();
+        const previousProgram = new AbortController();
+        const opens = [];
+        p.props.vm = {runtime: {}};
+        p.shippedRequest = old;
+        p.programRequest = previousProgram;
+        p.loadToken = {};
+        p.memoryWrites = 0;
+        p.rememberMeasurementHistory = () => { p.memoryWrites++; throw new Error('obsolete open'); };
+        p.openShipped = async () => { opens.push('gallery'); return true; };
+        p.closeExamples = () => opens.push('close');
+        p.text = {...p.text, fileErrors: {}};
+        p.t = (_key, {error}) => error;
+        old.signal.addEventListener('abort', () => {
+            p.shippedRequest = latest;
+            p.programRequest = latestProgram;
+            p.loadToken = {};
+        });
+        if (mode === 'gallery') {
+            const open = paneMethod('async openGalleryExample (', '    closeExamples ()', {modelKey: entry => entry.file});
+            await open.call(p, 'example.ldr', false);
+        } else if (mode === 'dropdown') {
+            await openShipped.call(p, 'example.ldr');
+        } else if (mode === 'file import') {
+            const open = paneMethod('async openImported (event)', '    async openText (');
+            await open.call(p, {target: {files: [{name: 'model.ldr', arrayBuffer: async () => {
+                opens.push('read');
+                return new ArrayBuffer(0);
+            }}]}});
+        } else {
+            const open = paneMethod('async openText (', '\n    /**');
+            await open.call(p, 'model', 'scene.ldr');
+        }
+        assert.equal(p.shippedRequest, latest);
+        assert.equal(p.programRequest, latestProgram);
+        assert.equal(latestProgram.signal.aborted, false);
+        assert.equal(previousProgram.signal.aborted, true);
+        assert.deepEqual(opens, []);
+        assert.deepEqual(builds, []);
+        assert.equal(p.memoryWrites, 0);
+    });
+}
+
+test('a program load stops before fetching if cancellation started a newer program', async () => {
+    const old = new AbortController();
+    const latest = new AbortController();
+    const entry = {example: 'old.blocks.json'};
+    const fetched = [];
+    const start = paneMethod('async loadExample (', '\n    /**', {fetch: async url => {
+        fetched.push(url);
+        return {ok: true, text: async () => '{}'};
+    }});
+    const pane = {programRequest: old, props: {vm: {runtime: {}}}, lib: {PROGRAMS_BASE: ''},
+        state: {programLoading: true}, setState: applyState, shippedModel: () => entry,
+        loadBlocksExample: async () => false};
+    old.signal.addEventListener('abort', () => { pane.programRequest = latest; });
+    assert.equal(await start.call(pane), false);
+    assert.equal(pane.programRequest, latest);
+    assert.equal(pane.state.programLoading, true);
+    assert.deepEqual(fetched, []);
+});
+
+test('trying to load a model with no example leaves the pending program alone', async () => {
+    const pending = new AbortController();
+    const start = paneMethod('async loadExample (', '\n    /**');
+    const pane = {programRequest: pending, shippedModel: () => ({})};
+    assert.equal(await start.call(pane), false);
+    assert.equal(pane.programRequest, pending);
+    assert.equal(pending.signal.aborted, false);
+});
+
+test('an invalid Code editor acknowledgement fails the example and clears the loading state', async () => {
+    const start = paneMethod('async loadExample (', '\n    /**', {CustomEvent, window: {
+        dispatchEvent: event => event.detail.onComplete(undefined)
+    }});
+    const entry = {example: 'scene.bw'};
+    const pane = {props: {vm: {}}, state: {}, text: {exampleFailedUnknown: 'No details'},
+        setState: applyState, shippedModel: () => entry, t: (_key, {error}) => error};
+    assert.equal(await start.call(pane, {preparedProgram: {code: 'DEVICE SPIKE'}}), false);
+    assert.deepEqual(pane.state, {programLoading: false, message: 'No details'});
+});
+
+test('changing the runtime while model data arrives prevents the old model from reaching the scene', async () => {
+    const waiting = gate();
+    const {p, builds} = make();
+    p.props.vm = {runtime: {}};
+    const open = paneMethod('async openShipped (', '\n    /**', {modelKey: entry => entry.file,
+        fetch: () => waiting.promise});
+    const opening = open.call(p, 'example.ldr');
+    p.props.vm.runtime = {};
+    waiting.resolve({ok: true, text: async () => 'model text'});
+    await opening;
+    assert.deepEqual(builds, []);
+});
+
+test('an RCX target listener that replaces the scene prevents sending the compiled image', async () => {
+    const sends = [];
+    let current = true;
+    const load = paneMethod('async loadRcxExample (', '\n    /**', {
+        CustomEvent, window: {dispatchEvent () {}}
+    });
+    const pane = {props: {vm: {runtime: {
+        nqcCompile: async () => ({ok: true, bytes: Uint8Array.of(1)}),
+        rcxDownload: async (bytes, options) => { sends.push([bytes, options]); return {ok: true}; }
+    }}}, lib: {ROBOT_LAB_RCX_TARGET: 'lab', selectRcxTarget () { current = false; }}};
+    assert.equal(await load.call(pane, 'task main() {}', () => current), false);
+    assert.deepEqual(sends, []);
+});
+
+test('closing a lesson cannot abort a newer standalone program started during its own load', async () => {
+    const {p} = make();
+    const lesson = new AbortController();
+    const latest = new AbortController();
+    const loading = gate();
+    const started = gate();
+    p.loadExample = ({request} = {}) => {
+        p.programRequest = latest;
+        p.state.programLoading = true;
+        started.resolve(request);
+        return loading.promise;
+    };
+    const opening = openShipped.call(p, 'example.ldr', {includeProgram: true, request: lesson});
+    const program = await started.promise;
+    lesson.abort();
+    assert.equal(latest.signal.aborted, false);
+    assert.equal(program?.signal.aborted, true);
+    assert.equal(p.state.programLoading, true);
+    loading.resolve(false);
+    assert.equal(await opening, false);
 });

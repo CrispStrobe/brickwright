@@ -33,6 +33,12 @@ export function takeRobotLabExample (runtime) {
 }
 
 export function queueRobotLabExample (runtime, detail) {
+    const existing = runtime?.bwRobotLabCodeExample;
+    if (existing?.detail === detail) {
+        if (robotExampleIsCurrent(detail)) return true;
+        existing.cancel();
+        return false;
+    }
     if (!robotExampleIsCurrent(detail)) {
         detail.onResult?.({ok: false, cancelled: true});
         return false;
@@ -41,14 +47,17 @@ export function queueRobotLabExample (runtime, detail) {
         detail.onResult?.({ok: false, error: 'The Robot Lab project is unavailable.'});
         return false;
     }
-    takeRobotLabExample(runtime)?.onResult?.({ok: false, cancelled: true});
-    const cancel = () => {
-        if (runtime.bwRobotLabCodeExample?.detail === detail) {
-            takeRobotLabExample(runtime);
-            detail.onResult?.({ok: false, cancelled: true});
-        }
-    };
-    runtime.bwRobotLabCodeExample = {detail, cancel};
-    detail.signal?.addEventListener('abort', cancel, {once: true});
-    return true;
+    const previous = takeRobotLabExample(runtime);
+    const queued = {detail, cancel: () => {
+        if (runtime.bwRobotLabCodeExample !== queued) return;
+        takeRobotLabExample(runtime);
+        detail.onResult?.({ok: false, cancelled: true});
+    }};
+    runtime.bwRobotLabCodeExample = queued;
+    detail.signal?.addEventListener('abort', queued.cancel, {once: true});
+    previous?.onResult?.({ok: false, cancelled: true});
+    if (runtime.bwRobotLabCodeExample !== queued) return false;
+    if (robotExampleIsCurrent(detail)) return true;
+    queued.cancel();
+    return false;
 }

@@ -180,6 +180,7 @@ const TEXT = {
         route: 'Program', routeScratch: 'SPIKE blocks', routeFirmware: 'SPIKE firmware (desktop)',
         rcxTarget: 'RCX downloads go to', rcxTargetTower: 'IR tower (a real RCX)', rcxTargetLab: 'Robot Lab RCX',
         rcxNoProgram: 'The RCX has no program yet. Load the example, or choose "Robot Lab RCX" and send one from the NQC tab or the RCX blocks.',
+        rcxExampleNeedsHub: 'The example requires a virtual RCX in the scene.',
         rcxFailed: 'The RCX program could not be loaded: {error}',
         routeUnavailable: 'Not available: this build has no managed Renode runtime with lockstep.',
         realTime: '{f}× real time', firmwareFailed: 'Could not start the SPIKE firmware: {error}',
@@ -311,6 +312,7 @@ const TEXT = {
         route: 'Programm', routeScratch: 'SPIKE-Blöcke', routeFirmware: 'SPIKE-Firmware (Desktop)',
         rcxTarget: 'RCX-Übertragung an', rcxTargetTower: 'IR-Tower (ein echter RCX)', rcxTargetLab: 'Robot-Lab-RCX',
         rcxNoProgram: 'Der RCX hat noch kein Programm. Lade das Beispiel, oder wähle „Robot-Lab-RCX“ und übertrage eines aus dem NQC-Tab oder mit den RCX-Blöcken.',
+        rcxExampleNeedsHub: 'Das Beispiel benötigt einen virtuellen RCX in der Szene.',
         rcxFailed: 'Das RCX-Programm konnte nicht geladen werden: {error}',
         routeUnavailable: 'Nicht verfügbar: Dieser Build hat keine verwaltete Renode-Laufzeit mit Lockstep.',
         realTime: '{f}× Echtzeit', firmwareFailed: 'Die SPIKE-Firmware konnte nicht starten: {error}',
@@ -623,16 +625,19 @@ class SimLabPane extends React.Component {
         const example = event ? event.detail : queued;
         if (!example?.example) return;
         event?.preventDefault?.();
-        const waiting = takeRobotLabExample(runtime);
-        if (waiting && waiting !== example) waiting.onResult?.({ok: false, cancelled: true});
         const cancelled = {ok: false, cancelled: true};
+        if (queued === example) takeRobotLabExample(runtime);
+        const handled = this.handledCodeExamples ??= new WeakSet();
+        if (handled.has(example)) return;
+        handled.add(example);
         if (!robotExampleIsCurrent(example)) return example.onResult?.(cancelled);
         if (this.exampleHostError) return example.onResult?.({ok: false, error: this.exampleHostError});
+        const waiting = queued && queued !== example ? takeRobotLabExample(runtime) : null;
 
         const previous = this.shippedRequest;
         const request = new AbortController();
         const ownsEditor = () => !this.disposed && !request.signal.aborted && this.props.vm === vm &&
-            robotExampleIsCurrent(example);
+            vm?.runtime === runtime && robotExampleIsCurrent(example);
         const ownsRequest = () => ownsEditor() && this.shippedRequest === request;
         let settled = false;
         const finish = result => {
@@ -648,16 +653,22 @@ class SimLabPane extends React.Component {
         request.signal.addEventListener('abort', cancel, {once: true});
         try {
             const handoff = example.onResult && {isCurrent: ownsEditor, applySource: example.applySource, device: example.device};
-            const opened = await this.openGalleryExample(example.example, !example.source, request, {
+            const opening = this.openGalleryExample(example.example, !example.source, request, {
                 closeGallery: false, handoff
             });
-            if (!opened || !ownsRequest()) return finish(cancelled);
+            waiting?.onResult?.(cancelled);
+            if (!await opening || !ownsRequest()) return finish(cancelled);
             if (example.source) {
                 const hub = this.rcxHub();
-                if (!hub) return;
+                if (!hub) throw new Error(this.text.rcxExampleNeedsHub);
                 const {session} = this;
                 const current = () => ownsRequest() && this.session === session && this.rcxHub() === hub;
-                if (await this.loadRcxExample(example.source, current) && current() && hub.status === 'idle') this.runRcx();
+                let failure;
+                const loaded = await this.loadRcxExample(example.source, current, undefined, message => { failure = message; });
+                if (!current()) return finish(cancelled);
+                if (!loaded) return finish({ok: false, error: failure || this.text.exampleFailedUnknown});
+                if (hub.status === 'idle') this.runRcx();
+                if (!current()) return finish(cancelled);
             }
             finish({ok: true});
         } catch (error) {
@@ -1703,15 +1714,21 @@ class SimLabPane extends React.Component {
             return false;
         }
         const vm = this.props?.vm;
-        if (this.shippedRequest !== request) this.shippedRequest?.abort();
+        const runtime = vm?.runtime;
+        const previous = this.shippedRequest;
+        const programToCancel = this.programRequest;
         this.shippedRequest = request;
-        this.programRequest?.abort();
         this.programRequest = null;
-        this.setState({programLoading: false});
         const file = entry.file;
         const {signal} = request;
+        const sameProject = () => this.props?.vm === vm && vm?.runtime === runtime;
         const ownsScene = () => !this.disposed && !signal.aborted && this.shippedRequest === request;
-        const current = () => ownsScene() && this.props?.vm === vm && handoff?.isCurrent() !== false;
+        const current = () => ownsScene() && sameProject() && handoff?.isCurrent() !== false;
+        if (previous !== request) previous?.abort();
+        programToCancel?.abort();
+        if (!current()) return false;
+        if (!this.programRequest) this.setState({programLoading: false});
+        if (!current()) return false;
         let text;
         let preparedProgram;
         const blocksExample = includeProgram && entry.example?.endsWith('.blocks.json');
@@ -1767,30 +1784,28 @@ class SimLabPane extends React.Component {
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
         if (!ownsScene()) {
-            if (!this.disposed && signal.aborted && this.shippedRequest === request && this.props?.vm === vm &&
+            if (!this.disposed && signal.aborted && this.shippedRequest === request && sameProject() &&
                 !this.programRequest && includeProgram && entry.example) this.setState({programLoading: false});
             return;
         }
         if (this.state.status === 'failed') return;
-        if (this.props?.vm !== vm) {
+        if (!sameProject()) {
             if (includeProgram && entry.example) this.setState({programLoading: false});
             return false;
         }
         if (includeProgram && entry.example) {
             if (!current()) { this.setState({programLoading: false}); return false; }
-            const loading = this.loadExample({handoff, preparedProgram});
-            const program = this.programRequest;
+            const program = new AbortController();
             const cancelProgram = () => {
-                if (!program || this.programRequest !== program) return;
                 program.abort();
-                if (!this.disposed && this.shippedRequest === request && this.props?.vm === vm) {
+                if (!this.disposed && this.shippedRequest === request && sameProject() && this.programRequest === program) {
                     this.setState({programLoading: false});
                 }
             };
             signal.addEventListener('abort', cancelProgram, {once: true});
             if (signal.aborted) cancelProgram();
             try {
-                if (!(await loading)) return false;
+                if (!await this.loadExample({handoff, preparedProgram, request: program})) return false;
             } finally {
                 signal.removeEventListener('abort', cancelProgram);
             }
@@ -1809,12 +1824,16 @@ class SimLabPane extends React.Component {
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) throw new Error(this.text.failed);
         if (entry.blocked) throw new Error(entry.intro?.[this.locale] || entry.intro?.en || this.text.failed);
-        this.shippedRequest?.abort();
-        this.programRequest?.abort();
+        const runtime = vm?.runtime;
+        const previous = this.shippedRequest;
+        const programToCancel = this.programRequest;
         this.shippedRequest = request;
-        const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request && this.props?.vm === vm &&
-            handoff?.isCurrent() !== false;
+        const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request &&
+            this.props?.vm === vm && vm?.runtime === runtime && handoff?.isCurrent() !== false;
         try {
+            if (previous !== request) previous?.abort();
+            programToCancel?.abort();
+            if (!current()) return false;
             await new Promise(resolve => this.setState({message: ''}, resolve));
             if (!current()) return false;
             const opened = await this.openShipped(key, {includeProgram, updateTitle: true, mat: entry.mat || null,
@@ -1891,16 +1910,18 @@ class SimLabPane extends React.Component {
      * Code tab, built into blocks as the arena's reference solutions are; the robot goes
      * onto the mat the program is written for.
      */
-    async loadExample ({onlyIfEmpty = false, onReady, handoff, preparedProgram} = {}) {
-        this.programRequest?.abort();
-        const request = this.programRequest = new AbortController();
+    async loadExample ({onlyIfEmpty = false, onReady, handoff, preparedProgram, request = new AbortController()} = {}) {
         const entry = this.shippedModel();
-        if (!entry?.example) return false;
+        if (this.disposed || request.signal.aborted || !entry?.example || handoff?.isCurrent() === false) return false;
         const vm = this.props?.vm;
+        const runtime = vm?.runtime;
+        const previous = this.programRequest;
+        this.programRequest = request;
         const {loadToken, shippedRequest} = this;
         const {signal} = request;
+        const sameProject = () => this.props?.vm === vm && vm?.runtime === runtime;
         const matchesEntry = () => !this.disposed && !signal.aborted && this.programRequest === request &&
-            this.props?.vm === vm && this.shippedModel() === entry && handoff?.isCurrent() !== false;
+            sameProject() && this.shippedModel() === entry && handoff?.isCurrent() !== false;
         const current = () => matchesEntry() &&
             this.loadToken === loadToken && this.shippedRequest === shippedRequest;
         const fail = error => {
@@ -1913,11 +1934,14 @@ class SimLabPane extends React.Component {
         const blocksExample = entry.example.endsWith('.blocks.json');
         const target = blocksExample ? preparedProgram?.target ?? vm?.editingTarget : null;
         signal.addEventListener('abort', () => {
-            if (!this.disposed && this.programRequest === request && this.props?.vm === vm) {
+            if (!this.disposed && this.programRequest === request && sameProject()) {
                 this.setState({programLoading: false});
             }
         }, {once: true});
+        previous?.abort();
+        if (!current()) return false;
         this.setState({programLoading: true});
+        if (!current()) return false;
         let code = preparedProgram?.code;
         try {
             if (code === undefined) {
@@ -1941,18 +1965,20 @@ class SimLabPane extends React.Component {
             let cancel;
             try {
                 return await new Promise((resolve, reject) => {
+                    if (!current()) return resolve(false);
                     cancel = () => resolve(false);
                     signal.addEventListener('abort', cancel, {once: true});
                     window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {
                         detail: {code, lang, device: handoff?.device, source: `sim-lab:${entry.file}`, signal, isCurrent: current,
                             applySource: handoff?.applySource, onComplete: result => {
-                                if (result.ok || result.cancelled) resolve(result.ok);
-                                else reject(new Error(result.message));
+                                if (!current() || result?.cancelled) resolve(false);
+                                else if (result?.ok === true) resolve(true);
+                                else reject(new Error(result?.message || this.text.exampleFailedUnknown));
                             }}
                     }));
                 });
             } finally {
-                signal.removeEventListener('abort', cancel);
+                if (cancel) signal.removeEventListener('abort', cancel);
             }
         };
         try {
@@ -2002,14 +2028,18 @@ class SimLabPane extends React.Component {
         event.target.value = '';
         if (!f || this.disposed) return;
         const vm = this.props?.vm;
-        this.shippedRequest?.abort();
-        if (this.programRequest) {
-            this.programRequest.abort();
-            this.programRequest = null;
-            this.setState({programLoading: false});
-        }
+        const runtime = vm?.runtime;
+        const previous = this.shippedRequest;
+        const programToCancel = this.programRequest;
         const request = this.shippedRequest = new AbortController();
-        const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request && this.props?.vm === vm;
+        this.programRequest = null;
+        const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request &&
+            this.props?.vm === vm && vm?.runtime === runtime;
+        previous?.abort();
+        programToCancel?.abort();
+        if (!current()) return;
+        if (programToCancel && !this.programRequest) this.setState({programLoading: false});
+        if (!current()) return;
         try {
             const bytes = new Uint8Array(await f.arrayBuffer());
             if (!current()) return;
@@ -2047,31 +2077,34 @@ class SimLabPane extends React.Component {
         if (this.disposed || handoff?.isCurrent() === false || (shippedRequest !== null &&
             (this.shippedRequest !== shippedRequest || shippedRequest.signal?.aborted))) return false;
         if (challengeRequest && this.challengeStart !== challengeRequest) return false;
-        // Inline/UI opens supersede pending shipped fetches. The owning shipped
-        // loader retains its identity for its later program/title publication.
-        if (shippedRequest === null) {
-            this.shippedRequest?.abort();
-            if (this.programRequest && this.programRequest !== programRequest) {
-                this.programRequest.abort();
-                this.programRequest = null;
-                this.setState({programLoading: false});
-            }
-        }
-        this.shippedRequest = shippedRequest;
-        try { this.rememberMeasurementHistory(); } catch (error) {
-            this.setState({message: error.message});
-            return false;
-        }
-        if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
-        const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
         const token = this.loadToken = {};
         const vm = this.props?.vm;
+        const runtime = vm?.runtime;
         const prepareBeforeReplacing = route !== 'firmware' &&
             Boolean(handoff || (shippedRequest && (this.session || this.editor)));
         let sceneCommitted = false;
         const current = () => !this.disposed && this.loadToken === token && this.shippedRequest === shippedRequest &&
-            this.props?.vm === vm && (sceneCommitted ||
+            this.props?.vm === vm && vm?.runtime === runtime && (sceneCommitted ||
                 (!shippedRequest?.signal.aborted && handoff?.isCurrent() !== false));
+        // Publish this inline open before notifying the outgoing requests.
+        const previous = this.shippedRequest;
+        this.shippedRequest = shippedRequest;
+        if (shippedRequest === null) {
+            const programToCancel = this.programRequest !== programRequest ? this.programRequest : null;
+            if (programToCancel) this.programRequest = null;
+            previous?.abort();
+            programToCancel?.abort();
+            if (!current()) return false;
+            if (programToCancel && !this.programRequest) this.setState({programLoading: false});
+        }
+        if (!current()) return false;
+        try { this.rememberMeasurementHistory(); } catch (error) {
+            if (current()) this.setState({message: error.message});
+            return false;
+        }
+        if (!current()) return false;
+        if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
+        const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
         const reportLoadFailure = error => {
             if (current()) this.setState({...(sceneCommitted && {status: 'failed'}),
                 programLoading: false, message: this.t('failed', {error: error.message})});
@@ -2706,13 +2739,15 @@ class SimLabPane extends React.Component {
     }
 
     /** An NQC example: into the NQC tab, compiled, and downloaded to the Lab's RCX (the target chosen for it). */
-    async loadRcxExample (code, current, publishSource) {
+    async loadRcxExample (code, current, publishSource, onFailure) {
         if (!current()) return false;
         const runtime = this.props.vm && this.props.vm.runtime;
         const fail = error => {
             if (current()) {
                 const detail = typeof error === 'string' ? error : error?.message;
-                this.setState({message: this.t('rcxFailed', {error: detail || this.text.exampleFailedUnknown})});
+                const message = this.t('rcxFailed', {error: detail || this.text.exampleFailedUnknown});
+                this.setState({message});
+                onFailure?.(message);
             }
             return false;
         };
@@ -2726,6 +2761,7 @@ class SimLabPane extends React.Component {
             if (!current()) return false;
             if (!compiled.ok) return fail(compiled.log);
             this.lib.selectRcxTarget(runtime, this.lib.ROBOT_LAB_RCX_TARGET);
+            if (!current()) return false;
             const sent = await runtime.rcxDownload(compiled.bytes, {target: this.lib.ROBOT_LAB_RCX_TARGET, run: false});
             if (!current()) return false;
             if (!sent.ok) return fail(sent.log);
