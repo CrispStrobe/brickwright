@@ -30,8 +30,9 @@ function controllerFixture (context) {
     const stops = [];
     const panel = {setMode () {}, getWidget () {}};
     const stop = tag => () => { stops.push(tag); };
-    const unbind = useProduction('        let mirror = null;', '    }, [controllerPanel, props.vm, controllerRuntime]);', {
+    const unbind = useProduction('        let mirror = null;', '    }, [controllerPanel, props.vm, controllerRuntime, wiredCOM1.retire]);', {
         props, window, controllerRuntime: vm.runtime, controllerPanel: panel, MACHINE_CHANGE_EVENT, controllerRouteRetiresSession,
+        wiredLaunch: {current: null}, wiredCOM1: {retire () { state.wiredCOM1 = null; }},
         createDisplayStore, CODE_SCREEN_FACE: 'code-screen',
         setCodeDisplay: update('display'), setScreenSession: update('screen'),
         setMachineConsole: update('video'), setMachineTerminal: update('terminal'),
@@ -126,7 +127,7 @@ for (const [method, key, session] of [
 
 test('machine retirement leaves the mounted simulator serial available', context => {
     const f = controllerFixture(context);
-    const register = useProduction('    const mountSimulatorTerminal =', '    const [codeDisplay,', {
+    const register = useProduction('    const mountSimulatorTerminal =', '    const wiredCOM1 = useWired386DXTerminal', {
         React: {useCallback: callback => callback},
         controllerPanel: f.panel, setSimulatorTerminal: f.update('simulator')
     }, '\nreturn mountSimulatorTerminal;');
@@ -225,4 +226,15 @@ test('foreign machine events leave a standalone Controller session running', con
     send(f.window, 'bw-machine-extracted', {vm: f.vm});
     assert.deepEqual(stops, ['local terminal']);
     assert.equal(Ref.current, null);
+});
+
+test('a newly mounted guest releases wired COM1, while an old terminal close preserves it', context => {
+    const f = controllerFixture(context);
+    const old = f.window.bwMirrorMachineTerminal({title: 'Previous guest'});
+    f.state.wiredCOM1 = {title: 'COM1'};
+    old();
+    f.window.bwMirrorMachineTerminal(null);
+    assert.ok(f.state.wiredCOM1);
+    f.window.bwMirrorMachineTerminal({title: 'New guest'});
+    assert.equal(f.state.wiredCOM1, null);
 });
