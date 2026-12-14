@@ -85,6 +85,19 @@ void game_background(int color);
 int32_t game_background_color(void);
 void game_set_background_number(int32_t color, const char *source, int line);
 void game_backdrop(int width, int height, const unsigned char *pixels);
+enum { ARCADE_NAMED_SPRITES = 8, ARCADE_SPAWNED_SPRITES = 24 };
+struct arcade_sprite_ref {
+    unsigned slot;
+    uint64_t generation;
+};
+unsigned game_resolve_sprite(struct arcade_sprite_ref ref, const char *source, int line);
+int game_optional_sprite(struct arcade_sprite_ref ref);
+void game_destroy_ref(struct arcade_sprite_ref ref, bool allow_null, const char *source, int line);
+struct arcade_sprite_ref game_spawn_sprite(int width, int height, const unsigned char *pixels,
+    int32_t kind, const char *source, int line);
+struct arcade_sprite_ref game_spawn_projectile(int width, int height, const unsigned char *pixels,
+    int32_t kind, int32_t vx, int32_t vy, int from, const char *source, int line);
+
 enum { ARCADE_MAX_SPRITE_IMAGE = 64 };
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind);
 void game_projectile(unsigned slot, int width, int height, const unsigned char *pixels,
@@ -100,6 +113,9 @@ int32_t game_sprite_lifespan(unsigned slot, const char *source, int line);
 void game_z(unsigned slot, int32_t z);
 void game_flag(unsigned slot, enum arcade_sprite_flag flag, bool enabled);
 void game_image(unsigned slot, int width, int height, const unsigned char *pixels);
+void game_start_ref_image_animation(struct arcade_sprite_ref ref, const struct arcade_image *const *frames,
+    unsigned count, unsigned interval, bool loop, const char *source, int line);
+void game_stop_ref_image_animation(struct arcade_sprite_ref ref, const char *source, int line);
 void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
     unsigned count, unsigned interval, bool loop);
 void game_stop_image_animation(unsigned slot);
@@ -121,6 +137,7 @@ int32_t game_sprite_motion_rate(unsigned slot, bool horizontal, bool friction);
 int32_t game_sprite_velocity(unsigned slot, bool horizontal, const char *source, int line);
 int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade_rounding rounding);
 void game_control_sprite(unsigned slot, int32_t x, int32_t y);
+void game_stop_control(unsigned slot);
 void game_move(unsigned slot, int64_t dx, int64_t dy);
 void game_tone(int hz, int milliseconds);
 enum arcade_info_field { ARCADE_INFO_SCORE, ARCADE_INFO_LIFE, ARCADE_INFO_COUNTDOWN };

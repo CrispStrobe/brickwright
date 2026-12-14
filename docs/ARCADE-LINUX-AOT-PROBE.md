@@ -419,18 +419,28 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-imag
 
 The [lifetime fixture](../scripts/probes/arcade-linux-aot/lifetime-game.ts)
 uses two named sprites and changes their order through destruction and
-recreation. The probe accepts up to eight named sprite slots, with artwork
-up to 64 × 64 pixels. Live sprites draw in
-creation order. Zero pixels show what is underneath, and odd image
-dimensions retain Arcade's half-pixel center when the sprite starts at
-its default position.
+recreation. The probe preserves eight fixed slots for authored named
+sprites. A separate pool has 24 reusable slots for runtime spawns. Artwork
+can be up to 64 × 64 pixels. Live sprites draw in creation order at each
+depth. Zero pixels show what is underneath, and odd image dimensions
+retain Arcade's half-pixel center when the sprite starts at its default
+position.
 
-`destroy()` removes the sprite from the frame, including after a repeated
-call. To reuse a binding, follow its `destroy()` immediately with an
-assignment from `sprites.create(...)` in the same block. The replacement
-draws as a new sprite. This keeps storage bounded during indefinite
-restarts. General sprite aliases and destruction effects require broader
-runtime support.
+A mutable global sprite can start at `null`, receive a sprite or projectile
+in a button or update handler, and later be assigned a fresh sprite or
+`null`. Reassigning the variable leaves its former sprite in the scene.
+Use `destroy()` to remove that sprite, or let its lifespan or offscreen
+flag retire it. The standalone sprite and projectile creation calls use the
+same pool. A recycled slot has a new generation, so a stale binding cannot
+destroy or move its replacement. A stale position read or write reports
+the authored location. `sprites.destroy(null)` and
+`controller.moveSprite(null)` have no effect.
+
+General sprite aliases and destruction effects require broader runtime
+support. Tile contacts, wall hits and lifecycle callbacks still use
+borrowed sprite arguments and refuse creation. A deferred sprite-overlap
+callback can spawn or assign a pooled sprite while preserving both borrowed
+arguments through the end of the callback.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-lifetime lifetime
@@ -503,11 +513,10 @@ The probe accepts up to 16 registrations. A registration can match several
 sprites of a kind, two sprites of the same kind, or a kind with no members
 at registration time. Multiple registrations can observe the same pair. The arguments follow each registration's kind
 order, and handlers for the same pair run in registration order.
-Callbacks can update
-values and modify or destroy the named sprites. It completes without
-suspension, plays no tone, and cannot replace a binding or call another
-procedure. A button or periodic callback can recreate a sprite using a
-different kind after destroying its existing instance.
+Callbacks can update values, modify or destroy the participating sprites,
+and create new pooled sprites. Borrowed callback parameters cannot be
+reassigned. These handlers run synchronously, with tone and authored
+procedure calls still outside the subset.
 
 The host checks contact after each movement substep, so a pair that
 touches and separates within one frame can still trigger the callback.
@@ -609,9 +618,19 @@ The hexadecimal buffer begins with little-endian 16-bit width and height,
 then holds one tile index for each cell in row order. The wall-mask image
 matches the map dimensions and uses palette index 2 for solid walls.
 Palette index zero leaves a cell open. Up to eight maps
-can be declared. Each map can have up to 64 × 64 cells and 64 literal
-tile images. The four built-in tile sizes are 4, 8, 16, and 32 pixels.
+can be declared. An inline or project map supports up to 256 tiles on
+either axis, 16,384 cells total, and 256 tile images. The four built-in
+tile sizes are 4, 8, 16, and 32 pixels.
 Tile images may be smaller than their cells.
+
+The dedicated replay exercises reassignment, projectile expiry, overlapping
+spawned sprites, controller registration, a 128-column JRES map with tile
+index 255 and a 128-row inline map. It also checks the pool's capacity and
+stale-reference diagnostics.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-spawn-and-maps.mjs /tmp/arcade-spawn-and-maps
+```
 
 The map draws over the background and beneath sprites on layers above
 `-1`. Sprites on layer `-1` draw in creation order relative to the

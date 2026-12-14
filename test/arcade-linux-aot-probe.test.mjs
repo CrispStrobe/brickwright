@@ -108,10 +108,19 @@ test('Arcade sprite lifecycle lowers to independent slots with positioned operat
     assert.match(emitted, /game_move\(0, -50, 0\);/);
 });
 
+for (const [label, replacement] of [
+    ['keeps the previous sprite alive', 'front ='],
+    ['can destroy a different sprite', 'back.destroy()\n    front ='],
+    ['can run another statement between destroy and create', 'front.destroy()\n    back.x += 1\n    front =']
+]) {
+    test(`an Arcade sprite binding ${label}`, () => {
+        const emitted = lowerArcadeProbe(lifetimeSource.replace('front.destroy()\n    front =', replacement), 'lifetime.ts');
+        assert.match(emitted, /arcade_sprite_binding_0 = game_spawn_sprite\(3, 3, pixels/);
+        assert.match(emitted, /game_resolve_sprite\(arcade_sprite_binding_0, __FILE__, __LINE__\)/);
+    });
+}
+
 for (const [label, before, after, diagnostic] of [
-    ['replacement without destruction', 'front.destroy()\n    front =', 'front =', /immediately after destroying it/],
-    ['destroying a different sprite', 'front.destroy()\n    front =', 'back.destroy()\n    front =', /immediately after destroying it/],
-    ['an intervening statement', 'front.destroy()\n    front =', 'front.destroy()\n    back.x += 1\n    front =', /immediately after destroying it/],
     ['a destruction effect', 'front.destroy()', 'front.destroy(effects.fire, 300)', /call with 0 argument/],
     ['an undeclared operation', 'front.x += 3', 'front.setScale(2)', /outside the value subset/],
     ['an alias', 'front.setPosition(30, 60)\n})', 'let alias = front\n})', /outside this scope/]
@@ -271,14 +280,15 @@ test('Arcade tilemaps lower named and inline maps, tile placement, and removal',
 
 for (const [label, before, after, diagnostic] of [
     ['non-hex data', '0100010000', '010001000g', /hexadecimal tile bytes/],
-    ['zero width', '0100010000', '0000010000', /dimensions from 1 through 64/],
-    ['excess map width', '0100010000', '4100010000', /dimensions from 1 through 64/],
+    ['zero width', '0100010000', '0000010000', /1 through 256 tiles per axis/],
+    ['excess map width', '0100010000', '0101010000', /1 through 256 tiles per axis/],
+    ['excess map area', '0100010000', '0001410000', /at most 16384 cells/],
     ['missing tile bytes', '0100010000', '01000100', /length does not match/],
     ['extra tile bytes', '0100010000', '010001000000', /length does not match/],
     ['missing tile image', '0100010000', '0100010001', /index exceeds the supplied tileset/],
     ['incorrect wall mask dimensions', 'img`.`', 'img`..`', /mask dimensions must match/],
     ['invalid wall index', 'img`.`', 'img`1`', /wall index 2/],
-    ['computed tileset', '[img`5`]', 'makeTiles()', /array of 1 through 64 literal/],
+    ['computed tileset', '[img`5`]', 'makeTiles()', /array of 1 through 256 literal/],
     ['oversized tile image', 'img`5`', 'img`555555555`', /up to 8 × 8 pixels/],
     ['unknown scale', 'TileScale.Eight', 'TileScale.Small', /Expected TileScale.Four/]
 ]) {
@@ -933,4 +943,37 @@ test('Arcade leaves guarded draws inside lazy Boolean and conditional expression
 test('Arcade preserves supported Latin characters as C11 code units', () => {
     const generated = lowerArcadeProbe('game.splash("Útěk", "Straße")', 'latin.ts');
     assert.match(generated, /game_dialog_splash\(u"\\u00dat\\u011bk", u"Stra\\u00dfe"/);
+});
+
+test('Arcade admits the complete byte-indexed inline tileset and rejects one excess image', () => {
+    const images = Array.from({length: 256}, (_value, index) => 'img`' + (index === 255 ? '7' : '0') + '`');
+    const source = list => 'tiles.setCurrentTilemap(tiles.createTilemap(hex`01000100ff`, img`.`, [' +
+        list.join(', ') + '], TileScale.Four))';
+    assert.match(lowerArcadeProbe(source(images)), /tilemap_0_walls, 256/);
+    assert.throws(() => lowerArcadeProbe(source([...images, 'img`0`'])), /1 through 256 literal tile images/);
+});
+
+test('Arcade rejects creation inside inline wall, tile and lifecycle dispatch', () => {
+    assert.throws(() => lowerArcadeProbe(
+        'sprites.onCreated(SpriteKind.Food, actor => { sprites.create(img`2`, SpriteKind.Player) })'),
+    /Create Arcade sprites outside lifecycle, tile and wall callbacks/);
+});
+
+test('Arcade uses the current binding for controller movement and image animation', () => {
+    const source = [
+        'let sprite: Sprite = null',
+        'controller.moveSprite(sprite, 100, 100)',
+        'controller.A.onEvent(ControllerButtonEvent.Pressed, () => {',
+        '    sprite = sprites.create(img`2`, SpriteKind.Player)',
+        '    controller.player1.moveSprite(sprite)',
+        '    animation.runImageAnimation(sprite, [img`5`], 20, false)',
+        '    animation.stopAnimation(animation.AnimationTypes.All, sprite)',
+        '    controller.player1.stopControllingSprite(sprite)',
+        '})'
+    ].join('\n');
+    const emitted = lowerArcadeProbe(source, 'bound-operations.ts');
+    assert.match(emitted, /game_control_sprite\(game_optional_sprite\(arcade_sprite_binding_0\), 100, 100\)/);
+    assert.match(emitted, /game_start_ref_image_animation\(arcade_sprite_binding_0, arcade_animation_0/);
+    assert.match(emitted, /game_stop_ref_image_animation\(arcade_sprite_binding_0, __FILE__, __LINE__\)/);
+    assert.match(emitted, /game_stop_control\(game_optional_sprite\(arcade_sprite_binding_0\)\)/);
 });
