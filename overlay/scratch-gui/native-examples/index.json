@@ -20983,5 +20983,880 @@
     },
     "kind": "circuit",
     "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-pico-74hc595-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 74HC595 output shift register \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico 74HC595-Ausgabeschieberegister \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc595/circuit.json",
+      "rom": "crisplib-pico-74hc595/ack-basic.uf2",
+      "intro": "crisplib-pico-74hc595/intro.md",
+      "introDE": "crisplib-pico-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-74hc595-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 74HC595 output shift register \u00b7 CrispBASIC",
+      "de": "CrispLib Pico 74HC595-Ausgabeschieberegister \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc595/circuit.json",
+      "rom": "crisplib-pico-74hc595/crispbasic.uf2",
+      "intro": "crisplib-pico-74hc595/intro.md",
+      "introDE": "crisplib-pico-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-74hc595-logo",
+    "title": {
+      "en": "CrispLib Pico 74HC595 output shift register \u00b7 CrispLogo",
+      "de": "CrispLib Pico 74HC595-Ausgabeschieberegister \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc595/circuit.json",
+      "rom": "crisplib-pico-74hc595/logo.uf2",
+      "intro": "crisplib-pico-74hc595/intro.md",
+      "introDE": "crisplib-pico-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-74hc595-cowgol",
+    "title": {
+      "en": "CrispLib Pico 74HC595 output shift register \u00b7 Cowgol",
+      "de": "CrispLib Pico 74HC595-Ausgabeschieberegister \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc595/circuit.json",
+      "rom": "crisplib-pico-74hc595/cowgol.uf2",
+      "intro": "crisplib-pico-74hc595/intro.md",
+      "introDE": "crisplib-pico-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-74hc595-pascal",
+    "title": {
+      "en": "CrispLib Pico 74HC595 output shift register \u00b7 ACK Pascal",
+      "de": "CrispLib Pico 74HC595-Ausgabeschieberegister \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc595/circuit.json",
+      "rom": "crisplib-pico-74hc595/pascal.uf2",
+      "intro": "crisplib-pico-74hc595/intro.md",
+      "introDE": "crisplib-pico-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-74hc165-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 74HC165 input shift register \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico 74HC165-Eingabeschieberegister \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc165/circuit.json",
+      "rom": "crisplib-pico-74hc165/ack-basic.uf2",
+      "intro": "crisplib-pico-74hc165/intro.md",
+      "introDE": "crisplib-pico-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-74hc165-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 74HC165 input shift register \u00b7 CrispBASIC",
+      "de": "CrispLib Pico 74HC165-Eingabeschieberegister \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc165/circuit.json",
+      "rom": "crisplib-pico-74hc165/crispbasic.uf2",
+      "intro": "crisplib-pico-74hc165/intro.md",
+      "introDE": "crisplib-pico-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-74hc165-logo",
+    "title": {
+      "en": "CrispLib Pico 74HC165 input shift register \u00b7 CrispLogo",
+      "de": "CrispLib Pico 74HC165-Eingabeschieberegister \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc165/circuit.json",
+      "rom": "crisplib-pico-74hc165/logo.uf2",
+      "intro": "crisplib-pico-74hc165/intro.md",
+      "introDE": "crisplib-pico-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-74hc165-cowgol",
+    "title": {
+      "en": "CrispLib Pico 74HC165 input shift register \u00b7 Cowgol",
+      "de": "CrispLib Pico 74HC165-Eingabeschieberegister \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc165/circuit.json",
+      "rom": "crisplib-pico-74hc165/cowgol.uf2",
+      "intro": "crisplib-pico-74hc165/intro.md",
+      "introDE": "crisplib-pico-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-74hc165-pascal",
+    "title": {
+      "en": "CrispLib Pico 74HC165 input shift register \u00b7 ACK Pascal",
+      "de": "CrispLib Pico 74HC165-Eingabeschieberegister \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-74hc165/circuit.json",
+      "rom": "crisplib-pico-74hc165/pascal.uf2",
+      "intro": "crisplib-pico-74hc165/intro.md",
+      "introDE": "crisplib-pico-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-seven-segment-ack-basic",
+    "title": {
+      "en": "CrispLib Pico Seven-segment digit \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico Siebensegmentanzeige \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-seven-segment/circuit.json",
+      "rom": "crisplib-pico-seven-segment/ack-basic.uf2",
+      "intro": "crisplib-pico-seven-segment/intro.md",
+      "introDE": "crisplib-pico-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-seven-segment-crispbasic",
+    "title": {
+      "en": "CrispLib Pico Seven-segment digit \u00b7 CrispBASIC",
+      "de": "CrispLib Pico Siebensegmentanzeige \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-seven-segment/circuit.json",
+      "rom": "crisplib-pico-seven-segment/crispbasic.uf2",
+      "intro": "crisplib-pico-seven-segment/intro.md",
+      "introDE": "crisplib-pico-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-seven-segment-logo",
+    "title": {
+      "en": "CrispLib Pico Seven-segment digit \u00b7 CrispLogo",
+      "de": "CrispLib Pico Siebensegmentanzeige \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-seven-segment/circuit.json",
+      "rom": "crisplib-pico-seven-segment/logo.uf2",
+      "intro": "crisplib-pico-seven-segment/intro.md",
+      "introDE": "crisplib-pico-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-seven-segment-cowgol",
+    "title": {
+      "en": "CrispLib Pico Seven-segment digit \u00b7 Cowgol",
+      "de": "CrispLib Pico Siebensegmentanzeige \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-seven-segment/circuit.json",
+      "rom": "crisplib-pico-seven-segment/cowgol.uf2",
+      "intro": "crisplib-pico-seven-segment/intro.md",
+      "introDE": "crisplib-pico-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-seven-segment-pascal",
+    "title": {
+      "en": "CrispLib Pico Seven-segment digit \u00b7 ACK Pascal",
+      "de": "CrispLib Pico Siebensegmentanzeige \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-seven-segment/circuit.json",
+      "rom": "crisplib-pico-seven-segment/pascal.uf2",
+      "intro": "crisplib-pico-seven-segment/intro.md",
+      "introDE": "crisplib-pico-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tmp36-ack-basic",
+    "title": {
+      "en": "CrispLib Pico TMP36 temperature sensor \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico TMP36-Temperatursensor \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tmp36/circuit.json",
+      "rom": "crisplib-pico-tmp36/ack-basic.uf2",
+      "intro": "crisplib-pico-tmp36/intro.md",
+      "introDE": "crisplib-pico-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tmp36-crispbasic",
+    "title": {
+      "en": "CrispLib Pico TMP36 temperature sensor \u00b7 CrispBASIC",
+      "de": "CrispLib Pico TMP36-Temperatursensor \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tmp36/circuit.json",
+      "rom": "crisplib-pico-tmp36/crispbasic.uf2",
+      "intro": "crisplib-pico-tmp36/intro.md",
+      "introDE": "crisplib-pico-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tmp36-logo",
+    "title": {
+      "en": "CrispLib Pico TMP36 temperature sensor \u00b7 CrispLogo",
+      "de": "CrispLib Pico TMP36-Temperatursensor \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tmp36/circuit.json",
+      "rom": "crisplib-pico-tmp36/logo.uf2",
+      "intro": "crisplib-pico-tmp36/intro.md",
+      "introDE": "crisplib-pico-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tmp36-cowgol",
+    "title": {
+      "en": "CrispLib Pico TMP36 temperature sensor \u00b7 Cowgol",
+      "de": "CrispLib Pico TMP36-Temperatursensor \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tmp36/circuit.json",
+      "rom": "crisplib-pico-tmp36/cowgol.uf2",
+      "intro": "crisplib-pico-tmp36/intro.md",
+      "introDE": "crisplib-pico-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-tmp36-pascal",
+    "title": {
+      "en": "CrispLib Pico TMP36 temperature sensor \u00b7 ACK Pascal",
+      "de": "CrispLib Pico TMP36-Temperatursensor \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-tmp36/circuit.json",
+      "rom": "crisplib-pico-tmp36/pascal.uf2",
+      "intro": "crisplib-pico-tmp36/intro.md",
+      "introDE": "crisplib-pico-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-keypad-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 4\u00d74 keypad \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico 4\u00d74-Tastenfeld \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-keypad/circuit.json",
+      "rom": "crisplib-pico-keypad/ack-basic.uf2",
+      "intro": "crisplib-pico-keypad/intro.md",
+      "introDE": "crisplib-pico-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-keypad-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 4\u00d74 keypad \u00b7 CrispBASIC",
+      "de": "CrispLib Pico 4\u00d74-Tastenfeld \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-keypad/circuit.json",
+      "rom": "crisplib-pico-keypad/crispbasic.uf2",
+      "intro": "crisplib-pico-keypad/intro.md",
+      "introDE": "crisplib-pico-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-keypad-logo",
+    "title": {
+      "en": "CrispLib Pico 4\u00d74 keypad \u00b7 CrispLogo",
+      "de": "CrispLib Pico 4\u00d74-Tastenfeld \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-keypad/circuit.json",
+      "rom": "crisplib-pico-keypad/logo.uf2",
+      "intro": "crisplib-pico-keypad/intro.md",
+      "introDE": "crisplib-pico-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-keypad-cowgol",
+    "title": {
+      "en": "CrispLib Pico 4\u00d74 keypad \u00b7 Cowgol",
+      "de": "CrispLib Pico 4\u00d74-Tastenfeld \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-keypad/circuit.json",
+      "rom": "crisplib-pico-keypad/cowgol.uf2",
+      "intro": "crisplib-pico-keypad/intro.md",
+      "introDE": "crisplib-pico-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-keypad-pascal",
+    "title": {
+      "en": "CrispLib Pico 4\u00d74 keypad \u00b7 ACK Pascal",
+      "de": "CrispLib Pico 4\u00d74-Tastenfeld \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-keypad/circuit.json",
+      "rom": "crisplib-pico-keypad/pascal.uf2",
+      "intro": "crisplib-pico-keypad/intro.md",
+      "introDE": "crisplib-pico-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico2-74hc595-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 74HC595 output shift register \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico 2 74HC595-Ausgabeschieberegister \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc595/circuit.json",
+      "rom": "crisplib-pico2-74hc595/ack-basic.elf",
+      "intro": "crisplib-pico2-74hc595/intro.md",
+      "introDE": "crisplib-pico2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-74hc595-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 74HC595 output shift register \u00b7 CrispBASIC",
+      "de": "CrispLib Pico 2 74HC595-Ausgabeschieberegister \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc595/circuit.json",
+      "rom": "crisplib-pico2-74hc595/crispbasic.elf",
+      "intro": "crisplib-pico2-74hc595/intro.md",
+      "introDE": "crisplib-pico2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-74hc595-logo",
+    "title": {
+      "en": "CrispLib Pico 2 74HC595 output shift register \u00b7 CrispLogo",
+      "de": "CrispLib Pico 2 74HC595-Ausgabeschieberegister \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc595/circuit.json",
+      "rom": "crisplib-pico2-74hc595/logo.elf",
+      "intro": "crisplib-pico2-74hc595/intro.md",
+      "introDE": "crisplib-pico2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-74hc595-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 74HC595 output shift register \u00b7 Cowgol",
+      "de": "CrispLib Pico 2 74HC595-Ausgabeschieberegister \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc595/circuit.json",
+      "rom": "crisplib-pico2-74hc595/cowgol.elf",
+      "intro": "crisplib-pico2-74hc595/intro.md",
+      "introDE": "crisplib-pico2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-74hc595-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 74HC595 output shift register \u00b7 ACK Pascal",
+      "de": "CrispLib Pico 2 74HC595-Ausgabeschieberegister \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc595/circuit.json",
+      "rom": "crisplib-pico2-74hc595/pascal.elf",
+      "intro": "crisplib-pico2-74hc595/intro.md",
+      "introDE": "crisplib-pico2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-74hc165-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 74HC165 input shift register \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico 2 74HC165-Eingabeschieberegister \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc165/circuit.json",
+      "rom": "crisplib-pico2-74hc165/ack-basic.elf",
+      "intro": "crisplib-pico2-74hc165/intro.md",
+      "introDE": "crisplib-pico2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-74hc165-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 74HC165 input shift register \u00b7 CrispBASIC",
+      "de": "CrispLib Pico 2 74HC165-Eingabeschieberegister \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc165/circuit.json",
+      "rom": "crisplib-pico2-74hc165/crispbasic.elf",
+      "intro": "crisplib-pico2-74hc165/intro.md",
+      "introDE": "crisplib-pico2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-74hc165-logo",
+    "title": {
+      "en": "CrispLib Pico 2 74HC165 input shift register \u00b7 CrispLogo",
+      "de": "CrispLib Pico 2 74HC165-Eingabeschieberegister \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc165/circuit.json",
+      "rom": "crisplib-pico2-74hc165/logo.elf",
+      "intro": "crisplib-pico2-74hc165/intro.md",
+      "introDE": "crisplib-pico2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-74hc165-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 74HC165 input shift register \u00b7 Cowgol",
+      "de": "CrispLib Pico 2 74HC165-Eingabeschieberegister \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc165/circuit.json",
+      "rom": "crisplib-pico2-74hc165/cowgol.elf",
+      "intro": "crisplib-pico2-74hc165/intro.md",
+      "introDE": "crisplib-pico2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-74hc165-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 74HC165 input shift register \u00b7 ACK Pascal",
+      "de": "CrispLib Pico 2 74HC165-Eingabeschieberegister \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-74hc165/circuit.json",
+      "rom": "crisplib-pico2-74hc165/pascal.elf",
+      "intro": "crisplib-pico2-74hc165/intro.md",
+      "introDE": "crisplib-pico2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-seven-segment-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 Seven-segment digit \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico 2 Siebensegmentanzeige \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-seven-segment/circuit.json",
+      "rom": "crisplib-pico2-seven-segment/ack-basic.elf",
+      "intro": "crisplib-pico2-seven-segment/intro.md",
+      "introDE": "crisplib-pico2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-seven-segment-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 Seven-segment digit \u00b7 CrispBASIC",
+      "de": "CrispLib Pico 2 Siebensegmentanzeige \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-seven-segment/circuit.json",
+      "rom": "crisplib-pico2-seven-segment/crispbasic.elf",
+      "intro": "crisplib-pico2-seven-segment/intro.md",
+      "introDE": "crisplib-pico2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-seven-segment-logo",
+    "title": {
+      "en": "CrispLib Pico 2 Seven-segment digit \u00b7 CrispLogo",
+      "de": "CrispLib Pico 2 Siebensegmentanzeige \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-seven-segment/circuit.json",
+      "rom": "crisplib-pico2-seven-segment/logo.elf",
+      "intro": "crisplib-pico2-seven-segment/intro.md",
+      "introDE": "crisplib-pico2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-seven-segment-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 Seven-segment digit \u00b7 Cowgol",
+      "de": "CrispLib Pico 2 Siebensegmentanzeige \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-seven-segment/circuit.json",
+      "rom": "crisplib-pico2-seven-segment/cowgol.elf",
+      "intro": "crisplib-pico2-seven-segment/intro.md",
+      "introDE": "crisplib-pico2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-seven-segment-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 Seven-segment digit \u00b7 ACK Pascal",
+      "de": "CrispLib Pico 2 Siebensegmentanzeige \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-seven-segment/circuit.json",
+      "rom": "crisplib-pico2-seven-segment/pascal.elf",
+      "intro": "crisplib-pico2-seven-segment/intro.md",
+      "introDE": "crisplib-pico2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-tmp36-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 TMP36 temperature sensor \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico 2 TMP36-Temperatursensor \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tmp36/circuit.json",
+      "rom": "crisplib-pico2-tmp36/ack-basic.elf",
+      "intro": "crisplib-pico2-tmp36/intro.md",
+      "introDE": "crisplib-pico2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-tmp36-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 TMP36 temperature sensor \u00b7 CrispBASIC",
+      "de": "CrispLib Pico 2 TMP36-Temperatursensor \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tmp36/circuit.json",
+      "rom": "crisplib-pico2-tmp36/crispbasic.elf",
+      "intro": "crisplib-pico2-tmp36/intro.md",
+      "introDE": "crisplib-pico2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-tmp36-logo",
+    "title": {
+      "en": "CrispLib Pico 2 TMP36 temperature sensor \u00b7 CrispLogo",
+      "de": "CrispLib Pico 2 TMP36-Temperatursensor \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tmp36/circuit.json",
+      "rom": "crisplib-pico2-tmp36/logo.elf",
+      "intro": "crisplib-pico2-tmp36/intro.md",
+      "introDE": "crisplib-pico2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-tmp36-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 TMP36 temperature sensor \u00b7 Cowgol",
+      "de": "CrispLib Pico 2 TMP36-Temperatursensor \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tmp36/circuit.json",
+      "rom": "crisplib-pico2-tmp36/cowgol.elf",
+      "intro": "crisplib-pico2-tmp36/intro.md",
+      "introDE": "crisplib-pico2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-tmp36-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 TMP36 temperature sensor \u00b7 ACK Pascal",
+      "de": "CrispLib Pico 2 TMP36-Temperatursensor \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-tmp36/circuit.json",
+      "rom": "crisplib-pico2-tmp36/pascal.elf",
+      "intro": "crisplib-pico2-tmp36/intro.md",
+      "introDE": "crisplib-pico2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-keypad-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 4\u00d74 keypad \u00b7 ACK EM BASIC",
+      "de": "CrispLib Pico 2 4\u00d74-Tastenfeld \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-keypad/circuit.json",
+      "rom": "crisplib-pico2-keypad/ack-basic.elf",
+      "intro": "crisplib-pico2-keypad/intro.md",
+      "introDE": "crisplib-pico2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-keypad-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 4\u00d74 keypad \u00b7 CrispBASIC",
+      "de": "CrispLib Pico 2 4\u00d74-Tastenfeld \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-keypad/circuit.json",
+      "rom": "crisplib-pico2-keypad/crispbasic.elf",
+      "intro": "crisplib-pico2-keypad/intro.md",
+      "introDE": "crisplib-pico2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-keypad-logo",
+    "title": {
+      "en": "CrispLib Pico 2 4\u00d74 keypad \u00b7 CrispLogo",
+      "de": "CrispLib Pico 2 4\u00d74-Tastenfeld \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-keypad/circuit.json",
+      "rom": "crisplib-pico2-keypad/logo.elf",
+      "intro": "crisplib-pico2-keypad/intro.md",
+      "introDE": "crisplib-pico2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-keypad-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 4\u00d74 keypad \u00b7 Cowgol",
+      "de": "CrispLib Pico 2 4\u00d74-Tastenfeld \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-keypad/circuit.json",
+      "rom": "crisplib-pico2-keypad/cowgol.elf",
+      "intro": "crisplib-pico2-keypad/intro.md",
+      "introDE": "crisplib-pico2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-keypad-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 4\u00d74 keypad \u00b7 ACK Pascal",
+      "de": "CrispLib Pico 2 4\u00d74-Tastenfeld \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-keypad/circuit.json",
+      "rom": "crisplib-pico2-keypad/pascal.elf",
+      "intro": "crisplib-pico2-keypad/intro.md",
+      "introDE": "crisplib-pico2-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
   }
 ]

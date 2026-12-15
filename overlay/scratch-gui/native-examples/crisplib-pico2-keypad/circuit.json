@@ -1,0 +1,317 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 270,
+      "y": 170,
+      "terminals": [
+        "gp2",
+        "gp3",
+        "gp4",
+        "gp5",
+        "gp14",
+        "gp15",
+        "gp16",
+        "gp17",
+        "3v3",
+        "gnd_1"
+      ],
+      "params": {
+        "variant": "pico2"
+      }
+    },
+    {
+      "id": "keypad",
+      "kind": "keypad_4x4",
+      "x": 165,
+      "y": 380,
+      "terminals": [
+        "r0",
+        "r1",
+        "r2",
+        "r3",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "params": {
+        "pressed": 9
+      }
+    },
+    {
+      "id": "columnPull0",
+      "kind": "resistor",
+      "x": 75,
+      "y": 515,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "columnPull1",
+      "kind": "resistor",
+      "x": 140,
+      "y": 515,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "columnPull2",
+      "kind": "resistor",
+      "x": 205,
+      "y": 515,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "columnPull3",
+      "kind": "resistor",
+      "x": 270,
+      "y": 515,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      }
+    },
+    {
+      "id": "w46",
+      "from": {
+        "part": "pico",
+        "terminal": "gp2"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r0"
+      }
+    },
+    {
+      "id": "w47",
+      "from": {
+        "part": "pico",
+        "terminal": "gp3"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r1"
+      }
+    },
+    {
+      "id": "w48",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r2"
+      }
+    },
+    {
+      "id": "w49",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r3"
+      }
+    },
+    {
+      "id": "w50",
+      "from": {
+        "part": "pico",
+        "terminal": "gp14"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c0"
+      }
+    },
+    {
+      "id": "w51",
+      "from": {
+        "part": "pico",
+        "terminal": "gp15"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c1"
+      }
+    },
+    {
+      "id": "w52",
+      "from": {
+        "part": "pico",
+        "terminal": "gp16"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c2"
+      }
+    },
+    {
+      "id": "w53",
+      "from": {
+        "part": "pico",
+        "terminal": "gp17"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c3"
+      }
+    },
+    {
+      "id": "columnPull0-supply",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "columnPull0",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "columnPull0-signal",
+      "from": {
+        "part": "columnPull0",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c0"
+      }
+    },
+    {
+      "id": "columnPull1-supply",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "columnPull1",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "columnPull1-signal",
+      "from": {
+        "part": "columnPull1",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c1"
+      }
+    },
+    {
+      "id": "columnPull2-supply",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "columnPull2",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "columnPull2-signal",
+      "from": {
+        "part": "columnPull2",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c2"
+      }
+    },
+    {
+      "id": "columnPull3-supply",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "columnPull3",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "columnPull3-signal",
+      "from": {
+        "part": "columnPull3",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c3"
+      }
+    }
+  ]
+}

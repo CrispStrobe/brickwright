@@ -160,7 +160,14 @@ const stm32Profiles = [
 const picoDeviceProfiles = [
     ['pico', 'Pico RP2040', 'uf2'],
     ['pico2', 'Pico 2 (RP2350)', 'elf']
-].flatMap(([board, name, extension]) => [...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
+].flatMap(([board, name, extension]) => [
+    ...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices,
+    ['74hc595', '74HC595 output shift register', '74HC595-Ausgabeschieberegister'],
+    ['74hc165', '74HC165 input shift register', '74HC165-Eingabeschieberegister'],
+    ['seven-segment', 'Seven-segment digit', 'Siebensegmentanzeige'],
+    ['tmp36', 'TMP36 temperature sensor', 'TMP36-Temperatursensor'],
+    ['keypad', '4×4 keypad', '4×4-Tastenfeld']
+].map(([scenario, label, labelDe]) => ({
     id: `${board}-${scenario}`, group: 'rp2040',
     label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`,
     fixture: `crisplib-${board}-${scenario}/circuit.json`, args: [scenario, 'build', board], extension

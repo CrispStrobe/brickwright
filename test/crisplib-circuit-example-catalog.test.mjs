@@ -374,7 +374,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     }
     const dedicatedDevices = ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',
         'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
-        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'];
+        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+        '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad-4x4'];
     for (const family of ['i2c-peripherals', 'spi-sensors', 'sensor-snapshots',
         ...dedicatedDevices]) {
         const card = cardsById.get(`crisplib-${family}`);
@@ -383,6 +384,11 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.ok(variant.nativeByDevice.pico2.files.rom.endsWith('.elf'));
             if (dedicatedDevices.includes(family))
                 assert.ok(variant.nativeByDevice.pico.files.rom.endsWith('.uf2'));
+            if (['74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad-4x4'].includes(family)) {
+                const device = family === 'keypad-4x4' ? 'keypad' : family;
+                for (const chip of ['pico', 'pico2'])
+                    assert.equal(variant.nativeByDevice[chip].files.circuit, `crisplib-${chip}-${device}/circuit.json`);
+            }
         }
     }
     for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',

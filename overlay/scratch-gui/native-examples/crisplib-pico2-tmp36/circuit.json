@@ -1,0 +1,205 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 270,
+      "y": 170,
+      "terminals": [
+        "gp9",
+        "gp11",
+        "gp12",
+        "gp13",
+        "3v3",
+        "gnd_1"
+      ],
+      "params": {
+        "variant": "pico2"
+      }
+    },
+    {
+      "id": "adc",
+      "kind": "mcp3008",
+      "x": 470,
+      "y": 460,
+      "terminals": [
+        "vcc",
+        "vref",
+        "gnd",
+        "clk",
+        "din",
+        "dout",
+        "csb",
+        "ch0"
+      ],
+      "params": {}
+    },
+    {
+      "id": "temp",
+      "kind": "tmp36",
+      "x": 660,
+      "y": 455,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "out"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      }
+    },
+    {
+      "id": "w54",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "temp",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w55",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "temp",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w56",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w57",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w58",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vref"
+      }
+    },
+    {
+      "id": "w59",
+      "from": {
+        "part": "pico",
+        "terminal": "gp13"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "w60",
+      "from": {
+        "part": "pico",
+        "terminal": "gp11"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "w61",
+      "from": {
+        "part": "pico",
+        "terminal": "gp12"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "dout"
+      }
+    },
+    {
+      "id": "w62",
+      "from": {
+        "part": "pico",
+        "terminal": "gp9"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    },
+    {
+      "id": "w63",
+      "from": {
+        "part": "temp",
+        "terminal": "out"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch0"
+      }
+    }
+  ]
+}

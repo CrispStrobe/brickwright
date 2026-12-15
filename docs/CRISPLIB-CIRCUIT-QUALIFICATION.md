@@ -2260,6 +2260,39 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)
 
+### Individual GPIO peripherals on Pico and Pico 2
+
+The 74HC595, 74HC165, seven-segment digit, TMP36, and 4×4 keypad cards each
+offer **Pico** and **Pico 2** for ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol,
+and ACK Pascal. Both boards use the same named library APIs. Each card routes
+to a dedicated schematic.
+
+The wired replays check the eight latched LED currents, the 74HC165's parallel
+load and serial bit order, and the common-cathode digit's segment currents.
+The digit shows A, clears, then restores A so it remains visible. The TMP36
+case changes the board temperature between ADC conversions and tries a
+grounded MISO pin. The keypad case releases the held key between scans, checks
+that each row returns to input mode, and tries a different held key.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for board in pico pico2; do
+  ext=uf2
+  if [ "$board" = pico2 ]; then ext=elf; fi
+  for device in 74hc595 74hc165 seven-segment tmp36 keypad; do
+    for lang in ack-basic crispbasic logo cowgol pascal; do
+      node scripts/verify-crisplib-pico-gpio-devices.mjs "$board" "$device" \
+        "$examples/crisplib-$board-$device/$lang.$ext"
+    done
+  done
+done
+```
+
+Qualification covers 150 wired runs across 50 firmware images on RP2040js and
+LabWired's RP2350 target, 50 chip-and-language picker choices in Chromium, and
+ten edited CrispBASIC ZIP projects rebuilt and imported onto their original
+circuits. [Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-device-cards.md)
+
 ### Individual SPI and I²C devices on Pico and Pico 2
 
 The MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page-mode Circuit cards
