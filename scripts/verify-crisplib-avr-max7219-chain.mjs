@@ -12,10 +12,12 @@ const entries = JSON.parse(await read('index.json')).map(circuitGalleryExample).
 const gallery = crispLibExampleGallery(entries, []);
 const card = gallery.find(({id}) => id === 'crisplib-max7219-chain');
 assert.ok(card);
+const expectedReports = [0, -1, -1, 0, 2, -1, 2, -1, -1, -1, -1, -1, -1, ...Array(10).fill(0), 2];
+const complete = new RegExp(`^(?:[ 	]*-?\\d+[ 	]*\\r?\\n){${expectedReports.length}}`);
 
 for (const device of ['arduino-uno', 'arduino-nano']) {
-    for (const variant of ['ack-basic', 'cowgol']) {
-        const selected = resolveCrispLibGalleryChoice(card, {device, variant});
+    for (const variant of ['ack-basic', 'cowgol', 'crispbasic', 'logo', 'pascal']) {
+        const selected = resolveCrispLibGalleryChoice(card, {device, variant: variant === 'crispbasic' ? 'basic' : variant});
         assert.ok(selected.example, selected.error);
         assert.equal(selected.example.id, `crisplib-avr-max7219-chain-${variant}`);
         const bench = resolveExampleBench(selected.example, device);
@@ -24,10 +26,10 @@ for (const device of ['arduino-uno', 'arduino-nano']) {
         assert.equal(data.parts.find(({id}) => id === 'avr').kind, device.replace('-', '_'));
         const replay = avrWiredReplayFactory(await read(selected.example.files.rom));
         const {board, output} = await replay(data, {
-            complete: /^2\r?$/m, deadlineMs: 66, runToDeadline: true,
+            complete, deadlineMs: 750,
             wiredPins: ['D10', 'D11', 'D13'], observe: () => () => {}
         });
-        assert.equal(output.trim().split(/\r?\n/).at(-1), '2');
+        assert.deepEqual(output.trim().split(/\s+/).map(Number), expectedReports, `${device} ${variant} UART`);
         const panels = ['matrix', 'far'].map(id => {
             const {digits, intensity, shutdown} = board.getDeviceState(id);
             return {digits, intensity, shutdown};
