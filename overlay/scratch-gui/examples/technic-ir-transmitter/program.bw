@@ -1,0 +1,3 @@
+SPRITE Tester:
+  WHEN flag clicked:
+    test technic infrared circuit for 0.25 seconds

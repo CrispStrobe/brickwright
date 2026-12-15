@@ -1,0 +1,112 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "host",
+      "kind": "arduino_uno",
+      "params": {},
+      "terminals": [
+        "d1",
+        "gnd"
+      ],
+      "x": 150,
+      "y": 160,
+      "rotation": 0
+    },
+    {
+      "id": "bridge",
+      "kind": "mcu",
+      "params": {
+        "device": "esp32-s3",
+        "pins": [
+          "gpio16",
+          "gnd"
+        ]
+      },
+      "terminals": [
+        "gpio16",
+        "gnd"
+      ],
+      "x": 620,
+      "y": 160,
+      "rotation": 0
+    },
+    {
+      "id": "return",
+      "kind": "gnd",
+      "params": {},
+      "terminals": [
+        "gnd"
+      ],
+      "x": 355,
+      "y": 350,
+      "rotation": 0
+    },
+    {
+      "id": "series",
+      "kind": "resistor",
+      "params": {
+        "ohms": 2200
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 310,
+      "y": 160,
+      "rotation": 0
+    },
+    {
+      "id": "shunt",
+      "kind": "resistor",
+      "params": {
+        "ohms": 3300
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 455,
+      "y": 245,
+      "rotation": 0
+    }
+  ],
+  "wires": [
+    {
+      "from": "host",
+      "fromTerminal": "gnd",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "bridge",
+      "fromTerminal": "gnd",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "host",
+      "fromTerminal": "d1",
+      "to": "series",
+      "toTerminal": "a"
+    },
+    {
+      "from": "series",
+      "fromTerminal": "b",
+      "to": "bridge",
+      "toTerminal": "gpio16"
+    },
+    {
+      "from": "series",
+      "fromTerminal": "b",
+      "to": "shunt",
+      "toTerminal": "a"
+    },
+    {
+      "from": "shunt",
+      "fromTerminal": "b",
+      "to": "return",
+      "toTerminal": "gnd"
+    }
+  ]
+}

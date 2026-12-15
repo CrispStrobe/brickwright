@@ -1,0 +1,66 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "host",
+      "kind": "pi_pico",
+      "params": {},
+      "terminals": [
+        "gp0",
+        "gnd_1"
+      ],
+      "x": 150,
+      "y": 160,
+      "rotation": 0
+    },
+    {
+      "id": "bridge",
+      "kind": "mcu",
+      "params": {
+        "device": "esp32-s3",
+        "pins": [
+          "gpio16",
+          "gnd"
+        ]
+      },
+      "terminals": [
+        "gpio16",
+        "gnd"
+      ],
+      "x": 620,
+      "y": 160,
+      "rotation": 0
+    },
+    {
+      "id": "return",
+      "kind": "gnd",
+      "params": {},
+      "terminals": [
+        "gnd"
+      ],
+      "x": 355,
+      "y": 350,
+      "rotation": 0
+    }
+  ],
+  "wires": [
+    {
+      "from": "host",
+      "fromTerminal": "gnd_1",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "bridge",
+      "fromTerminal": "gnd",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "host",
+      "fromTerminal": "gp0",
+      "to": "bridge",
+      "toTerminal": "gpio16"
+    }
+  ]
+}

@@ -49,6 +49,7 @@
     "allow-pico-flash-uf2",
     "allow-scratchlink-bridge-open",
     "allow-scratchlink-bridge-send",
-    "allow-scratchlink-bridge-close"
+    "allow-scratchlink-bridge-close",
+    "allow-technic-bridge"
   ]
 }

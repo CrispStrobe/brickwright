@@ -129,3 +129,63 @@ The client must refresh a moving vector faster than the 400 ms stop timeout.
 The local page refreshes it every 100 ms while a button is held. On command
 timeout, the ESP32 sends neutral on the MK 4.0 radio or opens the CaDA switches.
 This is a stand-alone controller in the Brickwright firmware tree.
+
+## Blocks and Pseudocode
+
+In the installed app, load **Technic Remote** from Extensions, join the bridge's
+Wi-Fi, and use the ESP32 route. A five-axis vector takes values from −7 to +7.
+MK 4.0 uses A–D. The CaDA profile uses the sign of each axis. A move lasts up to
+ten seconds, refreshes the bridge while active, and ends with a neutral vector.
+
+```text
+SPRITE Controller:
+  WHEN flag clicked:
+    connect technic mk40 via esp32
+    technic outputs 3, 0, 0, 0, 0 for 0.5 seconds
+    stop technic motors
+```
+
+For simulation, open **Technic handset bridge** in Circuit → Examples and
+select the ESP32-S3, classic ESP32, Uno, or Pico circuit. The exact same
+program can use `via circuit`. A forward drives the optical switch model
+and powers a secondary indicator. The other LEDs indicate switch-drive
+outputs. The ESP32 entries model the GPIO boundary. Wi-Fi and BLE traffic
+remain functions of the real firmware.
+
+## Other MCUs and IR
+
+| Controller | Direct | Through the ESP32 |
+| --- | --- | --- |
+| ESP32 with Arduino core | [MK 4.0 BLE](examples/arduino-mk40/arduino-mk40.ino) or [isolated CaDA contacts](examples/arduino-contacts/arduino-contacts.ino) | Wi-Fi or UART on a second controller |
+| Arduino Uno, classic Nano, or Mega | [Isolated CaDA contacts](examples/arduino-contacts/arduino-contacts.ino) | [Hardware UART example](examples/arduino-bridge/arduino-bridge.ino) |
+| Pico W or BLE-capable ESP32 with MicroPython | [MK 4.0 BLE](examples/micropython/mk40.py) or [isolated CaDA contacts](examples/micropython/contacts.py) | [Wi-Fi example](examples/micropython/wifi_bridge.py) or [Pico UART example](examples/micropython/uart_bridge.py) |
+| Pico without wireless | [Isolated CaDA contacts](examples/micropython/contacts.py) with MicroPython | [Pico UART example](examples/micropython/uart_bridge.py) |
+
+On the bridge, GPIO16 is hardware UART RX at 115200 baud, 8N1. Share ground
+and use a 3.3 V signal. See the [Uno level-divider circuit](examples/arduino-bridge/wiring.uno.json)
+and [Pico circuit](examples/arduino-bridge/wiring.pico.json). Send `TB\n`
+for MK binding. After roughly a second, send `TD`, the same four or five
+characters used by HTTP, then LF. For example, `TDKHHH\n` moves MK port A at
+3 out of 7. Refresh the vector every 100 ms and send neutral on release.
+With the CaDA configuration there is no bind step. Use one command source
+at a time.
+
+The MK 4.0 box has no documented IR receiver. For the CaDA auxiliary link,
+first verify that the handset actually emits a modulated IR signal. An IR
+emitter can replay a capture for an infrared receiver. It cannot reach the
+JV1031 radio. The disputed auxiliary link and its exact IR waveform remain
+hardware checks.
+
+- **Technic IR transmitter** in Circuit → Examples tests the transistor and
+  IR LED with an ESP32-S3, Uno, or Pico GPIO model. The bench uses a slow
+  diagnostic pulse so you can see the switch state.
+- Capture the handset with the [Uno receiver circuit](examples/arduino-ir-capture/wiring.uno.json)
+  and [Arduino-IRremote capture sketch](examples/arduino-ir-capture/arduino-ir-capture.ino),
+  or use the [MicroPython capture program](examples/micropython/ir_capture.py)
+  and the supplied Pico or ESP32-S3 receiver wiring. Power the demodulator
+  within its datasheet limits and match its carrier band. Verify the carrier
+  frequency independently of the demodulated envelope.
+- Capture both motion and neutral. Copy their mark/space durations to the
+  [Arduino replay sketch](examples/arduino-ir-replay/arduino-ir-replay.ino) or
+  call `move_then_stop` in the [MicroPython replay example](examples/micropython/ir_replay.py).
+  [Arduino-IRremote raw capture and send documentation](https://github.com/Arduino-IRremote/Arduino-IRremote)

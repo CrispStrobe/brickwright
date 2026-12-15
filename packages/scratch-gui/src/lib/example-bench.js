@@ -18,6 +18,10 @@ const benchDevice = id => resolveCodeTarget(normalizeDeviceId(id));
 const forDevice = (entries, device) => Object.entries(entries || {})
     .find(([id]) => benchDevice(id) === device)?.[1];
 
+// A curated program may be shared or authored separately for each bench.
+export const exampleProgramForDevice = (example, target) =>
+    forDevice(example?.programs, benchDevice(target)) || null;
+
 /** Catalog drawings can carry a comment-only program file for their notes. */
 export const isDrawingOnlyExample = example => example?.kind === 'circuit' && Boolean(example.files?.circuit) &&
     !example.files.rom && !example.device && !example.authored && !example.machine &&

@@ -137,6 +137,7 @@ export default {
     "brickwrightTTS_setVoice": {"VOICE":"+voices"},
     "bwgpio_readpin": {"PIN":"pins"},
     "bwgpio_setpin": {"PIN":"pins"},
+    "technic_connect": {"PROFILE":"profiles","ROUTE":"routes"},
     "cadlab_motorAngle": {"MOTOR":"+motors"},
     "cadlab_motorSpeed": {"MOTOR":"+motors"},
     "cadlab_runMotorDegrees": {"MOTOR":"+motors"},

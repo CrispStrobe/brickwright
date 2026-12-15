@@ -62,6 +62,45 @@ bool isControlRequest() {
     return false;
 }
 
+void requestBind() {
+#if !TECHNIC_CADA_CONTACTS
+    RadioState state = radioState.load();
+    if (state == RadioState::idle || state == RadioState::ready) {
+        radioState.compare_exchange_strong(state, RadioState::bindRequested);
+    }
+#endif
+}
+
+bool queueMotion(const char *data, size_t length) {
+    if (radioState != RadioState::ready) return false;
+    technic::Command command;
+    if (!technic::decode(data, length, outputCount, command)) return false;
+    command.receivedAt = millis();
+    xQueueOverwrite(commands, &command);
+    return true;
+}
+
+void readWiredCommands() {
+    static char line[2 + technic::axisCount];
+    static size_t length = 0;
+    static bool overflow = false;
+    for (unsigned budget = 32; budget && Serial1.available(); --budget) {
+        const int byte = Serial1.read();
+        if (byte == '\n') {
+            if (!overflow && length == 2 && line[0] == 'T' && line[1] == 'B') requestBind();
+            if (!overflow && length == 2 + outputCount && line[0] == 'T' && line[1] == 'D') {
+                queueMotion(line + 2, length - 2);
+            }
+            length = 0;
+            overflow = false;
+        } else if (length < sizeof(line)) {
+            line[length++] = static_cast<char>(byte);
+        } else {
+            overflow = true;
+        }
+    }
+}
+
 void setupNetwork() {
     WiFi.mode(WIFI_AP);
     Preferences settings;
@@ -104,10 +143,7 @@ void setupNetwork() {
 #if TECHNIC_CADA_CONTACTS
         server.send(404);
 #else
-        RadioState state = radioState.load();
-        if (state == RadioState::idle || state == RadioState::ready) {
-            radioState.compare_exchange_strong(state, RadioState::bindRequested);
-        }
+        requestBind();
         server.send(202);
 #endif
     });
@@ -119,13 +155,10 @@ void setupNetwork() {
         }
 
         const String data = server.arg("plain");
-        technic::Command command;
-        if (!technic::decode(data.c_str(), data.length(), outputCount, command)) {
+        if (!queueMotion(data.c_str(), data.length())) {
             server.send(400, "text/plain", "Invalid motor values");
             return;
         }
-        command.receivedAt = millis();
-        xQueueOverwrite(commands, &command);
         server.send(204);
     });
     server.begin();
@@ -139,6 +172,7 @@ void setupNetwork() {
 
 void setup() {
     Serial.begin(115200);
+    Serial1.begin(115200, SERIAL_8N1, 16, 17);
 #if TECHNIC_CADA_CONTACTS
     for (const auto &pair : contacts) {
         for (const uint8_t pin : pair) {
@@ -170,6 +204,7 @@ void loop() {
         radioState = RadioState::ready;
     }
 #endif
+    readWiredCommands();
     technic::Command command;
     const bool received = xQueueReceive(commands, &command, 0) == pdTRUE;
     const uint32_t now = millis();

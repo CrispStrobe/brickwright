@@ -55,6 +55,7 @@ mod pico;
 mod scratchlink;
 #[cfg(target_os = "ios")]
 mod technic;
+mod technic_bridge;
 mod share_server;
 mod spike_usb;
 // Local application admission is type-checked before native chooser/startup wiring.
@@ -217,6 +218,7 @@ pub fn run_with_context(context: tauri::Context<tauri::Wry>) {
             scratchlink::bridge::scratchlink_bridge_close,
             #[cfg(target_os = "ios")]
             technic::open_technic_remote,
+            technic_bridge::technic_bridge,
             #[cfg(feature = "peers")]
             peer::peer_status,
             #[cfg(feature = "peers")]

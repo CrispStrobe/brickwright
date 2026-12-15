@@ -106,7 +106,7 @@ const audit = ({handler, build, main, mobile, technic, ack, runtime, peers, edit
 
     const entries = all.filter(entry => entry.cfg !== PEER_CFG);
     const registered = entries.map(entry => entry.name);
-    assert.equal(registered.length, 49, 'review a deliberate command-count change');
+    assert.equal(registered.length, 50, 'review a deliberate command-count change');
     assert.equal(new Set(registered).size, registered.length, 'handler commands must be unique');
     assert.equal(new Set(manifested).size, manifested.length, 'manifest commands must be unique');
     assert.deepEqual(uniqueSorted(manifested), uniqueSorted(registered),

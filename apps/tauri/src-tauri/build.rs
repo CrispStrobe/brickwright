@@ -105,6 +105,7 @@ fn main() {
         "scratchlink_bridge_send",
         "scratchlink_bridge_close",
         "open_technic_remote",
+        "technic_bridge",
         // Desktop-only broker transport. These are registered behind `#[cfg(desktop)]` in
         // `generate_handler!`, and NONE of them is granted by `capabilities/default.json`:
         // `native_broker_ready` is scoped to the broker webview, and the other five are granted

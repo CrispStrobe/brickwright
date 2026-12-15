@@ -1,6 +1,8 @@
 // Observable checks for the gallery's Scratch-VM route. Each lesson declares
 // what the real board should do under specific user input.
 import {readFile} from 'node:fs/promises';
+import {EventEmitter} from 'node:events';
+import Technic from '../../packages/scratch-vm/src/extensions/crispstrobe/technic/index.js';
 import {readBenchProgram, checkDocumentedPhysics, checkDeclaredIO} from './circuit-functional-coverage.mjs';
 import {join} from 'node:path';
 import {checkCp1Lesson} from './circuit-cp1-lessons.mjs';
@@ -354,6 +356,39 @@ function checkClapLatch (circuit) {
 }
 
 export async function checkBehavior (bench, circuit, examples) {
+    if (bench.id === 'technic-handset-bridge' || bench.id === 'technic-ir-transmitter') {
+        const board = circuit.board;
+        const checks = [];
+        const settle = () => circuit.advanceTo(board.timeNs + 50_000_000n);
+        const led = (id, on) => checks.push({name: `${id} ${on ? 'on' : 'off'}`,
+            ok: (board.ledBrightness(id) > 0.01) === on});
+        if (bench.id === 'technic-handset-bridge') {
+            const runtime = Object.assign(new EventEmitter(), {circuitBoard: board});
+            const extension = new Technic(runtime);
+            await extension.connect({PROFILE: 'cada', ROUTE: 'circuit'});
+            const motion = extension.drive({A: 3, E: -2, SECONDS: 1});
+            await new Promise(resolve => setImmediate(resolve));
+            settle();
+            led('A-positive', true);
+            led('A-negative', false);
+            led('E-negative', true);
+            await extension.stop();
+            await motion;
+            settle();
+            led('A-positive', false);
+            led('E-negative', false);
+        } else {
+            const part = board.getParts().find(candidate => candidate.id === 'technic-mcu');
+            const pin = part.kind === 'arduino_uno' ? 'd3' : part.kind === 'pi_pico' ? 'gp15' : 'gpio15';
+            board.setPin(pin, 'pushpull', true);
+            settle();
+            led('emitter', true);
+            board.setPin(pin, 'pushpull', false);
+            settle();
+            led('emitter', false);
+        }
+        return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
+    }
     if (bench.cp1) {
         const cp1 = await checkCp1Lesson(bench, circuit, examples);
         if (cp1) return cp1;

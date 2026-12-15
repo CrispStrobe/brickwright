@@ -7174,6 +7174,25 @@ class SB3Creator {
             block[id].inputs.LIVES = val(match[1]);
             return ret(block);
         }
+        if ((match = /^connect\s+technic\s+(mk40|cada)\s+via\s+(circuit|esp32)\s*$/i.exec(line))) {
+            const { id, block } = cmd('technic_connect');
+            block[id].fields.PROFILE = [match[1].toLowerCase(), null];
+            block[id].fields.ROUTE = [match[2].toLowerCase(), null];
+            return ret(block);
+        }
+        if (/^stop\s+technic\s+motors\s*$/i.test(line)) return ret(cmd('technic_stop').block);
+        if ((match = matchTopLevel(line, /^technic\s+outputs\s+(.+?)\s*,\s*(.+?)\s*,\s*(.+?)\s*,\s*(.+?)\s*,\s*(.+?)\s+for\s+(.+?)\s+seconds\s*$/i))) {
+            const { id, block } = cmd('technic_drive');
+            ['A', 'B', 'C', 'D', 'E', 'SECONDS'].forEach((field, index) => {
+                block[id].inputs[field] = val(match[index + 1]);
+            });
+            return ret(block);
+        }
+        if ((match = matchTopLevel(line, /^test\s+technic\s+infrared\s+circuit\s+for\s+(.+?)\s+seconds\s*$/i))) {
+            const { id, block } = cmd('technic_testir');
+            block[id].inputs.SECONDS = val(match[1]);
+            return ret(block);
+        }
         // ---- generic GPIO pins (numeric 0-7) ⇄ the DOS Forth bench's pin! ----
         // `set pin N high|low` and `set pin N to <expr>`; PIN is a menu field, the
         // value is an input. The Forth reader (bw-lang/forth.js) writes exactly
@@ -10295,6 +10314,10 @@ class SB3Creator {
             case 'microbitplus_setlife': return line(`set game life to ${v('VALUE')}`);
             case 'microbitplus_addlife': return line(`add game life ${v('LIVES')}`);
             case 'microbitplus_digitalwrite': return line(`set pin ${f('PIN')} to ${f('LEVEL')}`);
+            case 'technic_connect': return line(`connect technic ${f('PROFILE')} via ${f('ROUTE')}`);
+            case 'technic_stop': return line('stop technic motors');
+            case 'technic_testir': return line(`test technic infrared circuit for ${v('SECONDS')} seconds`);
+            case 'technic_drive': return line(`technic outputs ${['A', 'B', 'C', 'D', 'E'].map(v).join(', ')} for ${v('SECONDS')} seconds`);
             case 'bwgpio_setpin': return line(`set pin ${f('PIN')} to ${v('VALUE')}`);
             case 'microbitplus_analogwrite': return line(`set pin ${f('PIN')} analog ${v('PCT')} %`);
             case 'microbitplus_motorpower': return line(`calliope motor ${f('MOTOR')} power ${v('POWER')} %`);

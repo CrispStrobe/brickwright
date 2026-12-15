@@ -89,6 +89,13 @@ export default [
         featured: true
     },
     {
+        name: 'Technic Remote',
+        extensionId: 'technic',
+        iconURL: 'static/extension-posters/circuitplayground.svg',
+        description: 'Control Mould King 4.0 and CaDA through an ESP32 bridge or run the Circuit bench.',
+        featured: true
+    },
+    {
         name: 'GPIO Pins',
         extensionId: 'bwgpio',
         iconURL: 'static/extension-posters/csp.png',

@@ -1,0 +1,124 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
+import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
+import Technic from '../packages/scratch-vm/src/extensions/crispstrobe/technic/index.js';
+
+const projectOpcodes = creator => creator.project.targets.flatMap(
+    target => Object.values(target.blocks).filter(block => block.opcode.startsWith('technic_'))
+);
+const example = name => new URL(`../overlay/scratch-gui/examples/${name}`, import.meta.url);
+
+test('Technic vectors with Scratch expressions round-trip between blocks and Pseudocode', () => {
+    const creator = new SB3Creator();
+    creator.parse('SPRITE Controller:\n  WHEN flag clicked:\n    connect technic cada via circuit\n' +
+        '    technic outputs (1 + 2), 0, 0, 0, -2 for 0.1 seconds\n    stop technic motors');
+    assert.deepEqual(projectOpcodes(creator).map(block => block.opcode),
+        ['technic_connect', 'technic_drive', 'technic_stop']);
+    assert.ok(creator.project.extensions.includes('technic'));
+    const rebuilt = new SB3Creator();
+    rebuilt.parse(creator.decompile());
+    assert.deepEqual(projectOpcodes(rebuilt).map(block => block.opcode),
+        ['technic_connect', 'technic_drive', 'technic_stop']);
+    assert.deepEqual(projectOpcodes(rebuilt)[0].fields, projectOpcodes(creator)[0].fields);
+});
+
+test('ESP32-S3, classic ESP32, Uno and Pico Technic benches drive actual lights and release them', async () => {
+    const {Circuit} = await loadCircuitModel(new URL('..', import.meta.url).pathname);
+    for (const file of ['circuit.json', 'circuit.esp32.json', 'circuit.arduino-uno.json', 'circuit.pico.json']) {
+        const data = JSON.parse(await readFile(example(`technic-handset-bridge/${file}`), 'utf8'));
+        const circuit = Circuit.fromJSON(data);
+        assert.equal(circuit.netlistError || '', '');
+        circuit.setPower(true);
+        const runtime = Object.assign(new EventEmitter(), {circuitBoard: circuit.board});
+        const ext = new Technic(runtime);
+        await ext.connect({PROFILE: 'cada', ROUTE: 'circuit'});
+        const move = ext.drive({A: 3, E: -2, SECONDS: 1});
+        await new Promise(resolve => setImmediate(resolve));
+        const read = id => circuit.board.ledBrightness(id);
+        circuit.advanceTo(circuit.board.timeNs + 50_000_000n);
+        assert.ok(read('A-positive') > 0.01, file);
+        assert.ok(read('E-negative') > 0.01, file);
+        assert.ok(read('A-negative') < 0.01, file);
+        runtime.emit('PROJECT_STOP_ALL');
+        await move;
+        circuit.advanceTo(circuit.board.timeNs + 50_000_000n);
+        assert.ok(read('A-positive') < 0.01, file);
+        assert.ok(read('E-negative') < 0.01, file);
+    }
+});
+
+test('Stop while a bridge write is pending prevents a later moving vector', async () => {
+    const calls = [];
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    const runtime = new EventEmitter();
+    const ext = new Technic(runtime);
+    ext.connection = {count: 4, send: async value => {
+        calls.push(value);
+        await pending;
+    }};
+    const moving = ext.drive({A: 7, SECONDS: 1});
+    await new Promise(resolve => setImmediate(resolve));
+    runtime.emit('PROJECT_STOP_ALL');
+    release();
+    await moving;
+    await ext.requests;
+    assert.deepEqual(calls, ['HHHH', 'HHHH']);
+});
+
+test('reseating selects a matching circuit and a pin-independent program', async () => {
+    const {resolveExampleBench, exampleProgramForDevice} =
+        await import('../overlay/scratch-gui/src/lib/example-bench.js');
+    const catalog = JSON.parse(await readFile(example('index.json'), 'utf8'));
+    for (const id of ['technic-handset-bridge', 'technic-ir-transmitter']) {
+        const item = catalog.find(entry => entry.id === id);
+        for (const target of item.devices) {
+            assert.equal(exampleProgramForDevice(item, target), item.files.program);
+            const bench = resolveExampleBench(item, target, item.authored);
+            assert.equal(bench.path, item.benches[target] || item.files.circuit);
+            assert.doesNotMatch(await readFile(example(item.files.program), 'utf8'), /^DEVICE|^PIN/m);
+        }
+    }
+});
+
+test('the IR test block round-trips and leaves its simulated emitter low', async () => {
+    const creator = new SB3Creator();
+    creator.parse(await readFile(example('technic-ir-transmitter/program.bw'), 'utf8'));
+    const rebuilt = new SB3Creator();
+    rebuilt.parse(creator.decompile());
+    assert.deepEqual(projectOpcodes(rebuilt).map(block => block.opcode), ['technic_testir']);
+
+    const {Circuit} = await loadCircuitModel(new URL('..', import.meta.url).pathname);
+    for (const file of ['circuit.json', 'circuit.pico.json', 'circuit.esp32-s3.json']) {
+        const data = JSON.parse(await readFile(example(`technic-ir-transmitter/${file}`), 'utf8'));
+        const circuit = Circuit.fromJSON(data);
+        circuit.setPower(true);
+        const ext = new Technic(Object.assign(new EventEmitter(), {circuitBoard: circuit.board}));
+        const pulsing = ext.testir({SECONDS: 0.05});
+        await new Promise(resolve => setImmediate(resolve));
+        circuit.advanceTo(circuit.board.timeNs + 50_000_000n);
+        assert.ok(circuit.board.ledBrightness('emitter') > 0.01, file);
+        await pulsing;
+        circuit.advanceTo(circuit.board.timeNs + 50_000_000n);
+        assert.ok(circuit.board.ledBrightness('emitter') < 0.01, file);
+    }
+});
+
+test('ESP32 extension route binds and sends a neutral motor frame through the native command', async () => {
+    const calls = [];
+    const savedWindow = globalThis.window;
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, args) => calls.push({method, ...args})}}};
+    try {
+        const ext = new Technic(new EventEmitter());
+        await ext.connect({PROFILE: 'mk40', ROUTE: 'esp32'});
+        await ext.drive({A: 3, D: -1, E: 7, SECONDS: 0.02});
+        assert.deepEqual(calls.map(call => call.command), [null, 'HHHH', 'HHHH', 'KHHG', 'HHHH']);
+        assert.ok(calls.every(call => call.method === 'technic_bridge' && call.profile === 'mk40'));
+    } finally {
+        if (savedWindow === undefined) delete globalThis.window;
+        else globalThis.window = savedWindow;
+    }
+});

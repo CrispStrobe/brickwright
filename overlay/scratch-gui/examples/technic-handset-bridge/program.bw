@@ -1,0 +1,7 @@
+SPRITE Controller:
+  WHEN flag clicked:
+    connect technic cada via circuit
+    technic outputs 3, 0, 0, 0, -2 for 1 seconds
+    wait 0.25 seconds
+    technic outputs -3, 0, 0, 0, 2 for 1 seconds
+    stop technic motors

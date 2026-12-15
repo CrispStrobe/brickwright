@@ -1,0 +1,615 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "technic-mcu",
+      "kind": "mcu",
+      "params": {
+        "device": "esp32-s3",
+        "pins": [
+          "gpio4",
+          "gpio5",
+          "gpio6",
+          "gpio7",
+          "gpio8",
+          "gpio9",
+          "gpio10",
+          "gpio11",
+          "gpio12",
+          "gpio13",
+          "gnd"
+        ]
+      },
+      "terminals": [
+        "gpio4",
+        "gpio5",
+        "gpio6",
+        "gpio7",
+        "gpio8",
+        "gpio9",
+        "gpio10",
+        "gpio11",
+        "gpio12",
+        "gpio13",
+        "gnd"
+      ],
+      "x": 125,
+      "y": 240,
+      "rotation": 0,
+      "declName": "technic-mcu"
+    },
+    {
+      "id": "return",
+      "kind": "gnd",
+      "params": {},
+      "terminals": [
+        "gnd"
+      ],
+      "x": 830,
+      "y": 530,
+      "rotation": 0
+    },
+    {
+      "id": "limit-A-positive",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 340,
+      "y": 100,
+      "rotation": 0
+    },
+    {
+      "id": "A-positive",
+      "kind": "led",
+      "params": {
+        "color": "green"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 400,
+      "y": 45,
+      "rotation": 0
+    },
+    {
+      "id": "limit-A-negative",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 340,
+      "y": 310,
+      "rotation": 0
+    },
+    {
+      "id": "A-negative",
+      "kind": "led",
+      "params": {
+        "color": "amber"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 340,
+      "y": 405,
+      "rotation": 0
+    },
+    {
+      "id": "limit-B-positive",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 445,
+      "y": 100,
+      "rotation": 0
+    },
+    {
+      "id": "B-positive",
+      "kind": "led",
+      "params": {
+        "color": "green"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 445,
+      "y": 195,
+      "rotation": 0
+    },
+    {
+      "id": "limit-B-negative",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 445,
+      "y": 310,
+      "rotation": 0
+    },
+    {
+      "id": "B-negative",
+      "kind": "led",
+      "params": {
+        "color": "amber"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 445,
+      "y": 405,
+      "rotation": 0
+    },
+    {
+      "id": "limit-C-positive",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 550,
+      "y": 100,
+      "rotation": 0
+    },
+    {
+      "id": "C-positive",
+      "kind": "led",
+      "params": {
+        "color": "green"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 550,
+      "y": 195,
+      "rotation": 0
+    },
+    {
+      "id": "limit-C-negative",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 550,
+      "y": 310,
+      "rotation": 0
+    },
+    {
+      "id": "C-negative",
+      "kind": "led",
+      "params": {
+        "color": "amber"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 550,
+      "y": 405,
+      "rotation": 0
+    },
+    {
+      "id": "limit-D-positive",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 655,
+      "y": 100,
+      "rotation": 0
+    },
+    {
+      "id": "D-positive",
+      "kind": "led",
+      "params": {
+        "color": "green"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 655,
+      "y": 195,
+      "rotation": 0
+    },
+    {
+      "id": "limit-D-negative",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 655,
+      "y": 310,
+      "rotation": 0
+    },
+    {
+      "id": "D-negative",
+      "kind": "led",
+      "params": {
+        "color": "amber"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 655,
+      "y": 405,
+      "rotation": 0
+    },
+    {
+      "id": "limit-E-positive",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 760,
+      "y": 100,
+      "rotation": 0
+    },
+    {
+      "id": "E-positive",
+      "kind": "led",
+      "params": {
+        "color": "green"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 760,
+      "y": 195,
+      "rotation": 0
+    },
+    {
+      "id": "limit-E-negative",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 760,
+      "y": 310,
+      "rotation": 0
+    },
+    {
+      "id": "E-negative",
+      "kind": "led",
+      "params": {
+        "color": "amber"
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 760,
+      "y": 405,
+      "rotation": 0
+    },
+    {
+      "id": "A-isolator",
+      "kind": "optocoupler",
+      "params": {
+        "ctr": 1.0
+      },
+      "terminals": [
+        "anode",
+        "cathode",
+        "collector",
+        "emitter"
+      ],
+      "x": 330,
+      "y": 185,
+      "rotation": 0
+    },
+    {
+      "id": "handset-cell",
+      "kind": "vsource",
+      "params": {
+        "volts": 3
+      },
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "x": 245,
+      "y": 40,
+      "rotation": 0
+    },
+    {
+      "id": "indicator-limit",
+      "kind": "resistor",
+      "params": {
+        "ohms": 2200
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 310,
+      "y": 45,
+      "rotation": 0
+    },
+    {
+      "id": "solver-reference",
+      "kind": "resistor",
+      "params": {
+        "ohms": 1000000000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 255,
+      "y": 525,
+      "rotation": 0
+    }
+  ],
+  "wires": [
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gnd",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio4",
+      "to": "limit-A-positive",
+      "toTerminal": "a"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio5",
+      "to": "limit-A-negative",
+      "toTerminal": "a"
+    },
+    {
+      "from": "limit-A-negative",
+      "fromTerminal": "b",
+      "to": "A-negative",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "A-negative",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio6",
+      "to": "limit-B-positive",
+      "toTerminal": "a"
+    },
+    {
+      "from": "limit-B-positive",
+      "fromTerminal": "b",
+      "to": "B-positive",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "B-positive",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio7",
+      "to": "limit-B-negative",
+      "toTerminal": "a"
+    },
+    {
+      "from": "limit-B-negative",
+      "fromTerminal": "b",
+      "to": "B-negative",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "B-negative",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio8",
+      "to": "limit-C-positive",
+      "toTerminal": "a"
+    },
+    {
+      "from": "limit-C-positive",
+      "fromTerminal": "b",
+      "to": "C-positive",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "C-positive",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio9",
+      "to": "limit-C-negative",
+      "toTerminal": "a"
+    },
+    {
+      "from": "limit-C-negative",
+      "fromTerminal": "b",
+      "to": "C-negative",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "C-negative",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio10",
+      "to": "limit-D-positive",
+      "toTerminal": "a"
+    },
+    {
+      "from": "limit-D-positive",
+      "fromTerminal": "b",
+      "to": "D-positive",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "D-positive",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio11",
+      "to": "limit-D-negative",
+      "toTerminal": "a"
+    },
+    {
+      "from": "limit-D-negative",
+      "fromTerminal": "b",
+      "to": "D-negative",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "D-negative",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio12",
+      "to": "limit-E-positive",
+      "toTerminal": "a"
+    },
+    {
+      "from": "limit-E-positive",
+      "fromTerminal": "b",
+      "to": "E-positive",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "E-positive",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "technic-mcu",
+      "fromTerminal": "gpio13",
+      "to": "limit-E-negative",
+      "toTerminal": "a"
+    },
+    {
+      "from": "limit-E-negative",
+      "fromTerminal": "b",
+      "to": "E-negative",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "E-negative",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "limit-A-positive",
+      "fromTerminal": "b",
+      "to": "A-isolator",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "A-isolator",
+      "fromTerminal": "cathode",
+      "to": "return",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "handset-cell",
+      "fromTerminal": "pos",
+      "to": "indicator-limit",
+      "toTerminal": "a"
+    },
+    {
+      "from": "indicator-limit",
+      "fromTerminal": "b",
+      "to": "A-positive",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "A-positive",
+      "fromTerminal": "cathode",
+      "to": "A-isolator",
+      "toTerminal": "collector"
+    },
+    {
+      "from": "A-isolator",
+      "fromTerminal": "emitter",
+      "to": "handset-cell",
+      "toTerminal": "neg"
+    },
+    {
+      "from": "handset-cell",
+      "fromTerminal": "neg",
+      "to": "solver-reference",
+      "toTerminal": "a"
+    },
+    {
+      "from": "solver-reference",
+      "fromTerminal": "b",
+      "to": "return",
+      "toTerminal": "gnd"
+    }
+  ]
+}

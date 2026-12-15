@@ -17978,5 +17978,69 @@
       "introDE": "lab-dual-gate-pinch/intro.de.md"
     },
     "devices": []
+  },
+  {
+    "id": "technic-handset-bridge",
+    "title": {
+      "en": "Technic handset bridge",
+      "de": "Technic-Handsender-Brücke"
+    },
+    "category": "basics",
+    "difficulty": 2,
+    "kind": "full",
+    "files": {
+      "program": "technic-handset-bridge/program.bw",
+      "circuit": "technic-handset-bridge/circuit.json",
+      "intro": "technic-handset-bridge/intro.md",
+      "expected": "technic-handset-bridge/EXPECTED.md"
+    },
+    "authored": "esp32-s3",
+    "devices": [
+      "esp32-s3",
+      "esp32",
+      "arduino-uno",
+      "pico"
+    ],
+    "benches": {
+      "esp32": "technic-handset-bridge/circuit.esp32.json",
+      "arduino-uno": "technic-handset-bridge/circuit.arduino-uno.json",
+      "pico": "technic-handset-bridge/circuit.pico.json"
+    },
+    "programs": {
+      "esp32-s3": "technic-handset-bridge/program.bw",
+      "esp32": "technic-handset-bridge/program.bw",
+      "arduino-uno": "technic-handset-bridge/program.bw",
+      "pico": "technic-handset-bridge/program.bw"
+    }
+  },
+  {
+    "id": "technic-ir-transmitter",
+    "title": {
+      "en": "Technic IR transmitter",
+      "de": "Technic-Infrarotsender"
+    },
+    "category": "basics",
+    "difficulty": 2,
+    "kind": "full",
+    "files": {
+      "program": "technic-ir-transmitter/program.bw",
+      "circuit": "technic-ir-transmitter/circuit.json",
+      "intro": "technic-ir-transmitter/intro.md"
+    },
+    "authored": "arduino-uno",
+    "devices": [
+      "arduino-uno",
+      "pico",
+      "esp32-s3"
+    ],
+    "benches": {
+      "pico": "technic-ir-transmitter/circuit.pico.json",
+      "esp32-s3": "technic-ir-transmitter/circuit.esp32-s3.json"
+    },
+    "programs": {
+      "arduino-uno": "technic-ir-transmitter/program.bw",
+      "pico": "technic-ir-transmitter/program.bw",
+      "esp32-s3": "technic-ir-transmitter/program.bw"
+    }
   }
 ]

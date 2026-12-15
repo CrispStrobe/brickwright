@@ -23,7 +23,7 @@ import {
 } from '../../lib/controller-inputs.js';
 import {setProjectTitle} from '../../reducers/project-title';
 import {
-    fetchExampleBench, isDrawingOnlyExample, requestExampleHandoff, resolveExampleBench
+    fetchExampleBench, isDrawingOnlyExample, requestExampleHandoff, resolveExampleBench, exampleProgramForDevice
 } from '../../lib/example-bench.js';
 import {isSpectrumAssemblyTarget, spectrumAssemblyMedia} from '../../lib/bw-asm/spectrum-assembly.js';
 import {buildKim1BasicHex, createKim1BasicTerminal, kim1BasicRunAvailable} from '../../lib/bw-machines/kim1-basic.js';
@@ -6191,7 +6191,8 @@ ${document.code}` : document.code;
         request.busy = true;
         this.setState({showCatalog: false, busy: true, status: ''});
         try {
-            const res = await fetch(`examples/${ex.files.program}`, {signal});
+            const authoredProgram = exampleProgramForDevice(ex, device || authored);
+            const res = await fetch(`examples/${authoredProgram || ex.files.program}`, {signal});
             if (!res.ok) throw new Error(`program: HTTP ${res.status}`);
             let src = await res.text();
             if (!isCurrent()) return;
@@ -6220,9 +6221,9 @@ ${document.code}` : document.code;
                 return outcome.ok === true;
             }
             const initialDevice = exDevice || device;
-            if (initialDevice && !sourceDevice) src = `DEVICE ${initialDevice.toUpperCase()}\n${src}`;
+            if (!authoredProgram && initialDevice && !sourceDevice) src = `DEVICE ${initialDevice.toUpperCase()}\n${src}`;
             let warnings = [];
-            if (device && exDevice && exDevice !== device) {
+            if (!authoredProgram && device && exDevice && exDevice !== device) {
                 const SB3Creator = (await this.lib()).default;
                 if (!isCurrent()) return;
                 const result = SB3Creator.retargetPseudocode?.(src, device);
@@ -6256,7 +6257,9 @@ ${document.code}` : document.code;
             this._makeCodeRequest = null;
             if (title) this.props.dispatch(setProjectTitle(title));
             if (typeof window !== 'undefined') delete window.__bwExampleBench;
-            if (!await this.compileCodeExample(request, {scratchExample: !device && !exDevice && !ex.files.controller})) return;
+            const usesCircuitBlocks = Boolean(authoredProgram && !sourceDevice);
+            if (!await this.compileCodeExample(request, {scratchExample: usesCircuitBlocks ||
+                (!device && !exDevice && !ex.files.controller)})) return;
             if (bench && typeof window !== 'undefined') {
                 this.announceMachineChange?.();
                 this.setState({busy: true});

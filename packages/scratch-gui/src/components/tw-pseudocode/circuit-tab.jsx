@@ -14,7 +14,7 @@ import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {crispLibExampleGallery, resolveCrispLibGalleryChoice} from '../../lib/crisplib-example-gallery.js';
-import {circuitGalleryExample, fetchExampleBench, isDrawingOnlyExample, isAtmega328pCircuitFirmware, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
+import {circuitGalleryExample, exampleProgramForDevice, fetchExampleBench, isDrawingOnlyExample, isAtmega328pCircuitFirmware, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
@@ -2494,7 +2494,8 @@ class CircuitTab extends React.Component {
      * @returns {Promise<boolean>} whether pins were loaded
      */
     async loadExampleProgram (ex, pick, isCurrent = () => true, signal) {
-        const path = ex && ex.files && ex.files.program;
+        const authoredProgram = exampleProgramForDevice(ex, pick || ex?.authored);
+        const path = authoredProgram || ex?.files?.program;
         if (!path) return false;
         const vm = this.props.vm;
         if (!vm || !vm.loadProject) return false;
@@ -2519,7 +2520,7 @@ class CircuitTab extends React.Component {
         // A picked device retargets the program; a refusal keeps the
         // authored pairing and says why instead of silently substituting.
         const pickNorm = (pick || '').toLowerCase().replace(/_/g, '-');
-        if (pickNorm && exDevice &&
+        if (!authoredProgram && pickNorm && exDevice &&
             pickNorm !== exDevice.toLowerCase().replace(/_/g, '-') &&
             SB3Creator.retargetPseudocode) {
             const r = SB3Creator.retargetPseudocode(source, pickNorm);
@@ -2800,7 +2801,7 @@ class CircuitTab extends React.Component {
                 const pres = await fetch(`examples/${ex.files.program}`, {signal: opts?.signal});
                 if (!pres.ok) throw new Error(`program: HTTP ${pres.status}`);
                 const psrc = await pres.text();
-                const exDev = (psrc.match(/^DEVICE\s+([\w-]+)/im) || [])[1] || '';
+                const exDev = (psrc.match(/^DEVICE\s+([\w-]+)/im) || [])[1] || ex.authored || '';
                 const resolved = resolveExampleBench(ex, pick, exDev, benchOverride);
                 if (resolved.error) throw new Error(resolved.error);
                 circuitPath = resolved.path || path;
