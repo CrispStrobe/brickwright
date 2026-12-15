@@ -136,10 +136,11 @@ command for bounded W65C02, NMOS 6502 and Z80 raw ROM execution. Its
 offline install checks covered guest stop states, instruction budgets,
 RAM inspection and invalid inputs. Version 0.3.0 adds a module Worker
 with bounded run requests, snapshots and reset. The Worker and CLI share
-raw ROM execution. Deno ran the Worker from a fresh tarball install,
-confirmed the message types and reproduced the CLI's Z80 result. Browser
-qualification, a Brickwright consumer and registry release remain open.
-[Package interface, CLI and Worker evidence](https://github.com/CrispStrobe/bw-board/blob/05d4a59ab7367912345a94d415e788e99f2890dc/docs/PORTABLE-CPU-PACKAGE.md)
+raw ROM execution. Deno ran the Worker from a fresh tarball install
+and resolved the message types. Deno and a windowless macOS WebKit
+view reproduced the CLI's Z80 result. Other browser engines, a
+Brickwright consumer and registry release remain open.
+[Package interface, CLI and Worker evidence](https://github.com/CrispStrobe/bw-board/blob/c52358e98cde31ff19625637ad607086f1ff0b5f/docs/PORTABLE-CPU-PACKAGE.md)
 
 The EMBED-5/6 CPU fixture now matches on Node and Deno and in relocated
 macOS arm64 standalone binaries built with both runtimes. This is the first
