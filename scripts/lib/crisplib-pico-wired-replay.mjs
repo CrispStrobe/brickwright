@@ -26,13 +26,14 @@ setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
 export async function picoWiredReplayFactory(firmware, platform) {
     const attach = platform === 'pico' ? picoReplayFactory(firmware) : await pico2ReplayFactory(firmware);
-    return async (data, {configure = () => {}, complete, deadlineMs, observe}) => {
+    return async (data, {configure = () => {}, complete, deadlineMs, observe, onSerialLine, runToDeadline = false}) => {
         const {board, netlistError} = Circuit.fromJSON(data);
         assert.equal(netlistError, null);
         board.setPower(true);
         configure(board);
         const onPin = observe(board);
         let output = '';
+        let lineStart = 0;
         const adapter = await attach(board, {
             advanceTo: time => board.advanceTo(time),
             dueDeviceDeadline: time => board.dueDeviceDeadline(time),
@@ -41,11 +42,17 @@ export async function picoWiredReplayFactory(firmware, platform) {
                 board.setPin(name, mode, high);
                 onPin(name, mode, high);
             }
-        }, byte => {output += String.fromCharCode(byte);});
+        }, byte => {
+            output += String.fromCharCode(byte);
+            if (onSerialLine && byte === 10) {
+                onSerialLine(board, output.slice(lineStart).trim());
+                lineStart = output.length;
+            }
+        });
         try {
             for (let ms = 0; ms < deadlineMs; ms += 2) {
                 const halted = adapter.advanceNs(2_000_000);
-                if (complete.test(output)) break;
+                if (!runToDeadline && complete.test(output)) break;
                 if (halted) assert.fail(halted);
             }
         } finally {

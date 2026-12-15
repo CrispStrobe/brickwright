@@ -13,6 +13,8 @@ const i2cSensorFixtures = Object.freeze({
 
 export const peripheralFixtures = Object.freeze({
     gpio: 'crisplib-gpio-bench.json',
+    'gpio-input': 'crisplib-gpio-bench.json',
+    'gpio-output': 'crisplib-gpio-bench.json',
     pwm: 'crisplib-gpio-bench.json',
     'bus-held': 'crisplib-i2c-held-bench.json',
     motor: 'crisplib-motor-bench.json',
@@ -87,6 +89,12 @@ const suites = [
         setup(2, 13, 1), setup(4, 10), [3, [2], 0, 'sample'], setup(2, 13, 0),
         [5, [0, 1, 3], 2], [5, [2, 0, 3], 0], [5, [4, 1, 3], 1],
         [3, [99], -1, 'check']
+    ]},
+    {id: 'gpio-input', comment: 'Read an active-low button', checks: [
+        setup(1, 2, 2), [3, [2], 1, 'sample'], setup(4, 500), [3, [2], 0, 'sample']
+    ]},
+    {id: 'gpio-output', comment: 'Switch the LED and leave it on', checks: [
+        setup(1, 13, 1), setup(2, 13, 1), setup(4, 500), setup(2, 13, 0), setup(4, 500), setup(2, 13, 1)
     ]},
     {id: 'pwm', comment: 'LED PWM', checks: [
         setup(1, 13, 1), [6, [13, 101, 20, 1], -1, 'check'], setup(6, 13, 25, 20, 3),
@@ -380,7 +388,8 @@ IF status% THEN ERROR 100, "LCD error " + STR$(status%)
 ENDPROC
 `;
     }
-    const library = {'pwm': 'led-pwm', 'motor': 'l293d', 'bus-held': 'pcf8574'}[bench] || bench;
+    const library = {'pwm': 'led-pwm', 'motor': 'l293d', 'bus-held': 'pcf8574',
+        'gpio-input': 'gpio', 'gpio-output': 'gpio'}[bench] || bench;
     const dependencies = library === 'gpio' ? [] : ['gpio'];
     if (library === 'tmp36') dependencies.push('mcp3008');
     const lines = [`REM USE CRISPLIB ${[...dependencies, library].join(', ')}`];

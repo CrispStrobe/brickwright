@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {picoWiredReplayFactory} from './lib/crisplib-pico-wired-replay.mjs';
+
+const [platform, profile, path, ...requested] = process.argv.slice(2);
+const lessons = ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop'];
+assert.ok(path && ['pico', 'pico2'].includes(platform) && lessons.includes(profile),
+    'Usage: node scripts/verify-crisplib-pico-basic-gpio.mjs pico|pico2 LESSON FIRMWARE [CASE ...]');
+const button = profile === 'gpio-input' || profile === 'gpio';
+const hasLed = profile !== 'gpio-input';
+const cases = ['cold-boot-1', 'cold-boot-2', ...(button ? ['open-button'] : ['open-led'])];
+assert.ok(requested.every(name => cases.includes(name)), 'Unknown replay case');
+const fixture = JSON.parse(await readFile(new URL('../overlay/scratch-gui/native-examples/crisplib-' +
+    platform + '-' + profile + '/circuit.json', import.meta.url), 'utf8'));
+const replay = await picoWiredReplayFactory(await readFile(path), platform);
+
+async function run(scenario) {
+    const data = structuredClone(fixture);
+    const openButton = scenario === 'open-button';
+    const openLed = scenario === 'open-led';
+    if (openButton) data.wires = data.wires.filter(wire => wire.id !== 'pico-gp2-button-a');
+    if (openLed) data.wires = data.wires.filter(wire => wire.id !== 'ledR-b-led-anode');
+    const events = {}, edges = [];
+    let prior = 0;
+    const timeMs = board => Number(board.getTime()) / 1e6;
+    const {board, output} = await replay(data, {
+        complete: openButton ? /^PRESS\r?\n/m : /^GPIO[ -](?:OK|ERROR)\r?\n/m,
+        deadlineMs: openButton ? 90 : 500,
+        runToDeadline: openButton,
+        onSerialLine(board, line) {
+            if (line === 'exit 0') return;
+            events[line] = timeMs(board);
+            if (line === 'PRESS') {
+                assert.equal(board.readPin('GP2'), 1, 'The released input needs a pull-up');
+                board.setControl('button', 1);
+            }
+            if (line === 'RELEASE') {
+                assert.equal(board.readPin('GP2'), 0, 'The closed switch pulls the input to ground');
+                board.setControl('button', 0);
+            }
+        },
+        observe: board => name => {
+            if (!hasLed || name.toUpperCase().split('.').at(-1) !== 'GP13') return;
+            const level = board.readPin('GP13');
+            if (level === prior) return;
+            const current = -board.branchCurrent('led', 'anode');
+            const lit = current > 0.0005;
+            assert.equal(lit, Boolean(level && !openLed), 'The LED branch must follow the GPIO drive');
+            edges.push({level, time: timeMs(board), lit});
+            prior = level;
+        }
+    });
+    const lines = output.trim().split(/\r?\n/).filter(line => line && line !== 'exit 0' && line !== '\x04');
+    if (openButton) {
+        assert.deepEqual(lines, ['PRESS']);
+        assert.deepEqual(edges, []);
+        assert.equal(board.readPin('GP2'), 1);
+        return {output, edges, events};
+    }
+    assert.match(output, /^GPIO[ -]OK\r?\n/m);
+    const levels = edges.map(({level}) => level);
+    if (button) {
+        assert.deepEqual(lines, ['PRESS', 'PRESSED', 'RELEASE', 'RELEASED', output.includes('GPIO-OK') ?
+            'GPIO-OK' : 'GPIO OK']);
+        if (hasLed) {
+            assert.deepEqual(levels, [1, 0]);
+            assert.ok(events.PRESSED - events.PRESS >= 7.9);
+            assert.ok(events.RELEASED - events.RELEASE >= 7.9);
+        }
+    } else if (profile === 'gpio-output') {
+        assert.deepEqual(levels, [1, 0, 1]);
+        const [on, off, final] = edges.map(edge => edge.time);
+        assert.ok(off - on >= 79.9 && final - off >= 79.9);
+        assert.equal(board.readPin('GP13'), 1);
+    } else {
+        const widths = profile === 'pwm' ? [20, 20, 60, 60] : [40, 40, 40];
+        assert.deepEqual(levels, widths.flatMap(() => [1, 0]));
+        for (const [index, width] of widths.entries()) {
+            const rise = edges[2 * index].time;
+            const fall = edges[2 * index + 1].time;
+            assert.ok(Math.abs(fall - rise - width) < 0.15, JSON.stringify(edges));
+            if (index) assert.ok(Math.abs(rise - edges[2 * index - 2].time - 80) < 0.15, JSON.stringify(edges));
+        }
+        assert.equal(board.readPin('GP13'), 0);
+        if (profile === 'pwm-stop') assert.ok(timeMs(board) - edges.at(-1).time >= 79.9);
+    }
+    return {output, edges, events};
+}
+
+const results = {};
+for (const scenario of requested.length ? requested : cases) results[scenario] = await run(scenario);
+if (results['cold-boot-1'] && results['cold-boot-2'])
+    assert.deepEqual(results['cold-boot-1'], results['cold-boot-2']);
+console.log(JSON.stringify({platform, profile, results}));

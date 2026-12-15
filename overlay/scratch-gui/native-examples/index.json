@@ -24491,5 +24491,880 @@
     },
     "kind": "circuit",
     "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-pico-gpio-input-ack-basic",
+    "title": {
+      "en": "CrispLib Pico Raw button input · ACK EM BASIC",
+      "de": "CrispLib Pico Tastereingang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-input/circuit.json",
+      "rom": "crisplib-pico-gpio-input/ack-basic.uf2",
+      "intro": "crisplib-pico-gpio-input/intro.md",
+      "introDE": "crisplib-pico-gpio-input/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-input-crispbasic",
+    "title": {
+      "en": "CrispLib Pico Raw button input · CrispBASIC",
+      "de": "CrispLib Pico Tastereingang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-input/circuit.json",
+      "rom": "crisplib-pico-gpio-input/crispbasic.uf2",
+      "intro": "crisplib-pico-gpio-input/intro.md",
+      "introDE": "crisplib-pico-gpio-input/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-input-logo",
+    "title": {
+      "en": "CrispLib Pico Raw button input · CrispLogo",
+      "de": "CrispLib Pico Tastereingang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-input/circuit.json",
+      "rom": "crisplib-pico-gpio-input/logo.uf2",
+      "intro": "crisplib-pico-gpio-input/intro.md",
+      "introDE": "crisplib-pico-gpio-input/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-input-cowgol",
+    "title": {
+      "en": "CrispLib Pico Raw button input · Cowgol",
+      "de": "CrispLib Pico Tastereingang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-input/circuit.json",
+      "rom": "crisplib-pico-gpio-input/cowgol.uf2",
+      "intro": "crisplib-pico-gpio-input/intro.md",
+      "introDE": "crisplib-pico-gpio-input/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-input-pascal",
+    "title": {
+      "en": "CrispLib Pico Raw button input · ACK Pascal",
+      "de": "CrispLib Pico Tastereingang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-input/circuit.json",
+      "rom": "crisplib-pico-gpio-input/pascal.uf2",
+      "intro": "crisplib-pico-gpio-input/intro.md",
+      "introDE": "crisplib-pico-gpio-input/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-output-ack-basic",
+    "title": {
+      "en": "CrispLib Pico Digital LED output · ACK EM BASIC",
+      "de": "CrispLib Pico Digitaler LED-Ausgang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-output/circuit.json",
+      "rom": "crisplib-pico-gpio-output/ack-basic.uf2",
+      "intro": "crisplib-pico-gpio-output/intro.md",
+      "introDE": "crisplib-pico-gpio-output/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-output-crispbasic",
+    "title": {
+      "en": "CrispLib Pico Digital LED output · CrispBASIC",
+      "de": "CrispLib Pico Digitaler LED-Ausgang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-output/circuit.json",
+      "rom": "crisplib-pico-gpio-output/crispbasic.uf2",
+      "intro": "crisplib-pico-gpio-output/intro.md",
+      "introDE": "crisplib-pico-gpio-output/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-output-logo",
+    "title": {
+      "en": "CrispLib Pico Digital LED output · CrispLogo",
+      "de": "CrispLib Pico Digitaler LED-Ausgang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-output/circuit.json",
+      "rom": "crisplib-pico-gpio-output/logo.uf2",
+      "intro": "crisplib-pico-gpio-output/intro.md",
+      "introDE": "crisplib-pico-gpio-output/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-output-cowgol",
+    "title": {
+      "en": "CrispLib Pico Digital LED output · Cowgol",
+      "de": "CrispLib Pico Digitaler LED-Ausgang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-output/circuit.json",
+      "rom": "crisplib-pico-gpio-output/cowgol.uf2",
+      "intro": "crisplib-pico-gpio-output/intro.md",
+      "introDE": "crisplib-pico-gpio-output/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-output-pascal",
+    "title": {
+      "en": "CrispLib Pico Digital LED output · ACK Pascal",
+      "de": "CrispLib Pico Digitaler LED-Ausgang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio-output/circuit.json",
+      "rom": "crisplib-pico-gpio-output/pascal.uf2",
+      "intro": "crisplib-pico-gpio-output/intro.md",
+      "introDE": "crisplib-pico-gpio-output/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-ack-basic",
+    "title": {
+      "en": "CrispLib Pico Debounced button and LED · ACK EM BASIC",
+      "de": "CrispLib Pico Entprellter Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-gpio/ack-basic.uf2",
+      "intro": "crisplib-pico-gpio/intro.md",
+      "introDE": "crisplib-pico-gpio/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-crispbasic",
+    "title": {
+      "en": "CrispLib Pico Debounced button and LED · CrispBASIC",
+      "de": "CrispLib Pico Entprellter Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-gpio/crispbasic.uf2",
+      "intro": "crisplib-pico-gpio/intro.md",
+      "introDE": "crisplib-pico-gpio/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-logo",
+    "title": {
+      "en": "CrispLib Pico Debounced button and LED · CrispLogo",
+      "de": "CrispLib Pico Entprellter Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-gpio/logo.uf2",
+      "intro": "crisplib-pico-gpio/intro.md",
+      "introDE": "crisplib-pico-gpio/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-cowgol",
+    "title": {
+      "en": "CrispLib Pico Debounced button and LED · Cowgol",
+      "de": "CrispLib Pico Entprellter Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-gpio/cowgol.uf2",
+      "intro": "crisplib-pico-gpio/intro.md",
+      "introDE": "crisplib-pico-gpio/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-gpio-pascal",
+    "title": {
+      "en": "CrispLib Pico Debounced button and LED · ACK Pascal",
+      "de": "CrispLib Pico Entprellter Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-gpio/pascal.uf2",
+      "intro": "crisplib-pico-gpio/intro.md",
+      "introDE": "crisplib-pico-gpio/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-ack-basic",
+    "title": {
+      "en": "CrispLib Pico LED PWM · ACK EM BASIC",
+      "de": "CrispLib Pico LED-PWM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm/circuit.json",
+      "rom": "crisplib-pico-pwm/ack-basic.uf2",
+      "intro": "crisplib-pico-pwm/intro.md",
+      "introDE": "crisplib-pico-pwm/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-crispbasic",
+    "title": {
+      "en": "CrispLib Pico LED PWM · CrispBASIC",
+      "de": "CrispLib Pico LED-PWM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm/circuit.json",
+      "rom": "crisplib-pico-pwm/crispbasic.uf2",
+      "intro": "crisplib-pico-pwm/intro.md",
+      "introDE": "crisplib-pico-pwm/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-logo",
+    "title": {
+      "en": "CrispLib Pico LED PWM · CrispLogo",
+      "de": "CrispLib Pico LED-PWM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm/circuit.json",
+      "rom": "crisplib-pico-pwm/logo.uf2",
+      "intro": "crisplib-pico-pwm/intro.md",
+      "introDE": "crisplib-pico-pwm/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-cowgol",
+    "title": {
+      "en": "CrispLib Pico LED PWM · Cowgol",
+      "de": "CrispLib Pico LED-PWM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm/circuit.json",
+      "rom": "crisplib-pico-pwm/cowgol.uf2",
+      "intro": "crisplib-pico-pwm/intro.md",
+      "introDE": "crisplib-pico-pwm/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-pascal",
+    "title": {
+      "en": "CrispLib Pico LED PWM · ACK Pascal",
+      "de": "CrispLib Pico LED-PWM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm/circuit.json",
+      "rom": "crisplib-pico-pwm/pascal.uf2",
+      "intro": "crisplib-pico-pwm/intro.md",
+      "introDE": "crisplib-pico-pwm/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Pico LED PWM stop · ACK EM BASIC",
+      "de": "CrispLib Pico LED-PWM-Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm-stop/circuit.json",
+      "rom": "crisplib-pico-pwm-stop/ack-basic.uf2",
+      "intro": "crisplib-pico-pwm-stop/intro.md",
+      "introDE": "crisplib-pico-pwm-stop/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Pico LED PWM stop · CrispBASIC",
+      "de": "CrispLib Pico LED-PWM-Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm-stop/circuit.json",
+      "rom": "crisplib-pico-pwm-stop/crispbasic.uf2",
+      "intro": "crisplib-pico-pwm-stop/intro.md",
+      "introDE": "crisplib-pico-pwm-stop/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-stop-logo",
+    "title": {
+      "en": "CrispLib Pico LED PWM stop · CrispLogo",
+      "de": "CrispLib Pico LED-PWM-Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm-stop/circuit.json",
+      "rom": "crisplib-pico-pwm-stop/logo.uf2",
+      "intro": "crisplib-pico-pwm-stop/intro.md",
+      "introDE": "crisplib-pico-pwm-stop/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-stop-cowgol",
+    "title": {
+      "en": "CrispLib Pico LED PWM stop · Cowgol",
+      "de": "CrispLib Pico LED-PWM-Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm-stop/circuit.json",
+      "rom": "crisplib-pico-pwm-stop/cowgol.uf2",
+      "intro": "crisplib-pico-pwm-stop/intro.md",
+      "introDE": "crisplib-pico-pwm-stop/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-pwm-stop-pascal",
+    "title": {
+      "en": "CrispLib Pico LED PWM stop · ACK Pascal",
+      "de": "CrispLib Pico LED-PWM-Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-pwm-stop/circuit.json",
+      "rom": "crisplib-pico-pwm-stop/pascal.uf2",
+      "intro": "crisplib-pico-pwm-stop/intro.md",
+      "introDE": "crisplib-pico-pwm-stop/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico2-gpio-input-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 Raw button input · ACK EM BASIC",
+      "de": "CrispLib Pico 2 Tastereingang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-input/circuit.json",
+      "rom": "crisplib-pico2-gpio-input/ack-basic.elf",
+      "intro": "crisplib-pico2-gpio-input/intro.md",
+      "introDE": "crisplib-pico2-gpio-input/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-input-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 Raw button input · CrispBASIC",
+      "de": "CrispLib Pico 2 Tastereingang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-input/circuit.json",
+      "rom": "crisplib-pico2-gpio-input/crispbasic.elf",
+      "intro": "crisplib-pico2-gpio-input/intro.md",
+      "introDE": "crisplib-pico2-gpio-input/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-input-logo",
+    "title": {
+      "en": "CrispLib Pico 2 Raw button input · CrispLogo",
+      "de": "CrispLib Pico 2 Tastereingang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-input/circuit.json",
+      "rom": "crisplib-pico2-gpio-input/logo.elf",
+      "intro": "crisplib-pico2-gpio-input/intro.md",
+      "introDE": "crisplib-pico2-gpio-input/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-input-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 Raw button input · Cowgol",
+      "de": "CrispLib Pico 2 Tastereingang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-input/circuit.json",
+      "rom": "crisplib-pico2-gpio-input/cowgol.elf",
+      "intro": "crisplib-pico2-gpio-input/intro.md",
+      "introDE": "crisplib-pico2-gpio-input/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-input-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 Raw button input · ACK Pascal",
+      "de": "CrispLib Pico 2 Tastereingang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-input/circuit.json",
+      "rom": "crisplib-pico2-gpio-input/pascal.elf",
+      "intro": "crisplib-pico2-gpio-input/intro.md",
+      "introDE": "crisplib-pico2-gpio-input/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-output-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 Digital LED output · ACK EM BASIC",
+      "de": "CrispLib Pico 2 Digitaler LED-Ausgang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-output/circuit.json",
+      "rom": "crisplib-pico2-gpio-output/ack-basic.elf",
+      "intro": "crisplib-pico2-gpio-output/intro.md",
+      "introDE": "crisplib-pico2-gpio-output/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-output-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 Digital LED output · CrispBASIC",
+      "de": "CrispLib Pico 2 Digitaler LED-Ausgang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-output/circuit.json",
+      "rom": "crisplib-pico2-gpio-output/crispbasic.elf",
+      "intro": "crisplib-pico2-gpio-output/intro.md",
+      "introDE": "crisplib-pico2-gpio-output/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-output-logo",
+    "title": {
+      "en": "CrispLib Pico 2 Digital LED output · CrispLogo",
+      "de": "CrispLib Pico 2 Digitaler LED-Ausgang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-output/circuit.json",
+      "rom": "crisplib-pico2-gpio-output/logo.elf",
+      "intro": "crisplib-pico2-gpio-output/intro.md",
+      "introDE": "crisplib-pico2-gpio-output/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-output-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 Digital LED output · Cowgol",
+      "de": "CrispLib Pico 2 Digitaler LED-Ausgang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-output/circuit.json",
+      "rom": "crisplib-pico2-gpio-output/cowgol.elf",
+      "intro": "crisplib-pico2-gpio-output/intro.md",
+      "introDE": "crisplib-pico2-gpio-output/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-output-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 Digital LED output · ACK Pascal",
+      "de": "CrispLib Pico 2 Digitaler LED-Ausgang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio-output/circuit.json",
+      "rom": "crisplib-pico2-gpio-output/pascal.elf",
+      "intro": "crisplib-pico2-gpio-output/intro.md",
+      "introDE": "crisplib-pico2-gpio-output/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 Debounced button and LED · ACK EM BASIC",
+      "de": "CrispLib Pico 2 Entprellter Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-gpio/ack-basic.elf",
+      "intro": "crisplib-pico2-gpio/intro.md",
+      "introDE": "crisplib-pico2-gpio/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 Debounced button and LED · CrispBASIC",
+      "de": "CrispLib Pico 2 Entprellter Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-gpio/crispbasic.elf",
+      "intro": "crisplib-pico2-gpio/intro.md",
+      "introDE": "crisplib-pico2-gpio/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-logo",
+    "title": {
+      "en": "CrispLib Pico 2 Debounced button and LED · CrispLogo",
+      "de": "CrispLib Pico 2 Entprellter Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-gpio/logo.elf",
+      "intro": "crisplib-pico2-gpio/intro.md",
+      "introDE": "crisplib-pico2-gpio/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 Debounced button and LED · Cowgol",
+      "de": "CrispLib Pico 2 Entprellter Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-gpio/cowgol.elf",
+      "intro": "crisplib-pico2-gpio/intro.md",
+      "introDE": "crisplib-pico2-gpio/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-gpio-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 Debounced button and LED · ACK Pascal",
+      "de": "CrispLib Pico 2 Entprellter Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-gpio/pascal.elf",
+      "intro": "crisplib-pico2-gpio/intro.md",
+      "introDE": "crisplib-pico2-gpio/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM · ACK EM BASIC",
+      "de": "CrispLib Pico 2 LED-PWM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm/circuit.json",
+      "rom": "crisplib-pico2-pwm/ack-basic.elf",
+      "intro": "crisplib-pico2-pwm/intro.md",
+      "introDE": "crisplib-pico2-pwm/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM · CrispBASIC",
+      "de": "CrispLib Pico 2 LED-PWM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm/circuit.json",
+      "rom": "crisplib-pico2-pwm/crispbasic.elf",
+      "intro": "crisplib-pico2-pwm/intro.md",
+      "introDE": "crisplib-pico2-pwm/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-logo",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM · CrispLogo",
+      "de": "CrispLib Pico 2 LED-PWM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm/circuit.json",
+      "rom": "crisplib-pico2-pwm/logo.elf",
+      "intro": "crisplib-pico2-pwm/intro.md",
+      "introDE": "crisplib-pico2-pwm/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM · Cowgol",
+      "de": "CrispLib Pico 2 LED-PWM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm/circuit.json",
+      "rom": "crisplib-pico2-pwm/cowgol.elf",
+      "intro": "crisplib-pico2-pwm/intro.md",
+      "introDE": "crisplib-pico2-pwm/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM · ACK Pascal",
+      "de": "CrispLib Pico 2 LED-PWM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm/circuit.json",
+      "rom": "crisplib-pico2-pwm/pascal.elf",
+      "intro": "crisplib-pico2-pwm/intro.md",
+      "introDE": "crisplib-pico2-pwm/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM stop · ACK EM BASIC",
+      "de": "CrispLib Pico 2 LED-PWM-Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm-stop/circuit.json",
+      "rom": "crisplib-pico2-pwm-stop/ack-basic.elf",
+      "intro": "crisplib-pico2-pwm-stop/intro.md",
+      "introDE": "crisplib-pico2-pwm-stop/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM stop · CrispBASIC",
+      "de": "CrispLib Pico 2 LED-PWM-Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm-stop/circuit.json",
+      "rom": "crisplib-pico2-pwm-stop/crispbasic.elf",
+      "intro": "crisplib-pico2-pwm-stop/intro.md",
+      "introDE": "crisplib-pico2-pwm-stop/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-stop-logo",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM stop · CrispLogo",
+      "de": "CrispLib Pico 2 LED-PWM-Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm-stop/circuit.json",
+      "rom": "crisplib-pico2-pwm-stop/logo.elf",
+      "intro": "crisplib-pico2-pwm-stop/intro.md",
+      "introDE": "crisplib-pico2-pwm-stop/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-stop-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM stop · Cowgol",
+      "de": "CrispLib Pico 2 LED-PWM-Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm-stop/circuit.json",
+      "rom": "crisplib-pico2-pwm-stop/cowgol.elf",
+      "intro": "crisplib-pico2-pwm-stop/intro.md",
+      "introDE": "crisplib-pico2-pwm-stop/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-pwm-stop-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 LED PWM stop · ACK Pascal",
+      "de": "CrispLib Pico 2 LED-PWM-Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-pwm-stop/circuit.json",
+      "rom": "crisplib-pico2-pwm-stop/pascal.elf",
+      "intro": "crisplib-pico2-pwm-stop/intro.md",
+      "introDE": "crisplib-pico2-pwm-stop/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
   }
 ]

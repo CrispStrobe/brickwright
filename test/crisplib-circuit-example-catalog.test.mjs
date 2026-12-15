@@ -27,9 +27,9 @@ test('named CrispBASIC display and servo Stop examples keep the last output visi
 
 test('CrispLib Circuit checks are discoverable as editable Code examples', async () => {
     const rows = codeExampleStage.filter(example => example.crispLibCircuit);
-    assert.equal(rows.length, 176);
+    assert.equal(rows.length, 186);
     assert.equal(new Set(rows.map(example => example.id)).size, rows.length);
-    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 36);
+    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 38);
     for (const row of rows) {
         assert.equal(row.machine, 'arduino-uno');
         assert.ok(codeExampleSurfaces(row).includes('circuit'));
@@ -375,6 +375,18 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.equal(variant.nativeByDevice.pico2.firmwareChip, 'rp2350');
             assert.ok(variant.nativeByDevice.pico2.files.rom.endsWith('.elf'));
             assert.ok(variant.nativeByDevice.pico.files.rom.endsWith('.uf2'));
+        }
+    }
+    for (const family of ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop']) {
+        const card = cardsById.get('crisplib-' + family);
+        assert.equal(card.variants.length, 5);
+        for (const variant of card.variants) {
+            for (const board of ['pico', 'pico2']) {
+                const route = resolveCrispLibGalleryChoice(card, {device: board, variant: variant.id});
+                assert.equal(route.example, variant.nativeByDevice[board]);
+                assert.equal(route.example.files.circuit, `crisplib-${board}-${family}/circuit.json`);
+                assert.ok(route.example.files.rom.endsWith(board === 'pico' ? '.uf2' : '.elf'));
+            }
         }
     }
     const dedicatedDevices = ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',

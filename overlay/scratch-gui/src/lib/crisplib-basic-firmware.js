@@ -174,7 +174,12 @@ const picoDeviceProfiles = [
     ['pico2', 'Pico 2 (RP2350)', 'elf']
 ].flatMap(([board, name, extension]) => [
     ...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices,
-    ...standaloneGpioDevices
+    ...standaloneGpioDevices,
+    ['gpio-input', 'Raw button input', 'Tastereingang'],
+    ['gpio-output', 'Digital LED output', 'Digitaler LED-Ausgang'],
+    ['gpio', 'Debounced button and LED', 'Entprellter Taster und LED'],
+    ['pwm', 'LED PWM', 'LED-PWM'],
+    ['pwm-stop', 'LED PWM stop', 'LED-PWM-Stopp']
 ].map(([scenario, label, labelDe]) => ({
     id: `${board}-${scenario}`, group: 'rp2040',
     label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`,
