@@ -2,7 +2,7 @@
 import {normalizeDeviceId} from './example-bench.js';
 
 const nativeId = /^crisplib-(?:avr|microbit-v2|pico2?|stc89|stm32g030|stm32|via|z80)-(.+?)-(ack-basic|ack-pascal|crispbasic|cowgol|logo|pascal)$/;
-const nativeToEditable = {'l293d': 'motor', 'button-led': 'gpio', keypad: 'keypad-4x4'};
+const nativeToEditable = {'l293d': 'motor', keypad: 'keypad-4x4'};
 const languages = {basic: 'CrispBASIC', 'ack-basic': 'ACK EM BASIC', logo: 'CrispLogo',
     cowgol: 'Cowgol', pascal: 'ACK Pascal'};
 const aliases = {crispbasic: 'basic', 'ack-pascal': 'pascal'};
@@ -39,8 +39,7 @@ export function crispLibExampleGallery (examples, editable) {
         const match = nativeId.exec(example.id);
         if (!match || !example.files?.rom || !example.targets?.length) continue;
         const [, family, suffix] = match;
-        const isContinuousMicrobit = family === 'button-led' && example.firmwareChip === 'nrf52833';
-        const key = isContinuousMicrobit ? family : nativeToEditable[family] || family;
+        const key = nativeToEditable[family] || family;
         const language = aliases[suffix] || suffix;
         if (!nativeFamilies.has(key)) nativeFamilies.set(key, {first: example, byDevice: new Map()});
         const {byDevice} = nativeFamilies.get(key);

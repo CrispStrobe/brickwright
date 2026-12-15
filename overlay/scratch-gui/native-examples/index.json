@@ -28176,5 +28176,430 @@
       "introDE": "crisplib-z80-pwm-stop/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-input-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 Raw button input · ACK EM BASIC",
+      "de": "CrispLib STC89 Tastereingang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-input/circuit.json",
+      "rom": "crisplib-stc89-gpio-input/ack-basic.ihx",
+      "intro": "crisplib-stc89-gpio-input/intro.md",
+      "introDE": "crisplib-stc89-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-input-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 Raw button input · CrispBASIC",
+      "de": "CrispLib STC89 Tastereingang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-input/circuit.json",
+      "rom": "crisplib-stc89-gpio-input/crispbasic.ihx",
+      "intro": "crisplib-stc89-gpio-input/intro.md",
+      "introDE": "crisplib-stc89-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-input-logo",
+    "title": {
+      "en": "CrispLib STC89 Raw button input · CrispLogo",
+      "de": "CrispLib STC89 Tastereingang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-input/circuit.json",
+      "rom": "crisplib-stc89-gpio-input/logo.ihx",
+      "intro": "crisplib-stc89-gpio-input/intro.md",
+      "introDE": "crisplib-stc89-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-input-cowgol",
+    "title": {
+      "en": "CrispLib STC89 Raw button input · Cowgol",
+      "de": "CrispLib STC89 Tastereingang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-input/circuit.json",
+      "rom": "crisplib-stc89-gpio-input/cowgol.ihx",
+      "intro": "crisplib-stc89-gpio-input/intro.md",
+      "introDE": "crisplib-stc89-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-input-pascal",
+    "title": {
+      "en": "CrispLib STC89 Raw button input · ACK Pascal",
+      "de": "CrispLib STC89 Tastereingang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-input/circuit.json",
+      "rom": "crisplib-stc89-gpio-input/pascal.ihx",
+      "intro": "crisplib-stc89-gpio-input/intro.md",
+      "introDE": "crisplib-stc89-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-output-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 Digital LED output · ACK EM BASIC",
+      "de": "CrispLib STC89 Digitaler LED-Ausgang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-output/circuit.json",
+      "rom": "crisplib-stc89-gpio-output/ack-basic.ihx",
+      "intro": "crisplib-stc89-gpio-output/intro.md",
+      "introDE": "crisplib-stc89-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-output-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 Digital LED output · CrispBASIC",
+      "de": "CrispLib STC89 Digitaler LED-Ausgang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-output/circuit.json",
+      "rom": "crisplib-stc89-gpio-output/crispbasic.ihx",
+      "intro": "crisplib-stc89-gpio-output/intro.md",
+      "introDE": "crisplib-stc89-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-output-logo",
+    "title": {
+      "en": "CrispLib STC89 Digital LED output · CrispLogo",
+      "de": "CrispLib STC89 Digitaler LED-Ausgang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-output/circuit.json",
+      "rom": "crisplib-stc89-gpio-output/logo.ihx",
+      "intro": "crisplib-stc89-gpio-output/intro.md",
+      "introDE": "crisplib-stc89-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-output-cowgol",
+    "title": {
+      "en": "CrispLib STC89 Digital LED output · Cowgol",
+      "de": "CrispLib STC89 Digitaler LED-Ausgang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-output/circuit.json",
+      "rom": "crisplib-stc89-gpio-output/cowgol.ihx",
+      "intro": "crisplib-stc89-gpio-output/intro.md",
+      "introDE": "crisplib-stc89-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-output-pascal",
+    "title": {
+      "en": "CrispLib STC89 Digital LED output · ACK Pascal",
+      "de": "CrispLib STC89 Digitaler LED-Ausgang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-output/circuit.json",
+      "rom": "crisplib-stc89-gpio-output/pascal.ihx",
+      "intro": "crisplib-stc89-gpio-output/intro.md",
+      "introDE": "crisplib-stc89-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 Debounced button and LED · ACK EM BASIC",
+      "de": "CrispLib STC89 Entprellter Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio/circuit.json",
+      "rom": "crisplib-stc89-gpio/ack-basic.ihx",
+      "intro": "crisplib-stc89-gpio/intro.md",
+      "introDE": "crisplib-stc89-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 Debounced button and LED · CrispBASIC",
+      "de": "CrispLib STC89 Entprellter Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio/circuit.json",
+      "rom": "crisplib-stc89-gpio/crispbasic.ihx",
+      "intro": "crisplib-stc89-gpio/intro.md",
+      "introDE": "crisplib-stc89-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-logo",
+    "title": {
+      "en": "CrispLib STC89 Debounced button and LED · CrispLogo",
+      "de": "CrispLib STC89 Entprellter Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio/circuit.json",
+      "rom": "crisplib-stc89-gpio/logo.ihx",
+      "intro": "crisplib-stc89-gpio/intro.md",
+      "introDE": "crisplib-stc89-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-cowgol",
+    "title": {
+      "en": "CrispLib STC89 Debounced button and LED · Cowgol",
+      "de": "CrispLib STC89 Entprellter Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio/circuit.json",
+      "rom": "crisplib-stc89-gpio/cowgol.ihx",
+      "intro": "crisplib-stc89-gpio/intro.md",
+      "introDE": "crisplib-stc89-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-pascal",
+    "title": {
+      "en": "CrispLib STC89 Debounced button and LED · ACK Pascal",
+      "de": "CrispLib STC89 Entprellter Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio/circuit.json",
+      "rom": "crisplib-stc89-gpio/pascal.ihx",
+      "intro": "crisplib-stc89-gpio/intro.md",
+      "introDE": "crisplib-stc89-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 LED PWM · ACK EM BASIC",
+      "de": "CrispLib STC89 LED-PWM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm/circuit.json",
+      "rom": "crisplib-stc89-pwm/ack-basic.ihx",
+      "intro": "crisplib-stc89-pwm/intro.md",
+      "introDE": "crisplib-stc89-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 LED PWM · CrispBASIC",
+      "de": "CrispLib STC89 LED-PWM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm/circuit.json",
+      "rom": "crisplib-stc89-pwm/crispbasic.ihx",
+      "intro": "crisplib-stc89-pwm/intro.md",
+      "introDE": "crisplib-stc89-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-logo",
+    "title": {
+      "en": "CrispLib STC89 LED PWM · CrispLogo",
+      "de": "CrispLib STC89 LED-PWM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm/circuit.json",
+      "rom": "crisplib-stc89-pwm/logo.ihx",
+      "intro": "crisplib-stc89-pwm/intro.md",
+      "introDE": "crisplib-stc89-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-cowgol",
+    "title": {
+      "en": "CrispLib STC89 LED PWM · Cowgol",
+      "de": "CrispLib STC89 LED-PWM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm/circuit.json",
+      "rom": "crisplib-stc89-pwm/cowgol.ihx",
+      "intro": "crisplib-stc89-pwm/intro.md",
+      "introDE": "crisplib-stc89-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-pascal",
+    "title": {
+      "en": "CrispLib STC89 LED PWM · ACK Pascal",
+      "de": "CrispLib STC89 LED-PWM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm/circuit.json",
+      "rom": "crisplib-stc89-pwm/pascal.ihx",
+      "intro": "crisplib-stc89-pwm/intro.md",
+      "introDE": "crisplib-stc89-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 LED PWM stop · ACK EM BASIC",
+      "de": "CrispLib STC89 LED-PWM-Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm-stop/circuit.json",
+      "rom": "crisplib-stc89-pwm-stop/ack-basic.ihx",
+      "intro": "crisplib-stc89-pwm-stop/intro.md",
+      "introDE": "crisplib-stc89-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 LED PWM stop · CrispBASIC",
+      "de": "CrispLib STC89 LED-PWM-Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm-stop/circuit.json",
+      "rom": "crisplib-stc89-pwm-stop/crispbasic.ihx",
+      "intro": "crisplib-stc89-pwm-stop/intro.md",
+      "introDE": "crisplib-stc89-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-stop-logo",
+    "title": {
+      "en": "CrispLib STC89 LED PWM stop · CrispLogo",
+      "de": "CrispLib STC89 LED-PWM-Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm-stop/circuit.json",
+      "rom": "crisplib-stc89-pwm-stop/logo.ihx",
+      "intro": "crisplib-stc89-pwm-stop/intro.md",
+      "introDE": "crisplib-stc89-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-stop-cowgol",
+    "title": {
+      "en": "CrispLib STC89 LED PWM stop · Cowgol",
+      "de": "CrispLib STC89 LED-PWM-Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm-stop/circuit.json",
+      "rom": "crisplib-stc89-pwm-stop/cowgol.ihx",
+      "intro": "crisplib-stc89-pwm-stop/intro.md",
+      "introDE": "crisplib-stc89-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-pwm-stop-pascal",
+    "title": {
+      "en": "CrispLib STC89 LED PWM stop · ACK Pascal",
+      "de": "CrispLib STC89 LED-PWM-Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pwm-stop/circuit.json",
+      "rom": "crisplib-stc89-pwm-stop/pascal.ihx",
+      "intro": "crisplib-stc89-pwm-stop/intro.md",
+      "introDE": "crisplib-stc89-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

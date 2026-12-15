@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {microbitWiredReplayFactory} from './lib/crisplib-microbit-wired-replay.mjs';
 import {viaWiredReplayFactory} from './lib/crisplib-via-i2c-replay.mjs';
 import {z80WiredReplayFactory} from './lib/crisplib-z80-i2c-replay.mjs';
+import {replayStc89Wired} from './lib/crisplib-stc89-wired.mjs';
 import {avrWiredReplayFactory} from './lib/crisplib-avr-wired-replay.mjs';
 import {stm32WiredReplayFactory} from './lib/crisplib-stm32-wired-replay.mjs';
 import {picoWiredReplayFactory} from './lib/crisplib-pico-wired-replay.mjs';
@@ -14,9 +15,10 @@ const avr = ['uno', 'nano'].includes(platform);
 const microbit = platform === 'microbit-v2';
 const via = ['eater', 'gpascal'].includes(platform);
 const z80 = platform === 'z80';
+const stc = platform === 'stc89';
 const stm32 = ['stm32f030', 'stm32g030'].includes(platform);
 const lessons = ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop'];
-assert.ok(path && (avr || via || z80 || microbit || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
+assert.ok(path && (avr || via || z80 || stc || microbit || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
     'Usage: node scripts/verify-crisplib-basic-gpio.mjs BOARD LESSON FIRMWARE [CASE ...]');
 const button = profile === 'gpio-input' || profile === 'gpio';
 const hasLed = profile !== 'gpio-input';
@@ -26,19 +28,20 @@ const family = avr ? 'avr' : via ? 'via' : platform === 'stm32f030' ? 'stm32' : 
 const circuit = avr ? platform + '.json' : 'circuit.json';
 const fixture = JSON.parse(await readFile(new URL('../overlay/scratch-gui/native-examples/crisplib-' +
     family + '-' + profile + '/' + circuit, import.meta.url), 'utf8'));
-const firmware = await readFile(path, avr ? 'utf8' : undefined);
+const firmware = await readFile(path, avr || stc ? 'utf8' : undefined);
 let replay;
 if (avr) replay = avrWiredReplayFactory(firmware);
 else if (via) replay = viaWiredReplayFactory(platform, firmware);
 else if (z80) replay = z80WiredReplayFactory(firmware);
+else if (stc) replay = (data, options) => replayStc89Wired(data, firmware, options);
 else if (microbit) replay = await microbitWiredReplayFactory(firmware);
 else if (stm32) replay = stm32WiredReplayFactory(platform, firmware);
 else replay = await picoWiredReplayFactory(firmware, platform);
-const input = via ? 'via1.PB5' : z80 ? 'buffer.1a3' : avr ? 'D2' : microbit ? 'P0' : stm32 ? 'PA2' : 'GP2';
-const outputPin = via ? 'via1.PB3' : z80 ? 'latch.Q0' : avr ? 'D7' : microbit ? 'P16' : stm32 ? 'PA7' : 'GP13';
-const controller = via ? 'via1' : z80 ? 'buffer' : avr ? 'avr' : microbit ? 'mcu' : stm32 ? 'stm32' : 'pico';
+const input = via ? 'via1.PB5' : z80 ? 'buffer.1a3' : stc ? 'P1.0' : avr ? 'D2' : microbit ? 'P0' : stm32 ? 'PA2' : 'GP2';
+const outputPin = via ? 'via1.PB3' : z80 ? 'latch.Q0' : stc ? 'P1.7' : avr ? 'D7' : microbit ? 'P16' : stm32 ? 'PA7' : 'GP13';
+const controller = via ? 'via1' : z80 ? 'buffer' : stc ? 'MCU' : avr ? 'avr' : microbit ? 'mcu' : stm32 ? 'stm32' : 'pico';
 // These VIA pulses include CPU time between exact counts of Timer 1 ticks.
-const pwmToleranceMs = platform === 'gpascal' ? 8 : via || z80 ? 2 : 0.15;
+const pwmToleranceMs = platform === 'gpascal' ? 8 : stc ? 5 : via || z80 ? 2 : 0.15;
 const traceTimer = via && profile.startsWith('pwm');
 
 async function run(scenario) {
@@ -49,12 +52,14 @@ async function run(scenario) {
     if (openLed) data.wires = data.wires.filter(wire => wire.id !== 'ledR-b-led-anode');
     const events = {}, edges = [];
     let prior = 0;
+    let armed = !stc;
     const timeMs = board => Number(board.getTime()) / 1e6;
     const {board, output, timerTicks} = await replay(data, {
         traceTimer,
+        postCompleteMs: stc && (profile === 'pwm-stop' || profile === 'gpio-output') ? 30 : 0,
         requireInitialization: !z80,
         complete: openButton ? /^PRESS\r?\n/m : /^GPIO[ -](?:OK|ERROR)\r?\n/m,
-        deadlineMs: via ? (openButton ? 250 : 1000) : (openButton ? 90 : 500),
+        deadlineMs: via || stc ? (openButton ? 250 : 1000) : (openButton ? 90 : 500),
         wiredPins: [input, outputPin],
         outputs: [input, outputPin],
         inputs: [input, outputPin],
@@ -74,6 +79,12 @@ async function run(scenario) {
         observe: board => name => {
             if (!hasLed || name.toUpperCase().split('.').at(-1) !== outputPin.split('.').at(-1)) return;
             const level = board.readPin(outputPin);
+            // STC89 releases Port 1 on reset. Begin the waveform after
+            // GpioOutput configures the LED drive low.
+            if (!armed) {
+                if (!level) armed = true;
+                return;
+            }
             if (level === prior) return;
             const current = -board.branchCurrent('led', 'anode');
             const lit = current > 0.0005;
@@ -82,7 +93,8 @@ async function run(scenario) {
             prior = level;
         }
     });
-    const lines = output.trim().split(/\r?\n/).filter(line => line && line !== 'exit 0' && line !== '\x04');
+    const serialText = stc ? output.replace(/(?:\x00|\x10\xed)+$/, '') : output;
+    const lines = serialText.trim().split(/\r?\n/).filter(line => line && line !== 'exit 0' && line !== '\x04');
     if (openButton) {
         assert.deepEqual(lines, ['PRESS']);
         assert.ok(!output.includes('\x04'), 'Firmware must keep waiting for the open button');

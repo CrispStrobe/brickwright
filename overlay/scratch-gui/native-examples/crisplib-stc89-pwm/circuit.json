@@ -1,0 +1,206 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "params": {},
+      "terminals": [
+        "vcc"
+      ],
+      "x": 80,
+      "y": 75
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "params": {},
+      "terminals": [
+        "gnd"
+      ],
+      "x": 80,
+      "y": 350
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "params": {
+        "device": "stc89c52rc"
+      },
+      "terminals": [
+        "P1.0",
+        "P1.7"
+      ],
+      "x": 250,
+      "y": 180
+    },
+    {
+      "id": "invert",
+      "kind": "74hc04",
+      "x": 450,
+      "y": 165,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "1a",
+        "1y",
+        "2a",
+        "3a",
+        "4a",
+        "5a",
+        "6a"
+      ],
+      "params": {}
+    },
+    {
+      "id": "ledR",
+      "kind": "resistor",
+      "x": 610,
+      "y": 65,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led",
+      "kind": "led",
+      "x": 725,
+      "y": 115,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "green",
+        "vForward": 2.1
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-invert-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.7-invert-1a",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "1a"
+      }
+    },
+    {
+      "id": "VCC-vcc-ledR-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "ledR",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "ledR-b-led-anode",
+      "from": {
+        "part": "ledR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "led-cathode-invert-1y",
+      "from": {
+        "part": "led",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "1y"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-2a",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "2a"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-3a",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "3a"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-4a",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "4a"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-5a",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "5a"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-6a",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "6a"
+      }
+    }
+  ]
+}

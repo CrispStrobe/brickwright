@@ -485,9 +485,10 @@ Extend board coverage in batches that can be replayed independently.
   edited ZIPs. Measure the PWM waveform and check invalid arguments and
   the 0% and 100% duty cases.
   [Z80 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-z80cpm)
-- [ ] Qualify the same five lessons on STC89. Map the supported pins and
-  timing source in the board guide. Check button transitions, LED current,
-  and PWM timing and completion in all five firmware routes.
+- [x] Qualify all five lessons on STC89C52RC. Verify 25 picker routes, 75
+  wired runs, and five edited ZIPs. Check button transitions, inverter and
+  LED current, PWM timing, and stable output after the program completes.
+  [STC89 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-stc89c52rc)
 
 #### Publish the qualified Circuit work to GitHub main
 

@@ -379,18 +379,19 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     }
     const continuousButton = cardsById.get('crisplib-button-led');
     for (const variant of continuousButton.variants) {
-        const route = resolveCrispLibGalleryChoice(continuousButton, {device: 'microbit', variant: variant.id});
-        assert.equal(route.example.files.circuit, 'crisplib-microbit-v2-button-led/circuit.json');
-    }
-    const gpioCard = cardsById.get('crisplib-gpio');
-    for (const variant of gpioCard.variants) {
-        const route = resolveCrispLibGalleryChoice(gpioCard, {device: 'stc89c52rc', variant: variant.id});
-        assert.equal(route.example.files.circuit, 'crisplib-stc89-button-led/circuit.json');
+        for (const [device, family] of [['microbit', 'microbit-v2'], ['stc89c52rc', 'stc89']]) {
+            const route = resolveCrispLibGalleryChoice(continuousButton, {device, variant: variant.id});
+            assert.equal(route.example.files.circuit, `crisplib-${family}-button-led/circuit.json`);
+        }
     }
     for (const family of ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop']) {
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
+            const stc89 = resolveCrispLibGalleryChoice(card, {device: 'stc89c52rc', variant: variant.id});
+            assert.equal(stc89.example, variant.nativeByDevice.stc89c52rc);
+            assert.equal(stc89.example.files.circuit, `crisplib-stc89-${family}/circuit.json`);
+            assert.ok(stc89.example.files.rom.endsWith('.ihx'));
             const z80 = resolveCrispLibGalleryChoice(card, {device: 'z80', variant: variant.id});
             assert.equal(z80.example, variant.nativeByDevice.z80);
             assert.equal(z80.example.files.circuit, `crisplib-z80-${family}/circuit.json`);

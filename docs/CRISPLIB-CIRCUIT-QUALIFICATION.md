@@ -2260,6 +2260,37 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)
 
+### Standalone basic GPIO and LED PWM on STC89C52RC
+
+The five shared cards offer STC89 in ACK EM BASIC, CrispBASIC, CrispLogo,
+Cowgol, and ACK Pascal. They load Intel HEX onto the 22.1184 MHz STC89 bench.
+The active-low button on P1.0 uses an external 10 kΩ pull-up. P1.7 drives a
+74HC04 inverter that sinks current through the LED and its 1 kΩ resistor.
+
+The wired simulator ran all 25 images twice from cold boot and once with a
+disconnected wire. The button lessons exercise press, release, and simulated
+contact bounce. The LED lessons check current as well as the MCU pin. Digital
+output leaves the LED lit, and PWM Stop leaves it dark. Both hold checks
+continue 30 ms after the program reports success. The builder keeps the
+final port state when the CrispLogo and Cowgol programs return.
+
+Timer 0 drives the PWM sequence. The measured period was 82.40–83.46 ms
+for the requested 80 ms. The high intervals measured 20.63–20.93 ms at
+25% and 61.73–62.51 ms at 75%. These measurements include runtime overhead.
+An edited CrispBASIC run rejected invalid settings, held the LED dark at
+0%, and lit it for 41.21 ms at 100% before returning low.
+
+Chromium opened all 25 new routes with their schematics and firmware files.
+It also opened all five language variants of the separate **Continuous
+button and LED** card. Five edited CrispBASIC ZIPs rebuilt with SDCC,
+imported onto their matching schematics, and passed wired replay.
+
+```sh
+node scripts/verify-crisplib-basic-gpio.mjs stc89 pwm-stop /path/to/firmware.ihx
+```
+
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-basic-gpio-cards.md)
+
 ### Standalone basic GPIO and LED PWM on Z80/CP/M
 
 The five shared cards offer **Z80**. ACK EM BASIC, CrispBASIC, CrispLogo,
