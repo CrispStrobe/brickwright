@@ -162,9 +162,20 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
-## Licences and credits, LDraw, fillets in kernelCAD scripts, stable face names (14 December 2026)
+## Modelling tools in the view, sheet metal, checked exact results; licences, LDraw, stable face names (15 December 2026)
 
-Lite pins CrispCAD SDK `0f57f95c8b385a6f38a5576d4769fcf580586b66` (previously `3d2cc5f`). No host code change.
+Lite pins CrispCAD SDK `0551414f449bfb91332976b431479801d0e8cf52` (previously `3d2cc5f`). No host code change besides the SDK
+address fix of #2789.
+
+- **Modelling tools in the view.** Round, bevel and hollow by dragging an arrow with a number beside it, with a preview and then
+  the exact result as one Undo step; tilt faces (draft); edges grouped with counts; Tab and a long press choose among overlapping
+  edges and faces; tap a finished rounding to change or remove it. The old fillet dialog is gone.
+- **Sheet metal.** Sheet, Flange, Bend and cut-outs in the editor, by command and for agents, and the flat pattern beside the model
+  with its bend table and a DXF for cutting.
+- **Exact results are checked.** Every exact result (STEP export, exact measures, features, drawings) is compared with the mesh
+  model; one that contradicts it is refused by name with a way out, instead of writing a wrong file. The exact kernel is 0.1.15,
+  on USD BRep 1.0.2.
+- **kernelCAD scripts** also convert with named faces and queries, splines, sweeps along rails, springs and drafts.
 
 - **Licences.** Imported parts keep their source and licence; **File › Source and licence…** shows and records them.
   Exports carry the credits: STL in a JSON file beside it, 3MF inside, STEP, OBJ and LDraw as comment lines. CC BY, CC BY-SA
@@ -183,8 +194,8 @@ Lite pins CrispCAD SDK `0f57f95c8b385a6f38a5576d4769fcf580586b66` (previously `3
 - **Tools.** Parameter sweep, compare revisions, one design parameter driving several scripts, watertight unions of
   touching parts, and **Connect to an agent…** (a program on the same computer, after the user pastes its address).
 
-Document version 59 (previously 54). Files of version 54 and older open unchanged and keep their version until a newer feature
-is used. The previous SDK refuses files of version 55 and later. The exact kernel goes from 0.1.12 to 0.1.13. It still loads on first use
+Document version 61 (previously 54). Files of version 54 and older open unchanged and keep their version until a newer feature
+is used. The SDK Lite ships before this pin refuses files of version 55 and later. The exact kernel goes from 0.1.12 to 0.1.15. It still loads on first use
 only, now also when a kernelCAD script has a fillet, chamfer or shell: 3.7 MB gzipped. Opening the CAD tab takes 4.61 MB gzipped
 (4.44 MB before); the SDK directory is 65.3 MB (64.5 MB).
 

@@ -1,7 +1,7 @@
 var oo = Object.defineProperty;
 var ao = (f, c, d) => c in f ? oo(f, c, { enumerable: !0, configurable: !0, writable: !0, value: d }) : f[c] = d;
 var $ = (f, c, d) => ao(f, typeof c != "symbol" ? c + "" : c, d);
-import { K as te, _ as re, M as io, a as so } from "./_defeature_worker-BHRZZV2a.js";
+import { K as te, _ as re, M as io, a as so } from "./_defeature_worker-DDh5K7Ok.js";
 function lo(f) {
   const c = {}, d = {};
   let p = null;
@@ -33,15 +33,15 @@ async function co(f = {}) {
   function F(e) {
     return c.locateFile ? c.locateFile(e, D) : D + e;
   }
-  var P, X;
+  var P, G;
   if (_) {
     var Z = y("node:fs");
-    C.startsWith("file:") && (D = y("node:path").dirname(y("node:url").fileURLToPath(C)) + "/"), X = (e) => {
-      e = Ge(e) ? new URL(e) : e;
+    C.startsWith("file:") && (D = y("node:path").dirname(y("node:url").fileURLToPath(C)) + "/"), G = (e) => {
+      e = Xe(e) ? new URL(e) : e;
       var r = Z.readFileSync(e);
       return r;
     }, P = async (e, r = !0) => {
-      e = Ge(e) ? new URL(e) : e;
+      e = Xe(e) ? new URL(e) : e;
       var t = Z.readFileSync(e, r ? void 0 : "utf8");
       return t;
     }, process.argv.length > 1 && (g = process.argv[1].replace(/\\/g, "/")), process.argv.slice(2), T = (e, r) => {
@@ -52,7 +52,7 @@ async function co(f = {}) {
       D = new URL(".", C).href;
     } catch {
     }
-    p && (X = (e) => {
+    p && (G = (e) => {
       var r = new XMLHttpRequest();
       return r.open("GET", e, !1), r.responseType = "arraybuffer", r.send(null), new Uint8Array(r.response);
     }), P = async (e) => {
@@ -62,14 +62,14 @@ async function co(f = {}) {
       throw new Error(r.status + " : " + r.url);
     };
   }
-  var xe = console.log.bind(console), J = console.error.bind(console), Gr, Ce = !1, Ge = (e) => e.startsWith("file://"), qe = !1;
+  var xe = console.log.bind(console), J = console.error.bind(console), Xr, Ce = !1, Xe = (e) => e.startsWith("file://"), qe = !1;
   function qr() {
     return Pe.buffer;
   }
   function Ye() {
     if (!L?.buffer?.resizable) {
       var e = qr();
-      L = new Int8Array(e), ae = new Int16Array(e), G = new Uint8Array(e), ge = new Uint16Array(e), M = new Int32Array(e), k = new Uint32Array(e), pr = new Float32Array(e), hr = new Float64Array(e), N = new BigInt64Array(e), cr = new BigUint64Array(e);
+      L = new Int8Array(e), ae = new Int16Array(e), X = new Uint8Array(e), ge = new Uint16Array(e), M = new Int32Array(e), k = new Uint32Array(e), pr = new Float32Array(e), hr = new Float64Array(e), N = new BigInt64Array(e), cr = new BigUint64Array(e);
     }
   }
   function Yr() {
@@ -90,11 +90,11 @@ async function co(f = {}) {
   }
   var Re;
   function Jr() {
-    return c.locateFile ? F("smlibwasm.wasm") : new URL("" + new URL("smlibwasm-Bw7fxXQ_.wasm", import.meta.url).href, import.meta.url).href;
+    return c.locateFile ? F("smlibwasm.wasm") : new URL("" + new URL("smlibwasm-BqML84lg.wasm", import.meta.url).href, import.meta.url).href;
   }
   function Qr(e) {
-    if (X)
-      return X(e);
+    if (G)
+      return G(e);
     throw "both async and sync fetching of the wasm failed";
   }
   async function et(e) {
@@ -140,7 +140,7 @@ async function co(f = {}) {
         n(t, (l) => s(e(l)));
       });
     Re ?? (Re = Jr());
-    var a = await tt(Gr, Re, t), i = r(a);
+    var a = await tt(Xr, Re, t), i = r(a);
     return i;
   }
   class at {
@@ -1183,7 +1183,7 @@ async function co(f = {}) {
       I("Lazy loading should have been performed (contents set) in createLazyFile, but it was not. Lazy loading only works in web workers. Use --embed-file or --preload-file in emcc on the main thread.");
     else
       try {
-        e.contents = X(e.url);
+        e.contents = G(e.url);
       } catch {
         throw new o.ErrnoError(29);
       }
@@ -1255,7 +1255,7 @@ async function co(f = {}) {
         throw new o.ErrnoError(48);
       return m(b, L, B, E, h), { ptr: B, allocated: !0 };
     }, u.stream_ops = v, u;
-  } }, G, We = (e, r, t) => (e >>>= 0, e ? ce(G, e, r, t) : ""), M, k, N, W = { currentUmask: 18, calculateAt(e, r, t = !1) {
+  } }, X, We = (e, r, t) => (e >>>= 0, e ? ce(X, e, r, t) : ""), M, k, N, W = { currentUmask: 18, calculateAt(e, r, t = !1) {
     if (A.isAbs(r))
       return r;
     var n;
@@ -1282,7 +1282,7 @@ async function co(f = {}) {
       throw new o.ErrnoError(43);
     if (n & 2)
       return 0;
-    var i = G.subarray(e >>> 0, e + t >>> 0);
+    var i = X.subarray(e >>> 0, e + t >>> 0);
     o.msync(r, i, a, t, n);
   }, getStreamFromFD(e) {
     var r = o.getStreamChecked(e);
@@ -1425,7 +1425,7 @@ async function co(f = {}) {
   var xt = () => I(""), j = (e) => {
     e >>>= 0;
     for (var r = ""; ; ) {
-      var t = G[e++ >>> 0];
+      var t = X[e++ >>> 0];
       if (!t) return r;
       r += String.fromCharCode(t);
     }
@@ -1456,7 +1456,7 @@ async function co(f = {}) {
   var ge, cr, ur = (e, r, t) => {
     switch (r) {
       case 1:
-        return t ? (n) => L[n >>> 0] : (n) => G[n >>> 0];
+        return t ? (n) => L[n >>> 0] : (n) => X[n >>> 0];
       case 2:
         return t ? (n) => ae[n >>> 1 >>> 0] : (n) => ge[n >>> 1 >>> 0];
       case 4:
@@ -1482,7 +1482,7 @@ async function co(f = {}) {
     }, toWireType: function(a, i) {
       return i ? t : n;
     }, readValueFromPointer: function(a) {
-      return this.fromWireType(G[a >>> 0]);
+      return this.fromWireType(X[a >>> 0]);
     }, destructorFunction: null });
   }
   class At extends Error {
@@ -1683,15 +1683,15 @@ return ret;
       }
     }
     throw r.forEach(a), new Ht(`${e}: ` + t.map(Sr).join([", "]));
-  }, Xt = (e) => {
+  }, Gt = (e) => {
     e = e.trim();
     const r = e.indexOf("(");
     return r === -1 ? e : e.slice(0, r);
   };
-  function Gt(e, r, t, n, a, i, s, l) {
+  function Xt(e, r, t, n, a, i, s, l) {
     e >>>= 0, t >>>= 0, n >>>= 0, a >>>= 0, i >>>= 0;
     var u = Ut(r, t);
-    e = j(e), e = Xt(e), a = Vt(n, a, s), Nt(e, function() {
+    e = j(e), e = Gt(e), a = Vt(n, a, s), Nt(e, function() {
       It(`Cannot call ${e} due to unbound types`, u);
     }, r - 1), dr([], u, (v) => {
       var m = [v[0], null].concat(v.slice(1));
@@ -1717,7 +1717,7 @@ return ret;
     }
     t = j(t), q(e, { name: t, fromWireType: i, readValueFromPointer: i }, { ignoreDuplicateRegistrations: !0 });
   }
-  var de = (e, r, t) => nr(e, G, r, t);
+  var de = (e, r, t) => nr(e, X, r, t);
   function Kt(e, r) {
     e >>>= 0, r >>>= 0, r = j(r), q(e, { name: r, fromWireType(t) {
       var n = k[t >>> 2 >>> 0], a = t + 4, i;
@@ -1727,7 +1727,7 @@ return ret;
       var a, i = typeof n == "string";
       i || ArrayBuffer.isView(n) && n.BYTES_PER_ELEMENT == 1 || V("Cannot pass non-string to std::string"), i ? a = Me(n) : a = n.length;
       var s = Ve(4 + a + 1), l = s + 4;
-      return k[s >>> 2 >>> 0] = a, i ? de(n, l, a + 1) : G.set(n, l >>> 0), t !== null && t.push(ee, s), s;
+      return k[s >>> 2 >>> 0] = a, i ? de(n, l, a + 1) : X.set(n, l >>> 0), t !== null && t.push(ee, s), s;
     }, readValueFromPointer: Ue, destructorFunction(t) {
       ee(t);
     } });
@@ -1917,7 +1917,7 @@ ${m}
   };
   function Un(e) {
     e >>>= 0;
-    var r = G.length, t = Pr();
+    var r = X.length, t = Pr();
     if (e > t)
       return !1;
     for (var n = 1; n <= 4; n *= 2) {
@@ -1961,9 +1961,9 @@ ${m}
   }
   var Vn = 0, Hn = () => Qe || Vn > 0, In = (e) => {
     Hn() || (c.onExit?.(e), Ce = !0), T(e, new at(e));
-  }, Xn = (e, r) => {
+  }, Gn = (e, r) => {
     In(e);
-  }, Gn = Xn;
+  }, Xn = Gn;
   function qn(e) {
     try {
       var r = W.getStreamFromFD(e);
@@ -2017,7 +2017,7 @@ ${m}
       a += k[s + 4 >>> 2 >>> 0];
     for (var l = new Uint8Array(a), u = 0, i = 0; i < t; i++, r += 8) {
       var v = k[r >>> 2 >>> 0], m = k[r + 4 >>> 2 >>> 0];
-      l.set(G.subarray(v >>> 0, v + m >>> 0), u), u += m;
+      l.set(X.subarray(v >>> 0, v + m >>> 0), u), u += m;
     }
     return o.write(e, l, 0, a, n);
   };
@@ -2044,7 +2044,7 @@ ${m}
   function eo(e) {
     Tr = e.U, Ve = e.X, ee = e.Y, Ar = e.Z, Dr = e._, Cr = e.$, Rr = e.aa, $r = e.ba, Or = e.ca, Pe = e.S, Mr = e.V, Br = e.W;
   }
-  var ro = { G: gt, r: bt, I: Et, J: kt, E: xt, y: Pt, P: Tt, l: Dt, N: Rt, x: Mt, b: Gt, p: qt, n: Yt, O: Kt, s: nn, Q: on, M: an, e: dn, a: Ne, m: vn, j: _n, k: pn, d: hn, o: gn, w: mn, g: yn, f: wn, i: bn, L: En, c: kn, h: xn, R: An, q: Dn, B: Cn, C: Bn, K: On, D: Un, z: zn, A: Ln, v: Gn, t: qn, H: Kn, F: Zn, u: Qn };
+  var ro = { G: gt, r: bt, I: Et, J: kt, E: xt, y: Pt, P: Tt, l: Dt, N: Rt, x: Mt, b: Xt, p: qt, n: Yt, O: Kt, s: nn, Q: on, M: an, e: dn, a: Ne, m: vn, j: _n, k: pn, d: hn, o: gn, w: mn, g: yn, f: wn, i: bn, L: En, c: kn, h: xn, R: An, q: Dn, B: Cn, C: Bn, K: On, D: Un, z: zn, A: Ln, v: Xn, t: qn, H: Kn, F: Zn, u: Qn };
   function to(e) {
     e = Object.assign({}, e);
     var r = (n) => (a) => n(a) >>> 0, t = (n) => () => n() >>> 0;
@@ -2667,8 +2667,8 @@ function go(f, c) {
       continue;
     const y = f[_], g = _.indexOf("__");
     if (g > 0 && typeof y == "function") {
-      const [F, P] = [_.slice(0, g), _.slice(g + 2)], X = c[`${F}.${P}`], Z = He(f, y, `${F}.${P}`);
-      (d[F] ?? (d[F] = {}))[P] = X ? Ie(`${F}.${P}`, Z, X) : Z;
+      const [F, P] = [_.slice(0, g), _.slice(g + 2)], G = c[`${F}.${P}`], Z = He(f, y, `${F}.${P}`);
+      (d[F] ?? (d[F] = {}))[P] = G ? Ie(`${F}.${P}`, Z, G) : Z;
       continue;
     }
     const T = /^([A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*)_([A-Z][A-Z0-9_]*)$/.exec(_);
@@ -2755,8 +2755,8 @@ function Ie(f, c, d) {
     let T = g, C = null;
     const D = g[g.length - 1];
     if (g.length > 0 && zr(D)) {
-      const P = Object.keys(D), X = g.length - 1;
-      P.length > 0 && P.every((Z) => p.indexOf(Z) >= X) && (C = D, T = g.slice(0, -1));
+      const P = Object.keys(D), G = g.length - 1;
+      P.length > 0 && P.every((Z) => p.indexOf(Z) >= G) && (C = D, T = g.slice(0, -1));
     }
     if (T.length >= p.length && !C)
       return c(...T);
@@ -2916,7 +2916,7 @@ function Fo(f) {
   }
   return c;
 }
-function Xe(f) {
+function Ge(f) {
   return new TypeError(`the ${f} was disposed: dispose() freed it in the kernel, so it cannot be used any more`);
 }
 var Uo = class extends ke {
@@ -2941,7 +2941,7 @@ var Uo = class extends ke {
   }
   get brep() {
     if (!this._p)
-      throw Xe("body");
+      throw Ge("body");
     return this._p;
   }
   /** Holds another Brep in place of its own, which the kernel deleted (as Python's `h.brep = ...`):
@@ -2961,7 +2961,7 @@ var Uo = class extends ke {
   }
   get curve() {
     if (!this._p)
-      throw Xe("curve");
+      throw Ge("curve");
     return this._p;
   }
 }, zo = class extends ke {
@@ -2972,7 +2972,7 @@ var Uo = class extends ke {
   }
   get surface() {
     if (!this._p)
-      throw Xe("surface");
+      throw Ge("surface");
     return this._p;
   }
 }, Lo = class extends ke {
@@ -2983,12 +2983,12 @@ var Uo = class extends ke {
   get poly() {
     return this._p;
   }
-}, Xr = (f) => console.warn(f);
+}, Gr = (f) => console.warn(f);
 function Vo(f) {
-  Xr = f;
+  Gr = f;
 }
 function Po(f) {
-  Xr(f);
+  Gr(f);
 }
 function Ho(f, c, d = -1) {
   const [p, _] = vo[f] ?? [-1, []], y = (g) => `${f}() takes ${p} positional argument${p === 1 ? "" : "s"} but ${g} ${g === 1 ? "was" : "were"} given`;
@@ -3028,7 +3028,7 @@ export {
   Oo as _crashError,
   Mo as _crashOf,
   Eo as _crashText,
-  Xe as _disposed,
+  Ge as _disposed,
   $o as _isCrash,
   bo as _isRuntimeError,
   Ho as _opts,

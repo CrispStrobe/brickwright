@@ -1,7 +1,7 @@
 var gt = Object.defineProperty;
 var xt = (l, t, i) => t in l ? gt(l, t, { enumerable: !0, configurable: !0, writable: !0, value: i }) : l[t] = i;
 var _ = (l, t, i) => xt(l, typeof t != "symbol" ? t + "" : t, i);
-import { t as dt, w as bt, c as It } from "./geometry.worker-B9zynb_2.js";
+import { t as dt, w as bt, c as It } from "./geometry.worker-AVvr9tNI.js";
 const G = (l, t) => l[0] * t[0] + l[1] * t[1] + l[2] * t[2], $ = (l, t) => [l[0] - t[0], l[1] - t[1], l[2] - t[2]], j = (l, t) => G($(l, t), $(l, t));
 function H(l, t, i, o) {
   const e = $(i, t), n = $(o, t), s = $(l, t), r = e[1] * n[2] - e[2] * n[1], c = e[2] * n[0] - e[0] * n[2], f = e[0] * n[1] - e[1] * n[0], a = r * r + c * c + f * f;
@@ -96,8 +96,8 @@ class mt {
     const s = new Float64Array(n * 9), r = new Int32Array(n);
     let c = 0;
     for (let d = 0; d < n; d++) {
-      const h = e[3 * d] * 3, M = e[3 * d + 1] * 3, m = e[3 * d + 2] * 3, y = o[h], g = o[h + 1], x = o[h + 2], b = o[M], I = o[M + 1], p = o[M + 2], z = o[m], A = o[m + 1], C = o[m + 2], E = b - y, O = I - g, T = p - x, v = z - y, B = A - g, P = C - x, k = O * P - T * B, w = T * v - E * P, D = E * B - O * v;
-      if (!(0.5 * Math.sqrt(k * k + w * w + D * D) >= zt))
+      const h = e[3 * d] * 3, M = e[3 * d + 1] * 3, m = e[3 * d + 2] * 3, y = o[h], g = o[h + 1], x = o[h + 2], b = o[M], I = o[M + 1], p = o[M + 2], z = o[m], A = o[m + 1], C = o[m + 2], E = b - y, O = I - g, T = p - x, v = z - y, B = A - g, P = C - x, k = O * P - T * B, w = T * v - E * P, L = E * B - O * v;
+      if (!(0.5 * Math.sqrt(k * k + w * w + L * L) >= zt))
         continue;
       const S = c * 9;
       s[S] = y, s[S + 1] = g, s[S + 2] = x, s[S + 3] = b, s[S + 4] = I, s[S + 5] = p, s[S + 6] = z, s[S + 7] = A, s[S + 8] = C, r[c] = d, c++;
@@ -579,7 +579,7 @@ function ct(l, t) {
 function Bt(l, t) {
   return Math.abs(l - t) <= Math.max(0.1, 5e-3 * Math.max(l, t));
 }
-const Lt = Math.cos(0.5 * Math.PI / 180), Dt = Math.cos(1 * Math.PI / 180), J = 1e-12, U = 1e-9, Vt = 1e-9, Ft = 256, at = 36, $t = 8, tt = {
+const Dt = Math.cos(0.5 * Math.PI / 180), Lt = Math.cos(1 * Math.PI / 180), J = 1e-12, U = 1e-9, Vt = 1e-9, Ft = 256, at = 36, $t = 8, tt = {
   "+z": { dir: [0, 0, 1], rows: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], rotation: { axis: [0, 0, 1], deg: 0, apply: "" } },
   "-z": { dir: [0, 0, -1], rows: [[1, 0, 0], [0, -1, 0], [0, 0, -1]], rotation: { axis: [1, 0, 0], deg: 180, apply: ".rotateX(180)" } },
   "+x": { dir: [1, 0, 0], rows: [[0, 0, -1], [0, 1, 0], [1, 0, 0]], rotation: { axis: [0, 1, 0], deg: -90, apply: ".rotateY(-90)" } },
@@ -652,7 +652,7 @@ function Wt(l, t, i, o, e, n, s, r) {
     if (i[d] <= J)
       continue;
     const h = n(d), M = l[3 * d], m = l[3 * d + 1], y = l[3 * d + 2];
-    if (h > Lt && s(M) && s(m) && s(y)) {
+    if (h > Dt && s(M) && s(m) && s(y)) {
       c[d] = 1, a += i[d], u.push(o[M], e[M], o[m], e[m], o[y], e[y]);
       continue;
     }
@@ -702,37 +702,37 @@ function Ut(l, t, i) {
   const { mesh: o, T: e, V: n, areas: s, pu: r, pv: c, pw: f, wMin: a, neighbors: u, regionOf: d, settings: h, downOf: M } = l;
   let m = 0, y = 0, g = 0, x = !0;
   const b = /* @__PURE__ */ new Map(), I = [1 / 0, 1 / 0, 1 / 0], p = [-1 / 0, -1 / 0, -1 / 0], z = [], A = [], C = Math.max(1, Math.ceil(t.length * 4 / Ft));
-  t.forEach((w, D) => {
+  t.forEach((w, L) => {
     m += s[w];
     const V = M(w);
-    V > y && (y = V), V < Dt && (x = !1);
+    V > y && (y = V), V < Lt && (x = !1);
     const S = o.faceOfTri[w];
     b.set(S, (b.get(S) ?? 0) + s[w]);
     const R = [e[3 * w], e[3 * w + 1], e[3 * w + 2]];
     for (const N of R) {
       f[N] - a > g && (g = f[N] - a);
-      for (let L = 0; L < 3; L++) {
-        const F = n[3 * N + L];
-        F < I[L] && (I[L] = F), F > p[L] && (p[L] = F);
+      for (let D = 0; D < 3; D++) {
+        const F = n[3 * N + D];
+        F < I[D] && (I[D] = F), F > p[D] && (p[D] = F);
       }
     }
     const nt = (r[R[0]] + r[R[1]] + r[R[2]]) / 3, et = (c[R[0]] + c[R[1]] + c[R[2]]) / 3;
-    if (D % C === 0) {
+    if (L % C === 0) {
       A.push(nt, et);
       for (const N of R)
         A.push(0.75 * r[N] + 0.25 * nt, 0.75 * c[N] + 0.25 * et);
     }
     for (let N = 0; N < 3; N++) {
-      const L = u[3 * w + N];
-      if (L >= 0 && d[L] === i)
+      const D = u[3 * w + N];
+      if (D >= 0 && d[D] === i)
         continue;
       const F = R[N], q = R[(N + 1) % 3];
-      z.push({ ax: r[F], ay: c[F], bx: r[q], by: c[q], anchored: jt(l, F, q, L) });
+      z.push({ ax: r[F], ay: c[F], bx: r[q], by: c[q], anchored: jt(l, F, q, D) });
     }
   });
   let E, O = -1;
-  for (const [w, D] of [...b.entries()].sort((V, S) => V[0] - S[0]))
-    D > O && (O = D, E = o.faceRefs[w]);
+  for (const [w, L] of [...b.entries()].sort((V, S) => V[0] - S[0]))
+    L > O && (O = L, E = o.faceRefs[w]);
   const T = {
     status: "unsupported",
     areaMm2: m,
@@ -778,14 +778,14 @@ function Kt(l, t, i) {
   Gt(e, C, r, P, (S, R) => {
     k.push(Ut(w, S, R));
   }), k.sort((S, R) => R.areaMm2 - S.areaMm2);
-  const D = k.filter((S) => S.status === "unsupported").reduce((S, R) => S + R.areaMm2, 0), V = !(b.x > i.bedSizeMm.x || b.y > i.bedSizeMm.y || b.z > i.bedSizeMm.z);
+  const L = k.filter((S) => S.status === "unsupported").reduce((S, R) => S + R.areaMm2, 0), V = !(b.x > i.bedSizeMm.x || b.y > i.bedSizeMm.y || b.z > i.bedSizeMm.z);
   return {
     buildDirection: [...t],
     ...u.label !== void 0 ? { label: u.label } : {},
     rotation: u.rotation,
     sizeMm: b,
     fitsBed: V,
-    unsupportedAreaMm2: D,
+    unsupportedAreaMm2: L,
     overhangs: k,
     bedContact: T,
     bedContactLow: v < Nt,
@@ -968,8 +968,11 @@ var hn = /* @__PURE__ */ Object.freeze({
   checkPrintability: fn
 });
 export {
+  Q as D,
+  Mt as P,
   mt as T,
   H as a,
+  _t as b,
   fn as c,
   hn as p
 };

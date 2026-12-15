@@ -1,7 +1,7 @@
 var py = Object.defineProperty;
 var my = (e, t, n) => t in e ? py(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
 var N = (e, t, n) => my(e, typeof t != "symbol" ? t + "" : t, n);
-import { _ as gy } from "./chunk-WNM5TYC5-DPBFlphI.js";
+import { _ as gy } from "./chunk-WNM5TYC5-5-A5LTcp.js";
 var j = class extends Error {
   constructor(e) {
     super(e), this.name = "ModelingError";
@@ -102,7 +102,7 @@ async function wy(e = {}) {
   }
   var T;
   function F() {
-    return t.locateFile ? f("smlibwasm.wasm") : new URL("" + new URL("smlibwasm-Bw7fxXQ_.wasm", import.meta.url).href, import.meta.url).href;
+    return t.locateFile ? f("smlibwasm.wasm") : new URL("" + new URL("smlibwasm-BqML84lg.wasm", import.meta.url).href, import.meta.url).href;
   }
   function O(_) {
     if (h)
@@ -3057,7 +3057,7 @@ function tg() {
     } else {
       const t = new Worker(new URL(
         /* @vite-ignore */
-        "" + new URL("_defeature_supervisor-BX8xI1KA.js", import.meta.url).href,
+        "" + new URL("_defeature_supervisor-8UI2XBDM.js", import.meta.url).href,
         import.meta.url
       ), { type: "module", name: "smlibwasm-guard" });
       t.onerror = () => Al(t), Vr = t;
