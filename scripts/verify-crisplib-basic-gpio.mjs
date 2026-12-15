@@ -2,25 +2,32 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {avrWiredReplayFactory} from './lib/crisplib-avr-wired-replay.mjs';
 import {stm32WiredReplayFactory} from './lib/crisplib-stm32-wired-replay.mjs';
 import {picoWiredReplayFactory} from './lib/crisplib-pico-wired-replay.mjs';
 
 const [platform, profile, path, ...requested] = process.argv.slice(2);
+const avr = ['uno', 'nano'].includes(platform);
 const stm32 = ['stm32f030', 'stm32g030'].includes(platform);
 const lessons = ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop'];
-assert.ok(path && (stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
+assert.ok(path && (avr || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
     'Usage: node scripts/verify-crisplib-basic-gpio.mjs BOARD LESSON FIRMWARE [CASE ...]');
 const button = profile === 'gpio-input' || profile === 'gpio';
 const hasLed = profile !== 'gpio-input';
 const cases = ['cold-boot-1', 'cold-boot-2', ...(button ? ['open-button'] : ['open-led'])];
 assert.ok(requested.every(name => cases.includes(name)), 'Unknown replay case');
+const family = avr ? 'avr' : platform === 'stm32f030' ? 'stm32' : platform;
+const circuit = avr ? platform + '.json' : 'circuit.json';
 const fixture = JSON.parse(await readFile(new URL('../overlay/scratch-gui/native-examples/crisplib-' +
-    (platform === 'stm32f030' ? 'stm32' : platform) + '-' + profile + '/circuit.json', import.meta.url), 'utf8'));
-const firmware = await readFile(path);
-const replay = stm32 ? stm32WiredReplayFactory(platform, firmware) : await picoWiredReplayFactory(firmware, platform);
-const input = stm32 ? 'PA2' : 'GP2';
-const outputPin = stm32 ? 'PA7' : 'GP13';
-const controller = stm32 ? 'stm32' : 'pico';
+    family + '-' + profile + '/' + circuit, import.meta.url), 'utf8'));
+const firmware = await readFile(path, avr ? 'utf8' : undefined);
+let replay;
+if (avr) replay = avrWiredReplayFactory(firmware);
+else if (stm32) replay = stm32WiredReplayFactory(platform, firmware);
+else replay = await picoWiredReplayFactory(firmware, platform);
+const input = avr ? 'D2' : stm32 ? 'PA2' : 'GP2';
+const outputPin = avr ? 'D7' : stm32 ? 'PA7' : 'GP13';
+const controller = avr ? 'avr' : stm32 ? 'stm32' : 'pico';
 
 async function run(scenario) {
     const data = structuredClone(fixture);

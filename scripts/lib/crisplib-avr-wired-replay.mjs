@@ -14,7 +14,8 @@ setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 export function avrWiredReplayFactory(hex) {
     const program = parseIntelHex(hex);
     assert.ok(program.length > 8 && program.length <= 32 * 1024);
-    return (data, {complete, configure, observe, wiredPins, deadlineMs = 500}) => {
+    return (data, {complete, configure, observe, wiredPins, deadlineMs = 500,
+        runToDeadline = false, onSerialLine}) => {
         const {board, netlistError} = Circuit.fromJSON(data);
         assert.equal(netlistError, null);
         board.setPower(true);
@@ -22,7 +23,17 @@ export function avrWiredReplayFactory(hex) {
         const onPin = observe(board);
         const adapter = createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program});
         let output = '';
-        adapter.onSerial(byte => {output += String.fromCharCode(byte);});
+        let line = '';
+        adapter.onSerial(byte => {
+            const character = String.fromCharCode(byte);
+            output += character;
+            if (character !== '\n') {
+                line += character;
+                return;
+            }
+            onSerialLine?.(board, line.trimEnd());
+            line = '';
+        });
         adapter.attachBoard({
             advanceTo: time => board.advanceTo(time),
             dueDeviceDeadline: time => board.dueDeviceDeadline(time),
@@ -33,7 +44,7 @@ export function avrWiredReplayFactory(hex) {
                 onPin(name, mode, high);
             }
         });
-        for (let ms = 0; ms < deadlineMs && !complete.test(output); ms += 2) adapter.advanceNs(2_000_000);
+        for (let ms = 0; ms < deadlineMs && (runToDeadline || !complete.test(output)); ms += 2) adapter.advanceNs(2_000_000);
         assert.match(output, complete);
         return {board, output};
     };

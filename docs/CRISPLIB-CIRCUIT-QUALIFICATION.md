@@ -2260,6 +2260,35 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)
 
+### Standalone basic GPIO and LED PWM on Uno R3 and classic Nano
+
+Raw button input, digital LED, debounced button and LED, LED PWM, and
+LED PWM Stop each offer **Uno** and **Nano** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. Both boards use the same 16 MHz
+ATmega328P firmware. The picker loads the schematic for the selected board.
+
+The 150 wired runs cover two cold boots and one open-wire check per
+board and language. The button fixture drives D2 active-low, with 12 ms of
+simulated bounce in the debounce lesson. The LED fixture measures current
+during D7 drive. PWM checks the 80 ms period, the 25% and 75% pulse widths,
+and three 50% pulses followed by a low output in the Stop lesson.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol ack-pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-basic-gpio.mjs "$board" "$device" \
+        "$examples/crisplib-avr-$device/$lang.hex"
+    done
+  done
+done
+```
+
+Chromium checked all 50 chip-and-language choices. Ten edited CrispBASIC ZIPs
+were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-basic-gpio-cards.md)
+
 ### Standalone basic GPIO and LED PWM on STM32F030 and STM32G030
 
 The raw button input, digital LED, debounced button and LED, LED PWM, and

@@ -381,6 +381,12 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
+            for (const [board, bench] of [['arduino-uno', 'uno'], ['arduino-nano', 'nano']]) {
+                const route = resolveCrispLibGalleryChoice(card, {device: board, variant: variant.id});
+                assert.equal(route.example, variant.nativeByDevice[board]);
+                assert.equal(route.example.benches[board], `crisplib-avr-${family}/${bench}.json`);
+                assert.ok(route.example.files.rom.endsWith('.hex'));
+            }
             for (const board of ['pico', 'pico2', 'stm32f030', 'stm32g030']) {
                 const prefix = board === 'stm32f030' ? 'stm32' : board;
                 const route = resolveCrispLibGalleryChoice(card, {device: board, variant: variant.id});

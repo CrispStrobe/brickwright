@@ -26216,5 +26216,655 @@
       "introDE": "crisplib-stm32g030-pwm-stop/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-input-crispbasic",
+    "title": {
+      "en": "CrispLib Raw button input · CrispBASIC",
+      "de": "CrispLib Tastereingang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-input/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-input/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-input/uno.json",
+      "rom": "crisplib-avr-gpio-input/crispbasic.hex",
+      "intro": "crisplib-avr-gpio-input/intro.md",
+      "introDE": "crisplib-avr-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-input-logo",
+    "title": {
+      "en": "CrispLib Raw button input · CrispLogo",
+      "de": "CrispLib Tastereingang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-input/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-input/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-input/uno.json",
+      "rom": "crisplib-avr-gpio-input/logo.hex",
+      "intro": "crisplib-avr-gpio-input/intro.md",
+      "introDE": "crisplib-avr-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-input-cowgol",
+    "title": {
+      "en": "CrispLib Raw button input · Cowgol",
+      "de": "CrispLib Tastereingang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-input/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-input/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-input/uno.json",
+      "rom": "crisplib-avr-gpio-input/cowgol.hex",
+      "intro": "crisplib-avr-gpio-input/intro.md",
+      "introDE": "crisplib-avr-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-input-ack-basic",
+    "title": {
+      "en": "CrispLib Raw button input · ACK EM BASIC",
+      "de": "CrispLib Tastereingang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-input/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-input/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-input/uno.json",
+      "rom": "crisplib-avr-gpio-input/ack-basic.hex",
+      "intro": "crisplib-avr-gpio-input/intro.md",
+      "introDE": "crisplib-avr-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-input-ack-pascal",
+    "title": {
+      "en": "CrispLib Raw button input · ACK Pascal",
+      "de": "CrispLib Tastereingang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-input/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-input/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-input/uno.json",
+      "rom": "crisplib-avr-gpio-input/ack-pascal.hex",
+      "intro": "crisplib-avr-gpio-input/intro.md",
+      "introDE": "crisplib-avr-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-output-crispbasic",
+    "title": {
+      "en": "CrispLib Digital LED output · CrispBASIC",
+      "de": "CrispLib Digitaler LED-Ausgang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-output/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-output/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-output/uno.json",
+      "rom": "crisplib-avr-gpio-output/crispbasic.hex",
+      "intro": "crisplib-avr-gpio-output/intro.md",
+      "introDE": "crisplib-avr-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-output-logo",
+    "title": {
+      "en": "CrispLib Digital LED output · CrispLogo",
+      "de": "CrispLib Digitaler LED-Ausgang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-output/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-output/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-output/uno.json",
+      "rom": "crisplib-avr-gpio-output/logo.hex",
+      "intro": "crisplib-avr-gpio-output/intro.md",
+      "introDE": "crisplib-avr-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-output-cowgol",
+    "title": {
+      "en": "CrispLib Digital LED output · Cowgol",
+      "de": "CrispLib Digitaler LED-Ausgang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-output/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-output/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-output/uno.json",
+      "rom": "crisplib-avr-gpio-output/cowgol.hex",
+      "intro": "crisplib-avr-gpio-output/intro.md",
+      "introDE": "crisplib-avr-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-output-ack-basic",
+    "title": {
+      "en": "CrispLib Digital LED output · ACK EM BASIC",
+      "de": "CrispLib Digitaler LED-Ausgang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-output/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-output/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-output/uno.json",
+      "rom": "crisplib-avr-gpio-output/ack-basic.hex",
+      "intro": "crisplib-avr-gpio-output/intro.md",
+      "introDE": "crisplib-avr-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-output-ack-pascal",
+    "title": {
+      "en": "CrispLib Digital LED output · ACK Pascal",
+      "de": "CrispLib Digitaler LED-Ausgang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-output/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-output/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-output/uno.json",
+      "rom": "crisplib-avr-gpio-output/ack-pascal.hex",
+      "intro": "crisplib-avr-gpio-output/intro.md",
+      "introDE": "crisplib-avr-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-crispbasic",
+    "title": {
+      "en": "CrispLib Debounced button and LED · CrispBASIC",
+      "de": "CrispLib Entprellter Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-gpio/crispbasic.hex",
+      "intro": "crisplib-avr-gpio/intro.md",
+      "introDE": "crisplib-avr-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-logo",
+    "title": {
+      "en": "CrispLib Debounced button and LED · CrispLogo",
+      "de": "CrispLib Entprellter Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-gpio/logo.hex",
+      "intro": "crisplib-avr-gpio/intro.md",
+      "introDE": "crisplib-avr-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-cowgol",
+    "title": {
+      "en": "CrispLib Debounced button and LED · Cowgol",
+      "de": "CrispLib Entprellter Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-gpio/cowgol.hex",
+      "intro": "crisplib-avr-gpio/intro.md",
+      "introDE": "crisplib-avr-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-ack-basic",
+    "title": {
+      "en": "CrispLib Debounced button and LED · ACK EM BASIC",
+      "de": "CrispLib Entprellter Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-gpio/ack-basic.hex",
+      "intro": "crisplib-avr-gpio/intro.md",
+      "introDE": "crisplib-avr-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-ack-pascal",
+    "title": {
+      "en": "CrispLib Debounced button and LED · ACK Pascal",
+      "de": "CrispLib Entprellter Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-gpio/ack-pascal.hex",
+      "intro": "crisplib-avr-gpio/intro.md",
+      "introDE": "crisplib-avr-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-crispbasic",
+    "title": {
+      "en": "CrispLib LED PWM · CrispBASIC",
+      "de": "CrispLib LED-PWM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm/uno.json",
+      "arduino-nano": "crisplib-avr-pwm/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm/uno.json",
+      "rom": "crisplib-avr-pwm/crispbasic.hex",
+      "intro": "crisplib-avr-pwm/intro.md",
+      "introDE": "crisplib-avr-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-logo",
+    "title": {
+      "en": "CrispLib LED PWM · CrispLogo",
+      "de": "CrispLib LED-PWM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm/uno.json",
+      "arduino-nano": "crisplib-avr-pwm/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm/uno.json",
+      "rom": "crisplib-avr-pwm/logo.hex",
+      "intro": "crisplib-avr-pwm/intro.md",
+      "introDE": "crisplib-avr-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-cowgol",
+    "title": {
+      "en": "CrispLib LED PWM · Cowgol",
+      "de": "CrispLib LED-PWM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm/uno.json",
+      "arduino-nano": "crisplib-avr-pwm/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm/uno.json",
+      "rom": "crisplib-avr-pwm/cowgol.hex",
+      "intro": "crisplib-avr-pwm/intro.md",
+      "introDE": "crisplib-avr-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-ack-basic",
+    "title": {
+      "en": "CrispLib LED PWM · ACK EM BASIC",
+      "de": "CrispLib LED-PWM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm/uno.json",
+      "arduino-nano": "crisplib-avr-pwm/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm/uno.json",
+      "rom": "crisplib-avr-pwm/ack-basic.hex",
+      "intro": "crisplib-avr-pwm/intro.md",
+      "introDE": "crisplib-avr-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-ack-pascal",
+    "title": {
+      "en": "CrispLib LED PWM · ACK Pascal",
+      "de": "CrispLib LED-PWM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm/uno.json",
+      "arduino-nano": "crisplib-avr-pwm/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm/uno.json",
+      "rom": "crisplib-avr-pwm/ack-pascal.hex",
+      "intro": "crisplib-avr-pwm/intro.md",
+      "introDE": "crisplib-avr-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-stop-crispbasic",
+    "title": {
+      "en": "CrispLib LED PWM stop · CrispBASIC",
+      "de": "CrispLib LED-PWM-Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm-stop/uno.json",
+      "arduino-nano": "crisplib-avr-pwm-stop/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm-stop/uno.json",
+      "rom": "crisplib-avr-pwm-stop/crispbasic.hex",
+      "intro": "crisplib-avr-pwm-stop/intro.md",
+      "introDE": "crisplib-avr-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-stop-logo",
+    "title": {
+      "en": "CrispLib LED PWM stop · CrispLogo",
+      "de": "CrispLib LED-PWM-Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm-stop/uno.json",
+      "arduino-nano": "crisplib-avr-pwm-stop/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm-stop/uno.json",
+      "rom": "crisplib-avr-pwm-stop/logo.hex",
+      "intro": "crisplib-avr-pwm-stop/intro.md",
+      "introDE": "crisplib-avr-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-stop-cowgol",
+    "title": {
+      "en": "CrispLib LED PWM stop · Cowgol",
+      "de": "CrispLib LED-PWM-Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm-stop/uno.json",
+      "arduino-nano": "crisplib-avr-pwm-stop/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm-stop/uno.json",
+      "rom": "crisplib-avr-pwm-stop/cowgol.hex",
+      "intro": "crisplib-avr-pwm-stop/intro.md",
+      "introDE": "crisplib-avr-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-stop-ack-basic",
+    "title": {
+      "en": "CrispLib LED PWM stop · ACK EM BASIC",
+      "de": "CrispLib LED-PWM-Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm-stop/uno.json",
+      "arduino-nano": "crisplib-avr-pwm-stop/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm-stop/uno.json",
+      "rom": "crisplib-avr-pwm-stop/ack-basic.hex",
+      "intro": "crisplib-avr-pwm-stop/intro.md",
+      "introDE": "crisplib-avr-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-pwm-stop-ack-pascal",
+    "title": {
+      "en": "CrispLib LED PWM stop · ACK Pascal",
+      "de": "CrispLib LED-PWM-Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-pwm-stop/uno.json",
+      "arduino-nano": "crisplib-avr-pwm-stop/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-pwm-stop/uno.json",
+      "rom": "crisplib-avr-pwm-stop/ack-pascal.hex",
+      "intro": "crisplib-avr-pwm-stop/intro.md",
+      "introDE": "crisplib-avr-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

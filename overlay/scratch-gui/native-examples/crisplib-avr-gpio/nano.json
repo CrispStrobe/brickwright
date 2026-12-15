@@ -1,0 +1,194 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 80,
+      "y": 65,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 80,
+      "y": 360,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_nano",
+      "x": 235,
+      "y": 195,
+      "terminals": [
+        "5v",
+        "gnd2",
+        "d2",
+        "d7"
+      ],
+      "params": {}
+    },
+    {
+      "id": "button",
+      "kind": "button",
+      "x": 465,
+      "y": 240,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "bounceMs": 12,
+        "bounces": 4,
+        "bounceSeed": 123
+      }
+    },
+    {
+      "id": "ledR",
+      "kind": "resistor",
+      "x": 465,
+      "y": 120,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led",
+      "kind": "led",
+      "x": 590,
+      "y": 120,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "green",
+        "vf": 2.1
+      }
+    },
+    {
+      "id": "buttonPull",
+      "kind": "resistor",
+      "x": 465,
+      "y": 310,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-avr-5v",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "5v"
+      }
+    },
+    {
+      "id": "GND-gnd-avr-gnd2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "gnd2"
+      }
+    },
+    {
+      "id": "avr-d2-button-a",
+      "from": {
+        "part": "avr",
+        "terminal": "d2"
+      },
+      "to": {
+        "part": "button",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "button-b-GND-gnd",
+      "from": {
+        "part": "button",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "avr-5v-buttonPull-a",
+      "from": {
+        "part": "avr",
+        "terminal": "5v"
+      },
+      "to": {
+        "part": "buttonPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "buttonPull-b-avr-d2",
+      "from": {
+        "part": "buttonPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "d2"
+      }
+    },
+    {
+      "id": "avr-d7-ledR-a",
+      "from": {
+        "part": "avr",
+        "terminal": "d7"
+      },
+      "to": {
+        "part": "ledR",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "ledR-b-led-anode",
+      "from": {
+        "part": "ledR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "led-cathode-GND-gnd",
+      "from": {
+        "part": "led",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    }
+  ]
+}

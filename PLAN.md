@@ -456,6 +456,29 @@ and its exact board route have passed their supplier replay.
 - [x] Compile and run native CrispLogo on STC89 through the same two gallery fixtures. [MCS-51 build and replay results](https://github.com/CrispStrobe/CrispLib/blob/40518af/docs/stc89-circuit.md)
 - [ ] The installed package records board, compiler, CrispLib and image revisions. The gallery and per-device documentation advertise the same completed cells, and the wider five-language work remains tracked until its remaining native cells pass.
 
+#### Extend the standalone button, LED, and PWM cards
+
+**Scope.** Keep the five lessons on shared gallery cards. Provide matching
+schematics, named CrispLib calls, and native firmware for each chip choice.
+Extend board coverage in batches that can be replayed independently.
+
+**Definition of done**
+
+- [x] Qualify Pico and Pico 2, STM32F030 and STM32G030, and Uno R3 and classic
+  Nano across all five lessons and consumers. For each new route, confirm the
+  picker opens the matching schematic and image, cold-boot the firmware, and
+  measure GPIO state and LED current. Rebuild and replay an edited CrispBASIC
+  ZIP for each board and lesson.
+  [Uno and Nano results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-uno-r3-and-classic-nano)
+- [ ] Qualify micro:bit V2 for all five lessons. Use the existing LabWired
+  breakout fixture and clock. Verify active-low input, simulated bounce and
+  live release, visible LED current, PWM duty and period, and a low output
+  after the last pulse. Add the supported choices to the shared cards and
+  record the five-language and edited ZIP results.
+- [ ] Qualify the same lessons on the Z80, 65C02, and STC89 benches. Map each
+  target's available I/O and timing source in the board guide. Use the same
+  observable checks and add chip choices as their five firmware routes pass.
+
 #### Publish the qualified Circuit work to GitHub main
 
 **Scope.** Reconcile pending Circuit work with the current main branches and
