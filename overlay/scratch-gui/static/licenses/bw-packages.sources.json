@@ -4,13 +4,13 @@
   "packages": [
     {
       "name": "bw-board",
-      "commit": "67fe8f37a92f7cf2b2b5d020091fef7392021d96",
+      "commit": "af6f28ca1a0e6600ca140e6e19ab2d6d4a09ab9b",
       "license": "MIT",
       "licenseFile": "bw-board.MIT.txt",
       "licenseSha256": "e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d",
-      "sourceTree": "https://github.com/CrispStrobe/bw-board/tree/67fe8f37a92f7cf2b2b5d020091fef7392021d96",
-      "sourceArchive": "https://github.com/CrispStrobe/bw-board/archive/67fe8f37a92f7cf2b2b5d020091fef7392021d96.tar.gz",
-      "upstreamLicense": "https://github.com/CrispStrobe/bw-board/blob/67fe8f37a92f7cf2b2b5d020091fef7392021d96/LICENSE"
+      "sourceTree": "https://github.com/CrispStrobe/bw-board/tree/af6f28ca1a0e6600ca140e6e19ab2d6d4a09ab9b",
+      "sourceArchive": "https://github.com/CrispStrobe/bw-board/archive/af6f28ca1a0e6600ca140e6e19ab2d6d4a09ab9b.tar.gz",
+      "upstreamLicense": "https://github.com/CrispStrobe/bw-board/blob/af6f28ca1a0e6600ca140e6e19ab2d6d4a09ab9b/LICENSE"
     },
     {
       "name": "bw-circuit-ui",
