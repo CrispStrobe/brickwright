@@ -73,6 +73,27 @@ platform WebView and keeps the CLI independently installable.
 [Node single executable applications](https://nodejs.org/api/single-executable-applications.html)
 [Tauri distribution](https://v2.tauri.app/distribute/)
 
+### Runtime comparison
+
+Use Node/V8 as the baseline for existing machine workers. Test Bun's
+JavaScriptCore with the identical ESM core and guest. Its bundled executable
+is also a CLI delivery candidate after worker and media loading are checked.
+Bun's experimental ahead-of-time mode is a separate benchmark arm. Deno's
+default V8 build is another packaging path. Its QuickJS target is
+experimental.
+[Node and V8](https://nodejs.org/learn/getting-started/the-v8-javascript-engine)
+[Bun runtime](https://bun.com/docs/runtime)
+[Bun compiler](https://bun.com/docs/compiler)
+[Deno compile](https://docs.deno.com/runtime/reference/cli/compile/)
+
+Measure cold startup and binary size separately from sustained guest
+throughput, CPU time, memory and I/O responsiveness. Use matching program,
+media and runtime configuration, and compare paused registers, memory and
+visible output before interpreting timings. Audit the complete standalone
+binary before publishing, including Bun's statically linked LGPL
+JavaScriptCore and any source or relinking obligations that apply.
+[Bun license and linked libraries](https://bun.com/docs/project/license)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
