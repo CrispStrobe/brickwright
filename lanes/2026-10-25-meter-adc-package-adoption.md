@@ -263,5 +263,5 @@ The accepted consumer preserves the numerical source closure; no numerical
 experiment, private cohort or completed LM741 assessment was repeated. Full
 limits and scoped proposals are in the
 [result handoff](../docs/CIRCUIT-INSTRUMENT-REGRESSION.md) and
-[roadmap](../ROADMAP.md#scoped-follow-ons-after-consumer-acceptance).
+[roadmap](../notes/circuits.md#scoped-follow-ons-after-consumer-acceptance).
 The five-item campaign ends here; select the next priority before new work.

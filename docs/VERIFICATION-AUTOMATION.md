@@ -37,7 +37,7 @@ the parser knows three kinds and the corpus uses many more: `display:`,
 `buzzer_tone_hz:`, `audio_context:`, `led_idle:`, `led_during_pulse:`,
 `counter_row:`, `widgets:`.
 
-That is the same failure shape as a gate that cannot fail (`ROADMAP.md` §5, and
+That is the same failure shape as a gate that cannot fail (`notes/standing-debt.md` §5, and
 the five instances in `sb3-creator/test/GATE-AUDIT-REPORT.md`): the intent is
 recorded, the verification is not, and the run is green either way.
 
@@ -154,5 +154,5 @@ same false confidence this document exists to remove:
   resolved to, and to an A/B whose "before" side ran with an uninitialised
   device registry and invented a 44-circuit blast radius that never happened.
 - **A skip is not a pass.** Where a check cannot run, it must say so loudly in
-  the environment where it cannot — see `ROADMAP.md` §5.
+  the environment where it cannot — see `notes/standing-debt.md` §5.
 - **Ratchets only shrink.** Fixing an entry removes it in the same commit.

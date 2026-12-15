@@ -3,7 +3,7 @@
 This document defines the first Code IDE slice and the remaining language and
 target work. The [implementation claim](../lanes/2026-12-01-code-ide.md) records
 its revisions and qualification. The existing
-[language execution plan](../PLAN.md#language-execution-across-simulator-and-silicon--2026-11-28)
+[language execution plan](../notes/languages.md#language-execution-across-simulator-and-silicon--2026-11-28)
 and [runtime plan](CODE-RUNTIME-AND-GAME-EXPORT.md) retain their acceptance gates.
 An editor language, a compiler target and a debug capability are separate facts.
 
@@ -653,7 +653,7 @@ and required later build, and never turn a catalog row into a Run action.
 Neither field is simulator or physical-device evidence.
 
 Compiler tools, linked runtimes/SDKs and generated programs have independent
-distribution constraints. Follow [LP1](../PLAN.md#distribution-boundary) and
+distribution constraints. Follow [LP1](../notes/languages.md#distribution-boundary) and
 the existing [package inventory](../overlay/scratch-gui/src/lib/runtime-package-inventory.mjs):
 approved assets load lazily; optional tools retain explicit download, integrity,
 cache and removal behavior. Opening target details must not download toolchains.
@@ -678,7 +678,7 @@ machine-specific acceptance.
 | RISC-V | Preserve the RV32 console's actual image handoff and Cowgol's validated ELF output. ESP32-C3 is a separate RISC-V board profile. |
 | Retro CPUs and operating systems | Keep Eater/W65C02, KIM-1/CP/M-65, BBC MOS/Tube, 8080/Z80 CP/M, DOS/8086-family and 386 DPMI distinct. Preserve declared Linux/68000/PDP-11/PowerPC and historical OS source targets without inventing matching machines; ACK's `rpi` target is VideoCore IV, not Raspberry Pi ARM or Pico. |
 | LEGO and trainers | RCX/NQC, EV3, SPIKE/MicroPython, CP1/CP3, Microtronic, CARDIAC and Logikus retain their existing semantic or hardware execution models. Reuse shared editor affordances without relabeling them as generic compiler targets. |
-| FPGA and planned retro boards | Tang Nano 20K/Verilog stays with its own synthesis and machine owners. Bill Shen Z80ALL/65ALL/VGA65/VGARC/ZRC512 compatibility work follows its [independent roadmap](../ROADMAP.md#bill-shen-retrocomputers--independent-compatibility--2026-11-29); only qualified adapters become Code routes. |
+| FPGA and planned retro boards | Tang Nano 20K/Verilog stays with its own synthesis and machine owners. Bill Shen Z80ALL/65ALL/VGA65/VGARC/ZRC512 compatibility work follows its [independent roadmap](../notes/retro-machines.md#bill-shen-retrocomputers--independent-compatibility--2026-11-29); only qualified adapters become Code routes. |
 
 ## Incremental delivery
 
