@@ -286,8 +286,25 @@ export const measurementInteractions = async (page, {shotsDir}) => {
     // comes with it would end these motor commands whenever they were sent first.
     await lab(page, () => window.__bwSimLab.api.start());
     await page.waitForFunction(() => window.__bwSimLab.status === 'running', null, {timeout: 10000});
-    await lab(page, () => Promise.all(['A','B'].map(p => window.__bwSimLab.api.setMotorSpeed(p, p === 'A' ? 180 : -180))));
-    await page.waitForFunction(() => parseFloat(document.querySelector('[data-testid="bw-sim-lab-measurement-custom-2"] output')?.textContent) > 0.01 && window.__bwSimLab._pane.state.replayFrames >= 2, null, {timeout: 10000});
+    const motorsOnAt = await lab(page, () => Promise.all(['A','B'].map(p => window.__bwSimLab.api.setMotorSpeed(p, p === 'A' ? 180 : -180)))
+        .then(() => window.__bwSimLab._pane.session.time));
+    // Wait on simulated progress, not a wall-clock window: a slow runner (0.81x real time in run
+    // 48646222272) only takes longer. The speed must turn positive within SPEED_SIM_MS simulated ms of
+    // the motors starting; the wall bound only catches a simulation that stops advancing altogether.
+    const SPEED_SIM_MS = 3000;
+    await page.waitForFunction(([since, budget]) => {
+        const speed = parseFloat(document.querySelector('[data-testid="bw-sim-lab-measurement-custom-2"] output')?.textContent);
+        const pane = window.__bwSimLab._pane;
+        return (speed > 0.01 && pane.state.replayFrames >= 2) || !(pane.session?.time - since < budget);
+    }, [motorsOnAt, SPEED_SIM_MS], {timeout: 60000});
+    const speedSeen = await lab(page, () => {
+        const pane = window.__bwSimLab._pane;
+        return {speed: parseFloat(document.querySelector('[data-testid="bw-sim-lab-measurement-custom-2"] output')?.textContent),
+            frames: pane.state.replayFrames, simMs: pane.session?.time, status: window.__bwSimLab.status};
+    });
+    assert.ok(speedSeen.speed > 0.01 && speedSeen.frames >= 2,
+        `the chassis speed turns positive within ${SPEED_SIM_MS} simulated ms of the motors starting ` +
+        `(motors on at ${motorsOnAt} ms; now ${JSON.stringify(speedSeen)})`);
     const boxes = await page.locator('[data-testid="bw-sim-lab-measurement-overlay"] text').evaluateAll(nodes => nodes.map(n => {
         const r = n.getBoundingClientRect(); return {x: r.x, y: r.y, right: r.right, bottom: r.bottom};
     }));
