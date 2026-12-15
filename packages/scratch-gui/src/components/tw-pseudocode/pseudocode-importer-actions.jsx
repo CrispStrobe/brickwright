@@ -2873,6 +2873,8 @@ ${pseudo}`;
 
     async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null, basicProfile = null} = {}) {
         const request = this._machineSwitchRequest = {};
+        const restarted = this._machineSwitchRestarting === true;
+        this._machineSwitchRestarting = false;
         this._cancelCodeTarget?.();
         if (deviceId === '__manage__') return this.applyDeviceSelection(deviceId);
         const vm = this.props.vm;
@@ -2891,6 +2893,14 @@ ${pseudo}`;
         const owns = () => !this._unmounted && this.props.vm === vm && this._machineSwitchRequest === request;
         const current = () => owns() && this.state.buffers === editorAtStart && this._codeRunRoute === routeAtStart &&
             vm.runtime?.circuitModel === live && JSON.stringify(live?.toJSON()) === circuitAtStart;
+        // A circuit can arrive while this switch waits, as an example's does after it loads. Start over
+        // once, so the switch asks about that circuit, instead of dropping the learner's choice.
+        const restart = () => {
+            if (restarted || !owns() || this.state.buffers !== editorAtStart || this._codeRunRoute !== routeAtStart) return;
+            recordDiagnostic('code', 'machine switch restarted', {operation, reason: 'circuit-changed'});
+            this._machineSwitchRestarting = true;
+            return this.setDevice(deviceId, {freshLanguage, pythonProfile, basicEditor, basicProfile});
+        };
         const operation = recordDiagnostic('code', 'machine switch started', {
             from: from || 'scratch-stage', to: deviceId || 'scratch-stage', language: document.lang,
             profile: pythonProfile?.id || pythonProfile || basicProfile
@@ -2907,7 +2917,7 @@ ${pseudo}`;
                 let pinMap = [];
                 if (deviceId && document.lang === 'pseudocode' && /^\s*(PIN|PART)\s/im.test(document.code)) {
                     const SB3 = (await this.lib()).default;
-                    if (!current()) return;
+                    if (!current()) return restart();
                     const result = SB3.retargetPseudocode(document.code, deviceId);
                     if (result.ok) pinMap = result.pinMap || [];
                 }
@@ -2948,7 +2958,7 @@ ${pseudo}`;
             const saveProject = Boolean(!freshLanguage && vm.bwProjectHistory && document.lang === 'pseudocode' &&
                 deviceId && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' && deviceId !== 'riscv32' && vm.saveProjectSb3);
             if (saveProject) before.project = await vm.saveProjectSb3();
-            if (!current()) return;
+            if (!current()) return restart();
             changing = true;
             if (freshLanguage) {
                 if (!await this.resetCode({lang: freshLanguage, device: deviceId || null})) return;

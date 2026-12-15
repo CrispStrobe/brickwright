@@ -375,6 +375,9 @@ export default function installVirtualScratchLinkBle (win = typeof window === 'u
     Wrapped.prototype = Previous.prototype;
     for (const key of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) Wrapped[key] = Previous[key];
     Wrapped.__brickwrightVirtualScratchLinkBle = true;
+    // The Classic wrapper recognizes itself by its mark on the outermost WebSocket. Hidden behind this one
+    // it would be installed again, around this one, at the next connection, and never be removed.
+    if (Previous.__brickwrightVirtualClassic) Wrapped.__brickwrightVirtualClassic = true;
     win.WebSocket = Wrapped;
     return 'installed';
 }

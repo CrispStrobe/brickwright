@@ -194,7 +194,10 @@ try {
                 await riscv.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status'), {cause: error});
         });
     const compiler = riscv.page.getByTestId('bw-riscv-c-route');
+    // The route stays locked while the run is still starting; a learner can choose it once it is enabled.
+    await riscv.page.waitForFunction(() => document.querySelector('[data-testid="bw-riscv-c-route"]')?.disabled === false);
     await compiler.selectOption('server');
+    await riscv.page.waitForFunction(() => document.querySelector('[data-testid="bw-riscv-c-route"]')?.value === 'server');
     await riscv.page.getByTestId('bw-code-examples-trigger').click();
     const average = riscvExamples.getByRole('button', {name: 'Average decimal readings', exact: true});
     await average.waitFor();

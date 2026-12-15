@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+import pybadgeLessons from '../overlay/scratch-gui/src/lib/code-example-pybadge-basic.js';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL');
@@ -135,15 +136,19 @@ try {
     assert.equal(await pybadgeProfile.locator('optgroup[label="Other machines"] option[value="crispbasic"]').evaluate(option => option.disabled), true);
     await page.getByTestId('bw-code-examples-trigger').click();
     const badgeExamples = page.getByTestId('bw-code-examples-picker');
+    // Exactly the shipped PyBadge lessons, whatever their number: none missing, none of another profile.
+    const badgeTitles = pybadgeLessons.map(lesson => lesson.title.en).sort();
+    const shownTitles = async catalog => (await catalog.getByTestId('bw-catalog-item')
+        .evaluateAll(items => items.map(item => item.firstElementChild.textContent.trim()))).sort();
     await badgeExamples.getByText('Send a greeting over USB serial', {exact: true}).waitFor();
-    assert.equal(await badgeExamples.getByTestId('bw-catalog-item').count(), 12);
+    assert.deepEqual(await shownTitles(badgeExamples), badgeTitles);
     await badgeExamples.getByTestId('bw-open-full-example-library').click();
     const gallery = page.getByRole('dialog', {name: 'Examples library'});
     await gallery.getByTestId('bw-catalog-machine-filter').selectOption('pybadge');
     await gallery.getByTestId('bw-catalog-language-filter').selectOption('basic');
     const badgeGreeting = gallery.getByText('Send a greeting over USB serial', {exact: true});
     await badgeGreeting.waitFor();
-    assert.equal(await gallery.getByTestId('bw-catalog-item').count(), 12);
+    assert.deepEqual(await shownTitles(gallery), badgeTitles);
     await badgeGreeting.click();
     assert.equal(await pybadgeProfile.inputValue(), 'source:pybadge');
     assert.equal(await page.getByTestId('bw-basic-run').count(), 0);

@@ -221,6 +221,48 @@ test('an ESP8266 machine switch requires consent and undo restores its Circuit a
     assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
 });
 
+test('a machine switch asks about a circuit that arrives while it saves, instead of being dropped', async () => {
+    const confirmations = [];
+    const f = fixture({device: 'esp8266', lang: 'pseudocode', code: 'DEVICE ESP8266\nWHEN green flag clicked\nEND\n',
+        realMachineHistory: true, confirmMachineSwitch: async message => { confirmations.push(message); return true; }});
+    const circuit = {vcc: 3.3, parts: [{id: 'board', kind: 'esp8266'}, {id: 'led', kind: 'led'}], wires: [
+        {from: {part: 'board', terminal: 'gpio2'}, to: {part: 'led', terminal: 'anode'}}
+    ]};
+    const runtime = f.vm.runtime;
+    const setCircuit = data => { runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    f.editor.applyMachineCircuit = async data => { setCircuit(data); };
+    f.editor.applyDeviceSelection = async (target, options) => {
+        assert.equal(options.keepCircuit, true);
+        f.editor.setState(f.editor.authoredCodeState('pseudocode', `DEVICE ${target.toUpperCase()}\nWHEN green flag clicked\nEND\n`, target));
+    };
+    let saves = 0;
+    // As a loaded example's circuit does: it is mounted while the switch saves the project.
+    f.vm.saveProjectSb3 = async () => {
+        if (saves++ === 0) setCircuit(circuit);
+        return new Blob([]);
+    };
+
+    await f.editor.setDevice('pico');
+    assert.equal(f.editor.codeDevice(), 'pico', 'the chosen machine is applied');
+    assert.equal(confirmations.length, 1, 'the switch asks about the circuit that arrived');
+    assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
+});
+
+test('a circuit that keeps changing during a machine switch ends the switch after one restart', async () => {
+    const f = fixture({device: 'esp8266', lang: 'pseudocode', code: 'DEVICE ESP8266\nWHEN green flag clicked\nEND\n',
+        realMachineHistory: true});
+    const runtime = f.vm.runtime;
+    let saves = 0;
+    f.vm.saveProjectSb3 = async () => {
+        saves++;
+        runtime.circuitModel = {toJSON: () => ({vcc: 3.3, parts: [{id: `part-${saves}`, kind: 'led'}], wires: []})};
+        return new Blob([]);
+    };
+    await f.editor.setDevice('pico');
+    assert.equal(saves, 2);
+    assert.equal(f.editor.codeDevice(), 'esp8266');
+});
+
 test('undo of a KIM-1 switch republishes the exact circuit part for the Controller', async () => {
     const {editor, vm, window, events, history} = fixture({device: 'z80', code: c, realMachineHistory: true});
     const circuit = {vcc: 5, parts: [{id: 'first', kind: 'kim-1'}, {id: 'selected', kind: 'kim-1'}], wires: []};
