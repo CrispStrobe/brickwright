@@ -2898,7 +2898,7 @@ static void destroy_offscreen_sprites(void) {
     }
 }
 
-enum { MAX_FIBERS = 64, MAX_QUEUED_CONTROLLER_EVENTS = 6 };
+enum { MAX_FIBERS = 64, MAX_QUEUED_CONTROLLER_EVENTS = 6, CONDITION_POLL_MS = 50 };
 bool game_button_event_enter(struct arcade_button_queue *queue) {
     if (hud.game_over) return false;
     if (queue->active) {
@@ -2921,9 +2921,10 @@ bool game_button_event_continue(struct arcade_button_queue *queue) {
 struct arcade_fiber {
     void (*run)(struct arcade_fiber *);
     void (*continuation)(void);
+    bool (*condition)(void);
     void *locals;
     size_t local_size;
-    uint64_t due, order;
+    uint64_t due, order, timeout;
     unsigned step;
     struct arcade_button_queue queue;
     bool repeat, after_frame, controller;
@@ -3004,19 +3005,43 @@ void game_pause_then(int32_t millis, void (*resume)(void)) {
     schedule_fiber(fiber, clock_millis + (millis > 0 ? (uint64_t)millis : 1), false);
 }
 
+void game_after_frame_then(void (*resume)(void)) {
+    struct arcade_fiber *fiber = reserve_fiber();
+    *fiber = (struct arcade_fiber){.continuation = resume};
+    schedule_fiber(fiber, clock_millis, true);
+}
+
+void game_wait_until(bool (*condition)(void), int32_t timeout, void (*resume)(void)) {
+    if (condition()) {
+        resume();
+        return;
+    }
+    struct arcade_fiber *fiber = reserve_fiber();
+    *fiber = (struct arcade_fiber){.continuation = resume, .condition = condition,
+        .timeout = timeout > 0 ? clock_millis + (uint64_t)timeout : 0};
+    schedule_fiber(fiber, clock_millis, true);
+}
+
 static void tick_fibers(uint64_t millis, bool after_frame) {
     const uint64_t ready_through = fiber_order;
     while (!hud.game_over && !dialog.active) {
         struct arcade_fiber *next = NULL;
         for (unsigned index = 0; index < MAX_FIBERS; index++) {
             struct arcade_fiber *fiber = &fibers[index];
-            if (fiber->after_frame == after_frame && fiber->order && fiber->order <= ready_through && fiber->due <= millis &&
+            // Sequencer promises queued by startup continuations can settle in the same scene frame.
+            const bool ready = fiber->order <= ready_through || (after_frame && fiber->continuation && !fiber->condition);
+            if (fiber->after_frame == after_frame && fiber->order && ready && fiber->due <= millis &&
                 (!next || fiber->due < next->due || (fiber->due == next->due && fiber->order < next->order))) {
                 next = fiber;
             }
         }
         if (!next) return;
         next->order = 0;
+        if (next->condition && !next->condition() && (!next->timeout || millis <= next->timeout)) {
+            const uint64_t until_poll = CONDITION_POLL_MS - (millis - next->due) % CONDITION_POLL_MS;
+            schedule_fiber(next, millis + until_poll, false);
+            continue;
+        }
         if (next->run) next->run(next);
         else {
             void (*resume)(void) = next->continuation;

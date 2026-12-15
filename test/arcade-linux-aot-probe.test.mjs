@@ -1002,6 +1002,9 @@ test('Arcade decodes a declared song asset and lowers stop and volume operations
     const c = lowerArcadeProbe(source, 'music.ts', files);
     assert.match(c, /struct arcade_score arcade_score_0 = \{96000, 0, 0, NULL\}/);
     assert.match(c, /game_play_score\(&arcade_score_0, true, false, 255, NULL\)/);
+    assert.match(c, /game_after_frame_then\(arcade_resume_start_0\)/);
+    assert.match(c, /void arcade_resume_start_0\(void\) \{[\s\S]*?game_play_score[\s\S]*?arcade_registration_0 = true/);
+    assert.match(c, /void arcade_b\(void\) \{[\s\S]*?if \(!arcade_registration_0\) return;/);
     assert.match(c, /game_set_music_volume\(0\)/);
     assert.match(c, /game_stop_music\(\)/);
 });
@@ -1177,4 +1180,24 @@ controller.anyButton.onEvent(ControllerButtonEvent.Released, () => {
         /signed 32-bit value/);
     assert.throws(() => lowerArcadeProbe(source.replace('TileDirection.Bottom', 'CollisionDirection.Bottom'), 'typed-tiles.ts'),
         /Use an Arcade TileDirection/);
+});
+
+test('Arcade startup waits for a condition or timeout and registers later callbacks in source order', () => {
+    const source = `
+let ready = false
+let limit = 80
+controller.A.onEvent(ControllerButtonEvent.Pressed, () => { ready = true })
+pauseUntil(function () { return ready || controller.anyButton.isPressed() }, limit)
+controller.B.onEvent(ControllerButtonEvent.Pressed, () => { scene.setBackgroundColor(7) })
+`;
+    const c = lowerArcadeProbe(source, 'startup-condition.ts');
+    assert.match(c, /static bool arcade_resume_start_0_condition\(void\) \{ return .*game_any_button_pressed\(\).*;/);
+    assert.match(c, /game_wait_until\(arcade_resume_start_0_condition, value_\d+, arcade_resume_start_0\)/);
+    assert.match(c, /void arcade_resume_start_0\(void\) \{[\s\S]*?arcade_registration_1 = true/);
+    assert.throws(() => lowerArcadeProbe(source.replace('ready || controller.anyButton.isPressed()', 'randint(0, 1) === 1')),
+        /Keep Arcade pauseUntil predicates free of random draws/);
+    assert.throws(() => lowerArcadeProbe(source.replace('return ready', 'limit++; return ready')),
+        /Return one Boolean expression/);
+    assert.throws(() => lowerArcadeProbe(source.replace('}, limit)', '}, true)')),
+        /Expected an Arcade number value/);
 });

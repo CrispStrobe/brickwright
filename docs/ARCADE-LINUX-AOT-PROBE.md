@@ -310,6 +310,12 @@ blocking call, or store persistent state in a global binding. Blocking
 music in nested control flow and in frame or collision handlers remains
 outside this profile.
 
+At startup, a packed song played in either background mode lets the scene
+present its current frame while the sequencer initializes. The song starts
+and the following startup statements run after that draw. Interval and
+controller registrations reached by the continuation follow the same
+source order as registrations reached after a timed pause.
+
 `music.playMelody`, fixed-melody `play`, `loop` and `playUntilDone`,
 `music.setVolume`, `music.volume`, and `music.stopAllSounds` use the same
 host playback. There are up to eight simultaneous scores, 16 tracks per
@@ -404,6 +410,21 @@ routes. Use nonblocking audio in cooperative callbacks.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-fibers.mjs /tmp/arcade-fibers
+```
+
+### Startup conditions
+
+`pauseUntil(() => controller.anyButton.isPressed())` waits at startup
+while rendering, audio and earlier registrations keep running. A
+parameterless predicate supplies one Boolean expression, with an optional
+integer timeout in milliseconds. An already true predicate continues
+immediately. A pending wait polls every 50 ms and a positive timeout is
+checked at the next poll past that deadline. Linux serves overdue polls
+on the next available frame. Random draws are outside the predicate
+subset.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-startup-timing.mjs /tmp/arcade-startup-timing
 ```
 
 ## Gameplay expressions

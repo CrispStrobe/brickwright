@@ -330,5 +330,11 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
         }
         return `game_play_score(&${symbol}, ${recipe.mode === 'loop'}, ${Boolean(recipe.preset)}, ${recipe.volume ?? '-1'}, ${resume || 'NULL'});`;
     }
-    return {declarations, emit, waits: form => playback(form, true) === 'once'};
+    function preparesBackgroundSong (form) {
+        if (name(form.expression) !== 'music.play') return false;
+        const [item] = call(form, 2);
+        return ts.isCallExpression(item) && name(item.expression) === 'music.createSong' && playback(form, true) !== 'once';
+    }
+
+    return {declarations, emit, preparesBackgroundSong, waits: form => playback(form, true) === 'once'};
 }
