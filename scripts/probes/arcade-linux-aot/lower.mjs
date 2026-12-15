@@ -1160,7 +1160,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             return `game_place_on_tile(${slot}, ${tileLocation(location, scope)});`;
         }
         if (api === 'tiles.setTileAt' || api === 'tiles.setWallAt') {
-            if (contact?.prefix === 'wall') refuse(form, 'Edit tiles outside the synchronous wall callback.');
+            if (contact?.kind === 'wall') refuse(form, 'Edit tiles outside the synchronous wall callback.');
             const [location, value] = call(form, 2);
             const cell = tileLocation(location, scope);
             if (api === 'tiles.setTileAt') return `game_set_tile(${cell}, ${imageReference(value)});`;
@@ -1209,7 +1209,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             return `game_stop_control(${slot});`;
         }
         if (api === 'sprites.destroyAllSpritesOfKind') {
-            if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
+            if (contact?.kind === 'tile overlap') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
             const [kind, animation, duration] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
             if (animation) return orderedIntegers([kind, duration], scope,
                 ([group, time]) => `game_destroy_sprites_effect(${group}, ${effectKind(animation)}, ${time})`, [0, 0]) + ';';
@@ -1289,7 +1289,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             return createSprite(form, null, scope);
         }
         if (api === 'sprites.destroy') {
-            if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
+            if (contact?.kind === 'tile overlap') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
             const [sprite, kind, duration] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
             if (sprite.kind === ts.SyntaxKind.NullKeyword) {
                 if (kind) effectKind(kind);
@@ -1337,7 +1337,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 args => `game_start_effect(${effectKind(kind)}, ${target.slot}, ${args[0]}, 0, false)`, [0]) + ';';
         }
         if (target?.member === 'destroy') {
-            if (contact?.prefix === 'tile') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
+            if (contact?.kind === 'tile overlap') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
             const [kind, duration] = call(form, Math.min(2, form.arguments.length));
             if (kind) return timedDestroy(target.slot, kind, duration, scope);
             return target.local || !target.key ? `game_destroy(${target.slot});` : destroySprite(target.key, false);
@@ -1644,7 +1644,22 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     }
 
     function containsPause (node) {
-        return isPause(node) || Boolean(ts.forEachChild(node, child => containsPause(child) || undefined));
+        return containsOperation(node, isPause);
+    }
+
+    function isExplicitMove (node) {
+        if (ts.isBinaryExpression(node) && ASSIGN_MODE.has(node.operatorToken.kind) && ts.isPropertyAccessExpression(node.left)) {
+            const member = node.left.name.text;
+            return member === 'x' || member === 'y' || EDGES.has(member);
+        }
+        if (!ts.isCallExpression(node)) return false;
+        const api = name(node.expression);
+        return api === 'tiles.placeOnTile' || api === 'tiles.placeOnRandomTile' ||
+            (ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'setPosition');
+    }
+
+    function containsOperation (node, predicate) {
+        return predicate(node) || Boolean(ts.forEachChild(node, child => containsOperation(child, predicate) || undefined));
     }
 
     function isDialog (node) {
@@ -1798,6 +1813,19 @@ ${located(statement.expression, `while (${test});`)}`);
         value.symbol = 'locals->' + value.symbol;
     }
 
+    function modalCheckpoint (code, fiber, waitFunction) {
+        const step = ++fiber.steps;
+        return `${code}
+if (${waitFunction}(fiber, ${step})) goto arcade_fiber_return;
+arcade_resume_${step}:;
+if (game_has_ended()) goto arcade_script_end;`;
+    }
+
+    function explicitMove (operation, code, fiber) {
+        return fiber && tileDialogs && isExplicitMove(operation) ?
+            modalCheckpoint(code, fiber, 'game_fiber_wait_for_tile') : code;
+    }
+
     function statements (block, scope, callback = false, allowTone = false, inLoop = false, fiber = null) {
         return block.statements.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
@@ -1846,7 +1874,7 @@ ${located(statement.expression, `while (${test});`)}`);
             if (update) return located(statement, update);
             if (ts.isBinaryExpression(operation)) {
                 const property = setSpriteProperty(operation, scope);
-                if (property) return located(statement, property);
+                if (property) return located(statement, explicitMove(operation, property, fiber));
                 if (ts.isIdentifier(operation.left)) {
                     if (operation.left.text === contact?.name) refuse(operation.left, 'Keep the callback tile location binding unchanged.');
                     const actor = sprites.get(operation.left.text);
@@ -1871,9 +1899,13 @@ ${located(statement.expression, `while (${test});`)}`);
                     return located(statement, `game_fiber_pause(fiber, ${pauseMillis(operation, scope)}, ${step}); goto arcade_fiber_return;
 arcade_resume_${step}:;`);
                 }
-                if (fiber && suspends(operation)) refuse(operation, 'Use nonblocking audio in cooperative Arcade callbacks.');
+                if (fiber && isDialog(operation)) {
+                    const open = dialogCall(operation, 'game_fiber_dialog_ready', scope);
+                    return located(statement, modalCheckpoint(open, fiber, 'game_fiber_wait_for_dialog'));
+                }
+                if (fiber && music.waits(operation)) refuse(operation, 'Use nonblocking audio in cooperative Arcade callbacks.');
                 const visual = visualCall(operation, scope);
-                if (visual) return located(statement, visual);
+                if (visual) return located(statement, explicitMove(operation, visual, fiber));
                 const api = name(operation.expression);
                 if (api === 'music.playTone') {
                     if (!allowTone || index !== block.statements.length - 1) {
@@ -1925,6 +1957,8 @@ arcade_resume_${step}:;`);
             ...effects, ...cleanup(effects)
         ], procedure.parameters);
     });
+    const tileDialogs = tileOverlaps.some(({callback}) => callback.body.statements.some(statement =>
+        ts.isExpressionStatement(statement) && isDialog(statement.expression)));
     const ticks = intervals.flatMap(({period, block, ready}, index) => {
         const deadline = 'next_interval_' + index;
         return [`static uint64_t ${deadline};`, `if (${ready ? ready + ' && ' : ''}millis >= ${deadline}) ${body([
@@ -1963,7 +1997,10 @@ arcade_resume_${step}:;`);
         const symbol = 'arcade_' + event;
         const handler = handlers.get(event);
         if (!handler) return [functionCode(symbol, [])];
-        if (containsPause(handler.block)) {
+        const explicitMotion = tileDialogs && containsOperation(handler.block, isExplicitMove);
+        const blocking = explicitMotion && containsOperation(handler.block, node =>
+            ts.isCallExpression(node) && music.waits(node));
+        if (containsPause(handler.block) || (explicitMotion && !blocking)) {
             const internal = symbol + '_fiber';
             return [...lowerFiber(handler.block, internal, true), functionCode(symbol, [
                 'if (game_has_ended()) return;',

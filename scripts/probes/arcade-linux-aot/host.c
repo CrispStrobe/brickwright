@@ -3217,6 +3217,7 @@ struct arcade_fiber {
 };
 static struct arcade_fiber fibers[MAX_FIBERS];
 static uint64_t fiber_order;
+static struct arcade_fiber *tile_motion_fiber, *dialog_fiber;
 
 static struct arcade_fiber *reserve_fiber(void) {
     for (unsigned index = 0; index < MAX_FIBERS; index++) {
@@ -3262,6 +3263,30 @@ void *game_fiber_locals(const struct arcade_fiber *fiber) {
 
 unsigned game_fiber_step(const struct arcade_fiber *fiber) {
     return fiber->step;
+}
+
+bool game_fiber_wait_for_tile(struct arcade_fiber *fiber, unsigned step) {
+    if (!tile_frame_suspended || tile_motion_fiber) return false;
+    fiber->step = step;
+    tile_motion_fiber = fiber;
+    return true;
+}
+
+static void resume_modal_fiber(struct arcade_fiber **pending) {
+    struct arcade_fiber *fiber = *pending;
+    *pending = NULL;
+    if (fiber && !hud.game_over) fiber->run(fiber);
+}
+
+bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step) {
+    if (!dialog.active) return false;
+    fiber->step = step;
+    dialog_fiber = fiber;
+    return true;
+}
+
+void game_fiber_dialog_ready(void) {
+    resume_modal_fiber(&dialog_fiber);
 }
 
 void game_fiber_pause(struct arcade_fiber *fiber, int32_t millis, unsigned step) {
@@ -3352,6 +3377,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
                     pending_tile_handlers.column, pending_tile_handlers.row);
                 if (!tile_frame_suspended) continue_tile_contacts();
             }
+            if (!tile_frame_suspended) resume_modal_fiber(&tile_motion_fiber);
         }
     }
     // Timed resumes can affect the next draw. Background starts and repeat

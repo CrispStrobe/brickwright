@@ -439,6 +439,30 @@ test('Arcade tile contact dialogs retain the sprite and location across sequenti
         'tile-dialog.ts'), /Declare tile callback locals after a blocking dialog/);
 });
 
+test('Arcade sends explicit tile moves through the controller fiber with scoped locals', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-frame-dialog-game.ts', import.meta.url), 'utf8');
+    const moving = source.replace('    hero.vx = 450', `    const distance = 3
+    if (distance > 0) {
+        hero.x += distance
+        game.splash("Continue")
+        marker.setPosition(distance * 10, 29)
+    }`);
+    const result = lowerArcadeProbe(moving, 'button-tile-dialog.ts');
+    assert.match(result, /struct arcade_b_fiber_locals/);
+    assert.match(result, /game_move\(0, locals->value_\d+, 0\);[\s\S]*?game_fiber_wait_for_tile\(fiber, 1\)/);
+    assert.match(result, /game_dialog_splash\(u"Continue", NULL, game_fiber_dialog_ready\);[\s\S]*?game_fiber_wait_for_dialog\(fiber, 2\)/);
+    assert.match(result, /game_fiber_wait_for_tile\(fiber, 3\)/);
+    const withoutDialogs = moving.replace('game.splash("Open the gate")', 'points += 1')
+        .replace('game.splash("Continue")', 'marker.x += 1');
+    assert.doesNotMatch(lowerArcadeProbe(withoutDialogs), /game_fiber_wait_for_tile/);
+});
+
+test('Arcade keeps tile callback restrictions after a modal resumes', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-frame-dialog-game.ts', import.meta.url), 'utf8');
+    assert.throws(() => lowerArcadeProbe(source.replace('points += 10', 'player.destroy()')),
+        /Destroy sprites outside the synchronous tile overlap callback/);
+});
+
 test('Arcade image animation lowers named and literal frames with positioned profile checks', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/image-animation-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'image-animation-game.ts');

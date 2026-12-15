@@ -41,13 +41,32 @@ and a second moving sprite waiting for its turn in the same substep. It
 compares complete RGB frames and sprite poses across the dialog, the
 completion of the interrupted frame and the restarted scene.
 
+## Explicit moves from resumable callbacks
+
+Controller callbacks and background fibers can preserve their program
+counter and local variables when a direct coordinate assignment,
+`setPosition`, or tile placement opens a tile-overlap dialog. The
+callback resumes after the tile handlers for that move complete, so
+subsequent source statements run once with the original locals. A
+regular dialog in the same resumable callback can also wait with those
+locals intact. Tile callback restrictions continue to apply after
+dismissal, including the guard against destroying sprites.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-callback-tile-dialogs.mjs
+<new-output-directory>`.
+
 ## Remaining work
 
-- Dialogs reached by an explicit sprite move from another source callback
-  still need full caller suspension. Verify that statements after that
-  move wait for dismissal.
-- Support local variables across yields and nested dialogs when the
-  lowerer can represent their whole suspended frame.
+- Extend caller suspension to synchronous frame callbacks, startup and
+  calls through authored procedures. Also cover controller handlers that
+  combine a tile-triggering move with blocking music.
+- Support local variables across yields and nested dialogs inside the
+  tile handler itself when the lowerer can represent its whole suspended
+  frame.
+- Model independent PXT scene workers after a modal closes. The native
+  host currently holds the parent scene until the outstanding tile
+  continuation runs. PXT can dispatch another contact in that interval.
 - The remaining archive blockers are scoped in this audit's
   `corpus-delta.json`. In particular, qualify the countdown callback
   containing game-over configuration in `minango/mirukutyannkawaii`.
