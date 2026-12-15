@@ -250,20 +250,25 @@ const SEALED_GALLERY_RUN_FILES = Object.freeze({
 
 // These fixed validation outputs record runs at the source versions installed
 // when the measurements were taken. Bind each exact file to its original bytes.
-const SEALED_VALIDATION_RUN_FILES = Object.freeze({
-    'docs/validation/pico-firmware-profile-scope-20261128.json': '48bc39c4ebd341ea52e5bc30fb2042912ff7b353fada2649f1b6acae17f88552',
-    'docs/validation/pico-firmware-profile-scope-20261128/actual-skip-pointer-results.json': 'f6b1cc3fc4cfec20098a3ae179761381c5dbfe49f6cc8dadb01b627dd7b3ff9c',
-    'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb',
-    // The 2026-12-14 native-app final gates were measured at bw-board af38f0f2
-    // and bw-circuit-ui ac8a1d98, the pins until the 9398cf3a/38a6d81e move
-    // (lane 2026-12-15-pin-board-9398-cui-38a6).
-    'docs/validation/native-app-final-gates-20261214/final-combination/board-execution/manifest.json': 'b81a148a3422c6a4991b70bf65e01336e0d7a26460df03d041c3599a583ef550',
-    'docs/validation/native-app-final-gates-20261214/final-combination/board-execution/qualification.json': 'd6c6ec99634255873119926393168b21164b1592b1aa07f595e12b9095ab1860',
-    'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/inputs.json': '1d64e5be2ac399466e4e5fcf94e386b75aa5e2760007eded0853f8bd1f1c2f9c',
-    'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/qualification.json': 'e4117653fc41afa8590da17aa24c07137f3f66205d7966370f49bbfeab36b206',
-    'docs/validation/native-app-final-gates-20261214/final-combination/record-generation/bw8051-check.log': 'ad602526f84b4f3c75fe366946a69bea6c69a95174cfcfe55605df9fcc7e26cc',
-    'docs/validation/native-app-final-gates-20261214/final-combination/record-generation/bw8051-sync.log': '3f27f2eb6053904e827636506ce4cd8b752a1111210b6473212cb1a768615f42'
-});
+// One entry per dated run: every file of a run records the same measured Board pin.
+const DATED_VALIDATION_RUNS = Object.freeze([
+    Object.freeze({
+        'docs/validation/pico-firmware-profile-scope-20261128.json': '48bc39c4ebd341ea52e5bc30fb2042912ff7b353fada2649f1b6acae17f88552',
+        'docs/validation/pico-firmware-profile-scope-20261128/actual-skip-pointer-results.json': 'f6b1cc3fc4cfec20098a3ae179761381c5dbfe49f6cc8dadb01b627dd7b3ff9c',
+        'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb'
+    }),
+    // The 2026-12-14 native-app final gates ran at Board af38f0f2 / Circuit UI
+    // ac8a1d98; the wired 386DX merge moved both pins past them.
+    Object.freeze({
+        'docs/validation/native-app-final-gates-20261214/final-combination/board-execution/manifest.json': 'b81a148a3422c6a4991b70bf65e01336e0d7a26460df03d041c3599a583ef550',
+        'docs/validation/native-app-final-gates-20261214/final-combination/board-execution/qualification.json': 'd6c6ec99634255873119926393168b21164b1592b1aa07f595e12b9095ab1860',
+        'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/inputs.json': '1d64e5be2ac399466e4e5fcf94e386b75aa5e2760007eded0853f8bd1f1c2f9c',
+        'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/qualification.json': 'e4117653fc41afa8590da17aa24c07137f3f66205d7966370f49bbfeab36b206',
+        'docs/validation/native-app-final-gates-20261214/final-combination/record-generation/bw8051-check.log': 'ad602526f84b4f3c75fe366946a69bea6c69a95174cfcfe55605df9fcc7e26cc',
+        'docs/validation/native-app-final-gates-20261214/final-combination/record-generation/bw8051-sync.log': '3f27f2eb6053904e827636506ce4cd8b752a1111210b6473212cb1a768615f42'
+    })
+]);
+const SEALED_VALIDATION_RUN_FILES = Object.freeze(Object.assign({}, ...DATED_VALIDATION_RUNS));
 
 // These supplier-source captures record upstream work before adoption or an
 // explicitly rejected sync source; their source identity is not an installed pin.
@@ -1741,23 +1746,24 @@ test('gallery attachment roles reject altered bytes, moved paths and never-insta
 });
 
 test('dated validation runs retain the exact results and their measured Board pin', () => {
-    // Each run keeps the Board pin it was measured at; runs from different
-    // dates were measured at different pins.
-    for (const file of Object.keys(SEALED_VALIDATION_RUN_FILES)) {
-        const text = readFileSync(path.join(ROOT, file), 'utf8');
+    for (const run of DATED_VALIDATION_RUNS) {
         const measured = [...known.previous].find(([sha, identity]) =>
-            identity.repo === 'bw-board' && text.includes(sha));
-        assert.ok(measured, `${file}: the dated validation run contains a previously installed Board commit`);
+            identity.repo === 'bw-board' && Object.keys(run).every(file =>
+                readFileSync(path.join(ROOT, file), 'utf8').includes(sha)));
+        assert.ok(measured, 'the dated validation runs contain a previously installed Board commit');
         const [old] = measured;
         const neverInstalled = {...known, previous: new Map(known.previous), history: new Map(known.history)};
         neverInstalled.previous.delete(old);
         neverInstalled.history.set(old, 'bw-board');
-        assert.equal(roleOf(file), 'receipt');
-        assert.deepEqual(judgeFile(file, text, known), []);
-        assert.throws(() => judgeFile(file, text.replace(old, currentPins()['bw-board']), known),
-            /frozen validation run changed/);
-        assert.ok(judgeFile(file, text, neverInstalled).some(row => row.sha === old && /never a pin/.test(row.was)));
-        assert.ok(judgeFile(file + '.active', text, known).some(row => row.sha === old));
+        for (const file of Object.keys(run)) {
+            const text = readFileSync(path.join(ROOT, file), 'utf8');
+            assert.equal(roleOf(file), 'receipt');
+            assert.deepEqual(judgeFile(file, text, known), []);
+            assert.throws(() => judgeFile(file, text.replace(old, currentPins()['bw-board']), known),
+                /frozen validation run changed/);
+            assert.ok(judgeFile(file, text, neverInstalled).some(row => row.sha === old && /never a pin/.test(row.was)));
+            assert.ok(judgeFile(file + '.active', text, known).some(row => row.sha === old));
+        }
     }
 });
 
