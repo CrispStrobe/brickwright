@@ -29677,5 +29677,742 @@
       "introDE": "crisplib-stc89-gpio-peripherals/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-shift-registers-crispbasic",
+    "title": {
+      "en": "CrispLib AVR shift registers and seven-segment digit · CrispBASIC",
+      "de": "CrispLib AVR Schieberegister und Siebensegmentziffer · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-shift-registers/uno.json",
+      "arduino-nano": "crisplib-avr-shift-registers/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-shift-registers/uno.json",
+      "rom": "crisplib-avr-shift-registers/crispbasic.hex",
+      "intro": "crisplib-avr-shift-registers/intro.md",
+      "introDE": "crisplib-avr-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-shift-registers-logo",
+    "title": {
+      "en": "CrispLib AVR shift registers and seven-segment digit · CrispLogo",
+      "de": "CrispLib AVR Schieberegister und Siebensegmentziffer · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-shift-registers/uno.json",
+      "arduino-nano": "crisplib-avr-shift-registers/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-shift-registers/uno.json",
+      "rom": "crisplib-avr-shift-registers/logo.hex",
+      "intro": "crisplib-avr-shift-registers/intro.md",
+      "introDE": "crisplib-avr-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-shift-registers-cowgol",
+    "title": {
+      "en": "CrispLib AVR shift registers and seven-segment digit · Cowgol",
+      "de": "CrispLib AVR Schieberegister und Siebensegmentziffer · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-shift-registers/uno.json",
+      "arduino-nano": "crisplib-avr-shift-registers/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-shift-registers/uno.json",
+      "rom": "crisplib-avr-shift-registers/cowgol.hex",
+      "intro": "crisplib-avr-shift-registers/intro.md",
+      "introDE": "crisplib-avr-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-shift-registers-ack-basic",
+    "title": {
+      "en": "CrispLib AVR shift registers and seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib AVR Schieberegister und Siebensegmentziffer · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-shift-registers/uno.json",
+      "arduino-nano": "crisplib-avr-shift-registers/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-shift-registers/uno.json",
+      "rom": "crisplib-avr-shift-registers/ack-basic.hex",
+      "intro": "crisplib-avr-shift-registers/intro.md",
+      "introDE": "crisplib-avr-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-shift-registers-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR shift registers and seven-segment digit · ACK Pascal",
+      "de": "CrispLib AVR Schieberegister und Siebensegmentziffer · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-shift-registers/uno.json",
+      "arduino-nano": "crisplib-avr-shift-registers/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-shift-registers/uno.json",
+      "rom": "crisplib-avr-shift-registers/ack-pascal.hex",
+      "intro": "crisplib-avr-shift-registers/intro.md",
+      "introDE": "crisplib-avr-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-shift-registers-ack-basic",
+    "title": {
+      "en": "CrispLib Pico shift registers and seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib Pico Schieberegister und Siebensegmentziffer · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-shift-registers/circuit.json",
+      "rom": "crisplib-pico-shift-registers/ack-basic.uf2",
+      "intro": "crisplib-pico-shift-registers/intro.md",
+      "introDE": "crisplib-pico-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-shift-registers-crispbasic",
+    "title": {
+      "en": "CrispLib Pico shift registers and seven-segment digit · CrispBASIC",
+      "de": "CrispLib Pico Schieberegister und Siebensegmentziffer · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-shift-registers/circuit.json",
+      "rom": "crisplib-pico-shift-registers/crispbasic.uf2",
+      "intro": "crisplib-pico-shift-registers/intro.md",
+      "introDE": "crisplib-pico-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-shift-registers-logo",
+    "title": {
+      "en": "CrispLib Pico shift registers and seven-segment digit · CrispLogo",
+      "de": "CrispLib Pico Schieberegister und Siebensegmentziffer · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-shift-registers/circuit.json",
+      "rom": "crisplib-pico-shift-registers/logo.uf2",
+      "intro": "crisplib-pico-shift-registers/intro.md",
+      "introDE": "crisplib-pico-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-shift-registers-cowgol",
+    "title": {
+      "en": "CrispLib Pico shift registers and seven-segment digit · Cowgol",
+      "de": "CrispLib Pico Schieberegister und Siebensegmentziffer · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-shift-registers/circuit.json",
+      "rom": "crisplib-pico-shift-registers/cowgol.uf2",
+      "intro": "crisplib-pico-shift-registers/intro.md",
+      "introDE": "crisplib-pico-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-shift-registers-pascal",
+    "title": {
+      "en": "CrispLib Pico shift registers and seven-segment digit · ACK Pascal",
+      "de": "CrispLib Pico Schieberegister und Siebensegmentziffer · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-shift-registers/circuit.json",
+      "rom": "crisplib-pico-shift-registers/pascal.uf2",
+      "intro": "crisplib-pico-shift-registers/intro.md",
+      "introDE": "crisplib-pico-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico2-shift-registers-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers and seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib Pico 2 Schieberegister und Siebensegmentziffer · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-shift-registers/circuit.json",
+      "rom": "crisplib-pico2-shift-registers/ack-basic.elf",
+      "intro": "crisplib-pico2-shift-registers/intro.md",
+      "introDE": "crisplib-pico2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-shift-registers-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers and seven-segment digit · CrispBASIC",
+      "de": "CrispLib Pico 2 Schieberegister und Siebensegmentziffer · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-shift-registers/circuit.json",
+      "rom": "crisplib-pico2-shift-registers/crispbasic.elf",
+      "intro": "crisplib-pico2-shift-registers/intro.md",
+      "introDE": "crisplib-pico2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-shift-registers-logo",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers and seven-segment digit · CrispLogo",
+      "de": "CrispLib Pico 2 Schieberegister und Siebensegmentziffer · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-shift-registers/circuit.json",
+      "rom": "crisplib-pico2-shift-registers/logo.elf",
+      "intro": "crisplib-pico2-shift-registers/intro.md",
+      "introDE": "crisplib-pico2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-shift-registers-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers and seven-segment digit · Cowgol",
+      "de": "CrispLib Pico 2 Schieberegister und Siebensegmentziffer · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-shift-registers/circuit.json",
+      "rom": "crisplib-pico2-shift-registers/cowgol.elf",
+      "intro": "crisplib-pico2-shift-registers/intro.md",
+      "introDE": "crisplib-pico2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-shift-registers-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 shift registers and seven-segment digit · ACK Pascal",
+      "de": "CrispLib Pico 2 Schieberegister und Siebensegmentziffer · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-shift-registers/circuit.json",
+      "rom": "crisplib-pico2-shift-registers/pascal.elf",
+      "intro": "crisplib-pico2-shift-registers/intro.md",
+      "introDE": "crisplib-pico2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-microbit-v2-shift-registers-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 shift registers and seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 Schieberegister und Siebensegmentziffer · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-shift-registers/circuit.json",
+      "rom": "crisplib-microbit-v2-shift-registers/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-shift-registers/intro.md",
+      "introDE": "crisplib-microbit-v2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-shift-registers-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 shift registers and seven-segment digit · CrispBASIC",
+      "de": "CrispLib micro:bit V2 Schieberegister und Siebensegmentziffer · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-shift-registers/circuit.json",
+      "rom": "crisplib-microbit-v2-shift-registers/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-shift-registers/intro.md",
+      "introDE": "crisplib-microbit-v2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-shift-registers-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 shift registers and seven-segment digit · CrispLogo",
+      "de": "CrispLib micro:bit V2 Schieberegister und Siebensegmentziffer · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-shift-registers/circuit.json",
+      "rom": "crisplib-microbit-v2-shift-registers/logo.hex",
+      "intro": "crisplib-microbit-v2-shift-registers/intro.md",
+      "introDE": "crisplib-microbit-v2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-shift-registers-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 shift registers and seven-segment digit · Cowgol",
+      "de": "CrispLib micro:bit V2 Schieberegister und Siebensegmentziffer · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-shift-registers/circuit.json",
+      "rom": "crisplib-microbit-v2-shift-registers/cowgol.hex",
+      "intro": "crisplib-microbit-v2-shift-registers/intro.md",
+      "introDE": "crisplib-microbit-v2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-shift-registers-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 shift registers and seven-segment digit · ACK Pascal",
+      "de": "CrispLib micro:bit V2 Schieberegister und Siebensegmentziffer · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-shift-registers/circuit.json",
+      "rom": "crisplib-microbit-v2-shift-registers/pascal.hex",
+      "intro": "crisplib-microbit-v2-shift-registers/intro.md",
+      "introDE": "crisplib-microbit-v2-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-stm32-shift-registers-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 shift registers and seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib STM32F030 Schieberegister und Siebensegmentziffer · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-shift-registers/circuit.json",
+      "rom": "crisplib-stm32-shift-registers/ack-basic.bin",
+      "intro": "crisplib-stm32-shift-registers/intro.md",
+      "introDE": "crisplib-stm32-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-shift-registers-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 shift registers and seven-segment digit · CrispBASIC",
+      "de": "CrispLib STM32F030 Schieberegister und Siebensegmentziffer · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-shift-registers/circuit.json",
+      "rom": "crisplib-stm32-shift-registers/crispbasic.bin",
+      "intro": "crisplib-stm32-shift-registers/intro.md",
+      "introDE": "crisplib-stm32-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-shift-registers-logo",
+    "title": {
+      "en": "CrispLib STM32F030 shift registers and seven-segment digit · CrispLogo",
+      "de": "CrispLib STM32F030 Schieberegister und Siebensegmentziffer · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-shift-registers/circuit.json",
+      "rom": "crisplib-stm32-shift-registers/logo.bin",
+      "intro": "crisplib-stm32-shift-registers/intro.md",
+      "introDE": "crisplib-stm32-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-shift-registers-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 shift registers and seven-segment digit · Cowgol",
+      "de": "CrispLib STM32F030 Schieberegister und Siebensegmentziffer · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-shift-registers/circuit.json",
+      "rom": "crisplib-stm32-shift-registers/cowgol.bin",
+      "intro": "crisplib-stm32-shift-registers/intro.md",
+      "introDE": "crisplib-stm32-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-shift-registers-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 shift registers and seven-segment digit · ACK Pascal",
+      "de": "CrispLib STM32F030 Schieberegister und Siebensegmentziffer · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-shift-registers/circuit.json",
+      "rom": "crisplib-stm32-shift-registers/pascal.bin",
+      "intro": "crisplib-stm32-shift-registers/intro.md",
+      "introDE": "crisplib-stm32-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-shift-registers-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 shift registers and seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib STM32G030 Schieberegister und Siebensegmentziffer · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-shift-registers/circuit.json",
+      "rom": "crisplib-stm32g030-shift-registers/ack-basic.bin",
+      "intro": "crisplib-stm32g030-shift-registers/intro.md",
+      "introDE": "crisplib-stm32g030-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-shift-registers-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 shift registers and seven-segment digit · CrispBASIC",
+      "de": "CrispLib STM32G030 Schieberegister und Siebensegmentziffer · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-shift-registers/circuit.json",
+      "rom": "crisplib-stm32g030-shift-registers/crispbasic.bin",
+      "intro": "crisplib-stm32g030-shift-registers/intro.md",
+      "introDE": "crisplib-stm32g030-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-shift-registers-logo",
+    "title": {
+      "en": "CrispLib STM32G030 shift registers and seven-segment digit · CrispLogo",
+      "de": "CrispLib STM32G030 Schieberegister und Siebensegmentziffer · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-shift-registers/circuit.json",
+      "rom": "crisplib-stm32g030-shift-registers/logo.bin",
+      "intro": "crisplib-stm32g030-shift-registers/intro.md",
+      "introDE": "crisplib-stm32g030-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-shift-registers-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 shift registers and seven-segment digit · Cowgol",
+      "de": "CrispLib STM32G030 Schieberegister und Siebensegmentziffer · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-shift-registers/circuit.json",
+      "rom": "crisplib-stm32g030-shift-registers/cowgol.bin",
+      "intro": "crisplib-stm32g030-shift-registers/intro.md",
+      "introDE": "crisplib-stm32g030-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-shift-registers-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 shift registers and seven-segment digit · ACK Pascal",
+      "de": "CrispLib STM32G030 Schieberegister und Siebensegmentziffer · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-shift-registers/circuit.json",
+      "rom": "crisplib-stm32g030-shift-registers/pascal.bin",
+      "intro": "crisplib-stm32g030-shift-registers/intro.md",
+      "introDE": "crisplib-stm32g030-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-shift-registers-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 shift registers and seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib 65C02 Schieberegister und Siebensegmentziffer · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-shift-registers/circuit.json",
+      "rom": "crisplib-via-shift-registers/ack-basic.bin",
+      "intro": "crisplib-via-shift-registers/intro.md",
+      "introDE": "crisplib-via-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-shift-registers-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 shift registers and seven-segment digit · CrispBASIC",
+      "de": "CrispLib 65C02 Schieberegister und Siebensegmentziffer · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-shift-registers/circuit.json",
+      "rom": "crisplib-via-shift-registers/crispbasic.bin",
+      "intro": "crisplib-via-shift-registers/intro.md",
+      "introDE": "crisplib-via-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-shift-registers-logo",
+    "title": {
+      "en": "CrispLib 65C02 shift registers and seven-segment digit · CrispLogo",
+      "de": "CrispLib 65C02 Schieberegister und Siebensegmentziffer · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-shift-registers/circuit.json",
+      "rom": "crisplib-via-shift-registers/logo.bin",
+      "intro": "crisplib-via-shift-registers/intro.md",
+      "introDE": "crisplib-via-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-shift-registers-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 shift registers and seven-segment digit · Cowgol",
+      "de": "CrispLib 65C02 Schieberegister und Siebensegmentziffer · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-shift-registers/circuit.json",
+      "rom": "crisplib-via-shift-registers/cowgol.bin",
+      "intro": "crisplib-via-shift-registers/intro.md",
+      "introDE": "crisplib-via-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-shift-registers-pascal",
+    "title": {
+      "en": "CrispLib 65C02 shift registers and seven-segment digit · ACK Pascal",
+      "de": "CrispLib 65C02 Schieberegister und Siebensegmentziffer · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-shift-registers/circuit.json",
+      "rom": "crisplib-via-shift-registers/pascal.bin",
+      "intro": "crisplib-via-shift-registers/intro.md",
+      "introDE": "crisplib-via-shift-registers/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-z80-shift-registers-ack-basic",
+    "title": {
+      "en": "CrispLib Z80 shift registers and seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib Z80 Schieberegister und Siebensegmentziffer · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-shift-registers/circuit.json",
+      "rom": "crisplib-z80-shift-registers/ack-basic.com",
+      "intro": "crisplib-z80-shift-registers/intro.md",
+      "introDE": "crisplib-z80-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-shift-registers-crispbasic",
+    "title": {
+      "en": "CrispLib Z80 shift registers and seven-segment digit · CrispBASIC",
+      "de": "CrispLib Z80 Schieberegister und Siebensegmentziffer · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-shift-registers/circuit.json",
+      "rom": "crisplib-z80-shift-registers/crispbasic.com",
+      "intro": "crisplib-z80-shift-registers/intro.md",
+      "introDE": "crisplib-z80-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-shift-registers-logo",
+    "title": {
+      "en": "CrispLib Z80 shift registers and seven-segment digit · CrispLogo",
+      "de": "CrispLib Z80 Schieberegister und Siebensegmentziffer · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-shift-registers/circuit.json",
+      "rom": "crisplib-z80-shift-registers/logo.com",
+      "intro": "crisplib-z80-shift-registers/intro.md",
+      "introDE": "crisplib-z80-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-shift-registers-cowgol",
+    "title": {
+      "en": "CrispLib Z80 shift registers and seven-segment digit · Cowgol",
+      "de": "CrispLib Z80 Schieberegister und Siebensegmentziffer · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-shift-registers/circuit.json",
+      "rom": "crisplib-z80-shift-registers/cowgol.com",
+      "intro": "crisplib-z80-shift-registers/intro.md",
+      "introDE": "crisplib-z80-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-shift-registers-pascal",
+    "title": {
+      "en": "CrispLib Z80 shift registers and seven-segment digit · ACK Pascal",
+      "de": "CrispLib Z80 Schieberegister und Siebensegmentziffer · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-shift-registers/circuit.json",
+      "rom": "crisplib-z80-shift-registers/pascal.com",
+      "intro": "crisplib-z80-shift-registers/intro.md",
+      "introDE": "crisplib-z80-shift-registers/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

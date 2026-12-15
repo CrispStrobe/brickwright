@@ -36,8 +36,8 @@ const pico2 = profile === 'pico2';
 const microbit = profile === 'microbit-v2';
 const stm32 = profile === 'stm32f030' || profile === 'stm32g030';
 assert.ok(path && (retro || microbit || pico2 || stm32 || ['uno', 'nano', 'pico'].includes(profile)) &&
-    (scenario === 'gpio-peripherals' || ((retro || stm32) && scenario === 'keypad') ||
-        dedicatedShifts || (retro && scenario === 'tmp36') || (stc89 && scenario === 'shift-registers')),
+    (['gpio-peripherals', 'shift-registers'].includes(scenario) || ((retro || stm32) && scenario === 'keypad') ||
+        dedicatedShifts || (retro && scenario === 'tmp36')),
     'Usage: node scripts/verify-crisplib-gpio-peripherals.mjs uno|nano|pico|pico2|stm32f030|stm32g030|microbit-v2|stc89|z80|eater|gpascal FIRMWARE [keypad|shift-registers|74hc595|74hc165|seven-segment|tmp36] [--cold-boot]');
 const pico = profile === 'pico';
 const raspberry = pico || pico2;
@@ -47,7 +47,7 @@ const combinedShift = scenario === 'gpio-peripherals' || scenario === 'shift-reg
 const hasShiftInput = combinedShift || scenario === '74hc165';
 const hasShiftOutput = combinedShift || scenario === '74hc595' || scenario === 'seven-segment';
 const hasAdc = scenario === 'gpio-peripherals' || scenario === 'tmp36';
-const keypad = (!retro && !stm32 && !microbit) || !logic;
+const keypad = (hasAdc && !retro && !stm32 && !microbit) || !logic;
 const firmware = await readFile(path);
 const image = retro || stm32 ? {image: new Uint8Array(firmware)} :
     microbit ? labwiredFirmwareImage({text: firmware.toString('utf8')}, 'microbit_v2') :
@@ -61,8 +61,10 @@ if (stm32) {
     assert.ok(firmware.length <= (f030 ? 16384 : 32768));
 }
 const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
-const fixtureName = retro ? 'crisplib-' + (via ? 'via' : profile) + '-' + scenario + '/circuit.json' : microbit ? 'crisplib-microbit-v2-gpio-peripherals/circuit.json' : stm32 ? `crisplib-${f030 ? 'stm32' : profile}-${scenario}/circuit.json` :
-    raspberry ? `crisplib-${profile}-gpio-peripherals/circuit.json` : `crisplib-avr-gpio-peripherals/${profile}.json`;
+const fixtureScenario = scenario === 'shift-registers' || retro || stm32 ? scenario : 'gpio-peripherals';
+const fixtureBoard = {uno: 'avr', nano: 'avr', stm32f030: 'stm32', eater: 'via', gpascal: 'via'}[profile] ?? profile;
+const fixtureFile = fixtureBoard === 'avr' ? profile + '.json' : 'circuit.json';
+const fixtureName = `crisplib-${fixtureBoard}-${fixtureScenario}/${fixtureFile}`;
 const fixture = JSON.parse(await readFile(new URL(fixtureName, root), 'utf8'));
 const controller = via ? 'via1' : stc89 ? 'mcu' : z80 ? 'latch' : microbit ? 'mcu' : stm32 ? 'stm32' : raspberry ? 'pico' : 'avr';
 const pinFor = number => via ? 'pb' + number : stc89 ? 'p1.' + number : z80 ? 'q' + number : stm32 ? 'pa' + number : raspberry ? 'gp' + number :
@@ -324,6 +326,11 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
 const coldBoot = await replay();
 if (singleBoot) {
     console.log(JSON.stringify({profile, scenario, coldBoot}));
+} else if (scenario === 'shift-registers') {
+    // This fixture has no live stimuli. Replaying a steady-input gallery boot
+    // would repeat the cold boot. Exercise the wrong-strap circuit instead.
+    console.log(JSON.stringify({profile, scenario, coldBoot,
+        wrongInput: await replay({badInput: true})}));
 } else {
     assert.deepEqual(await replay(), coldBoot);
     const gallery = await replay({changeInputs: false});

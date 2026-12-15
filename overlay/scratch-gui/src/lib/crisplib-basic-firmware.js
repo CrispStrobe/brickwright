@@ -147,6 +147,9 @@ const standaloneBasicGpioLessons = [
     ['pwm-stop', 'LED PWM stop', 'LED-PWM-Stopp']
 ];
 
+const shiftRegisterLesson = ['shift-registers', 'Shift registers and seven-segment digit',
+    'Schieberegister und Siebensegmentanzeige'];
+
 const extendedBasicGpioLessons = [
     ...standaloneBasicGpioLessons, ['button-led', 'Continuous button and LED', 'Taster und LED im Dauerbetrieb']
 ];
@@ -157,7 +160,7 @@ const microbitProfiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario))
     })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, shiftRegisterLesson, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => ({
         scenario, label: `micro:bit V2 · ${label}`, labelDe: `micro:bit V2 · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
@@ -173,7 +176,7 @@ const stm32Profiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels(name) : profileLabels(name, scenario))
     })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'), ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'), ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, shiftRegisterLesson, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
         scenario, label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
@@ -187,7 +190,7 @@ const picoDeviceProfiles = [
     ['pico2', 'Pico 2 (RP2350)', 'elf']
 ].flatMap(([board, name, extension]) => [
     ...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices,
-    ...standaloneGpioDevices,
+    ...standaloneGpioDevices, shiftRegisterLesson,
     ...extendedBasicGpioLessons
 ].map(([scenario, label, labelDe]) => ({
     id: `${board}-${scenario}`, group: 'rp2040',
@@ -209,7 +212,7 @@ const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Na
             scenario,
             ...profileLabels(name, scenario, nameDe)
         })),
-        ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneGpioDevices, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
+        ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneGpioDevices, shiftRegisterLesson, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
             scenario,
             label: `${name} · ${label}`, labelDe: `${nameDe ?? name} · ${labelDe}`
         }))
@@ -247,7 +250,7 @@ const z80Profiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario))
     })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, shiftRegisterLesson, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
         scenario, label: `Z80/CP/M · ${label}`, labelDe: `Z80/CP/M · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
@@ -259,7 +262,7 @@ const viaProfiles = [
     ['servo', profileLabels('65C02 with W65C22', 'servo', '65C02 mit W65C22')],
     ['gpio-peripherals', shiftAdcLabels('65C02 with W65C22')],
     ['keypad', profileLabels('65C02 with W65C22', 'keypad', '65C02 mit W65C22')],
-    ...[...standaloneShiftAdcDevices, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => [
+    ...[...standaloneShiftAdcDevices, shiftRegisterLesson, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => [
         scenario, {label: `65C02 with W65C22 · ${label}`, labelDe: `65C02 mit W65C22 · ${labelDe}`}
     ])
 ].map(([scenario, labels]) => ({

@@ -3138,3 +3138,20 @@ CrispBASIC ZIP rebuilt through SDCC, imported into the same circuit,
 and replayed with the revised serial output and the expected ADC codes.
 [Wiring and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-gpio-peripherals.md#combined-digital-and-analog-workbench) ·
 [Firmware hashes and results](https://github.com/CrispStrobe/CrispLib/blob/main/reports/stc89-combined-gpio-qualification.md)
+
+### Shift registers and seven-segment digit across ten board choices
+
+The shared Circuit card pairs the 74HC595 and 74HC165 on a single clock.
+Uno and Nano share native images and retain separate schematics. On
+65C02, ACK BASIC and ACK Pascal use the G-Pascal preset. CrispBASIC,
+CrispLogo and Cowgol use Eater.
+
+Each of the 50 chip-and-language combinations was replayed on the wired
+simulator with the authored circuit and with one wrong input strap.
+The simulator matched the latched pattern to the measured LED current,
+verified the 165 bit order, and checked that a wrong strap stopped the
+program before the digit changed. Chromium opened all 50 routes from
+the shared card. Nine edited CrispBASIC ZIPs rebuilt and replayed after
+firmware import.
+[Wiring and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/shift-registers-workbench.md) ·
+[Firmware hashes and results](https://github.com/CrispStrobe/CrispLib/blob/main/reports/shift-registers-workbench-qualification.md)

@@ -370,6 +370,24 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
                 ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
         }
     }
+    const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
+    const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
+    const shiftRegisters = cardsById.get('crisplib-shift-registers');
+    assert.deepEqual(new Set(shiftRegisters.targets), new Set([
+        'arduino-uno', 'arduino-nano', 'pico', 'pico2', 'microbit', 'stm32f030', 'stm32g030',
+        'stc89c52rc', 'eater6502', 'z80'
+    ]));
+    assert.equal(shiftRegisters.variants.length, 5);
+    for (const variant of shiftRegisters.variants) {
+        for (const device of shiftRegisters.targets) {
+            const route = resolveCrispLibGalleryChoice(shiftRegisters, {device, variant: variant.id});
+            assert.match(route.example.files.rom, /-shift-registers\/(ack-(basic|pascal)|crispbasic|cowgol|logo|pascal)\./);
+            assert.match(route.example.files.circuit, /-shift-registers\/(circuit|uno|nano)\.json$/);
+            const schematic = artwork.circuits[route.example.id];
+            assert.equal(schematic.source, route.example.files.circuit);
+            assert.match(await readFile(new URL(schematic.artwork, artworkRoot), 'utf8'), /<svg/);
+        }
+    }
     const combinedGpio = cardsById.get('crisplib-gpio-peripherals');
     for (const variant of combinedGpio.variants) {
         const route = resolveCrispLibGalleryChoice(combinedGpio, {device: 'stc89c52rc', variant: variant.id});

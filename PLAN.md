@@ -529,9 +529,18 @@ needs a compatible wiring, pin budget, and firmware image.
   Verified 25 wired STC89 runs across five languages, all five new
   picker routes, and an edited CrispBASIC export round trip.
   [Combined workbench results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-shift-registers-display-and-tmp36-on-stc89c52rc)
-- [ ] Extend the combined GPIO and motor and shift-only workbenches.
-  Verify their individual signals and output states in one running
-  program. Keep the existing standalone cards for single-device lessons.
+- [x] Extend the shift-register and display workbench to all ten board
+  choices. Verified normal and wrong-input replays for all 50
+  chip-and-language combinations, all 50 Chromium picker routes, and
+  nine edited CrispBASIC firmware projects.
+  [Shift-register results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#shift-registers-and-seven-segment-digit-across-ten-board-choices)
+- [ ] Extend the combined GPIO and motor workbench from Pico, Pico 2,
+  STM32F030 and STM32G030 to the other six board choices. Review
+  timer and pin sharing for LED PWM and motor enable on each board.
+  A route is complete when all five languages open its schematic and
+  verify button input, LED current and PWM, both motor directions,
+  brake, and coast in one wired simulator run. Keep the existing
+  standalone cards for single-device lessons.
 - [ ] Extend the combined I²C peripherals, I²C sensor snapshots, and
   mixed SPI/I²C workbenches. Verify address and voltage compatibility,
   bus recovery, and each display or sensor result. Add a chip and
