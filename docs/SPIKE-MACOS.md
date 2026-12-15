@@ -295,13 +295,14 @@ Claim: [`lanes/2026-10-27-spike-macos-packaging.md`](../lanes/2026-10-27-spike-m
 - **Release workflow, macOS leg only:**
   - downloads the pre-built own guest and SPIKE Renode (release `spike-runtime-<key>`
     from `spike-runtime-release.yml`, inputs in `spike-runtime-pins.json`), verifies
-    them, and builds them only if that release is missing. Then it stages and bundles
-    them. Local builds fetch the same release with `scripts/fetch-spike-runtime.mjs`
+    them, and builds them only if that release is missing. Local builds fetch the
+    same release with `scripts/fetch-spike-runtime.mjs`
     ([notes/spike-runtime-releases.md](../notes/spike-runtime-releases.md));
-  - signs every nested Mach-O under `Contents/Resources/renode` with the Mac App Store
-    identity;
-  - signs the host with `entitlements-renode-child.plist` (`app-sandbox`, `inherit`,
-    `cs.allow-jit`) and re-seals the app;
+  - signs the Renode Mach-O files with the Mac App Store identity, giving the host and
+    executable helpers `entitlements-renode-child.plist` (`app-sandbox`, `inherit`,
+    `cs.allow-jit`);
+  - stages the signed runtime, compiles the app with its executable hash, and checks
+    that hash against the bundled host before sealing the app;
   - builds the `.pkg`, then installs it on the hosted runner and runs
     `scripts/macos/spike-installed-test.sh`.
 - Upload to App Store Connect is still tag-only. This lane created no tag and made no
