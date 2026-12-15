@@ -25,6 +25,8 @@ npm-*
 /static/microbit
 /static/portable-cpu
 /static/portable-cpu-*/
+/static/portable-pc
+/static/portable-pc-*/
 
 # for act
 .secrets
