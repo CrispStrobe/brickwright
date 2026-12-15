@@ -44,6 +44,15 @@ Rules for this file (read before editing):
 - Audit cross-repo gates for skip-reads-as-pass (standing-debt §5.1a).
   *Done when:* each gate is listed in the notes with its option, and none skips silently in CI.
 
+## Reusable emulator packages — [notes](notes/reusable-emulators.md), [plan](docs/REUSABLE-EMULATORS.md)
+
+- EMBED-0: inventory file provenance, supplier ownership and media terms; define versioned CPU and machine APIs.
+  *Done when:* the inventory and API boundaries are recorded in docs/REUSABLE-EMULATORS.md.
+- EMBED-1/2: a reusable 6502/65C02 package, then Z80 with CP/M and Spectrum profiles separate from the CPU.
+  *Done when:* an external CLI and one Brickwright consumer pass against the same artifact.
+- EMBED-3/4: standalone x86 PC runner on the shared worker; then CARDIAC, CP1, Microtronic, circuit simulation, RV32.
+  *Done when:* each package meets its release criteria in docs/REUSABLE-EMULATORS.md, after the license audit.
+
 ## Native graphical applications, NES/Amiga, LLVM/WASM — [notes](notes/native-apps.md)
 
 - Land integration PR #2759 (CrispLib breadboard fixtures, external-ROM and matrix references, Electron CPC census).
