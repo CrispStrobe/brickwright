@@ -28,13 +28,25 @@ Replay with `node scripts/probes/arcade-linux-aot/verify-tile-dialogs.mjs
 <new-output-directory>`. Receipts live in
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-15-arcade-tile-dialog/`.
 
+## Resuming the interrupted frame
+
+The native host now keeps the remaining tile contacts, sprite cursor and
+substep when a dialog interrupts the physics frame. It finishes the old
+frame before starting the restored scene's next zero-delta frame. A
+configured screen-edge move can also suspend between its horizontal and
+vertical corrections.
+
+The moving-contact replay covers one sprite touching two different tiles
+and a second moving sprite waiting for its turn in the same substep. It
+compares complete RGB frames and sprite poses across the dialog, the
+completion of the interrupted frame and the restarted scene.
+
 ## Remaining work
 
-- The current implementation opens a new physics frame after the
-  continuation. Preserve the interrupted substep and remaining contacts
-  at other locations for moving multi-contact scenes. Test a sprite
-  crossing multiple tiles and a second moving sprite during dismissal.
-- Support local variables across yields and nested dialogs only when the
+- Dialogs reached by an explicit sprite move from another source callback
+  still need full caller suspension. Verify that statements after that
+  move wait for dismissal.
+- Support local variables across yields and nested dialogs when the
   lowerer can represent their whole suspended frame.
 - The remaining archive blockers are scoped in this audit's
   `corpus-delta.json`. In particular, qualify the countdown callback

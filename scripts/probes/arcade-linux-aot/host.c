@@ -1221,6 +1221,30 @@ static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row, c
     run_tile_handlers(matches, slot, column, row);
 }
 
+enum { MAX_CONTACT_AXIS = ARCADE_MAX_SPRITE_IMAGE / 4 + 1 };
+
+struct tile_contact {
+    int32_t column, row;
+};
+
+static struct {
+    struct arcade_sprite_ref sprite;
+    const struct arcade_tilemap *map;
+    struct tile_contact contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
+    unsigned next, count;
+} pending_tile_contacts;
+
+static void continue_tile_contacts(void) {
+    while (pending_tile_contacts.next < pending_tile_contacts.count && !tile_frame_suspended && !hud.game_over) {
+        if (!live_sprite_ref(pending_tile_contacts.sprite)) break;
+        const struct arcade_tilemap *map = pending_tile_contacts.map;
+        const struct tile_contact contact = pending_tile_contacts.contacts[pending_tile_contacts.next++];
+        dispatch_tile_overlaps(pending_tile_contacts.sprite.slot, contact.column, contact.row,
+            &map->images[map_tile_index(map, contact.column, contact.row)]);
+    }
+    if (!tile_frame_suspended) pending_tile_contacts.count = 0;
+}
+
 static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map) {
     if (tile_frame_suspended || !watches_tile_overlap(sprites[slot].kind)) return;
     const struct arcade_sprite *sprite = &sprites[slot];
@@ -1232,8 +1256,7 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
     const int64_t right = floor_divide(x + SUBPIXELS * ink.right + HALF_PIXEL, size);
     const int64_t top = floor_divide(y + SUBPIXELS * ink.top + HALF_PIXEL, size);
     const int64_t bottom = floor_divide(y + SUBPIXELS * ink.bottom + HALF_PIXEL, size);
-    enum { MAX_CONTACT_AXIS = ARCADE_MAX_SPRITE_IMAGE / 4 + 1 };
-    struct { int32_t column, row; } contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
+    struct tile_contact contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
     unsigned count = 0;
     for (int64_t column = left; column <= right; column++) {
         for (int64_t row = top; row <= bottom; row++) {
@@ -1242,9 +1265,18 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
             contacts[count++].row = (int32_t)row;
         }
     }
-    for (unsigned index = 0; index < count && !tile_frame_suspended; index++) {
+    for (unsigned index = 0; index < count; index++) {
         const int32_t column = contacts[index].column, row = contacts[index].row;
         dispatch_tile_overlaps(slot, column, row, &map->images[map_tile_index(map, column, row)]);
+        if (tile_frame_suspended) {
+            pending_tile_contacts.sprite = game_capture_sprite(slot);
+            pending_tile_contacts.map = map;
+            pending_tile_contacts.next = 0;
+            pending_tile_contacts.count = count - index - 1;
+            memcpy(pending_tile_contacts.contacts, contacts + index + 1,
+                pending_tile_contacts.count * sizeof(*contacts));
+            break;
+        }
     }
 }
 
@@ -1547,27 +1579,20 @@ static int64_t screen_edge_offset(int64_t start, int64_t end, int64_t viewport, 
     return before < 0 ? before : larger64(end - viewport - size * SUBPIXELS, 0);
 }
 
-static void constrain_to_screen(unsigned slot) {
+static bool constrain_to_screen(unsigned slot, struct wall_bounds ink, bool horizontal) {
     struct arcade_sprite *sprite = &sprites[slot];
-    const struct wall_bounds ink = ink_bounds(sprite);
-    if (camera.follow >= 0) {
+    if (horizontal && camera.follow >= 0) {
         const struct arcade_sprite *followed = &sprites[camera.follow];
         if (followed->x_fp != camera.followed_x || followed->y_fp != camera.followed_y) update_camera();
     }
-    const int64_t left = sprite->x_fp - sprite->width * HALF_PIXEL;
-    const int64_t horizontal = screen_edge_offset(left + SUBPIXELS * ink.left, left + SUBPIXELS * ink.right,
-        camera.x * SUBPIXELS, WIDTH);
-    if (horizontal) {
-        move_sprite(slot, sprite->x_fp - horizontal, sprite->y_fp);
-        if (sprite->flags & ARCADE_BOUNCE_ON_WALL) sprite->vx_fp = -sprite->vx_fp;
-    }
-    const int64_t top = sprite->y_fp - sprite->height * HALF_PIXEL;
-    const int64_t vertical = screen_edge_offset(top + SUBPIXELS * ink.top, top + SUBPIXELS * ink.bottom,
-        camera.y * SUBPIXELS, HEIGHT);
-    if (vertical) {
-        move_sprite(slot, sprite->x_fp, sprite->y_fp - vertical);
-        if (sprite->flags & ARCADE_BOUNCE_ON_WALL) sprite->vy_fp = -sprite->vy_fp;
-    }
+    const int64_t start = horizontal ? sprite->x_fp - sprite->width * HALF_PIXEL : sprite->y_fp - sprite->height * HALF_PIXEL;
+    const int first = horizontal ? ink.left : ink.top, last = horizontal ? ink.right : ink.bottom;
+    const int64_t offset = screen_edge_offset(start + SUBPIXELS * first, start + SUBPIXELS * last,
+        (horizontal ? camera.x : camera.y) * SUBPIXELS, horizontal ? WIDTH : HEIGHT);
+    if (!offset) return false;
+    if (horizontal) move_sprite(slot, sprite->x_fp - offset, sprite->y_fp);
+    else move_sprite(slot, sprite->x_fp, sprite->y_fp - offset);
+    return true;
 }
 
 static bool reversed_velocity(int32_t before, int32_t after) {
@@ -1592,15 +1617,35 @@ static int integrate_axis(int32_t *speed, int32_t acceleration, int32_t friction
     return (previous + *speed) * (millis / 2) / 1000;
 }
 
-static uint64_t update_velocity(uint64_t delta) {
+struct moving_sprite {
+    struct arcade_sprite_ref ref;
+    int dx, dy, sx, sy;
+    bool active;
+};
+
+static struct {
+    struct moving_sprite moving[MAX_SPRITES];
+    unsigned count, index, stationary;
+    int steps, step;
+    uint64_t processed, delta, restored_at, restart_at;
+    bool active, remaining, restored;
+    enum { MOTION_MOVE, MOTION_SCREEN_X, MOTION_SCREEN_Y, MOTION_FINISH } phase;
+    struct motion_wall_response walls;
+    struct wall_bounds screen_ink;
+    bool screen_edges, screen_collision;
+    int x, y;
+    int32_t vx, vy;
+} physics;
+
+static void begin_physics(uint64_t delta) {
     const int millis = delta < MAX_TIME_STEP ? (int)delta : MAX_TIME_STEP;
-    const int steps = (millis * MAX_SPEED / 2 + 500) / 1000;
-    struct moving_sprite {
-        unsigned slot;
-        int dx, dy, sx, sy;
-        bool active;
-    } moving[MAX_SPRITES];
-    unsigned count = 0;
+    physics.active = true;
+    physics.delta = delta;
+    physics.steps = (millis * MAX_SPEED / 2 + 500) / 1000;
+    physics.step = 0;
+    physics.count = physics.index = physics.stationary = 0;
+    physics.processed = 0;
+    physics.phase = MOTION_MOVE;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         struct arcade_sprite *sprite = &sprites[slot];
@@ -1614,50 +1659,86 @@ static uint64_t update_velocity(uint64_t delta) {
             if (abs(sx) > MIN_STEP) sx /= 2;
             if (abs(sy) > MIN_STEP) sy /= 2;
         }
-        moving[count++] = (struct moving_sprite){slot, dx, dy, sx, sy, true};
+        physics.moving[physics.count++] = (struct moving_sprite){game_capture_sprite(slot), dx, dy, sx, sy, true};
     }
-
-    uint64_t processed = 0;
-    bool remaining = count > 0;
-    // Visit each sprite before starting the next substep. Contacts may change
-    // tiles or destroy sprites whose movement has already been prepared.
-    for (int step = 0; step < steps && remaining; step++) {
-        remaining = false;
-        for (unsigned index = 0; index < count; index++) {
-            struct moving_sprite *motion = &moving[index];
-            struct arcade_sprite *sprite = &sprites[motion->slot];
-            if (!motion->active || !sprite->alive) continue;
-            const int x = abs(motion->sx) > abs(motion->dx) ? motion->dx : motion->sx;
-            const int y = abs(motion->sy) > abs(motion->dy) ? motion->dy : motion->sy;
-            const int32_t vx = sprite->vx_fp, vy = sprite->vy_fp;
-            const int64_t next_x = sprite->x_fp + x, next_y = sprite->y_fp + y;
-            insert_overlap_sprite(motion->slot, next_x, next_y);
-            const struct motion_wall_response walls = move_sprite(motion->slot, next_x, next_y);
-            if (tile_frame_suspended) return processed;
-            if (sprite->alive && has_screen_edges(sprite)) constrain_to_screen(motion->slot);
-            processed |= UINT64_C(1) << motion->slot;
-            motion->dx = walls.x == WALL_STOP || (vx && !sprite->vx_fp) ? 0 : motion->dx - x;
-            motion->dy = walls.y == WALL_STOP || (vy && !sprite->vy_fp) ? 0 : motion->dy - y;
-            // MakeCode flips remaining tile motion at impact and again when
-            // the next substep observes the reflected velocity.
-            if ((walls.x == WALL_BOUNCE) != reversed_velocity(vx, sprite->vx_fp)) {
-                motion->dx = -motion->dx;
-                motion->sx = -motion->sx;
-            }
-            if ((walls.y == WALL_BOUNCE) != reversed_velocity(vy, sprite->vy_fp)) {
-                motion->dy = -motion->dy;
-                motion->sy = -motion->sy;
-            }
-            motion->active = sprite->alive &&
-                (abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10);
-            remaining |= motion->active;
-        }
-        // Check the completed substep before fast sprites can separate again.
-        observe_overlaps();
-    }
-    return processed;
+    physics.remaining = false;
+    if (!physics.count) physics.step = physics.steps;
 }
 
+static void resume_motion(struct moving_sprite *motion) {
+    const unsigned slot = motion->ref.slot;
+    struct arcade_sprite *sprite = &sprites[slot];
+    if (physics.phase == MOTION_MOVE) {
+        physics.x = abs(motion->sx) > abs(motion->dx) ? motion->dx : motion->sx;
+        physics.y = abs(motion->sy) > abs(motion->dy) ? motion->dy : motion->sy;
+        physics.vx = sprite->vx_fp;
+        physics.vy = sprite->vy_fp;
+        const int64_t next_x = sprite->x_fp + physics.x, next_y = sprite->y_fp + physics.y;
+        insert_overlap_sprite(slot, next_x, next_y);
+        physics.walls = move_sprite(slot, next_x, next_y);
+        physics.phase = MOTION_SCREEN_X;
+        if (tile_frame_suspended) return;
+    }
+    if (physics.phase == MOTION_SCREEN_X) {
+        physics.phase = MOTION_SCREEN_Y;
+        physics.screen_edges = sprite->alive && has_screen_edges(sprite);
+        physics.screen_collision = false;
+        if (physics.screen_edges) {
+            physics.screen_ink = ink_bounds(sprite);
+            physics.screen_collision = constrain_to_screen(slot, physics.screen_ink, true);
+        }
+        if (tile_frame_suspended) return;
+    }
+    if (physics.phase == MOTION_SCREEN_Y) {
+        physics.phase = MOTION_FINISH;
+        if (physics.screen_collision && (sprite->flags & ARCADE_BOUNCE_ON_WALL)) sprite->vx_fp = -sprite->vx_fp;
+        physics.screen_collision = physics.screen_edges && constrain_to_screen(slot, physics.screen_ink, false);
+        if (tile_frame_suspended) return;
+    }
+    if (physics.screen_collision && (sprite->flags & ARCADE_BOUNCE_ON_WALL)) sprite->vy_fp = -sprite->vy_fp;
+    physics.processed |= UINT64_C(1) << slot;
+    motion->dx = physics.walls.x == WALL_STOP || (physics.vx && !sprite->vx_fp) ? 0 : motion->dx - physics.x;
+    motion->dy = physics.walls.y == WALL_STOP || (physics.vy && !sprite->vy_fp) ? 0 : motion->dy - physics.y;
+    // MakeCode flips remaining tile motion at impact and again when
+    // the next substep observes the reflected velocity.
+    if ((physics.walls.x == WALL_BOUNCE) != reversed_velocity(physics.vx, sprite->vx_fp)) {
+        motion->dx = -motion->dx;
+        motion->sx = -motion->sx;
+    }
+    if ((physics.walls.y == WALL_BOUNCE) != reversed_velocity(physics.vy, sprite->vy_fp)) {
+        motion->dy = -motion->dy;
+        motion->sy = -motion->sy;
+    }
+    motion->active = sprite->alive &&
+        (abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10);
+    physics.phase = MOTION_MOVE;
+    physics.remaining |= motion->active;
+}
+
+static void resume_physics(void) {
+    // Visit each sprite before starting the next substep. Keep both cursors
+    // when a contact opens a dialog so earlier motion is not integrated twice.
+    while (physics.step < physics.steps) {
+        while (physics.index < physics.count) {
+            struct moving_sprite *motion = &physics.moving[physics.index];
+            if (motion->active && live_sprite_ref(motion->ref)) resume_motion(motion);
+            else physics.phase = MOTION_MOVE;
+            if (tile_frame_suspended) return;
+            physics.index++;
+        }
+        observe_overlaps();
+        physics.index = 0;
+        physics.step = physics.remaining ? physics.step + 1 : physics.steps;
+        physics.remaining = false;
+    }
+
+    while (tilemap && tile_overlap_count && physics.stationary < draw_count) {
+        const unsigned slot = creation_order[physics.stationary++];
+        if (!(physics.processed & (UINT64_C(1) << slot))) observe_tile_overlap(slot, tilemap);
+        if (tile_frame_suspended) return;
+    }
+    physics.active = false;
+}
 
 enum { MUSIC_VOICES = 8, MUSIC_WAITERS = 32, MUSIC_BLOCK = AUDIO_RATE * FRAME_PERIOD_MS / 1000 };
 
@@ -3266,13 +3347,16 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         resume();
         if (resumed_tile && !dialog.active) {
             tile_frame_suspended = false;
-            if (!hud.game_over) run_tile_handlers(pending_tile_handlers.handlers, pending_tile_handlers.slot,
-                pending_tile_handlers.column, pending_tile_handlers.row);
+            if (!hud.game_over) {
+                run_tile_handlers(pending_tile_handlers.handlers, pending_tile_handlers.slot,
+                    pending_tile_handlers.column, pending_tile_handlers.row);
+                if (!tile_frame_suspended) continue_tile_contacts();
+            }
         }
     }
     // Timed resumes can affect the next draw. Background starts and repeat
     // dispatches run after the scene has presented its current frame.
-    if (!dialog.active && !tile_frame_suspended && fiber_order) tick_fibers(millis, false);
+    if (!dialog.active && !tile_frame_suspended && !physics.active && fiber_order) tick_fibers(millis, false);
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
         const unsigned page = dialog.page;
@@ -3295,28 +3379,42 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         draw(renderer);
         return;
     }
-    const uint64_t delta = millis - frame_millis;
+    if (!physics.active && physics.restart_at) {
+        frame_millis = millis;
+        if (millis < physics.restart_at) {
+            draw(renderer);
+            return;
+        }
+        // The registered EventContext begins with a zero-delta frame.
+        physics.restart_at = 0;
+    }
+    if (!physics.active) {
+        const uint64_t delta = millis - frame_millis;
+        scene_millis += delta;
+        if (tilemap) {
+            for (unsigned index = 0; index < draw_count; index++) {
+                struct arcade_sprite *sprite = &sprites[creation_order[index]];
+                if (sprite->clipping && !is_on_wall(sprite, tilemap)) sprite->clipping = false;
+            }
+        }
+        update_controlled_sprites();
+        begin_overlap_grid();
+        begin_physics(delta);
+    }
     frame_millis = millis;
-    scene_millis += delta;
-    if (tilemap) {
-        for (unsigned index = 0; index < draw_count; index++) {
-            struct arcade_sprite *sprite = &sprites[creation_order[index]];
-            if (sprite->clipping && !is_on_wall(sprite, tilemap)) sprite->clipping = false;
-        }
-    }
-    update_controlled_sprites();
-    begin_overlap_grid();
-    const uint64_t processed = update_velocity(delta);
-    if (tilemap && tile_overlap_count) {
-        for (unsigned index = 0; index < draw_count && !tile_frame_suspended; index++) {
-            const unsigned slot = creation_order[index];
-            if (!(processed & (UINT64_C(1) << slot))) observe_tile_overlap(slot, tilemap);
-        }
-    }
+    resume_physics();
+    const uint64_t delta = physics.delta;
     if (tile_frame_suspended) {
         draw(renderer);
         draw_dialog(renderer, dialog.page);
         return;
+    }
+    if (physics.restored) {
+        // The restored EventContext polls until the old worker has left
+        // its frame callbacks before starting a fresh frame worker.
+        const uint64_t elapsed = millis - physics.restored_at;
+        physics.restart_at = millis + CONDITION_POLL_MS - elapsed % CONDITION_POLL_MS;
+        physics.restored = false;
     }
     // Probe inputs can advance the frame without advancing physics time.
     if (!overlap_grid.count && overlap_count) {
@@ -3399,6 +3497,10 @@ static void update_dialog_input(void) {
             // The parent scene returns now. The waiting script resumes at the next poll.
             const uint64_t poll_elapsed = clock_millis - dialog.poll_origin;
             dialog.resume_at = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS;
+            if (tile_frame_suspended && physics.active) {
+                physics.restored = true;
+                physics.restored_at = clock_millis;
+            }
             // Arcade countdowns use scene time, which stops underneath a dialog.
             if (hud.timer_active) hud.deadline += (int64_t)elapsed;
             dialog.active = false;

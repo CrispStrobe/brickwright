@@ -14,6 +14,9 @@ source = source.replace('game.onUpdate(function', `scene.onOverlapTile(SpriteKin
     points += location.column
 })
 game.onUpdate(function`);
-const receipt = await replay('tile-dialog', source, 20, {5: '+a', 6: '-a', 13: '+a', 14: '-a'},
+const contacts = await replay('tile-dialog', source, 20, {5: '+a', 6: '-a', 13: '+a', 14: '-a'},
     [2, 3, 4, 9, 10, 11, 17, 18, 19]);
-await writeFile(join(output, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
+const moving = await readFile(new URL('./tile-frame-dialog-game.ts', import.meta.url), 'utf8');
+const resume = await replay('tile-frame', moving, 17, {3: '+b', 4: '-b', 10: '+a', 11: '-a'},
+    [0, 5, 6, 8, 11, 12, 13, 14, 15, 16]);
+await writeFile(join(output, 'receipt.json'), JSON.stringify({contacts, resume}, null, 2) + '\n');
