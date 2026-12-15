@@ -137,6 +137,97 @@ for (const outcome of ['ready', 'superseded', 'failed']) {
     });
 }
 
+const galleryRom = {id: 'wired-rom', files: {circuit: 'wired-rom/board.json', rom: 'wired-rom/boot.rom'}};
+const romBoard = {parts: [{id: 'cpu', kind: 'z80'}], wires: []};
+
+function romFixture (options = {}) {
+    return fixture({
+        catalog: async () => [galleryRom, wired, lego],
+        fetch: url => {
+            if (url.endsWith('board.json')) return {ok: true, json: async () => romBoard};
+            if (url.endsWith('boot.rom')) {
+                options.onRom?.();
+                return options.missingRom ? {ok: false, status: 404} :
+                    {ok: true, arrayBuffer: async () => Uint8Array.of(0x76).buffer};
+            }
+            return responses(url);
+        }
+    });
+}
+
+test('Machines wired launch refuses a functional ROM fallback before applying the example', async () => {
+    const {host, events, journey} = romFixture({onRom: () => assert.fail('requested fallback ROM')});
+    host.state.Designer = {supportsWiredExampleBoot: false};
+    const oldBoard = host.state.circuitData = {parts: [{id: 'previous-board'}]};
+    assert.deepEqual(await journey(galleryRom.id, {requireWired: true}), {
+        ok: false, cancelled: false, error: 'This example has no available wired firmware route.'
+    });
+    assert.equal(host.state.circuitData, oldBoard);
+    assert.deepEqual(events, []);
+});
+
+test('legacy Circuit gallery ROM can still boot functional media', async () => {
+    const {host, events, journey} = romFixture();
+    host.state.Designer = {supportsWiredExampleBoot: false};
+    assert.deepEqual(await journey(galleryRom.id), {ok: true});
+    assert.equal(events.find(event => event.type === 'bw-machine-media-load')?.detail.kind, 'z80');
+});
+
+test('Machines wired launch can open a bare circuit and refuses program-only handoffs', async () => {
+    const {host, events, journey} = romFixture();
+    assert.deepEqual(await journey('wired', {requireWired: true}), {ok: true});
+    const oldBoard = host.state.circuitData;
+    const error = 'A wired launch requires a Circuit example.';
+    assert.deepEqual(await journey('lego', {requireWired: true}), {ok: false, cancelled: false, error});
+    assert.deepEqual(await journey('wired', {requireWired: true, mode: 'program-only'}), {ok: false, error});
+    assert.equal(host.state.circuitData, oldBoard);
+    assert.deepEqual(events, []);
+});
+
+test('Machines wired ROM reports the failed download before installing the circuit', async () => {
+    const {host, events, journey} = romFixture({missingRom: true});
+    host.state.Designer = {supportsWiredExampleBoot: true};
+    assert.deepEqual(await journey(galleryRom.id, {requireWired: true}), {
+        ok: false, cancelled: false, error: 'Could not load wired firmware (HTTP 404)'
+    });
+    assert.equal(host.state.circuitData, undefined);
+    assert.deepEqual(events, []);
+});
+
+for (const outcome of ['attached', 'failed', 'cancelled']) {
+    test(`Machines wired ROM completes when attachment is ${outcome}`, async () => {
+        const {host, events, journey} = romFixture();
+        const aborter = new AbortController();
+        host.state.Designer = {supportsWiredExampleBoot: true};
+        host.props = {vm: {runtime: {}}};
+        let ended = false;
+        const opening = journey(galleryRom.id, {requireWired: true, signal: aborter.signal})
+            .then(result => { ended = true; return result; });
+        try {
+            await nextTurn();
+            assert.ok(host._wiredExample);
+            assert.equal(ended, false);
+            const board = {};
+            if (outcome === 'failed') {
+                host.handleWiredBootReady(host.state.circuitData, null, {ok: false, reasons: ['ROM socket disconnected']});
+                assert.deepEqual(await opening, {ok: false, cancelled: false, error: 'ROM socket disconnected'});
+                assert.deepEqual(events, []);
+            } else {
+                host.handleWiredBootReady(host.state.circuitData, board, {ok: true});
+                const media = events.find(event => event.type === 'bw-machine-media-load')?.detail;
+                assert.equal(media?.wiredZ80Board, board);
+                assert.equal(ended, false);
+                if (outcome === 'attached') media.bootCompletion.resolve();
+                else aborter.abort();
+                assert.deepEqual(await opening, outcome === 'attached' ? {ok: true} : cancelled);
+            }
+            assert.equal(host.title, outcome === 'attached' ? galleryRom.id : undefined);
+        } finally {
+            aborter.abort();
+        }
+    });
+}
+
 test('closing Machines aborts the Circuit example download without reporting a load error', async () => {
     const request = new AbortController();
     const fetching = Promise.withResolvers();

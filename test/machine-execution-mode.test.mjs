@@ -29,6 +29,7 @@ test('a wired manifest retains its Circuit example through bulk import and launc
         assert.equal(id, 'address-decode');
         assert.equal(codeOnly, false);
         assert.equal(options.signal, signal);
+        assert.equal(options.requireWired, true);
         assert.equal(options.isCurrent(), true);
         return true;
     }, signal), result);
