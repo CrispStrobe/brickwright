@@ -1342,7 +1342,7 @@ control.runInParallel(function () {
     assert.match(lowerArcadeProbe(source), /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.match(lowerArcadeProbe(source.replace('marker.x += 3', 'game.splash("Next")')),
         /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
-    assert.match(lowerArcadeProbe(source.replace('marker.x += 3', 'scene.centerCameraAt(80, 60)')),
+    assert.match(lowerArcadeProbe(source.replace('marker.x += 3', 'info.setScore(7)')),
         /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
     assert.match(lowerArcadeProbe(source.replace('control.runInParallel', 'tiles.setTilemap(null)\ncontrol.runInParallel')),
         /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
@@ -1357,7 +1357,7 @@ game.showLongText("Ready", DialogLayout.Bottom)
     const safe = lowerArcadeProbe(source, 'startup-overlap.ts');
     assert.match(safe, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.match(safe, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, true\)/);
-    const guarded = lowerArcadeProbe(source.replace('marker.x += 3', 'scene.centerCameraAt(80, 60)'), 'startup-overlap.ts');
+    const guarded = lowerArcadeProbe(source.replace('marker.x += 3', 'info.setScore(7)'), 'startup-overlap.ts');
     assert.match(guarded, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.match(guarded, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, false\)/);
 });
@@ -1376,6 +1376,25 @@ game.showLongText("Styled", DialogLayout.Bottom)
     assert.match(c, /game_backdrop\(2, 1,/);
     assert.match(c, /game_parallax\(2, 1,/);
     assert.match(c, /game_set_dialog_text_color\(8\)/);
+});
+
+test('Arcade admits camera positioning, following and reads under a dialog', () => {
+    const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+scene.centerCameraAt(92, 64)
+marker.setPosition(85, 65)
+scene.cameraFollowSprite(marker)
+marker.x += scene.cameraProperty(CameraProperty.X)
+marker.y += scene.cameraLeft() + scene.cameraTop()
+`;
+    const c = lowerArcadeProbe(source, 'modal-camera.ts');
+    assert.match(c, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, true\)/);
+    assert.match(c, /game_camera_at\(92, 64\)/);
+    assert.match(c, /game_position\(0, 85, 65\)/);
+    assert.match(c, /game_camera_follow\(/);
+    for (const property of ['X', 'DRAW_LEFT', 'DRAW_TOP']) {
+        assert.ok(c.includes(`game_camera_property(ARCADE_CAMERA_${property})`));
+    }
 });
 
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {

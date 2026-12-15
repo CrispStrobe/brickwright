@@ -209,10 +209,22 @@ The headless replay is
 background preservation, dialog styling and a startup layer attached
 to a temporary scene.
 
+## Camera ownership under independent dialogs
+
+A music continuation can center or read the active dialog camera and
+follow a sprite from the game scene. Nested dialogs begin with their own
+camera. The covered scenes keep their last projection, and dismissal
+restores the parent camera. This applies to the SDL application built by
+the Arcade AOT compiler.
+
+Run `node scripts/probes/arcade-linux-aot/verify-modal-cameras.mjs
+<new-output-directory>` to compare nested camera positioning, follow
+updates and restoration against the pinned MakeCode simulator.
+
 ## Remaining work
 
-- Qualify camera changes, sprite creation and other scene-owned effects
-  when a continuation runs under an independent modal.
+- Qualify camera shake timing, sprite creation and other scene-owned
+  effects when a continuation runs under an independent modal.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

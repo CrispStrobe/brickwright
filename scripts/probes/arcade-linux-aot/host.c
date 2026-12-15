@@ -104,13 +104,16 @@ struct arcade_scene_background {
     unsigned layer_count;
 };
 static struct arcade_scene_background root_background = {.color = 15};
-static struct {
+struct arcade_camera {
     int64_t x, y, draw_x, draw_y, rendered_x, rendered_y;
     int64_t followed_x, followed_y;
     int follow;
     uint64_t shake_start;
     int32_t shake_amplitude, shake_duration;
-} camera = {.follow = -1};
+};
+static struct arcade_camera camera = {.follow = -1};
+static struct arcade_camera *current_camera(void);
+static void keep_camera_target_before_reuse(unsigned slot);
 static struct arcade_tilemap *tilemap;
 static uint64_t tilemap_generation;
 enum { MAX_LOCATION_HANDLERS = 16 };
@@ -322,23 +325,23 @@ static int64_t larger64(int64_t a, int64_t b) {
     return a > b ? a : b;
 }
 
-static void set_camera_offset(int64_t x, int64_t y) {
-    if (tilemap) {
+static void set_camera_offset(struct arcade_camera *state, int64_t x, int64_t y) {
+    if (state == &camera && tilemap) {
         x = smaller64(larger64(x, 0), larger64(tilemap->width * tilemap->size - WIDTH, 0));
         y = smaller64(larger64(y, 0), larger64(tilemap->height * tilemap->size - HEIGHT, 0));
     }
-    camera.x = x;
-    camera.y = y;
+    state->x = x;
+    state->y = y;
 }
 
-static void update_camera_follow(void) {
-    if (camera.follow < 0) return;
-    const struct arcade_sprite *sprite = &sprites[camera.follow];
+static void update_camera_follow(struct arcade_camera *state) {
+    if (state->follow < 0) return;
+    const struct arcade_sprite *sprite = &sprites[state->follow];
     const int half_width = sprite->width / 2;
-    camera.followed_x = sprite->x_fp;
-    camera.followed_y = sprite->y_fp;
+    state->followed_x = sprite->x_fp;
+    state->followed_y = sprite->y_fp;
     // Pinned Arcade uses half the followed sprite's width on both axes.
-    set_camera_offset(floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) + half_width - WIDTH / 2,
+    set_camera_offset(state, floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) + half_width - WIDTH / 2,
         floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) + half_width - HEIGHT / 2);
 }
 
@@ -366,49 +369,52 @@ bool game_percent_chance(double percentage) {
     return game_randint(0, 99) < percentage;
 }
 
-static void update_camera(void) {
-    update_camera_follow();
-    camera.draw_x = camera.x;
-    camera.draw_y = camera.y;
-    if (!camera.shake_duration) return;
-    const uint64_t elapsed = clock_millis - camera.shake_start;
-    if (elapsed >= (uint64_t)camera.shake_duration) {
-        camera.shake_duration = 0;
+static void update_camera(struct arcade_camera *state) {
+    update_camera_follow(state);
+    state->draw_x = state->x;
+    state->draw_y = state->y;
+    if (!state->shake_duration) return;
+    const uint64_t elapsed = clock_millis - state->shake_start;
+    if (elapsed >= (uint64_t)state->shake_duration) {
+        state->shake_duration = 0;
         return;
     }
-    const double progress = (double)elapsed / camera.shake_duration;
-    const double amplitude = camera.shake_amplitude * (progress >= 0.75 ? 1 - progress : 1);
-    camera.draw_x += (int32_t)(arcade_random() * amplitude);
-    camera.draw_y += (int32_t)(arcade_random() * amplitude);
+    const double progress = (double)elapsed / state->shake_duration;
+    const double amplitude = state->shake_amplitude * (progress >= 0.75 ? 1 - progress : 1);
+    state->draw_x += (int32_t)(arcade_random() * amplitude);
+    state->draw_y += (int32_t)(arcade_random() * amplitude);
 }
 
 int64_t game_camera_property(enum arcade_camera_property property) {
-    if (property == ARCADE_CAMERA_DRAW_LEFT) return camera.draw_x;
-    if (property == ARCADE_CAMERA_DRAW_TOP) return camera.draw_y;
-    if (camera.follow >= 0) {
-        const struct arcade_sprite *followed = &sprites[camera.follow];
-        if (followed->x_fp != camera.followed_x || followed->y_fp != camera.followed_y) update_camera();
+    struct arcade_camera *state = current_camera();
+    if (property == ARCADE_CAMERA_DRAW_LEFT) return state->draw_x;
+    if (property == ARCADE_CAMERA_DRAW_TOP) return state->draw_y;
+    if (state->follow >= 0) {
+        const struct arcade_sprite *followed = &sprites[state->follow];
+        if (followed->x_fp != state->followed_x || followed->y_fp != state->followed_y) update_camera(state);
     }
     switch (property) {
-    case ARCADE_CAMERA_X: return camera.x + WIDTH / 2;
-    case ARCADE_CAMERA_Y: return camera.y + HEIGHT / 2;
-    case ARCADE_CAMERA_LEFT: return camera.x;
-    case ARCADE_CAMERA_RIGHT: return camera.x + WIDTH;
-    case ARCADE_CAMERA_TOP: return camera.y;
-    case ARCADE_CAMERA_BOTTOM: return camera.y + HEIGHT;
+    case ARCADE_CAMERA_X: return state->x + WIDTH / 2;
+    case ARCADE_CAMERA_Y: return state->y + HEIGHT / 2;
+    case ARCADE_CAMERA_LEFT: return state->x;
+    case ARCADE_CAMERA_RIGHT: return state->x + WIDTH;
+    case ARCADE_CAMERA_TOP: return state->y;
+    case ARCADE_CAMERA_BOTTOM: return state->y + HEIGHT;
     default: return 0;
     }
 }
 
 void game_camera_shake(int32_t amplitude, int32_t duration) {
-    camera.shake_start = clock_millis;
-    camera.shake_amplitude = amplitude;
-    camera.shake_duration = amplitude > 0 && duration > 0 ? duration : 0;
+    struct arcade_camera *state = current_camera();
+    state->shake_start = clock_millis;
+    state->shake_amplitude = amplitude;
+    state->shake_duration = amplitude > 0 && duration > 0 ? duration : 0;
 }
 
 void game_camera_at(int32_t x, int32_t y) {
-    camera.follow = -1;
-    set_camera_offset((int64_t)x - WIDTH / 2, (int64_t)y - HEIGHT / 2);
+    struct arcade_camera *state = current_camera();
+    state->follow = -1;
+    set_camera_offset(state, (int64_t)x - WIDTH / 2, (int64_t)y - HEIGHT / 2);
 }
 
 void game_camera_precise(double x, double y) {
@@ -479,8 +485,9 @@ void game_place_on_tile(unsigned slot, struct arcade_tile_location location) {
 }
 
 void game_camera_follow(int slot) {
-    camera.follow = slot;
-    update_camera();
+    struct arcade_camera *state = current_camera();
+    state->follow = slot;
+    update_camera(state);
 }
 
 void game_register_sprite_event(int32_t kind, bool created, void (*callback)(unsigned)) {
@@ -505,11 +512,7 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
         SDL_SetError("Arcade sprite slot cannot be reused while live");
         fail("Create Arcade sprite");
     }
-    // A replacement in the same slot leaves the camera with the old sprite's coordinates.
-    if (camera.follow == (int)slot) {
-        update_camera_follow();
-        camera.follow = -1;
-    }
+    keep_camera_target_before_reuse(slot);
     sprites[slot] = (struct arcade_sprite){
         .alive = true,
         .generation = ++sprite_generation,
@@ -1550,7 +1553,7 @@ static bool constrain_to_screen(unsigned slot, struct wall_bounds ink, bool hori
     struct arcade_sprite *sprite = &sprites[slot];
     if (horizontal && camera.follow >= 0) {
         const struct arcade_sprite *followed = &sprites[camera.follow];
-        if (followed->x_fp != camera.followed_x || followed->y_fp != camera.followed_y) update_camera();
+        if (followed->x_fp != camera.followed_x || followed->y_fp != camera.followed_y) update_camera(&camera);
     }
     const int64_t start = horizontal ? sprite->x_fp - sprite->width * HALF_PIXEL : sprite->y_fp - sprite->height * HALF_PIXEL;
     const int first = horizontal ? ink.left : ink.top, last = horizontal ? ink.right : ink.bottom;
@@ -2611,6 +2614,7 @@ enum { MAX_DIALOG_TITLE = 160, MAX_DIALOG_TEXT = 2048, MAX_FINISH_TEXT = 120 };
 enum { MAX_DIALOG_DEPTH = 8, MAX_DIALOG_WAITERS = 16 };
 
 struct arcade_dialog {
+    struct arcade_camera camera;
     struct arcade_scene_background background;
     const struct arcade_image *frame, *cursor;
     char16_t text[MAX_DIALOG_TEXT + 1], subtitle[MAX_DIALOG_TITLE + 1];
@@ -2641,6 +2645,25 @@ static unsigned dialog_ink = 15;
 
 static bool dialog_busy(void) {
     return dialog.active || dialog_waiter_count;
+}
+
+static struct arcade_camera *current_camera(void) {
+    return dialog.active ? &dialog.camera : &camera;
+}
+
+static void detach_camera_target(struct arcade_camera *state, unsigned slot) {
+    if (state->follow != (int)slot) return;
+    update_camera_follow(state);
+    state->follow = -1;
+}
+
+static void keep_camera_target_before_reuse(unsigned slot) {
+    // Keep the old sprite coordinates when a slot is reused.
+    detach_camera_target(&camera, slot);
+    if (dialog.active) detach_camera_target(&dialog.camera, slot);
+    for (unsigned index = 0; index < dialog_parent_count; index++) {
+        detach_camera_target(&dialog_parents[index].camera, slot);
+    }
 }
 
 static struct arcade_scene_background *current_background(void) {
@@ -2810,6 +2833,7 @@ static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arc
         game_particle_control(ARCADE_PARTICLES_DISABLE);
     }
     dialog = (struct arcade_dialog){
+        .camera = {.follow = -1},
         .frame = splash ? &splash_frame : dialog_frame ? dialog_frame : &default_dialog_frame,
         .cursor = dialog_cursor ? dialog_cursor : &default_dialog_cursor,
         .resume = resume, .layout = layout, .splash = splash,
@@ -3093,7 +3117,8 @@ static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, u
     const int cursor_x = area.left + area.width + unit + (overlay->drawn_cursor_tick > 20) - overlay->cursor->width;
     const int cursor_y = area.top + unit + area.height - overlay->cursor->height;
     dialog_pixels(overlay->cursor, pixels, bounds, cursor_x, cursor_y, true);
-    draw_image(renderer, bounds.w, bounds.h, pixels, bounds.x, bounds.y, true);
+    draw_image(renderer, bounds.w, bounds.h, pixels,
+        bounds.x - overlay->camera.draw_x, bounds.y - overlay->camera.draw_y, true);
 }
 
 static void draw_dialog_stack(SDL_Renderer *renderer, unsigned page) {
@@ -3101,6 +3126,7 @@ static void draw_dialog_stack(SDL_Renderer *renderer, unsigned page) {
         struct arcade_dialog *parent = &dialog_parents[index];
         draw_dialog(renderer, parent, parent->drawn_page, false);
     }
+    update_camera(&dialog.camera);
     draw_dialog(renderer, &dialog, page, true);
 }
 
@@ -3510,7 +3536,7 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
 }
 
 static void finish_frame_state(uint64_t delta) {
-    update_camera();
+    update_camera(&camera);
     camera.rendered_x = camera.draw_x;
     camera.rendered_y = camera.draw_y;
     expire_sprites(delta);

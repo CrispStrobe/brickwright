@@ -2046,6 +2046,7 @@ arcade_resume_${step}:;`);
     const modalCompatibleCalls = new Set([
         'music.tonePlayable', 'music.melodyPlayable', 'music.createSong', 'music.createSoundEffect',
         'scene.backgroundColor', 'scene.setBackgroundColor', 'scene.setBackgroundImage', 'scene.addBackgroundLayer',
+        'scene.centerCameraAt', 'scene.cameraFollowSprite', 'scene.cameraProperty', 'scene.cameraLeft', 'scene.cameraTop',
         'game.setDialogTextColor', 'game.setDialogFrame', 'game.setDialogCursor'
     ]);
 
@@ -2057,7 +2058,10 @@ arcade_resume_${step}:;`);
         return blocks.every(block => !containsOperation(block, node => {
             if (ts.isCallExpression(node)) {
                 const api = name(node.expression);
-                return !isDialog(node) && !blocksOnMusic(node) && !modalCompatibleCalls.has(api);
+                // A sprite's setPosition is the paired form of assigning its x and y.
+                const positionsSprite = ts.isPropertyAccessExpression(node.expression) &&
+                    node.expression.name.text === 'setPosition';
+                return !isDialog(node) && !blocksOnMusic(node) && !positionsSprite && !modalCompatibleCalls.has(api);
             }
             if (!ts.isBinaryExpression(node) || !ASSIGN_MODE.has(node.operatorToken.kind) ||
                 !ts.isPropertyAccessExpression(node.left)) return false;

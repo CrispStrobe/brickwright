@@ -35,7 +35,7 @@ const scoped = await replay('startup-music-loop-under-dialog', loop + 'marker.y 
 
 // The SDL host keeps the original scene through a modal. Effects that
 // depend on the current scene wait until that scene is restored.
-const guarded = await buildArcadeProbe(loop + 'scene.centerCameraAt(80, 60)\nmarker.y += 14\n',
+const guarded = await buildArcadeProbe(loop + 'info.setScore(7)\nmarker.y += 14\n',
     join(output, 'guarded'), 'startup-music-scene-effect.ts', null, host);
 const commands = Array.from({length: 28}, (_, index) =>
     ({3: '+left@20', 4: '-left@20', 20: '+a@20', 21: '-a@20'})[index] || 'wait=20');
