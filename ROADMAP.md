@@ -27,8 +27,10 @@ An interpreter/VM or WebView package does not close a native-program AOT task.
   the app integration, then wire PIC, PIT and ISA. DOS, protected
   mode, and parity between clock-stepped and accelerated execution
   remain open. [Wired 386DX roadmap](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
-- [ ] **Functional 386 PC.** Prototype Tiny386 for the existing functional
-  PC route. Batch UI traffic at execution boundaries. Compare throughput,
+- [ ] **Functional 386 PC.** Adopt the bw-board worker in Machines and
+  Controller after the upstream pin advances. Qualify keyboard, mouse,
+  debugger stops, and floppy export at slice boundaries. Prototype Tiny386
+  on the same functional PC route. Compare throughput,
   responsiveness and hardware-facing behavior across browser and native
   builds. [Tiny386 evaluation](docs/TARGET-EMULATOR-PERFORMANCE.md#tiny386-native-backend-evaluation)
 - [ ] **RTL 486.** Evaluate ao486 as its own target, including the interface,

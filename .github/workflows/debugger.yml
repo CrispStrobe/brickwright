@@ -47,6 +47,7 @@ on:
       - 'test/*input*.test.mjs'
       - 'test/workflow-trigger-coverage.test.mjs'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/debugger.yml'
       - 'docs/FULL-DEBUGGER-ARCHITECTURE.md'
@@ -100,6 +101,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
   contracts:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -120,7 +122,7 @@ jobs:
             test/debug-timing-waveform.test.mjs
 
   focused:
-    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:debugger')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:debugger')) }}
+    if: "${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:debugger')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:debugger'))) && github.event.pull_request.draft != true }}"
     needs: contracts
     runs-on: ubuntu-latest
     timeout-minutes: 10

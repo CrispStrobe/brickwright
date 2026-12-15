@@ -561,11 +561,12 @@
     "stable": [
       "id",
       "kind",
+      "present",
       "ciAvailable",
       "ci",
       "gates",
       "what"
     ],
-    "note": "`present` and `via` are the box the census was read on; `ciAvailable`/`ci` are the standing facts the matrix joins to. Local paths in `via` are omitted from public output. A row with kind \"service\" is reachability, never probed: present is false by design."
+    "note": "A clean read: `present` means the input is tracked in the pinned bw-board tree; optional inputs ($ENV variables, $HOME vector checkouts, $PATH tools, /mnt and /tmp corpora, gitignored trees) are listed in `via` as tried and never counted. `ciAvailable`/`ci` are the standing facts the matrix joins to. Local paths in `via` are omitted from public output. A row with kind \"service\" is reachability, never probed: present is false by design."
   }
 }

@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   service-worker:
-    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:service-worker')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:service-worker')) }}
+    if: "${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:service-worker')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:service-worker'))) && github.event.pull_request.draft != true }}"
     name: service worker browser scenarios and mutations
     runs-on: ubuntu-latest
     timeout-minutes: 30

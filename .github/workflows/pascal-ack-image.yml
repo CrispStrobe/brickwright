@@ -7,6 +7,7 @@ name: pascal-ack-image
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'services/pascal-ack-compiler/**'
       - '.github/workflows/pascal-ack-image.yml'
@@ -28,6 +29,7 @@ permissions:
 
 jobs:
   validate-image:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -71,7 +73,7 @@ jobs:
           if-no-files-found: error
 
   build-and-push:
-    if: ${{ github.repository_id == '1291854269' && github.ref_type == 'branch' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    if: "${{ (github.repository_id == '1291854269' && github.ref_type == 'branch' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && github.event.pull_request.draft != true }}"
     needs: validate-image
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -113,6 +115,7 @@ jobs:
           docker push "${IMAGE}:latest"
 
   smoke-test:
+    if: github.event.pull_request.draft != true
     # PROOF the PUBLISHED image compiles Pascal. A build that merely succeeds
     # could still ship an image whose ack cannot run; this job pulls what was
     # pushed, runs it, and asserts a real .COM comes back for a tiny program.
