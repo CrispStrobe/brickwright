@@ -52,11 +52,8 @@ The Cycle 112 report and comparison are
 
 ## Next dialog coverage
 
-- Match sustained particle effects after a dialog opened during gameplay.
-  The starfield fixture matches on dismissal and the next active frame.
-  At 320 ms its next star has a different horizontal position, and no
-  nearby PXT sample matches. Check emitted-particle timing and random
-  consumption against `2026-12-15-arcade-dialog-resume-starfield-samples.json`.
+- The [particle timing follow-up](2026-12-15-arcade-aot-particle-scene-clock.md)
+  aligns the starfield replay's event phases and qualifies later emissions.
 
 - Qualify UTF-16 literal dialogs using the pinned font12 JRES asset. Hash
   the font input, establish its license and retain notices in the Linux

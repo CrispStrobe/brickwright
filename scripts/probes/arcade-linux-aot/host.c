@@ -2522,8 +2522,6 @@ static unsigned dialog_ink = 15;
 static const char16_t *finish_messages[2];
 static bool show_finish, finish_win;
 
-static void clear_dialog_particles(void);
-
 static void end_arcade_run(void);
 
 bool game_has_ended(void) {
@@ -2553,7 +2551,8 @@ void game_set_dialog_art(bool frame, const struct arcade_image *image) {
 static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arcade_dialog_layout layout,
     bool splash, void (*resume)(void)) {
     if (hud.game_over) return;
-    clear_dialog_particles();
+    game_particle_control(ARCADE_PARTICLES_CLEAR);
+    game_particle_control(ARCADE_PARTICLES_DISABLE);
     dialog = (struct arcade_dialog){
         .frame = splash ? &splash_frame : dialog_frame ? dialog_frame : &default_dialog_frame,
         .cursor = dialog_cursor ? dialog_cursor : &default_dialog_cursor,
@@ -3215,6 +3214,7 @@ static void update_dialog_input(void) {
             // Arcade countdowns use scene time, which stops underneath a dialog.
             if (hud.timer_active) hud.deadline += (int64_t)elapsed;
             dialog.active = false;
+            game_particle_control(ARCADE_PARTICLES_ENABLE);
             return;
         }
     }

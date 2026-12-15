@@ -18,26 +18,39 @@ export async function createGameplayReplay (script) {
     const rgb = frame => Buffer.concat(Array.from(frame.pix,
         pixel => Buffer.from(frame.palette[parseInt(pixel, 16)], 'hex')));
 
-    async function replay (name, source, frameCount, events = {}, sampleFrames = null, projectFiles = null) {
+    function buttonEdge (input) {
+        const key = input.slice(1);
+        return {button: key.length === 1 ? key.toUpperCase() : key, down: input[0] === '+'};
+    }
+
+    function replay (name, source, frameCount, events = {}, sampleFrames = null, projectFiles = null) {
         const steps = Array.from({length: frameCount - 1}, (_, index) =>
             events[index + 1] ? events[index + 1] + '@20' : 'wait=20');
-        const edges = new Map(Object.entries(events).map(([frame, input]) => {
-            const key = input.slice(1);
-            return [Number(frame) * 2 - 1, {button: key.length === 1 ? key.toUpperCase() : key, down: input[0] === '+'}];
-        }));
+        const edges = new Map(Object.entries(events).map(([frame, input]) => [Number(frame) * 2 - 1, buttonEdge(input)]));
+        return compareReplay(name, source, steps, edges, sampleFrames, projectFiles);
+    }
+
+    function replayTimeline (name, source, steps, events) {
+        // The PXT recorder applies an input at t before taking its t + 10 ms sample.
+        const edges = new Map(Object.entries(events).map(([ms, input]) => [Number(ms) / 10, buttonEdge(input)]));
+        return compareReplay(name, source, steps, edges, null, null, true);
+    }
+
+    async function compareReplay (name, source, steps, edges, sampleFrames, projectFiles, matchFrameTime = false) {
         const files = projectFiles || {'main.ts': source, 'pxt.json': JSON.stringify({name, files: ['main.ts'], dependencies: {device: '*'}})};
         const build = await buildArcadeProbe(source, join(output, name), name + '.ts', files, host);
         const trace = execFileSync(build.elfPath, ['--probe', build.work, ...steps], {env, encoding: 'utf8', timeout: 5000})
             .trim().split('\n').map(line => JSON.parse(line));
+        assert.equal(trace.length, steps.length + 1);
         let pxt;
         await recordOriginal(source, [{name, edgesAt: index => edges.has(index) ? [edges.get(index)] : []}],
-            {fps: 100, seconds: (frameCount * 2 + 4) / 100, files}, (_name, result) => { pxt = result; });
+            {fps: 100, seconds: (trace.at(-1).ms + 60) / 1000, files}, (_name, result) => { pxt = result; });
         assert.equal(pxt.status, 'ok', JSON.stringify(pxt).slice(0, 1000));
         const frames = [];
-        assert.equal(trace.length, frameCount);
         for (const index of sampleFrames || trace.keys()) {
             const frame = trace[index];
-            const sample = pxt.samples[index * 2];
+            const sample = matchFrameTime ? pxt.samples.find(({t}) => t === frame.ms + 10) : pxt.samples[index * 2];
+            assert.ok(sample, `${name} has no PXT sample for native frame ${index}`);
             const expected = rgb(pxt.frames[sample.frame]);
             const actual = await readFile(join(build.work, 'frame-' + index + '.rgb'));
             const originalPoses = sample.sprites.map(({x, y}) => [x, y]);
@@ -64,5 +77,5 @@ export async function createGameplayReplay (script) {
         console.log(`${name} matched ${frames.length} RGB frames`);
         return {name, sourceSha256: sha256(source), frames};
     }
-    return {output, replay};
+    return {output, replay, replayTimeline};
 }

@@ -45,7 +45,8 @@ struct effect_source {
 static struct effect_source effect_sources[MAX_EFFECT_SOURCES];
 static uint16_t effect_seed, spray_random, dissolve_random;
 static unsigned effect_particles;
-static uint64_t last_effect_update, next_effect_prune = 250;
+static bool effect_clock_started;
+static uint64_t last_effect_update, next_effect_prune;
 
 static unsigned effect_random(uint16_t *state) {
     *state = (*state >> 1) ^ (-(*state & 1) & 0xb400);
@@ -66,14 +67,6 @@ static void clear_effect_source(struct effect_source *source) {
         source->particles = particle->next;
         free(particle);
         effect_particles--;
-    }
-}
-
-static void clear_dialog_particles(void) {
-    for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
-        struct effect_source *source = &effect_sources[index];
-        clear_effect_source(source);
-        if (source->enabled) source->timer = 0;
     }
 }
 
@@ -127,6 +120,11 @@ static void apply_effect_image(unsigned slot, unsigned char *pixels) {
 
 void game_start_effect(enum arcade_effect kind, unsigned slot, int32_t duration, int32_t rate, bool screen) {
     if (kind == ARCADE_EFFECT_NONE || (!screen && (slot >= MAX_SPRITES || !sprites[slot].alive))) return;
+    if (!effect_clock_started) {
+        effect_clock_started = true;
+        last_effect_update = clock_millis;
+        next_effect_prune = scene_millis;
+    }
     const struct effect_definition *definition = &effect_definitions[kind];
     struct effect_source *available = NULL, *oldest = NULL;
     for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
@@ -408,6 +406,7 @@ static bool create_effect_particle(struct effect_source *source, struct effect_p
 }
 
 static void update_effects(void) {
+    if (!effect_clock_started) return;
     // The pinned particle updater samples the wall clock on active scene frames.
     const uint64_t delta = clock_millis - last_effect_update;
     last_effect_update = clock_millis;
