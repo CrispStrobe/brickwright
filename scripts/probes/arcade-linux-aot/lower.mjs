@@ -11,7 +11,8 @@ const ts = requireGui('typescript');
 const PAUSE_CALLS = new Set(['pause', 'basic.pause', 'loops.pause']);
 const FOREVER_CALLS = new Set(['forever', 'basic.forever', 'game.forever']);
 const BUTTONS = new Map(
-    ['left', 'right', 'A', 'up', 'down', 'B'].map(button => ['controller.' + button, button.toLowerCase()])
+    [...['left', 'right', 'A', 'up', 'down', 'B'].map(button => ['controller.' + button, button.toLowerCase()]),
+        ['controller.anyButton', 'any_button']]
 );
 
 const CENTER_ROUNDING = new Map([
@@ -22,8 +23,12 @@ const EDGES = new Map([
     ['left', 'ARCADE_EDGE_LEFT'], ['right', 'ARCADE_EDGE_RIGHT'],
     ['top', 'ARCADE_EDGE_TOP'], ['bottom', 'ARCADE_EDGE_BOTTOM']
 ]);
+const TILE_OFFSETS = new Map([
+    ['TileDirection.Left', [-1, 0]], ['TileDirection.Right', [1, 0]], ['TileDirection.Top', [0, -1]],
+    ['TileDirection.Bottom', [0, 1]], ['TileDirection.Center', [0, 0]]
+]);
 const COORDINATES = new Set(['x', 'y', 'left', 'right', 'top', 'bottom', 'vx', 'vy']);
-const COORDINATE_ARITHMETIC = new Set(['+', '-', '*', '/']);
+const COORDINATE_ARITHMETIC = new Set(['+', '-', '*', '/', '%']);
 const ASSIGN_MODE = new Map([
     [ts.SyntaxKind.EqualsToken, 0], [ts.SyntaxKind.PlusEqualsToken, 1], [ts.SyntaxKind.MinusEqualsToken, -1]
 ]);
@@ -56,7 +61,8 @@ const SPRITE_KINDS = new Map([
 const SPRITE_CREATORS = new Set([
     'sprites.create', 'sprites.createProjectile', 'sprites.createProjectileFromSide', 'sprites.createProjectileFromSprite', 'statusbars.create'
 ]);
-const MAX_SPRITE_IMAGE = 64;
+const MAX_SPRITE_IMAGE = 160;
+const MAX_ANIMATION_FRAME = 64;
 
 const SPRITE_FLAGS = new Map([
     ['SpriteFlag.Invisible', 'ARCADE_INVISIBLE'],
@@ -146,7 +152,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const callbackSprites = new Map();
     const statusCallbackNames = new Set();
     let inDeferredOverlap = false;
+    let tileLoopCount = 0;
+    let spriteLocalCount = 0;
     const globals = new Map();
+    const enumValues = new Map();
+    const numericEnums = new Set();
     const tilemaps = new Map();
     const mapDefinitions = [];
     const emittedImages = new Map();
@@ -154,7 +164,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const namedAnimations = new Map();
     const emittedAnimations = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment', 'statusbars', 'StatusBarKind', 'StatusBarFlag', 'StatusBarSprite']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'TileDirection', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment', 'statusbars', 'StatusBarKind', 'StatusBarFlag', 'StatusBarSprite']);
     const sequenceSlots = [];
     const randomness = new WeakMap();
     const drawsRandom = node => {
@@ -178,7 +188,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         });
         return `(${slots.map((slot, index) => `(${slot} = (${codes[index]}))`).join(', ')}, ${emit(slots)})`;
     };
-    const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression, sequence);
+    const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums);
     const hasFinishCall = node => (ts.isCallExpression(node) &&
         ['game.gameOver', 'game.over'].includes(name(node.expression))) ||
         Boolean(ts.forEachChild(node, child => hasFinishCall(child) || undefined));
@@ -289,6 +299,31 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             refuse(image, `Expected a rectangular Arcade image up to ${maxWidth} × ${maxHeight} pixels.`);
         }
         return rows;
+    };
+    const declareEnum = statement => {
+        const key = statement.name.text;
+        if (reserved.has(key) || globals.has(key) ||
+            statement.modifiers?.some(modifier => modifier.kind !== ts.SyntaxKind.ConstKeyword)) {
+            refuse(statement, 'Declare a unique numeric Arcade enum.');
+        }
+        reserved.add(key);
+        numericEnums.add(key);
+        let nextValue = 0;
+        for (const member of statement.members) {
+            if (!ts.isIdentifier(member.name)) refuse(member.name, 'Use an identifier for each Arcade enum member.');
+            const memberName = key + '.' + member.name.text;
+            const init = member.initializer;
+            if (init) {
+                const negative = ts.isPrefixUnaryExpression(init) && init.operator === ts.SyntaxKind.MinusToken;
+                const literal = negative ? init.operand : init;
+                if (!ts.isNumericLiteral(literal)) refuse(init, 'Initialize each Arcade enum member with an integer literal.');
+                nextValue = Number(literal.text) * (negative ? -1 : 1);
+            }
+            if (!Number.isInteger(nextValue) || nextValue < -2147483648 || nextValue > 2147483647 ||
+                enumValues.has(memberName)) refuse(member, 'Use a unique enum member with a signed 32-bit value.');
+            enumValues.set(memberName, nextValue === -2147483648 ? 'INT32_MIN' : String(nextValue));
+            nextValue++;
+        }
     };
     const declareImage = (statement, namespace) => {
         const [declaration] = statement.declarationList.declarations;
@@ -464,8 +499,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const actor = sprites.get(key);
         return actor?.managed && !callbackSprites.has(key) ? `game_optional_sprite(${actor.slot})` : spriteSlot(key);
     };
-    const managedSpriteRef = node => {
+    const managedSpriteRef = (node, scope) => {
         if (node.kind === ts.SyntaxKind.NullKeyword) return '(struct arcade_sprite_ref){0}';
+        const local = ts.isIdentifier(node) && scope.get(node.text);
+        if (local?.ref) return local.ref;
         const actor = ts.isIdentifier(node) && sprites.get(node.text);
         return actor?.managed && !callbackSprites.has(node.text) ? actor.slot : null;
     };
@@ -530,7 +567,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             refuse(node, `Invalid Arcade project animation “${key}”. ${error.message}`);
         }
         if (!resource) refuse(node, `Unknown Arcade project animation “${key}”.`);
-        if (resource.width > MAX_SPRITE_IMAGE || resource.height > MAX_SPRITE_IMAGE) {
+        if (resource.width > MAX_ANIMATION_FRAME || resource.height > MAX_ANIMATION_FRAME) {
             refuse(node, 'Expected Arcade animation frames up to 64 × 64 pixels.');
         }
         return resource;
@@ -553,7 +590,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (!ts.isArrayLiteralExpression(node) || !node.elements.length || node.elements.length > 32) {
             refuse(node, 'Expected a literal array of 1 through 32 Arcade image frames or a project animation.');
         }
-        return emitAnimation(node.elements.map(image => imageReference(image, MAX_SPRITE_IMAGE)));
+        return emitAnimation(node.elements.map(image => imageReference(image, MAX_ANIMATION_FRAME)));
     };
     function coordinateOperand (node, scope) {
         if (ts.isParenthesizedExpression(node)) return coordinateOperand(node.expression, scope);
@@ -581,8 +618,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             const {slot, member} = spriteMember(node, scope);
             return `game_sprite_coordinate(${slot}, ARCADE_COORD_${member.toUpperCase()})`;
         }
-        return orderedCoordinates([node.left, node.right], scope,
-            ([left, right]) => `((${left}) ${name(node.operatorToken)} (${right}))`);
+        const operator = name(node.operatorToken);
+        return orderedCoordinates([node.left, node.right], scope, ([left, right]) =>
+            operator === '%' ? `fmod((${left}), (${right}))` : `((${left}) ${operator} (${right}))`);
     }
 
     function orderedCoordinates (nodes, scope, emit) {
@@ -647,6 +685,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                     `${accessor}(${tileLocation(form.expression, scope)}, ${field === 'column' || field === 'x'}, __FILE__, __LINE__)`};
             }
             const screenProperty = name(form);
+            if (enumValues.has(screenProperty)) return {type: 'number', code: enumValues.get(screenProperty)};
             if (spriteKinds.has(screenProperty)) return {type: 'number', code: String(spriteKinds.get(screenProperty))};
             if (statusKinds.has(screenProperty)) return {type: 'number', code: String(statusKinds.get(screenProperty))};
             if (screenProperty === 'screen.width' || screenProperty === 'screen.height') {
@@ -808,7 +847,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const button = api.endsWith('.isPressed') ? BUTTONS.get(api.slice(0, -'.isPressed'.length)) : undefined;
         if (button) {
             call(form, 0);
-            return {type: 'boolean', code: `game_button_pressed(ARCADE_BUTTON_${button.toUpperCase()})`};
+            return {type: 'boolean', code: button === 'any_button' ? 'game_any_button_pressed()' :
+                `game_button_pressed(ARCADE_BUTTON_${button.toUpperCase()})`};
+        }
+        if (target?.member === 'tileKindAt') {
+            const [direction, image] = call(form, 2);
+            const offset = TILE_OFFSETS.get(name(direction));
+            if (!offset) refuse(direction, 'Use an Arcade TileDirection.');
+            return {type: 'boolean', code: `game_sprite_tile_kind_at(${target.slot}, ${offset.join(', ')}, ${imageReference(image)})`};
         }
         if (target?.member === 'isHittingTile') {
             const [direction] = call(form, 1);
@@ -818,8 +864,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (target?.member !== 'overlapsWith') return null;
         const [other] = call(form, 1);
-        const slot = ts.isIdentifier(other) ? spriteSlot(other.text) : undefined;
-        if (slot === undefined) refuse(other, 'Expected a named Arcade sprite to test for overlap.');
+        const slot = namedSprite(other, 'Expected a named Arcade sprite to test for overlap.', false, scope);
         return {type: 'boolean', code: `game_overlaps(${target.slot}, ${slot})`};
     }
     const setSpriteProperty = (operation, scope) => {
@@ -975,8 +1020,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (api === 'effects.clearParticles') {
             const [actor] = call(form, 1);
-            namedSprite(actor, 'Clear effects from a named Arcade sprite.');
-            return `game_clear_sprite_effects(${optionalSpriteSlot(actor.text)});`;
+            const slot = namedSprite(actor, 'Clear effects from a named Arcade sprite.', true, scope);
+            return `game_clear_sprite_effects(${slot});`;
         }
         if (api === 'music.setVolume') {
             const [ink] = call(form, 1);
@@ -1024,15 +1069,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (api === 'tiles.placeOnRandomTile') {
             if (contact) refuse(form, `Move sprites outside the synchronous ${contact.kind} callback.`);
             const [sprite, image] = call(form, 2);
-            const slot = ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
-            if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite to place on a tile.');
+            const slot = namedSprite(sprite, 'Expected a named Arcade sprite to place on a tile.', false, scope);
             return `game_place_on_random_tile(${slot}, ${imageReference(image)});`;
         }
         if (api === 'tiles.placeOnTile') {
             if (contact) refuse(form, `Move sprites outside the synchronous ${contact.kind} callback.`);
             const [sprite, location] = call(form, 2);
-            const slot = ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
-            if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite to place on a tile.');
+            const slot = namedSprite(sprite, 'Expected a named Arcade sprite to place on a tile.', false, scope);
             return `game_place_on_tile(${slot}, ${tileLocation(location, scope)});`;
         }
         if (api === 'tiles.setTileAt' || api === 'tiles.setWallAt') {
@@ -1049,8 +1092,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 refuse(form, 'Expected a sprite, animation frames, and optional interval and loop settings.');
             }
             const [sprite, frames, interval, loop] = call(form, form.arguments.length);
-            const ref = managedSpriteRef(sprite);
-            const slot = ref ?? namedSprite(sprite, 'Expected a named Arcade sprite to animate.');
+            const ref = managedSpriteRef(sprite, scope);
+            const slot = ref ?? namedSprite(sprite, 'Expected a named Arcade sprite to animate.', false, scope);
             const {symbol, count} = animationReference(frames);
             const period = interval ? integer(interval, 0, 60000) || 500 : 500;
             const repeat = loop ? values.requireType(loop, values.expression(loop, scope), 'boolean') : 'false';
@@ -1063,9 +1106,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             if (!['animation.AnimationTypes.ImageAnimation', 'animation.AnimationTypes.All'].includes(name(type))) {
                 refuse(type, 'Use ImageAnimation or All to stop an Arcade image animation.');
             }
-            const ref = managedSpriteRef(sprite);
+            const ref = managedSpriteRef(sprite, scope);
             if (ref) return `game_stop_ref_image_animation(${ref}, __FILE__, __LINE__);`;
-            return `game_stop_image_animation(${namedSprite(sprite, 'Expected a named Arcade sprite to stop animating.')});`;
+            return `game_stop_image_animation(${namedSprite(sprite, 'Expected a named Arcade sprite to stop animating.', false, scope)});`;
         }
         if (api === 'controller.moveSprite' || api === 'controller.player1.moveSprite') {
             if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
@@ -1074,15 +1117,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             }
             const [sprite, x, y] = call(form, form.arguments.length);
             const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
-                ts.isIdentifier(sprite) ? optionalSpriteSlot(sprite.text) : undefined;
-            if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite for controller movement.');
+                namedSprite(sprite, 'Expected a named Arcade sprite for controller movement.', true, scope);
             return orderedIntegers([x, y], scope, args => `game_control_sprite(${slot}, ${args.join(', ')})`, [100, 100]) + ';';
         }
         if (api === 'controller.player1.stopControllingSprite') {
             if (contact) refuse(form, `Change sprite control outside the synchronous ${contact.kind} callback.`);
             const [sprite] = call(form, 1);
             const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
-                namedSprite(sprite, 'Expected a named Arcade sprite or null for controller movement.', true);
+                namedSprite(sprite, 'Expected a named Arcade sprite or null for controller movement.', true, scope);
             return `game_stop_control(${slot});`;
         }
         if (api === 'sprites.destroyAllSpritesOfKind') {
@@ -1148,8 +1190,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (api === 'scene.cameraFollowSprite') {
             const [sprite] = call(form, 1);
             const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
-                ts.isIdentifier(sprite) ? optionalSpriteSlot(sprite.text) : undefined;
-            if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite or null for camera follow.');
+                namedSprite(sprite, 'Expected a named Arcade sprite or null for camera follow.', true, scope);
             return `game_camera_follow(${slot});`;
         }
         if (api === 'scene.addBackgroundLayer') refuse(form, 'Register parallax background layers at startup.');
@@ -1224,6 +1265,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     };
     for (const statement of file.statements) {
         if (ts.isEmptyStatement(statement)) continue;
+        if (ts.isEnumDeclaration(statement)) {
+            declareEnum(statement);
+            continue;
+        }
         if (ts.isFunctionDeclaration(statement)) {
             if (!statement.name || !statement.body || statement.modifiers || statement.asteriskToken ||
                 statement.typeParameters || statement.type && statement.type.kind !== ts.SyntaxKind.VoidKeyword ||
@@ -1516,7 +1561,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     }
 
     function isLoop (statement) {
-        return ts.isForStatement(statement) || ts.isWhileStatement(statement) || ts.isDoStatement(statement);
+        return ts.isForOfStatement(statement) || ts.isForStatement(statement) || ts.isWhileStatement(statement) || ts.isDoStatement(statement);
     }
 
     function booleanCondition (test, scope) {
@@ -1527,6 +1572,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const scope = new Map(parentScope);
         const block = statement.statement;
         if (!ts.isBlock(block)) refuse(block, 'Use braces for Arcade loop bodies.');
+        if (ts.isForOfStatement(statement)) return tileForOf(statement, scope, callback, fiber);
         const loopBody = () => body([
             located(statement, 'arcade_loop_step(&arcade_loop_budget, __FILE__, __LINE__);'),
             ...statements(block, new Map(scope), callback, false, true, fiber)
@@ -1554,7 +1600,33 @@ ${located(statement.expression, `while (${test});`)}`);
         return located(statement, `while (${test}) ${loopBody()}`);
     }
 
-    let statusLocal = 0;
+    function tileForOf (statement, scope, callback, fiber) {
+        const {initializer, expression: source, statement: block} = statement;
+        if (statement.awaitModifier || !ts.isVariableDeclarationList(initializer) ||
+            !ts.isCallExpression(source) || name(source.expression) !== 'tiles.getTilesByType') {
+            refuse(statement, 'Use for…of with tiles.getTilesByType and a declared location.');
+        }
+        const [image] = call(source, 1);
+        const selection = {symbol: 'arcade_tile_selection_' + tileLoopCount++};
+        const location = values.tileIteratorBinding(initializer, scope);
+        const selectionType = 'struct arcade_tile_selection';
+        const locationType = values.cType(TILE_LOCATION);
+        const locals = fiber ? [] : [`${selectionType} ${selection.symbol};`, `${locationType} ${location.symbol};`];
+        if (fiber) {
+            persistFiberValue(fiber, selection, selectionType);
+            persistFiberValue(fiber, location);
+        }
+        const loop = body([
+            located(statement, 'arcade_loop_step(&arcade_loop_budget, __FILE__, __LINE__);'),
+            ...statements(block, scope, callback, false, true, fiber)
+        ]);
+        return located(statement, body([
+            ...locals,
+            `game_select_tiles(&${selection.symbol}, ${imageReference(image)});`,
+            `while ((${location.symbol} = game_next_selected_tile(&${selection.symbol})).valid) ${loop}`
+        ]));
+    }
+
     function persistFiberValue (fiber, value, type = values.cType(value.type)) {
         fiber.fields.push(`${type} ${value.symbol};`);
         value.symbol = 'locals->' + value.symbol;
@@ -1564,22 +1636,26 @@ ${located(statement.expression, `while (${test});`)}`);
         return block.statements.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
                 const [bar] = statement.declarationList.declarations;
-                if (isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer) || fiber && isSpriteInitializer(bar.initializer)) {
+                if (isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer) || isSpriteInitializer(bar.initializer)) {
                     const status = isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer);
                     if (statement.modifiers || statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(bar.name) ||
                         scope.has(bar.name.text) || reserved.has(bar.name.text) ||
                         bar.type && name(bar.type) !== (status ? 'StatusBarSprite' : 'Sprite')) {
                         refuse(statement, 'Declare one local Arcade sprite or status bar with a unique name.');
                     }
-                    const storage = {symbol: 'arcade_local_status_' + statusLocal++};
+                    const storage = {symbol: (status ? 'arcade_local_status_' : 'arcade_local_sprite_') + spriteLocalCount++};
                     if (fiber) persistFiberValue(fiber, storage, 'struct arcade_sprite_ref');
                     const id = storage.symbol;
                     const lookup = isStatusLookup(bar.initializer);
+                    if (!lookup && callbackSprites.size && !inDeferredOverlap) {
+                        refuse(statement, 'Create Arcade sprites outside lifecycle, tile and wall callbacks.');
+                    }
                     const symbol = `game_resolve_sprite(${id}, __FILE__, __LINE__)`;
                     const init = lookup ? `${id} = ${statusLookup(bar.initializer, scope)};` :
                         createSprite(bar.initializer, {managed: true, slot: id}, scope);
                     scope.set(bar.name.text, {name: bar.name.text, symbol, ref: id, type: status ? 'status' : 'sprite', mutable: false});
-                    return located(statement, (fiber ? '' : 'struct arcade_sprite_ref ') + init + ` (void)${id};`);
+                    const declaration = fiber ? '' : lookup ? 'struct arcade_sprite_ref ' : `struct arcade_sprite_ref ${id}; `;
+                    return located(statement, declaration + init + ` (void)${id};`);
                 }
                 const value = values.declaration(statement, scope);
                 const type = values.cType(value.type);

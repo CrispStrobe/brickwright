@@ -434,6 +434,28 @@ can continue while it waits.
 node scripts/probes/arcade-linux-aot/verify-gameplay-expressions.mjs /tmp/arcade-gameplay-expressions
 ```
 
+## Tile iteration and controller input
+
+Use `for (const cell of tiles.getTilesByType(image))` to take a snapshot of
+matching locations in column order. Editing tiles during the loop leaves
+that selection intact. `break`, `continue`, and pauses in cooperative
+callbacks preserve the loop's remaining work. Local sprites can be created
+inside the loop and placed with `tiles.placeOnTile(piece, cell)`. They
+remain alive in the scene after their local bindings go out of scope.
+
+`sprite.tileKindAt(TileDirection.Center, image)` compares the center cell's
+tile image. Left, Right, Top and Bottom query the corresponding neighbors.
+Use `controller.anyButton` for Pressed and Released events from the six
+native game controls or to see whether at least one is currently held.
+
+Top-level numeric enums admit implicit values and signed integer literal
+initializers. Their members can initialize or update a typed numeric
+binding. Fractional sprite-coordinate expressions also support remainder.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-tile-iteration.mjs /tmp/arcade-tile-iteration
+```
+
 ## Integer values and conditional procedures
 
 The [values fixture](../scripts/probes/arcade-linux-aot/values-game.ts)
@@ -624,8 +646,8 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-imag
 The [lifetime fixture](../scripts/probes/arcade-linux-aot/lifetime-game.ts)
 uses two named sprites and changes their order through destruction and
 recreation. The probe preserves eight fixed slots for authored named
-sprites. A separate pool has 24 reusable slots for runtime spawns. Artwork
-can be up to 64 × 64 pixels. Live sprites draw in creation order at each
+sprites. A separate pool has 56 reusable slots for runtime spawns. Artwork
+can be up to 160 × 160 pixels for inline sprites. Live sprites draw in creation order at each
 depth. Zero pixels show what is underneath, and odd image dimensions
 retain Arcade's half-pixel center when the sprite starts at its default
 position.
@@ -690,7 +712,7 @@ The [collision fixture](../scripts/probes/arcade-linux-aot/collision-game.ts)
 uses `setImage` with literal images and the Boolean query
 `sprite.overlapsWith(otherSprite)`. Replacing a literal image preserves
 the sprite's top-left position and drawing order. The new image can have
-different dimensions within the 64 × 64 limit. The overlap query first
+different dimensions within the sprite image limit. The overlap query first
 compares opaque bounds at full coordinate precision and then checks image
 pixels using the truncated relative offset, as pinned MakeCode Arcade does.
 
@@ -1153,8 +1175,8 @@ The Linux compiler accepts a top-level `const` assigned a literal `img`,
 or an `export const` image inside a named namespace such as `myTiles`.
 Reference the image by name in sprite creation and image changes,
 backgrounds and parallax layers, tilesets, and tile writes and comparisons.
-Size checks use the consuming API's dimensions. Sprite image references
-are limited to 64 × 64 pixels.
+Size checks use the consuming API's dimensions. Named literal image declarations fit within 160 × 120 pixels. Inline
+sprite images and project sprite assets fit within 160 × 160 pixels.
 
 The [fixture](../scripts/probes/arcade-linux-aot/named-images-game.ts)
 uses a named background, sprite, and tileset and compares live tile editing

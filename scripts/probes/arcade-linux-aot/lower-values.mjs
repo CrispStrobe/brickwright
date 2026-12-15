@@ -3,7 +3,7 @@
 export const TILE_LOCATION = 'tile location';
 const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location'};
 
-export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence) {
+export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums) {
     const kinds = ts.SyntaxKind;
     const arithmetic = new Map([[kinds.PlusToken, '+'], [kinds.MinusToken, '-'], [kinds.AsteriskToken, '*']]);
     const compound = new Map([[kinds.PlusEqualsToken, '+'], [kinds.MinusEqualsToken, '-'],
@@ -22,7 +22,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
 
     function declaredType (node, required) {
         if (!node && !required) return null;
-        if (node?.kind === kinds.NumberKeyword) return 'number';
+        if (node?.kind === kinds.NumberKeyword || node && numericEnums.has(node.getText(file))) return 'number';
         if (node?.kind === kinds.BooleanKeyword) return 'boolean';
         if (node?.getText(file) === 'tiles.Location') return TILE_LOCATION;
         refuse(node || required, 'Use an explicit number, boolean or tiles.Location type.');
@@ -133,6 +133,17 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return value;
     }
 
+    function tileIteratorBinding (list, scope) {
+        const [node] = list.declarations;
+        if (!(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) || list.declarations.length !== 1 ||
+            !ts.isIdentifier(node.name) || node.initializer || node.type && declaredType(node.type) !== TILE_LOCATION) {
+            refuse(list, 'Use one let or const tile location as the loop binding.');
+        }
+        const value = {...binding(node.name, scope), type: TILE_LOCATION, mutable: !(list.flags & ts.NodeFlags.Const)};
+        scope.set(value.name, value);
+        return value;
+    }
+
     function declaration (statement, scope) {
         if (statement.modifiers) refuse(statement, 'Declare one initialized let or const value.');
         return declare(statement.declarationList, scope);
@@ -178,5 +189,5 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         refuse(node, 'Use =, +=, -=, *= or %= for value assignments.');
     }
 
-    return {expression, requireType, declaration, declare, parameter, assignment, update, cType: type => TYPES[type]};
+    return {expression, requireType, declaration, declare, parameter, assignment, update, tileIteratorBinding, cType: type => TYPES[type]};
 }

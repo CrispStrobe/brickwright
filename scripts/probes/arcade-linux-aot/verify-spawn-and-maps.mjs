@@ -156,23 +156,23 @@ assert.deepEqual(await readFile(join(borrowedBuild.work, 'frame-5.rgb')), borrow
 
 const saturation = await buildArcadeProbe(`let pairs = 0
 sprites.onOverlap(SpriteKind.Food, SpriteKind.Food, (first, second) => { pairs++ })
-for (let n = 0; n < 24; n++) {
+for (let n = 0; n < 56; n++) {
     sprites.create(img\`2\`, SpriteKind.Food)
 }
 game.onUpdate(() => {
-    if (pairs === 276) { scene.setBackgroundColor(7) }
+    if (pairs === 1540) { scene.setBackgroundColor(7) }
 })
 controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
     sprites.create(img\`2\`, SpriteKind.Food)
 })`, join(output, 'pool-limit'), 'pool-limit.ts', null, host);
 const full = execFileSync(saturation.elfPath, ['--probe', saturation.work, 'wait=20'], {env, encoding: 'utf8', timeout: 5000})
     .trim().split('\n').map(line => JSON.parse(line));
-assert.ok(full.every(frame => frame.sprites.length === 24 && frame.sprites.at(-1).slot === 31));
+assert.ok(full.every(frame => frame.sprites.length === 56 && frame.sprites.at(-1).slot === 63));
 const saturatedRgb = await readFile(join(saturation.work, 'frame-1.rgb'));
-assert.equal(saturatedRgb.subarray(0, 3).toString('hex'), '78dc52', 'All 276 pairs must include the high slots');
+assert.equal(saturatedRgb.subarray(0, 3).toString('hex'), '78dc52', 'All 1540 pairs must include the high slots');
 const exhausted = spawnSync(saturation.elfPath, ['--probe', saturation.work, '+a@20'], {env, encoding: 'utf8', timeout: 5000});
 assert.equal(exhausted.status, 1);
-assert.match(exhausted.stderr, /pool-limit\.ts:10: Arcade can keep at most 24 spawned sprites live/);
+assert.match(exhausted.stderr, /pool-limit\.ts:10: Arcade can keep at most 56 spawned sprites live/);
 
 const badRead = await buildArcadeProbe(`let latest: Sprite = null
 let replacement: Sprite = null
@@ -188,7 +188,7 @@ assert.match(stale.stderr, /stale-reference\.ts:7: Arcade sprite binding is empt
 
 await writeFile(join(output, 'receipt.json'), JSON.stringify({
     replays: [spriteFrames, wideFrames, tallFrames],
-    borrowedOverlapSha256: sha256(borrowedRgb), saturatedOverlapPairs: 276,
+    borrowedOverlapSha256: sha256(borrowedRgb), saturatedOverlapPairs: 1540,
     poolLimit: exhausted.stderr.trim(), staleReference: stale.stderr.trim()
 }, null, 2) + '\n');
 console.log(`${spriteFrames.frames.length + wideFrames.frames.length + tallFrames.frames.length} exact MakeCode frames, pool and stale-reference boundaries passed`);

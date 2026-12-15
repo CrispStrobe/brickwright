@@ -156,7 +156,7 @@ for (const [label, before, after, diagnostic] of [
     ['Boolean overlap used as a number', 'const touching =', 'const touching: number =', /Expected an Arcade number value/],
     ['query used as an effect', 'const touching = player.overlapsWith(obstacle)', 'player.overlapsWith(obstacle)', /outside the value subset/],
     ['image supplied by variable', 'obstacle.setImage(img`', 'obstacle.setImage(other || img`', /literal Arcade img image/],
-    ['image wider than 64 pixels', '9 9 9 9\n        9 9 9 9', '9'.repeat(65), /rectangular Arcade image up to 64 × 64/]
+    ['image wider than 160 pixels', '9 9 9 9\n        9 9 9 9', '9'.repeat(161), /rectangular Arcade image up to 160 × 160/]
 ]) {
     test(`the collision profile refuses ${label} at an authored position`, () => {
         assert.ok(collisionSource.includes(before));
@@ -406,8 +406,8 @@ test('named Arcade images resolve in tilemaps, edits, sprites and backdrops', as
     assert.throws(() => lowerArcadeProbe(source.replace('export const empty', 'const empty'), 'named-images-game.ts'),
         /named-images-game\.ts:\d+:5 Declare each namespace member as an exported const/);
     assert.throws(() => lowerArcadeProbe(source.replace('sprites.create(heroImage', 'sprites.create(myTiles.wide')
-        .replace('namespace myTiles {', 'namespace myTiles {\n    export const wide = img`22222222222222222222222222222222222222222222222222222222222222222`'),
-    'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 64 × 64/);
+        .replace('namespace myTiles {', `namespace myTiles {\n    export const wide = img\`${'2'.repeat(161)}\``),
+    'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 160 × 120/);
 });
 
 test('Arcade tile overlap binds the watched image and callback location to native tile edits', async () => {
@@ -604,10 +604,10 @@ test('Arcade resolves project image factory names in sprite, animation and backd
     assert.throws(() => lowerArcadeProbe(source, 'main.ts', tileOnly), /Unknown Arcade project image “Scout ship”/);
 
     const oversized = source.replace('sprites.create(scout', 'sprites.create(assets.image`wide`');
-    const wide = Buffer.alloc(8 + 65 * 4);
-    wide.set([0x87, 4, 65, 0, 1, 0, 0, 0]);
+    const wide = Buffer.alloc(8 + 161 * 4);
+    wide.set([0x87, 4, 161, 0, 1, 0, 0, 0]);
     const largerGallery = {'images.g.jres': JSON.stringify({...imageGallery, wide: wide.toString('base64')})};
-    assert.throws(() => lowerArcadeProbe(oversized, 'main.ts', largerGallery), /image up to 64 × 64 pixels/);
+    assert.throws(() => lowerArcadeProbe(oversized, 'main.ts', largerGallery), /image up to 160 × 160 pixels/);
 });
 
 test('Arcade project loader requires manifest-scoped local files', async t => {
@@ -1129,4 +1129,52 @@ test('Arcade queues controller events for handlers that suspend on music or dial
         assert.ok(c.includes(`game_button_event_enter(&arcade_${button}_queue)`));
         assert.ok(c.includes(`game_button_event_continue(&arcade_${button}_queue)`));
     }
+});
+
+test('Arcade tile loops scope local sprites and persist selections when a callback pauses', () => {
+    const source = `
+const stone = img\`55\`
+controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
+    for (const cell of tiles.getTilesByType(stone)) {
+        const piece = sprites.create(img\`3\`, SpriteKind.Food)
+        if (cell.column === 0) continue
+        pause(40)
+        tiles.placeOnTile(piece, cell)
+    }
+})
+`;
+    const c = lowerArcadeProbe(source, 'tile-loop.ts');
+    assert.match(c, /struct arcade_tile_selection arcade_tile_selection_0;/);
+    assert.match(c, /game_select_tiles\(&locals->arcade_tile_selection_0/);
+    assert.match(c, /while \(\(locals->value_\d+ = game_next_selected_tile\(&locals->arcade_tile_selection_0\)\).valid\)/);
+    assert.match(c, /game_place_on_tile\(game_resolve_sprite\(locals->arcade_local_sprite_0, __FILE__, __LINE__\), locals->value_\d+\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('tiles.getTilesByType(stone)', '[stone]'), 'tile-loop.ts'),
+        /Use for…of with tiles.getTilesByType/);
+    assert.throws(() => lowerArcadeProbe(source.replace('pause(40)', 'cell = tiles.getTileLocation(0, 0)'), 'tile-loop.ts'),
+        /“cell” is a const value/);
+});
+
+test('Arcade lowers numeric enums and refuses unsupported initializers and directions', () => {
+    const source = `
+const enum Colors { Hidden = -3, Next, Screen = 7 }
+let color: Colors = Colors.Next
+const mark = img\`44\`
+const player = sprites.create(mark, SpriteKind.Player)
+controller.anyButton.onEvent(ControllerButtonEvent.Released, () => {
+    if (!controller.anyButton.isPressed() && player.tileKindAt(TileDirection.Bottom, mark)) {
+        color = Colors.Screen
+        scene.setBackgroundColor(color)
+    }
+})
+`;
+    const c = lowerArcadeProbe(source, 'typed-tiles.ts');
+    assert.match(c, /value_\d+ = -2;/);
+    assert.match(c, /void arcade_any_button_released\(void\)/);
+    assert.match(c, /game_any_button_pressed\(\)/);
+    assert.match(c, /game_sprite_tile_kind_at\(0, 0, 1, &arcade_tile_\d+\)/);
+    assert.match(c, /value_\d+ = 7;/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Hidden = -3', 'Hidden = 1.25'), 'typed-tiles.ts'),
+        /signed 32-bit value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('TileDirection.Bottom', 'CollisionDirection.Bottom'), 'typed-tiles.ts'),
+        /Use an Arcade TileDirection/);
 });

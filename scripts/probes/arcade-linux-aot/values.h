@@ -2,6 +2,7 @@
 #ifndef ARCADE_AOT_PROBE_VALUES_H
 #define ARCADE_AOT_PROBE_VALUES_H
 
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>

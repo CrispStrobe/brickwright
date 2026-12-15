@@ -4,10 +4,11 @@
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
 import {after, before, test} from 'node:test';
 import {chmod, copyFile, cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {basename, join, resolve} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {inspectLinuxDependencies, packageArcadeProbe, verifyArcadePackageDirectory}
     from '../../scripts/probes/arcade-linux-aot/package.mjs';
@@ -315,12 +316,27 @@ test('the public package CLI returns a real archive and rejects invalid argument
     assert.match(refused.stderr, /usage/i);
 });
 
+async function isolateCompiler (isolated) {
+    const probePath = 'scripts/probes/arcade-linux-aot';
+    const projectAssets = 'overlay/scratch-gui/src/lib/bw-makecode';
+    const gui = 'packages/scratch-gui';
+    const requireGui = createRequire(join(root, gui, 'package.json'));
+    const typescript = dirname(dirname(requireGui.resolve('typescript')));
+    await mkdir(join(isolated, gui, 'node_modules'), {recursive: true});
+    await symlink(typescript, join(isolated, gui, 'node_modules/typescript'), 'dir');
+    await copyFile(join(root, gui, 'package.json'), join(isolated, gui, 'package.json'));
+    for (const dir of [probePath, projectAssets]) {
+        const destination = join(isolated, dir);
+        await mkdir(dirname(destination), {recursive: true});
+        await cp(join(root, dir), destination, {recursive: true});
+    }
+    await copyFile(join(root, 'LICENSE'), join(isolated, 'LICENSE'));
+    return join(isolated, probePath);
+}
+
 test('a long-lived builder refuses changed compiler modules instead of misattributing cached code', async () => {
     const isolated = join(work, 'isolated compiler checkout');
-    const probe = join(isolated, 'scripts/probes/arcade-linux-aot');
-    await mkdir(probe, {recursive: true});
-    await cp(join(root, 'scripts/probes/arcade-linux-aot'), probe, {recursive: true});
-    await copyFile(join(root, 'LICENSE'), join(isolated, 'LICENSE'));
+    const probe = await isolateCompiler(isolated);
     const script = `
         import assert from 'node:assert/strict';
         import {appendFile, lstat, readFile, writeFile} from 'node:fs/promises';
@@ -346,10 +362,7 @@ test('a long-lived builder refuses changed compiler modules instead of misattrib
 
 test('compiler imports cached before the package API cannot be attributed to newer files', async () => {
     const isolated = join(work, 'compiler cached before package import');
-    const probe = join(isolated, 'scripts/probes/arcade-linux-aot');
-    await mkdir(probe, {recursive: true});
-    await cp(join(root, 'scripts/probes/arcade-linux-aot'), probe, {recursive: true});
-    await copyFile(join(root, 'LICENSE'), join(isolated, 'LICENSE'));
+    const probe = await isolateCompiler(isolated);
     const script = `
         import assert from 'node:assert/strict';
         import {lstat, readFile, readdir, writeFile} from 'node:fs/promises';
@@ -359,7 +372,7 @@ test('compiler imports cached before the package API cannot be attributed to new
         await import(pathToFileURL(join(probe, 'lower.mjs')));
         const compilerPath = join(probe, 'lower.mjs');
         const original = await readFile(compilerPath, 'utf8');
-        const entry = "export function lowerArcadeProbe (source, filename = 'game.ts') {";
+        const entry = "export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = null) {";
         assert.ok(original.includes(entry), 'Mutation must reach the real lowerer.');
         await writeFile(compilerPath, original.replace(entry,
             entry + " throw new Error('NEW_COMPILER_REVISION_MUST_EXECUTE');"));

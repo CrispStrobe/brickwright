@@ -33,7 +33,7 @@ struct arcade_image {
     const unsigned char *pixels;
 };
 
-enum { ARCADE_TILE_LIMIT = 256 };
+enum { ARCADE_TILE_LIMIT = 256, ARCADE_TILEMAP_CELLS = 16384 };
 
 struct arcade_tilemap {
     int width, height, size;
@@ -54,6 +54,14 @@ struct arcade_tile_location {
     bool valid;
 };
 
+struct arcade_tile_selection {
+    uint32_t cursor, cells, rows;
+    uint8_t matches[ARCADE_TILEMAP_CELLS / 8];
+};
+
+void game_select_tiles(struct arcade_tile_selection *selection, const struct arcade_image *image);
+struct arcade_tile_location game_next_selected_tile(struct arcade_tile_selection *selection);
+bool game_sprite_tile_kind_at(unsigned slot, int dx, int dy, const struct arcade_image *image);
 struct arcade_tile_location game_tile_location(int32_t column, int32_t row);
 int32_t game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line);
 int32_t game_tile_location_pixel(struct arcade_tile_location location, bool horizontal, const char *source, int line);
@@ -85,7 +93,7 @@ void game_background(int color);
 int32_t game_background_color(void);
 void game_set_background_number(int32_t color, const char *source, int line);
 void game_backdrop(int width, int height, const unsigned char *pixels);
-enum { ARCADE_NAMED_SPRITES = 8, ARCADE_SPAWNED_SPRITES = 24 };
+enum { ARCADE_NAMED_SPRITES = 8, ARCADE_SPAWNED_SPRITES = 56 };
 struct arcade_sprite_ref {
     unsigned slot;
     uint64_t generation;
@@ -98,7 +106,7 @@ struct arcade_sprite_ref game_spawn_sprite(int width, int height, const unsigned
 struct arcade_sprite_ref game_spawn_projectile(int width, int height, const unsigned char *pixels,
     int32_t kind, int32_t vx, int32_t vy, int from, const char *source, int line);
 
-enum { ARCADE_MAX_SPRITE_IMAGE = 64 };
+enum { ARCADE_MAX_SPRITE_IMAGE = 160 };
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind);
 void game_projectile(unsigned slot, int width, int height, const unsigned char *pixels,
         int32_t kind, int32_t vx, int32_t vy, int from);
@@ -250,6 +258,9 @@ enum arcade_button {
 };
 
 bool game_button_pressed(enum arcade_button button);
+bool game_any_button_pressed(void);
+void arcade_any_button(void);
+void arcade_any_button_released(void);
 
 void arcade_left(void);
 void arcade_left_released(void);
