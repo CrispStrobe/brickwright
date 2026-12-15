@@ -132,6 +132,7 @@ const T = {
         diskImage: 'Disk image',
         zipFile: 'ZIP file',
         floppy: 'Floppy',
+        cpuRunner: 'CPU ROM runner', backToMachines: 'Back to machines',
         title: 'Machines', empty: 'No machines yet — import one below.',
         runInController: 'Run in Controller', runtimeNotices: 'Runtime notices',
         downloadPlayer: 'Download offline player', downloadingPlayer: 'Downloading player…',
@@ -216,6 +217,7 @@ const T = {
         diskImage: 'Festplattenabbild',
         zipFile: 'ZIP-Datei',
         floppy: 'Diskette',
+        cpuRunner: 'CPU-ROM starten', backToMachines: 'Zurück zu Maschinen',
         title: 'Maschinen', empty: 'Noch keine Maschinen vorhanden.',
         runInController: 'Im Controller starten', runtimeNotices: 'Runtime-Lizenzen',
         downloadPlayer: 'Offline-Player herunterladen', downloadingPlayer: 'Player wird heruntergeladen…',
@@ -297,6 +299,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const overlayBox = overlayStyleFor(vvBox,
         typeof window === 'undefined' ? 0 : window.innerWidth);
     const [machines, setMachines] = React.useState([]);
+    const [cpuRunnerOpen, setCpuRunnerOpen] = React.useState(false);
     const [machineFilter, setMachineFilter] = React.useState(preferredMachine || '');
     const [query, setQuery] = React.useState('');
     const [openGroups, setOpenGroups] = React.useState({});
@@ -926,6 +929,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     });
 
     const xkimMediaDisabled = launching !== null && launching !== 'kim1-xkim';
+    const showCpuRunner = cpuRunnerOpen && !preferredMachine;
+    const libraryTitle = preferredMachine ? (/^de/i.test(locale) ? 'Firmware-Bibliothek' : 'Firmware library') : t('title');
     return (
         <div onClick={closeManager} data-testid="bw-machine-manager"
             style={{...overlayBox, background: 'rgba(0,0,0,0.4)', zIndex: 1000,
@@ -935,24 +940,35 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 event.preventDefault();
                 event.stopPropagation();
                 closeManager(event);
-            }} style={{background: '#fff', borderRadius: 10, width: 'min(680px, 92vw)',
+            }} style={{background: '#fff', borderRadius: 10, width: showCpuRunner ? 'min(960px, 92vw)' : 'min(680px, 92vw)',
                 maxHeight: '86vh', display: 'flex', flexDirection: 'column', overflow: 'hidden',
                 boxShadow: '0 12px 40px rgba(0,0,0,0.3)'}}>
                 <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
                     padding: '12px 16px', borderBottom: '1px solid #e2e8f0'}}>
-                    <strong id="bw-mm-title" style={{fontSize: 15}}>{preferredMachine ? (/^de/i.test(locale) ? 'Firmware-Bibliothek' : 'Firmware library') : t('title')}</strong>
-                    <select aria-label={/^de/i.test(locale) ? 'Zielsystem' : 'Machine type'} value={machineFilter}
-                        onChange={event => { setMachineFilter(event.target.value); setOpenGroups({}); }}>
-                        <option value="">{/^de/i.test(locale) ? 'Alle Maschinen' : 'All machines'}</option>
-                        {machineKinds.map(kind => <option key={kind} value={kind}>{machineLabels[kind] || kind}</option>)}
-                    </select>
-                    <input autoFocus type="search" aria-label={/^de/i.test(locale) ? 'Firmware suchen' : 'Search firmware'}
-                        placeholder={/^de/i.test(locale) ? 'Suchen' : 'Search'} value={query}
-                        style={{flex: '1 1 100px', minWidth: 80}} onChange={event => { setQuery(event.target.value); setOpenGroups({}); }} />
+                    <strong id="bw-mm-title" style={{fontSize: 15}}>
+                        {showCpuRunner ? t('cpuRunner') : libraryTitle}
+                    </strong>
+                    {showCpuRunner ? (
+                        <button autoFocus onClick={() => setCpuRunnerOpen(false)} style={btn}>{t('backToMachines')}</button>
+                    ) : <>
+                        <select aria-label={/^de/i.test(locale) ? 'Zielsystem' : 'Machine type'} value={machineFilter}
+                            onChange={event => { setMachineFilter(event.target.value); setOpenGroups({}); }}>
+                            <option value="">{/^de/i.test(locale) ? 'Alle Maschinen' : 'All machines'}</option>
+                            {machineKinds.map(kind => <option key={kind} value={kind}>{machineLabels[kind] || kind}</option>)}
+                        </select>
+                        <input autoFocus type="search" aria-label={/^de/i.test(locale) ? 'Firmware suchen' : 'Search firmware'}
+                            placeholder={/^de/i.test(locale) ? 'Suchen' : 'Search'} value={query}
+                            style={{flex: '1 1 100px', minWidth: 80}} onChange={event => { setQuery(event.target.value); setOpenGroups({}); }} />
+                        {!preferredMachine && <button onClick={() => setCpuRunnerOpen(true)}
+                            disabled={launching !== null || lessonBusy !== null || dosPackageBusy} style={btn}>{t('cpuRunner')}</button>}
+                    </>}
                     <button onClick={closeManager} style={btn} data-testid="bw-mm-close">{t('close')}</button>
                 </div>
 
-                <div style={{overflowY: 'auto', padding: '8px 16px', flex: 1}}>
+                {showCpuRunner && <iframe title={t('cpuRunner')} src="./static/portable-cpu/demo/index.html"
+                    style={{width: '100%', height: '72vh', border: 0}} />}
+
+                <div hidden={showCpuRunner} style={{overflowY: 'auto', padding: '8px 16px', flex: 1}}>
                     {groups.length === 0 && <div style={{color: '#64748b', padding: '18px 4px'}}>
                         {searching ? (/^de/i.test(locale) ? 'Keine passenden Einträge' : 'No matching entries') : t('empty')}
                     </div>}
@@ -1649,7 +1665,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                     })}
                 </div>
 
-                <div style={{borderTop: '1px solid #e2e8f0', padding: '8px 16px'}}>
+                <div hidden={showCpuRunner} style={{borderTop: '1px solid #e2e8f0', padding: '8px 16px'}}>
                     <textarea aria-label={showLocal386 ? t('importL') : 'Import a manifest URL or machine JSON'}
                         rows={1} value={text} onChange={e => {
                             textRequest.current?.abort();
