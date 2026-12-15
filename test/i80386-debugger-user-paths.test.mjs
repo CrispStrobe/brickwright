@@ -286,3 +286,11 @@ for (const action of ['overview PC', 'generic PC', 'generic register', 'watchpoi
         }
     });
 }
+
+test('all 386 machine benches use the capped x86 pump and preserve the 8086-only fast start', () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js',
+        import.meta.url), 'utf8');
+    const bench = source.slice(source.indexOf('function wireMachineBench('));
+    assert.match(bench, /targetKind === 'i8086' \|\| targetKind === 'i80386'\s*\? \{wallBudgetMs: 8, maxQuantumNs: 1_000_000\}/);
+    assert.match(bench, /targetKind === 'i8086' && bootMedia\?\.dosFastStart \? \{speed: 16\}/);
+});

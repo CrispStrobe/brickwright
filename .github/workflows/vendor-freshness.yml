@@ -32,6 +32,7 @@ on:
       - 'overlay/scratch-gui/src/lib/gallery-*.js'
       - 'overlay/scratch-gui/static/extensions/**'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/vendor-freshness.yml'
       - 'vendor-pins.json'
@@ -70,6 +71,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
   check:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

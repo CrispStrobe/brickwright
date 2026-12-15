@@ -1,6 +1,7 @@
 name: CrispLLVM consumer
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/llvm-consumer.yml'
       - 'overlay/scratch-gui/src/lib/llvm-wasm/**'
@@ -23,8 +24,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   chromium:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:

@@ -11,6 +11,7 @@ on:
       - 'test/native-app-package/linux-deployment.test.mjs'
       - 'docs/NATIVE-APP-LINUX-DEPLOYMENT-AUDIT.md'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/native-linux-deployment.yml'
       - 'scripts/lib/native-app-elf-dependencies.mjs'
@@ -27,6 +28,7 @@ concurrency:
 
 jobs:
   deployment:
+    if: github.event.pull_request.draft != true
     name: ELF dependency and deployment policy
     runs-on: ubuntu-24.04
     timeout-minutes: 8

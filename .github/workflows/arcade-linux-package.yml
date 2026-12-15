@@ -48,13 +48,7 @@ concurrency:
 
 jobs:
   linux-x86_64:
-    if: >-
-      github.event_name != 'pull_request' ||
-      ((github.event.action != 'labeled' ||
-        contains(fromJSON('["ci:arcade", "ci:compiler", "ci:full"]'), github.event.label.name)) &&
-       (contains(github.event.pull_request.labels.*.name, 'ci:arcade') ||
-        contains(github.event.pull_request.labels.*.name, 'ci:compiler') ||
-        contains(github.event.pull_request.labels.*.name, 'ci:full')))
+    if: "${{ (github.event_name != 'pull_request' || ((github.event.action != 'labeled' || contains(fromJSON('[\"ci:arcade\", \"ci:compiler\", \"ci:full\"]'), github.event.label.name)) && (contains(github.event.pull_request.labels.*.name, 'ci:arcade') || contains(github.event.pull_request.labels.*.name, 'ci:compiler') || contains(github.event.pull_request.labels.*.name, 'ci:full')))) && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

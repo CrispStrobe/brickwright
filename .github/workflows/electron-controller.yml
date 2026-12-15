@@ -1,6 +1,7 @@
 name: Electron Controller catalogue
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'scripts/package-electron-wasm.mjs'
       - 'overlay/scratch-gui/src/lib/bw-basic/electron-full-intro.js'
@@ -27,8 +28,13 @@ on:
       - '.github/workflows/electron-controller.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   catalogue:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     defaults:
@@ -56,6 +62,7 @@ jobs:
           EMCC: ${{ github.workspace }}/packages/crisp-basic/.build/emsdk/upstream/emscripten/emcc
         run: node scripts/package-electron-wasm.mjs --check --rebuild
   controller:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
