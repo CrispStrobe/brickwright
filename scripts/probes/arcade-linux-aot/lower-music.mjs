@@ -321,7 +321,7 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
         const [volume] = call(form, form.arguments.length ? 1 : 0);
         return {...preset(form, direct[1]), mode, volume: volume ? integer(volume, 0, 255) : 255};
     }
-    function emit (form, resume, fiberStep) {
+    function emit (form, resume, fiberStep, underDialog) {
         const recipe = playback(form);
         if (!recipe) return null;
         if (recipe.mode === 'once' && !resume && !fiberStep) {
@@ -343,7 +343,7 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
             declarations.push(`static const struct arcade_score ${symbol} = {${duration}, ${end}, ${spans.length}, ${spans.length ? symbol + '_spans' : 'NULL'}, ${stopPoints?.length || 0}, ${stopPoints?.length ? symbol + '_stops' : 'NULL'}};`);
             if (recipe.preset) presetSymbols.set(recipe.preset, symbol);
         }
-        if (fiberStep) return `game_play_score_fiber(&${symbol}, ${Boolean(recipe.preset)}, ${recipe.volume ?? '-1'}, fiber, ${fiberStep});`;
+        if (fiberStep) return `game_play_score_fiber(&${symbol}, ${Boolean(recipe.preset)}, ${recipe.volume ?? '-1'}, fiber, ${fiberStep}, ${underDialog});`;
         return `game_play_score(&${symbol}, ${recipe.mode === 'loop'}, ${Boolean(recipe.preset)}, ${recipe.volume ?? '-1'}, ${resume || 'NULL'});`;
     }
     function preparesBackgroundSong (form) {

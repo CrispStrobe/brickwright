@@ -1983,7 +1983,7 @@ arcade_resume_${step}:;`);
                 }
                 if (fiber && blocksOnMusic(operation)) {
                     const step = ++fiber.steps;
-                    return located(statement, `${music.emit(operation, null, step)} goto arcade_fiber_return;
+                    return located(statement, `${music.emit(operation, null, step, Boolean(fiber.musicUnderDialog))} goto arcade_fiber_return;
 arcade_resume_${step}:;`);
                 }
                 const visual = visualCall(operation, scope);
@@ -2040,9 +2040,30 @@ arcade_resume_${step}:;`);
             ...effects, ...cleanup(effects)
         ], procedure.parameters);
     });
+    const changesTilemap = containsOperation(file, node => ts.isCallExpression(node) &&
+        ['tiles.setCurrentTilemap', 'tiles.setTilemap'].includes(name(node.expression)));
+
+    // A PXT dialog substitutes the current scene while keeping the parent
+    // visible. Restrict early resumes to effects that do not use scene state.
+    function canResumeMusicUnderDialog (blocks) {
+        if (authoredFinish || changesTilemap || wallHits.length || tileOverlaps.length || overlaps.length ||
+            spriteEvents.length || statusEvents.length || infoEvents.length) return false;
+        return blocks.every(block => !containsOperation(block, node => {
+            if (ts.isCallExpression(node)) {
+                const api = name(node.expression);
+                return !blocksOnMusic(node) && !['music.tonePlayable', 'music.melodyPlayable',
+                    'music.createSong', 'music.createSoundEffect'].includes(api);
+            }
+            if (!ts.isBinaryExpression(node) || !ASSIGN_MODE.has(node.operatorToken.kind) ||
+                !ts.isPropertyAccessExpression(node.left)) return false;
+            return !['x', 'y'].includes(node.left.name.text);
+        }));
+    }
+
     const frameCanSuspend = [...intervals, ...updates].some(({block}) =>
         containsOperation(block, node => isDialog(node) || blocksOnMusic(node) || (tileDialogs && maySuspendOnMotion(node))));
-    const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true} : null;
+    const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true,
+        musicUnderDialog: canResumeMusicUnderDialog([...intervals, ...updates].map(({block}) => block))} : null;
     const frameEffects = block => statements(block, new Map(globals), true, false, false, frameFiber);
     const ticks = intervals.flatMap(({period, block, ready}, index) => {
         const deadline = 'next_interval_' + index;
@@ -2096,7 +2117,7 @@ arcade_resume_${step}:;`);
         ];
     };
     const lowerFiber = (block, symbol, allowTone) => {
-        const fiber = {fields: [], steps: 0};
+        const fiber = {fields: [], steps: 0, musicUnderDialog: canResumeMusicUnderDialog([block])};
         const effects = statements(block, new Map(globals), true, allowTone, false, fiber);
         return [
             ...fiberStep(fiber, symbol, effects),

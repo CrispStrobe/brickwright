@@ -1747,6 +1747,7 @@ struct arcade_music_waiter {
     void (*resume)(void);
     struct arcade_fiber *fiber;
     uint64_t due;
+    bool under_dialog;
 };
 
 struct arcade_music_voice {
@@ -1759,7 +1760,8 @@ struct arcade_music_voice {
 
 static struct arcade_music_voice music_voices[MUSIC_VOICES];
 static struct arcade_music_waiter music_ready[MUSIC_WAITERS];
-static void resume_music_fiber(struct arcade_fiber *fiber);
+static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog);
+static void finish_frame_state(uint64_t delta);
 static unsigned music_ready_count, music_starts, music_completions, music_stops;
 static int32_t music_volume = 128;
 static bool music_used;
@@ -1861,7 +1863,7 @@ static void tick_music(uint64_t millis) {
         else music_ready[music_ready_count++] = waiter;
     }
     for (unsigned index = 0; index < ready_count && !hud.game_over; index++) {
-        if (ready[index].fiber) resume_music_fiber(ready[index].fiber);
+        if (ready[index].fiber) resume_music_fiber(ready[index].fiber, ready[index].under_dialog);
         else ready[index].resume();
     }
 }
@@ -3274,15 +3276,24 @@ static void schedule_fiber(struct arcade_fiber *fiber, uint64_t due, bool after_
 }
 
 void game_play_score_fiber(const struct arcade_score *score, bool shared, int volume,
-        struct arcade_fiber *fiber, unsigned step) {
+        struct arcade_fiber *fiber, unsigned step, bool under_dialog) {
     fiber->step = step;
-    play_score(score, false, shared, volume, (struct arcade_music_waiter){.fiber = fiber});
+    play_score(score, false, shared, volume, (struct arcade_music_waiter){.fiber = fiber, .under_dialog = under_dialog});
 }
 
-static void resume_music_fiber(struct arcade_fiber *fiber) {
-    if (!dialog.resume && !physics.active) fiber->run(fiber);
-    else if (fiber == &frame_script) frame_music_ready = true;
-    else schedule_fiber(fiber, clock_millis, false);
+static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog) {
+    if (physics.active || (dialog.resume && !under_dialog)) {
+        if (fiber == &frame_script) frame_music_ready = true;
+        else schedule_fiber(fiber, clock_millis, false);
+        return;
+    }
+    fiber->run(fiber);
+    if (fiber == &frame_script && !frame_script.run && dialog.active) {
+        // A later pop can restart the already-finished parent worker directly.
+        frame_callbacks_pending = false;
+        physics.restored = false;
+        finish_frame_state(physics.delta);
+    }
 }
 
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void)) {
@@ -3445,6 +3456,16 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
     }
 }
 
+static void finish_frame_state(uint64_t delta) {
+    update_camera();
+    camera.rendered_x = camera.draw_x;
+    camera.rendered_y = camera.draw_y;
+    expire_sprites(delta);
+    destroy_offscreen_sprites();
+    update_status_bars();
+    update_effects();
+}
+
 static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta) {
     if (physics.restored) {
         // The restored EventContext polls until the old worker has left
@@ -3458,13 +3479,7 @@ static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta
         if (show_finish) draw_finish(renderer);
         return;
     }
-    update_camera();
-    camera.rendered_x = camera.draw_x;
-    camera.rendered_y = camera.draw_y;
-    expire_sprites(delta);
-    destroy_offscreen_sprites();
-    update_status_bars();
-    update_effects();
+    finish_frame_state(delta);
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
     if (!hud.game_over) dispatch_overlaps();

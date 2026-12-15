@@ -1290,7 +1290,7 @@ test('Arcade queues controller events for handlers that suspend on music or dial
     `;
     const c = lowerArcadeProbe(source, 'queued.ts');
     assert.match(c, /arcade_a_fiber_start\(false, true\)/);
-    assert.match(c, /game_play_score_fiber\(&arcade_score_\d+, false, 255, fiber, 1\)/);
+    assert.match(c, /game_play_score_fiber\(&arcade_score_\d+, false, 255, fiber, 1, true\)/);
     assert.ok(c.includes('game_button_event_enter(&arcade_b_queue)'));
     assert.ok(c.includes('game_button_event_continue(&arcade_b_queue)'));
 });
@@ -1311,7 +1311,7 @@ control.runInParallel(function () {
     for (const script of ['arcade_startup_script_0', 'arcade_background_0']) {
         assert.match(c, new RegExp('struct ' + script + '_locals'));
     }
-    assert.equal(c.match(/game_play_score_fiber\([^;]+, fiber, 1\)/g)?.length, 2);
+    assert.equal(c.match(/game_play_score_fiber\([^;]+, fiber, 1, false\)/g)?.length, 2);
     assert.equal(c.match(/game_fiber_pause\(fiber, locals->value_\d+, 2\)/g)?.length, 2);
 });
 
@@ -1326,10 +1326,24 @@ game.onUpdateInterval(20, function () {
 `;
     const c = lowerArcadeProbe(source, 'frame-music.ts');
     assert.match(c, /struct arcade_frame_locals/);
-    assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1\)/);
+    assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
     assert.match(c, /game_fiber_wait_for_dialog\(fiber, 2\)/);
     assert.match(c, /arcade_resume_2:;[\s\S]*?locals->value_\d+/);
     assert.match(c, /game_start_frame_script\(arcade_frame_step, &locals\)/);
+});
+
+test('Arcade resumes plain sprite effects under a dialog and defers scene-changing effects', () => {
+    const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+control.runInParallel(function () {
+    music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+    marker.x += 3
+})
+`;
+    assert.match(lowerArcadeProbe(source), /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.match(lowerArcadeProbe(source.replace('marker.x += 3', 'game.splash("Next")')),
+        /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+    assert.match(lowerArcadeProbe(source.replace('control.runInParallel', 'tiles.setTilemap(null)\ncontrol.runInParallel')),
+        /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
 });
 
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {

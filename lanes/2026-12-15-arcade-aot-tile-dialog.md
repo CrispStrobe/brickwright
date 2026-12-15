@@ -146,10 +146,27 @@ The headless replay is
 music followed by a dialog, and a frame wait with independent input
 and background activity against pinned PXT.
 
+## Music completing beneath a dialog
+
+A score can finish in a background script, controller handler or frame
+callback while another callback owns a dialog. Local arithmetic and
+plain sprite position changes can continue, and the dialog redraws the
+updated parent scene below its overlay. A parent frame that finishes
+this way does its remaining frame work while the dialog owns
+presentation. The restored worker can start on dismissal.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-music-dialog-overlap.mjs
+<new-output-directory>`. It checks each of the three caller types
+before music completion, while the parent changes under the dialog,
+and after dismissal.
+
 ## Remaining work
 
-- Qualify scene and playback timing when audio completes under a
-  separate modal.
+- Qualify nested dialogs and scene-changing operations when music
+  resumes under an independent modal. Such resumable scripts currently
+  wait for dismissal. Startup continuations have separate ownership
+  and still need qualification in this scenario.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

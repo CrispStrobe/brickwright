@@ -260,7 +260,7 @@ bool game_button_event_enter(struct arcade_button_queue *queue);
 bool game_button_event_continue(struct arcade_button_queue *queue);
 struct arcade_fiber;
 void game_play_score_fiber(const struct arcade_score *score, bool shared, int volume,
-    struct arcade_fiber *fiber, unsigned step);
+    struct arcade_fiber *fiber, unsigned step, bool under_dialog);
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void));
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals);
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate);
