@@ -251,7 +251,6 @@ struct arcade_dialog_glyph {
 void game_set_dialog_glyphs(const struct arcade_dialog_glyph *glyphs, size_t count);
 void game_set_dialog_text_color(int32_t ink);
 void game_set_dialog_art(bool frame, const struct arcade_image *image);
-void game_hold_tile_dialog(void);
 void game_continue_after_tile_move(void (*resume)(void));
 void game_dialog_splash(const char16_t *title, const char16_t *subtitle, void (*resume)(void));
 void game_dialog_text(const char16_t *text, enum arcade_dialog_layout layout, void (*resume)(void));
@@ -277,7 +276,7 @@ void game_play_score_fiber(const struct arcade_score *score, bool shared, int vo
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void),
     bool continue_under_dialog);
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals);
-void game_start_tile_script(void (*run)(struct arcade_fiber *), void *locals);
+void game_start_tile_script(void (*run)(struct arcade_fiber *), const void *locals, size_t size);
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate);
 void *game_fiber_locals(const struct arcade_fiber *fiber);
 void game_track_fiber_sprites(struct arcade_fiber *fiber, const size_t *offsets, size_t count);

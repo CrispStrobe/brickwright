@@ -13,7 +13,7 @@
 #include <string.h>
 
 enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = ARCADE_AUDIO_RATE, FRAME_PERIOD_MS = 20 };
-enum { CONDITION_POLL_MS = 50, MAX_DIALOG_DEPTH = 8 };
+enum { CONDITION_POLL_MS = 50, MAX_DIALOG_DEPTH = 8, MAX_DIALOG_WAITERS = 16 };
 
 static const uint32_t palette[] = {
     0x000000, 0xffffff, 0xff2121, 0xff93c4, 0xff8135, 0xfff609, 0x249ca3, 0x78dc52,
@@ -46,7 +46,22 @@ struct movement_animation {
 };
 
 static uint64_t animation_order;
-static bool tile_frame_suspended;
+enum { MAX_CONTACT_AXIS = ARCADE_MAX_SPRITE_IMAGE / 4 + 1 };
+struct tile_contact { int32_t column, row; };
+
+struct tile_contact_chain {
+    struct arcade_fiber *handler, *move_fiber;
+    void (*startup_resume)(void);
+    bool suspended;
+    unsigned handlers;
+    struct arcade_sprite_ref sprite;
+    struct tile_contact current, contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
+    const struct arcade_tilemap *map;
+    unsigned next, count;
+};
+static struct tile_contact_chain root_tile_chain;
+static struct tile_contact_chain other_tile_chains[MAX_DIALOG_DEPTH + MAX_DIALOG_WAITERS];
+static struct tile_contact_chain *tile_chain = &root_tile_chain;
 
 static struct arcade_sprite {
     int width, height;
@@ -833,7 +848,7 @@ static void update_animations(struct animation_frame *frame, unsigned depth, uin
             if (animation->path && animation->order == entry.order) {
                 update_movement_animation(entry.slot, animation, frame->delta, depth);
             }
-            if (!depth && tile_frame_suspended) return;
+            if (!depth && tile_chain->suspended) return;
         } else {
             struct image_animation *animation = &sprite->animations[depth];
             if (animation->frames && animation->order == entry.order) update_image_animation(entry.slot, animation, frame->delta);
@@ -1041,7 +1056,7 @@ static int64_t tile_write_coordinate(int32_t coordinate, int size) {
 }
 
 void game_set_tile(struct arcade_tile_location location, const struct arcade_image *image) {
-    if (!location.valid || !tilemap) return;
+    if (!location.valid || !tilemap || current_dialog_depth()) return;
     const int index = tile_image_index(tilemap, image);
     const int64_t x = tile_write_coordinate(location.column, tilemap->size);
     const int64_t y = tile_write_coordinate(location.row, tilemap->size);
@@ -1051,7 +1066,7 @@ void game_set_tile(struct arcade_tile_location location, const struct arcade_ima
 }
 
 void game_set_wall(struct arcade_tile_location location, bool on) {
-    if (!location.valid || !tilemap) return;
+    if (!location.valid || !tilemap || current_dialog_depth()) return;
     const int64_t x = tile_write_coordinate(location.column, tilemap->size);
     const int64_t y = tile_write_coordinate(location.row, tilemap->size);
     if (!outside_tilemap(tilemap, x, y)) tilemap->walls[y * tilemap->width + x] = on;
@@ -1272,24 +1287,17 @@ void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
     tile_overlap_handlers[tile_overlap_count++] = (struct tile_overlap_handler){kind, tile, callback};
 }
 
-static void (*tile_startup_resume)(void);
-static struct {
-    unsigned handlers, slot;
-    int32_t column, row;
-} pending_tile_handlers;
-
 static void run_tile_handlers(unsigned handlers, unsigned slot, int32_t column, int32_t row) {
-    for (unsigned index = 0; index < tile_overlap_count && !tile_frame_suspended; index++) {
+    for (unsigned index = 0; index < tile_overlap_count && !tile_chain->suspended; index++) {
         const unsigned bit = 1u << index;
         if (!(handlers & bit)) continue;
         handlers &= ~bit;
         tile_overlap_handlers[index].callback(slot, column, row);
     }
-    if (tile_frame_suspended) {
-        pending_tile_handlers.handlers = handlers;
-        pending_tile_handlers.slot = slot;
-        pending_tile_handlers.column = column;
-        pending_tile_handlers.row = row;
+    if (tile_chain->suspended) {
+        tile_chain->handlers = handlers;
+        tile_chain->sprite = game_capture_sprite(slot);
+        tile_chain->current = (struct tile_contact){column, row};
     }
 }
 
@@ -1303,32 +1311,19 @@ static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row, c
     run_tile_handlers(matches, slot, column, row);
 }
 
-enum { MAX_CONTACT_AXIS = ARCADE_MAX_SPRITE_IMAGE / 4 + 1 };
-
-struct tile_contact {
-    int32_t column, row;
-};
-
-static struct {
-    struct arcade_sprite_ref sprite;
-    const struct arcade_tilemap *map;
-    struct tile_contact contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
-    unsigned next, count;
-} pending_tile_contacts;
-
 static void continue_tile_contacts(void) {
-    while (pending_tile_contacts.next < pending_tile_contacts.count && !tile_frame_suspended && !hud.game_over) {
-        if (!live_sprite_ref(pending_tile_contacts.sprite)) break;
-        const struct arcade_tilemap *map = pending_tile_contacts.map;
-        const struct tile_contact contact = pending_tile_contacts.contacts[pending_tile_contacts.next++];
-        dispatch_tile_overlaps(pending_tile_contacts.sprite.slot, contact.column, contact.row,
+    while (tile_chain->next < tile_chain->count && !tile_chain->suspended && !hud.game_over) {
+        if (!live_sprite_ref(tile_chain->sprite)) break;
+        const struct arcade_tilemap *map = tile_chain->map;
+        const struct tile_contact contact = tile_chain->contacts[tile_chain->next++];
+        dispatch_tile_overlaps(tile_chain->sprite.slot, contact.column, contact.row,
             &map->images[map_tile_index(map, contact.column, contact.row)]);
     }
-    if (!tile_frame_suspended) pending_tile_contacts.count = 0;
+    if (!tile_chain->suspended) tile_chain->count = 0;
 }
 
 static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map) {
-    if (tile_frame_suspended || !watches_tile_overlap(sprites[slot].kind)) return;
+    if (tile_chain->suspended || !watches_tile_overlap(sprites[slot].kind)) return;
     const struct arcade_sprite *sprite = &sprites[slot];
     if (!sprite->alive || sprite->flags & (ARCADE_RELATIVE_TO_CAMERA | ARCADE_GHOST_THROUGH_TILES)) return;
     const struct wall_bounds ink = ink_bounds(sprite);
@@ -1350,13 +1345,13 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
     for (unsigned index = 0; index < count; index++) {
         const int32_t column = contacts[index].column, row = contacts[index].row;
         dispatch_tile_overlaps(slot, column, row, &map->images[map_tile_index(map, column, row)]);
-        if (tile_frame_suspended) {
-            pending_tile_contacts.sprite = game_capture_sprite(slot);
-            pending_tile_contacts.map = map;
-            pending_tile_contacts.next = 0;
-            pending_tile_contacts.count = count - index - 1;
-            memcpy(pending_tile_contacts.contacts, contacts + index + 1,
-                pending_tile_contacts.count * sizeof(*contacts));
+        if (tile_chain->suspended) {
+            tile_chain->sprite = game_capture_sprite(slot);
+            tile_chain->map = map;
+            tile_chain->next = 0;
+            tile_chain->count = count - index - 1;
+            memcpy(tile_chain->contacts, contacts + index + 1,
+                tile_chain->count * sizeof(*contacts));
             break;
         }
     }
@@ -1789,7 +1784,7 @@ static void resume_motion(struct moving_sprite *motion) {
         insert_overlap_sprite(slot, next_x, next_y);
         physics.walls = move_sprite(slot, next_x, next_y);
         physics.phase = MOTION_SCREEN_X;
-        if (tile_frame_suspended) return;
+        if (tile_chain->suspended) return;
     }
     if (physics.phase == MOTION_SCREEN_X) {
         physics.phase = MOTION_SCREEN_Y;
@@ -1799,13 +1794,13 @@ static void resume_motion(struct moving_sprite *motion) {
             physics.screen_ink = ink_bounds(sprite);
             physics.screen_collision = constrain_to_screen(slot, physics.screen_ink, true);
         }
-        if (tile_frame_suspended) return;
+        if (tile_chain->suspended) return;
     }
     if (physics.phase == MOTION_SCREEN_Y) {
         physics.phase = MOTION_FINISH;
         if (physics.screen_collision && (sprite->flags & ARCADE_BOUNCE_ON_WALL)) sprite->vx_fp = -sprite->vx_fp;
         physics.screen_collision = physics.screen_edges && constrain_to_screen(slot, physics.screen_ink, false);
-        if (tile_frame_suspended) return;
+        if (tile_chain->suspended) return;
     }
     if (physics.screen_collision && (sprite->flags & ARCADE_BOUNCE_ON_WALL)) sprite->vy_fp = -sprite->vy_fp;
     physics.processed |= UINT64_C(1) << slot;
@@ -1834,7 +1829,7 @@ static void resume_physics(void) {
             struct moving_sprite *motion = &physics.moving[physics.index];
             if (motion->active && live_sprite_ref(motion->ref)) resume_motion(motion);
             else physics.phase = MOTION_MOVE;
-            if (tile_frame_suspended) return;
+            if (tile_chain->suspended) return;
             physics.index++;
         }
         observe_overlaps();
@@ -1846,7 +1841,7 @@ static void resume_physics(void) {
     while (tilemap && tile_overlap_count && physics.stationary < draw_count) {
         const unsigned slot = creation_order[physics.stationary++];
         if (!(physics.processed & (UINT64_C(1) << slot))) observe_tile_overlap(slot, tilemap);
-        if (tile_frame_suspended) return;
+        if (tile_chain->suspended) return;
     }
     physics.active = false;
 }
@@ -2752,7 +2747,6 @@ static const unsigned char splash_frame_pixels[] = {
 static const struct arcade_image splash_frame = {3, 3, splash_frame_pixels};
 
 enum { MAX_DIALOG_TITLE = 160, MAX_DIALOG_TEXT = 2048, MAX_FINISH_TEXT = 120 };
-enum { MAX_DIALOG_WAITERS = 16 };
 
 struct arcade_dialog {
     struct arcade_camera camera;
@@ -2762,7 +2756,8 @@ struct arcade_dialog {
     void (*resume)(void);
     struct arcade_fiber *fiber;
     enum arcade_dialog_layout layout;
-    bool splash, active, tile_wait;
+    struct tile_contact_chain *tile_chain;
+    bool splash, active;
     unsigned page, cursor_tick, ink, drawn_page, drawn_cursor_tick;
     bool advance_latched, back_latched;
     uint64_t opened_at, splash_updated_at, poll_origin, frame_at;
@@ -2773,8 +2768,8 @@ struct arcade_dialog {
 struct arcade_dialog_waiter {
     void (*resume)(void);
     struct arcade_fiber *fiber;
-    uint64_t due;
-    bool tile_wait;
+    uint64_t due, poll_origin;
+    struct tile_contact_chain *tile_chain;
 };
 
 static struct arcade_dialog dialog, dialog_parents[MAX_DIALOG_DEPTH - 1];
@@ -2985,6 +2980,15 @@ void game_set_dialog_art(bool frame, const struct arcade_image *image) {
     else dialog_cursor = image;
 }
 
+static uint64_t dialog_poll_origin(void) {
+    if (dialog_parent_count) return clock_millis;
+    for (unsigned index = 0; index < dialog_waiter_count; index++) {
+        if (dialog_waiters[index].tile_chain) return dialog_waiters[index].poll_origin;
+    }
+    return last_dialog_poll && clock_millis - last_dialog_poll < CONDITION_POLL_MS ?
+        last_dialog_poll : clock_millis;
+}
+
 static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arcade_dialog_layout layout,
     bool splash, void (*resume)(void)) {
     if (hud.game_over) return;
@@ -3005,8 +3009,7 @@ static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arc
         .resume = resume, .layout = layout, .splash = splash,
         .active = true, .ink = splash ? 1u : dialog_ink, .opened_at = clock_millis,
         .advance_latched = true, .back_latched = true,
-        .poll_origin = !dialog_parent_count && last_dialog_poll && clock_millis - last_dialog_poll < CONDITION_POLL_MS ?
-            last_dialog_poll : clock_millis,
+        .poll_origin = dialog_poll_origin(),
         .splash_updated_at = clock_millis, .splash_hold_ms = 2000, .frame_at = clock_millis
     };
     struct arcade_dialog_buffer title = {dialog.text, 0, splash ? MAX_DIALOG_TITLE + 1 : MAX_DIALOG_TEXT + 1};
@@ -3017,13 +3020,9 @@ static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arc
     }
 }
 
-void game_hold_tile_dialog(void) {
-    if (dialog.active) dialog.tile_wait = tile_frame_suspended = true;
-}
-
 void game_continue_after_tile_move(void (*resume)(void)) {
     if (hud.game_over) return;
-    if (tile_frame_suspended) tile_startup_resume = resume;
+    if (tile_chain->suspended) tile_chain->startup_resume = resume;
     else resume();
 }
 
@@ -3541,11 +3540,10 @@ struct arcade_fiber {
     struct arcade_button_queue queue;
     bool repeat, after_frame, controller, continue_under_dialog;
 };
-static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script, tile_script;
+static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
 static bool frame_callbacks_pending, frame_music_ready;
 static void (*blocked_startup_resume)(void);
 static uint64_t fiber_order;
-static struct arcade_fiber *tile_motion_fiber;
 
 static bool same_sprite(struct arcade_sprite_ref first, struct arcade_sprite_ref second) {
     return first.slot == second.slot && first.generation == second.generation;
@@ -3571,8 +3569,7 @@ static bool sprite_is_retained(unsigned slot, bool closing_dialog) {
     for (size_t index = 0; index < global_sprite_binding_count; index++) {
         if (same_sprite(*global_sprite_bindings[index], ref)) return true;
     }
-    if (fiber_keeps_sprite(&frame_script, ref) || fiber_keeps_sprite(&startup_script, ref) ||
-            fiber_keeps_sprite(&tile_script, ref)) return true;
+    if (fiber_keeps_sprite(&frame_script, ref) || fiber_keeps_sprite(&startup_script, ref)) return true;
     for (unsigned index = 0; index < MAX_FIBERS; index++) {
         if (fiber_keeps_sprite(&fibers[index], ref)) return true;
     }
@@ -3646,14 +3643,22 @@ void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals) {
     run(&frame_script);
 }
 
-void game_start_tile_script(void (*run)(struct arcade_fiber *), void *locals) {
+void game_start_tile_script(void (*run)(struct arcade_fiber *), const void *locals, size_t size) {
     if (hud.game_over) return;
-    if (tile_script.run) {
+    if (tile_chain->handler) {
         SDL_SetError("Arcade tile callback was entered before the previous contact finished");
         fail("Start Arcade tile callback");
     }
-    tile_script = (struct arcade_fiber){.run = run, .locals = locals};
-    run(&tile_script);
+    struct arcade_fiber *fiber = reserve_fiber();
+    void *copy = malloc(size);
+    if (!copy) {
+        SDL_OutOfMemory();
+        fail("Start Arcade tile callback");
+    }
+    memcpy(copy, locals, size);
+    *fiber = (struct arcade_fiber){.run = run, .locals = copy};
+    tile_chain->handler = fiber;
+    run(fiber);
 }
 
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate) {
@@ -3692,9 +3697,9 @@ unsigned game_fiber_step(const struct arcade_fiber *fiber) {
 }
 
 bool game_fiber_wait_for_tile(struct arcade_fiber *fiber, unsigned step) {
-    if (!tile_frame_suspended || tile_motion_fiber) return false;
+    if (!tile_chain->suspended || tile_chain->move_fiber) return false;
     fiber->step = step;
-    tile_motion_fiber = fiber;
+    tile_chain->move_fiber = fiber;
     return true;
 }
 
@@ -3708,7 +3713,10 @@ bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step) {
     if (!dialog.active) return false;
     fiber->step = step;
     dialog.fiber = fiber;
-    if (fiber == &tile_script) game_hold_tile_dialog();
+    if (fiber == tile_chain->handler) {
+        tile_chain->suspended = true;
+        dialog.tile_chain = tile_chain;
+    }
     return true;
 }
 
@@ -3737,8 +3745,9 @@ void game_fiber_complete(struct arcade_fiber *fiber) {
         frame_script = (struct arcade_fiber){0};
         return;
     }
-    if (fiber == &tile_script) {
-        tile_script = (struct arcade_fiber){0};
+    if (fiber == tile_chain->handler) {
+        tile_chain->handler = NULL;
+        release_fiber(fiber);
         return;
     }
     if (hud.game_over || (!fiber->repeat && (!fiber->controller || !game_button_event_continue(&fiber->queue)))) {
@@ -3784,6 +3793,18 @@ void game_wait_until(bool (*condition)(const struct arcade_fiber *), int32_t tim
     schedule_fiber(fiber, clock_millis, true);
 }
 
+static struct tile_contact_chain *available_tile_chain(void) {
+    for (size_t index = 0; index < sizeof other_tile_chains / sizeof *other_tile_chains; index++) {
+        struct tile_contact_chain *chain = &other_tile_chains[index];
+        if (chain->suspended) continue;
+        *chain = (struct tile_contact_chain){0};
+        return chain;
+    }
+    SDL_SetError("Arcade reached its limit of suspended tile contact chains");
+    fail("Resume Arcade background script");
+    return NULL;
+}
+
 static void tick_fibers(uint64_t millis, bool after_frame) {
     const uint64_t ready_through = fiber_order;
     while (!hud.game_over && !dialog.active) {
@@ -3805,12 +3826,15 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
             continue;
         }
         next->condition = NULL;
+        struct tile_contact_chain *previous = tile_chain;
+        if (tile_chain->suspended) tile_chain = available_tile_chain();
         if (next->run) next->run(next);
         else {
             void (*resume)(void) = next->continuation;
             release_fiber(next);
             resume();
         }
+        tile_chain = previous;
     }
 }
 
@@ -3848,6 +3872,27 @@ static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta
     if (fiber_order) tick_fibers(millis, true);
 }
 
+static void resume_tile_waiter(const struct arcade_dialog_waiter *waiter) {
+    struct tile_contact_chain *previous = tile_chain;
+    tile_chain = waiter->tile_chain;
+    run_resumed_fiber(waiter->fiber);
+    if (!tile_chain->handler) {
+        tile_chain->suspended = false;
+        if (!hud.game_over && live_sprite_ref(tile_chain->sprite)) {
+            const struct tile_contact contact = tile_chain->current;
+            run_tile_handlers(tile_chain->handlers, tile_chain->sprite.slot, contact.column, contact.row);
+            if (!tile_chain->suspended) continue_tile_contacts();
+        }
+        if (!tile_chain->suspended) resume_modal_fiber(&tile_chain->move_fiber);
+        if (!tile_chain->suspended && tile_chain->startup_resume) {
+            void (*continue_startup)(void) = tile_chain->startup_resume;
+            tile_chain->startup_resume = NULL;
+            if (!hud.game_over) continue_startup();
+        }
+    }
+    tile_chain = previous;
+}
+
 static void resume_dialog_waiters(uint64_t millis) {
     while (!hud.game_over) {
         unsigned index = dialog_waiter_count;
@@ -3863,22 +3908,9 @@ static void resume_dialog_waiters(uint64_t millis) {
         memmove(&dialog_waiters[index], &dialog_waiters[index + 1],
             (dialog_waiter_count - index) * sizeof(*dialog_waiters));
         last_dialog_poll = waiter.due;
-        if (waiter.fiber) run_resumed_fiber(waiter.fiber);
+        if (waiter.tile_chain) resume_tile_waiter(&waiter);
+        else if (waiter.fiber) run_resumed_fiber(waiter.fiber);
         else if (waiter.resume) waiter.resume();
-        if (waiter.tile_wait && !dialog.active) {
-            tile_frame_suspended = false;
-            if (!hud.game_over) {
-                run_tile_handlers(pending_tile_handlers.handlers, pending_tile_handlers.slot,
-                    pending_tile_handlers.column, pending_tile_handlers.row);
-                if (!tile_frame_suspended) continue_tile_contacts();
-            }
-            if (!tile_frame_suspended) resume_modal_fiber(&tile_motion_fiber);
-            if (!tile_frame_suspended && tile_startup_resume) {
-                void (*continue_startup)(void) = tile_startup_resume;
-                tile_startup_resume = NULL;
-                if (!hud.game_over) continue_startup();
-            }
-        }
     }
 }
 
@@ -3896,8 +3928,8 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     }
     // Timed resumes can affect the next draw. During a frame's music wait,
     // independent scripts still run while the frame retains its state.
-    if (!dialog.active && !tile_frame_suspended && !root_frame_in_progress() && fiber_order &&
-            (!frame_callbacks_pending || (frame_script.run && !dialog_busy()))) tick_fibers(millis, false);
+    if (!dialog.active && fiber_order && (tile_chain->suspended || (!root_frame_in_progress() &&
+            (!frame_callbacks_pending || (frame_script.run && !dialog_busy()))))) tick_fibers(millis, false);
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
         const unsigned page = dialog.page, parent_count = dialog_parent_count;
@@ -3916,11 +3948,11 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         if (show_finish) draw_finish(renderer);
         return;
     }
-    if (tile_frame_suspended || (frame_callbacks_pending && dialog_busy())) {
+    if (tile_chain->suspended || (frame_callbacks_pending && dialog_busy())) {
         frame_millis = millis;
         draw(renderer);
         // Keep the last dialog image until the suspended animation frame resumes.
-        if (tile_frame_suspended && root_animation_frame.active) {
+        if (tile_chain->suspended && root_animation_frame.active) {
             draw_dialog(renderer, &dialog, 1, dialog.drawn_page, false);
         }
         return;
@@ -3960,7 +3992,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     frame_millis = millis;
     if (physics.active) resume_physics();
     const uint64_t delta = physics.delta;
-    if (tile_frame_suspended) {
+    if (tile_chain->suspended) {
         advance_dialog_frame();
         draw_dialog_frame(renderer, dialog.page);
         return;
@@ -3974,7 +4006,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         observe_overlaps();
     }
     update_animations(&root_animation_frame, 0, delta);
-    if (tile_frame_suspended) {
+    if (tile_chain->suspended) {
         advance_dialog_frame();
         draw_dialog_frame(renderer, dialog.page);
         return;
@@ -4042,8 +4074,8 @@ static void update_dialog_input(void) {
                 fail("Close Arcade dialog");
             }
             dialog_waiters[dialog_waiter_count++] = (struct arcade_dialog_waiter){
-                .resume = dialog.resume, .fiber = dialog.fiber, .tile_wait = dialog.tile_wait,
-                .due = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS
+                .resume = dialog.resume, .fiber = dialog.fiber, .tile_chain = dialog.tile_chain,
+                .poll_origin = dialog.poll_origin, .due = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS
             };
             release_dialog_scene();
             if (dialog_parent_count) {
@@ -4053,7 +4085,7 @@ static void update_dialog_input(void) {
                 // The restored dialog sees the same held buttons on its first update.
                 update_dialog_input();
             } else {
-                if (frame_callbacks_pending || (tile_frame_suspended && root_frame_in_progress())) {
+                if (frame_callbacks_pending || (tile_chain->suspended && root_frame_in_progress())) {
                     physics.restored = true;
                     // The dialog continuation and the replacement worker share PXT's
                     // condition queue. Popping another dialog does not reset its phase.

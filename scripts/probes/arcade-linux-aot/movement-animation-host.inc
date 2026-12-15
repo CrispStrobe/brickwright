@@ -169,6 +169,6 @@ static void update_movement_animation(unsigned slot, struct movement_animation *
         case PATH_IDLE:
             return;
         }
-        if (!depth && tile_frame_suspended) return;
+        if (!depth && tile_chain->suspended) return;
     }
 }

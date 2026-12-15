@@ -2335,11 +2335,10 @@ arcade_resume_${step}:;`);
         return [
             ...fiberStep(fiber, symbol, effects),
             header + ' ' + body([
-                `static struct ${locals} locals;`,
-                `locals = (struct ${locals}){`,
+                `const struct ${locals} locals = {`,
                 `    .contact_sprite = game_capture_sprite(${slot}), .contact_column = ${column}, .contact_row = ${row}`,
                 '};',
-                `game_start_tile_script(${symbol}_step, &locals);`
+                `game_start_tile_script(${symbol}_step, &locals, sizeof locals);`
             ])
         ];
     });

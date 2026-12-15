@@ -439,7 +439,7 @@ test('Arcade tile contact dialogs retain sprite, location and scoped locals acro
     assert.match(result, /game_resolve_sprite\(locals->contact_sprite, __FILE__, __LINE__\)/);
     assert.match(result, /locals->contact_column/);
     assert.match(result, /struct arcade_tile_overlap_0_locals/);
-    assert.match(result, /game_start_tile_script\(arcade_tile_overlap_0_step, &locals\)/);
+    assert.match(result, /game_start_tile_script\(arcade_tile_overlap_0_step, &locals, sizeof locals\)/);
     assert.equal(result.match(/game_fiber_wait_for_dialog\(fiber, [12]\)/g).length, 2);
     assert.match(result, /arcade_resume_2:;[\s\S]*?locals->value_\d+/);
     assert.throws(() => lowerArcadeProbe(withDialog.replace('game.splash("Coin")', 'pause(100)\n        game.splash("Coin")'),
@@ -1526,7 +1526,7 @@ test('Arcade compiles movement paths alongside a tile handler that opens a dialo
     const withPath = source.replace('hero.vx = 450', 'animation.runMovementAnimation(hero, "h 3 h 16", 80, false)');
     const c = lowerArcadeProbe(withPath, 'tile-movement.ts');
     assert.match(c, /game_start_movement_animation\(0, arcade_movement_0, 2, \(double\)\(80\), false\)/);
-    assert.match(c, /game_start_tile_script\(arcade_tile_overlap_0_step, &locals\)/);
+    assert.match(c, /game_start_tile_script\(arcade_tile_overlap_0_step, &locals, sizeof locals\)/);
 });
 
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {

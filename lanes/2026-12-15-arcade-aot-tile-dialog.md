@@ -338,14 +338,28 @@ both dismissals and checks the frame where movement resumes. The restored
 root worker uses the existing condition poll phase and starts with zero
 elapsed scene time, including after consecutive prompts.
 
+## Contacts from timed background motion
+
+A timer can release a background move after a tile dialog closes and
+before its handler resumes. Each move keeps its own selected handlers,
+remaining contacts, sprite references, and caller. A second contact can
+open its own prompt while the first handler is waiting. The first can
+finish beneath that prompt. A tile or wall write issued while a dialog
+owns the scene leaves the covered map alone.
+
+Run `node scripts/probes/arcade-linux-aot/verify-concurrent-tile-dialogs.mjs
+<new-output-directory>` to compare a timer-triggered contact overlapping
+a move from either a controller handler or a frame callback. The replay
+compares both prompts, local values, subsequent handler order and the
+covered map against pinned MakeCode.
+
 ## Remaining work
 
 - Model direct destruction or kind changes on sprites in covered scenes.
 - Qualify SVG arc commands in movement paths.
 - Model waits for timers or music inside tile-overlap handlers.
-- Model independent PXT scene workers after a modal closes. The native
-  host currently holds the parent scene until the outstanding tile
-  continuation runs. PXT can dispatch another contact in that interval.
+- Qualify contacts initiated by independently resumed scene workers.
+  The timer-triggered contact path is covered by the replay above.
 - The remaining archive blockers are scoped in this audit's
   `corpus-delta.json`. In particular, qualify the countdown callback
   containing game-over configuration in `minango/mirukutyannkawaii`.
