@@ -202,9 +202,25 @@ It accepts local BIOS, floppy and ATA media, schedules raw keyboard and COM1
 input, streams serial output, and saves the display, floppy and final state.
 The Bochs legacy BIOS booted an authored floppy in the VGA profile and emitted
 its marker. All 15 focused CLI and Worker tests passed on macOS arm64 with
-Node 22. The independently distributed package and additional PC generations
-remain open.
+Node 22.
 [386 PC runner usage](https://github.com/CrispStrobe/bw-board/blob/76bc444ce0c803758e62501959b531be0918982a/docs/PORTABLE-386-PC-RUNNER.md)
+
+The independent functional package `@crispstrobe/pc-emulator@0.1.0`
+builds as a 610 kB tarball with browser and Node Worker APIs, TypeScript
+declarations, the same CLI and two optional WASM modules with their sources.
+A clean offline Node 22 installation matched UART, registers and RAM across
+the CLI and API fixture runs. Windowless macOS WebKit ran the installed
+Worker with and without WASM initialization. Deno resolved both type exports.
+Registry publishing and standalone binaries remain open.
+[386 PC package and installation commands](https://github.com/CrispStrobe/bw-board/blob/21717f13149fdce46f0e8a5a0f79d50fde0a628c/packages/pc-emulator/README.md)
+
+Version 0.2 adds a static 386 player to the installed package. It uses
+the functional Worker for local BIOS and disk boot, CGA/VGA display,
+keyboard input, serial output and floppy export. The installed player
+passed the windowless WebKit probe using a timer for display refresh.
+Native installers and integration into the Brickwright Machines dialog
+remain open.
+[386 browser player and test commands](https://github.com/CrispStrobe/bw-board/blob/fe4793ecbbbb049c38fe9de44020c56eabb02753/packages/pc-emulator/README.md#browser-player)
 
 ## Licensing and release evidence
 
