@@ -156,6 +156,15 @@ respectively. This covers the authored CPU fixtures. Wider conformance,
 throughput and more platforms remain open.
 [Porffor build commands and trace evidence](https://github.com/CrispStrobe/bw-board/blob/3e699ef422c1ea704d6f0ad8336cb6c76f626bac/docs/PORTABLE-CPU-PORFFOR.md)
 
+For EMBED-7, both QuickJS CPU probes now match the reference traces as
+relocated macOS arm64 standalone executables of about 1.05 MB each. Three
+runs of fixed W65C02 and Z80 instruction loops matched final state and work
+across Node, Porffor and QuickJS. Median whole-process CPU time was 211 ms
+for Node, 577 ms for Porffor and 4,230 ms for QuickJS. These measurements
+cover the fixed loops. Real guest throughput and input responsiveness
+remain open.
+[QuickJS builds and runtime comparison](https://github.com/CrispStrobe/bw-board/blob/472e2fd284f870832281736121ec601759114aa1/docs/PORTABLE-CPU-QUICKJS.md)
+
 EMBED-6 now has a manually triggered Windows x64 check that builds and
 executes both standalone binaries with their runtime dependencies off PATH.
 The first run is pending.
