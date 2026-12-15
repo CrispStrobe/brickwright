@@ -13,11 +13,12 @@
  */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync, readFileSync, mkdtempSync, writeFileSync, mkdirSync} from 'node:fs';
+import {existsSync, readFileSync, mkdtempSync, writeFileSync, mkdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-import {checkAgainst, output, STABLE_FIELDS, publicSnapshot, requireSnapshotFlag, renderModule, moduleOutput, moduleMirror} from '../scripts/gen-bw-board-census.mjs';
+import {checkAgainst, output, STABLE_FIELDS, publicSnapshot, requireSnapshotFlag, renderModule, moduleOutput, moduleMirror, runClean} from '../scripts/gen-bw-board-census.mjs';
+import {execFileSync} from 'node:child_process';
 import {CENSUS_ROWS, CENSUS_SHA} from '../overlay/scratch-gui/src/lib/bw-matrix/census-snapshot.js';
 import {explain, oracleStatus} from '../overlay/scratch-gui/src/lib/bw-matrix/capabilities.js';
 import {DEVICES, CELLS} from '../overlay/scratch-gui/src/lib/bw-matrix/capabilities.js';
@@ -90,7 +91,7 @@ test('a 2a tier whose oracle CI does not run is recorded or absent, not standing
     const md = readFileSync(join(process.cwd(), 'docs/generated/LANGUAGE-DEVICE-MATRIX.md'), 'utf8');
     for (const entry of recorded) {
         const id = entry.split(' <- ')[1];
-        // 'recorded' = present where the census was read, 'absent' = not even that; both are non-standing.
+        // 'recorded' = shipped in the pinned tree, 'absent' = an optional input outside it; both are non-standing.
         assert.ok(md.includes(`${id} (recorded)`) || md.includes(`${id} (absent)`), `${entry}: the census says CI does not run this oracle, but the generated matrix marks it neither recorded nor absent`);
     }
 });
@@ -214,4 +215,51 @@ test('committed public census carries no local location and refuses a planted on
     planted.rows[0].via = 'EXAMPLE_DIR=/home/example/leak';
     assert.deepEqual(leaks(planted), [planted.rows[0].id], 'leak control bites');
     assert.notDeepEqual(publicSnapshot(planted), planted, 'the committed-file guard would refuse the planted leak');
+});
+
+test('the census is a clean read: only files tracked in the checkout count, never the reading box (T7)', () => {
+    // A stub census probing the shapes that made real reads drift between boxes:
+    // a tracked fixture, a tracked directory, a gitignored corpus inside the tree,
+    // a host file outside it (node itself, like /usr/bin/nasm), $HOME, and an input variable.
+    const dir = mkdtempSync(join(tmpdir(), 'bwb-clean-'));
+    try {
+        mkdirSync(join(dir, 'scripts'));
+        mkdirSync(join(dir, 'sub'));
+        mkdirSync(join(dir, 'ignored'));
+        writeFileSync(join(dir, 'scripts/oracle-census.mjs'), `import {existsSync, writeFileSync} from 'node:fs';
+import {homedir} from 'node:os';
+writeFileSync(process.argv[3], JSON.stringify({
+    tracked: existsSync('tracked.txt'), trackedDir: existsSync('sub'), trackedAbs: existsSync(${JSON.stringify(join(dir, 'sub/x.txt'))}),
+    ignored: existsSync('ignored/corpus.bin'), host: existsSync(process.execPath), home: existsSync(homedir()),
+    env: process.env.I8086_VECTORS ?? null
+}));
+`);
+        writeFileSync(join(dir, 'tracked.txt'), 'x');
+        writeFileSync(join(dir, 'sub/x.txt'), 'x');
+        writeFileSync(join(dir, '.gitignore'), 'ignored/\n');
+        writeFileSync(join(dir, 'ignored/corpus.bin'), 'x');
+        const git = args => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {stdio: 'ignore'});
+        git(['init', '-q']);
+        git(['add', '-A']);
+        git(['commit', '-qm', 'stub']);
+        const read = out => JSON.parse(readFileSync(out, 'utf8'));
+        // Control: run directly, the stub sees the host (the drift this test exists for).
+        const host = join(dir, 'host.json');
+        execFileSync(process.execPath, [join(dir, 'scripts/oracle-census.mjs'), '--snapshot', host],
+            {cwd: dir, env: {...process.env, I8086_VECTORS: '/somewhere'}});
+        assert.deepEqual(read(host), {tracked: true, trackedDir: true, trackedAbs: true, ignored: true, host: true, home: true, env: '/somewhere'},
+            'control: an unconstrained run reports host inputs as present');
+        const clean = join(dir, 'clean.json');
+        const saved = process.env.I8086_VECTORS;
+        process.env.I8086_VECTORS = '/somewhere';
+        try {
+            runClean(dir, ['--snapshot', clean]);
+        } finally {
+            if (saved === undefined) delete process.env.I8086_VECTORS; else process.env.I8086_VECTORS = saved;
+        }
+        assert.deepEqual(read(clean), {tracked: true, trackedDir: true, trackedAbs: true, ignored: false, host: false, home: false, env: null},
+            'a clean read counts tracked files only and passes no census input variable');
+    } finally {
+        rmSync(dir, {recursive: true, force: true});
+    }
 });

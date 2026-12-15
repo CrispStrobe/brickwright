@@ -36,6 +36,7 @@ on:
       - 'packages/scratch-gui/src/lib/code-example-kim1-basic.js'
       - 'packages/scratch-gui/src/lib/crispbasic-compiler.js'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'vendor-pins.json'
       - 'overlay/scratch-gui/static/licenses/bw-packages.sources.json'
@@ -79,6 +80,7 @@ concurrency:
 # upstream qualification, pin-move and release gates.
 jobs:
   upstream_evidence:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -96,6 +98,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: npm run verify:bwboard-ci
   app:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:

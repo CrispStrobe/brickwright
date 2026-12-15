@@ -159,8 +159,9 @@ ${nulls.join('\n')}
 
 Joined from \`docs/generated/bw-board-census.json\` (bw-board \`${census.source.sha.slice(0, 9)}\`, read ${census.source.read}).
 **standing** = bw-board's CI runs the oracle on every push (the census reports bw-board's gates only — a cell whose
-standing check lives in lite's own CI, like the labwired heavy tier, says so in its row); **recorded** = measured once
-on the box the census was read on; **absent** = not present there; a **service** row is reachability, never probed.
+standing check lives in lite's own CI, like the labwired heavy tier, says so in its row); **recorded** = CI does not run it,
+but the input ships in the pinned bw-board tree; **absent** = an optional input outside that tree (vectors, host tools,
+corpora: the census is a clean read and never counts them); a **service** row is reachability, never probed.
 The last column is bw-board's description AS AUTHORED: a stable string, not a re-measured fact.
 
 | census id | kind | status in bw-board's CI | gates in bw-board | what (as authored) |
