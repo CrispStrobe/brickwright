@@ -1,0 +1,419 @@
+{
+  "schema": "bw.workflow-draft-guard-review.v1",
+  "commit": "6b54697e454a2837e3232da6be71c2853994b69b",
+  "subject": "ci: skip draft PRs, build each PR commit once, cancel superseded PR runs",
+  "workflows": {
+    "ack-z80-cpm": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  ack-cpm:\n",
+        "after": "  ack-cpm:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "arcade-controls": [
+      {
+        "before": "    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:arcade')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:arcade')) }}\n",
+        "after": "    if: \"${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:arcade')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:arcade'))) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "arcade-linux-package": [
+      {
+        "before": "    if: >-\n      github.event_name != 'pull_request' ||\n      ((github.event.action != 'labeled' ||\n        contains(fromJSON('[\"ci:arcade\", \"ci:compiler\", \"ci:full\"]'), github.event.label.name)) &&\n       (contains(github.event.pull_request.labels.*.name, 'ci:arcade') ||\n        contains(github.event.pull_request.labels.*.name, 'ci:compiler') ||\n        contains(github.event.pull_request.labels.*.name, 'ci:full')))\n",
+        "after": "    if: \"${{ (github.event_name != 'pull_request' || ((github.event.action != 'labeled' || contains(fromJSON('[\\\"ci:arcade\\\", \\\"ci:compiler\\\", \\\"ci:full\\\"]'), github.event.label.name)) && (contains(github.event.pull_request.labels.*.name, 'ci:arcade') || contains(github.event.pull_request.labels.*.name, 'ci:compiler') || contains(github.event.pull_request.labels.*.name, 'ci:full')))) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "build": [
+      {
+        "before": "  scope:\n",
+        "after": "  scope:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "    if: needs.scope.outputs.basic == 'true'\n",
+        "after": "    if: \"${{ (needs.scope.outputs.basic == 'true') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "    if: always() && github.event_name == 'pull_request'\n",
+        "after": "    if: \"${{ (always() && github.event_name == 'pull_request') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "  guard:\n",
+        "after": "  guard:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "    name: unit (${{ matrix.shard }}/8)\n    needs: scope\n    if: needs.scope.outputs.fast == 'true'\n",
+        "after": "    name: unit (${{ matrix.shard }}/8)\n    needs: scope\n    if: \"${{ (needs.scope.outputs.fast == 'true') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "        gui_pages_upload\t${{ steps['gui_pages_upload'].outcome }}\t${{ steps['gui_pages_upload'].conclusion }}\n    if: needs.scope.outputs.fast == 'true'\n",
+        "after": "        gui_pages_upload\t${{ steps['gui_pages_upload'].outcome }}\t${{ steps['gui_pages_upload'].conclusion }}\n    if: \"${{ (needs.scope.outputs.fast == 'true') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "    if: needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.browser == 'true'\n",
+        "after": "    if: \"${{ (needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.browser == 'true') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "  corpus:\n    needs: scope\n    if: needs.scope.outputs.fast == 'true'\n",
+        "after": "  corpus:\n    needs: scope\n    if: \"${{ (needs.scope.outputs.fast == 'true') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "    if: needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.fpga == 'true'\n",
+        "after": "    if: \"${{ (needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.fpga == 'true') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.guard.outputs.superseded != 'true'\n",
+        "after": "    if: \"${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.guard.outputs.superseded != 'true') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "    if: needs.deploy.outputs.deployed == 'true'\n",
+        "after": "    if: \"${{ (needs.deploy.outputs.deployed == 'true') && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "cardiac-lab": [
+      {
+        "before": "    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cardiac')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cardiac')) }}\n",
+        "after": "    if: \"${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cardiac')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cardiac'))) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "cowgol-em": [
+      {
+        "before": "    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cowgol')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cowgol')) }}\n",
+        "after": "    if: \"${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cowgol')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cowgol'))) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "cp1-qualification": [
+      {
+        "before": "    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cp1')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cp1')) }}\n",
+        "after": "    if: \"${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cp1')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cp1'))) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "crispbasic": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  picobb:\n",
+        "after": "  picobb:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "  electron-cpc:\n",
+        "after": "  electron-cpc:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "  compiler:\n    if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}\n",
+        "after": "  compiler:\n    if: \"${{ (github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic'))) && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "  native:\n    if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}\n",
+        "after": "  native:\n    if: \"${{ (github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic'))) && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "  wasm:\n",
+        "after": "  wasm:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "  portable-cli:\n    if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}\n",
+        "after": "  portable-cli:\n    if: \"${{ (github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic'))) && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "  production:\n",
+        "after": "  production:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "cycle-core-qualification": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  contracts:\n",
+        "after": "  contracts:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cycle-core')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cycle-core')) }}\n",
+        "after": "    if: \"${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cycle-core')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cycle-core'))) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "debugger": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  contracts:\n",
+        "after": "  contracts:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:debugger')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:debugger')) }}\n",
+        "after": "    if: \"${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:debugger')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:debugger'))) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "electron-basic-ii": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  contents: read\n",
+        "after": "  contents: read\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\n"
+      },
+      {
+        "before": "  listings:\n",
+        "after": "  listings:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "electron-controller": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  contents: read\n",
+        "after": "  contents: read\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\n"
+      },
+      {
+        "before": "  catalogue:\n",
+        "after": "  catalogue:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "  controller:\n",
+        "after": "  controller:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "i80386-hdd-gui-actual": [
+      {
+        "before": "    types: [opened, synchronize, reopened, labeled]\n",
+        "after": "    types: [opened, synchronize, reopened, labeled, ready_for_review]\n"
+      },
+      {
+        "before": "    if: github.event_name == 'pull_request' && github.event.action != 'labeled'\n",
+        "after": "    if: \"${{ (github.event_name == 'pull_request' && github.event.action != 'labeled') && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "i80386-native-font-selection": [
+      {
+        "before": "    if: ${{ github.event.action != 'labeled' }}\n",
+        "after": "    if: \"${{ (github.event.action != 'labeled') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "    if: ${{ false && github.event.action == 'labeled' && github.event.label.name == 'x86-native-font-selection-v1' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}\n",
+        "after": "    if: \"${{ (false && github.event.action == 'labeled' && github.event.label.name == 'x86-native-font-selection-v1' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "    if: ${{ github.event.action == 'labeled' && github.event.label.name == 'x86-native-font-selection-v2' && github.actor == 'CrispStrobe' && github.repository_id == '1291854269' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}\n",
+        "after": "    if: \"${{ (github.event.action == 'labeled' && github.event.label.name == 'x86-native-font-selection-v2' && github.actor == 'CrispStrobe' && github.repository_id == '1291854269' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "kim1-app": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  upstream_evidence:\n",
+        "after": "  upstream_evidence:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "  app:\n",
+        "after": "  app:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "llvm-consumer": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  contents: read\n\n",
+        "after": "  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\n"
+      },
+      {
+        "before": "  chromium:\n",
+        "after": "  chromium:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "model-measurements": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}\n",
+        "after": "    if: \"${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "native-installed-qualification": [
+      {
+        "before": "  admission-controls:\n",
+        "after": "  admission-controls:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "    if: >-\n      github.event_name == 'workflow_dispatch' ||\n      (github.event_name == 'pull_request' && !github.event.pull_request.draft &&\n       github.event.pull_request.head.repo.full_name == github.repository)\n",
+        "after": "    if: \"${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "native-linux-deployment": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  deployment:\n",
+        "after": "  deployment:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "pascal-ack-image": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  validate-image:\n",
+        "after": "  validate-image:\n    if: github.event.pull_request.draft != true\n"
+      },
+      {
+        "before": "  build-and-push:\n    if: ${{ github.repository_id == '1291854269' && github.ref_type == 'branch' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}\n",
+        "after": "  build-and-push:\n    if: \"${{ (github.repository_id == '1291854269' && github.ref_type == 'branch' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "  smoke-test:\n",
+        "after": "  smoke-test:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "pascal-p5": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  contents: read\n\n",
+        "after": "  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\n"
+      },
+      {
+        "before": "  replay:\n",
+        "after": "  replay:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "pascal-p6": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  contents: read\n\n",
+        "after": "  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\n"
+      },
+      {
+        "before": "  replay:\n",
+        "after": "  replay:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "pascual-export": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  contents: read\n\n",
+        "after": "  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\n"
+      },
+      {
+        "before": "  export-and-replay:\n",
+        "after": "  export-and-replay:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "production-sw-probe": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}\n",
+        "after": "    if: \"${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "reference-qualified-instrument-controls": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "    if: github.repository_id == '1291854269'\n",
+        "after": "    if: \"${{ (github.repository_id == '1291854269') && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "robot-lab-own-firmware": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository\n",
+        "after": "    if: \"${{ (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "rust-notices": [
+      {
+        "before": "  pull_request:\n    paths:\n      - '.github/workflows/rust-notices.yml'\n      - 'THIRD-PARTY-NOTICES.md'\n      - 'scripts/gen-rust-notices.mjs'\n      - 'test/rust-notices-generator.test.mjs'\n      - 'test/helpers/quiet-console.mjs'\n      - 'package.json'\n      - 'apps/tauri/src-tauri/Cargo.lock'\n      - 'apps/tauri/src-tauri/**/Cargo.toml'\n",
+        "after": "  pull_request:\n    paths:\n      - '.github/workflows/rust-notices.yml'\n      - 'THIRD-PARTY-NOTICES.md'\n      - 'scripts/gen-rust-notices.mjs'\n      - 'test/rust-notices-generator.test.mjs'\n      - 'test/helpers/quiet-console.mjs'\n      - 'package.json'\n      - 'apps/tauri/src-tauri/Cargo.lock'\n      - 'apps/tauri/src-tauri/**/Cargo.toml'\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  check:\n",
+        "after": "  check:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "service-worker-browser": [
+      {
+        "before": "    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:service-worker')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:service-worker')) }}\n",
+        "after": "    if: \"${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:service-worker')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:service-worker'))) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "spike-linux-package": [
+      {
+        "before": "    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:spike')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:spike')) }}\n",
+        "after": "    if: \"${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:spike')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:spike'))) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "tauri": [
+      {
+        "before": "  test:\n    if: >-\n      ${{ (github.event_name != 'workflow_dispatch' || (inputs.spike_prime_only != true && inputs.ev3_only != true)) && (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:tauri')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:tauri'))) }}\n",
+        "after": "  test:\n    if: \"${{ ((github.event_name != 'workflow_dispatch' || (inputs.spike_prime_only != true && inputs.ev3_only != true)) && (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:tauri')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:tauri')))) && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "  e2e:\n    if: >-\n      ${{ (github.event_name != 'workflow_dispatch' || (inputs.spike_prime_only != true && inputs.ev3_only != true)) && (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:tauri')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:tauri'))) }}\n",
+        "after": "  e2e:\n    if: \"${{ ((github.event_name != 'workflow_dispatch' || (inputs.spike_prime_only != true && inputs.ev3_only != true)) && (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:tauri')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:tauri')))) && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "    if: >-\n      ${{ (github.event_name == 'workflow_dispatch' && inputs.spike_prime_only == true) && (github.event.action != 'labeled') }}\n",
+        "after": "    if: \"${{ ((github.event_name == 'workflow_dispatch' && inputs.spike_prime_only == true) && (github.event.action != 'labeled')) && github.event.pull_request.draft != true }}\"\n"
+      },
+      {
+        "before": "    if: >-\n      ${{ (github.event_name == 'workflow_dispatch' && inputs.ev3_only == true) && (github.event.action != 'labeled') }}\n",
+        "after": "    if: \"${{ ((github.event_name == 'workflow_dispatch' && inputs.ev3_only == true) && (github.event.action != 'labeled')) && github.event.pull_request.draft != true }}\"\n"
+      }
+    ],
+    "toolchain-gated-tests": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  toolchain_gated:\n",
+        "after": "  toolchain_gated:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ],
+    "vendor-freshness": [
+      {
+        "before": "  pull_request:\n",
+        "after": "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n"
+      },
+      {
+        "before": "  check:\n",
+        "after": "  check:\n    if: github.event.pull_request.draft != true\n"
+      }
+    ]
+  }
+}

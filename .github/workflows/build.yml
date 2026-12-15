@@ -1743,6 +1743,34 @@ jobs:
   browser:
     needs: [guard, scope]
     if: "${{ (needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.browser == 'true') && github.event.pull_request.draft != true }}"
+    # TWO SHARDS OF ONE BODY. The gates below took 13–15 min in series (two
+    # dispatch runs, 2026-09-06: labwired heavy tier 140 s, 8086 benchmark 107 s,
+    # no-engine-artifact 46 s, AVR offline bench 34 s, debugger recording 30 s,
+    # then ~250 s of everything else) while build took 5.5 and corpus 2.2, so
+    # the run's verdict waited on this job by ~8 min. Each shard installs,
+    # builds and serves for itself (~120 s of runner time, not wall time) and
+    # runs the gates whose `if:` names it: `matrix.shard == 'heavy'` on the five
+    # long ones, `'light'` on the rest. THAT CLAUSE IS THE SHARD LIST — there is
+    # no second list to keep in agreement; test/browser-gate-shards.test.mjs and
+    # the audit step both parse these lines and fail by name on a gate with no
+    # clause (would run in every shard, and upload-artifact v4 refuses the second
+    # artifact of a name), two clauses, a clause naming a shard the matrix lacks
+    # (would never run, and stay green), an empty shard, or a companion step
+    # (upload, follow-up) whose clause differs from its gate's.
+    #
+    # fail-fast is OFF on purpose: the shards are independent, and a red heavy
+    # cancelling light would (a) report light as `cancelled` — the very signal
+    # this fleet misread for a day when the job was hitting its own ceiling —
+    # and (b) leave light's gates neither run nor cleanly skipped for the audit.
+    # The Measure step (workflow_dispatch only, ~90 s) is on light4; on a manual
+    # run that is instrumentation, not a regression in that shard's time.
+    #
+    # SPLIT 2026-12-09: heavy became heavy + heavy2 and light became light +
+    # light2..light4. Run 48399075797 hit the 30-min ceiling in both, with 24
+    # heavy and 113 light gate clauses never reached. Each cut sits at a gate, so
+    # its companions moved with it; no moved step reads a step left behind. The
+    # scope job folds NEED_HEAVY2 into heavy and NEED_LIGHT2..4 into light, and
+    # verify-vercel-main-checks requires the new jobs too.
     name: browser (${{ matrix.shard }})
     strategy:
       fail-fast: false
@@ -5215,7 +5243,7 @@ jobs:
 
   arcade-numeric-authoring:
     name: Arcade numeric authoring (official build)
-    if: "${{ (needs.build.result == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request')) && github.event.pull_request.draft != true }}"
+    if: needs.build.result == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request')
     needs: build
     runs-on: ubuntu-latest
     # A normal run takes 7-9 minutes; a hung browser step otherwise holds
