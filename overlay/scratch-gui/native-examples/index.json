@@ -27316,5 +27316,440 @@
     },
     "kind": "circuit",
     "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-via-gpio-input-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Raw button input · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 Tastereingang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-input/circuit.json",
+      "rom": "crisplib-via-gpio-input/ack-basic.bin",
+      "intro": "crisplib-via-gpio-input/intro.md",
+      "introDE": "crisplib-via-gpio-input/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-gpio-input-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Raw button input · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 Tastereingang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-input/circuit.json",
+      "rom": "crisplib-via-gpio-input/crispbasic.bin",
+      "intro": "crisplib-via-gpio-input/intro.md",
+      "introDE": "crisplib-via-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-input-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Raw button input · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 Tastereingang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-input/circuit.json",
+      "rom": "crisplib-via-gpio-input/logo.bin",
+      "intro": "crisplib-via-gpio-input/intro.md",
+      "introDE": "crisplib-via-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-input-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Raw button input · Cowgol",
+      "de": "CrispLib 65C02/W65C22 Tastereingang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-input/circuit.json",
+      "rom": "crisplib-via-gpio-input/cowgol.bin",
+      "intro": "crisplib-via-gpio-input/intro.md",
+      "introDE": "crisplib-via-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-input-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Raw button input · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 Tastereingang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-input/circuit.json",
+      "rom": "crisplib-via-gpio-input/pascal.bin",
+      "intro": "crisplib-via-gpio-input/intro.md",
+      "introDE": "crisplib-via-gpio-input/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-gpio-output-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Digital LED output · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 Digitaler LED-Ausgang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-output/circuit.json",
+      "rom": "crisplib-via-gpio-output/ack-basic.bin",
+      "intro": "crisplib-via-gpio-output/intro.md",
+      "introDE": "crisplib-via-gpio-output/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-gpio-output-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Digital LED output · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 Digitaler LED-Ausgang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-output/circuit.json",
+      "rom": "crisplib-via-gpio-output/crispbasic.bin",
+      "intro": "crisplib-via-gpio-output/intro.md",
+      "introDE": "crisplib-via-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-output-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Digital LED output · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 Digitaler LED-Ausgang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-output/circuit.json",
+      "rom": "crisplib-via-gpio-output/logo.bin",
+      "intro": "crisplib-via-gpio-output/intro.md",
+      "introDE": "crisplib-via-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-output-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Digital LED output · Cowgol",
+      "de": "CrispLib 65C02/W65C22 Digitaler LED-Ausgang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-output/circuit.json",
+      "rom": "crisplib-via-gpio-output/cowgol.bin",
+      "intro": "crisplib-via-gpio-output/intro.md",
+      "introDE": "crisplib-via-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-output-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Digital LED output · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 Digitaler LED-Ausgang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-output/circuit.json",
+      "rom": "crisplib-via-gpio-output/pascal.bin",
+      "intro": "crisplib-via-gpio-output/intro.md",
+      "introDE": "crisplib-via-gpio-output/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-gpio-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Debounced button and LED · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 Entprellter Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-gpio/ack-basic.bin",
+      "intro": "crisplib-via-gpio/intro.md",
+      "introDE": "crisplib-via-gpio/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-gpio-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Debounced button and LED · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 Entprellter Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-gpio/crispbasic.bin",
+      "intro": "crisplib-via-gpio/intro.md",
+      "introDE": "crisplib-via-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Debounced button and LED · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 Entprellter Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-gpio/logo.bin",
+      "intro": "crisplib-via-gpio/intro.md",
+      "introDE": "crisplib-via-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Debounced button and LED · Cowgol",
+      "de": "CrispLib 65C02/W65C22 Entprellter Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-gpio/cowgol.bin",
+      "intro": "crisplib-via-gpio/intro.md",
+      "introDE": "crisplib-via-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 Debounced button and LED · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 Entprellter Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-gpio/pascal.bin",
+      "intro": "crisplib-via-gpio/intro.md",
+      "introDE": "crisplib-via-gpio/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-pwm-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 LED-PWM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm/circuit.json",
+      "rom": "crisplib-via-pwm/ack-basic.bin",
+      "intro": "crisplib-via-pwm/intro.md",
+      "introDE": "crisplib-via-pwm/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-pwm-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 LED-PWM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm/circuit.json",
+      "rom": "crisplib-via-pwm/crispbasic.bin",
+      "intro": "crisplib-via-pwm/intro.md",
+      "introDE": "crisplib-via-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pwm-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 LED-PWM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm/circuit.json",
+      "rom": "crisplib-via-pwm/logo.bin",
+      "intro": "crisplib-via-pwm/intro.md",
+      "introDE": "crisplib-via-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pwm-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM · Cowgol",
+      "de": "CrispLib 65C02/W65C22 LED-PWM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm/circuit.json",
+      "rom": "crisplib-via-pwm/cowgol.bin",
+      "intro": "crisplib-via-pwm/intro.md",
+      "introDE": "crisplib-via-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pwm-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 LED-PWM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm/circuit.json",
+      "rom": "crisplib-via-pwm/pascal.bin",
+      "intro": "crisplib-via-pwm/intro.md",
+      "introDE": "crisplib-via-pwm/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-pwm-stop-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM stop · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 LED-PWM-Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm-stop/circuit.json",
+      "rom": "crisplib-via-pwm-stop/ack-basic.bin",
+      "intro": "crisplib-via-pwm-stop/intro.md",
+      "introDE": "crisplib-via-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-pwm-stop-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM stop · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 LED-PWM-Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm-stop/circuit.json",
+      "rom": "crisplib-via-pwm-stop/crispbasic.bin",
+      "intro": "crisplib-via-pwm-stop/intro.md",
+      "introDE": "crisplib-via-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pwm-stop-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM stop · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 LED-PWM-Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm-stop/circuit.json",
+      "rom": "crisplib-via-pwm-stop/logo.bin",
+      "intro": "crisplib-via-pwm-stop/intro.md",
+      "introDE": "crisplib-via-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pwm-stop-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM stop · Cowgol",
+      "de": "CrispLib 65C02/W65C22 LED-PWM-Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm-stop/circuit.json",
+      "rom": "crisplib-via-pwm-stop/cowgol.bin",
+      "intro": "crisplib-via-pwm-stop/intro.md",
+      "introDE": "crisplib-via-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pwm-stop-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 LED PWM stop · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 LED-PWM-Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pwm-stop/circuit.json",
+      "rom": "crisplib-via-pwm-stop/pascal.bin",
+      "intro": "crisplib-via-pwm-stop/intro.md",
+      "introDE": "crisplib-via-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   }
 ]

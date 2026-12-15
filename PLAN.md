@@ -475,7 +475,12 @@ Extend board coverage in batches that can be replayed independently.
   current, PWM duty and period, and a low output after the last pulse.
   Verified 25 new picker routes, 75 wired runs, and five edited ZIPs.
   [Micro:bit V2 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-microbit-v2)
-- [ ] Qualify the same lessons on the Z80, 65C02, and STC89 benches. Map each
+- [x] Qualify the 65C02/W65C22 lessons with both the Eater and G-Pascal
+  memory maps. Check the external pull-up, LED current, Timer 1 ticks,
+  PWM waveforms and final low state. Verified 25 picker routes, 75 wired
+  runs, and five edited ZIPs.
+  [65C02 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-65c02-with-w65c22)
+- [ ] Qualify the same lessons on the Z80 and STC89 benches. Map each
   target's available I/O and timing source in the board guide. Use the same
   observable checks and add chip choices as their five firmware routes pass.
 

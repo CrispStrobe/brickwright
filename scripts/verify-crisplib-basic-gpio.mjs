@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {microbitWiredReplayFactory} from './lib/crisplib-microbit-wired-replay.mjs';
+import {viaWiredReplayFactory} from './lib/crisplib-via-i2c-replay.mjs';
 import {avrWiredReplayFactory} from './lib/crisplib-avr-wired-replay.mjs';
 import {stm32WiredReplayFactory} from './lib/crisplib-stm32-wired-replay.mjs';
 import {picoWiredReplayFactory} from './lib/crisplib-pico-wired-replay.mjs';
@@ -10,44 +11,52 @@ import {picoWiredReplayFactory} from './lib/crisplib-pico-wired-replay.mjs';
 const [platform, profile, path, ...requested] = process.argv.slice(2);
 const avr = ['uno', 'nano'].includes(platform);
 const microbit = platform === 'microbit-v2';
+const via = ['eater', 'gpascal'].includes(platform);
 const stm32 = ['stm32f030', 'stm32g030'].includes(platform);
 const lessons = ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop'];
-assert.ok(path && (avr || microbit || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
+assert.ok(path && (avr || via || microbit || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
     'Usage: node scripts/verify-crisplib-basic-gpio.mjs BOARD LESSON FIRMWARE [CASE ...]');
 const button = profile === 'gpio-input' || profile === 'gpio';
 const hasLed = profile !== 'gpio-input';
 const cases = ['cold-boot-1', 'cold-boot-2', ...(button ? ['open-button'] : ['open-led'])];
 assert.ok(requested.every(name => cases.includes(name)), 'Unknown replay case');
-const family = avr ? 'avr' : platform === 'stm32f030' ? 'stm32' : platform;
+const family = avr ? 'avr' : via ? 'via' : platform === 'stm32f030' ? 'stm32' : platform;
 const circuit = avr ? platform + '.json' : 'circuit.json';
 const fixture = JSON.parse(await readFile(new URL('../overlay/scratch-gui/native-examples/crisplib-' +
     family + '-' + profile + '/' + circuit, import.meta.url), 'utf8'));
 const firmware = await readFile(path, avr ? 'utf8' : undefined);
 let replay;
 if (avr) replay = avrWiredReplayFactory(firmware);
+else if (via) replay = viaWiredReplayFactory(platform, firmware);
 else if (microbit) replay = await microbitWiredReplayFactory(firmware);
 else if (stm32) replay = stm32WiredReplayFactory(platform, firmware);
 else replay = await picoWiredReplayFactory(firmware, platform);
-const input = avr ? 'D2' : microbit ? 'P0' : stm32 ? 'PA2' : 'GP2';
-const outputPin = avr ? 'D7' : microbit ? 'P16' : stm32 ? 'PA7' : 'GP13';
-const controller = avr ? 'avr' : microbit ? 'mcu' : stm32 ? 'stm32' : 'pico';
+const input = via ? 'via1.PB5' : avr ? 'D2' : microbit ? 'P0' : stm32 ? 'PA2' : 'GP2';
+const outputPin = via ? 'via1.PB3' : avr ? 'D7' : microbit ? 'P16' : stm32 ? 'PA7' : 'GP13';
+const controller = via ? 'via1' : avr ? 'avr' : microbit ? 'mcu' : stm32 ? 'stm32' : 'pico';
+// These VIA pulses include CPU time between exact counts of Timer 1 ticks.
+const pwmToleranceMs = platform === 'gpascal' ? 8 : via ? 2 : 0.15;
+const traceTimer = via && profile.startsWith('pwm');
 
 async function run(scenario) {
     const data = structuredClone(fixture);
     const openButton = scenario === 'open-button';
     const openLed = scenario === 'open-led';
-    if (openButton) data.wires = data.wires.filter(wire => wire.id !== controller + '-' + input.toLowerCase() + '-button-a');
+    if (openButton) data.wires = data.wires.filter(wire => wire.id !== controller + '-' + input.split('.').at(-1).toLowerCase() + '-button-a');
     if (openLed) data.wires = data.wires.filter(wire => wire.id !== 'ledR-b-led-anode');
     const events = {}, edges = [];
     let prior = 0;
     const timeMs = board => Number(board.getTime()) / 1e6;
-    const {board, output} = await replay(data, {
+    const {board, output, timerTicks} = await replay(data, {
+        traceTimer,
         complete: openButton ? /^PRESS\r?\n/m : /^GPIO[ -](?:OK|ERROR)\r?\n/m,
-        deadlineMs: openButton ? 90 : 500,
+        deadlineMs: via ? (openButton ? 250 : 1000) : (openButton ? 90 : 500),
         wiredPins: [input, outputPin],
+        outputs: [input, outputPin],
+        inputs: [input, outputPin],
         runToDeadline: openButton,
         onSerialLine(board, line) {
-            if (line === 'exit 0') return;
+            if (line === 'exit 0' || line === '\x04') return;
             events[line] = timeMs(board);
             if (line === 'PRESS') {
                 assert.equal(board.readPin(input), 1, 'The released input needs a pull-up');
@@ -59,7 +68,7 @@ async function run(scenario) {
             }
         },
         observe: board => name => {
-            if (!hasLed || name.toUpperCase().split('.').at(-1) !== outputPin) return;
+            if (!hasLed || name.toUpperCase().split('.').at(-1) !== outputPin.split('.').at(-1)) return;
             const level = board.readPin(outputPin);
             if (level === prior) return;
             const current = -board.branchCurrent('led', 'anode');
@@ -72,6 +81,7 @@ async function run(scenario) {
     const lines = output.trim().split(/\r?\n/).filter(line => line && line !== 'exit 0' && line !== '\x04');
     if (openButton) {
         assert.deepEqual(lines, ['PRESS']);
+        assert.ok(!output.includes('\x04'), 'Firmware must keep waiting for the open button');
         assert.deepEqual(edges, []);
         assert.equal(board.readPin(input), 1);
         return {output, edges, events};
@@ -85,6 +95,10 @@ async function run(scenario) {
             assert.deepEqual(levels, [1, 0]);
             assert.ok(events.PRESSED - events.PRESS >= 7.9);
             assert.ok(events.RELEASED - events.RELEASE >= 7.9);
+            if (via) {
+                assert.ok(edges[0].time - events.PRESS >= 7.9);
+                assert.ok(edges[1].time - events.RELEASE >= 7.9);
+            }
         }
     } else if (profile === 'gpio-output') {
         assert.deepEqual(levels, [1, 0, 1]);
@@ -94,19 +108,24 @@ async function run(scenario) {
     } else {
         const widths = profile === 'pwm' ? [20, 20, 60, 60] : [40, 40, 40];
         assert.deepEqual(levels, widths.flatMap(() => [1, 0]));
+        if (traceTimer) {
+            const expected = widths.flatMap(width => [width, 80 - width]);
+            if (profile === 'pwm-stop') expected.push(80);
+            assert.deepEqual(timerTicks, expected);
+        }
         for (const [index, width] of widths.entries()) {
             const rise = edges[2 * index].time;
             const fall = edges[2 * index + 1].time;
-            assert.ok(Math.abs(fall - rise - width) < 0.15, JSON.stringify(edges));
+            assert.ok(Math.abs(fall - rise - width) < pwmToleranceMs, JSON.stringify(edges));
             // Each blocking call starts a new train. The language can do work
             // between trains without changing the configured 80 ms period.
             if (index && width === widths[index - 1])
-                assert.ok(Math.abs(rise - edges[2 * index - 2].time - 80) < 0.15, JSON.stringify(edges));
+                assert.ok(Math.abs(rise - edges[2 * index - 2].time - 80) < pwmToleranceMs, JSON.stringify(edges));
         }
         assert.equal(board.readPin(outputPin), 0);
         if (profile === 'pwm-stop') assert.ok(timeMs(board) - edges.at(-1).time >= 79.9);
     }
-    return {output, edges, events};
+    return traceTimer ? {output, edges, events, timerTicks} : {output, edges, events};
 }
 
 const results = {};

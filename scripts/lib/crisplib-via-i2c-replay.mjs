@@ -15,19 +15,50 @@ const pins = viaI2cPins;
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
+function traceTimer1(adapter) {
+    const {machine} = adapter;
+    const via = machine.chips.via1;
+    const waits = [];
+    const write = via.write.bind(via);
+    via.write = (register, value) => {
+        write(register, value);
+        if (register === 5) {
+            assert.equal(via.t1l, 998, 'Timer 1 reload must be one millisecond at 1 MHz');
+            assert.equal(via.acr & 0xc0, 0x40, 'Timer 1 must free-run without owning PB7');
+            waits.push({start: machine.cycles, ticks: 0});
+        } else if (register === 13 && (value & 0x40)) {
+            const wait = waits.at(-1);
+            const ticks = ++wait.ticks;
+            const elapsed = machine.cycles - wait.start;
+            assert.ok(elapsed >= ticks * 1000 - 10 && elapsed < (ticks + 1) * 1000,
+                `VIA Timer 1 flag ${ticks} cleared at cycle ${elapsed}`);
+        }
+    };
+    return waits;
+}
+
 export function viaWiredReplayFactory(machine, rom) {
     const config = {eater: EATER6502, gpascal: GPASCAL}[machine];
     assert.ok(config, 'Unknown 65C02 machine preset');
     assert.equal(rom.length, 32768);
-    return function replayWired(data, {complete, configure, observe, outputs, inputs}) {
+    return function replayWired(data, {complete, configure, observe, outputs, inputs,
+        deadlineMs = 5000, runToDeadline = false, onSerialLine, traceTimer}) {
         const {board, netlistError} = Circuit.fromJSON(data);
         assert.equal(netlistError, null);
         const adapter = createM6502Adapter({config, rom});
+        const timer = traceTimer ? traceTimer1(adapter) : [];
         let output = '';
         board.setPower(true);
         configure?.(board);
         const onPin = observe?.(board);
-        adapter.onSerial(byte => {output += String.fromCharCode(byte);});
+        let lineStart = 0;
+        adapter.onSerial(byte => {
+            output += String.fromCharCode(byte);
+            if (onSerialLine && byte === 10) {
+                onSerialLine(board, output.slice(lineStart).trim());
+                lineStart = output.length;
+            }
+        });
         adapter.attachBoard({
             advanceTo: time => board.advanceTo(time),
             dueDeviceDeadline: time => board.dueDeviceDeadline(time),
@@ -38,9 +69,9 @@ export function viaWiredReplayFactory(machine, rom) {
                 onPin?.(name, mode, high);
             }
         });
-        for (let ms = 0; ms < 5000 && !complete.test(output) && !output.includes('\x04'); ms += 5)
+        for (let ms = 0; ms < deadlineMs && (runToDeadline || !complete.test(output)) && !output.includes('\x04'); ms += 5)
             adapter.advanceNs(5_000_000);
-        return {board, output, ddrb: adapter.machine.chips.via1.ddrb};
+        return {board, output, ddrb: adapter.machine.chips.via1.ddrb, timerTicks: timer.map(wait => wait.ticks)};
     };
 }
 

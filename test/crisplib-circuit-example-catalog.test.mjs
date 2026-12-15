@@ -391,6 +391,12 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
+            const via = resolveCrispLibGalleryChoice(card, {device: 'eater6502', variant: variant.id});
+            assert.equal(via.example, variant.nativeByDevice.eater6502);
+            assert.equal(via.example.files.circuit, `crisplib-via-${family}/circuit.json`);
+            assert.ok(via.example.files.rom.endsWith('.bin'));
+            assert.equal(via.example.machinePreset,
+                ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
             const microbit = resolveCrispLibGalleryChoice(card, {device: 'microbit', variant: variant.id});
             assert.equal(microbit.example, variant.nativeByDevice.microbit);
             assert.equal(microbit.example.files.circuit, `crisplib-microbit-v2-${family}/circuit.json`);

@@ -251,7 +251,7 @@ const z80Profiles = [
 const viaProfiles = [
     ['gpio-peripherals', shiftAdcLabels('65C02 with W65C22')],
     ['keypad', profileLabels('65C02 with W65C22', 'keypad', '65C02 mit W65C22')],
-    ...standaloneShiftAdcDevices.map(([scenario, label, labelDe]) => [
+    ...[...standaloneShiftAdcDevices, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => [
         scenario, {label: `65C02 with W65C22 · ${label}`, labelDe: `65C02 mit W65C22 · ${labelDe}`}
     ])
 ].map(([scenario, labels]) => ({

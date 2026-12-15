@@ -2260,6 +2260,43 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)
 
+### Standalone basic GPIO and LED PWM on 65C02 with W65C22
+
+The five shared cards offer **6502 Breadboard**. The gallery loads the
+seated 65C02/W65C22 schematic and selects the G-Pascal memory map for ACK
+EM BASIC and ACK Pascal or the Eater memory map for CrispBASIC, CrispLogo,
+and Cowgol.
+
+The 75 wired runs cover two cold boots and one open-wire check per
+lesson and language. PB5 (CrispLib pin 13) has a 10 kΩ external pull-up
+and a switch to ground. PWM and digital output drive PB3 (CrispLib
+pin 11). The replay measures the LED current, the debounced transitions
+with 12 ms of simulated contact bounce, and the low output after the
+last PWM pulse.
+
+The PWM replay checks the exact number of 1 ms W65C22 Timer 1 ticks in
+each high and low delay. CPU work between delays makes the actual
+period slightly longer. Across both PWM lessons, the maximum difference
+from the requested period was 0.245 ms with the Eater builds and
+6.392 ms with the G-Pascal builds.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    machine=eater
+    case "$lang" in ack-basic|pascal) machine=gpascal ;; esac
+    node scripts/verify-crisplib-basic-gpio.mjs "$machine" "$device" \
+      "$examples/crisplib-via-$device/$lang.bin"
+  done
+done
+```
+
+Chromium checked all 25 chip and language choices, including the two
+memory maps. Five edited CrispBASIC ZIPs were rebuilt, imported, and
+replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-basic-gpio-cards.md)
+
 ### Standalone basic GPIO and LED PWM on micro:bit V2
 
 The five shared cards offer **micro:bit** in ACK EM BASIC, CrispBASIC,

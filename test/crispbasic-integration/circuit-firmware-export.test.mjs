@@ -190,6 +190,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'l293d'].map(scenario => `z80-${scenario}`));
     assert.deepEqual(options([{kind: 'w65c02'}]),
         ['gpio-peripherals', 'keypad', '74hc595', '74hc165', 'seven-segment', 'tmp36',
+            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop',
             'lcd20', 'oled-text', 'sh1106-text', 'pcf8574', 'mcp4725',
             'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'l293d'].map(scenario => `via-${scenario}`));
