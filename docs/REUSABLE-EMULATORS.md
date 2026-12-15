@@ -40,6 +40,39 @@ Expose these as explicit capabilities, with independent tests for each mode.
   bw-circuit-ui for circuit-authoring surfaces. Keep Brickwright's project
   format and editor outside the emulator package.
 
+## Standalone delivery
+
+Publish the engine as an ESM package with explicit exports and TypeScript
+declarations. Keep the CPU and functional machine modules independent of
+host filesystem, console and worker APIs. A thin host supplies I/O and a
+clock. The CLI, a browser page and Brickwright all use the same public
+session contract and guest fixtures.
+
+| Deliverable | Initial build path | Qualification |
+| --- | --- | --- |
+| JavaScript library and browser demo | Versioned ESM package and browser build with a Web Worker for machine sessions | Install in a clean Node project and a plain browser page. Keep optional firmware and disks in separately verified packs. |
+| Desktop CLI | Bundle the Node CLI, then package the Node runtime and its worker assets. Evaluate Node single-executable applications for a one-file download. | Run without a system Node installation. Prove worker loading, media paths, file permissions, keyboard, deterministic stop and exit status after relocating the release. |
+| Compact desktop CLI | Prototype a dependency-free 6502 or Z80 CLI using QuickJS and a small host adapter. Use `qjsc` and the target compiler to generate an executable for each target. | Measure binary size, startup and sustained execution against Node. Check terminal behavior and the same CPU/guest fixtures. Pin the QuickJS compiler and runtime together, as its bytecode is version-specific. |
+| Desktop graphical player | Reuse the browser player under Tauri, including display, keyboard, optional audio and explicit media open/save | Package and sign per platform. Test a clean install and all relevant input/display features on each qualified system. |
+| Native embedding | Evaluate a C ABI or WASM package for a qualified portable core when a consumer needs it | Version the ABI, verify bounds and timing, and compare the same guest and trace fixtures with the JavaScript engine. |
+
+Targets start with macOS arm64, Linux x86-64, and Windows x86-64. Add macOS
+x86-64, Linux arm64 and Windows arm64 where builds and clean-machine checks
+are available. Keep Linux libc compatibility explicit. A download matrix
+contains target-specific binaries from a shared source revision alongside
+their checksums and notices. Release builds run on demand after the relevant
+source checks, with target-system smoke tests before publishing.
+
+QuickJS provides its own host interfaces. Replace Node-specific imports
+through an adapter and bundle dynamic modules deliberately. The existing
+386 worker uses a Node adapter today, so begin with the Node package
+there. QuickJS is a size and portability experiment for small cores, with
+throughput measured separately. Tauri hosts the graphical player on the
+platform WebView and keeps the CLI independently installable.
+[QuickJS documentation](https://www.bellard.org/quickjs/quickjs.html)
+[Node single executable applications](https://nodejs.org/api/single-executable-applications.html)
+[Tauri distribution](https://v2.tauri.app/distribute/)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
