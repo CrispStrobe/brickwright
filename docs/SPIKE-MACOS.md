@@ -300,7 +300,9 @@ Claim: [`lanes/2026-10-27-spike-macos-packaging.md`](../lanes/2026-10-27-spike-m
     ([notes/spike-runtime-releases.md](../notes/spike-runtime-releases.md));
   - signs the Renode Mach-O files with the Mac App Store identity, giving the host and
     executable helpers `entitlements-renode-child.plist` (`app-sandbox`, `inherit`,
-    `cs.allow-jit`);
+    `cs.allow-jit`). The Renode host uses the inherited sandbox without Hardened
+    Runtime because macOS 26.2 killed the hardened host during tlib startup. The
+    parent app keeps Hardened Runtime;
   - stages the signed runtime, compiles the app with its executable hash, and checks
     that hash against the bundled host before sealing the app;
   - builds the `.pkg`, then installs it on the hosted runner and runs
