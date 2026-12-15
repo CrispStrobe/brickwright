@@ -240,12 +240,15 @@ for (const language of languages) {
 }
 for (const language of languages) {
     for (const [bench, minimum, maximum] of circuitStopChecks) {
-        test(`${language} Stop releases the shared Circuit during ${bench}`, {timeout: 90000}, async () => {
-            const result = await page.evaluate(([lang, id]) => window.bench.stopBench(lang, id), [language, bench]);
-            const {elapsedMs, ...outcome} = result;
-            assert.ok(elapsedMs >= minimum && elapsedMs <= maximum, `Unexpected stop time ${elapsedMs} ms`);
-            assert.deepEqual(outcome, {status: 'cancelled', stopped: true, powered: false, released: true});
-        });
+        for (const target of bench === 'pwm' ? ['arduino-uno'] : ['arduino-uno', 'pico']) {
+            test(`${language} Stop releases the shared Circuit during ${bench} on ${target}`, {timeout: 90000}, async () => {
+                const result = await page.evaluate(([lang, id, chip]) => window.bench.stopBench(lang, id, chip),
+                    [language, bench, target]);
+                const {elapsedMs, ...outcome} = result;
+                assert.ok(elapsedMs >= minimum && elapsedMs <= maximum, `Unexpected stop time ${elapsedMs} ms`);
+                assert.deepEqual(outcome, {status: 'cancelled', active: true, stopped: true, powered: false, released: true});
+            });
+        }
     }
 }
 for (const language of languages) test(`${language} rejects an I2C bus without pull-ups`, {timeout: 90000}, async () => {
@@ -256,6 +259,25 @@ for (const language of languages) test(`${language} rejects an I2C bus without p
     assert.equal(result.powered, false);
     assert.equal(result.released, true);
 });
+
+for (const language of languages) {
+    for (const target of ['arduino-uno', 'pico']) {
+        test(`${language} exercises I²C switch recovery from editable Code on ${target}`, {timeout: 90000}, async () => {
+            for (const line of ['scl', 'sda']) {
+                for (const released of [false, true]) {
+                    const result = await page.evaluate(args => window.bench.runRecoveryBench(...args),
+                        [language, target, line, released]);
+                    assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+                    const status = result.text.trim();
+                    assert.match(status, released ? /^0$/ : /^-[0-9]+$/);
+                    assert.equal(result.powered, false);
+                    assert.equal(result.released, true);
+                    if (released) assert.equal(result.expander, 251);
+                }
+            }
+        });
+    }
+}
 
 test('A computing ACK guest reaches its instruction limit and releases the Circuit', {timeout: 90000}, async () => {
     const result = await page.evaluate(() => window.bench.exhaustAckBudget());
@@ -386,7 +408,7 @@ if (process.env.CRISPLIB_RESEAT) {
                     [language, target]);
                 const {elapsedMs, ...outcome} = result;
                 assert.ok(elapsedMs >= 2 && elapsedMs <= 16, `Unexpected stop time ${elapsedMs} ms`);
-                assert.deepEqual(outcome, {status: 'cancelled', stopped: true, powered: false, released: true});
+                assert.deepEqual(outcome, {status: 'cancelled', active: true, stopped: true, powered: false, released: true});
             });
         }
     }

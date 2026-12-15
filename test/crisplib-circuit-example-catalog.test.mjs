@@ -27,9 +27,9 @@ test('named CrispBASIC display and servo Stop examples keep the last output visi
 
 test('CrispLib Circuit checks are discoverable as editable Code examples', async () => {
     const rows = codeExampleStage.filter(example => example.crispLibCircuit);
-    assert.equal(rows.length, 186);
+    assert.equal(rows.length, 191);
     assert.equal(new Set(rows.map(example => example.id)).size, rows.length);
-    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 38);
+    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 39);
     for (const row of rows) {
         assert.equal(row.machine, 'arduino-uno');
         assert.ok(codeExampleSurfaces(row).includes('circuit'));
@@ -388,6 +388,25 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             const schematic = artwork.circuits[route.example.id];
             assert.equal(schematic.source, route.example.files.circuit);
             assert.match(await readFile(new URL(schematic.artwork, artworkRoot), 'utf8'), /<svg/);
+        }
+    }
+    const recovery = cardsById.get('crisplib-i2c-recovery');
+    const expander = cardsById.get('crisplib-pcf8574');
+    assert.equal(recovery.variants.length, 5);
+    for (const variant of recovery.variants) {
+        const driver = expander.variants.find(row => row.label === variant.label);
+        const devices = Object.keys(variant.nativeByDevice);
+        assert.deepEqual(new Set(devices), new Set(shiftRegisters.targets));
+        for (const device of devices) {
+            const route = resolveCrispLibGalleryChoice(recovery, {device, variant: variant.id});
+            const native = driver.nativeByDevice[device];
+            assert.equal(route.example.files.rom, native.files.rom);
+            assert.equal(route.example.machinePreset, native.machinePreset);
+            const {path} = resolveExampleBench(route.example, device, route.example.authored);
+            assert.equal(path, resolveExampleBench(native, device, native.authored).path.replace('-pcf8574/', '-i2c-recovery/'));
+            const fixture = JSON.parse(await readFile(new URL(path, root), 'utf8'));
+            assert.deepEqual(fixture.parts.filter(part => part.id.startsWith('hold-')).map(part => part.declName),
+                ['Hold SCL', 'Hold SDA']);
         }
     }
     const gpioMotor = cardsById.get('crisplib-gpio-motor');

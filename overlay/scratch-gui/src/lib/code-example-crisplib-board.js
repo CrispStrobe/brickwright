@@ -20,7 +20,7 @@ const boards = {
     stc89c52rc: {kind: 'mcu', voltage: 5, pin: positions([10, 12, 13, 17, 18, 19, 20, 21, 22, 23]),
         pad: pin => `p${pin >> 3}.${pin & 7}`, power: 'vcc', ground: 'gnd'}
 };
-const fiveVoltI2cBenches = new Set(['pcf8574', 'hd44780']);
+const fiveVoltI2cBenches = new Set(['pcf8574', 'hd44780', 'i2c-recovery']);
 
 const keypadPins = {
     'arduino-uno': 2, 'arduino-nano': 2, 'arduino-mega': 2, pico: 2, stm32f030: 0, stc89c52rc: 8

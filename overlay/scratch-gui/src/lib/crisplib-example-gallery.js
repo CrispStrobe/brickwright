@@ -11,6 +11,7 @@ const nativeTitles = {
     'gpio-peripherals': ['Shift registers, display, and analog input', 'Schieberegister, Anzeige und Analogeingang'],
     'gpio-motor': ['GPIO and motor timing', 'GPIO und Motorsteuerung'],
     'i2c-peripherals': ['I²C peripherals', 'I²C-Peripherie'],
+    'i2c-recovery': ['I²C bus recovery', 'I²C-Buswiederherstellung'],
     'sensor-snapshots': ['I²C sensor snapshots', 'I²C-Sensormessungen'],
     'spi-sensors': ['SPI and I²C peripherals', 'SPI- und I²C-Peripherie'],
     'shift-registers': ['Shift registers and seven-segment digit', 'Schieberegister und Siebensegmentziffer'],

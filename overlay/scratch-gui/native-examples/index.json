@@ -31597,5 +31597,842 @@
       "introDE": "crisplib-stc89-spi-sensors/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-recovery-ack-basic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK EM BASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-recovery/circuit.json",
+      "rom": "crisplib-stc89-pcf8574/ack-basic.ihx",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-recovery-crispbasic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispBASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-recovery/circuit.json",
+      "rom": "crisplib-stc89-pcf8574/crispbasic.ihx",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-recovery-logo",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispLogo",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-recovery/circuit.json",
+      "rom": "crisplib-stc89-pcf8574/logo.ihx",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-recovery-cowgol",
+    "title": {
+      "en": "CrispLib I²C bus recovery · Cowgol",
+      "de": "CrispLib-I²C-Buswiederherstellung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-recovery/circuit.json",
+      "rom": "crisplib-stc89-pcf8574/cowgol.ihx",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-recovery-pascal",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK Pascal",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-recovery/circuit.json",
+      "rom": "crisplib-stc89-pcf8574/pascal.ihx",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico2-i2c-recovery-ack-basic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK EM BASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/ack-basic.elf",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-i2c-recovery-crispbasic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispBASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/crispbasic.elf",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-i2c-recovery-logo",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispLogo",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/logo.elf",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-i2c-recovery-cowgol",
+    "title": {
+      "en": "CrispLib I²C bus recovery · Cowgol",
+      "de": "CrispLib-I²C-Buswiederherstellung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/cowgol.elf",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-i2c-recovery-pascal",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK Pascal",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico2-pcf8574/pascal.elf",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico-i2c-recovery-ack-basic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK EM BASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico-pcf8574/ack-basic.uf2",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-i2c-recovery-crispbasic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispBASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico-pcf8574/crispbasic.uf2",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-i2c-recovery-logo",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispLogo",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico-pcf8574/logo.uf2",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-i2c-recovery-cowgol",
+    "title": {
+      "en": "CrispLib I²C bus recovery · Cowgol",
+      "de": "CrispLib-I²C-Buswiederherstellung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico-pcf8574/cowgol.uf2",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-i2c-recovery-pascal",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK Pascal",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-recovery/circuit.json",
+      "rom": "crisplib-pico-pcf8574/pascal.uf2",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-recovery-ack-basic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK EM BASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-i2c-recovery/uno.json",
+      "rom": "crisplib-avr-pcf8574/ack-basic.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-recovery/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-recovery/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-i2c-recovery-crispbasic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispBASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-i2c-recovery/uno.json",
+      "rom": "crisplib-avr-pcf8574/crispbasic.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-recovery/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-recovery/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-i2c-recovery-logo",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispLogo",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-i2c-recovery/uno.json",
+      "rom": "crisplib-avr-pcf8574/logo.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-recovery/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-recovery/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-i2c-recovery-cowgol",
+    "title": {
+      "en": "CrispLib I²C bus recovery · Cowgol",
+      "de": "CrispLib-I²C-Buswiederherstellung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-i2c-recovery/uno.json",
+      "rom": "crisplib-avr-pcf8574/cowgol.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-recovery/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-recovery/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-i2c-recovery-pascal",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK Pascal",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-i2c-recovery/uno.json",
+      "rom": "crisplib-avr-pcf8574/pascal.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-recovery/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-recovery/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-stm32-i2c-recovery-ack-basic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK EM BASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/ack-basic.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-i2c-recovery-crispbasic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispBASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/crispbasic.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-i2c-recovery-logo",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispLogo",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/logo.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-i2c-recovery-cowgol",
+    "title": {
+      "en": "CrispLib I²C bus recovery · Cowgol",
+      "de": "CrispLib-I²C-Buswiederherstellung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/cowgol.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-i2c-recovery-pascal",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK Pascal",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32-pcf8574/pascal.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-recovery-ack-basic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK EM BASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/ack-basic.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-recovery-crispbasic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispBASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/crispbasic.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-recovery-logo",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispLogo",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/logo.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-recovery-cowgol",
+    "title": {
+      "en": "CrispLib I²C bus recovery · Cowgol",
+      "de": "CrispLib-I²C-Buswiederherstellung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/cowgol.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-recovery-pascal",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK Pascal",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-recovery/circuit.json",
+      "rom": "crisplib-stm32g030-pcf8574/pascal.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-i2c-recovery-ack-basic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK EM BASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-recovery/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/ack-basic.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-i2c-recovery-crispbasic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispBASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-recovery/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/crispbasic.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-i2c-recovery-logo",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispLogo",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-recovery/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/logo.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-i2c-recovery-cowgol",
+    "title": {
+      "en": "CrispLib I²C bus recovery · Cowgol",
+      "de": "CrispLib-I²C-Buswiederherstellung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-recovery/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/cowgol.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-i2c-recovery-pascal",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK Pascal",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-recovery/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574/pascal.hex",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-z80-i2c-recovery-ack-basic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK EM BASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-recovery/circuit.json",
+      "rom": "crisplib-z80-pcf8574/ack-basic.com",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-i2c-recovery-crispbasic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispBASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-recovery/circuit.json",
+      "rom": "crisplib-z80-pcf8574/crispbasic.com",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-i2c-recovery-logo",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispLogo",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-recovery/circuit.json",
+      "rom": "crisplib-z80-pcf8574/logo.com",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-i2c-recovery-cowgol",
+    "title": {
+      "en": "CrispLib I²C bus recovery · Cowgol",
+      "de": "CrispLib-I²C-Buswiederherstellung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-recovery/circuit.json",
+      "rom": "crisplib-z80-pcf8574/cowgol.com",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-i2c-recovery-pascal",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK Pascal",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-recovery/circuit.json",
+      "rom": "crisplib-z80-pcf8574/pascal.com",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-i2c-recovery-ack-basic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK EM BASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-recovery/circuit.json",
+      "rom": "crisplib-via-pcf8574/ack-basic.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-i2c-recovery-crispbasic",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispBASIC",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-recovery/circuit.json",
+      "rom": "crisplib-via-pcf8574/crispbasic.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-i2c-recovery-logo",
+    "title": {
+      "en": "CrispLib I²C bus recovery · CrispLogo",
+      "de": "CrispLib-I²C-Buswiederherstellung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-recovery/circuit.json",
+      "rom": "crisplib-via-pcf8574/logo.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-i2c-recovery-cowgol",
+    "title": {
+      "en": "CrispLib I²C bus recovery · Cowgol",
+      "de": "CrispLib-I²C-Buswiederherstellung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-recovery/circuit.json",
+      "rom": "crisplib-via-pcf8574/cowgol.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-i2c-recovery-pascal",
+    "title": {
+      "en": "CrispLib I²C bus recovery · ACK Pascal",
+      "de": "CrispLib-I²C-Buswiederherstellung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-recovery/circuit.json",
+      "rom": "crisplib-via-pcf8574/pascal.bin",
+      "intro": "crisplib-i2c-recovery/intro.md",
+      "introDE": "crisplib-i2c-recovery/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   }
 ]

@@ -3253,3 +3253,31 @@ rebuilt, imported, and ran on their original circuits.
 
 [Wiring, language sources, and device APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-i2c-workbenches.md) ·
 [Simulator qualification and image hashes](https://github.com/CrispStrobe/CrispLib/blob/main/reports/stc89-i2c-workbench-qualification.md)
+
+## I²C fault recovery and hosted Stop
+
+In **Circuit → Examples → CrispLib I²C bus recovery**, choose a board
+and a language. The card provides ten board-specific schematics and
+reuses the corresponding native PCF8574 firmware. Each schematic has
+separate **Hold SCL** and **Hold SDA** switches on the expander side.
+Stop the simulator, change the switch, and start again to test a clean
+boot with the fault applied or removed.
+
+The 50 native firmware selections ran 200 wired scenarios. A closed
+switch held only its intended line low. After release and restart, the
+trace verified the PCF8574 write, readback, idle voltages, and LED
+current. Chromium exercised all 50 picker choices and both interactive
+switches on each of the ten schematics.
+
+The editable Code lesson uses the named PCF8574 binding in all five
+languages. Its Uno and Pico replays verified reported errors with
+either switch closed, transfer success after release, and cleanup at
+completion. The separate missing-pull-up example remains available.
+
+The hosted Stop replays observed activity on the relevant output or
+bus line before cancelling. The eight peripheral lessons passed on
+Uno and Pico in all five languages. The five Uno PWM checks passed
+as well. The instruction-limit check verified that ACK EM BASIC
+stops at the instruction budget and releases the circuit.
+
+[Instructions, PCF8574 APIs, and CLI replay](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-bus-recovery.md)

@@ -17,6 +17,7 @@ export const peripheralFixtures = Object.freeze({
     'gpio-output': 'crisplib-gpio-bench.json',
     pwm: 'crisplib-gpio-bench.json',
     'bus-held': 'crisplib-i2c-held-bench.json',
+    'i2c-recovery': 'crisplib-i2c-recovery-bench.json',
     motor: 'crisplib-motor-bench.json',
     pcf8574: 'crisplib-i2c-bench.json',
     hd44780: 'crisplib-i2c-bench.json',
@@ -296,7 +297,59 @@ function lcdTextExample (language, device) {
     return format.finish ? format.finish(lines) : lines.join('\n') + '\n';
 }
 
+function i2cRecoverySource (language, device) {
+    const [scl, sda] = remapCrispLibArguments(device, 9, [19, 18]);
+    const args = `${scl}, ${sda}, 32, 251`;
+    switch (language) {
+    case 'basic':
+        return `REM USE CRISPLIB pcf8574
+REM Light the LED through P2 and print the I2C status
+PRINT ;FNCircuitPcf8574Write(${args})
+END
+`;
+    case 'ack-basic':
+        return `10 REM Light the LED through P2 and print the I2C status
+20 SCL%=${scl}: SDA%=${sda}: ADDRESS%=32: OCTET%=251
+30 CALL clbpcf8574write(SCL%, SDA%, ADDRESS%, OCTET%, RESULT%)
+40 PRINT RESULT%
+50 END
+`;
+    case 'logo':
+        return `to check.bus
+  print (clpcf8574write ${scl} ${sda} 32 251)
+end
+
+check.bus
+`;
+    case 'cowgol':
+        return `include "cowgol.coh";
+include "circuit.coh";
+include "peripherals.coh";
+
+var status := ClPcf8574Write(${args});
+if status < 0 then
+    print("-");
+    print_i16((0 - status) as uint16);
+else
+    print_i16(status as uint16);
+end if;
+print_nl();
+`;
+    case 'pascal':
+        return `program checkbus(output);
+var status: integer;
+function ClPcf8574Write(scl, sda, address, octet: integer): integer; extern;
+
+begin
+  status := ClPcf8574Write(${args});
+  writeln(status:1)
+end.
+`;
+    }
+}
+
 export function emCircuitBenchSource (language, bench, verify = false, repeat = false, device = 'arduino-uno') {
+    if (bench === 'i2c-recovery') return i2cRecoverySource(language, device);
     if (bench === 'hd44780' && !verify && !repeat) return lcdTextExample(language, device);
     const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
     const lines = [...format.begin];
@@ -370,6 +423,7 @@ result% = FNcllcdinit(lcdPins%, lcdAddress%, backlight%)`, true];
 }
 
 export function crispBasicBenchSource (bench, verify = false, repeat = false, device = 'arduino-uno') {
+    if (bench === 'i2c-recovery') return i2cRecoverySource('basic', device);
     if (bench === 'hd44780' && !verify && !repeat) {
         const [scl, sda] = remapCrispLibArguments(device, 10, [19, 18]);
         return `REM USE CRISPLIB hd44780

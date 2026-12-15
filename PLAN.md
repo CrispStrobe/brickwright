@@ -595,25 +595,29 @@ needs a compatible wiring, pin budget, and firmware image.
 
 #### Qualify continuous peripherals and fault lessons across board choices
 
-The shared gallery has 38 cards with native firmware in five languages
-on all ten boards. Ten additional cards use the hosted Circuit runtime.
-They cover Stop behavior on eight peripherals, a held I²C line, and the
-ACK EM BASIC instruction limit.
+The shared gallery has 39 cards with native firmware in five languages
+on all ten boards. The eight peripheral Stop cards, the existing
+missing-pull-up fault, and the ACK instruction limit use the hosted
+Circuit runtime.
 
 **Definition of done**
 
-- [ ] Qualify Stop on PCF8574, DS3231, MCP3008, BH1750, AS5600, SSD1306,
-  BMP280, and servo. Test sustained activity and stop during a bus
-  transaction or pulse. Inspect the released I²C or SPI lines, the final
-  display state, or the end of servo pulses as applicable. Add native
-  firmware choices where the simulator can reproduce the stop contract.
-- [ ] Turn the held-bus lesson into an explicit fault and recovery
-  exercise. Replay SCL and SDA separately and verify a valid transfer
-  after release in every offered language and board route.
-- [ ] Keep the instruction-limit lesson scoped to the ACK runtime.
-  Check the visible limit status and released outputs. Explain that
-  runtime requirement in the card so the board picker reflects
-  executable combinations.
+- [x] Add an explicit held-bus and recovery lesson. Replay SCL and SDA
+  separately and verify a valid transfer on a fresh run after release
+  for every native language and board choice. Offer editable Code in
+  the five languages and verify the hosted Uno and Pico routes.
+- [x] Explain the ACK instruction-limit lesson in the card and test the
+  visible limit status and released outputs.
+- [x] Recheck hosted Stop on Uno and Pico for PCF8574, DS3231, MCP3008,
+  BH1750, AS5600, SSD1306, BMP280, and servo. Require observed pin
+  activity before Stop and verify that the clock, power, and pins are
+  released afterward.
+- [ ] Add native Stop routes where firmware can reproduce the stop
+  contract. Exercise a bus transaction or pulse in progress and
+  verify the released I²C or SPI lines, the final display state, or
+  the end of servo pulses as applicable.
+
+[Recovery and Stop qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#i²c-fault-recovery-and-hosted-stop)
 
 #### Publish the qualified Circuit work to GitHub main
 

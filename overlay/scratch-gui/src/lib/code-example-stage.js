@@ -340,10 +340,16 @@ const circuitDiagnostics = [
                 de: 'Das Programm starten und während der Ausführung auf Stopp klicken.'}};
         return circuitLanguages.map(language => circuitExample(lesson, language, bench, true));
     }),
+    ...circuitLanguages.map(language => circuitExample({id: 'i2c-recovery',
+        title: {en: 'CrispLib I²C bus recovery', de: 'CrispLib-I²C-Buswiederherstellung'},
+        description: {en: 'Use either switch to ground one bus line. Run the program to see the status, then release the line and run again.',
+            de: 'Verbinde eine Busleitung über ihren Schalter mit Masse. Führe das Programm aus, um den Status zu sehen. Öffne den Schalter und starte erneut.'}}, language)),
     ...circuitLanguages.map(language => circuitExample({id: 'bus-held',
         title: {en: 'CrispLib I²C without pull-ups', de: 'CrispLib-I²C ohne Pull-ups'}}, language)),
     circuitExample({id: 'instruction-limit',
-        title: {en: 'CrispLib ACK instruction limit', de: 'CrispLib-ACK-Instruktionslimit'}},
+        title: {en: 'CrispLib ACK instruction limit', de: 'CrispLib-ACK-Instruktionslimit'},
+        description: {en: 'Run in Circuit with ACK EM BASIC to see the interpreter stop an infinite loop and release the circuit.',
+            de: 'Führe das Beispiel mit ACK EM BASIC in der Schaltung aus. Der Interpreter beendet die Endlosschleife und gibt die Schaltung frei.'}},
         'ack-basic', 'gpio', false, circuitBudgetSource)
 ];
 

@@ -33,8 +33,9 @@ async function fixture(bench, target = 'arduino-uno') {
     }};
 }
 
-export async function runBench(language, bench, verify = true, source, target = 'arduino-uno', expectedController) {
+export async function runBench(language, bench, verify = true, source, target = 'arduino-uno', expectedController, configure) {
     const {board, runtime} = await fixture(bench, target);
+    configure?.(board);
     const mapping = resolvePortableGpioController(board);
     const terminal = pin => mapping.pinMap.find(entry =>
         entry.pin === remapCrispLibArguments(target, 1, [pin])[0])?.terminal;
@@ -203,15 +204,28 @@ export async function runBench(language, bench, verify = true, source, target = 
         released: board.getPinStates().every(pin => pin.mode === 'input')};
 }
 
+export function runRecoveryBench(language, target, line, released) {
+    return runBench(language, 'i2c-recovery', false, null, target, undefined, board => {
+        board.setControl(`hold-${line}`, 1);
+        if (released) board.setControl(`hold-${line}`, 0);
+    });
+}
+
 export async function stopBench(language, bench, target = 'arduino-uno') {
     const {board, runtime} = await fixture(bench, target);
     const signal = new AbortController();
     const reason = new DOMException('Stopped', 'AbortError');
     const deadline = bench === 'pwm' ? 2000000n : bench === 'servo' ? 1000000n : 150000n;
-    const stop = event => {
+    const controller = resolvePortableGpioController(board);
+    const signalPin = bench === 'pwm' ? 13 : bench === 'servo' ? 9 : bench === 'mcp3008' ? 10 : 19;
+    const logicalPin = remapCrispLibArguments(target, 1, [signalPin])[0];
+    const pad = controller.pinMap.find(entry => entry.pin === logicalPin)?.terminal.toLowerCase();
+    let active = false;
+    board.onChange(event => {
+        if (event.type === 'pin' && event.detail.mode !== 'input' &&
+            event.detail.pin.toLowerCase().replace(/^uno\./, '') === pad) active = true;
         if (event.type === 'time' && board.getTime() >= deadline) signal.abort(reason);
-    };
-    board.onChange(stop);
+    });
     let status;
     if (language === 'crispbasic') {
         const runner = createCrispBasicRunner({circuit: {runtime}});
@@ -227,7 +241,7 @@ export async function stopBench(language, bench, target = 'arduino-uno') {
     }
     const elapsedMs = Number(board.getTime()) / 1e6;
     await new Promise(resolve => setTimeout(resolve, 20));
-    return {status, elapsedMs, stopped: Number(board.getTime()) / 1e6 === elapsedMs, powered: board.powered,
+    return {status, active, elapsedMs, stopped: Number(board.getTime()) / 1e6 === elapsedMs, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};
 }
 
