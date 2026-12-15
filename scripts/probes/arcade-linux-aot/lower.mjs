@@ -1516,7 +1516,7 @@ game_continue_after_tile_move(${resume});`));
         if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported sprite assignment.');
         const api = name(form.expression);
         const preparesSong = music.preparesBackgroundSong(form);
-        if (startupProcedure(form)) {
+        if (startupProcedure(form) || blocksOnMusic(form)) {
             startupScript(statement);
         } else if (preparesSong || isPauseUntil(form) || suspends(form)) {
             const resume = 'arcade_resume_start_' + startupWaits.length;
@@ -2275,6 +2275,17 @@ arcade_resume_${step}:;`);
     });
     const wallHandlers = contactHandlers(wallHits, 'wall', 'wall');
     const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile');
+    const startupContinuationSafety = new Map();
+    if (startupWaits.some(wait => wait.script)) {
+        let safe = true;
+        for (let index = file.statements.length - 1; index >= 0; index--) {
+            const statement = file.statements[index];
+            startupContinuationSafety.set(statement, safe);
+            if (!ts.isFunctionDeclaration(statement) && !ts.isModuleDeclaration(statement)) {
+                safe = safe && canResumeMusicUnderDialog([statement]);
+            }
+        }
+    }
     const startup = startupWaits.map(({resume, next, beginScore, script}, index) => {
         const code = ['static ' + functionCode(resume, dispatch([
             ...(beginScore ? [beginScore] : []),
@@ -2282,7 +2293,9 @@ arcade_resume_${step}:;`);
         ]))];
         if (script) {
             const {symbol, statement, scope} = script;
-            const fiber = {fields: [], steps: 0, startup: true, symbol, predicates: []};
+            const continueUnderDialog = startupContinuationSafety.get(statement);
+            const fiber = {fields: [], steps: 0, startup: true, symbol, predicates: [],
+                musicUnderDialog: canResumeMusicUnderDialog([statement])};
             const effects = statements({statements: [statement]}, scope, true, false, false, fiber);
             const locals = `${symbol}_locals`;
             code.push(...fiberStep(fiber, symbol, effects), 'static ' + functionCode(symbol + '_start', [
@@ -2290,7 +2303,7 @@ arcade_resume_${step}:;`);
                     `static struct ${locals} locals;`,
                     `locals = (struct ${locals}){0};`
                 ] : []),
-                `game_start_startup_script(${symbol}_step, ${fiber.fields.length ? '&locals' : 'NULL'}, ${resume});`
+                `game_start_startup_script(${symbol}_step, ${fiber.fields.length ? '&locals' : 'NULL'}, ${resume}, ${continueUnderDialog});`
             ]));
         }
         return code;

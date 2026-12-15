@@ -3287,10 +3287,11 @@ struct arcade_fiber {
     uint64_t due, order, timeout;
     unsigned step;
     struct arcade_button_queue queue;
-    bool repeat, after_frame, controller;
+    bool repeat, after_frame, controller, continue_under_dialog;
 };
 static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
 static bool frame_callbacks_pending, frame_music_ready;
+static void (*blocked_startup_resume)(void);
 static uint64_t fiber_order;
 static struct arcade_fiber *tile_motion_fiber;
 
@@ -3335,9 +3336,11 @@ static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog) {
     run_resumed_fiber(fiber);
 }
 
-void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void)) {
+void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void),
+        bool continue_under_dialog) {
     if (hud.game_over) return;
-    startup_script = (struct arcade_fiber){.run = run, .continuation = resume, .locals = locals};
+    startup_script = (struct arcade_fiber){.run = run, .continuation = resume, .locals = locals,
+        .continue_under_dialog = continue_under_dialog};
     run(&startup_script);
 }
 
@@ -3410,8 +3413,12 @@ static void release_fiber(struct arcade_fiber *fiber) {
 void game_fiber_complete(struct arcade_fiber *fiber) {
     if (fiber == &startup_script) {
         void (*resume)(void) = fiber->continuation;
+        const bool wait_for_dialog = dialog_busy() && !fiber->continue_under_dialog;
         startup_script = (struct arcade_fiber){0};
-        if (!hud.game_over) resume();
+        if (!hud.game_over) {
+            if (wait_for_dialog) blocked_startup_resume = resume;
+            else resume();
+        }
         return;
     }
     if (fiber == &frame_script) {
@@ -3562,6 +3569,11 @@ static void resume_dialog_waiters(uint64_t millis) {
 static void update(SDL_Renderer *renderer, uint64_t millis) {
     tick_music(millis);
     resume_dialog_waiters(millis);
+    if (blocked_startup_resume && !dialog_busy() && !hud.game_over) {
+        void (*resume)(void) = blocked_startup_resume;
+        blocked_startup_resume = NULL;
+        resume();
+    }
     if (frame_music_ready && !dialog_busy() && !physics.active && !hud.game_over) {
         frame_music_ready = false;
         frame_script.run(&frame_script);

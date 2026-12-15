@@ -176,12 +176,27 @@ The headless replay is
 shared and separate dismissals, and independent frame and background
 continuations.
 
+## Startup music beneath an independent dialog
+
+Top-level blocking scores and scores inside startup loops use the same
+resumable startup script. A completed score can release local arithmetic,
+sprite position changes and another dialog beneath a separate prompt.
+The startup block and the remaining top-level statements are checked
+independently. If the remaining statements depend on the current scene,
+startup waits for the prompt to close before applying those effects.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-startup-music-overlap.mjs
+<new-output-directory>`. It compares a top-level score followed by a
+nested dialog and a startup loop that completes beneath a separate
+prompt. A native trace also checks the dismissal boundary for deferred
+scene-dependent effects.
+
 ## Remaining work
 
 - Qualify other scene-changing operations when music resumes under an
   independent modal. Scripts that depend on the pushed scene still
-  defer those effects. Startup music still needs qualification in this
-  scenario.
+  defer those effects.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

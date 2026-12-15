@@ -1063,7 +1063,7 @@ test('Arcade lowers a blocking fixed melody with a source-ordered startup contin
     const c = lowerArcadeProbe(source, 'music.ts');
     assert.match(c, /\{0, 6000, 1, 988, 988, 1, 1, 0\}/);
     assert.match(c, /\{6000, 18000, 1, 1319, 1319, 1, 1, 0\}/);
-    assert.match(c, /game_play_score\(&arcade_score_\d+, false, true, -1, arcade_resume_start_0\)/);
+    assert.match(c, /game_play_score_fiber\(&arcade_score_\d+, true, -1, fiber, 1, true\)/);
     assert.match(c, /arcade_registration_0 = true/);
     assert.match(c, /if \(!arcade_registration_0\) return;/);
 });
@@ -1225,7 +1225,7 @@ marker.x = 40
 `, 'startup-loop.ts');
     assert.match(result, /struct arcade_startup_script_\d+_locals/);
     assert.match(result, /game_move\(0, locals->value_\d+, 0\);[\s\S]*?game_fiber_wait_for_tile\(fiber, 1\)/);
-    assert.match(result, /game_start_startup_script\(arcade_startup_script_\d+_step, &locals, arcade_resume_start_\d+\)/);
+    assert.match(result, /game_start_startup_script\(arcade_startup_script_\d+_step, &locals, arcade_resume_start_\d+, (?:true|false)\)/);
 });
 
 test('Arcade accepts a startup procedure call before its declaration', () => {
@@ -1346,6 +1346,20 @@ control.runInParallel(function () {
         /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
     assert.match(lowerArcadeProbe(source.replace('control.runInParallel', 'tiles.setTilemap(null)\ncontrol.runInParallel')),
         /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+});
+
+test('Arcade qualifies startup music and the following startup effects separately', () => {
+    const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+marker.x += 3
+game.showLongText("Ready", DialogLayout.Bottom)
+`;
+    const safe = lowerArcadeProbe(source, 'startup-overlap.ts');
+    assert.match(safe, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.match(safe, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, true\)/);
+    const guarded = lowerArcadeProbe(source.replace('marker.x += 3', 'scene.setBackgroundColor(7)'), 'startup-overlap.ts');
+    assert.match(guarded, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.match(guarded, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, false\)/);
 });
 
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {
