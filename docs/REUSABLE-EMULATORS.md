@@ -197,6 +197,15 @@ Its two timing pairs disagreed on whether the candidate saved CPU under a
 changing host load. Use the same probe for the quiet-host follow-up.
 [FreeDOS comparison and probe](https://github.com/CrispStrobe/bw-board/commit/944c79aa77ec86a511d0fb0c19c7f8730ff332ba)
 
+The first EMBED-3 CLI runs the functional 386 Worker from a bw-board checkout.
+It accepts local BIOS, floppy and ATA media, schedules raw keyboard and COM1
+input, streams serial output, and saves the display, floppy and final state.
+The Bochs legacy BIOS booted an authored floppy in the VGA profile and emitted
+its marker. All 15 focused CLI and Worker tests passed on macOS arm64 with
+Node 22. The independently distributed package and additional PC generations
+remain open.
+[386 PC runner usage](https://github.com/CrispStrobe/bw-board/blob/76bc444ce0c803758e62501959b531be0918982a/docs/PORTABLE-386-PC-RUNNER.md)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
