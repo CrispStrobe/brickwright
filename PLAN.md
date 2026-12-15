@@ -146,35 +146,61 @@ Start here if you are picking up `integrate/dec9-wiring-gate` (PR #2637). This s
 the whole handoff; the history behind it is in `lanes/2026-12-09-wiring-gate.md` and
 `docs/CODE-ROUTE-REGRESSION-PLAN.md` ("Functional matrix run, 2026-12-10").
 
-### Checkpoint 2026-12-15 (read this first)
+### Checkpoint 2026-12-15, evening (read this first)
 
-Merged since 2026-12-11: brickwright #2784 (87cf51cbc), #2747 (2faa35228); bw-circuit-ui
-#241 (fa996cfb); sb3-creator #306 (6978b0d0, main green again) and #307 (3cb21642, siblings
-at bw-board 0d5c4eb6 / bw-circuit-ui e6154446; all four lab measurements pass, including
-the steam-train hiss); bw-board #887 (1134d45e, closes #885).
+**Merged since 2026-12-11.**
+- brickwright #2784 (87cf51cbc) and #2747 (2faa35228). Both were red only because their branches
+  were behind main.
+- bw-circuit-ui #241 (fa996cfb): seat by device. This is task 5.
+- sb3-creator #306 (6978b0d0) put sb3-creator main back to green. #307 (3cb21642) moved its siblings
+  to bw-board 0d5c4eb6 and bw-circuit-ui e6154446.
+- bw-board #887 (1134d45e) closed #885: `setTone()` now reaches a sounder through series resistors,
+  and a 440 Hz square reads 440.00 Hz.
 
-Open, each waiting only on GitHub's queue (the free-tier account had about 290 queued runs).
-Main has no required checks, so merge by hand with `gh pr merge <n> --merge`, never
-`--auto`, once every check is success, skipped or neutral; if main has moved and the PR
-conflicts, merge main in first:
-- **brickwright #2805** (`fix/matrix-open-cases`): the matrix harness fixes and the full
-  matrix results (tasks 2-4), plus this checkpoint.
-- **brickwright #2781** (`feat/wired-386dx-machines`, head 2631d0969): main merged in, pins
-  moved to bw-board fd543317a6 / bw-circuit-ui dc30669e7a (first merges containing both
-  lines). The PR's checkpoint comment has the details.
-- **sb3-creator #308**: speakers seated with a 220 ohm series resistor (task 7), on bw-board
-  1134d45e. Every check green, then merge.
-- **brickwright #2786** belongs to the CAD session; leave it to them.
+**Main is red since 6b54697e45.** That commit ("ci: skip draft PRs, build each PR commit once,
+cancel superseded PR runs", [skip ci]) is deliberate and stays. It reformatted workflow files that
+byte-checking tests read. Measured on main, 25 tests in 10 files fail with it and pass without it:
+- rust-notices-generator;
+- crispbasic-cad-ci and crispbasic-compiler-webpack-ci;
+- i80386-hdd-gui-actual and i80386-hdd-gui-browser-setup;
+- ack-service-workflows;
+- pin-move-chain;
+- official-gui-runner-producer;
+- model-api-protocol;
+- held-legacy-concurrency.
 
-New red on main, unowned: **6b54697e45** (CI draft guards) reformatted workflow files whose
-bytes tests check. Locally about 33 tests fail against main, among them `pin-move-chain`,
-`i80386-hdd-gui-*`, `ack-service-workflows`, `crispbasic-cad-ci` and `rust-notices`. See
-task 10.
+Eight further failures predate that commit: the six Linux-only `i80386-hdd-gui-actual` tests on macOS,
+and one each in `fetch-pinning` and `gate-shapes`. The fix is in progress on branch
+`fix/workflow-byte-tests-6b54697` (task 10). It teaches the projections the draft-guard form and
+leaves sealed files alone. Any PR that merges main in inherits these failures until the fix lands.
 
-Main's Build (permissive base) has not completed since 77d78cfc5 (red). Each later merge
-cancelled the previous run. The robot-lab groups that were red there were repaired by
-#2790 to #2797 (CAD session), and two waits in
-`scripts/lib/sim-lab-measurement-experiments-gate.mjs` (lines 28 and 117) are still known flaky.
+**Open PRs in this lane.** Merge each by hand once every check is success, skipped or neutral:
+`gh pr merge <n> --merge`. Never use `--auto`: main has no required checks, so auto-merge merges
+immediately. If main has moved and the PR conflicts, merge main in first.
+
+| PR | State | Next step |
+|---|---|---|
+| brickwright #2805 `fix/matrix-open-cases` | Matrix harness fixes, full matrix results (tasks 2-4) and this checkpoint. Checks queued. | Merge when green. |
+| brickwright #2781 `feat/wired-386dx-machines` | Red only through 6b54697e45, inherited when main was merged in. Pins bw-board fd543317 and bw-circuit-ui dc30669e. | After task 10 lands: merge main in, wait for green, merge. Do this **before** #2803, whose pins descend from these. |
+| sb3-creator #308 | Speakers seated behind 220 ohm (task 7), on bw-board 1134d45e. Red: `lab-npn-horn-follower` reads pitch 0 Hz (expected 895), `lab-one-transistor-radio` earphone 0.48 mA rms (expected 0.745), `lab-noise-hiss`, and the "8 ohm" coil wording, which the claim checker reads as a bench resistor. | Being fixed. The first three look like a bw-board #887 regression: speaker and earphone samples are taken only from accepted transient steps, so analogue-driven sounders lose their samples. That needs a bw-board PR and a pin bump on #308; then merge. |
+
+**Owned by other sessions; leave alone.**
+- #2798, #2802 and #2803 belong to the "circuit-to-schematic converter" session. Its #2803 waits for
+  #2781 to land.
+- #2786 belongs to the CAD session. It waits for task 10 before merging main in.
+- #2800 and #2801 are drafts.
+
+**Main's Build (permissive base)** has not completed since 77d78cfc5, which was red, because each
+merge cancels the previous run. The robot-lab groups that were red there were repaired by #2790 to
+#2797. Two waits in `scripts/lib/sim-lab-measurement-experiments-gate.mjs` (lines 28 and 117) are
+still known to be flaky.
+
+**Resources.**
+- The Mac is shared and often saturated. Check `uptime` and `memory_pressure` before heavy work.
+- Put bulky scratch on `/Volumes/PortableSSD/mac-offload`.
+- Run heavy batch jobs on Colab CPU VMs (`~/code/colab_usage.md`); this is how the full matrix ran.
+  Afterwards `colab sessions` must be empty and `colab usage` must show 0.00/hr.
+- The GitHub Actions free tier is the bottleneck: on 2026-12-15 about 290 runs were queued.
 
 ### Where it stands (2026-12-11)
 
@@ -292,7 +318,8 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    entries are deleted.
    **2026-12-15:** sb3-creator #308 regenerates them: pin -> 220 ohm -> speaker -> GND, in the seven
    lessons (72 device benches, 19 flat twins). bw-board #887 lets `setTone()` reach a sounder
-   through series resistors and reads pitch correctly (440 Hz square = 440.00 Hz). Remaining:
+   through series resistors and reads pitch correctly (440 Hz square = 440.00 Hz). #308 is red
+   on three analogue-driven sound labs (see the checkpoint table), being fixed in bw-board. Remaining:
    merge #308, then adopt that sb3-creator main in brickwright (`scripts/sync-sb3creator.mjs`,
    pins, `LIVE_X86_SB3` in `test/pin-move-chain.test.mjs`, `test/lego-spike-roundtrip.test.mjs`)
    and delete all speaker entries from `seated-part-matches-declared-name.test.mjs`. That test
@@ -318,6 +345,8 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
     projection should accept the guarded form, or whether a sealed history needs a new dated
     entry; sealed files must not be edited.
     *Done when:* those tests pass on main and the CI workflows touching them are green.
+    **In progress 2026-12-15** on `fix/workflow-byte-tests-6b54697`. After it merges, tell the
+    CAD session (#2786) and merge main into #2781.
 
 11. **Work the full-matrix failures.**
     27 rows fail (337 cases): see "Full sharded matrix, 2026-12-15" in
