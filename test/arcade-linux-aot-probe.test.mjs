@@ -1444,6 +1444,23 @@ control.runInParallel(function () {
     assert.match(lowerArcadeProbe(retained), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
 });
 
+test('Arcade can animate and stop sprites during music continuations under a dialog', () => {
+    const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+control.runInParallel(function () {
+    music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+    let badge = sprites.create(img\`66\`, SpriteKind.Food)
+    animation.runImageAnimation(badge, [img\`33\`, img\`44\`], 40, true)
+})
+music.play(music.tonePlayable(880, 200), music.PlaybackMode.UntilDone)
+animation.stopAnimation(animation.AnimationTypes.ImageAnimation, marker)
+`;
+    const c = lowerArcadeProbe(source, 'modal-animation.ts');
+    assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.match(c, /game_start_ref_image_animation\(locals->arcade_local_sprite_/);
+    assert.match(c, /game_stop_image_animation\(0\)/);
+    assert.match(c, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, true\)/);
+});
+
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {
     const source = `
         music.play(music.melodyPlayable(music.jumpUp), music.PlaybackMode.UntilDone)

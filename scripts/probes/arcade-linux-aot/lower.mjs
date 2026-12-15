@@ -2048,6 +2048,7 @@ arcade_resume_${step}:;`);
         'scene.backgroundColor', 'scene.setBackgroundColor', 'scene.setBackgroundImage', 'scene.addBackgroundLayer',
         'scene.centerCameraAt', 'scene.cameraFollowSprite', 'scene.cameraProperty', 'scene.cameraLeft', 'scene.cameraTop',
         'scene.cameraShake',
+        'animation.runImageAnimation', 'animation.stopAnimation',
         'game.setDialogTextColor', 'game.setDialogFrame', 'game.setDialogCursor'
     ]);
 

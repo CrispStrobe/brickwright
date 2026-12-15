@@ -257,10 +257,22 @@ Run `node scripts/probes/arcade-linux-aot/verify-modal-projectiles.mjs
 <new-output-directory>` to compare launch position, motion, removal,
 nested suspension and launch during camera shake against MakeCode.
 
+## Image animation under independent dialogs
+
+A music continuation can start, replace or stop an image animation in
+the active scene. A dialog can animate one of its own sprites or a
+sprite in a covered scene. Each animation belongs to the scene that
+started it. Covering a dialog pauses its animation clock. Dismissing it
+discards its animations, and a restored scene resumes from its own clock.
+
+Run `node scripts/probes/arcade-linux-aot/verify-modal-animations.mjs
+<new-output-directory>` to compare animation timing, stop and replacement,
+nested scene ownership, and reopening a dialog against MakeCode.
+
 ## Remaining work
 
 - Model retained sprite references across dialog dismissal and qualify
-  animation and lifecycle APIs in dialog scenes.
+  movement animation and sprite lifecycle callbacks in dialog scenes.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

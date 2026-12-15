@@ -13,7 +13,7 @@
 #include <string.h>
 
 enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = ARCADE_AUDIO_RATE, FRAME_PERIOD_MS = 20 };
-enum { CONDITION_POLL_MS = 50 };
+enum { CONDITION_POLL_MS = 50, MAX_DIALOG_DEPTH = 8 };
 
 static const uint32_t palette[] = {
     0x000000, 0xffffff, 0xff2121, 0xff93c4, 0xff8135, 0xfff609, 0x249ca3, 0x78dc52,
@@ -51,7 +51,8 @@ static struct arcade_sprite {
     bool has_lifespan;
     unsigned flags, obstacles, dialog_depth;
     bool alive, clipping, destroying;
-    struct image_animation animation;
+    // A scene can animate a sprite belonging to a covered scene.
+    struct image_animation animations[MAX_DIALOG_DEPTH + 1];
 } sprites[MAX_SPRITES];
 // Each live slot occurs once, ordered by when its current sprite was created.
 static unsigned creation_order[MAX_SPRITES], draw_count;
@@ -681,23 +682,26 @@ void game_set_lifespan(unsigned slot, int32_t remaining) {
 
 void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
         unsigned count, unsigned interval, bool loop) {
-    sprites[slot].animation = (struct image_animation){
+    sprites[slot].animations[current_dialog_depth()] = (struct image_animation){
         .frames = frames, .last_frame = UINT64_MAX, .count = count, .interval = interval, .loop = loop
     };
 }
 
 void game_stop_image_animation(unsigned slot) {
-    sprites[slot].animation.frames = NULL;
+    sprites[slot].animations[current_dialog_depth()].frames = NULL;
 }
 
-static const char *null_animation_source;
-static int null_animation_line;
+static struct {
+    const char *source;
+    int line;
+} missing_animation_target[MAX_DIALOG_DEPTH + 1];
 
 void game_start_ref_image_animation(struct arcade_sprite_ref ref, const struct arcade_image *const *frames,
         unsigned count, unsigned interval, bool loop, const char *source, int line) {
     if (!ref.generation) {
-        null_animation_source = source;
-        null_animation_line = line;
+        const unsigned depth = current_dialog_depth();
+        missing_animation_target[depth].source = source;
+        missing_animation_target[depth].line = line;
     } else if (live_sprite_ref(ref)) {
         game_start_image_animation(ref.slot, frames, count, interval, loop);
     }
@@ -708,20 +712,21 @@ void game_stop_ref_image_animation(struct arcade_sprite_ref ref, const char *sou
     if (live_sprite_ref(ref)) game_stop_image_animation(ref.slot);
 }
 
-static void update_animations(uint64_t delta) {
-    if (null_animation_source) {
-        SDL_SetError("%s:%d: Arcade image animation has no sprite", null_animation_source, null_animation_line);
+static void update_animations(unsigned depth, uint64_t delta) {
+    if (missing_animation_target[depth].source) {
+        SDL_SetError("%s:%d: Arcade image animation has no sprite",
+            missing_animation_target[depth].source, missing_animation_target[depth].line);
         fail("Advance Arcade image animation");
     }
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         struct arcade_sprite *sprite = &sprites[slot];
-        struct image_animation *animation = &sprite->animation;
+        struct image_animation *animation = &sprite->animations[depth];
         if (!animation->frames) continue;
         animation->elapsed += delta;
         const uint64_t frame = animation->elapsed / animation->interval;
         if (!animation->loop && frame >= animation->count) {
-            game_stop_image_animation(slot);
+            animation->frames = NULL;
             continue;
         }
         if (frame == animation->last_frame) continue;
@@ -2631,7 +2636,7 @@ static const unsigned char splash_frame_pixels[] = {
 static const struct arcade_image splash_frame = {3, 3, splash_frame_pixels};
 
 enum { MAX_DIALOG_TITLE = 160, MAX_DIALOG_TEXT = 2048, MAX_FINISH_TEXT = 120 };
-enum { MAX_DIALOG_DEPTH = 8, MAX_DIALOG_WAITERS = 16 };
+enum { MAX_DIALOG_WAITERS = 16 };
 
 struct arcade_dialog {
     struct arcade_camera camera;
@@ -2644,7 +2649,7 @@ struct arcade_dialog {
     bool splash, active, tile_wait;
     unsigned page, cursor_tick, ink, drawn_page, drawn_cursor_tick;
     bool advance_latched, back_latched;
-    uint64_t opened_at, splash_updated_at, poll_origin, motion_millis;
+    uint64_t opened_at, splash_updated_at, poll_origin, frame_at;
     unsigned splash_hold_ms;
     int splash_offset;
 };
@@ -2671,10 +2676,12 @@ static unsigned current_dialog_depth(void) {
     return dialog.active ? dialog_parent_count + 1 : 0;
 }
 
-static void release_dialog_sprites(void) {
+static void release_dialog_scene(void) {
     const unsigned depth = current_dialog_depth();
+    missing_animation_target[depth].source = NULL;
     for (unsigned index = draw_count; index > 0; index--) {
         const unsigned slot = creation_order[index - 1];
+        sprites[slot].animations[depth].frames = NULL;
         if (sprites[slot].dialog_depth == depth) game_destroy(slot);
     }
 }
@@ -2873,7 +2880,7 @@ static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arc
         .advance_latched = true, .back_latched = true,
         .poll_origin = !dialog_parent_count && last_dialog_poll && clock_millis - last_dialog_poll < CONDITION_POLL_MS ?
             last_dialog_poll : clock_millis,
-        .splash_updated_at = clock_millis, .splash_hold_ms = 2000, .motion_millis = clock_millis
+        .splash_updated_at = clock_millis, .splash_hold_ms = 2000, .frame_at = clock_millis
     };
     struct arcade_dialog_buffer title = {dialog.text, 0, splash ? MAX_DIALOG_TITLE + 1 : MAX_DIALOG_TEXT + 1};
     game_dialog_append_text(&title, text, __FILE__, __LINE__);
@@ -3328,9 +3335,7 @@ static void destroy_offscreen_sprites(unsigned depth, int64_t camera_x, int64_t 
     }
 }
 
-static void advance_dialog_motion(unsigned depth) {
-    const int millis = (int)smaller64(clock_millis - dialog.motion_millis, MAX_TIME_STEP);
-    dialog.motion_millis = clock_millis;
+static void advance_dialog_motion(unsigned depth, int millis) {
     const int steps = motion_steps(millis);
     if (!steps) return;
     for (unsigned index = 0; index < draw_count; index++) {
@@ -3354,15 +3359,24 @@ static void advance_dialog_motion(unsigned depth) {
     }
 }
 
-static void draw_dialog_stack(SDL_Renderer *renderer, unsigned page) {
+static void advance_dialog_frame(void) {
+    const uint64_t delta = clock_millis - dialog.frame_at;
+    dialog.frame_at = clock_millis;
+    const unsigned depth = current_dialog_depth();
+    advance_dialog_motion(depth, (int)smaller64(delta, MAX_TIME_STEP));
+    update_animations(depth, delta);
+}
+
+static void draw_dialog_frame(SDL_Renderer *renderer, unsigned page) {
+    const unsigned depth = current_dialog_depth();
+    update_camera(&dialog.camera);
+    destroy_offscreen_sprites(depth, dialog.camera.draw_x, dialog.camera.draw_y);
+    // Animations in the active dialog may change a covered sprite's image.
+    draw(renderer);
     for (unsigned index = 0; index < dialog_parent_count; index++) {
         struct arcade_dialog *parent = &dialog_parents[index];
         draw_dialog(renderer, parent, index + 1, parent->drawn_page, false);
     }
-    const unsigned depth = current_dialog_depth();
-    advance_dialog_motion(depth);
-    update_camera(&dialog.camera);
-    destroy_offscreen_sprites(depth, dialog.camera.draw_x, dialog.camera.draw_y);
     draw_dialog(renderer, &dialog, depth, page, true);
 }
 
@@ -3693,11 +3707,12 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
         const unsigned page = dialog.page, parent_count = dialog_parent_count;
+        advance_dialog_frame();
         update_dialog_input();
         frame_millis = millis;
         if (dialog.active) {
-            draw(renderer);
-            draw_dialog_stack(renderer, parent_count == dialog_parent_count ? page : dialog.page);
+            if (parent_count != dialog_parent_count) advance_dialog_frame();
+            draw_dialog_frame(renderer, parent_count == dialog_parent_count ? page : dialog.page);
             return;
         }
         // The restored scene renders immediately with zero scene-time delta.
@@ -3748,8 +3763,8 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     resume_physics();
     const uint64_t delta = physics.delta;
     if (tile_frame_suspended) {
-        draw(renderer);
-        draw_dialog_stack(renderer, dialog.page);
+        advance_dialog_frame();
+        draw_dialog_frame(renderer, dialog.page);
         return;
     }
     // Probe inputs can advance the frame without advancing physics time.
@@ -3760,13 +3775,13 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         }
         observe_overlaps();
     }
-    update_animations(delta);
+    update_animations(0, delta);
     arcade_tick(scene_millis);
     if (dialog.active || frame_script.run) {
         frame_callbacks_pending = true;
         if (dialog.active) {
-            draw(renderer);
-            draw_dialog_stack(renderer, dialog.page);
+            advance_dialog_frame();
+            draw_dialog_frame(renderer, dialog.page);
         } else if (fiber_order) tick_fibers(millis, true);
         return;
     }
@@ -3827,11 +3842,11 @@ static void update_dialog_input(void) {
                 .resume = dialog.resume, .fiber = dialog.fiber, .tile_wait = dialog.tile_wait,
                 .due = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS
             };
-            release_dialog_sprites();
+            release_dialog_scene();
             if (dialog_parent_count) {
                 dialog = dialog_parents[--dialog_parent_count];
                 dialog.splash_updated_at = clock_millis;
-                dialog.motion_millis = clock_millis;
+                dialog.frame_at = clock_millis;
                 // The restored dialog sees the same held buttons on its first update.
                 update_dialog_input();
             } else {
