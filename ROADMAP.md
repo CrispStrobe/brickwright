@@ -53,17 +53,6 @@ has been fixed on #2637. The remaining work (two Mega CrispBASIC cases,
 wired-button stimulus, the full sharded run, the upstream ESP8266 seat
 fix) is scoped with definitions of done in PLAN.md, "Checkpoint 2026-12-11".
 
-**Update 2026-12-15.**
-- The full sharded matrix has run on Colab: 6,158 cases on 304 rows; 5,321 pass, 500 are
-  unavailable and 337 fail on 27 rows.
-- The two Mega cases and the AVR button lessons pass.
-- The ESP8266 seat fix has landed upstream (bw-circuit-ui #241).
-- Speakers are now seated behind a series resistor (sb3-creator #308, still red on three sound
-  labs).
-- Main is red since 6b54697e45, which broke the byte-checking workflow tests (task 10).
-
-The current state, the open PRs and the tasks are in PLAN.md, "Checkpoint 2026-12-15, evening".
-
 ## Main green and production deploy — handoff 2026-12-11
 
 Start with [the handoff](docs/HANDOFF-2026-12-11-MAIN-GREEN.md): it says where
