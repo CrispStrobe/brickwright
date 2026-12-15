@@ -31,6 +31,7 @@ try {
         const box = await key.boundingBox();
         const slot = await gallery.getByTestId(`bw-ctl-widget-${name}`).boundingBox();
         assert.ok(box.width <= slot.width + 1 && box.height <= slot.height + 1, `${name} fits its slot`);
+        assert.ok(Math.abs(box.width - box.height) <= 1, `${name} stays round`);
     }
     await gallery.waitForFunction(() => window.__brickwrightStore.getState().scratchGui.vm.runtime
         .circuitBoard?.getDeviceState('oled1')?.fb);
@@ -69,6 +70,8 @@ try {
     await gallery.waitForFunction(() => Number(window.__brickwrightStore.getState().scratchGui.vm.runtime
         .getTargetForStage().lookupVariableByNameAndType('entry', '')?.value) === 3);
     await gallery.waitForFunction(readDisplay, [0, 34, 99, 73, 73, 127, 54, 0]);
+    await tap('keyAC', 'entry', 0);
+    await gallery.waitForFunction(readDisplay, [0, 62, 127, 73, 69, 127, 62, 0]);
     await gallery.getByTestId('bw-ctl-mode-edit').click();
     await gallery.getByTestId('bw-ctl-widget-key1').focus();
     const hideLabel = gallery.getByTestId('bw-ctl-insp-hideLabel');

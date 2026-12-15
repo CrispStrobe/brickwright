@@ -722,8 +722,18 @@ function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayo
         observer.observe(el);
         return () => observer.disconnect();
     }, [machine]);
-    const sx = (!machine && L.w && natural && natural.w) ? L.w / natural.w : 1;
-    const sy = (!machine && L.h && natural && natural.h) ? L.h / natural.h : 1;
+    let sx = (!machine && L.w && natural) ? L.w / natural.w : 1;
+    let sy = (!machine && L.h && natural) ? L.h / natural.h : 1;
+    let insetX = 0;
+    let insetY = 0;
+    if (widget.type === 'button' && natural && !machine) {
+        // Fit the whole card without distorting the round key or its legend.
+        const scale = L.w && L.h ? Math.min(sx, sy) : L.w ? sx : sy;
+        sx = scale;
+        sy = scale;
+        if (L.w) insetX = (L.w - natural.w * scale) / 2;
+        if (L.h) insetY = (L.h - natural.h * scale) / 2;
+    }
 
     const begin = (e, kind) => {
         if (kind !== 'move') e.stopPropagation();
@@ -829,7 +839,8 @@ function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayo
                 style={{
                     display: 'inline-block', width: machine ? '100%' : 'max-content', height: machine ? '100%' : undefined,
                     transformOrigin: 'top left',
-                    transform: (sx !== 1 || sy !== 1) ? ('scale(' + sx + ', ' + sy + ')') : undefined,
+                    transform: (sx !== 1 || sy !== 1 || insetX || insetY)
+                        ? `translate(${insetX}px, ${insetY}px) scale(${sx}, ${sy})` : undefined,
                 }}
             >
                 {children}
