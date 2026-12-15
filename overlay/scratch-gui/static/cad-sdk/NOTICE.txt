@@ -10,6 +10,13 @@ retained. These files have no imports from Scratch or the LEGO simulation.
 The new solid model, worker, integration adapter and UI are independent code.
 No Layerling code/assets/translations are included.
 
+Adapted from ldraw-stl by its author:
+- packages/geometry/src/ldraw/ and apps/mcp/ldraw-library.mjs are adapted from
+  https://github.com/CrispStrobe/ldraw-stl at defa2e2 (published under MPL-2.0). Its sole author and
+  copyright holder, CrispStrobe, contributes the adaptation to CrispCAD under BSD-3-Clause.
+  No LDraw library file comes with this code; what users import from the LDraw.org Parts Library is
+  CC BY and keeps its credits (docs/LDRAW.md).
+
 Adapted kernelCAD source (MIT):
 - packages/core/src/gears/spurGear.ts and spurGearPairMath.ts
 - packages/geometry/src/analysis/meshBvh.ts, meshClosestPoint.ts, minWall.ts and
@@ -34,7 +41,7 @@ Adapted kernelCAD source (MIT):
   different point counts, ported from CrispStrobe/crispcad-kernel-lab
   `src/modeling/backends/smlib/compatibleSections.ts` at c61e505eb (same licence and copyright
   header; import paths and local types changed)
-- library/kcad-catalog/: the 2,402 catalog models of CrispStrobe/crispcad-kernel-lab at 13c378e8d
+- library/kcad-catalog/: the 2,402 catalog models of CrispStrobe/crispcad-kernel-lab at c847a2212
   (`catalog/kits/*/*.kcad.ts`, each declaring CC0-1.0 in meta()) as type-stripped scripts, and
   their preview renders (`catalog/previews/`, images of those CC0 models) downscaled into WebP
   sprites; see docs/MODEL-LIBRARY.md, "Kernel lab catalog". CC0 needs no notice; the source
@@ -46,6 +53,12 @@ Adapted kernelCAD source (MIT):
   `import3mf.ts` and `import3mfPackage.ts` at f7451981b (MIT header retained; modified to return
   coloured triangle soups for mesh bodies instead of OCCT solids, as the file states); the OBJ
   reader and writer in that file are original
+- packages/editor/src/drawing-ordinate-spread.ts: the ordinate label spreading of dimension sets
+  (`spreadOrdinateCoords`), ported from CrispStrobe/crispcad-kernel-lab (kernelCAD upstream)
+  `src/kernel/backends/occt/drawingDimensionSets.ts` at 57cf804f7 (MIT header retained; renamed);
+  the set layout around it (packages/editor/src/drawing-dimension-set.ts) is original and only
+  follows that file's ideas (one origin extension line, baselines stacked by distance, jogged
+  ordinate leaders)
 Unless a line above names another revision, these are copied from w1ne/kernelCAD-web commit
 964fa6cfe94ecf16c2c44b94770846ae23665d82 with their SPDX/copyright headers retained; each file states what was modified
 (import paths, local types and, for spurGear.ts, a local error renderer). They do
@@ -1371,6 +1384,13 @@ retained. These files have no imports from Scratch or the LEGO simulation.
 The new solid model, worker, integration adapter and UI are independent code.
 No Layerling code/assets/translations are included.
 
+Adapted from ldraw-stl by its author:
+- packages/geometry/src/ldraw/ and apps/mcp/ldraw-library.mjs are adapted from
+  https://github.com/CrispStrobe/ldraw-stl at defa2e2 (published under MPL-2.0). Its sole author and
+  copyright holder, CrispStrobe, contributes the adaptation to CrispCAD under BSD-3-Clause.
+  No LDraw library file comes with this code; what users import from the LDraw.org Parts Library is
+  CC BY and keeps its credits (docs/LDRAW.md).
+
 Adapted kernelCAD source (MIT):
 - packages/geometry/src/analysis/meshBvh.ts, meshClosestPoint.ts, minWall.ts and
   fdmOrientation.ts
@@ -1630,10 +1650,10 @@ or copied, and they add no dependency (see docs/IGES-IMPORT.md).
 
 Runtime dependencies:
 - `@brickwright/cad-core` 0.1.0 (this repository, BSD-3-Clause).
-- `@crispcad/exact-kernel` 0.1.12 from the CrispCAD kernel lab
-  (https://github.com/CrispStrobe/crispcad-kernel-lab, release `exact-kernel-v0.1.12`,
-  tarball `crispcad-exact-kernel-0.1.12.tgz`, SHA-256
-  2586383f7c6ac6fe123db45ab8f3ef197503ba79c4d11f0990086b739699f03c), declared
+- `@crispcad/exact-kernel` 0.1.14 from the CrispCAD kernel lab
+  (https://github.com/CrispStrobe/crispcad-kernel-lab, release `exact-kernel-v0.1.14`,
+  tarball `crispcad-exact-kernel-0.1.14.tgz`, SHA-256
+  e2e521e3e6301b3488cb623d4a6de1fb83919eda63e79e57c26da32563d1405f), declared
   `MIT AND Apache-2.0`, copyright CrispCAD contributors. It has no runtime dependencies.
   Its `dist/` prebundles:
   - smlibwasm 0.6.2 (`@classcad/smlibwasm`), MIT, copyright 2026 AWV Informatik AG,
@@ -1692,9 +1712,9 @@ Runtime dependencies:
   (MIT / University of Illinois-NCSA). Preserve their upstream notices when
   redistributing a runtime build.
 - fflate 0.8.3, MIT, copyright Arjun Barrett.
-- Optional exact B-rep kernel: `@crispcad/exact-kernel` 0.1.12 from the CrispCAD
+- Optional exact B-rep kernel: `@crispcad/exact-kernel` 0.1.14 from the CrispCAD
   kernel lab (https://github.com/CrispStrobe/crispcad-kernel-lab, release
-  `exact-kernel-v0.1.12`), MIT AND Apache-2.0, copyright CrispCAD contributors. It
+  `exact-kernel-v0.1.14`), MIT AND Apache-2.0, copyright CrispCAD contributors. It
   prebundles smlibwasm 0.6.2 (`@classcad/smlibwasm`, MIT, copyright 2026 AWV
   Informatik AG), built from source by the lab with recorded provenance and
   without its OFL font, with SMLib and its SM_API wrapper from USD BRep

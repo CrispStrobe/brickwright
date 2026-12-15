@@ -17,6 +17,28 @@ Ubuntu 24.04 runner in [run 36404517587](https://github.com/CrispStrobe/brickwri
 Run `npm run bench:board-targets` to repeat them; set `LABWIRED_WASM` and
 `LABWIRED_CORE` to add the heavy-tier rows.
 
+## Execution modes in machine manifests
+
+A `brickwright-media.json` manifest can explicitly choose the machine it
+needs. A wiring lesson can set `"executionMode": "wired"` and
+`"circuit": {"ref": "circuits/eater6502-bench"}`, using the actual Circuit
+example ID. Machines opens that example through the Circuit tab. A missing
+reference or unavailable Circuit editor reports an error without booting
+the manifest's media.
+
+Use `"executionMode": "functional"` for a virtual PC or OS-media example.
+Older manifests that omit the field continue to use the functional
+route. Authors who deliberately want the existing content-based choice can
+set `"executionMode": "auto"`. It picks the circuit when the manifest
+provides one and has no bootable slot, and otherwise uses the functional
+route. Publish a separate functional configuration when a wiring lesson
+also has a virtual alternative.
+
+The wired route and solver choice are separate. A compiled solver can
+replace the reference solver for qualified observations without changing
+the authored wiring requirement. Clock stepping controls which phases
+are visible to a lesson.
+
 ## Functional 386 performance
 
 Improve Brickwright's functional 386 on its existing browser and desktop
