@@ -70,11 +70,29 @@ The headless replay is
 <new-output-directory>`. It compares the tile-triggered update,
 tile-triggered interval and direct-dialog cases with pinned PXT.
 
+## Startup moves and authored procedures
+
+A top-level startup move made after a modal tile handler is registered
+can wait for the handler and the remaining tile contacts. Subsequent
+initializers and registrations run once after the move returns.
+A normal move resumes initialization immediately.
+
+An authored procedure that moves a sprite can suspend inside a
+resumable callback. Its typed arguments are evaluated once, in source
+order. Each call site retains its own parameters and local values
+until the move returns. The caller continues only after the remaining
+procedure statements finish.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-startup-procedure-dialogs.mjs
+<new-output-directory>`. It compares startup moves and procedure calls
+from both controller and frame callbacks with pinned PXT.
+
 ## Remaining work
 
-- Extend caller suspension to startup and moves through authored
-  procedures. Also cover controller handlers that combine a
-  tile-triggering move with blocking music.
+- Extend caller suspension to moves inside startup control flow and
+  procedure calls at startup. Qualify controller handlers that combine
+  a tile-triggering move with blocking music.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

@@ -236,6 +236,7 @@ void game_set_dialog_glyphs(const struct arcade_dialog_glyph *glyphs, size_t cou
 void game_set_dialog_text_color(int32_t ink);
 void game_set_dialog_art(bool frame, const struct arcade_image *image);
 void game_hold_tile_dialog(void);
+void game_continue_after_tile_move(void (*resume)(void));
 void game_dialog_splash(const char16_t *title, const char16_t *subtitle, void (*resume)(void));
 void game_dialog_text(const char16_t *text, enum arcade_dialog_layout layout, void (*resume)(void));
 

@@ -281,10 +281,30 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         type: 'number', code: node ? integerExpression(node, scope) : defaults[index]
     })), emit);
     const music = arcadeMusic(ts, {name, call, integer, refuse}, projectFiles);
-    const startupMaySuspend = file.statements.some(statement => ts.isExpressionStatement(statement) &&
-        ts.isCallExpression(statement.expression) && (music.waits(statement.expression) ||
-        music.preparesBackgroundSong(statement.expression) || isPause(statement.expression) ||
-        isPauseUntil(statement.expression) || isDialog(statement.expression)));
+    const firstTileDialog = file.statements.find(statement => {
+        if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) return false;
+        const form = statement.expression;
+        const callback = form.arguments[2];
+        return name(form.expression) === 'scene.onOverlapTile' && callback &&
+            (ts.isFunctionExpression(callback) || ts.isArrowFunction(callback)) && ts.isBlock(callback.body) &&
+            callback.body.statements.some(effect => ts.isExpressionStatement(effect) && isDialog(effect.expression));
+    });
+    const tileDialogs = Boolean(firstTileDialog);
+    const isStartupMove = (statement, form) => firstTileDialog && statement.pos > firstTileDialog.pos && isExplicitMove(form);
+    const startupMaySuspend = file.statements.some(statement => {
+        if (!ts.isExpressionStatement(statement)) return false;
+        const form = statement.expression;
+        return isStartupMove(statement, form) || (ts.isCallExpression(form) &&
+            (music.waits(form) || music.preparesBackgroundSong(form) || isPause(form) || isPauseUntil(form) || isDialog(form)));
+    });
+    const startupMove = (statement, form, code) => {
+        if (isStartupMove(statement, form)) {
+            const resume = 'arcade_resume_start_' + startupWaits.length;
+            start.push(located(statement, `${code}
+game_continue_after_tile_move(${resume});`));
+            startupWaits.push({resume, next: start.length});
+        } else start.push(located(statement, code));
+    };
     const registrationFlags = [];
     function registerDispatch (statement) {
         if (!startupMaySuspend) return null;
@@ -1443,7 +1463,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         const property = setSpriteProperty(form, globals);
         if (property) {
-            start.push(located(statement, property));
+            startupMove(statement, form, property);
             continue;
         }
         if (ts.isBinaryExpression(form) && ts.isIdentifier(form.left)) {
@@ -1582,12 +1602,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         } else {
             const operation = visualCall(form, globals);
             if (!operation) refuse(form, `Arcade operation ${api} is outside this probe.`);
-            start.push(located(statement, operation));
+            startupMove(statement, form, operation);
         }
     }
     for (const procedure of functions.values()) {
         procedure.scope = new Map(globals);
         procedure.parameters = procedure.definition.parameters.map(node => values.parameter(node, procedure.scope));
+        procedure.moves = tileDialogs && containsOperation(procedure.definition.body, isExplicitMove);
     }
 
     function addContact (handlers, api, kind, callback, statement, image) {
@@ -1656,6 +1677,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const api = name(node.expression);
         return api === 'tiles.placeOnTile' || api === 'tiles.placeOnRandomTile' ||
             (ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'setPosition');
+    }
+
+    function maySuspendOnMotion (node) {
+        return isExplicitMove(node) || (ts.isCallExpression(node) && functions.get(name(node.expression))?.moves);
     }
 
     function containsOperation (node, predicate) {
@@ -1826,6 +1851,19 @@ if (game_has_ended()) goto arcade_script_end;`;
             modalCheckpoint(code, fiber, 'game_fiber_wait_for_tile') : code;
     }
 
+    let procedureCallCount = 0;
+    function inlineMovingProcedure (procedure, nodes, args, fiber) {
+        const scope = new Map(procedure.scope);
+        const site = procedureCallCount++;
+        const bindings = procedure.parameters.map((parameter, index) => {
+            const value = {...parameter, symbol: `${parameter.symbol}_call_${site}`};
+            persistFiberValue(fiber, value);
+            scope.set(value.name, value);
+            return located(nodes[index], `${value.symbol} = ${args[index].code};`);
+        });
+        return body([...bindings, ...statements(procedure.definition.body, scope, false, false, false, fiber)]);
+    }
+
     function statements (block, scope, callback = false, allowTone = false, inLoop = false, fiber = null) {
         return block.statements.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
@@ -1923,6 +1961,7 @@ arcade_resume_${step}:;`);
                         const type = procedure.parameters[position].type;
                         return {type, code: values.requireType(argument, values.expression(argument, scope), type)};
                     });
+                    if (fiber && procedure.moves) return located(statement, inlineMovingProcedure(procedure, nodes, args, fiber));
                     const invocation = sequence(nodes, args, ordered => `${procedure.symbol}(${ordered.join(', ')})`);
                     return located(statement, invocation + '; if (game_has_ended()) goto arcade_script_end;');
                 }
@@ -1951,16 +1990,14 @@ arcade_resume_${step}:;`);
         `void ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
     const declared = [...globals.values()].map(value => `static ${values.cType(value.type)} ${value.symbol};`);
     const procedures = [...functions.values()].map(procedure => {
-        const effects = statements(procedure.definition.body, procedure.scope);
+        const effects = statements(procedure.definition.body, new Map(procedure.scope));
         return functionCode(procedure.symbol, [
             ...procedure.parameters.map(value => `(void)${value.symbol};`),
             ...effects, ...cleanup(effects)
         ], procedure.parameters);
     });
-    const tileDialogs = tileOverlaps.some(({callback}) => callback.body.statements.some(statement =>
-        ts.isExpressionStatement(statement) && isDialog(statement.expression)));
     const frameCanSuspend = [...intervals, ...updates].some(({block}) =>
-        containsOperation(block, node => isDialog(node) || (tileDialogs && isExplicitMove(node))));
+        containsOperation(block, node => isDialog(node) || (tileDialogs && maySuspendOnMotion(node))));
     const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true} : null;
     const frameEffects = block => statements(block, new Map(globals), true, false, false, frameFiber);
     const ticks = intervals.flatMap(({period, block, ready}, index) => {
@@ -2023,7 +2060,7 @@ arcade_resume_${step}:;`);
         const symbol = 'arcade_' + event;
         const handler = handlers.get(event);
         if (!handler) return [functionCode(symbol, [])];
-        const explicitMotion = tileDialogs && containsOperation(handler.block, isExplicitMove);
+        const explicitMotion = tileDialogs && containsOperation(handler.block, maySuspendOnMotion);
         const blocking = explicitMotion && containsOperation(handler.block, node =>
             ts.isCallExpression(node) && music.waits(node));
         if (containsPause(handler.block) || (explicitMotion && !blocking)) {

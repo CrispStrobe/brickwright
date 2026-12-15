@@ -1189,6 +1189,30 @@ test('Arcade resumes authored frame effects in order after tile or direct dialog
         /Pause is supported in startup, controller and background scripts/);
 });
 
+test('Arcade splits startup after a move with source-ordered tile registrations', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-frame-dialog-game.ts', import.meta.url), 'utf8');
+    const startup = source.slice(0, source.indexOf('controller.B.onEvent')) + 'hero.x += 3\nmarker.x = 40\n';
+    const result = lowerArcadeProbe(startup, 'startup-move.ts');
+    assert.equal(result.match(/game_continue_after_tile_move\(/g)?.length, 2);
+    assert.match(result, /game_register_tile_overlap\(1000,[^;]+;[\s\S]*?game_move\(0, 3, 0\);[\s\S]*?game_continue_after_tile_move\(arcade_resume_start_\d+\)/);
+    assert.match(result, /static void arcade_resume_start_\d+\(void\)[\s\S]*?game_set_axis\(1, true, 40\)/);
+});
+
+test('Arcade persists authored procedure parameters at the resumable call site', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-frame-dialog-game.ts', import.meta.url), 'utf8');
+    const withProcedure = source.replace('controller.B.onEvent', `function advance(distance: number) {
+    let extra = distance * 10
+    hero.x += distance
+    distance += 1
+    points += distance + extra
+}
+controller.B.onEvent`).replace('    hero.vx = 450', '    advance(3)');
+    const result = lowerArcadeProbe(withProcedure, 'procedure-move.ts');
+    assert.match(result, /locals->value_\d+_call_0 = 3;/);
+    assert.match(result, /game_move\(0, locals->value_\d+_call_0, 0\);[\s\S]*?game_fiber_wait_for_tile\(fiber, 1\)/);
+    assert.match(result, /arcade_resume_1:;[\s\S]*?locals->value_\d+_call_0 = .*locals->value_\d+_call_0/);
+});
+
 test('Arcade lowers spatial expressions while retaining checked integer bindings', () => {
     const source = `
         const actor = sprites.create(img\`2 2 2\`, SpriteKind.Player)

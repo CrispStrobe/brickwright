@@ -1191,6 +1191,7 @@ void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
 }
 
 static bool tile_frame_suspended;
+static void (*tile_startup_resume)(void);
 static struct {
     unsigned handlers, slot;
     int32_t column, row;
@@ -2769,6 +2770,12 @@ void game_hold_tile_dialog(void) {
     if (dialog.active) tile_frame_suspended = true;
 }
 
+void game_continue_after_tile_move(void (*resume)(void)) {
+    if (hud.game_over) return;
+    if (tile_frame_suspended) tile_startup_resume = resume;
+    else resume();
+}
+
 void game_dialog_splash(const char16_t *title, const char16_t *subtitle, void (*resume)(void)) {
     open_dialog(title, subtitle, ARCADE_DIALOG_CENTER, true, resume);
 }
@@ -3419,6 +3426,11 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
                 if (!tile_frame_suspended) continue_tile_contacts();
             }
             if (!tile_frame_suspended) resume_modal_fiber(&tile_motion_fiber);
+            if (!tile_frame_suspended && tile_startup_resume) {
+                void (*continue_startup)(void) = tile_startup_resume;
+                tile_startup_resume = NULL;
+                if (!hud.game_over) continue_startup();
+            }
         }
     }
     // Timed resumes can affect the next draw. Background starts and repeat
