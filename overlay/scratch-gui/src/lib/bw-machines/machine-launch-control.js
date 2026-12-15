@@ -16,3 +16,17 @@ export function createMachineLaunchControl ({isCurrent, signal}) {
         }
     };
 }
+
+/** Finish a wired launch on the Circuit tab without substituting a virtual PC. */
+export async function openConfiguredCircuit(result, openExample, signal) {
+    if (signal?.aborted || result?.mode === 'cancelled') return false;
+    if (result?.mode !== 'wired') return result;
+    const ref = result.activated?.circuit?.ref;
+    const id = typeof ref === 'string' ? ref.replace(/^circuits\//, '') : '';
+    if (!id) throw new Error('Missing Circuit example ID.');
+    if (typeof openExample !== 'function') throw new Error(`Circuit editor unavailable for ${id}.`);
+    const opened = await openExample(id, false, {signal, isCurrent: () => !signal?.aborted});
+    if (signal?.aborted) return false;
+    if (opened === false) throw new Error(`Could not open Circuit example ${id}.`);
+    return result;
+}
