@@ -125,6 +125,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-microbit-spi-devices.mjs': 'manual/local: wired micro:bit V2 SPI and I²C device replays against the selected compiled firmware.',
     'verify-crisplib-microbit-i2c-sensors.mjs': 'manual/local: wired micro:bit V2 sensor replays against the selected compiled firmware.',
     'verify-crisplib-microbit-i2c-device.mjs': 'manual/local: wired micro:bit V2 device replays against the selected compiled firmware.',
+    'verify-crisplib-via-i2c-sensors.mjs': 'manual/local: wired Eater and G-Pascal I²C sensor ROM replays.',
     'verify-crisplib-via-i2c-device.mjs': 'manual/local: wired Eater and G-Pascal I²C device ROM replays.',
     'verify-crisplib-z80-spi-devices.mjs': 'manual/local: wired Z80 SPI and I²C device replays against the selected CP/M program.',
     'verify-crisplib-z80-i2c-sensors.mjs': 'manual/local: wired Z80 I²C sensor replays against the selected CP/M program.',

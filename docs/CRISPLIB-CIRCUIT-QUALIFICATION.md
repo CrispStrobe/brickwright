@@ -2633,3 +2633,31 @@ done
 ```
 
 [Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-i2c-device-cards.md)
+
+### Individual I²C sensors on 65C02 / W65C22
+
+TCS34725, INA219, MPU6050, VEML7700, and SGP30 each have a dedicated
+schematic and a 32 KiB ROM in all five languages. The 6502 Breadboard
+chooser uses Eater for CrispBASIC, CrispLogo, and Cowgol, and G-Pascal
+for ACK EM BASIC and ACK Pascal. A bidirectional shifter connects the
+5 V VIA bus to a 3.3 V sensor rail, or to 1.8 V for the SGP30.
+
+The 25 routes pass 150 wired simulator runs. Each route repeats a cold
+boot, injects an address NACK, and holds each line low in turn. TCS34725
+adds wrong-ID and not-ready checks, MPU6050 adds a wrong-ID check, and
+SGP30 checks each CRC byte independently. The five edited CrispBASIC
+projects were rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for language in crispbasic logo cowgol; do
+    node scripts/verify-crisplib-via-i2c-sensors.mjs eater "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+  for language in ack-basic pascal; do
+    node scripts/verify-crisplib-via-i2c-sensors.mjs gpascal "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-i2c-sensor-cards.md)
