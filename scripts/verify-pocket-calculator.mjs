@@ -50,7 +50,9 @@ try {
     const boardOled = gallery.locator('[data-part-face=ssd1306]');
     await boardOled.locator('svg[data-oled-pixels] path[d^="M"]').waitFor();
     assert.equal(await boardOled.locator('foreignObject, canvas').count(), 0);
+    await gallery.setViewportSize({width: 1720, height: 900});
     const switcher = gallery.locator('[data-circuit-view-toggle]');
+    await switcher.waitFor();
     const views = switcher.getByRole('radio');
     assert.equal(await views.count(), 3);
     const switcherBox = await switcher.boundingBox();
