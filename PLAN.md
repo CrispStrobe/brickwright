@@ -217,6 +217,13 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    served production build with `static/crispbasic/`.
    *Done when:* the per-row results are recorded in `docs/CODE-ROUTE-REGRESSION-PLAN.md`
    and every new failure is a checklist item there.
+   **Done 2026-12-15:** 6,158 cases on 304 rows ran as 8 shards on two Colab CPU VMs, not
+   on the shared Mac. Failures were then re-run on one page. Result: 5,321 pass, 500 unavailable and
+   337 fail. 249 rows pass completely, and the 27 failing rows are checklist items under "Full
+   sharded matrix, 2026-12-15" in the regression plan. The largest are 153 SPIKE `.ldr` models
+   and the Electron gallery examples on other profiles. Harness fixes from the run:
+   toolchain-pack gate, Arduino D2 button stimulus, and retargeted pin numbers. Production
+   builds also need `sync-labwired-wasm` and `sync-esp32s3-roms`.
 
 5. **Fix the ESP8266 seat bug at its root, upstream.**
    bw-circuit-ui's seat generator uses `FOOTPRINTS[part.kind]`, so an `mcu` with

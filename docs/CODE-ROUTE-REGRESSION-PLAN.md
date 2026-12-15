@@ -273,6 +273,90 @@ Two environment faults were found and fixed before the counted run. Without `jsz
 every pseudocode row failed as `harness-error`. Without a toolchain-pack gate, every
 LLVM row failed as `error-diagnostic`.
 
+**Re-run of failures.** Every failed case was re-run on one page per VM with harness
+`9fdd97b46`, which adds two fixes: the Arduino D2 button stimulus and retargeted pin
+numbers in the source check. Before that pass, `static/labwired/` (`node
+scripts/sync-labwired-wasm.mjs`) and `static/esp32s3/` (`node scripts/sync-esp32s3-roms.mjs`)
+were added to the served build. CI's production job syncs both, but the local build steps
+had not. The SPIKE row's 153 identical `harness-error` cases were sampled with 5. The
+re-run result replaces the full-run result. Of 278 re-run cases, 78 now pass and 12 are
+`unavailable`, all of them uninstalled LLVM packs.
+
+**Results (6,158 cases, 304 rows):** 5,321 pass, 500 unavailable and 337 fail.
+249 rows pass completely, and 27 rows still have a failure. Recovered on the re-run:
+the D2 button lessons (Uno, Nano, Mega: 12), the `as5600` lessons on Mega, ESP8266,
+micro:bit, STC89C52RC and STM32F030 (10), and 56 cases that failed only under four-page
+load. Those include the STC assembly, C and ACK starters (21), the Pico, ESP8266 and STM32
+`direct-c` LED tests, and some Electron gallery examples: 10 on `pico:basic:pico-bbcbasic`,
+9 on `stage:basic:crispbasic` and 7 on `z80:basic:bbc`. Also recovered: three
+`stage:nqc` starters, the CrispBASIC `dc-motor-pwm` and Pico `button-led` lessons,
+`riscv32` `tcl-branch` and `z80` `c-sdcc-z80-port-mask`. A four-page VM is therefore not
+enough to call a timing-sensitive case failed. Re-run on one page before filing. The rows
+that still fail:
+
+| Route | pass | fail | unavailable |
+| --- | --- | --- | --- |
+| `spike:pseudocode:blocks-circuit` | 0 | 154 | 0 |
+| `pico:basic:pico-crispbasic` | 13 | 37 | 0 |
+| `stage:basic:crispbasic-sdl` | 63 | 37 | 0 |
+| `stage:basic:bw-crispbasic-wasm-arcade` | 12 | 12 | 0 |
+| `stage:basic:bw-crispbasic-wasm-build-run` | 12 | 12 | 0 |
+| `stage:basic:bw-crispbasic-wasm-circuit` | 12 | 12 | 0 |
+| `i8086:basic:i8086-ubasic` | 0 | 12 | 0 |
+| `stage:basic:crispbasic` | 42 | 11 | 0 |
+| `rcx:nqc:robot-lab-rcx` | 4 | 10 | 0 |
+| `pico:basic:pico-bbcbasic` | 41 | 9 | 0 |
+| `z80:basic:bbc` | 44 | 6 | 0 |
+| `microbit:pseudocode:microbit-pseudocode` | 17 | 5 | 0 |
+| `stage:nqc:robot-lab-rcx` | 9 | 3 | 0 |
+| `atmega168p:basic:bw-basic-avr-board-run` | 0 | 2 | 10 |
+| `calliopemini:pseudocode:microbit-pseudocode` | 10 | 2 | 0 |
+| `stc89c52:asm:stc89c52` | 12 | 2 | 0 |
+| `stc12c5a16s2`, `stc12c5a60s2`, `stc15f2k60s2`, `stc15w408as`, `stc89c52rc` `:asm:` | 12 each | 1 each | 0 |
+| `stc12c5a60s2`, `stc15f2k60s2`, `stc89c52rc` `:pseudocode:blocks-circuit` | 89–136 | 1 each | 0 |
+| `i8086:tcl:dos`, `stage:tcl:dos` | 11, 12 | 1 each | 0 |
+| `stm32f030:c:direct-c` | 12 | 1 | 0 |
+
+New failures (each still failed on the single-page re-run):
+
+- [ ] `spike:pseudocode:blocks-circuit` (154): the inventory lists the 153 Robot Lab `.ldr`
+  models as SPIKE pseudocode examples, and loading each times out in the harness
+  (`locator.waitFor`). `spike01-obstacle-avoid` loads but switches the machine to
+  `stage`. Decide whether `.ldr` models belong in the Code inventory. If they do, load
+  them through the Robot gallery path, as `runRobotGalleryExample` does.
+- [ ] Electron gallery examples on other profiles (`electron-*`): `pico:basic:pico-crispbasic`
+  37 `never-started` (Run disabled after loading), `stage:basic:crispbasic-sdl` 37 `timeout`
+  (stuck at "Press Start in Controller Widgets."; the SDL Start stimulus does not reach
+  these), `stage:basic:crispbasic` 11 and `pico:basic:pico-bbcbasic` 9 ("editor did not
+  change after loading", or `locator.fill` timeouts), and `z80:basic:bbc` 6. These arrived
+  with the shared gallery (#2668). Check whether the picker's shared selection transaction
+  loads them into Code, and teach the harness that path.
+- [ ] `stage:basic:bw-crispbasic-wasm-{arcade,build-run,circuit}` (36): the
+  `basic-crispbasic-sdl-*` lessons offer only `bw-basic-run` and `bw-basic-run-sdl-arcade`,
+  not the profile's compiled-WASM action. The other 12 lessons on each row pass.
+- [ ] `i8086:basic:i8086-ubasic` (12 of 12): no output within 150 s.
+- [ ] `rcx:nqc:robot-lab-rcx` (10) and `stage:nqc:robot-lab-rcx` (3): `locator.click`
+  timeouts or no output within 30 s.
+- [ ] micro:bit pseudocode `pin-pulse`, `pin-monitor`, `mb02-sensors`, `mb04-radio`,
+  `mb05-faceplate-matrix`, `mb07-stepcounter` (5 of 6 still fail), and Calliope
+  `pin-monitor` and `tilt` (2): no output within 30 s. The tilt stimulus applies only to
+  `microbit-pseudocode-tilt`, so Calliope's tilt lesson never gets one.
+- [ ] `atmega168p:basic:bw-basic-avr-board-run` `c99-output-high` and `c99-pulse`: the
+  row has no Run action in this build (10 cases `unavailable`), but these two load a wired
+  LED circuit and then offer `bw-crisplib-circuit-run`. Decide which route owns them.
+- [ ] STC assembly `asm-stc12c5a60s2-lookup` on six STC routes, plus `carry` once on
+  `stc89c52`: assembled and running on the simulator, with no observable output in 90 s.
+- [ ] Pseudocode `79-a2-sampler` on `stc12c5a60s2`, `stc15f2k60s2` and `stc89c52rc`:
+  `Cannot read properties of undefined (reading 'replace')`.
+- [ ] `tcl-branch` on `i8086:tcl:dos` and `tcl-branch-stage` on `stage:tcl:dos`: no
+  output within 150 s.
+- [ ] `stm32f030-starter-serial-echo`: needs-input. The serial stimulus did not fire
+  within 90 s; it passed on 2026-12-10.
+
+Raw results (per-shard JSONL, the re-run JSONL and `merge.py`, which applies re-run
+over full run) were kept off the repository and deleted after this summary. Re-create
+them with the recipe above.
+
 ### December 12 production qualification
 
 The VPS production build was made from `a93d50a5ff01a1d8605705788755674eb92917ac`,
