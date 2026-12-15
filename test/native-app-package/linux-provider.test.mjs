@@ -456,7 +456,7 @@ test('CLI refuses an implicit or unknown provider and keeps source and destinati
 });
 
 test('unsupported authored code is located and a refused build leaves no output or staging directory', async () => {
-    const unsupported = await request(source.replace('cursor.x += 8', 'pause(100)'));
+    const unsupported = await request(source.replace('cursor.x += 8', 'control.pauseUntil(() => true)'));
     const output = join(work, 'unsupported result');
     const before = (await readdir(work)).sort();
     await assert.rejects(buildLinuxArcadeApplication({...unsupported, output}), error => {

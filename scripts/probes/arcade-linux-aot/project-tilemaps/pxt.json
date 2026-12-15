@@ -1,0 +1,10 @@
+{
+  "name": "Native Arcade project tilemaps",
+  "dependencies": {
+    "device": "*"
+  },
+  "files": [
+    "main.ts",
+    "tilemap.g.jres"
+  ]
+}

@@ -2,6 +2,7 @@
 #ifndef ARCADE_AOT_PROBE_VALUES_H
 #define ARCADE_AOT_PROBE_VALUES_H
 
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -13,6 +14,47 @@ static inline int32_t arcade_checked_number(int64_t value, const char *source, i
         exit(EXIT_FAILURE);
     }
     return (int32_t)value;
+}
+
+static inline int32_t arcade_remainder(int32_t value, int32_t divisor, const char *source, int line) {
+    if (!divisor) {
+        fprintf(stderr, "%s:%d: Arcade remainder by zero is outside the integer subset.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return (int32_t)((int64_t)value % divisor);
+}
+
+static inline int32_t arcade_idiv(int32_t value, int32_t divisor) {
+    // The MakeCode simulator coerces both operands and the result to int32.
+    if (!divisor) return 0;
+    const int64_t quotient = (int64_t)value / divisor;
+    return quotient > INT32_MAX ? INT32_MIN : (int32_t)quotient;
+}
+
+static inline int32_t arcade_abs(int32_t value, const char *source, int line) {
+    return arcade_checked_number(value < 0 ? -(int64_t)value : value, source, line);
+}
+
+static inline int32_t arcade_min(int32_t a, int32_t b) {
+    return a < b ? a : b;
+}
+
+static inline int32_t arcade_max(int32_t a, int32_t b) {
+    return a > b ? a : b;
+}
+
+static inline int32_t arcade_constrain(int32_t value, int32_t low, int32_t high) {
+    return value < low ? low : value > high ? high : value;
+}
+
+enum { ARCADE_LOOP_LIMIT = 10000 };
+
+static inline void arcade_loop_step(unsigned *remaining, const char *source, int line) {
+    if (!*remaining) {
+        fprintf(stderr, "%s:%d: Arcade loop budget exceeded in one event.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    --*remaining;
 }
 
 #endif

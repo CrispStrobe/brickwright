@@ -1,0 +1,49 @@
+{
+  "*": {
+    "mimeType": "image/x-mkcd-f4",
+    "dataEncoding": "base64",
+    "namespace": "myTiles"
+  },
+  "clear": {
+    "mimeType": "image/x-mkcd-f4",
+    "dataEncoding": "base64",
+    "tilemapTile": true,
+    "displayName": "Empty",
+    "data": "hwQQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  "blocked": {
+    "mimeType": "image/x-mkcd-f4",
+    "dataEncoding": "base64",
+    "tilemapTile": true,
+    "displayName": "Closed gate",
+    "data": "hwQQABAAAAAiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIg=="
+  },
+  "opened": {
+    "mimeType": "image/x-mkcd-f4",
+    "dataEncoding": "base64",
+    "tilemapTile": true,
+    "displayName": "Open gate",
+    "data": "hwQQABAAAAB3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3dw=="
+  },
+  "levelA": {
+    "id": "levelA",
+    "displayName": "Workshop",
+    "mimeType": "application/mkcd-tilemap",
+    "tileset": [
+      "myTiles.clear",
+      "myTiles.blocked",
+      "myTiles.opened"
+    ],
+    "data": "MTAwODAwMDQwMDAwMDAwMjAwMDAwMDAwMDAwMDAwMDAwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyMDAwMDAwMDAwMDAwMjAwMDAwMDAwMDAwMDAwMDAwMDAwMA=="
+  },
+  "levelB": {
+    "id": "levelB",
+    "displayName": "Annex",
+    "mimeType": "application/mkcd-tilemap",
+    "tileset": [
+      "myTiles.clear",
+      "sprites.castle.tileGrass1"
+    ],
+    "data": "MTAwODAwMDQwMDAwMDEwMDAwMDAwMDAwMDAwMDAwMDAwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMA=="
+  }
+}

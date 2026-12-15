@@ -57,6 +57,211 @@ This command writes the C and Linux ELF from the supplied listing. Its build dep
 the tone from 440 Hz for 80 ms to 660 Hz for 45 ms changed the result in
 the rebuilt ELF, using the same SDL host.
 
+## Corpus qualification
+
+The corpus audit accepts the local documentation manifest and the Cycle 112
+JSONL manifest with its extracted `projects/*/files.json` maps. The audit
+checks each project's existing manifest and dependency contract. Generated
+companions undergo pinned PXT verification before a candidate becomes an ELF.
+It records the first failure per entry, or RGB hashes for startup, four
+button presses and 200 ms of updates. Use `--pxt-passing` for an independent
+offline MakeCode compile of native smoke passes. Use `--pxt` to compile
+every entry with MakeCode.
+
+```sh
+node scripts/probes/arcade-linux-aot/audit-corpus.mjs path/to/corpus.jsonl /tmp/arcade-corpus-report.json --pxt-passing
+```
+
+The report represents a bounded smoke run. Gameplay and pixel parity are
+qualified by focused differential fixtures with authored inputs. The
+documentation corpus contains snippets as well as examples, and the Cycle 112
+metadata leaves application versus extension classification undetermined.
+Use `--screen` for fast manifest and source triage. The screen does not run
+ELFs. Projects lowering to the same executable body as an empty program
+are reported separately. Raw package and provenance data remain on the VPS.
+
+### First Cycle 112 results
+
+The audit used dataset revision
+`7eff4a435f500d3fcf11b5476f8a5c438a0d4727`. All 1,202 archived file maps
+matched their recorded hashes, including 1,199 entries identified as Arcade.
+Of those Arcade entries, 42 produced Linux ELFs that passed the smoke
+schedule. Seven changed RGB frames during the schedule and those seven also
+compiled with pinned MakeCode. The other results
+were 155 empty programs, 462 project or asset preparation refusals, and
+540 source-lowering refusals. The bundled dependency change reduced first
+dependency refusals from 338 to 278 on the same snapshot. Of the remaining
+project refusals, 137 first encountered `main.py`.
+
+The report and grouped first blockers are saved under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-14-cycle112-*`
+on the VPS. The same run against the older documentation corpus found five
+Linux smoke passes across 184 snippets and examples. A comparison of the
+staged documentation copy lowered five sources up from one on the prior
+branch. The collected documentation manifest has 15 source hash mismatches
+and the native report records their observed hashes.
+
+
+### Cycle 112 after the sprite batch
+
+The same 1,199 archived Arcade entries produced 53 Linux smoke passes.
+All 42 earlier passes still pass. The 11 newly admitted projects showed
+static output under the audit schedule. Oversize artwork as the first
+blocker fell from 50 entries to five. Project or asset checks blocked 464
+entries, source lowering blocked 527, and 155 were empty programs.
+
+The current per-project verdicts and the before-and-after transitions are
+in `2026-12-14-cycle112-sprite-lifecycle.json` and
+`2026-12-14-cycle112-sprite-lifecycle-delta.json` under
+`/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS.
+
+### Cycle 112 after the HUD batch
+
+On the same 1,199 archived Arcade entries, the probe now records 56 Linux
+smoke passes. All 53 previous passes still pass with identical sampled RGB
+frames. The three additions compile with pinned MakeCode. One shows a
+visible response under the audit schedule. That archived project matched
+nine additional full RGB frames and sprite poses against pinned PXT using
+Right, A and B input. Its VPS receipt is in
+`/tmp/bw-arcade-hud-corpus-project-qualified-2/receipt.json`.
+The remaining verdicts are 465
+project or asset refusals, 523 lowering refusals and 155 empty programs.
+
+Previously, 112 entries stopped on one of the score, life or countdown
+operations added here. Their first diagnostics now point elsewhere or the
+program runs. The per-project verdicts and transitions are saved on the VPS
+under `/mnt/storage/brickwright-corpora/native-linux-audit` with the
+`2026-12-14-cycle112-gameplay-hud` prefix.
+
+### Cycle 112 after dialogs and game-over
+
+Using the same 1,199 archived Arcade entries, 58 pass the Linux smoke
+schedule. All 56 previous passes retain their sampled RGB hashes. Two
+projects were newly admitted, one with a startup splash and one that
+immediately ends in a win. An additional replay dismissed the archived
+splash, used B to score and reached countdown expiry. The second project
+displayed its win panel and held it across further input. The other results
+are 465 project or asset refusals, 521 lowering refusals and 155 empty
+programs. Project validation still refuses 278 entries first for unsupported
+dependencies and 137 first for `main.py`.
+
+The headless replay compared 16 full RGB frames with pinned PXT across
+startup, button callbacks, pagination and all six layouts. Five native
+terminal-outcome traces cover explicit wins, legacy losses, termination
+inside a score callback, life zero and countdown expiry. Twenty-one earlier
+fixtures reproduced all 203 recorded frames. The full audit, focused replay,
+archive replay and regression receipt are stored in
+`/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS.
+
+### Cycle 112 after ordered evaluation and legacy galleries
+
+The same 1,199 archived Arcade projects now yield 80 Linux smoke passes.
+All 58 prior passes reproduce their sampled RGB hashes. All 22 additions
+also compile with pinned MakeCode. Sixteen previously stopped at the random
+evaluation guard and six at generated
+gallery preparation or comparison. The remaining outcomes are 460 project
+or asset refusals, 504 lowering refusals and 155 empty programs. The
+33 former random-order verdicts now pass or identify a different blocker.
+
+The gallery checker still compares every generated resource and nonempty
+factory with pinned MakeCode. It accepts an older export that omits an
+empty song or JSON factory. Project tests are outside the production file
+list used during gallery preparation. The retained replay demonstrates both
+formats and rejects changed image names and modified factory output.
+
+The corpus report and per-project transition report are saved under
+`/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS with the
+`2026-12-14-cycle112-ordered-latin-legacy` prefix.
+
+### Cycle 112 after runtime sprites and larger maps
+
+The same 1,199 archived Arcade projects now yield 93 Linux smoke passes.
+The 80 earlier passes retain the same sampled frame hashes. All 13 additions
+also compile with pinned MakeCode. They reach the smoke run after enabling
+runtime sprite assignments,
+nullable controller registration, and expanded map and tileset limits.
+There are 460 project or asset refusals, 490 lowering refusals, 155 empty
+programs and one runtime error. The runtime error reports an archived call
+to stop an image animation on a null sprite at its authored line.
+
+The corpus and delta reports are under
+`/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS with the
+`2026-12-14-cycle112-spawn-and-maps` prefix.
+
+### Cycle 112 after Arcade music
+
+The same 1,199 archived Arcade projects now yield 107 Linux smoke passes.
+The previous 93 reproduce their sampled frame hashes. All 14 additions
+compile with pinned MakeCode. Three archived programs reached audible PCM
+in an extended replay covering an embedded song, a looping editor melody,
+and a short sound sweep. There are 460 project or
+asset refusals, 476 lowering refusals, 155 empty programs and the existing
+runtime error in the archive that stops an animation on a null sprite.
+
+The corpus report and per-project transition report are under
+`/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS with the
+`2026-12-14-cycle112-arcade-music` prefix.
+
+### Corpus follow-up
+
+- **Package and source authority.** Use the per-project report to rank bundled
+  dependencies and choose recurrent pinned extensions. Keep the offline
+  dependency policy. For each enabled package, qualify a project using its
+  actual APIs against pinned PXT and prove that an unsupported API keeps its
+  authored diagnostic. Classify `main.py` projects by the active editor and
+  recorded generated-source identity before choosing an Arcade Python
+  lowering path. Prove a matching Python project and a stale companion case.
+- **Generated project files.** Reproduce observed project file and companion
+  failures using the precise archived `pxt.json`, target version and JRES.
+  Qualify art and tile output from each accepted format, including stale
+  companion rejection. Preserve the existing source and asset ownership.
+- **Language and sprite coverage.** Turn recurring source errors into small
+  fixtures. Prioritize dynamic sprite allocation and collections, function
+  results, typed arrays and fractional coordinates. Compare callback order
+  and sprite positions as well as RGB, then rerun the same corpus and report
+  previous and current first blockers for affected entries.
+- **Game services.** Extend the qualified startup and button dialogs to
+  timed callbacks and nested control flow. Preserve locals across suspension,
+  and qualify dismissal, cancellation and repeated opening against pinned
+  PXT. Reproduce pinned game-over animations, score ranking and restart in a
+  separate fixture with a deterministic clock and a temporary score store.
+  Extension-owned services need a project with exact dependency identity
+  and a repeatable input schedule before they count as qualified.
+
+
+
+### Cycle 112 after the particle batch
+
+The 1,199 archived Arcade projects yielded 130 Linux smoke passes. All 107
+previous passes retained their RGB hashes. Of the 23 additional passes, 21
+changed the framebuffer during the smoke schedule. Two archived projects
+also matched 40 full RGB frames and sprite positions in extended pinned
+MakeCode replays. The remaining verdicts were 467 project or asset refusals,
+446 source-lowering refusals, 155 empty programs and one runtime failure.
+
+The corpus report, grouped first blockers, and archived replay receipts are
+under `/mnt/storage/brickwright-corpora/native-linux-audit` on the VPS.
+
+
+### Cycle 112 after status bars
+
+The same 1,199 archived Arcade projects yielded 131 smoke passes with all
+130 earlier frame sequences unchanged. The two qualified status-bar releases
+cleared project admission for 16 more entries. One passed smoke and pinned
+MakeCode compilation, one lowered to an empty program, and 14 reached source
+operations outside the native subset. Cat Simulator, the newly passing
+project, carries the dependency without calling it. Dedicated status-bar
+programs supplied the end-to-end rendering and behavior checks.
+
+
+### Cycle 112 after cooperative scripts
+
+The run reached 136 of the 1,199 archived Arcade projects, up from 131.
+Every previous pass retained its sampled RGB hashes. All five additions
+compiled with pinned MakeCode. The remaining verdicts were 452 project
+or asset refusals, 454 source-lowering refusals, 156 empty programs and
+one runtime failure. These are bounded smoke checks.
+
 ## Backend decision
 
 Retain direct lowering as the first AOT implementation candidate and use
@@ -87,6 +292,191 @@ are pinned source inputs. An explicit compile using `hw---vm` reported
 browser simulator, SAMD51 firmware build and Brickwright's native SDL
 probe. The upstream desktop VM remains a separate compatibility path.
 
+## Arcade music
+
+The Linux probe can play fixed MakeCode melodies by name, editor melody
+strings, literal tones, and packed version-zero Arcade songs. Packed songs
+can come from a `hex` literal or a declared JRES `assets.song` resource.
+The renderer mixes melodic chords and drum steps, including gain and
+pitch envelopes. Literal sound sweeps support linear, curved and
+logarithmic interpolation with `SoundExpressionEffect.None`.
+
+`music.play` accepts `InBackground`, `LoopingInBackground`, and
+`UntilDone`. A blocking call can appear directly at startup or in a
+button handler. It suspends that script while the scene keeps running.
+A handler registered after a startup wait becomes active when the
+startup continuation reaches it. Keep button callback locals after a
+blocking call, or store persistent state in a global binding. Blocking
+music in nested control flow and in frame or collision handlers remains
+outside this profile.
+
+At startup, a packed song played in either background mode lets the scene
+present its current frame while the sequencer initializes. The song starts
+and the following startup statements run after that draw. Interval and
+controller registrations reached by the continuation follow the same
+source order as registrations reached after a timed pause.
+
+`music.playMelody`, fixed-melody `play`, `loop` and `playUntilDone`,
+`music.setVolume`, `music.volume`, and `music.stopAllSounds` use the same
+host playback. There are up to eight simultaneous scores, 16 tracks per
+packed song, and 16 notes per song event. A score can last up to two
+minutes. Stopping music clears queued audio and lets waiting scripts
+continue. A volume of zero mutes the output.
+
+The Linux mixer sends 48 kHz mono PCM to SDL. The replay verifies
+pinned MakeCode note and duration instructions, screen timing while
+music is active, and native PCM through notes, rests, loop boundaries,
+and cancellation. Linux uses its own simplified oscillator shapes.
+Randomized sound
+effects, arbitrary Playable objects, and effect modulation such as
+vibrato, tremolo, and warble remain separate.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-music.mjs /tmp/arcade-music
+```
+
+## Particle effects
+
+Screen effects support star field, confetti, hearts, smiles, blizzard, bubbles
+and clouds. Call `startScreenEffect()` with an optional duration and rate and
+`endScreenEffect()` to stop emitting. Already emitted particles continue to
+animate until they expire. Sprite effects also support spray, trail, fountain,
+fire, warm and cool radial, halo, rings, ashes and disintegrate. Screen-capable
+effects can be attached to a sprite as well.
+
+Use a built-in effect with `sprite.startEffect`, `sprite.destroy`,
+`sprites.destroy` or `sprites.destroyAllSpritesOfKind`. An effect-equipped
+destruction disables contacts immediately and keeps the sprite visible until
+its lifespan expires. `effects.clearParticles(sprite)` stops attached
+emitters. `particles.clearAll()` removes emitted particles, and
+`particles.disableAll()` and `particles.enableAll()` control emission.
+
+The SDL host resolves palette colors and composites emitters with the
+sprites, tilemap and HUD. Custom factories, image effects invoked directly,
+and `game.setGameOverEffect` remain outside the Linux route. Replay uses
+pinned MakeCode and fixed random seeds with comparisons of the full 160 × 120
+RGB frame and sprite positions.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-particles.mjs /tmp/arcade-particles
+```
+
+## Status bars
+
+Linux projects can declare `pxt-status-bar` from `jwunderl/pxt-status-bar`
+at v0.4.1 or v0.4.2, including their pinned commit spellings. Both compile
+offline with the bundled MakeCode compiler. The native route supports
+named and callback-local status bars, built-in and custom kinds, reads
+and writes of integer `value` and `max`, and lookup by kind and attached
+sprite. Bars follow a moving sprite and can be retained when it is
+destroyed. They share the Arcade sprite compositor and respect camera
+position and depth.
+
+Use `setColor`, `setBarBorder`, `setBarSize`, `setLabel`,
+`positionDirection` and `setOffsetPadding` to style a bar. Bars support
+the package's rendering and lifecycle flags, including smooth transitions
+and reverse fill. `onZero` and `onStatusReached` accept synchronous
+callbacks with one bar parameter. Use percentage or fixed thresholds.
+
+Labels accept up to 20 ASCII characters. The bar itself is at most 160 ×
+120 pixels. Display-image callbacks, collection results, user-defined
+status classes and other package releases remain outside this route.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-status-bars.mjs /tmp/arcade-status-bars
+```
+
+## Cooperative scripts
+
+`pause`, `basic.pause` and `loops.pause` wait without stopping rendering,
+controller input, audio or sprite movement. Top-level pauses resume the
+startup statements in source order. The controller registers handlers when
+startup reaches their registrations.
+
+Use `forever`, `basic.forever` or `game.forever` for repeated background
+callbacks and `control.runInParallel` for a one-shot background callback.
+A paused loop stays suspended until its deadline. Each controller handler
+queues repeated events until its current invocation ends. Different handlers
+can run independently, and each invocation gets fresh local state. Pauses inside `if`, `for`, `while` and
+`do` blocks preserve the current iteration, sprite references and local
+values. Background callbacks can use a parameterless early return.
+
+The Linux scheduler runs against the render clock. Deadlines are served at
+the next tick. The scheduler supports up to 16 background registrations and
+64 live cooperative fibers. Pauses inside synchronous frame, interval,
+collision and lifecycle callbacks remain outside this subset. Existing
+startup and direct button dialogs and blocking music retain their qualified
+routes. Use nonblocking audio in cooperative callbacks.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-fibers.mjs /tmp/arcade-fibers
+```
+
+### Startup conditions
+
+`pauseUntil(() => controller.anyButton.isPressed())` waits at startup
+while rendering, audio and earlier registrations keep running. A
+parameterless predicate supplies one Boolean expression, with an optional
+integer timeout in milliseconds. An already true predicate continues
+immediately. A pending wait polls every 50 ms and a positive timeout is
+checked at the next poll past that deadline. Linux serves overdue polls
+on the next available frame. Random draws are outside the predicate
+subset.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-startup-timing.mjs /tmp/arcade-startup-timing
+```
+
+## Gameplay expressions
+
+Sprite centers, edges and velocities can appear in comparisons, position
+and velocity writes, and camera targets. These contexts admit decimal
+literals and arithmetic over native Fx8 values. For example, use
+`if (player.y > 119.5)`, `marker.x = player.right + 3.5` and
+`player.vy -= 1.25`. Coordinate calculations retain subpixel precision
+until the sprite or camera applies its own rounding.
+
+Use `Math.floor`, `Math.ceil`, `Math.round` or `expression | 0` to produce
+an integer explicitly. The native compiler continues to check ordinary
+integer variables and bindings. `Math.constrain` clamps integer values.
+`Math.percentChance` uses Arcade's random stream and preserves the
+short-circuit behavior of Boolean expressions.
+
+Sprites can query recorded wall contacts with
+`isHittingTile(CollisionDirection.Bottom)` and the other directions.
+Conditional statements can use one statement per branch or a braced
+block, including chained `else if` clauses.
+
+When a button handler waits for music or a dialog, repeat events for
+that handler queue up to Arcade's six-event limit. Other button handlers
+can continue while it waits.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-gameplay-expressions.mjs /tmp/arcade-gameplay-expressions
+```
+
+## Tile iteration and controller input
+
+Use `for (const cell of tiles.getTilesByType(image))` to take a snapshot of
+matching locations in column order. Editing tiles during the loop leaves
+that selection intact. `break`, `continue`, and pauses in cooperative
+callbacks preserve the loop's remaining work. Local sprites can be created
+inside the loop and placed with `tiles.placeOnTile(piece, cell)`. They
+remain alive in the scene after their local bindings go out of scope.
+
+`sprite.tileKindAt(TileDirection.Center, image)` compares the center cell's
+tile image. Left, Right, Top and Bottom query the corresponding neighbors.
+Use `controller.anyButton` for Pressed and Released events from the six
+native game controls or to see whether at least one is currently held.
+
+Top-level numeric enums admit implicit values and signed integer literal
+initializers. Their members can initialize or update a typed numeric
+binding. Fractional sprite-coordinate expressions also support remainder.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-tile-iteration.mjs /tmp/arcade-tile-iteration
+```
+
 ## Integer values and conditional procedures
 
 The [values fixture](../scripts/probes/arcade-linux-aot/values-game.ts)
@@ -95,8 +485,7 @@ button handlers. The supported arithmetic is signed 32-bit integer addition,
 subtraction, multiplication and negation. Overflow stops the executable and
 identifies the authored file and line. Comparisons and short-circuit Boolean
 expressions can select a branch. Procedures return no value and can only be
-called from button or periodic callbacks. Division, fractional numbers, and calls between
-procedures are outside this subset.
+called from button or periodic callbacks. The `/` operator, fractional numbers and calls between procedures are outside this subset.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-values values
@@ -108,6 +497,106 @@ and (30, 52) from (30, 60). The A button plays a 440 Hz tone and changes
 the distance of subsequent horizontal moves. The receipt includes the
 SAMD51 UF2 format checks and verifies that a second ELF stops at the
 authored addition when the counter starts at the integer maximum.
+
+## Loops and integer operations
+
+Authored programs can use braced `for`, `while` and `do … while` loops
+during startup and in handlers. A `for` loop takes one initialized
+integer binding, a Boolean condition and an update. Use unlabelled `break`
+and `continue` to control the nearest loop. The Linux probe allows 10,000
+combined loop iterations per startup, frame dispatch, or input or collision
+handler. A procedure shares its caller's budget. A program that exhausts it
+exits with the file and line of the active loop.
+
+Use standalone prefix or postfix `++` and `--` on mutable integer bindings.
+`*=` uses checked multiplication. `%` and `%=` preserve the dividend's
+sign and report division by zero at the authored line. `Math.idiv` uses
+MakeCode's signed 32-bit rule, truncates toward zero and returns zero for
+a zero divisor. `Math.min`, `Math.max` and `Math.abs` work on integers.
+An `abs` result outside that range is diagnosed. The typed conditional
+expression `condition ? yes : no` evaluates only the selected branch.
+
+The [fixture](../scripts/probes/arcade-linux-aot/loops-game.ts) compares SDL
+frames and sprite positions with pinned PXT and checks the positioned native
+diagnostics for a stalled loop, zero remainder divisor and overflow.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-loops loops
+```
+
+## Single-player score, life and countdown
+
+Use `info.setScore`, `info.changeScoreBy`, `info.setLife` and
+`info.changeLifeBy` with signed 32-bit integers. `info.score()` lazily
+initializes to zero and `info.life()` to three. Reading either value can
+change the corresponding `hasScore()` or `hasLife()` result. Set or change a
+value to display its HUD unless `showScore` or `showLife` has already set
+its visibility. HUD colors, color getters and custom life images up to
+8 × 8 pixels follow the pinned single-player layout.
+
+`info.onScore` registers up to sixteen distinct thresholds. The latest
+registration for a threshold wins. A write triggers each crossed threshold
+in either direction, in registration order. Life zero dispatches once
+during HUD drawing and a later `setLife` can revive the player. Score,
+life and countdown callbacks run synchronously. An unhandled life-zero or
+countdown event ends the Linux gameplay run and shows the Linux result
+panel.
+
+`info.startCountdown` and `info.changeCountdownBy` accept integer seconds
+and decimal literals that represent whole milliseconds. `info.stopCountdown`
+clears the deadline. `info.showCountdown(false)` hides the display and
+defers expiry dispatch while the timer keeps counting. Direct comparisons
+preserve millisecond precision. Passing `info.countdown()` directly to
+`setScore` or `setLife` truncates toward zero. For general integer
+expressions, use `Math.floor`, `Math.ceil` or `Math.round` on fractional
+countdown reads.
+Starting a new countdown from `info.onCountdownEnd` preserves the new
+deadline. The renderer uses the pinned seconds, hundredths and minutes
+layouts and the pinned final-seconds color alternation.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-score-life scoreLifeHud
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-countdown countdownHud
+```
+
+### Modal dialogs and terminal outcomes
+
+`game.splash(title[, subtitle])` and `game.showLongText(text, DialogLayout.*)`
+pause the authored startup script or the button callback that opened them.
+The Linux host keeps the underlying scene visible and consumes input while
+the dialog is open. A advances or dismisses either dialog. Down advances
+long text and Up returns to the previous page. The dismissal press and its
+release are consumed before gameplay receives another press. Long text
+supports all six layouts, explicit newlines and the pinned word wrapping.
+Use literal text with the pinned font’s ASCII, Latin-1 or Latin Extended-A glyphs.
+Title and subtitle are limited to 160
+characters each, and long text to 2,048 characters. Declare direct button
+callback locals after a blocking dialog or put persistent state in a global
+binding. A dialog inside a loop, conditional, procedure or periodic
+callback is still refused at its source.
+
+`game.setDialogTextColor`, `game.setDialogFrame` and `game.setDialogCursor`
+configure subsequent long text dialogs. Splash uses the pinned splash frame
+and white text, and shares the cursor. Custom frames are square with sides
+divisible by three, up to 36 pixels. Custom cursors are at most 24 × 24.
+The default font, art and all six layouts are checked against the pinned
+PXT renderer at the fixture sample points. Splash marquee timing for long
+titles and cursor animation between samples remain unqualified.
+
+`game.gameOver(win)` and the older `game.over([win])` stop the Linux
+simulation. It retains the final scene with a result panel, including the
+current score when present. Use `game.setGameOverMessage(win, message)` for a
+literal message of up to 120 characters. The same loss panel appears when
+life or the countdown reaches zero with no registered handler. The result
+panel uses the Linux presentation. The MakeCode transition effects, ranking,
+saved high score and restart flow remain pending.
+
+Run the dedicated proof with the same SDL2 and pinned Chromium environment
+as the preceding replay:
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-dialogs.mjs /tmp/arcade-linux-dialogs-proof
+```
 
 ## Periodic updates
 
@@ -155,7 +644,7 @@ registered at startup.
 ### Sprite image animation
 
 `animation.runImageAnimation` accepts a named sprite and a literal array of
-one to 32 inline or named images. Each frame fits within 16 × 16 pixels.
+one to 32 inline or named images. Each frame fits within 64 × 64 pixels.
 The interval defaults to 500 ms and looping is optional. Image frames advance
 using elapsed scene time before `game.onUpdate`. A one-shot animation stops after its final frame interval and retains
 the image it last displayed. A later image animation replaces the current one.
@@ -177,18 +666,28 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-imag
 
 The [lifetime fixture](../scripts/probes/arcade-linux-aot/lifetime-game.ts)
 uses two named sprites and changes their order through destruction and
-recreation. The probe accepts up to eight named sprites of kind
-`Player`, `Enemy`, `Food`, or `Projectile` with literal images of up to 16 × 16 pixels. Live sprites draw in
-creation order. Zero pixels show what is underneath, and odd image
-dimensions retain Arcade's half-pixel center when the sprite starts at
-its default position.
+recreation. The probe preserves eight fixed slots for authored named
+sprites. A separate pool has 56 reusable slots for runtime spawns. Artwork
+can be up to 160 × 160 pixels for inline sprites. Live sprites draw in creation order at each
+depth. Zero pixels show what is underneath, and odd image dimensions
+retain Arcade's half-pixel center when the sprite starts at its default
+position.
 
-`destroy()` removes the sprite from the frame, including after a repeated
-call. To reuse a binding, follow its `destroy()` immediately with an
-assignment from `sprites.create(...)` in the same block. The replacement
-draws as a new sprite. This keeps storage bounded during indefinite
-restarts. Sprite aliases, destruction effects and collision handlers
-remain outside the probe.
+A mutable global sprite can start at `null`, receive a sprite or projectile
+in a button or update handler, and later be assigned a fresh sprite or
+`null`. Reassigning the variable leaves its former sprite in the scene.
+Use `destroy()` to remove that sprite, or let its lifespan or offscreen
+flag retire it. The standalone sprite and projectile creation calls use the
+same pool. A recycled slot has a new generation, so a stale binding cannot
+destroy or move its replacement. A stale position read or write reports
+the authored location. `sprites.destroy(null)` and
+`controller.moveSprite(null)` have no effect.
+
+General sprite aliases and destruction effects require broader runtime
+support. Tile contacts, wall hits and lifecycle callbacks still use
+borrowed sprite arguments and refuse creation. A deferred sprite-overlap
+callback can spawn or assign a pooled sprite while preserving both borrowed
+arguments through the end of the callback.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-lifetime lifetime
@@ -201,13 +700,40 @@ A native stress replay replaces a sprite 24 times and checks that every
 replacement leaves exactly two live sprites and that the first and last
 replacement draw the same pixels.
 
+## Live kinds and projectiles
+
+Use `sprite.kind()` to read the current kind and `sprite.setKind(kind)` to
+change it. Overlap, wall and tile handlers follow the live kind. Sprite kind
+names include the bundled kinds and top-level `SpriteKind.create()`
+declarations. Creating a sprite without a kind leaves it unclassified.
+
+Register `sprites.onCreated` and `sprites.onDestroyed` at startup. They run
+synchronously in registration order and receive the participating sprite.
+Creation callbacks run before the constructor returns its binding, so use the
+callback argument to access the new sprite. Nested callbacks share their
+caller's loop budget. `sprites.destroy(sprite)` removes a named sprite and
+`sprites.destroyAllSpritesOfKind(kind)` uses a snapshot of kind membership.
+
+Use `sprites.createProjectileFromSide`, `sprites.createProjectileFromSprite`
+or `sprites.createProjectile` for named startup sprites or explicit slot
+recreation. These projectiles use Arcade's screen-edge or origin-sprite
+placement and auto-destroy offscreen or at a wall. Arbitrary spawning from
+inside callbacks still needs dynamic sprite bindings.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-live-kinds spriteLifecycle
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-projectiles projectiles
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-live-tile-kind tilesAfterKindChange
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/arcade-live-wall-kind wallsAfterKindChange
+```
+
 ## Sprite image changes and overlap
 
 The [collision fixture](../scripts/probes/arcade-linux-aot/collision-game.ts)
 uses `setImage` with literal images and the Boolean query
 `sprite.overlapsWith(otherSprite)`. Replacing a literal image preserves
 the sprite's top-left position and drawing order. The new image can have
-different dimensions within the 16 × 16 limit. The overlap query first
+different dimensions within the sprite image limit. The overlap query first
 compares opaque bounds at full coordinate precision and then checks image
 pixels using the truncated relative offset, as pinned MakeCode Arcade does.
 
@@ -230,15 +756,14 @@ also verifies that an image update cannot bring a destroyed sprite back.
 
 The [overlap fixture](../scripts/probes/arcade-linux-aot/overlap-game.ts)
 uses a top-level `sprites.onOverlap(kindA, kindB, handler)` registration.
-The probe accepts up to 16 registrations. Each pair uses two distinct
-built-in kinds with one named sprite of each kind. Multiple registrations
-can observe the same pair. The arguments follow each registration's kind
+The probe accepts up to 16 registrations. A registration can match several
+sprites of a kind, two sprites of the same kind, or a kind with no members
+at registration time. Multiple registrations can observe the same pair. The arguments follow each registration's kind
 order, and handlers for the same pair run in registration order.
-Callbacks can update
-values and modify or destroy the named sprites. It completes without
-suspension, plays no tone, and cannot replace a binding or call another
-procedure. A button or periodic callback can recreate a sprite with its
-declared kind.
+Callbacks can update values, modify or destroy the participating sprites,
+and create new pooled sprites. Borrowed callback parameters cannot be
+reassigned. These handlers run synchronously, with tone and authored
+procedure calls still outside the subset.
 
 The host checks contact after each movement substep, so a pair that
 touches and separates within one frame can still trigger the callback.
@@ -340,9 +865,19 @@ The hexadecimal buffer begins with little-endian 16-bit width and height,
 then holds one tile index for each cell in row order. The wall-mask image
 matches the map dimensions and uses palette index 2 for solid walls.
 Palette index zero leaves a cell open. Up to eight maps
-can be declared. Each map can have up to 64 × 64 cells and 64 literal
-tile images. The four built-in tile sizes are 4, 8, 16, and 32 pixels.
+can be declared. An inline or project map supports up to 256 tiles on
+either axis, 16,384 cells total, and 256 tile images. The four built-in
+tile sizes are 4, 8, 16, and 32 pixels.
 Tile images may be smaller than their cells.
+
+The dedicated replay exercises reassignment, projectile expiry, overlapping
+spawned sprites, controller registration, a 128-column JRES map with tile
+index 255 and a 128-row inline map. It also checks the pool's capacity and
+stale-reference diagnostics.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-spawn-and-maps.mjs /tmp/arcade-spawn-and-maps
+```
 
 The map draws over the background and beneath sprites on layers above
 `-1`. Sprites on layer `-1` draw in creation order relative to the
@@ -505,14 +1040,173 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile
 ```
 
 
+## Project image galleries
+
+Build a MakeCode Arcade project by passing its manifest.
+
+```sh
+node scripts/probes/arcade-linux-aot/build.mjs /path/to/project/pxt.json /tmp/my-arcade-aot
+```
+
+The manifest declares `main.ts`, the project's `*.g.jres` artwork, and
+the bundled dependencies it needs. The Linux probe accepts `device`, `animation` and `controller`. The compiler resolves `assets.image`
+templates by the image's factory name or display name. Use them directly
+in sprite and background calls, in animation frames, or as image
+constants. The same size and palette rules apply as for `img` literals.
+A missing image reports the source location.
+
+Projects can declare several root TypeScript files in the shared Arcade
+script scope. Helper scripts run in manifest order before `main.ts`, as
+they do in MakeCode. Error messages identify the original file and line. This route covers
+the supported Arcade TypeScript subset and its bundled dependencies.
+
+When a project includes a MakeCode-generated `*.g.ts` companion, the
+builder regenerates the source from the paired `*.g.jres` with pinned PXT
+and checks its tokens and compiler annotations. Pinned MakeCode generates
+tile companions for galleries containing only tile artwork as well as
+galleries containing maps. Linux can use their named tiles and registered
+`assets.tile` entries as sprite or background artwork.
+
+Some old Arcade exports declare only the transparent 16 × 16 tile and
+omit the factory. The validator accepts that specific generated form and
+keeps the fixed image member available. Tagged lookup still follows the
+factories registered by the project. Stale declarations, changed aliases
+and handwritten code in generated companions report the affected file.
+
+Install the integrated, pinned MakeCode runtime for the companion check.
+Standalone `build.mjs game.ts` accepts inline artwork without that runtime.
+
+The [fixture](../scripts/probes/arcade-linux-aot/project-images/pxt.json)
+uses asymmetric transparent artwork from a real image gallery. The replay
+compares its sprites, animation and backdrop against pinned PXT and records
+a hash for every project file.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-images projectImages
+```
+
+
+## Project animation galleries
+
+Use `assets.animation` directly in `animation.runImageAnimation`, or
+assign the template to a top-level `const` and pass that name as the
+frame array. The compiler resolves MakeCode's factory name or display
+name from the project's `*.g.jres` files. Gallery animations can contain
+up to 64 frames, each up to 64 × 64 pixels.
+
+The template supplies the frames. Playback uses the interval in the
+`animation.runImageAnimation` call, with the Arcade default of 500 ms
+when the interval is omitted or zero. Sprites that use the same gallery
+animation keep their own playback position, timing and loop settings.
+
+The [fixture](../scripts/probes/arcade-linux-aot/project-animations/pxt.json)
+uses a gallery animation by display name and factory name. Its replay
+checks independent timing, a stop and restart, a one-shot ending,
+and default cadence.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-animations projectAnimations
+```
+
+
+## Project tilemaps and tiles
+
+Include `tilemap.g.jres` in the project manifest alongside `main.ts`.
+Use a `tilemap` tagged template with the map's display name or ID. The
+compiler reads the cells, wall mask, and tileset from the gallery. The
+tileset can use project tiles and images from the pinned Arcade catalog.
+Use an `assets.tile` template to refer to a project tile by name, including
+when replacing a tile at runtime.
+
+A top-level `const` assigned a map template keeps its edited cells and
+walls when you leave and re-enter it. An inline template in
+`tiles.setCurrentTilemap` or `tiles.setTilemap` loads a fresh copy each
+time. The same map dimensions and tile sizes apply as for inline maps.
+
+The [fixture](../scripts/probes/arcade-linux-aot/project-tilemaps/pxt.json)
+loads project and built-in terrain, opens a wall, switches levels, then
+re-enters both the edited map and a fresh copy.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-project-tilemaps projectTilemaps
+```
+
+
+## Project gameplay helpers
+
+Use a direct `myTiles` member from a loaded project gallery, or a built-in
+`sprites` artwork reference from the pinned Arcade catalog. Both can
+initialize a constant or appear directly in an image-taking operation.
+
+A tile location exposes its current-map pixel center as `x` and `y`.
+Use `getNeighboringLocation(CollisionDirection.Right)` and the other
+cardinal directions to navigate from a location. Use
+`sprite.tilemapLocation()` to find the cell containing the sprite's center.
+`tiles.placeOnRandomTile(sprite, image)` chooses a matching cell on the
+current map. A sprite stays put when the map has no matching tile.
+
+`scene.cameraProperty` reads the camera center or an edge of the logical
+viewport. The older `scene.cameraLeft()` and `scene.cameraTop()` calls
+read the rendered offsets, including shake. Assign a duration in
+milliseconds to `sprite.lifespan` to remove it when the countdown expires.
+
+The [combined fixture](../scripts/probes/arcade-linux-aot/project-gameplay-batch/pxt.json)
+uses two authored files, verified image and tile companions, both kinds
+of artwork references, tile navigation, randomized placement, a camera
+query and two independently expiring sprites.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-gameplay-batch projectGameplayBatch
+```
+
+
+## Sprite and tile queries
+
+`scene.screenWidth()` and `scene.screenHeight()` return the active viewport
+dimensions. Sprite `left`, `right`, `top` and `bottom` can be read or assigned.
+Use `Math.floor`, `Math.ceil` or `Math.round` when an edge can be fractional.
+The probe also reads sprite `z` and the remaining lifespan of a sprite with a
+finite lifespan.
+
+Use `sprites.allOfKind(kind).length` to count live sprites of a kind.
+`sprites.destroyAllSpritesOfKind(kind)` destroys those sprites without effects.
+`tiles.getTilesByType(image).length` counts matching cells in the current map.
+These two count expressions operate directly on the sprite or tile state.
+`tiles.getRandomTileByType(image)` returns a location usable with the existing
+location operations, or a null location when there are no matches.
+
+`randint` and `Math.randomRange` use the shared seeded random stream with
+inclusive integer bounds. Reversed bounds are sorted and equal bounds return
+without advancing the stream. Supported expressions evaluate random draws in
+authored left-to-right order, including arithmetic, comparisons, nested
+random bounds, procedure calls, motion, projectiles and tile coordinates.
+Boolean short-circuiting and conditional expressions still skip untaken
+branches. Camera and tile state reads can occur in the same expression as a
+draw. `scene.setBackgroundColor` accepts calculated integers from 0 to 15 and
+`scene.backgroundColor()` reads the current palette index.
+
+Run the seeded replay against pinned MakeCode and select two C compilers if
+both are installed:
+
+```sh
+BW_ARCADE_EVALUATION_COMPILERS=gcc,clang node scripts/probes/arcade-linux-aot/verify-evaluation.mjs /tmp/arcade-evaluation
+```
+
+Run the fixture against the pinned MakeCode Arcade simulator on Linux to
+check the sprite poses and full RGB frames.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-sprite-tile-queries spriteTileQueries
+```
+
 ## Named image constants
 
 The Linux compiler accepts a top-level `const` assigned a literal `img`,
 or an `export const` image inside a named namespace such as `myTiles`.
 Reference the image by name in sprite creation and image changes,
 backgrounds and parallax layers, tilesets, and tile writes and comparisons.
-Size checks use the consuming API's dimensions. Sprite image references
-are limited to 16 × 16 pixels.
+Size checks use the consuming API's dimensions. Named literal image declarations fit within 160 × 120 pixels. Inline
+sprite images and project sprite assets fit within 160 × 160 pixels.
 
 The [fixture](../scripts/probes/arcade-linux-aot/named-images-game.ts)
 uses a named background, sprite, and tileset and compares live tile editing
@@ -526,7 +1220,7 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-name
 
 ## Live tile and wall edits
 
-Pass an inline `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
+Pass a stored location or `tiles.getTileLocation(column, row)` to `tiles.setTileAt`,
 `tiles.setWallAt`, `tiles.tileAtLocationEquals`, and
 `tiles.tileAtLocationIsWall`. Use a literal `img` or a named image constant for image edits and
 comparisons. Arcade matches images by dimensions and pixel content. Each
@@ -545,6 +1239,49 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-tile
 
 Schedule tile writes outside synchronous wall-hit callbacks, where collision
 processing is still in progress.
+
+
+## Camera shake
+
+Call `scene.cameraShake(amplitude, duration)` with an integer pixel
+amplitude and a duration in milliseconds. The defaults are 4 pixels
+and 500 milliseconds. A new shake replaces the active one. A
+nonpositive amplitude or duration cancels it. The shake applies to
+world sprites, the tilemap and parallax layers. Screen-relative sprites
+stay in place, and physics continues to use the logical camera bounds.
+
+The [fixture](../scripts/probes/arcade-linux-aot/camera-shake-game.ts)
+uses a seeded replay to compare exact offsets and pixels with pinned
+Arcade through damping, expiry, replacement and cancellation. The
+interactive Linux executable seeds the shake stream when it starts.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-camera-shake cameraShake
+```
+
+
+## Stored tile locations
+
+Save a `tiles.Location` in a `let` or `const`, assign it to another
+location variable, or pass it to a synchronous procedure. Wall-hit and
+tile-overlap callbacks can save the location they receive. Read
+`column` and `row` as integers, and check optional locations with
+`=== null` or `!== null`.
+
+A stored location keeps its column and row across a map switch. Tile
+queries, edits and sprite placement use those coordinates on the current
+map. Before any tilemap is installed, `tiles.getTileLocation` returns
+`null`. Queries on a null location return false and edits or placement
+have no effect. Reading a field of a null location stops with a source
+line diagnostic.
+
+The [fixture](../scripts/probes/arcade-linux-aot/stored-tile-locations-game.ts)
+saves a pickup location, switches to a map with a smaller tile size, and
+uses the stored value to edit and place a sprite on the new map.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-stored-tile-locations storedLocations
+```
 
 
 ## Tile overlap events
@@ -589,11 +1326,13 @@ checks and resolves clipping at its destination. It can cross walls
 between those positions. Map edges are solid.
 
 Set `SpriteFlag.GhostThroughWalls` to let a sprite pass walls. This flag
-is independent of sprite-to-sprite overlap. An optional top-level
-`scene.onHitWall` registration can observe a uniquely named sprite of a
-built-in kind. The synchronous callback receives the sprite and a location
-with integer `column` and `row` fields. The callback can update values and
-apply visual effects. Movement and map switches happen outside the
+is independent of sprite-to-sprite overlap. Register up to 16 synchronous
+`scene.onHitWall` handlers. Each receives the sprite of the registered
+kind that hit the wall and a location with integer `column` and `row`
+fields. Handlers for a hit run in registration order. A handler can read
+the pre-impact velocity, apply visual effects, or destroy the sprite.
+Destroying it ends later contacts while leaving the remaining handlers for
+the current hit eligible. Movement and map changes happen outside the
 callback. Touching several cells with the same tile index gives one hit
 for that tile index on the checked axis.
 
@@ -601,13 +1340,20 @@ for that tile index on the checked axis.
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-walls walls
 ```
 
+The [wall registration fixture](../scripts/probes/arcade-linux-aot/wall-registrations-game.ts)
+checks separate impacts by sprites of the same kind, handler order,
+callback effects after destruction, and a sprite that ghosts through
+the same wall.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-wall-registrations wallRegistrations
+```
+
 Ten frames compare blocked movement, hit colors, ghosting, and large jumps
 with pinned PXT. Another three frames check deduplication by tile index,
 callback order and the wall at the map edge.
 
-Stored tile locations, project asset lookup, camera shake, multiple wall
-registrations and installable platform packages remain
-roadmap work.
+Installable platform packages remain roadmap work.
 
 
 ## Controller edges and held state

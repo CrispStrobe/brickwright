@@ -9,16 +9,19 @@ import {gzipSync} from 'node:zlib';
 import {captureBuildInputs, compilerIdentity, elfMetadata, fileIdentity, glibcRequirement, inspectLinuxDependencies,
     run, sha256, sorted} from './package-support.mjs';
 
+import {legacyRuntimeFiles, packagePaths, runtimeFiles} from './package-layout.mjs';
+
 export {inspectLinuxDependencies};
 const here = dirname(fileURLToPath(import.meta.url));
 const executeFile = promisify(execFile);
 const workerArgument = '--internal-package-worker';
 const schema = 'brickwright-arcade-linux-package/1';
 const profile = 'arcade-typescript-probe';
-const expectedPaths = ['LICENSE', 'README.md', 'arcade-probe', 'generated/game.c',
-    'runtime/host.c', 'runtime/host.h', 'runtime/values.h', 'source/game.ts'].sort();
-const compilerPaths = ['build.mjs', 'host.c', 'host.h', 'lower.mjs', 'lower-tilemap.mjs', 'lower-values.mjs',
+const expectedPaths = packagePaths();
+const legacyCompilerPaths = ['build.mjs', 'host.c', 'host.h', 'lower.mjs', 'lower-tilemap.mjs', 'lower-values.mjs',
     'package.mjs', 'package-support.mjs', 'values.h'].sort();
+const compilerPaths = [...new Set([...legacyCompilerPaths, ...runtimeFiles,
+    'lower-music.mjs', 'package-layout.mjs', 'project.mjs'])].sort();
 // Node caches imported compiler modules. Bind their identities when this entry
 // module loads so a later build cannot attest new file bytes while executing
 // an earlier cached implementation. Verifier-only use needs no TypeScript.
@@ -54,6 +57,8 @@ Extract this archive, then open a terminal in arcade-app and run:
 Left, Right and Space send the admitted controller events. Escape closes the
 window. The program executes native compiled code; running it needs neither
 Brickwright, Node.js, TypeScript, Python nor a compiler.
+If the program uses extra MakeCode dialog glyphs, generated/game.c includes
+their font notices and records the source digest.
 
 This package targets Linux x86-64 and uses system-provided SDL2, glibc and their
 libraries. It does not bundle them. Install the SDL2 runtime supplied by your
@@ -76,9 +81,14 @@ Blocks/pseudocode export and the shared native-app contract remain separate work
 
 source/game.ts preserves the supplied UTF-8 bytes. generated/game.c includes
 source line directives using this stable packaged path. Runtime source is under
-runtime/. LICENSE covers Brickwright's runtime; it does not relicense your
+runtime/. The MIT notices there cover the MakeCode particle and status bar ports.
+LICENSE covers Brickwright's runtime; it does not relicense your
 authored game. System libraries retain their own licenses and distribution
 notices; none of those library files is redistributed in this archive.
+
+To rebuild from this extracted directory with a C compiler and SDL2 headers:
+
+    cc -std=c11 -O2 -Iruntime $(pkg-config --cflags sdl2) generated/game.c runtime/host.c $(pkg-config --libs sdl2) -lm -o rebuilt-arcade-probe
 
 To reproduce a deterministic rendering/input/audio-queue check without a
 display, create a separate frames directory and run:
@@ -114,13 +124,16 @@ export async function verifyArcadePackageDirectory (directory) {
         }
     }
     await walk();
-    if (!same(found.sort(), [...expectedPaths, 'manifest.json'].sort())) throw new Error('Package files do not match the fixed payload.');
+    const inventory = found.sort();
+    const legacy = same(inventory, [...packagePaths(legacyRuntimeFiles), 'manifest.json'].sort());
+    const paths = legacy ? packagePaths(legacyRuntimeFiles) : expectedPaths;
+    if (!same(inventory, [...paths, 'manifest.json'].sort())) throw new Error('Package files do not match the fixed payload.');
     const manifestStat = await lstat(join(root, 'manifest.json'));
     if ((manifestStat.mode & 0o7777) !== 0o644 || manifestStat.size > 1024 * 1024) throw new Error('Invalid manifest size or mode.');
     const manifest = JSON.parse(await readFile(join(root, 'manifest.json'), 'utf8'));
     if (manifest.schema !== schema || manifest.profile !== profile || manifest.execution !== 'native-aot' ||
         !same(manifest.target, {os: 'linux', architecture: 'x86_64'}) || !same(manifest.qualification, qualification) ||
-        !Array.isArray(manifest.files) || !same(manifest.files.map(item => item.path), expectedPaths)) {
+        !Array.isArray(manifest.files) || !same(manifest.files.map(item => item.path), paths)) {
         throw new Error('Invalid experimental Linux package manifest.');
     }
     for (const item of manifest.files) {
@@ -137,7 +150,7 @@ export async function verifyArcadePackageDirectory (directory) {
         manifest.generated?.path !== 'generated/game.c' || manifest.generated.source !== manifest.source.path ||
         manifest.generated.sha256 !== files.get('generated/game.c').sha256 ||
         !Array.isArray(manifest.compilerInputs?.files) ||
-        !same(manifest.compilerInputs.files.map(item => item.path), compilerPaths) ||
+        !same(manifest.compilerInputs.files.map(item => item.path), legacy ? legacyCompilerPaths : compilerPaths) ||
         !manifest.compilerInputs.files.every(identity) || !identity(manifest.compilerInputs.typescript) ||
         manifest.compilerInputs.typescript.name !== 'typescript' ||
         manifest.compilerInputs.typescript.file !== 'lib/typescript.js' ||
@@ -145,7 +158,7 @@ export async function verifyArcadePackageDirectory (directory) {
         !identity(manifest.compiler) || !manifest.compiler.version || !manifest.compiler.target) {
         throw new Error('Package source or compiler input binding is invalid.');
     }
-    for (const name of ['host.c', 'host.h', 'values.h']) {
+    for (const name of legacy ? legacyRuntimeFiles : runtimeFiles) {
         const input = manifest.compilerInputs.files.find(item => item.path === name);
         if (input.sha256 !== files.get(`runtime/${name}`).sha256 || input.bytes !== files.get(`runtime/${name}`).bytes) {
             throw new Error(`Runtime input binding mismatch: ${name}`);
@@ -264,7 +277,7 @@ async function packageArcadeProbeInProcess ({input, output}) {
         await copyFile(result.elfPath, join(root, 'arcade-probe'));
         await writeFile(join(root, 'source/game.ts'), authored);
         await writeFile(join(root, 'generated/game.c'), result.c);
-        for (const name of ['host.c', 'host.h', 'values.h']) await copyFile(join(here, name), join(root, 'runtime', name));
+        for (const name of runtimeFiles) await copyFile(join(here, name), join(root, 'runtime', name));
         await copyFile(join(here, '../../..', 'LICENSE'), join(root, 'LICENSE'));
         await writeFile(join(root, 'README.md'), guide);
         const files = [];

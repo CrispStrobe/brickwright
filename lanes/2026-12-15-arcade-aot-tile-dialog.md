@@ -1,0 +1,178 @@
+# Linux Arcade tile-overlap dialogs
+
+A top-level `game.splash` or `game.showLongText` in
+`scene.onOverlapTile` suspends the native callback until the dialog is
+dismissed and its continuation is due. The continuation retains the
+sprite generation and tile coordinates. Other handlers already selected
+for the same location run in dispatch order after the continuation.
+The parent physics and frame callbacks stop while the tile dialog owns
+the display.
+
+## Verification
+
+- The tile-dialog replay compares complete RGB frames and sprite poses
+  with the pinned PXT simulator. The fixture dismisses consecutive
+  dialogs, reads the saved sprite position, edits the original tile and
+  executes a second handler that had already matched that location.
+- The unmodified Cycle 112 archive `chujiamo/maze1` ran through its
+  original Japanese startup dialog and the lava collision. Five sampled
+  RGB frames matched PXT, including four while the lava splash was
+  active. The native trace separately asserts that the game-over state
+  starts after the second dismissal. Terminal game-over pixels were
+  outside the comparison.
+- The 17-project dialog cohort has 15 native smoke passes, including
+  the maze. All 14 previous smoke results stayed identical.
+- The native probe suite passed 159 tests.
+
+Replay with `node scripts/probes/arcade-linux-aot/verify-tile-dialogs.mjs
+<new-output-directory>`. Receipts live in
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-15-arcade-tile-dialog/`.
+
+## Resuming the interrupted frame
+
+The native host now keeps the remaining tile contacts, sprite cursor and
+substep when a dialog interrupts the physics frame. It finishes the old
+frame before starting the restored scene's next zero-delta frame. A
+configured screen-edge move can also suspend between its horizontal and
+vertical corrections.
+
+The moving-contact replay covers one sprite touching two different tiles
+and a second moving sprite waiting for its turn in the same substep. It
+compares complete RGB frames and sprite poses across the dialog, the
+completion of the interrupted frame and the restarted scene.
+
+## Explicit moves from resumable callbacks
+
+Controller callbacks and background fibers can preserve their program
+counter and local variables when a direct coordinate assignment,
+`setPosition`, or tile placement opens a tile-overlap dialog. The
+callback resumes after the tile handlers for that move complete, so
+subsequent source statements run once with the original locals. A
+regular dialog in the same resumable callback can also wait with those
+locals intact. Tile callback restrictions continue to apply after
+dismissal, including the guard against destroying sprites.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-callback-tile-dialogs.mjs
+<new-output-directory>`.
+
+## Frame callbacks
+
+A move from `game.onUpdate` or `game.onUpdateInterval` can now
+suspend the current frame when a tile dialog opens. The frame retains
+its callback position and local values. After dismissal it finishes
+the callback, runs the remaining frame callbacks in order and presents
+the frame before starting the restored scene's next zero-delta frame.
+An explicit dialog in either frame callback follows the same sequence.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-frame-tile-dialogs.mjs
+<new-output-directory>`. It compares the tile-triggered update,
+tile-triggered interval and direct-dialog cases with pinned PXT.
+
+## Startup moves and authored procedures
+
+A top-level startup move made after a modal tile handler is registered
+can wait for the handler and the remaining tile contacts. Subsequent
+initializers and registrations run once after the move returns.
+A normal move resumes initialization immediately.
+
+An authored procedure that moves a sprite can suspend inside a
+resumable callback. Its typed arguments are evaluated once, in source
+order. Each call site retains its own parameters and local values
+until the move returns. The caller continues only after the remaining
+procedure statements finish.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-startup-procedure-dialogs.mjs
+<new-output-directory>`. It compares startup moves and procedure calls
+from both controller and frame callbacks with pinned PXT.
+
+## Startup control flow
+
+Startup loops and branches can wait for a tile dialog at a move and
+continue the same iteration after dismissal. Startup can call an
+authored procedure directly or from inside those blocks, including
+procedures declared later in the source. The next startup segment runs
+only after the block or procedure finishes. Loop counters, parameters
+and locals stay with the suspended invocation.
+
+The startup replay covers a loop containing a conditional move, a
+procedure called directly during startup and a procedure called from a
+startup branch followed by a top-level pause.
+
+## Explicit waits in startup blocks
+
+Startup loops and branches can call `pause`, `pauseUntil`,
+`game.splash` and `game.showLongText` in place. A wait resumes at its
+authored statement with the block's local values intact. Conditional
+predicates can read startup locals and use the same test and timeout
+schedule as top-level `pauseUntil`. Earlier registrations can supply
+input while a startup condition is waiting.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-startup-nested-waits.mjs
+<new-output-directory>`. It covers a timed wait in a loop, two
+consecutive dialogs in a branch and conditional waits that resolve
+through input, timeout and an already-true predicate.
+
+## Blocking music in resumable scripts
+
+Blocking score playback can suspend a startup block, background script
+or controller callback. The native mixer keeps the waiting invocation
+with its voice, so simultaneous scores resume their own callers and
+keep the callers' locals. Stopping playback silences the mixer
+immediately. A stopped melody waits through its queued notes, and
+a tone's caller keeps its original duration. A controller callback can wait for a tile dialog
+and then wait for a score before continuing.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-resumable-music.mjs
+<new-output-directory>`. It covers a startup loop, independent
+background waits, a tile-dialog-and-music sequence and two music waits
+interrupted by one stop.
+
+## Blocking music in frame callbacks
+
+An update or interval callback can wait for a score, preserve its locals
+and complete the same frame when playback releases it. The display
+holds the last presented frame while independent controller and
+background scripts can still run. A frame callback can open a dialog
+after its music wait and finish the frame after dismissal.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-frame-music.mjs
+<new-output-directory>`. It compares update and interval callbacks,
+music followed by a dialog, and a frame wait with independent input
+and background activity against pinned PXT.
+
+## Music completing beneath a dialog
+
+A score can finish in a background script, controller handler or frame
+callback while another callback owns a dialog. Local arithmetic and
+plain sprite position changes can continue, and the dialog redraws the
+updated parent scene below its overlay. A parent frame that finishes
+this way does its remaining frame work while the dialog owns
+presentation. The restored worker can start on dismissal.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-music-dialog-overlap.mjs
+<new-output-directory>`. It checks each of the three caller types
+before music completion, while the parent changes under the dialog,
+and after dismissal.
+
+## Remaining work
+
+- Qualify nested dialogs and scene-changing operations when music
+  resumes under an independent modal. Such resumable scripts currently
+  wait for dismissal. Startup continuations have separate ownership
+  and still need qualification in this scenario.
+- Support local variables across yields and nested dialogs inside the
+  tile handler itself when the lowerer can represent its whole suspended
+  frame.
+- Model independent PXT scene workers after a modal closes. The native
+  host currently holds the parent scene until the outstanding tile
+  continuation runs. PXT can dispatch another contact in that interval.
+- The remaining archive blockers are scoped in this audit's
+  `corpus-delta.json`. In particular, qualify the countdown callback
+  containing game-over configuration in `minango/mirukutyannkawaii`.

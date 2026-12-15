@@ -1927,6 +1927,10 @@ compiler when a project's pxt.json names them. Unmodified:
   `d72f6d0733c1903b7097e055d6a12d32105365bb`. MIT, Copyright (c) Microsoft Corporation. Vendored for: MakeCode approved list, preferred (Science); namespace sonar.
 - **pxt-status-bar** v0.4.1 — `jwunderl/pxt-status-bar` at
   `efcd376357ae7215e65616a11283e03bceaa7fa2`, for Arcade projects. MIT, Copyright (c) 2020 Joey Wunderlich. Vendored for: dependency of arcade-carnival.
+- **pxt-status-bar** v0.4.2 — `jwunderl/pxt-status-bar` at
+  `917b24b4a9b61b581734b2d44cd418f211a55586`. MIT, Copyright (c) 2020 Joey Wunderlich.
+  The Linux Arcade port carries this licence in
+  `scripts/probes/arcade-linux-aot/status-bar-host.LICENSE`.
 - **arcade-text** v1.3.0 — `microsoft/arcade-text` at
   `fa2439314c6633943666a763fdae32a5c67a9ae8`, for Arcade projects. MIT, Copyright (c)
   Microsoft Corporation. Vendored for: dependency of arcade-carnival (its sources are also

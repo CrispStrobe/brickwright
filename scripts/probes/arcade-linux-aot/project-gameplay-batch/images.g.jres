@@ -1,0 +1,11 @@
+{
+  "*": {
+    "namespace": "myImages"
+  },
+  "ship": {
+    "mimeType": "image/x-mkcd-f4",
+    "dataEncoding": "base64",
+    "data": "hwQEAAMAAAAgBQAAcgUAAHIFAAAgBQAA",
+    "displayName": "Scout ship"
+  }
+}

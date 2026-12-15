@@ -11,3 +11,8 @@
   edits and subsequent sprite placement with pinned PXT.
 - Landing: stack on the qualified wall registration branch and
   keep executable changes off main during the PR #2759 landing hold.
+- Result: 111 focused tests passed. All five new frames and poses
+  matched pinned MakeCode Arcade 4.2.1 / PXT 13.2.1. Eleven prior
+  receipts reproduced 110 frames and poses. UBSan passed, the null
+  presence mutation disrupted the map switch, and an invalid field
+  read reported its authored source line.
