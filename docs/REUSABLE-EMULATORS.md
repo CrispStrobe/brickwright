@@ -128,6 +128,13 @@ CPU build can still be useful as an independently installable CLI.
 | EMBED-9 | Package the embeddable browser GUI and Tauri player. Keep firmware packs separately versioned and build releases on demand. | Screen, input, and optional sound match the CLI/API session. Target checks cover signing, notices, checksums and installation. Add macOS x86-64, Linux arm64, Windows arm64 and mobile only after their own checks. |
 | EMBED-10 | Compare runtime and emulator changes on FreeDOS boot and DIR, TOPBENCH and Whetstone. Observe CPU-owned worker boundaries and report simulated time per wall second. | Repeated paired runs agree on the guest state and work completed. Publish raw timings and separate cold startup from sustained guest CPU use before picking a default. |
 
+The EMBED-5 package candidate, `@crispstrobe/cpu-cores`, now builds as a
+16.3 kB local npm tarball with no runtime dependencies. A separate offline
+installation reproduced both CPU probe traces and resolved the packaged
+TypeScript declarations. The Brickwright consumer, CLI, Worker and registry
+release remain open.
+[Package interface, build command and offline consumer evidence](https://github.com/CrispStrobe/bw-board/blob/378ba7c712c7a3aa9a3a738d48f21368f19ae9d0/docs/PORTABLE-CPU-PACKAGE.md)
+
 The EMBED-5/6 CPU fixture now matches on Node and Deno and in relocated
 macOS arm64 standalone binaries built with both runtimes. This is the first
 target receipt. Linux, Windows, the external package API and the Brickwright
