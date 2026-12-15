@@ -77,7 +77,7 @@ const EDITOR_DIALOG_COMMANDS = ['message'];
 const dialogCommandsInvoked = source =>
     uniqueSorted([...source.matchAll(/plugin:dialog\|([a-z_]+)/g)].map(match => match[1]));
 
-const audit = ({handler, build, main, mobile, ack, runtime, peers, editor}) => {
+const audit = ({handler, build, main, mobile, technic, ack, runtime, peers, editor}) => {
     const all = handlerEntries(handler);
     // Peer sessions first: exactly the five reviewed commands, each behind the feature, each
     // in PEER_COMMANDS, none in any default grant, and granted only by peers.json.
@@ -92,7 +92,7 @@ const audit = ({handler, build, main, mobile, ack, runtime, peers, editor}) => {
     assert.deepEqual(manifested.filter(name => PEER_COMMANDS.includes(name)), [],
         'the default manifest must not permit a peer command');
     const peerAllows = PEER_COMMANDS.map(allowName);
-    for (const capability of [main, mobile, ack, ...runtime]) {
+    for (const capability of [main, mobile, technic, ack, ...runtime]) {
         assert.deepEqual(capability.permissions.filter(value => peerAllows.includes(value)), [],
             `${capability.identifier} must not grant a peer command`);
     }
@@ -106,15 +106,20 @@ const audit = ({handler, build, main, mobile, ack, runtime, peers, editor}) => {
 
     const entries = all.filter(entry => entry.cfg !== PEER_CFG);
     const registered = entries.map(entry => entry.name);
-    // 48: download_machine_media (3ec6a62e6, desktop-only reviewed DOS guest media) joined the 47.
-    assert.equal(registered.length, 48, 'review a deliberate command-count change');
+    assert.equal(registered.length, 49, 'review a deliberate command-count change');
     assert.equal(new Set(registered).size, registered.length, 'handler commands must be unique');
     assert.equal(new Set(manifested).size, manifested.length, 'manifest commands must be unique');
     assert.deepEqual(uniqueSorted(manifested), uniqueSorted(registered),
         'the app manifest must cover exactly every registered application command');
 
     const broker = entries.filter(entry => entry.name.startsWith(BROKER_PREFIX));
-    const ordinary = entries.filter(entry => !entry.name.startsWith(BROKER_PREFIX));
+    const ios = entries.filter(entry => entry.name === 'open_technic_remote');
+    assert.deepEqual(ios, [{name: 'open_technic_remote', cfg: 'target_os = "ios"'}]);
+    assert.deepEqual(technic.platforms, ['iOS']);
+    assert.deepEqual(technic.webviews, ['main']);
+    assert.deepEqual(technic.windows || [], []);
+    assert.deepEqual(technic.permissions, ['allow-open-technic-remote']);
+    const ordinary = entries.filter(entry => !entry.name.startsWith(BROKER_PREFIX) && !ios.includes(entry));
     assert.ok(broker.length > 0, 'the broker transport must be registered by this checkpoint');
     // Mobile stays unregistered at COMPILE time, not merely ungranted: an ACL that forgot a
     // platform would still leave a callable command behind on a phone.
@@ -136,7 +141,7 @@ const audit = ({handler, build, main, mobile, ack, runtime, peers, editor}) => {
     assert.deepEqual(mainAllows.filter(value => brokerAllows.includes(value)), [],
         'main must hold no broker transport permission');
     assert.deepEqual(mobile.permissions.filter(value =>
-        ordinaryAllows.includes(value) || brokerAllows.includes(value)), [],
+        ordinaryAllows.includes(value) || brokerAllows.includes(value) || technic.permissions.includes(value)), [],
     'the additive mobile capability must duplicate no application-command grant');
 
     // Plugin grants, least privilege: the editor holds exactly the dialog commands it calls,
@@ -150,7 +155,7 @@ const audit = ({handler, build, main, mobile, ack, runtime, peers, editor}) => {
         'main must grant exactly the dialog commands the editor calls, not a dialog:* set');
     assert.deepEqual(main.permissions.filter(value => value.startsWith('fs:')), [],
         'main must not grant the filesystem plugin');
-    for (const capability of [mobile, ack, ...runtime]) {
+    for (const capability of [mobile, technic, ack, ...runtime]) {
         assert.deepEqual(capability.permissions.filter(value => /^(?:fs|dialog):/.test(value)), [],
             `${capability.identifier} must not grant the dialog or filesystem plugin`);
     }
@@ -215,6 +220,7 @@ const live = () => ({
     build: readFileSync(path.join(native, 'build.rs'), 'utf8'),
     main: readJson(path.join(native, 'capabilities/default.json')),
     mobile: readJson(path.join(native, 'capabilities/mobile.json')),
+    technic: readJson(path.join(native, 'capabilities/technic-ios.json')),
     ack: readJson(path.join(native, 'capabilities/native-broker-ack.json')),
     runtime: ['native-broker-main', 'native-capability-broker']
         .map(name => readJson(path.join(native, `runtime-capabilities/${name}.json`))),

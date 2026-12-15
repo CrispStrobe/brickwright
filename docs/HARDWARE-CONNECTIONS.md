@@ -11,6 +11,7 @@ firmware.
 | An extension with a direct Bluetooth connection | Choose the extension's Bluetooth route, then use its connect action and device chooser |
 | An extension with a Scratch Link connection | Choose Scratch Link in the extension and use the carrier settings below |
 | An extension configured for a separately running bridge | Use the bridge address supplied for that project |
+| Mould King 18001 or CaDA C61051W | Use **Settings → Mould King 4.0 remote…** in the iPad app for the MK 4.0 box. For the ESP32 routes and stock CaDA handset wiring, see the [Technic remote guide](../firmware/technic-remote/README.md) |
 
 ## Choose how Scratch Link connects
 

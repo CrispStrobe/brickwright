@@ -29,6 +29,13 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-lib=framework=CoreBluetooth");
     } else if target_os == "ios" {
+        cc::Build::new()
+            .file("src/technic/remote_ios.m")
+            .flag("-fobjc-arc")
+            .compile("technic_ios");
+        println!("cargo:rerun-if-changed=src/technic/remote_ios.m");
+        println!("cargo:rerun-if-changed=src/technic/mk40_packet.h");
+        println!("cargo:rustc-link-lib=framework=UIKit");
         // iOS BTC via MFi ExternalAccessory (EV3/NXT).
         cc::Build::new()
             .file("src/scratchlink/bt_ios.m")
@@ -97,6 +104,7 @@ fn main() {
         "scratchlink_bridge_open",
         "scratchlink_bridge_send",
         "scratchlink_bridge_close",
+        "open_technic_remote",
         // Desktop-only broker transport. These are registered behind `#[cfg(desktop)]` in
         // `generate_handler!`, and NONE of them is granted by `capabilities/default.json`:
         // `native_broker_ready` is scoped to the broker webview, and the other five are granted

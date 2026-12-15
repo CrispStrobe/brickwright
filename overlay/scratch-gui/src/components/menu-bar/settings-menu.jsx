@@ -278,6 +278,17 @@ const SettingsMenu = ({intl, canChangeLanguage, canChangeTheme, isRtl, onRequest
                             id="gui.menuBar.scratchLinkTransport"
                         />
                     </MenuItem>
+                    {typeof window.__TAURI__?.core?.invoke === 'function' &&
+                        (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
+                        <MenuItem onClick={() => {
+                            onRequestClose();
+                            window.__TAURI__.core.invoke('open_technic_remote').catch(error => {
+                                window.alert(String(error));
+                            });
+                        }}>
+                            {t('gui.menuBar.mouldKingRemote', 'Mould King 4.0 remote…')}
+                        </MenuItem>}
                     {/* Peer sessions (task E11): only in a BW_ENABLE_PEERS=1 build, only in the app. */}
                     {process.env.BW_ENABLE_PEERS === true && window.__TAURI__ ? (
                         <MenuItem onClick={() => { emit('bw-open-peer-sessions'); onRequestClose(); }}>
