@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {
-    createWired386DXCOM1Terminal, hasWired386DXCOM1, openWired386DXBench, WIRED_386DX_COM1_LESSON, WIRED_386DX_LESSON
+    createWired386DXCOM1Terminal, hasWired386DXCOM1, openWired386DXBench, selectWired386DXProfile,
+    WIRED_386DX_COM1_LESSON, WIRED_386DX_IRQ_LESSON, WIRED_386DX_LESSON
 } from '../overlay/scratch-gui/src/lib/bw-machines/wired-386dx.js';
 
 const fixture = {vcc: 5, parts: [{id: 'cpu', kind: 'i80386dx_pga'}], wires: []};
@@ -82,7 +83,9 @@ const overlay = path => readFileSync(new URL(`../overlay/scratch-gui/src/${path}
 
 test('the host takes Circuit ownership only after the bench acknowledges the wired lesson', () => {
     const gui = overlay('components/gui/gui.jsx');
-    assert.match(gui, /onOpenWired386DX=\{async signal => \{[\s\S]*?await openWired386DXBench[\s\S]*?return false;\s+vm\.stopAll\(\);[\s\S]*?props\.onActivateTab\(CIRCUIT_TAB_INDEX\);/);
+    assert.match(gui, /const openWiredCircuit = lesson => async signal => \{[\s\S]*?await openWired386DXBench[\s\S]*?return false;\s+vm\.stopAll\(\);[\s\S]*?props\.onActivateTab\(CIRCUIT_TAB_INDEX\);/);
+    assert.match(gui, /onOpenWired386DX=\{openWiredCircuit\(\)\}/);
+    assert.match(gui, /onOpenWired386DXIRQ=\{hasWiredIRQ \? openWiredCircuit\(WIRED_386DX_IRQ_LESSON\)/);
     const circuit = overlay('components/tw-pseudocode/circuit-tab.jsx');
     assert.match(circuit, /if \(!benchPath && !providedData\) return;/);
     assert.match(circuit, /this\.retireCircuitDebugger\(wired386DX\);/);
@@ -159,4 +162,26 @@ test('COM1 attaches separately from POST and releases on machine changes', () =>
     assert.match(circuit, /onWired386DXTerminal=\{this.props.onWired386DXTerminal\}/);
     const manager = overlay('components/tw-pseudocode/machine-manager.jsx');
     assert.match(manager, /wired386COM1: circuit && group.wired386COM1/);
+});
+
+test('Machines opens the IRQ-specific document only when both suppliers expose the lesson', async () => {
+    const board = {createI80386DXTimerInterruptROM: () => Uint8Array.of(0x86)};
+    const editor = {WIRED_386DX_IRQ: 'timer-irq-v1'};
+    assert.throws(() => selectWired386DXProfile(WIRED_386DX_IRQ_LESSON, {}, editor), /does not include/);
+    assert.throws(() => selectWired386DXProfile(WIRED_386DX_IRQ_LESSON, board, {}), /does not include/);
+    assert.deepEqual(selectWired386DXProfile(WIRED_386DX_IRQ_LESSON, board, editor), {profile: 'timer-irq-v1'});
+    const host = new EventTarget();
+    host.addEventListener(benchEvent, event => {
+        event.preventDefault();
+        assert.equal(event.detail.exampleId, WIRED_386DX_IRQ_LESSON);
+        assert.equal(event.detail.openInstruments, undefined);
+        event.detail.onResult({ok: true});
+    });
+    assert.equal(await openWired386DXBench(host, {
+        lesson: WIRED_386DX_IRQ_LESSON,
+        loadDocument: async lesson => {
+            assert.equal(lesson, WIRED_386DX_IRQ_LESSON);
+            return fixture;
+        }
+    }), true);
 });

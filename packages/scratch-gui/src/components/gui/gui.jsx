@@ -132,7 +132,8 @@ import { createMachineAudioSpeaker } from '../../lib/bw-machines/audio-speaker.j
 import { runMachineConfig } from '../../lib/bw-machines/run-machine.js';
 import { getMachineStore } from '../../lib/bw-machines/machine-store-instance.js';
 import {
-    createWired386DXCOM1Terminal, loadWired386DXCOM1Support, openWired386DXBench, WIRED_386DX_COM1_LESSON
+    createWired386DXCOM1Terminal, loadWired386DXSupport, openWired386DXBench,
+    WIRED_386DX_COM1_LESSON, WIRED_386DX_IRQ_LESSON
 } from '../../lib/bw-machines/wired-386dx.js';
 // The machine library modal — lazy so it costs nothing until "Manage machines…".
 const MachineManager = React.lazy(() =>
@@ -1357,15 +1358,15 @@ const GUIComponent = props => {
     // a machine from it boots via the shared runMachineConfig bridge — so its
     // screen/keyboard land in the Widgets pane like any other machine.
     const [showMachines, setShowMachines] = React.useState(null);
-    const [hasWiredCOM1, setHasWiredCOM1] = React.useState(false);
+    const [{com1: hasWiredCOM1, irq: hasWiredIRQ}, setWired386Support] = React.useState({});
     const machinesOpen = Boolean(showMachines);
     React.useEffect(() => {
         if (!machinesOpen) return;
         let current = true;
-        loadWired386DXCOM1Support().then(supported => {
-            if (current) setHasWiredCOM1(supported);
+        loadWired386DXSupport().then(supported => {
+            if (current) setWired386Support(supported);
         }).catch(() => {
-            if (current) setHasWiredCOM1(false);
+            if (current) setWired386Support({});
         });
         return () => { current = false; };
     }, [machinesOpen]);
@@ -1375,6 +1376,18 @@ const GUIComponent = props => {
         setStandaloneMachine(true);
         setStagePaneVisible(true);
         setDockMode('controller');
+    };
+    const openWiredCircuit = lesson => async signal => {
+        const runtime = vm.runtime;
+        const stage = runtime.getTargetForStage?.();
+        const isCurrent = () => vm.runtime === runtime && runtime.getTargetForStage?.() === stage;
+        if (!await openWired386DXBench(window, {signal, isCurrent, lesson}) || signal.aborted || !isCurrent()) return false;
+        vm.stopAll();
+        announceMachineChange();
+        setStandaloneMachine(false);
+        setCircuitView({fullWidth: true, dock: 'off', rightPaneVisible: false});
+        props.onActivateTab(CIRCUIT_TAB_INDEX);
+        return true;
     };
     const returnToCode = () => {
         setStandaloneMachine(false);
@@ -1472,18 +1485,8 @@ const GUIComponent = props => {
                     }
                     return started;
                 }}
-                onOpenWired386DX={async signal => {
-                    const runtime = vm.runtime;
-                    const stage = runtime.getTargetForStage?.();
-                    const isCurrent = () => vm.runtime === runtime && runtime.getTargetForStage?.() === stage;
-                    if (!await openWired386DXBench(window, {signal, isCurrent}) || signal.aborted || !isCurrent()) return false;
-                    vm.stopAll();
-                    announceMachineChange();
-                    setStandaloneMachine(false);
-                    setCircuitView({fullWidth: true, dock: 'off', rightPaneVisible: false});
-                    props.onActivateTab(CIRCUIT_TAB_INDEX);
-                    return true;
-                }}
+                onOpenWired386DX={openWiredCircuit()}
+                onOpenWired386DXIRQ={hasWiredIRQ ? openWiredCircuit(WIRED_386DX_IRQ_LESSON) : undefined}
                 onOpenWired386DXCOM1={hasWiredCOM1 ? async signal => {
                     const runtime = vm.runtime;
                     const stage = runtime.getTargetForStage?.();
