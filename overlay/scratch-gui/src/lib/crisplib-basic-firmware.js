@@ -208,6 +208,7 @@ const stc89Profiles = [
     ['button-led', 'Button and LED', 'Taster und LED', 'gpio-motor'],
     ['l293d', 'L293D motor', 'L293D-Motor', 'gpio-motor'],
     ['shift-registers', 'Shift registers and seven-segment digit', 'Schieberegister und Siebensegmentanzeige'],
+    ...standaloneShiftAdcDevices.filter(([scenario]) => scenario !== 'tmp36'),
     ['tmp36', 'TMP36 temperature', 'TMP36-Temperatur'],
     ['keypad', '4×4 keypad', '4×4-Tastenfeld'],
     ...standaloneI2cDevices,
@@ -230,7 +231,7 @@ const z80Profiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario))
     })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices].map(([scenario, label, labelDe]) => ({
         scenario, label: `Z80/CP/M · ${label}`, labelDe: `Z80/CP/M · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
@@ -238,10 +239,14 @@ const z80Profiles = [
     fixture: `crisplib-z80-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'com'
 }));
 
-const viaProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
-    id: `via-${scenario}`, group: 'w65c22', builder: 'w65c22-gpio-peripherals',
-    ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('65C02 with W65C22') :
-        profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22')),
+const viaProfiles = [
+    ['gpio-peripherals', shiftAdcLabels('65C02 with W65C22')],
+    ['keypad', profileLabels('65C02 with W65C22', 'keypad', '65C02 mit W65C22')],
+    ...standaloneShiftAdcDevices.map(([scenario, label, labelDe]) => [
+        scenario, {label: `65C02 with W65C22 · ${label}`, labelDe: `65C02 mit W65C22 · ${labelDe}`}
+    ])
+].map(([scenario, labels]) => ({
+    id: `via-${scenario}`, group: 'w65c22', builder: 'w65c22-gpio-peripherals', ...labels,
     fixture: `crisplib-via-${scenario}/circuit.json`, args: ['build', scenario], extension: 'rom'
 }));
 

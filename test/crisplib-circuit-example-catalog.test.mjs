@@ -72,6 +72,7 @@ test('the Circuit gallery serves five native ROMs and artwork for each wired W65
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     for (const prefix of ['crisplib-via-spi-sensors', 'crisplib-via-l293d',
         'crisplib-via-gpio-peripherals', 'crisplib-via-keypad', 'crisplib-via-lcd20',
+        'crisplib-via-74hc595', 'crisplib-via-74hc165', 'crisplib-via-seven-segment', 'crisplib-via-tmp36',
         'crisplib-via-oled-text', 'crisplib-via-sh1106-text',
         ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].map(part => `crisplib-via-${part}`)]) {
@@ -133,7 +134,7 @@ test('the STC89 gallery packages five native images and artwork for each wired b
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const part of ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad',
+    for (const part of ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad', '74hc595', '74hc165', 'seven-segment',
         'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
         const prefix = `crisplib-stc89-${part}`;
@@ -195,6 +196,7 @@ test('the Circuit gallery packages five Z80 COM images and artwork for each wire
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     for (const prefix of ['crisplib-z80-spi-sensors', 'crisplib-z80-l293d', 'crisplib-z80-sensor-snapshots', 'crisplib-z80-i2c-peripherals',
         'crisplib-z80-gpio-peripherals', 'crisplib-z80-keypad',
+        'crisplib-z80-74hc595', 'crisplib-z80-74hc165', 'crisplib-z80-seven-segment', 'crisplib-z80-tmp36',
         ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].map(part => `crisplib-z80-${part}`)]) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));

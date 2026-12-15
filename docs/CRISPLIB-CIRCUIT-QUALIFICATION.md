@@ -2322,6 +2322,37 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-device-cards.md)
 
+### Individual GPIO peripherals on STC89, Z80, and 65C02
+
+The 74HC595, 74HC165, seven-segment digit, and TMP36 cards offer
+**STC89C52RC**, **Z80/CP/M**, and **6502 Breadboard** in ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol, and ACK Pascal. This adds 55 firmware images
+and replays the five existing STC89 TMP36 images. The 65C02 ACK firmware
+uses the G-Pascal VIA map. The other three languages use the Eater map.
+The 4×4 keypad already has its own card on each target.
+
+The 210 wired runs measure LED and segment currents, read the 74HC165
+most-significant bit first, and check a changed H strap. The TMP36 case
+changes the temperature between conversions and tries a grounded MISO
+input. The digit restores A after demonstrating Clear.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in 74hc595 74hc165 seven-segment tmp36; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-gpio-peripherals.mjs stc89 "$examples/crisplib-stc89-$device/$lang.ihx" "$device"
+    node scripts/verify-crisplib-gpio-peripherals.mjs z80 "$examples/crisplib-z80-$device/$lang.com" "$device"
+    profile=eater
+    case "$lang" in ack-basic|pascal) profile=gpascal ;; esac
+    node scripts/verify-crisplib-gpio-peripherals.mjs "$profile" "$examples/crisplib-via-$device/$lang.bin" "$device"
+  done
+done
+```
+
+Chromium checked all 60 chip and language choices. Twelve edited CrispBASIC
+ZIPs were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/retro-gpio-device-cards.md)
+
 ### Individual GPIO peripherals on STM32 and micro:bit V2
 
 The 74HC595, 74HC165, seven-segment digit, and TMP36 cards offer

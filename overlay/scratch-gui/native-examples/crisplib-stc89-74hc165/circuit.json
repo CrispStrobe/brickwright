@@ -1,0 +1,232 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "inputShift",
+      "kind": "74hc165",
+      "x": 460,
+      "y": 65,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "qh",
+        "clk",
+        "shldb",
+        "clkinh",
+        "ser",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h"
+      ],
+      "params": {}
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "P1.0",
+        "P1.1",
+        "P1.2",
+        "P1.5",
+        "P1.7"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w31",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w33",
+      "from": {
+        "part": "inputShift",
+        "terminal": "qh"
+      },
+      "to": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      }
+    },
+    {
+      "id": "w34",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "w35",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.5"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "shldb"
+      }
+    },
+    {
+      "id": "w36",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "clkinh"
+      }
+    },
+    {
+      "id": "w37",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "ser"
+      }
+    },
+    {
+      "id": "w38",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w39",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "w40",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "c"
+      }
+    },
+    {
+      "id": "w41",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "d"
+      }
+    },
+    {
+      "id": "w42",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "e"
+      }
+    },
+    {
+      "id": "w43",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "f"
+      }
+    },
+    {
+      "id": "w44",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "g"
+      }
+    },
+    {
+      "id": "w45",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "h"
+      }
+    }
+  ]
+}

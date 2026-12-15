@@ -1,0 +1,455 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "shift",
+      "kind": "74hc595",
+      "x": 460,
+      "y": 150,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "ser",
+        "srclk",
+        "rclk",
+        "srclr",
+        "oe",
+        "qa",
+        "qb",
+        "qc",
+        "qd",
+        "qe",
+        "qf",
+        "qg",
+        "qh"
+      ],
+      "params": {}
+    },
+    {
+      "id": "r0",
+      "kind": "resistor",
+      "x": 700,
+      "y": 80,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "r1",
+      "kind": "resistor",
+      "x": 780,
+      "y": 150,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "r2",
+      "kind": "resistor",
+      "x": 780,
+      "y": 300,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "r3",
+      "kind": "resistor",
+      "x": 700,
+      "y": 370,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "r4",
+      "kind": "resistor",
+      "x": 620,
+      "y": 300,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "r5",
+      "kind": "resistor",
+      "x": 620,
+      "y": 150,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "r6",
+      "kind": "resistor",
+      "x": 700,
+      "y": 225,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "r7",
+      "kind": "resistor",
+      "x": 790,
+      "y": 427,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "P1.0",
+        "P1.1",
+        "P1.2",
+        "P1.5",
+        "P1.7"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    },
+    {
+      "id": "digit",
+      "kind": "seven_segment",
+      "x": 980,
+      "y": 220,
+      "terminals": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "dp",
+        "common"
+      ],
+      "params": {
+        "common": "cathode"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.0"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "ser"
+      }
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "srclk"
+      }
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.1"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "rclk"
+      }
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "srclr"
+      }
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "oe"
+      }
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "shift",
+        "terminal": "qa"
+      },
+      "to": {
+        "part": "r0",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "shift",
+        "terminal": "qb"
+      },
+      "to": {
+        "part": "r1",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "shift",
+        "terminal": "qc"
+      },
+      "to": {
+        "part": "r2",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "shift",
+        "terminal": "qd"
+      },
+      "to": {
+        "part": "r3",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "shift",
+        "terminal": "qe"
+      },
+      "to": {
+        "part": "r4",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "shift",
+        "terminal": "qf"
+      },
+      "to": {
+        "part": "r5",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "shift",
+        "terminal": "qg"
+      },
+      "to": {
+        "part": "r6",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w64",
+      "from": {
+        "part": "shift",
+        "terminal": "qh"
+      },
+      "to": {
+        "part": "r7",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "r0-b-digit-a",
+      "from": {
+        "part": "r0",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "digit",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "r1-b-digit-b",
+      "from": {
+        "part": "r1",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "digit",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "r2-b-digit-c",
+      "from": {
+        "part": "r2",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "digit",
+        "terminal": "c"
+      }
+    },
+    {
+      "id": "r3-b-digit-d",
+      "from": {
+        "part": "r3",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "digit",
+        "terminal": "d"
+      }
+    },
+    {
+      "id": "r4-b-digit-e",
+      "from": {
+        "part": "r4",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "digit",
+        "terminal": "e"
+      }
+    },
+    {
+      "id": "r5-b-digit-f",
+      "from": {
+        "part": "r5",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "digit",
+        "terminal": "f"
+      }
+    },
+    {
+      "id": "r6-b-digit-g",
+      "from": {
+        "part": "r6",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "digit",
+        "terminal": "g"
+      }
+    },
+    {
+      "id": "r7-b-digit-dp",
+      "from": {
+        "part": "r7",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "digit",
+        "terminal": "dp"
+      }
+    },
+    {
+      "id": "digit-common-GND-gnd",
+      "from": {
+        "part": "digit",
+        "terminal": "common"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    }
+  ]
+}
