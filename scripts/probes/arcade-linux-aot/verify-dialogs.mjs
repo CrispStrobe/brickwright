@@ -82,6 +82,56 @@ for (const layout of layouts) {
     layoutFrames.push({layout, ...frames[0]});
 }
 
+const splashFrames = [];
+for (const [name, title, subtitle] of [
+    ['splash-border', 'press a or b to change a back ground are you understand press a', null],
+    ['splash-subtitle', 'Choose a mode', 'Use the arrow keys to navigate, then press A'],
+    ['splash-title', 'Use the arrow keys to navigate, then press A', 'Press A']
+]) {
+    const source = `scene.setBackgroundColor(7)
+game.splash(${JSON.stringify(title)}${subtitle ? ', ' + JSON.stringify(subtitle) : ''})
+scene.setBackgroundColor(9)
+`;
+    const commands = [
+        'wait=20', '+b@20', '-b@20', 'wait=20', '+a@20', '-a@20', 'wait=20',
+        'wait=20', 'wait=20', 'wait=20'
+    ];
+    const frames = await differential(name, source, commands, [
+        [1, 'splash', 0, 2], [4, 'splash', 0, 8], [10, undefined, undefined, 20]
+    ]);
+    splashFrames.push({name, frames});
+}
+
+const scrollingSubtitle = "Press A when you are ready to start solving the puzzle";
+const scrollingSource = `scene.setBackgroundColor(7)
+game.splash("Move the player with the D-pad", ${JSON.stringify(scrollingSubtitle)})
+`;
+const scrolling = await replay('scrolling', scrollingSource, Array.from({length: 400}, () => 'wait=20'));
+const textRows = bytes => Buffer.concat([bytes.subarray(49 * 480, 57 * 480), bytes.subarray(59 * 480, 67 * 480)]);
+const textAt = time => textRows(scrolling.frames[time / 20]);
+assert.deepEqual(textAt(0), textAt(2000), 'Hold at the beginning for two seconds');
+assert.notDeepEqual(textAt(2000), textAt(2020), 'Then move the title and subtitle');
+assert.notDeepEqual(textAt(2020), textAt(2040), 'Advance one pixel each rendered frame');
+const endAt = 2000 + (scrollingSubtitle.length * 6 - 158) * 20;
+assert.deepEqual(textAt(endAt), textAt(endAt + 500), 'Hold at the end of the longer subtitle');
+assert.deepEqual(textAt(0), textAt(endAt + 2000), 'Return to the beginning for the next hold');
+
+const countdownSource = `scene.setBackgroundColor(8)
+info.startCountdown(0.10)
+game.splash("Ready?")
+`;
+const countdown = await replay('countdown-dialog', countdownSource, ['wait=600', '+a@20', '-a@20', 'wait=80']);
+assert.deepEqual(countdown.trace.map(frame => [frame.ms, frame.dialog, frame.gameOver]), [
+    [0, 'splash', undefined], [600, 'splash', undefined], [620, undefined, undefined],
+    [640, undefined, undefined], [720, undefined, true]
+]);
+const timerRows = frame => frame.subarray(0, 11 * 160 * 3);
+assert.deepEqual(timerRows(countdown.frames[0]), timerRows(countdown.frames[1]));
+assert.notDeepEqual(timerRows(countdown.frames[1]), timerRows(countdown.frames[2]));
+assert.notDeepEqual(timerRows(countdown.frames[2]), timerRows(countdown.frames[3]));
+const countdownFrames = countdown.trace.map(({ms, dialog, gameOver}, index) =>
+    ({ms, dialog, gameOver, sha256: sha256(countdown.frames[index])}));
+
 const outcomes = [];
 for (const [name, finish, win] of [
     ['modern-win', 'game.gameOver(true)', true],
@@ -127,5 +177,5 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => { info.changeLifeBy(-1
     assert.deepEqual(frames[1], frames[3]);
     outcomes.push({name: 'default-' + mode, win: false, sha256: sha256(frames[1])});
 }
-await writeFile(join(output, 'receipt.json'), JSON.stringify({startupFrames, pagedFrames, layoutFrames, outcomes}, null, 2) + '\n');
-console.log(`${startupFrames.length + pagedFrames.length + layoutFrames.length} exact PXT frame comparisons and ${outcomes.length} native game-over traces passed.`);
+await writeFile(join(output, 'receipt.json'), JSON.stringify({startupFrames, pagedFrames, layoutFrames, splashFrames, countdownFrames, outcomes}, null, 2) + '\n');
+console.log(`${startupFrames.length + pagedFrames.length + layoutFrames.length + splashFrames.reduce((total, entry) => total + entry.frames.length, 0)} exact PXT frame comparisons and ${outcomes.length} native game-over traces passed.`);

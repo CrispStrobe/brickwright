@@ -69,6 +69,8 @@ async function nativeRun (source, row, archiveFiles, preparedHost) {
         try {
             files = await readArcadeProbeProject(manifestName, readSource);
         } catch (error) {
+            // A stale local integration invalidates the run, including earlier results.
+            if (error.prerequisite === 'CLI_INTEGRATED_GUI_REQUIRED') throw error;
             return {stage: 'project', diagnostic: error.message};
         }
     }
@@ -108,6 +110,7 @@ async function pxtBuild (source, archiveFiles) {
             diagnostics: (result.diagnostics || []).map(({code, fileName, line, column, messageText}) =>
                 ({code, fileName, line, column, messageText}))};
     } catch (error) {
+        if (error.prerequisite === 'CLI_INTEGRATED_GUI_REQUIRED') throw error;
         return {stage: 'compiler-error', diagnostic: error.message};
     }
 }

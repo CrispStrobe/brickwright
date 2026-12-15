@@ -18,14 +18,14 @@ export async function createGameplayReplay (script) {
     const rgb = frame => Buffer.concat(Array.from(frame.pix,
         pixel => Buffer.from(frame.palette[parseInt(pixel, 16)], 'hex')));
 
-    async function replay (name, source, frameCount, events = {}, sampleFrames = null) {
+    async function replay (name, source, frameCount, events = {}, sampleFrames = null, projectFiles = null) {
         const steps = Array.from({length: frameCount - 1}, (_, index) =>
             events[index + 1] ? events[index + 1] + '@20' : 'wait=20');
         const edges = new Map(Object.entries(events).map(([frame, input]) => {
             const key = input.slice(1);
             return [Number(frame) * 2 - 1, {button: key.length === 1 ? key.toUpperCase() : key, down: input[0] === '+'}];
         }));
-        const files = {'main.ts': source, 'pxt.json': JSON.stringify({name, files: ['main.ts'], dependencies: {device: '*'}})};
+        const files = projectFiles || {'main.ts': source, 'pxt.json': JSON.stringify({name, files: ['main.ts'], dependencies: {device: '*'}})};
         const build = await buildArcadeProbe(source, join(output, name), name + '.ts', files, host);
         const trace = execFileSync(build.elfPath, ['--probe', build.work, ...steps], {env, encoding: 'utf8', timeout: 5000})
             .trim().split('\n').map(line => JSON.parse(line));
@@ -41,14 +41,24 @@ export async function createGameplayReplay (script) {
             const expected = rgb(pxt.frames[sample.frame]);
             const actual = await readFile(join(build.work, 'frame-' + index + '.rgb'));
             const originalPoses = sample.sprites.map(({x, y}) => [x, y]);
-            const nativePoses = frame.sprites.map(({x, y}) => [x, y]);
+            const bounds = frame.dialogBounds;
+            if (bounds) {
+                // PXT pushes a scene containing just the dialog sprite. The SDL
+                // host tracks that overlay independently of its frozen scene.
+                assert.equal(sample.sprites.length, 1, `${name} modal scene at ${sample.t} ms`);
+                assert.equal(sample.sprites[0].kind, -1, `${name} modal sprite at ${sample.t} ms`);
+                assert.ok(sample.sprites[0].image?.startsWith(`${bounds.width}x${bounds.height}:`),
+                    `${name} modal dimensions at ${sample.t} ms`);
+            }
+            const nativePoses = bounds ? [[bounds.x + bounds.width / 2, bounds.y + bounds.height / 2]] :
+                frame.sprites.map(({x, y}) => [x, y]);
             if (!actual.equals(expected) || JSON.stringify(originalPoses) !== JSON.stringify(nativePoses)) {
                 await writeFile(join(build.work, 'expected-' + index + '.rgb'), expected);
                 await writeFile(join(build.work, 'mismatch-' + index + '.json'), JSON.stringify({originalPoses, nativePoses}));
             }
             assert.deepEqual(nativePoses, originalPoses, `${name} positions for native frame ${index}, PXT ${sample.t} ms`);
             assert.equal(sha256(actual), sha256(expected), `${name} RGB for native frame ${index}, PXT ${sample.t} ms`);
-            frames.push({frame: index, pxtMs: sample.t, sha256: sha256(actual)});
+            frames.push({frame: index, pxtMs: sample.t, sha256: sha256(actual), ...(bounds && {dialog: frame.dialog, bounds})});
         }
         assert.ok(new Set(frames.map(frame => frame.sha256)).size > 1, `${name} must change the framebuffer`);
         console.log(`${name} matched ${frames.length} RGB frames`);

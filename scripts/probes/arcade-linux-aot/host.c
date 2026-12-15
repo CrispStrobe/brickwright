@@ -2509,7 +2509,9 @@ struct arcade_dialog {
     bool splash, active;
     unsigned page, cursor_tick, ink;
     bool advance_latched, back_latched;
-    uint64_t opened_at;
+    uint64_t opened_at, splash_updated_at;
+    unsigned splash_hold_ms;
+    int splash_offset;
 };
 
 static struct arcade_dialog dialog;
@@ -2552,7 +2554,8 @@ static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arc
         .cursor = dialog_cursor ? dialog_cursor : &default_dialog_cursor,
         .text = text, .subtitle = subtitle, .resume = resume, .layout = layout, .splash = splash,
         .active = true, .ink = splash ? 1u : dialog_ink, .opened_at = clock_millis,
-        .advance_latched = true, .back_latched = true
+        .advance_latched = true, .back_latched = true,
+        .splash_updated_at = clock_millis, .splash_hold_ms = 2000
     };
 }
 
@@ -2675,7 +2678,7 @@ static void dialog_pixels(const struct arcade_image *art, unsigned char *pixels,
 }
 
 static void dialog_glyphs(unsigned char *pixels, SDL_Rect bounds, struct dialog_line line,
-    int x, int y, unsigned ink) {
+    int x, int y, unsigned ink, int inset) {
     for (size_t index = 0; index < line.length; index++, x += HUD_CHARACTER_WIDTH) {
         const char16_t glyph = line.text[index];
         const unsigned char *columns;
@@ -2683,13 +2686,51 @@ static void dialog_glyphs(unsigned char *pixels, SDL_Rect bounds, struct dialog_
         else if (glyph >= 0x00a0 && glyph <= 0x017f) columns = arcade_latin_font8[glyph - 0x00a0];
         else continue;
         for (int col = 0; col < HUD_CHARACTER_WIDTH; col++) {
-            if (x + col < 0 || x + col >= bounds.w) continue;
+            if (x + col < inset || x + col >= bounds.w - inset) continue;
             for (int row = 0; row < HUD_CHARACTER_HEIGHT && row + y < bounds.h; row++) {
                 if (y + row >= 0 && (columns[col] & (1u << row))) {
                     pixels[(y + row) * bounds.w + x + col] = ink;
                 }
             }
         }
+    }
+}
+
+static int splash_text_x(int width, int text_width, int inset, int offset) {
+    const int limit = text_width - width + 2 * inset;
+    if (limit < 0) return width / 2 - text_width / 2;
+    return inset - (offset < limit ? offset : limit);
+}
+
+static void draw_splash_text(unsigned char *pixels, SDL_Rect bounds, int inset) {
+    const size_t title_length = dialog_length(dialog.text);
+    const size_t subtitle_length = dialog.subtitle ? dialog_length(dialog.subtitle) : 0;
+    const int title_width = (int)title_length * HUD_CHARACTER_WIDTH;
+    const int subtitle_width = (int)subtitle_length * HUD_CHARACTER_WIDTH;
+    const int longest = title_width > subtitle_width ? title_width : subtitle_width;
+    const int scroll_limit = longest - bounds.w + 2 * inset;
+    const uint64_t elapsed = clock_millis - dialog.splash_updated_at;
+    dialog.splash_updated_at = clock_millis;
+    if (scroll_limit > 0) {
+        if (dialog.splash_hold_ms) {
+            if (elapsed < dialog.splash_hold_ms) dialog.splash_hold_ms -= (unsigned)elapsed;
+            else {
+                dialog.splash_hold_ms = dialog.splash_offset ? 2000 : 0;
+                dialog.splash_offset = 0;
+            }
+        } else if (++dialog.splash_offset == scroll_limit) {
+            dialog.splash_hold_ms = 2000;
+        }
+    }
+
+    const int title_x = title_width >= bounds.w - 2 * inset ?
+        inset - dialog.splash_offset : splash_text_x(bounds.w, title_width, inset, 0);
+    dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.text, title_length},
+        title_x, 10, dialog.ink, inset);
+    if (subtitle_length) {
+        const int subtitle_x = splash_text_x(bounds.w, subtitle_width, inset, dialog.splash_offset);
+        dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.subtitle, subtitle_length},
+            subtitle_x, 10 + HUD_CHARACTER_HEIGHT + 2, dialog.ink, inset);
     }
 }
 
@@ -2709,23 +2750,7 @@ static void draw_dialog(SDL_Renderer *renderer) {
         }
     }
     if (dialog.splash) {
-        const int title_width = (int)dialog_length(dialog.text) * HUD_CHARACTER_WIDTH;
-        const int sub_width = dialog.subtitle ? (int)dialog_length(dialog.subtitle) * HUD_CHARACTER_WIDTH : 0;
-        const int max_scroll = (title_width > sub_width ? title_width : sub_width) - bounds.w + 2 * unit;
-        int offset = 0;
-        if (max_scroll > 0) {
-            const uint64_t travel = (uint64_t)max_scroll * FRAME_PERIOD_MS;
-            const uint64_t cycle = (clock_millis - dialog.opened_at) % (4000 + travel);
-            offset = cycle < 2000 ? 0 : cycle < 2000 + travel ? (int)((cycle - 2000) / FRAME_PERIOD_MS) : max_scroll;
-        }
-        const int title_x = title_width < bounds.w - 2 * unit ? (bounds.w - title_width) / 2 : unit - offset;
-        dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.text, dialog_length(dialog.text)}, title_x, 10, dialog.ink);
-        if (sub_width) {
-            const int sub_max = sub_width - bounds.w + 2 * unit;
-            const int sub_x = sub_max < 0 ? (bounds.w - sub_width) / 2 : unit - (offset < sub_max ? offset : sub_max);
-            dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.subtitle, dialog_length(dialog.subtitle)},
-                sub_x, 10 + HUD_CHARACTER_HEIGHT + 2, dialog.ink);
-        }
+        draw_splash_text(pixels, bounds, unit);
     } else {
         struct dialog_line lines[DIALOG_LINES];
         bool next;
@@ -2733,7 +2758,7 @@ static void draw_dialog(SDL_Renderer *renderer) {
         const int x = 1 + area.left + unit + area.width % HUD_CHARACTER_WIDTH / 2;
         const int y = 1 + bounds.h / 2 - (int)(count * DIALOG_LINE_HEIGHT) / 2;
         for (unsigned row = 0; row < count; row++) {
-            dialog_glyphs(pixels, bounds, lines[row], x, y + (int)row * DIALOG_LINE_HEIGHT, dialog.ink);
+            dialog_glyphs(pixels, bounds, lines[row], x, y + (int)row * DIALOG_LINE_HEIGHT, dialog.ink, 0);
         }
     }
     const int cursor_x = area.left + area.width + unit + (dialog.cursor_tick > 20) - dialog.cursor->width;
@@ -2757,7 +2782,7 @@ static void draw_finish(SDL_Renderer *renderer) {
         const int remaining = length - row * columns;
         const int chars = remaining < columns ? remaining : columns;
         dialog_glyphs(pixels, panel, (struct dialog_line){message + row * columns, (size_t)chars},
-            (panel.w - chars * HUD_CHARACTER_WIDTH) / 2, 7 + row * DIALOG_LINE_HEIGHT, 1);
+            (panel.w - chars * HUD_CHARACTER_WIDTH) / 2, 7 + row * DIALOG_LINE_HEIGHT, 1, 0);
     }
     if (hud.score_set) {
         char score[32];
@@ -2765,7 +2790,7 @@ static void draw_finish(SDL_Renderer *renderer) {
         char16_t glyphs[sizeof(score)];
         for (int index = 0; index < count; index++) glyphs[index] = (unsigned char)score[index];
         dialog_glyphs(pixels, panel, (struct dialog_line){glyphs, (size_t)count},
-            (panel.w - count * HUD_CHARACTER_WIDTH) / 2, 7 + lines * DIALOG_LINE_HEIGHT, 1);
+            (panel.w - count * HUD_CHARACTER_WIDTH) / 2, 7 + lines * DIALOG_LINE_HEIGHT, 1, 0);
     }
     draw_image(renderer, panel.w, panel.h, pixels, panel.x, panel.y, true);
 }
@@ -2788,7 +2813,7 @@ static void draw_hud(SDL_Renderer *renderer) {
         else game_finish(false);
     }
     if (hud.timer_active && hud.visible[ARCADE_INFO_COUNTDOWN]) {
-        const uint64_t display_time = hud.game_over ? frame_millis : dialog.active ? dialog.opened_at : clock_millis;
+        const uint64_t display_time = hud.game_over ? frame_millis : clock_millis;
         const int64_t remaining = hud.deadline - (int64_t)display_time;
         draw_countdown(renderer, remaining > 0 ? (int32_t)remaining : 0);
         if (!dialog.active && !hud.game_over && remaining <= 0) {
@@ -2834,7 +2859,9 @@ static void draw(SDL_Renderer *renderer) {
         items[position] = entry;
     }
     bool draw_map = tilemap != NULL;
-    bool draw_info = hud.generation != 0;
+    // The modal scene shows the previous scene's backdrop and sprites.
+    // The scene-local info renderer draws only while its scene is active.
+    bool draw_info = hud.generation != 0 && !dialog.active;
     for (unsigned index = 0; index < visible; index++) {
         const struct render_entry entry = items[index];
         if (draw_map && (entry.z > TILEMAP_Z ||
@@ -3167,6 +3194,8 @@ static bool update_dialog_input(void) {
         else {
             for (unsigned i = 0; i < ARCADE_BUTTON_COUNT; i++) modal_held[i] = raw_button_pressed(i);
             void (*resume)(void) = dialog.resume;
+            // Arcade countdowns use scene time, which stops underneath a dialog.
+            if (hud.timer_active) hud.deadline += (int64_t)(clock_millis - dialog.opened_at);
             dialog.active = false;
             resume();
             return dialog.active;
@@ -3330,7 +3359,11 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
             "\"frames\":%llu,\"hash\":%u,\"volume\":%d}", music_starts, music_completions, music_stops,
             music_peak, (unsigned long long)music_pcm_frames, music_pcm_hash, music_volume);
     }
-    if (dialog.active) printf(",\"dialog\":\"%s\",\"page\":%u", dialog.splash ? "splash" : "text", dialog.page);
+    if (dialog.active) {
+        const SDL_Rect bounds = dialog_bounds();
+        printf(",\"dialog\":\"%s\",\"page\":%u,\"dialogBounds\":{\"x\":%d,\"y\":%d,\"width\":%d,\"height\":%d}",
+            dialog.splash ? "splash" : "text", dialog.page, bounds.x, bounds.y, bounds.w, bounds.h);
+    }
     puts("}");
 }
 
