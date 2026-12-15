@@ -9,6 +9,7 @@ import {getDevice} from 'bw-board/devices.js';
 import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createDebugTarget} from 'bw-board/debug-target-factory.js';
+import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {createStm32F0Adapter, createStm32G0Adapter} from 'bw-board/stm32-adapter.js';
 import {EATER6502, GPASCAL} from 'bw-board/m6502-machine.js';
@@ -51,12 +52,18 @@ const fixturePath = pico2 ? 'native-examples/crisplib-pico2-sensor-snapshots/cir
     avr ? `native-examples/crisplib-avr-sensor-snapshots/${profile}.json` : stm32
     ? `native-examples/crisplib-${g030 ? 'stm32g030' : 'stm32'}-sensor-snapshots/circuit.json`
     : z80 ? 'native-examples/crisplib-z80-sensor-snapshots/circuit.json'
-        : 'static/code-examples/crisplib-via-sensor-snapshots-bench.json';
+        : 'native-examples/crisplib-via-sensor-snapshots/circuit.json';
 const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
 const quickstart = requested.includes('color-quickstart') ? JSON.parse(await readFile(new URL(
     `../overlay/scratch-gui/native-examples/crisplib-${g030 ? 'stm32g030' : 'stm32'}-tcs34725/circuit.json`,
     import.meta.url), 'utf8')) : null;
 registerAllDevices();
+let viaConfig;
+if (config) {
+    const {ok, reasons, chips, regions} = extract6502Machine(fixture);
+    assert.ok(ok, reasons.join('; '));
+    viaConfig = {...config, chips, regions};
+}
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
 const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.meta.url);
@@ -87,7 +94,7 @@ async function replay(scenario) {
     const adapter = labwired?.adapter ?? (avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: rom}) :
         stm32 ? createStm32({program: rom}) :
             z80 ? createZ80Adapter({config: z80Config, cpm: {com: new Uint8Array(rom)}}) :
-                createM6502Adapter({config, rom}));
+                createM6502Adapter({config: viaConfig, rom}));
     const trace = [];
     let output = '';
     let injected = false;
@@ -164,7 +171,7 @@ async function replay(scenario) {
         assert.ok(adapter.maxBatchCycles, 'The fixture needs bounded GPIO feedback');
         labwired.target.run();
     }
-    const deadlineMs = stm32 || avr || labwired ? 1000 : z80 ? 5000 : 60000;
+    const deadlineMs = stm32 || avr || labwired ? 1000 : 5000;
     try {
         for (let ms = 0; ms < deadlineMs; ms += 5) {
             if (labwired) labwired.target.runFor(5_000_000);
@@ -191,8 +198,18 @@ async function replay(scenario) {
     }
     assert.equal(board.readPin(sclPin), 1, output);
     assert.equal(board.readPin(sdaPin), 1, output);
+    const busVoltage = config ? 5 : 3.3;
     for (const pin of wired)
-        assert.ok(Math.abs(board.readAnalog(pin) - 3.3) < 0.02, `${pin} idle voltage`);
+        assert.ok(Math.abs(board.readAnalog(pin) - busVoltage) < 0.02, `${pin} idle voltage`);
+    if (config) {
+        for (const [sensor, volts] of [['color', 3.3], ['current', 3.3], ['motion', 3.3],
+            ['light', 3.3], ['gas', 1.8]]) {
+            for (const terminal of ['vcc', 'scl', 'sda']) {
+                const net = board.nets.find(net => net.terminals.some(pin => pin.part === sensor && pin.terminal === terminal));
+                assert.ok(Math.abs(board.nodeVoltage(net.id) - volts) < 0.02, `${sensor} ${terminal} voltage`);
+            }
+        }
+    }
     const frames = clockFrames(trace);
     const fault = {'wrong-id': -7, 'not-ready': -8, 'crc-first': -9, 'crc-second': -9}[scenario];
     if (fault) {

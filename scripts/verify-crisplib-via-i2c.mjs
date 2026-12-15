@@ -6,6 +6,7 @@ import {BoardImpl} from 'bw-board/board.js';
 import {registerAllDevices} from 'bw-board/register-all.js';
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import {getDevice} from 'bw-board/devices.js';
+import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {EATER6502, GPASCAL} from 'bw-board/m6502-machine.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
@@ -13,57 +14,24 @@ import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
 
 const [profile, path, ...requestedCases] = process.argv.slice(2);
-const config = {eater: EATER6502, gpascal: GPASCAL}[profile];
-assert.ok(config && path,
+const preset = {eater: EATER6502, gpascal: GPASCAL}[profile];
+assert.ok(preset && path,
     'Usage: node scripts/verify-crisplib-via-i2c.mjs eater|gpascal FIRMWARE.rom [SCENARIO ...]');
 const rom = await readFile(path);
 assert.equal(rom.length, 32768);
 const sclPin = 'via1.PB6', sdaPin = 'via1.PB7';
-const fixtureRoot = '../overlay/scratch-gui/static/code-examples/';
-const [display, mixed] = await Promise.all(['crisplib-i2c-bench.json', 'crisplib-i2c-peripherals-bench.json']
-    .map(file => readFile(new URL(fixtureRoot + file, import.meta.url), 'utf8')));
+const reference = JSON.parse(await readFile(new URL(
+    '../overlay/scratch-gui/native-examples/crisplib-via-i2c-peripherals/circuit.json', import.meta.url), 'utf8'));
 registerAllDevices();
+const {ok, reasons, chips, regions} = extract6502Machine(reference);
+assert.ok(ok, reasons.join('; '));
+const config = {...preset, chips, regions};
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
 function fixture(scenario) {
-    const data = JSON.parse(display);
-    const extra = JSON.parse(mixed);
-    const shared = new Set(['VCC', 'GND', 'uno', 'pullScl', 'pullSda']);
-    // Both benches sit on their own breadboard: the second keeps its board,
-    // seats and rail jumpers under a separate id.
-    const board = id => 'extra-' + id;
-    data.parts.push(...extra.parts.filter(part => !shared.has(part.id)).map(part => part.kind === 'breadboard' ?
-        {...part, id: board(part.id)} : part.seat ? {...part, seat: {...part.seat, boardId: board(part.seat.boardId)}} : part));
-    const end = pin => pin.board ? {...pin, board: board(pin.board)} : pin;
-    data.wires.push(...extra.wires.filter(wire =>
-        !shared.has(wire.from.part) || !shared.has(wire.to.part))
-        .map(wire => ({...wire, id: 'extra-' + wire.id, from: end(wire.from), to: end(wire.to)})));
-    data.holeWires = [...data.holeWires || [], ...(extra.holeWires || [])
-        .map(jumper => ({...jumper, ref: 'extra-' + jumper.ref, boardId: board(jumper.boardId)}))];
-    const controller = data.parts.find(part => part.id === 'uno');
-    const pins = {a4: 'pb7', a5: 'pb6', '5v': 'vdd', gnd2: 'vss'};
-    controller.kind = 'w65c22';
-    controller.id = 'via1';
-    controller.terminals = Object.values(pins);
-    data.vcc = 5;
-    for (const wire of data.wires) {
-        for (const pin of [wire.from, wire.to]) {
-            if (pin.part === 'uno') {
-                pin.part = controller.id;
-                pin.terminal = pins[pin.terminal];
-            }
-        }
-    }
-    if (!scenario.startsWith('cold-boot-')) {
-        // Fault cases only run the expander preflight and its address probe.
-        const required = new Set(['VCC', 'GND', 'via1', 'sclR', 'sdaR', 'expander', 'expButton',
-            'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
-        data.parts = data.parts.filter(part => required.has(part.id) || part.kind === 'breadboard');
-        // Breadboard holes stay: seated parts and rail jumpers carry the bench's power and bus.
-        data.wires = data.wires.filter(wire => [wire.from, wire.to].every(end => end.board || required.has(end.part)));
-    }
+    const data = structuredClone(reference);
     if (scenario === 'no-pullups') {
-        const pullups = new Set(['sclR', 'sdaR']);
+        const pullups = new Set(['sclPullup', 'sdaPullup']);
         data.parts = data.parts.filter(part => !pullups.has(part.id));
         data.wires = data.wires.filter(wire => !pullups.has(wire.from.part) && !pullups.has(wire.to.part));
     }
@@ -72,7 +40,7 @@ function fixture(scenario) {
             data.parts.push({id: part, kind: 'switch', x: pin === 'pb6' ? 350 : 450,
                 y: 120, terminals: ['a', 'b'], params: {}});
             data.wires.push(
-                {id: part + '-low', from: {part: 'GND', terminal: 'gnd'}, to: {part, terminal: 'a'}},
+                {id: part + '-low', from: {part: 'gnd1', terminal: 'gnd'}, to: {part, terminal: 'a'}},
                 {id: part + '-line', from: {part: 'via1', terminal: pin}, to: {part, terminal: 'b'}}
             );
         }
@@ -144,7 +112,8 @@ function replay(scenario) {
         }
     });
     const partial = scenario === 'stretch' || scenario.startsWith('held-');
-    for (let ms = 0; ms < 120000; ms += 5) {
+    const deadlineMs = profile === 'gpascal' ? 5000 : 1500;
+    for (let ms = 0; ms < deadlineMs; ms += 5) {
         adapter.advanceNs(5_000_000);
         if (/I2C[ -](OK|HELD|ERROR|INIT ERROR)[^\n]*\n|\x04/.test(output)) break;
         // The three preflight transactions precede the LCD power-up delay.

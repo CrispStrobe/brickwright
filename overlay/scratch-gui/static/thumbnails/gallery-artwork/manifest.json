@@ -16361,6 +16361,76 @@
       "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
       "artwork": "22fb0d23666925f6e29859dd19eaf6604aa757f46357c7ae58a30602626225b5.svg",
       "bytes": 82430
+    },
+    "crisplib-via-i2c-peripherals-ack-basic": {
+      "source": "crisplib-via-i2c-peripherals/circuit.json",
+      "input": "d4bcad5710e73f4ba9821c74c21b0624de6537a7e9a94c5be31fa58726440092",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "f207109338058a3df41d38f9f1d35b49f200a1c75f78ea39df887abcbd49707f.svg",
+      "bytes": 96854
+    },
+    "crisplib-via-i2c-peripherals-cowgol": {
+      "source": "crisplib-via-i2c-peripherals/circuit.json",
+      "input": "d4bcad5710e73f4ba9821c74c21b0624de6537a7e9a94c5be31fa58726440092",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "f207109338058a3df41d38f9f1d35b49f200a1c75f78ea39df887abcbd49707f.svg",
+      "bytes": 96854
+    },
+    "crisplib-via-i2c-peripherals-crispbasic": {
+      "source": "crisplib-via-i2c-peripherals/circuit.json",
+      "input": "d4bcad5710e73f4ba9821c74c21b0624de6537a7e9a94c5be31fa58726440092",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "f207109338058a3df41d38f9f1d35b49f200a1c75f78ea39df887abcbd49707f.svg",
+      "bytes": 96854
+    },
+    "crisplib-via-i2c-peripherals-logo": {
+      "source": "crisplib-via-i2c-peripherals/circuit.json",
+      "input": "d4bcad5710e73f4ba9821c74c21b0624de6537a7e9a94c5be31fa58726440092",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "f207109338058a3df41d38f9f1d35b49f200a1c75f78ea39df887abcbd49707f.svg",
+      "bytes": 96854
+    },
+    "crisplib-via-i2c-peripherals-pascal": {
+      "source": "crisplib-via-i2c-peripherals/circuit.json",
+      "input": "d4bcad5710e73f4ba9821c74c21b0624de6537a7e9a94c5be31fa58726440092",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "f207109338058a3df41d38f9f1d35b49f200a1c75f78ea39df887abcbd49707f.svg",
+      "bytes": 96854
+    },
+    "crisplib-via-sensor-snapshots-ack-basic": {
+      "source": "crisplib-via-sensor-snapshots/circuit.json",
+      "input": "7c3bf2a59767f918ceb5e0aa67a510ef28a4112b2d6bff7d3fef27c3cdb7fbaf",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5804918de17cff03112376d5d2689a433f31dd64df593834d676de1088906b44.svg",
+      "bytes": 76638
+    },
+    "crisplib-via-sensor-snapshots-cowgol": {
+      "source": "crisplib-via-sensor-snapshots/circuit.json",
+      "input": "7c3bf2a59767f918ceb5e0aa67a510ef28a4112b2d6bff7d3fef27c3cdb7fbaf",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5804918de17cff03112376d5d2689a433f31dd64df593834d676de1088906b44.svg",
+      "bytes": 76638
+    },
+    "crisplib-via-sensor-snapshots-crispbasic": {
+      "source": "crisplib-via-sensor-snapshots/circuit.json",
+      "input": "7c3bf2a59767f918ceb5e0aa67a510ef28a4112b2d6bff7d3fef27c3cdb7fbaf",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5804918de17cff03112376d5d2689a433f31dd64df593834d676de1088906b44.svg",
+      "bytes": 76638
+    },
+    "crisplib-via-sensor-snapshots-logo": {
+      "source": "crisplib-via-sensor-snapshots/circuit.json",
+      "input": "7c3bf2a59767f918ceb5e0aa67a510ef28a4112b2d6bff7d3fef27c3cdb7fbaf",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5804918de17cff03112376d5d2689a433f31dd64df593834d676de1088906b44.svg",
+      "bytes": 76638
+    },
+    "crisplib-via-sensor-snapshots-pascal": {
+      "source": "crisplib-via-sensor-snapshots/circuit.json",
+      "input": "7c3bf2a59767f918ceb5e0aa67a510ef28a4112b2d6bff7d3fef27c3cdb7fbaf",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5804918de17cff03112376d5d2689a433f31dd64df593834d676de1088906b44.svg",
+      "bytes": 76638
     }
   }
 }

@@ -44,7 +44,7 @@ test('each CrispLib firmware export preserves BASIC and includes its matching bo
         const command = await get('build.sh');
         const builder = command.match(/sh (tools\/build-[^ ]+\.sh) /)?.[1];
         assert.ok(builder && await get(builder), `${profile.id} build script`);
-        if (profile.builder === 'w65c22-i2c' && ['max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].includes(profile.args[1])) {
+        if (profile.builder === 'w65c22-i2c' && ['spi-sensors', 'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].includes(profile.args[1])) {
             assert.ok(await get('c/ports/w65c22/spi-transfer.S'), `${profile.id} SPI transfer assembly`);
         }
         assert.ok(await get('c/core/circuit_api.c'));
@@ -197,6 +197,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     assert.deepEqual(options([{kind: 'w65c02'}]),
         ['gpio-motor', 'servo', 'gpio-peripherals', 'keypad', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'shift-registers',
             'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led',
+            'i2c-peripherals', 'sensor-snapshots', 'spi-sensors',
             'bmp280', 'lcd20', 'oled-text', 'sh1106-text', 'pcf8574', 'mcp4725',
             'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'l293d'].map(scenario => `via-${scenario}`));

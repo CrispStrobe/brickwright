@@ -800,7 +800,8 @@
       "intro": "crisplib-via-spi-sensors/intro.md",
       "introDE": "crisplib-via-spi-sensors/intro.de.md"
     },
-    "kind": "circuit"
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   },
   {
     "id": "crisplib-via-spi-sensors-pascal",
@@ -817,7 +818,8 @@
       "intro": "crisplib-via-spi-sensors/intro.md",
       "introDE": "crisplib-via-spi-sensors/intro.de.md"
     },
-    "kind": "circuit"
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   },
   {
     "id": "crisplib-z80-l293d-ack-basic",
@@ -30896,5 +30898,179 @@
       "introDE": "crisplib-z80-gpio-motor/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-peripherals/circuit.json",
+      "rom": "crisplib-via-i2c-peripherals/ack-basic.bin",
+      "intro": "crisplib-via-i2c-peripherals/intro.md",
+      "introDE": "crisplib-via-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib I²C peripherals · CrispBASIC",
+      "de": "CrispLib I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-peripherals/circuit.json",
+      "rom": "crisplib-via-i2c-peripherals/crispbasic.bin",
+      "intro": "crisplib-via-i2c-peripherals/intro.md",
+      "introDE": "crisplib-via-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib I²C peripherals · CrispLogo",
+      "de": "CrispLib I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-peripherals/circuit.json",
+      "rom": "crisplib-via-i2c-peripherals/logo.bin",
+      "intro": "crisplib-via-i2c-peripherals/intro.md",
+      "introDE": "crisplib-via-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib I²C peripherals · Cowgol",
+      "de": "CrispLib I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-peripherals/circuit.json",
+      "rom": "crisplib-via-i2c-peripherals/cowgol.bin",
+      "intro": "crisplib-via-i2c-peripherals/intro.md",
+      "introDE": "crisplib-via-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-i2c-peripherals-pascal",
+    "title": {
+      "en": "CrispLib I²C peripherals · ACK Pascal",
+      "de": "CrispLib I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-i2c-peripherals/circuit.json",
+      "rom": "crisplib-via-i2c-peripherals/pascal.bin",
+      "intro": "crisplib-via-i2c-peripherals/intro.md",
+      "introDE": "crisplib-via-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-sensor-snapshots-ack-basic",
+    "title": {
+      "en": "CrispLib I²C sensor snapshots · ACK EM BASIC",
+      "de": "CrispLib I²C-Sensormessungen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-sensor-snapshots/circuit.json",
+      "rom": "crisplib-via-sensor-snapshots/ack-basic.bin",
+      "intro": "crisplib-via-sensor-snapshots/intro.md",
+      "introDE": "crisplib-via-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-sensor-snapshots-crispbasic",
+    "title": {
+      "en": "CrispLib I²C sensor snapshots · CrispBASIC",
+      "de": "CrispLib I²C-Sensormessungen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-sensor-snapshots/circuit.json",
+      "rom": "crisplib-via-sensor-snapshots/crispbasic.bin",
+      "intro": "crisplib-via-sensor-snapshots/intro.md",
+      "introDE": "crisplib-via-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-sensor-snapshots-logo",
+    "title": {
+      "en": "CrispLib I²C sensor snapshots · CrispLogo",
+      "de": "CrispLib I²C-Sensormessungen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-sensor-snapshots/circuit.json",
+      "rom": "crisplib-via-sensor-snapshots/logo.bin",
+      "intro": "crisplib-via-sensor-snapshots/intro.md",
+      "introDE": "crisplib-via-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-sensor-snapshots-cowgol",
+    "title": {
+      "en": "CrispLib I²C sensor snapshots · Cowgol",
+      "de": "CrispLib I²C-Sensormessungen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-sensor-snapshots/circuit.json",
+      "rom": "crisplib-via-sensor-snapshots/cowgol.bin",
+      "intro": "crisplib-via-sensor-snapshots/intro.md",
+      "introDE": "crisplib-via-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-sensor-snapshots-pascal",
+    "title": {
+      "en": "CrispLib I²C sensor snapshots · ACK Pascal",
+      "de": "CrispLib I²C-Sensormessungen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-sensor-snapshots/circuit.json",
+      "rom": "crisplib-via-sensor-snapshots/pascal.bin",
+      "intro": "crisplib-via-sensor-snapshots/intro.md",
+      "introDE": "crisplib-via-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   }
 ]

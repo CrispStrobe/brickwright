@@ -277,16 +277,22 @@ const viaProfiles = [
 export const crispBasicFirmwareProfiles = Object.freeze([
     ...stm32Profiles, ...picoProfiles, ...pico2Profiles, ...picoDeviceProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
     ...[
+        {scenario: 'i2c-peripherals', provider: 'peripherals', label: '65C02 with W65C22 · I²C peripherals',
+            labelDe: '65C02 mit W65C22 · I²C-Peripherie'},
+        {scenario: 'sensor-snapshots', label: '65C02 with W65C22 · I²C sensor snapshots',
+            labelDe: '65C02 mit W65C22 · I²C-Sensormessungen'},
+        {scenario: 'spi-sensors', label: '65C02 with W65C22 · SPI and I²C peripherals',
+            labelDe: '65C02 mit W65C22 · SPI- und I²C-Peripherie'},
         ...['bmp280', ...retroDisplays].map(scenario => ({
             scenario, ...profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22')
         })),
         ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
             scenario, label: `65C02 with W65C22 · ${label}`, labelDe: `65C02 mit W65C22 · ${labelDe}`
         }))
-    ].map(({scenario, ...labels}) => ({
+    ].map(({scenario, provider = scenario, ...labels}) => ({
         id: `via-${scenario}`, ...labels,
         group: 'w65c22', builder: 'w65c22-i2c', fixture: `crisplib-via-${scenario}/circuit.json`,
-        args: ['build', scenario], extension: 'rom'
+        args: ['build', provider], extension: 'rom'
     })),
     {id: 'via-l293d', ...profileLabels('Eater 6502 with W65C22', 'l293d', 'Eater 6502 mit W65C22'), group: 'w65c22',
         fixture: 'crisplib-via-l293d/circuit.json', args: ['build'], extension: 'rom'},

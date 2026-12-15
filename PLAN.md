@@ -572,12 +572,25 @@ needs a compatible wiring, pin budget, and firmware image.
   choices in five languages. The 15 added routes passed normal and
   held-button wired replays, with three edited CrispBASIC ZIPs.
   [GPIO and motor results for the three boards](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#gpio-and-motor-timing-across-ten-board-choices)
-- [ ] Extend the combined I²C peripherals, I²C sensor snapshots, and
-  mixed SPI/I²C workbenches. Verify address and voltage compatibility,
-  bus recovery, and each display or sensor result. Add a chip and
-  language choice only after a wired replay passes from that card.
-  Record pin, flash, or RAM limits for profiles that cannot run the
-  full bench.
+- [x] Add the W65C22 routes to the combined I²C peripherals and I²C
+  sensor snapshots cards. Use the actual gallery schematics for two cold
+  boots and four fault cases in each language.
+- [x] Finish the shared 65C02 route for the mixed SPI/I²C workbench.
+  Select the ACK machine preset for the two ACK languages. Recheck all
+  five ROMs and their picker routes. Export, build, and reimport an edited
+  CrispBASIC project from each of the three workbenches.
+  [65C02 workbench results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-i²c-and-spi-workbenches-on-65c02)
+- [ ] Add the three combined workbenches to RP2040 Pico. Use the Pico
+  firmware build and simulator, with the established Pico 2 circuits as
+  references for addresses and signal levels. Verify the five native
+  languages per card, power-up output and fault cases, picker launches,
+  schematic previews, and edited CrispBASIC builds.
+- [ ] Fit the three combined workbenches to STC89C52RC where possible.
+  Keep flash within 8 KiB and measure the stack and data requirements.
+  Preserve the 3.3 V and 1.8 V sensor branches and the bus clock limits.
+  Verify cold boots and faults through the circuit for each language
+  offered in the picker. Record any exact flash or RAM limit that
+  prevents a full bench from qualifying.
 
 #### Publish the qualified Circuit work to GitHub main
 

@@ -70,7 +70,7 @@ test('the Circuit gallery serves five native ROMs and artwork for each wired W65
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const prefix of ['crisplib-via-spi-sensors', 'crisplib-via-l293d',
+    for (const prefix of ['crisplib-via-i2c-peripherals', 'crisplib-via-sensor-snapshots', 'crisplib-via-spi-sensors', 'crisplib-via-l293d',
         'crisplib-via-gpio-peripherals', 'crisplib-via-keypad', 'crisplib-via-lcd20',
         'crisplib-via-74hc595', 'crisplib-via-74hc165', 'crisplib-via-seven-segment', 'crisplib-via-tmp36',
         'crisplib-via-oled-text', 'crisplib-via-sh1106-text', 'crisplib-via-servo', 'crisplib-via-bmp280',
@@ -420,6 +420,12 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         for (const variant of card.variants) {
             assert.equal(variant.nativeByDevice.pico2.firmwareChip, 'rp2350');
             assert.ok(variant.nativeByDevice.pico2.files.rom.endsWith('.elf'));
+            if (['i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].includes(family)) {
+                const route = resolveCrispLibGalleryChoice(card, {device: 'eater6502', variant: variant.id});
+                assert.equal(route.example.files.circuit, `crisplib-via-${family}/circuit.json`);
+                assert.equal(route.example.machinePreset,
+                    ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
+            }
             assert.ok(variant.nativeByDevice.pico.files.rom.endsWith('.uf2'));
         }
     }
@@ -491,6 +497,12 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         for (const variant of card.variants) {
             assert.equal(variant.nativeByDevice.pico2.firmwareChip, 'rp2350');
             assert.ok(variant.nativeByDevice.pico2.files.rom.endsWith('.elf'));
+            if (['i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].includes(family)) {
+                const route = resolveCrispLibGalleryChoice(card, {device: 'eater6502', variant: variant.id});
+                assert.equal(route.example.files.circuit, `crisplib-via-${family}/circuit.json`);
+                assert.equal(route.example.machinePreset,
+                    ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
+            }
             if (dedicatedDevices.includes(family))
                 assert.ok(variant.nativeByDevice.pico.files.rom.endsWith('.uf2'));
             if (['74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad-4x4'].includes(family)) {

@@ -3188,3 +3188,24 @@ the output latch while preserving each device's bits. All 50 choices
 opened the intended circuit and image in Chromium.
 [Wiring and language sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/gpio-motor-workbench.md) ·
 [Firmware hashes and simulator results](https://github.com/CrispStrobe/CrispLib/blob/main/reports/gpio-motor-ten-boards-qualification.md)
+
+## Combined I²C and SPI workbenches on 65C02
+
+In **Circuit → Examples**, open **CrispLib I²C peripherals**, **CrispLib
+I²C sensor snapshots**, or **CrispLib SPI and I²C peripherals**. Each
+offers **6502 Breadboard** in all five CrispLib languages. The two
+combined I²C cards have their own schematic previews and firmware.
+The mixed card loads the ACK/G-Pascal preset for its two ACK ROMs.
+
+The export SDK files match CrispLib `51319e0b2d1e888742bc4bee35119a29e4c649bb`.
+
+The replay uses the gallery schematics. It checks I²C bus recovery and
+clock stretching on the peripheral bench, the 5 V, 3.3 V, and 1.8 V
+levels and sensor faults on the snapshot bench, and disconnected
+MISO on the mixed bench. The pinned Chromium picker selected the
+expected circuit, ROM, and preset for all 15 choices. The three
+edited CrispBASIC projects rebuilt from their exported ZIPs, imported,
+and ran on their original circuits.
+
+[Wiring, language sources, and commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-i2c-workbenches.md) ·
+[Simulator results and ROM hashes](https://github.com/CrispStrobe/CrispLib/blob/main/reports/w65c22-i2c-workbench-qualification.md)
