@@ -233,10 +233,22 @@ Run `node scripts/probes/arcade-linux-aot/verify-modal-camera-shake.mjs
 <new-output-directory>` to verify the shake lifecycle and nested dialog
 projection.
 
+## Temporary sprites under independent dialogs
+
+A music continuation can create a sprite for the current dialog with an
+unbound `sprites.create` call or a local binding used before the script
+yields again. The sprite draws with the dialog camera and its slot is
+released when that dialog closes. Nested dialogs retain the sprites in
+each covered scene until that scene closes.
+
+Run `node scripts/probes/arcade-linux-aot/verify-modal-sprites.mjs
+<new-output-directory>` to check scene ownership, camera projection and
+slot reuse across repeated dismissals.
+
 ## Remaining work
 
-- Qualify sprite creation and other scene-owned effects when a
-  continuation runs under an independent modal.
+- Model retained sprite references across dialog dismissal and qualify
+  projectile, animation and lifecycle APIs in dialog scenes.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

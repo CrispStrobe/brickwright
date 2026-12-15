@@ -1409,6 +1409,24 @@ scene.cameraShake(0, 0)
     assert.equal([...c.matchAll(/game_start_startup_script\([^;]+, true\)/g)].length, 2);
 });
 
+test('Arcade admits temporary dialog sprites and defers bindings that can outlive a dialog', () => {
+    const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+control.runInParallel(function () {
+    music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+    let badge = sprites.create(img\`66\`, SpriteKind.Food)
+    badge.setPosition(20, 40)
+    sprites.create(img\`88\`, SpriteKind.Food)
+})
+`;
+    const c = lowerArcadeProbe(source, 'modal-sprites.ts');
+    assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.equal([...c.matchAll(/game_spawn_sprite\(/g)].length, 2);
+    const globalAssignment = source.replace('let badge =', 'marker =').replace('badge.setPosition', 'marker.setPosition');
+    assert.match(lowerArcadeProbe(globalAssignment), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+    const waits = source.replace('badge.setPosition', 'game.splash("Continue")\n    badge.setPosition');
+    assert.match(lowerArcadeProbe(waits), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+});
+
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {
     const source = `
         music.play(music.melodyPlayable(music.jumpUp), music.PlaybackMode.UntilDone)

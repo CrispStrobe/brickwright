@@ -49,7 +49,7 @@ static struct arcade_sprite {
     int32_t kind, z;
     int32_t lifespan_ms;
     bool has_lifespan;
-    unsigned flags, obstacles;
+    unsigned flags, obstacles, dialog_depth;
     bool alive, clipping, destroying;
     struct image_animation animation;
 } sprites[MAX_SPRITES];
@@ -113,6 +113,7 @@ struct arcade_camera {
 };
 static struct arcade_camera camera = {.follow = -1};
 static struct arcade_camera *current_camera(void);
+static unsigned current_dialog_depth(void);
 static void keep_camera_target_before_reuse(unsigned slot);
 static struct arcade_tilemap *tilemap;
 static uint64_t tilemap_generation;
@@ -515,6 +516,7 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
     keep_camera_target_before_reuse(slot);
     sprites[slot] = (struct arcade_sprite){
         .alive = true,
+        .dialog_depth = current_dialog_depth(),
         .generation = ++sprite_generation,
         .membership = ++membership_order,
         .kind = kind,
@@ -523,7 +525,7 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
     };
     game_image(slot, width, height, pixels);
     creation_order[draw_count++] = slot;
-    dispatch_sprite_event(slot, created_handlers, created_count);
+    if (!sprites[slot].dialog_depth) dispatch_sprite_event(slot, created_handlers, created_count);
 }
 
 static bool live_sprite_ref(struct arcade_sprite_ref ref) {
@@ -594,7 +596,7 @@ void game_destroy(unsigned slot) {
     unsigned char *status_pixels = retire_status(slot);
     unsigned char *effect_image = sprites[slot].effect_image;
     sprites[slot].effect_image = NULL;
-    dispatch_sprite_event(slot, destroyed_handlers, destroyed_count);
+    if (!sprites[slot].dialog_depth) dispatch_sprite_event(slot, destroyed_handlers, destroyed_count);
     free(effect_image);
     free(status_pixels);
 }
@@ -2647,6 +2649,18 @@ static bool dialog_busy(void) {
     return dialog.active || dialog_waiter_count;
 }
 
+static unsigned current_dialog_depth(void) {
+    return dialog.active ? dialog_parent_count + 1 : 0;
+}
+
+static void release_dialog_sprites(void) {
+    const unsigned depth = current_dialog_depth();
+    for (unsigned index = draw_count; index > 0; index--) {
+        const unsigned slot = creation_order[index - 1];
+        if (sprites[slot].dialog_depth == depth) game_destroy(slot);
+    }
+}
+
 static struct arcade_camera *current_camera(void) {
     return dialog.active ? &dialog.camera : &camera;
 }
@@ -3080,7 +3094,14 @@ static void draw_splash_text(struct arcade_dialog *overlay, unsigned char *pixel
     }
 }
 
-static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, unsigned page, bool advance) {
+static void draw_sprite(SDL_Renderer *renderer, const struct arcade_sprite *sprite, int64_t camera_x, int64_t camera_y) {
+    const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
+    const int64_t x = floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera_x);
+    const int64_t y = floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera_y);
+    draw_image(renderer, sprite->width, sprite->height, sprite->pixels, x, y, true);
+}
+
+static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, unsigned depth, unsigned page, bool advance) {
     const struct dialog_area area = dialog_text_area(overlay);
     const SDL_Rect bounds = area.bounds;
     const int unit = area.unit, columns = bounds.w / unit, rows = bounds.h / unit;
@@ -3119,15 +3140,21 @@ static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, u
     dialog_pixels(overlay->cursor, pixels, bounds, cursor_x, cursor_y, true);
     draw_image(renderer, bounds.w, bounds.h, pixels,
         bounds.x - overlay->camera.draw_x, bounds.y - overlay->camera.draw_y, true);
+    for (unsigned index = 0; index < draw_count; index++) {
+        const struct arcade_sprite *sprite = &sprites[creation_order[index]];
+        if (sprite->dialog_depth == depth && !(sprite->flags & ARCADE_INVISIBLE)) {
+            draw_sprite(renderer, sprite, overlay->camera.draw_x, overlay->camera.draw_y);
+        }
+    }
 }
 
 static void draw_dialog_stack(SDL_Renderer *renderer, unsigned page) {
     for (unsigned index = 0; index < dialog_parent_count; index++) {
         struct arcade_dialog *parent = &dialog_parents[index];
-        draw_dialog(renderer, parent, parent->drawn_page, false);
+        draw_dialog(renderer, parent, index + 1, parent->drawn_page, false);
     }
     update_camera(&dialog.camera);
-    draw_dialog(renderer, &dialog, page, true);
+    draw_dialog(renderer, &dialog, current_dialog_depth(), page, true);
 }
 
 static void draw_finish(SDL_Renderer *renderer) {
@@ -3210,7 +3237,7 @@ static void draw(SDL_Renderer *renderer) {
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
-        if (sprite->flags & ARCADE_INVISIBLE) continue;
+        if (sprite->dialog_depth || (sprite->flags & ARCADE_INVISIBLE)) continue;
         items[visible++] = (struct render_entry){slot, sprite->z, sprite->generation, false};
     }
     for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
@@ -3250,10 +3277,7 @@ static void draw(SDL_Renderer *renderer) {
         }
         const struct arcade_sprite *sprite = &sprites[entry.slot];
         if (!sprite->alive || sprite->generation != entry.generation) continue;
-        const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
-        const int64_t x = floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.rendered_x);
-        const int64_t y = floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera.rendered_y);
-        draw_image(renderer, sprite->width, sprite->height, sprite->pixels, x, y, true);
+        draw_sprite(renderer, sprite, camera.rendered_x, camera.rendered_y);
     }
     if (draw_map) draw_tilemap(renderer);
     if (draw_info) draw_hud(renderer);
@@ -3756,6 +3780,7 @@ static void update_dialog_input(void) {
                 .resume = dialog.resume, .fiber = dialog.fiber, .tile_wait = dialog.tile_wait,
                 .due = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS
             };
+            release_dialog_sprites();
             if (dialog_parent_count) {
                 dialog = dialog_parents[--dialog_parent_count];
                 dialog.splash_updated_at = clock_millis;
@@ -3913,14 +3938,17 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
         frame, (unsigned long long)millis, sprites[0].x_fp / (double)SUBPIXELS, sprites[0].y_fp / (double)SUBPIXELS, tone_count, last_hz,
         last_samples, last_crossings, last_peak, (unsigned)SDL_GetQueuedAudioSize(audio),
         (long long)camera.rendered_x, (long long)camera.rendered_y);
+    bool first_sprite = true;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
+        if (sprite->dialog_depth) continue;
         printf("%s{\"slot\":%u,\"x\":%.8f,\"y\":%.8f,\"width\":%d,\"height\":%d,\"z\":%d,"
-            "\"visible\":%s,\"ghost\":%s,\"relative\":%s}", index ? "," : "", slot, sprite->x_fp / (double)SUBPIXELS, sprite->y_fp / (double)SUBPIXELS,
-            sprite->width, sprite->height, sprite->z, sprite->flags & ARCADE_INVISIBLE ? "false" : "true",
+            "\"visible\":%s,\"ghost\":%s,\"relative\":%s}", first_sprite ? "" : ",", slot,
+            sprite->x_fp / (double)SUBPIXELS, sprite->y_fp / (double)SUBPIXELS, sprite->width, sprite->height, sprite->z, sprite->flags & ARCADE_INVISIBLE ? "false" : "true",
             sprite->flags & ARCADE_GHOST_THROUGH_SPRITES ? "true" : "false",
             sprite->flags & ARCADE_RELATIVE_TO_CAMERA ? "true" : "false");
+        first_sprite = false;
     }
     fputs("]", stdout);
     if (hud.game_over) fputs(",\"gameOver\":true", stdout);
@@ -3934,6 +3962,17 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
         const SDL_Rect bounds = dialog_bounds(&dialog);
         printf(",\"dialog\":\"%s\",\"page\":%u,\"dialogBounds\":{\"x\":%d,\"y\":%d,\"width\":%d,\"height\":%d}",
             dialog.splash ? "splash" : "text", dialog.page, bounds.x, bounds.y, bounds.w, bounds.h);
+        fputs(",\"dialogSprites\":[", stdout);
+        const unsigned depth = current_dialog_depth();
+        first_sprite = true;
+        for (unsigned index = 0; index < draw_count; index++) {
+            const struct arcade_sprite *sprite = &sprites[creation_order[index]];
+            if (sprite->dialog_depth != depth) continue;
+            printf("%s[%.8f,%.8f]", first_sprite ? "" : ",",
+                sprite->x_fp / (double)SUBPIXELS, sprite->y_fp / (double)SUBPIXELS);
+            first_sprite = false;
+        }
+        fputs("]", stdout);
     }
     puts("}");
 }

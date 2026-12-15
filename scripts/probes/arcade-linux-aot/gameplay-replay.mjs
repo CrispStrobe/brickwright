@@ -56,14 +56,15 @@ export async function createGameplayReplay (script) {
             const originalPoses = sample.sprites.map(({x, y}) => [x, y]);
             const bounds = frame.dialogBounds;
             if (bounds) {
-                // PXT pushes a scene containing just the dialog sprite. The SDL
-                // host tracks that overlay independently of its frozen scene.
-                assert.equal(sample.sprites.length, 1, `${name} modal scene at ${sample.t} ms`);
+                // The built-in prompt is the first sprite. Authored sprites
+                // created in this scene follow it in creation order.
+                assert.equal(sample.sprites.length, 1 + frame.dialogSprites.length, `${name} modal scene at ${sample.t} ms`);
                 assert.equal(sample.sprites[0].kind, -1, `${name} modal sprite at ${sample.t} ms`);
                 assert.ok(sample.sprites[0].image?.startsWith(`${bounds.width}x${bounds.height}:`),
                     `${name} modal dimensions at ${sample.t} ms`);
             }
-            const nativePoses = bounds ? [[bounds.x + bounds.width / 2, bounds.y + bounds.height / 2]] :
+            const nativePoses = bounds ?
+                [[bounds.x + bounds.width / 2, bounds.y + bounds.height / 2], ...frame.dialogSprites] :
                 frame.sprites.map(({x, y}) => [x, y]);
             if (!actual.equals(expected) || JSON.stringify(originalPoses) !== JSON.stringify(nativePoses)) {
                 await writeFile(join(build.work, 'expected-' + index + '.rgb'), expected);

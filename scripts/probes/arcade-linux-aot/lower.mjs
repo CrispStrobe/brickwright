@@ -2059,6 +2059,16 @@ arcade_resume_${step}:;`);
         return blocks.every(block => !containsOperation(block, node => {
             if (ts.isCallExpression(node)) {
                 const api = name(node.expression);
+                if (api === 'sprites.create') {
+                    const parent = node.parent;
+                    if (ts.isExpressionStatement(parent)) return false;
+                    // Reclaim dialog sprites at dismissal. A local binding can use its
+                    // sprite until the script yields or opens another dialog.
+                    const declaration = ts.isVariableDeclaration(parent) && parent.parent.parent;
+                    if (!declaration || !ts.isVariableStatement(declaration) || !ts.isBlock(declaration.parent)) return true;
+                    return blocks.some(block => containsOperation(block, operation =>
+                        operation.pos > node.pos && (isDialog(operation) || blocksOnMusic(operation))));
+                }
                 // A sprite's setPosition is the paired form of assigning its x and y.
                 const positionsSprite = ts.isPropertyAccessExpression(node.expression) &&
                     node.expression.name.text === 'setPosition';
