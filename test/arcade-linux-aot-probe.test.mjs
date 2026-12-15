@@ -1461,6 +1461,34 @@ animation.stopAnimation(animation.AnimationTypes.ImageAnimation, marker)
     assert.match(c, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, true\)/);
 });
 
+test('Arcade registers lifecycle callbacks and destroys a scene kind during music continuations', () => {
+    const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+sprites.onCreated(SpriteKind.Food, function (food) {
+    food.x += 2
+})
+control.runInParallel(function () {
+    music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+    sprites.onDestroyed(SpriteKind.Food, function (food) {
+        marker.x += 6
+    })
+    sprites.create(img\`66\`, SpriteKind.Food)
+    marker.y += sprites.allOfKind(SpriteKind.Food).length
+    sprites.destroyAllSpritesOfKind(SpriteKind.Food)
+})
+`;
+    const c = lowerArcadeProbe(source, 'modal-lifecycle.ts');
+    assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.match(c, /game_register_sprite_event\([^;]+, false, arcade_sprite_event_1\)/);
+    assert.match(c, /game_count_sprites\(/);
+    assert.match(c, /game_destroy_sprites\(/);
+    const changesCoveredKind = source.replace('marker.y += sprites.allOfKind(SpriteKind.Food).length',
+        'marker.setKind(SpriteKind.Enemy)');
+    assert.match(lowerArcadeProbe(changesCoveredKind), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+    const capturesLocal = source.replace('    sprites.onDestroyed', '    let amount = 6\n    sprites.onDestroyed')
+        .replace('marker.x += 6', 'marker.x += amount');
+    assert.throws(() => lowerArcadeProbe(capturesLocal), /Use global state or the sprite parameter in a lifecycle callback/);
+});
+
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {
     const source = `
         music.play(music.melodyPlayable(music.jumpUp), music.PlaybackMode.UntilDone)

@@ -1132,8 +1132,30 @@ game_continue_after_tile_move(${resume});`));
         }
         return null;
     };
+    function lifecycleRegistration (form, scope) {
+        if (callbackSprites.size) refuse(form, 'Register sprite lifecycle callbacks outside sprite callbacks.');
+        const [kind, callback] = call(form, 2);
+        if (!syncCallback(callback, 1)) refuse(callback, 'Expected a synchronous lifecycle callback with one sprite parameter.');
+        const parameter = name(callback.parameters[0].name);
+        const capturesLocal = node => ts.isIdentifier(node) && node.text !== parameter &&
+            !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) &&
+            scope.has(node.text) && scope.get(node.text) !== globals.get(node.text);
+        if (containsOperation(callback.body, capturesLocal)) {
+            refuse(callback, 'Use global state or the sprite parameter in a lifecycle callback.');
+        }
+        let event = spriteEvents.find(entry => entry.form === form);
+        if (!event) {
+            if (spriteEvents.length === 16) refuse(form, 'Use up to 16 Arcade lifecycle registrations.');
+            event = {form, callback, symbol: 'arcade_sprite_event_' + spriteEvents.length};
+            spriteEvents.push(event);
+        }
+        const created = name(form.expression) === 'sprites.onCreated';
+        return `game_register_sprite_event(${spriteKind(kind)}, ${created}, ${event.symbol});`;
+    }
+
     const visualCall = (form, scope) => {
         const api = name(form.expression);
+        if (api === 'sprites.onCreated' || api === 'sprites.onDestroyed') return lifecycleRegistration(form, scope);
         const effect = screenEffect(form, api, scope);
         if (effect) return effect;
         if (particleActions.has(api)) {
@@ -1543,13 +1565,7 @@ game_continue_after_tile_move(${resume});`));
             if (startupMaySuspend) start.push(registration);
             overlaps.push({callback, symbol, registration});
         } else if (api === 'sprites.onCreated' || api === 'sprites.onDestroyed') {
-            if (spriteEvents.length === 16) refuse(form, 'Use up to 16 Arcade lifecycle registrations.');
-            const [kind, callback] = call(form, 2);
-            if (!syncCallback(callback, 1)) refuse(callback, 'Expected a synchronous lifecycle callback with one sprite parameter.');
-            const symbol = 'arcade_sprite_event_' + spriteEvents.length;
-            spriteEvents.push({callback, symbol});
-            start.push(located(statement, 'game_register_sprite_event(' + spriteKind(kind) + ', ' +
-                (api === 'sprites.onCreated') + ', ' + symbol + ');'));
+            start.push(located(statement, lifecycleRegistration(form, globals)));
         } else if (api === 'statusbars.onZero' || api === 'statusbars.onStatusReached') {
             if (statusEvents.length === 32) refuse(form, 'Use up to 32 status bar event registrations.');
             const zero = api === 'statusbars.onZero';
@@ -2049,6 +2065,7 @@ arcade_resume_${step}:;`);
         'scene.centerCameraAt', 'scene.cameraFollowSprite', 'scene.cameraProperty', 'scene.cameraLeft', 'scene.cameraTop',
         'scene.cameraShake',
         'animation.runImageAnimation', 'animation.stopAnimation',
+        'sprites.onCreated', 'sprites.onDestroyed', 'sprites.allOfKind',
         'game.setDialogTextColor', 'game.setDialogFrame', 'game.setDialogCursor'
     ]);
 
@@ -2056,7 +2073,7 @@ arcade_resume_${step}:;`);
     // visible. Only allow effects whose dialog-scene ownership is modeled.
     function canResumeMusicUnderDialog (blocks) {
         if (authoredFinish || changesTilemap || wallHits.length || tileOverlaps.length || overlaps.length ||
-            spriteEvents.length || statusEvents.length || infoEvents.length) return false;
+            statusEvents.length || infoEvents.length) return false;
         return blocks.every(block => !containsOperation(block, node => {
             if (ts.isCallExpression(node)) {
                 const api = name(node.expression);
@@ -2070,10 +2087,22 @@ arcade_resume_${step}:;`);
                     return blocks.some(block => containsOperation(block, operation =>
                         operation.pos > node.pos && (isDialog(operation) || blocksOnMusic(operation))));
                 }
-                // A sprite's setPosition is the paired form of assigning its x and y.
-                const positionsSprite = ts.isPropertyAccessExpression(node.expression) &&
-                    node.expression.name.text === 'setPosition';
-                return !isDialog(node) && !blocksOnMusic(node) && !positionsSprite && !modalCompatibleCalls.has(api);
+                if (api === 'sprites.destroyAllSpritesOfKind') return node.arguments.length !== 1;
+                if (ts.isPropertyAccessExpression(node.expression)) {
+                    const {name: member, expression: target} = node.expression;
+                    if (member.text === 'setPosition') return false;
+                    if (member.text === 'setKind') {
+                        // A creation callback can reclassify its own scene's sprite.
+                        // A covered sprite's kind membership needs cross-scene tracking.
+                        const callback = ts.findAncestor(node, ancestor =>
+                            ts.isArrowFunction(ancestor) || ts.isFunctionExpression(ancestor));
+                        return !callback || !ts.isCallExpression(callback.parent) ||
+                            name(callback.parent.expression) !== 'sprites.onCreated' ||
+                            !ts.isIdentifier(target) || !callback.parameters[0] ||
+                            name(callback.parameters[0].name) !== target.text;
+                    }
+                }
+                return !isDialog(node) && !blocksOnMusic(node) && !modalCompatibleCalls.has(api);
             }
             if (!ts.isBinaryExpression(node) || !ASSIGN_MODE.has(node.operatorToken.kind) ||
                 !ts.isPropertyAccessExpression(node.left)) return false;
@@ -2221,7 +2250,6 @@ arcade_resume_${step}:;`);
     };
     const hudHandlers = infoEvents.map(({callback, symbol}) => 'static ' +
         functionCode(symbol, dispatch(statements(callback.body, new Map(globals), true))));
-    const lifecycleHandlers = spriteEvents.map(({callback, symbol}) => spriteCallback(callback, symbol));
     const statusHandlers = statusEvents.map(({callback, symbol}) => spriteCallback(callback, symbol, false, true));
     const overlapHandlers = overlaps.map(({callback, symbol, registration}) => {
         if (!startupMaySuspend) start.push(registration);
@@ -2328,13 +2356,15 @@ arcade_resume_${step}:;`);
         }
         return code;
     }).reverse().flat();
+    const lifecycleHandlers = spriteEvents.map(({callback, symbol}) => spriteCallback(callback, symbol));
+    const lifecycleDeclarations = spriteEvents.map(({symbol}) => `static void ${symbol}(unsigned);`);
     const glyphs = emitDialogGlyphs(dialogCodes);
     const registerGlyphs = glyphs ?
         ['game_set_dialog_glyphs(arcade_dialog_glyphs, sizeof(arcade_dialog_glyphs) / sizeof(*arcade_dialog_glyphs));'] : [];
     startup.push(functionCode('arcade_start', dispatch([...registerGlyphs, ...start.slice(0, startupWaits[0]?.next)])));
     return ['#include "host.h"\n#include "values.h"', ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...music.declarations, ...registrationFlags,
-        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
+        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         ...generatedFrame(),
         ...controllerHandlers
     ].join('\n\n') + '\n';

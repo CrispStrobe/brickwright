@@ -269,10 +269,23 @@ Run `node scripts/probes/arcade-linux-aot/verify-modal-animations.mjs
 <new-output-directory>` to compare animation timing, stop and replacement,
 nested scene ownership, and reopening a dialog against MakeCode.
 
+## Sprite lifecycle callbacks under independent dialogs
+
+A music continuation can register `sprites.onCreated` and
+`sprites.onDestroyed` callbacks for the active dialog. Callbacks can use
+the sprite parameter and global state. Kind counts, bulk destruction
+without effects, and off-screen projectile destruction use the active
+scene's sprites. Dismissing a dialog discards its registrations and
+reclaims its sprites without running destruction callbacks.
+
+Run `node scripts/probes/arcade-linux-aot/verify-modal-lifecycle.mjs
+<new-output-directory>` to verify nested callback ownership, creation
+order, scene-local counts, and cleanup when a dialog reopens.
+
 ## Remaining work
 
-- Model retained sprite references across dialog dismissal and qualify
-  movement animation and sprite lifecycle callbacks in dialog scenes.
+- Model retained sprite references and direct destruction or kind changes
+  across scenes. Qualify movement animation in dialog scenes.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

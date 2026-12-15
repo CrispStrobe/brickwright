@@ -72,11 +72,14 @@ static unsigned overlap_count, overlap_queue_count;
 static uint64_t borrowed_overlap_slots;
 
 enum { MAX_LIFECYCLE_HANDLERS = 16 };
-static struct lifecycle_handler {
+struct lifecycle_handler {
     int32_t kind;
     void (*callback)(unsigned);
-} created_handlers[MAX_LIFECYCLE_HANDLERS], destroyed_handlers[MAX_LIFECYCLE_HANDLERS];
-static unsigned created_count, destroyed_count;
+};
+static struct lifecycle_handlers {
+    struct lifecycle_handler created[MAX_LIFECYCLE_HANDLERS], destroyed[MAX_LIFECYCLE_HANDLERS];
+    unsigned created_count, destroyed_count;
+} sprite_events[MAX_DIALOG_DEPTH + 1];
 static uint64_t membership_order;
 
 // Each substep places at most 5 × 5 distinct keys per sprite. Cells are at
@@ -493,8 +496,9 @@ void game_camera_follow(int slot) {
 }
 
 void game_register_sprite_event(int32_t kind, bool created, void (*callback)(unsigned)) {
-    unsigned *count = created ? &created_count : &destroyed_count;
-    struct lifecycle_handler *handlers = created ? created_handlers : destroyed_handlers;
+    struct lifecycle_handlers *events = &sprite_events[current_dialog_depth()];
+    unsigned *count = created ? &events->created_count : &events->destroyed_count;
+    struct lifecycle_handler *handlers = created ? events->created : events->destroyed;
     if (*count == MAX_LIFECYCLE_HANDLERS) {
         SDL_SetError("Too many Arcade sprite lifecycle callbacks");
         fail("Register Arcade lifecycle callback");
@@ -526,7 +530,8 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
     };
     game_image(slot, width, height, pixels);
     creation_order[draw_count++] = slot;
-    if (!sprites[slot].dialog_depth) dispatch_sprite_event(slot, created_handlers, created_count);
+    const struct lifecycle_handlers *events = &sprite_events[sprites[slot].dialog_depth];
+    dispatch_sprite_event(slot, events->created, events->created_count);
 }
 
 static bool live_sprite_ref(struct arcade_sprite_ref ref) {
@@ -587,7 +592,7 @@ void game_set_sprite_kind(unsigned slot, int32_t kind) {
 
 static unsigned char *retire_status(unsigned slot);
 
-void game_destroy(unsigned slot) {
+static void retire_sprite(unsigned slot, bool notify) {
     if (!sprites[slot].alive || sprites[slot].destroying) return;
     sprites[slot].alive = false;
     unsigned index = 0;
@@ -597,15 +602,25 @@ void game_destroy(unsigned slot) {
     unsigned char *status_pixels = retire_status(slot);
     unsigned char *effect_image = sprites[slot].effect_image;
     sprites[slot].effect_image = NULL;
-    if (!sprites[slot].dialog_depth) dispatch_sprite_event(slot, destroyed_handlers, destroyed_count);
+    if (notify) {
+        const struct lifecycle_handlers *events = &sprite_events[sprites[slot].dialog_depth];
+        dispatch_sprite_event(slot, events->destroyed, events->destroyed_count);
+    }
     free(effect_image);
     free(status_pixels);
 }
 
+void game_destroy(unsigned slot) {
+    retire_sprite(slot, true);
+}
+
 unsigned game_count_sprites(int32_t kind) {
+    if (kind < 0) return 0;
+    const unsigned depth = current_dialog_depth();
     unsigned count = 0;
     for (unsigned index = 0; index < draw_count; index++) {
-        if (sprites[creation_order[index]].kind == kind && kind >= 0) count++;
+        const struct arcade_sprite *sprite = &sprites[creation_order[index]];
+        if (sprite->dialog_depth == depth && sprite->kind == kind) count++;
     }
     return count;
 }
@@ -613,11 +628,12 @@ unsigned game_count_sprites(int32_t kind) {
 static void destroy_sprites_of_kind(int32_t kind, bool animated, enum arcade_effect effect, int32_t duration) {
     if (kind < 0) return;
     struct arcade_sprite_ref order[MAX_SPRITES];
+    const unsigned depth = current_dialog_depth();
     unsigned count = 0;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
-        if (sprite->kind != kind) continue;
+        if (sprite->dialog_depth != depth || sprite->kind != kind) continue;
         unsigned position = count++;
         while (position && sprites[order[position - 1].slot].membership > sprite->membership) {
             order[position] = order[position - 1];
@@ -2679,10 +2695,12 @@ static unsigned current_dialog_depth(void) {
 static void release_dialog_scene(void) {
     const unsigned depth = current_dialog_depth();
     missing_animation_target[depth].source = NULL;
+    sprite_events[depth].created_count = 0;
+    sprite_events[depth].destroyed_count = 0;
     for (unsigned index = draw_count; index > 0; index--) {
         const unsigned slot = creation_order[index - 1];
         sprites[slot].animations[depth].frames = NULL;
-        if (sprites[slot].dialog_depth == depth) game_destroy(slot);
+        if (sprites[slot].dialog_depth == depth) retire_sprite(slot, false);
     }
 }
 
