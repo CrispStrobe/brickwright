@@ -198,11 +198,19 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    `node scripts/verify-code-example-matrix.mjs <url> --ids <id> --trace`.
    *Done when:* both pass in the matrix, or each has a written product decision in
    `docs/CODE-ROUTE-REGRESSION-PLAN.md`.
+   **Done 2026-12-15:** both pass on `91a2907b3`. The Stop lessons repeated the whole device
+   transaction 60 times and used up the CrispBASIC session's own request budget (not an
+   external limit). They now run once and hold on `INPUT` until Stop. The matrix presses
+   Stop only once the OLED or servo is observably active (`da1d6e9a9`). Cause and evidence:
+   "Open cases closed, 2026-12-15" in the regression plan.
 
 3. **Teach the matrix to wire a button.**
    The two AVR wired-button lessons report `needs-input`. Add a stimulus that presses
    the circuit button (the harness already drives micro:bit A/B/P0 and serial lines).
    *Done when:* AVR assembly is 14 of 14 in the matrix.
+   **Done 2026-12-15:** 14 of 14 on the Uno, Nano and ATmega328P (42 of 42). The harness
+   loads a D2 button and D8 LED circuit through the page and waits for the installed board
+   (`da1d6e9a9`, `c20e5113e`). It then presses the button twice and checks the LED sequence.
 
 4. **Run the full matrix, sharded.**
    5,561 cases take about 13 hours on one machine. Run with `--shard i/n` against a

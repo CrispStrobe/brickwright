@@ -185,9 +185,10 @@ Inventory and harness:
   preview builds lack `static/crispbasic/` unless `npm run build:crispbasic` (or
   `package:crispbasic` from a built `.build/wasm`) runs first; CI packages it. The two
   remaining cases (`ssd1306-stop` with no fresh output, `servo-stop` hitting the hosted
-  simulation request limit) are open.
+  simulation request limit) passed on 2026-12-15 (see "Open cases closed, 2026-12-15").
 - [x] Pico assembly (12 of 12) and AVR assembly (12 of 14; the two wired-button
-  lessons report `needs-input`) on the final build.
+  lessons reported `needs-input`) on the final build. AVR assembly is 14 of 14 on the
+  Uno, Nano and bare ATmega328P since 2026-12-15.
 - [x] `--init-script FILE` lets one case run with page instrumentation (the KIM-1 cause
   was found that way); console text is judged line by line.
 
@@ -199,6 +200,78 @@ CPC 6128 BASIC (12), pico-usb (4).
 - [x] Fill the three zero-example profiles identified by the inventory. C64 BASIC, CrispBASIC CPC and the owner-ROM CPC BASIC profile each now have twelve lessons.
 - [ ] Qualify the owner-ROM CPC BASIC set with supplied media and complete runtime checks across the full inventory.
 - [ ] Commit the fixes and qualification together. Close an item only with exact source and runtime evidence, and keep the remaining cases visible.
+
+#### Open cases closed, 2026-12-15
+
+Both were fixed on 2026-12-12 (`da1d6e9a9`, `c20e5113e`) and checked again on
+2026-12-15 in the matrix against a production build of `91a2907b3` (integrate,
+`build:gui:force`, `package:crispbasic`, `sync:makecode`), served on a Colab CPU VM.
+
+- [x] Mega CrispBASIC `basic-arduino-uno-crispbasic-ssd1306-stop` and `-servo-stop`
+  (route `arduino-mega:basic:crispbasic-circuit`): both pass with
+  `stoppedPeripheral` set. **Cause:** the generated Stop lessons
+  (`code-example-crisplib-bench.js`) wrapped the whole device transaction in
+  `FOR repeatCount%=1 TO 60`. Every pass sends simulation requests, so the run used up
+  the CrispBASIC session's own simulation or solver request budget ("Simulation request
+  limit reached" on the servo) before Stop could be exercised. The OLED run had only
+  repeated the same frame when it ended, so the matrix saw no fresh output. This is the
+  in-browser session budget, not an external rate limit, so no product decision was needed. **Product fix:** the
+  OLED and servo Stop lessons run one transaction, then hold on
+  `INPUT "Press Enter to finish, or click Stop"`, so the drawing or servo position stays
+  visible until the learner stops. **Harness fix:** for `-ssd1306-stop`/`-servo-stop`
+  the matrix waits until the peripheral is active (the OLED is on with the expected
+  framebuffer bytes, or the servo signal is a pulse), presses the CrispBASIC Stop, and
+  passes only when board power, the external clock and run ownership are released.
+- [x] AVR assembly wired-button lessons `avr-input-follow` and `avr-button-latch`:
+  14 of 14 on `arduino-uno`, `arduino-nano` and `atmega328p` (`asm:atmega328p`), 42 of 42 in
+  all. **Cause:** a harness gap. The lessons read a learner-wired button, and the
+  matrix had no stimulus for one. **Fix:** before Run, the harness loads a circuit
+  through the page's `bw-load-firmware-circuit` event: a button from D2 (PD2) to ground
+  and an LED with a 330 Ω resistor on D8 (PB0). It waits until the installed board
+  holds that LED, because the load callback can fire for the board being replaced. It then
+  presses and releases the button twice with `board.setControl` and compares the LED
+  levels: follow `off,on,off,on,off`, latch `off,on,on,off,off`.
+
+Reproduce: `node scripts/verify-code-example-matrix.mjs <url> --route
+arduino-mega:basic:crispbasic-circuit --ids
+basic-arduino-uno-crispbasic-ssd1306-stop,basic-arduino-uno-crispbasic-servo-stop --trace`
+and `--route arduino-uno:asm:atmega328p` (likewise Nano, ATmega328P).
+
+#### Full sharded matrix, 2026-12-15
+
+How it ran (repeatable; do not run the full matrix on the shared Mac):
+
+- **Build:** `91a2907b3` (main after #2789), made with `npm run integrate`,
+  `npm run build:gui:force`, `npm run package:crispbasic`, `npm run sync:makecode` and
+  `npm run sync:picomicropython`. `static/makecode/` and `static/pico-micropython/` were then
+  copied into `packages/scratch-gui/build/static/`, because they are synced after
+  webpack has copied `static/`. The build was packed as a tarball.
+- **Harness:** `3148b3b37` = that tree plus a toolchain-pack gate. A fresh profile has no
+  CrispLLVM pack, because the learner installs one with consent in Settings → Toolchains. The
+  nine LLVM rows (108 cases) therefore report `unavailable`, like owner-ROM routes;
+  `scripts/verify-llvm-*.mjs` install the pinned packs and qualify those routes.
+  That commit changes only the harness, so the build is the same.
+- **Inventory:** `node scripts/audit-code-example-coverage.mjs --cases` at `91a2907b3`,
+  frozen and passed as `--cases`. It holds **6,158 cases on 304 rows**, up from 5,561.
+- **Where:** two Colab CPU High-RAM VMs (8 vCPU, 50 GB each), started with
+  `colab new -s NAME --high-mem`. Each VM had Node 24, Playwright 1.62.1 with its own
+  Chromium, and `jszip` (the harness imports `sb3-creator.js` for pseudocode rows).
+  The repo was a `--depth 1` clone at the harness commit. The build was served with
+  `serve-brickwright-preview.py` on port 8601.
+- **Shards:** `--shard i/8`, four parallel pages per VM (1–4 and 5–8), each with
+  `--max-load 3 --max-load-wait 300 --out /content/full/shard-i.json --shots
+  /content/full/shots-i`. Four pages kept an 8-vCPU VM at load 4–8.
+- **Results:** `shard-i.json.jsonl` is written as cases finish; `shard-i.json` is written at
+  the end with `summary` and `byReason`. Copy them off the VM before `colab stop`.
+- **Summarise:** per route row from the JSONL files, for example
+  `cat shard-*.json.jsonl | jq -s 'group_by(.route) | map({route: .[0].route,
+  pass: map(select(.status=="pass")) | length, fail: map(select(.status=="fail")) | length,
+  unavailable: map(select(.status=="unavailable")) | length})'`; list failures with
+  `jq -r 'select(.status=="fail") | [.route,.id,.reason,.detail] | @tsv'`.
+
+Two environment faults were found and fixed before the counted run. Without `jszip`,
+every pseudocode row failed as `harness-error`. Without a toolchain-pack gate, every
+LLVM row failed as `error-diagnostic`.
 
 ### December 12 production qualification
 
