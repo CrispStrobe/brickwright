@@ -347,6 +347,26 @@ test('an explicit EV3 route stays virtual and offers its brick before the global
     normal.close();
 });
 
+test('a Classic connection does not wrap WebSocket again around the BLE wrapper', async t => {
+    const {withClassicPeripheral} = await import(`${LIB}/bt-classic-registry.js`);
+    const {default: installBle} = await import(`${LIB}/scratch-link-ble.js`);
+    class NativeSocket {}
+    const host = {WebSocket: NativeSocket};
+    installSpike(new HubState(), {host}); // at boot
+    t.after(host.__brickwrightVirtualSpikeClassicClaim);
+    installBle(host); // when the Robot Lab loads
+    const installed = host.WebSocket;
+    for (let i = 0; i < 2; i++) {
+        await withClassicPeripheral(host, 'ev3', async () => {
+            const socket = new host.WebSocket(URL);
+            assert.ok(socket instanceof VirtualClassicSocket);
+            socket.close();
+        });
+        assert.equal(host.WebSocket, installed);
+        assert.equal(installBle(host), 'already installed');
+    }
+});
+
 test('a scoped Lab Classic request stays on the virtual socket while its target is absent', async () => {
     const {withClassicPeripheral} = await import(`${LIB}/bt-classic-registry.js`);
     class NativeSocket {}
