@@ -293,8 +293,11 @@ Claim: [`lanes/2026-10-27-spike-macos-packaging.md`](../lanes/2026-10-27-spike-m
   resource map and `BW_RENODE_*` pins. The Renode tree ends up at
   `Contents/Resources/renode/`.
 - **Release workflow, macOS leg only:**
-  - builds the own guest and the SPIKE Renode (`renode-spike-prime@961a01f5`), stages
-    them, and bundles them;
+  - downloads the pre-built own guest and SPIKE Renode (release `spike-runtime-<key>`
+    from `spike-runtime-release.yml`, inputs in `spike-runtime-pins.json`), verifies
+    them, and builds them only if that release is missing. Then it stages and bundles
+    them. Local builds fetch the same release with `scripts/fetch-spike-runtime.mjs`
+    ([notes/spike-runtime-releases.md](../notes/spike-runtime-releases.md));
   - signs every nested Mach-O under `Contents/Resources/renode` with the Mac App Store
     identity;
   - signs the host with `entitlements-renode-child.plist` (`app-sandbox`, `inherit`,

@@ -1,0 +1,154 @@
+name: SPIKE runtime release
+
+# Publishes the pre-built SPIKE runtime as a GitHub pre-release
+# `spike-runtime-<key>`, so release.yml and local Mac/iOS builds
+# (scripts/fetch-spike-runtime.mjs) download it instead of rebuilding it.
+# The key (scripts/lib/spike-runtime-key.mjs) hashes spike-runtime-pins.json and
+# the recipe files; an existing complete release for the key is left alone.
+# Assets: the own NuttX package, the macOS arm64 and Linux x64 Renode runtimes,
+# spike-runtime-manifest.json (inputs, commit, run, digests) and SHA256SUMS.
+# Pre-release and never Latest, so the app's update channel is unaffected.
+# Pull requests labelled ci:spike build without publishing.
+# Detail: notes/spike-runtime-releases.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'spike-runtime-pins.json'
+      - '.github/workflows/spike-runtime-build.yml'
+      - '.github/workflows/spike-runtime-release.yml'
+      - 'scripts/spike-runtime-key.mjs'
+      - 'scripts/lib/spike-runtime-key.mjs'
+      - 'scripts/prepare-spike-nuttx-package.mjs'
+      - 'scripts/lib/spike-*.mjs'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths:
+      - 'spike-runtime-pins.json'
+      - '.github/workflows/spike-runtime-build.yml'
+      - '.github/workflows/spike-runtime-release.yml'
+      - 'scripts/spike-runtime-key.mjs'
+      - 'scripts/lib/spike-runtime-key.mjs'
+      - 'scripts/prepare-spike-nuttx-package.mjs'
+      - 'scripts/lib/spike-*.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# PR runs: a new push cancels the superseded run. Publishing runs (main push,
+# dispatch) share one group and are never cancelled, so a release is never cut
+# off half-uploaded; the newest pending one recomputes the key anyway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('{0}-{1}', github.ref, (github.event.action == 'labeled' && format('label-{0}', github.event.label.name)) || 'code') || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  key:
+    if: "${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci:spike') && (github.event.action != 'labeled' || github.event.label.name == 'ci:spike'))) && github.event.pull_request.draft != true }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      key: ${{ steps.spike_pins.outputs.key }}
+      tag: ${{ steps.spike_pins.outputs.tag }}
+      complete: ${{ steps.existing.outputs.complete }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Compute the content key
+        id: spike_pins
+        run: node scripts/spike-runtime-key.mjs | tee -a "$GITHUB_OUTPUT"
+      - name: Look for a complete release of this key
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.spike_pins.outputs.tag }}
+        run: |
+          set -u
+          names="$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+          complete=true
+          for asset in SHA256SUMS spike-runtime-manifest.json spike-nuttx-package.tar.gz \
+              renode-spike-macos-osx-arm64.tar.gz renode-spike-linux-x64.tar.gz; do
+            printf '%s\n' "$names" | grep -qx "$asset" || complete=false
+          done
+          echo "complete=$complete" >> "$GITHUB_OUTPUT"
+          if [ "$complete" = true ]; then
+            echo "Release $TAG already published: nothing to build." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  build:
+    needs: key
+    if: ${{ needs.key.outputs.complete != 'true' }}
+    uses: ./.github/workflows/spike-runtime-build.yml
+    permissions:
+      contents: read
+    with:
+      linux: true
+
+  publish:
+    needs: [key, build]
+    if: ${{ github.event_name != 'pull_request' && needs.key.outputs.complete != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: spike-nuttx-package
+          path: ${{ runner.temp }}/in/nuttx
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: renode-spike-macos-osx-arm64
+          path: ${{ runner.temp }}/in/macos
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: renode-spike-linux-x64
+          path: ${{ runner.temp }}/in/linux
+      - name: Assemble the assets, manifest and SHA256SUMS
+        env:
+          KEY: ${{ needs.key.outputs.key }}
+        run: |
+          set -eu
+          node scripts/spike-runtime-key.mjs --json > "$RUNNER_TEMP/inputs.json"
+          test "$(node -p 'require(process.argv[1]).key' "$RUNNER_TEMP/inputs.json")" = "$KEY"
+          a="$RUNNER_TEMP/assets"; mkdir -p "$a"
+          tar -C "$RUNNER_TEMP/in/nuttx" -czf "$a/spike-nuttx-package.tar.gz" .
+          cp "$RUNNER_TEMP/in/macos/renode-spike-macos-osx-arm64.tar.gz" "$RUNNER_TEMP/in/linux/renode-spike-linux-x64.tar.gz" "$a/"
+          for p in macos/renode-spike-macos-osx-arm64 linux/renode-spike-linux-x64; do
+            mkdir -p "$RUNNER_TEMP/prov/${p%%/*}"
+            tar -xzf "$RUNNER_TEMP/in/$p.tar.gz" -C "$RUNNER_TEMP/prov/${p%%/*}" provenance.json
+          done
+          node -e '
+            const fs = require("fs"), crypto = require("crypto"), path = require("path");
+            const [inputs, dir, prov] = process.argv.slice(1);
+            const assets = {};
+            for (const name of fs.readdirSync(dir).sort()) assets[name] = crypto.createHash("sha256").update(fs.readFileSync(path.join(dir, name))).digest("hex");
+            const manifest = {...JSON.parse(fs.readFileSync(inputs, "utf8")),
+              commit: process.env.GITHUB_SHA, repository: process.env.GITHUB_REPOSITORY,
+              runUrl: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+              provenance: {"macos-arm64": JSON.parse(fs.readFileSync(path.join(prov, "macos/provenance.json"), "utf8")),
+                           "linux-x64": JSON.parse(fs.readFileSync(path.join(prov, "linux/provenance.json"), "utf8"))},
+              assets};
+            fs.writeFileSync(path.join(dir, "spike-runtime-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+          ' "$RUNNER_TEMP/inputs.json" "$a" "$RUNNER_TEMP/prov"
+          ( cd "$a" && sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS" && mv "$RUNNER_TEMP/SHA256SUMS" SHA256SUMS && cat SHA256SUMS )
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.key.outputs.tag }}
+        run: |
+          set -eu
+          # A release of this tag without every asset is an interrupted publish: replace it.
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$TAG" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          fi
+          gh release create "$TAG" "$RUNNER_TEMP"/assets/* -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "SPIKE runtime $TAG" \
+            --notes "Pre-built SPIKE runtime (own NuttX guest, SPIKE Renode for macOS arm64 and Linux x64) for the inputs in spike-runtime-manifest.json. Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID from $GITHUB_SHA. Verify with SHA256SUMS; fetch with scripts/fetch-spike-runtime.mjs. Not an app release."
+          echo "Published $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
