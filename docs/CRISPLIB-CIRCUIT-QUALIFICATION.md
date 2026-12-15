@@ -2072,6 +2072,41 @@ selected the STC89 fixtures from the shared device cards.
 
 [Named display APIs, wiring, sources, and platform limits](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#hd44780-ssd1306-and-sh1106-on-stc89c52rc)
 
+### RC servo on 65C02 and Z80/CP/M
+
+The **RC servo** card now has ten board choices in all five languages.
+The new benches connect 65C02/W65C22 PB0 or the Z80 output latch Q0
+to the servo signal. Both use pin 8 in the CrispLib API. The ACK 65C02
+images boot with the G-Pascal preset. The other three 65C02 images use Eater.
+
+| Bench | Requested 1 ms | Requested 2 ms | Requested 20 ms frame |
+| --- | --- | --- | --- |
+| 65C02/W65C22 | 1.039–1.148 ms | 2.034–2.156 ms | 20.108–20.259 ms |
+| Z80/CP/M | 0.998 ms | 1.997 ms | 20.053–20.055 ms |
+
+The 30 wired runs each checked two pulse trains with twelve pulses per
+train. Each of the ten images ran on two cold boots and with the servo
+signal disconnected. Connected, the shaft moved in both directions and
+the provider left the pin low. Disconnected, the shaft stayed centered.
+Five more replays stalled the W65C22 timer and confirmed the firmware
+reported an error, stopped the train, and drove the signal low within
+45.2 ms of the first rising edge. The G-Pascal build uses an ACK
+assembly routine to keep C call overhead out of the pulse itself.
+
+The Chromium picker resolved all ten new routes to their matching
+schematics, firmware and machine presets. The gallery catalog check
+also verified the artwork records and SVG files for both benches. Edited
+CrispBASIC exports for Eater and Z80 built from fresh ZIPs, imported,
+and passed wired replay. These are simulator measurements.
+
+```sh
+node scripts/verify-crisplib-retro-servo.mjs gpascal /path/to/ack-basic.rom
+node scripts/verify-crisplib-retro-servo.mjs eater /path/to/crispbasic.rom
+node scripts/verify-crisplib-retro-servo.mjs z80 /path/to/crispbasic.com
+```
+
+[Named API, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/retro-servo.md)
+
 ### BMP280 and RC servo on STC89C52RC
 
 The shared BMP280 and RC servo cards offer STC89C52RC in all five

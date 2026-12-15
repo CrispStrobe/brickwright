@@ -14,8 +14,8 @@
     },
     {
       "path": "basic-firmware.json",
-      "bytes": 415336,
-      "sha256": "da919756ed126f6a45208b749d3a44975f0678c1cfcef88c0f2e2c16df1c7d78"
+      "bytes": 419722,
+      "sha256": "122f5a4a29cfe9177a18163af816ba6a0ddab960ce6d92da03bcd1a5675ae37c"
     },
     {
       "path": "compiler-runtime.mjs",

@@ -490,6 +490,20 @@ Extend board coverage in batches that can be replayed independently.
   LED current, PWM timing, and stable output after the program completes.
   [STC89 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-stc89c52rc)
 
+#### Finish the standalone servo and pressure sensor board choices
+
+**Scope.** Keep RC servo and BMP280 on shared cards. Add the separate
+native images and schematics for 65C02 with W65C22 and Z80/CP/M.
+
+- [x] Add both RC servo routes and all five languages. Verify ten
+  picker paths, 30 wired runs, five W65C22 timer-stall runs, and two
+  edited CrispBASIC project round trips.
+  [Servo results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#rc-servo-on-65c02-and-z80cpm)
+- [ ] Add both BMP280 routes. Check that the selected circuit and
+  image match the board, and replay compensated temperature and pressure,
+  subzero readings, chip ID errors, address NACK, and held lines.
+  Verify all five languages and an edited CrispBASIC ZIP on each board.
+
 #### Publish the qualified Circuit work to GitHub main
 
 **Scope.** Reconcile pending Circuit work with the current main branches and

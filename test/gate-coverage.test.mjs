@@ -143,6 +143,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-gpio-devices.mjs': 'manual/local: wired Uno, Nano, Pico, Pico 2, STM32 and micro:bit V2 GPIO device replays against the selected compiled firmware.',
     'verify-crisplib-stc89-i2c.mjs': 'manual/local: STC89 I²C wired replay of a locally built Intel HEX image.',
     'verify-crisplib-stc89-sensors.mjs': 'manual/local: STC89 sensor transactions and fault injection with supplied Intel HEX.',
+    'verify-crisplib-retro-servo.mjs': 'manual/local: measures servo pulse timing, shaft travel, and safe output in wired 65C02 and Z80 simulator replays.',
     'verify-crisplib-stc89-sensor-servo.mjs': 'manual/local: replays wired BMP280 snapshots and servo timing on the STC89 simulator.',
     'verify-crisplib-stc89-displays.mjs': 'manual/local: replays wired LCD and OLED firmware on the STC89 simulator.',
     'verify-crisplib-stc89-spi-sensors.mjs': 'manual/local: STC89 SPI and I²C devices, electrical traces and faults with supplied Intel HEX.',

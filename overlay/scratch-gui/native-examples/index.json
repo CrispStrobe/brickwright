@@ -28601,5 +28601,177 @@
       "introDE": "crisplib-stc89-pwm-stop/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-servo-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo/ack-basic.bin",
+      "intro": "crisplib-via-servo/intro.md",
+      "introDE": "crisplib-via-servo/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-servo-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo/crispbasic.bin",
+      "intro": "crisplib-via-servo/intro.md",
+      "introDE": "crisplib-via-servo/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-servo-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo/logo.bin",
+      "intro": "crisplib-via-servo/intro.md",
+      "introDE": "crisplib-via-servo/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-servo-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · Cowgol",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo/cowgol.bin",
+      "intro": "crisplib-via-servo/intro.md",
+      "introDE": "crisplib-via-servo/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-servo-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo/pascal.bin",
+      "intro": "crisplib-via-servo/intro.md",
+      "introDE": "crisplib-via-servo/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-z80-servo-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M RC-Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo/ack-basic.com",
+      "intro": "crisplib-z80-servo/intro.md",
+      "introDE": "crisplib-z80-servo/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-servo-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · CrispBASIC",
+      "de": "CrispLib Z80/CP/M RC-Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo/crispbasic.com",
+      "intro": "crisplib-z80-servo/intro.md",
+      "introDE": "crisplib-z80-servo/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-servo-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · CrispLogo",
+      "de": "CrispLib Z80/CP/M RC-Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo/logo.com",
+      "intro": "crisplib-z80-servo/intro.md",
+      "introDE": "crisplib-z80-servo/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-servo-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · Cowgol",
+      "de": "CrispLib Z80/CP/M RC-Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo/cowgol.com",
+      "intro": "crisplib-z80-servo/intro.md",
+      "introDE": "crisplib-z80-servo/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-servo-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · ACK Pascal",
+      "de": "CrispLib Z80/CP/M RC-Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo/pascal.com",
+      "intro": "crisplib-z80-servo/intro.md",
+      "introDE": "crisplib-z80-servo/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

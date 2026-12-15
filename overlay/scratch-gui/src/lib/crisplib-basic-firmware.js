@@ -237,7 +237,7 @@ const stc89Profiles = [
 const retroDisplays = ['lcd20', 'oled-text', 'sh1106-text'];
 
 const z80Profiles = [
-    ...['gpio-peripherals', 'keypad', ...retroDisplays].map(scenario => ({
+    ...['gpio-peripherals', 'keypad', 'servo', ...retroDisplays].map(scenario => ({
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario))
     })),
@@ -250,6 +250,7 @@ const z80Profiles = [
 }));
 
 const viaProfiles = [
+    ['servo', profileLabels('65C02 with W65C22', 'servo', '65C02 mit W65C22')],
     ['gpio-peripherals', shiftAdcLabels('65C02 with W65C22')],
     ['keypad', profileLabels('65C02 with W65C22', 'keypad', '65C02 mit W65C22')],
     ...[...standaloneShiftAdcDevices, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => [

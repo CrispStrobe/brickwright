@@ -42,11 +42,16 @@ export function viaWiredReplayFactory(machine, rom) {
     assert.ok(config, 'Unknown 65C02 machine preset');
     assert.equal(rom.length, 32768);
     return function replayWired(data, {complete, configure, observe, outputs, inputs,
-        deadlineMs = 5000, runToDeadline = false, onSerialLine, traceTimer}) {
+        deadlineMs = 5000, runToDeadline = false, onSerialLine, traceTimer, stallTimer1}) {
         const {board, netlistError} = Circuit.fromJSON(data);
         assert.equal(netlistError, null);
         const adapter = createM6502Adapter({config, rom});
         const timer = traceTimer ? traceTimer1(adapter) : [];
+        if (stallTimer1) {
+            const via = adapter.machine.chips.via1;
+            const read = via.read.bind(via);
+            via.read = register => register === 13 ? read(register) & ~0x40 : read(register);
+        }
         let output = '';
         board.setPower(true);
         configure?.(board);
