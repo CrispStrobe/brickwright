@@ -98,6 +98,7 @@ struct arcade_sprite_ref {
     unsigned slot;
     uint64_t generation;
 };
+void game_track_sprite_bindings(const struct arcade_sprite_ref *const *bindings, size_t count);
 struct arcade_sprite_ref game_capture_sprite(unsigned slot);
 unsigned game_resolve_sprite(struct arcade_sprite_ref ref, const char *source, int line);
 int game_optional_sprite(struct arcade_sprite_ref ref);
@@ -266,6 +267,7 @@ void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals,
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals);
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate);
 void *game_fiber_locals(const struct arcade_fiber *fiber);
+void game_track_fiber_sprites(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 unsigned game_fiber_step(const struct arcade_fiber *fiber);
 bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step);
 bool game_fiber_wait_for_tile(struct arcade_fiber *fiber, unsigned step);

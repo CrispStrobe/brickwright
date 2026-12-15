@@ -1409,7 +1409,7 @@ scene.cameraShake(0, 0)
     assert.equal([...c.matchAll(/game_start_startup_script\([^;]+, true\)/g)].length, 2);
 });
 
-test('Arcade admits temporary dialog sprites and defers bindings that can outlive a dialog', () => {
+test('Arcade tracks global and suspended local sprite bindings created under dialogs', () => {
     const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
 control.runInParallel(function () {
     music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
@@ -1422,9 +1422,14 @@ control.runInParallel(function () {
     assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.equal([...c.matchAll(/game_spawn_sprite\(/g)].length, 2);
     const globalAssignment = source.replace('let badge =', 'marker =').replace('badge.setPosition', 'marker.setPosition');
-    assert.match(lowerArcadeProbe(globalAssignment), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+    const global = lowerArcadeProbe(globalAssignment);
+    assert.match(global, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.match(global, /game_track_sprite_bindings\(sprite_bindings, 1\)/);
     const waits = source.replace('badge.setPosition', 'game.splash("Continue")\n    badge.setPosition');
-    assert.match(lowerArcadeProbe(waits), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+    const local = lowerArcadeProbe(waits);
+    assert.match(local, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.match(local, /offsetof\(struct arcade_background_0_locals, arcade_local_sprite_\d+\)/);
+    assert.match(local, /game_track_fiber_sprites\(fiber, sprite_offsets, 1\)/);
 });
 
 test('Arcade admits temporary projectiles in a music continuation under a dialog', () => {
@@ -1441,7 +1446,7 @@ control.runInParallel(function () {
     assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.equal([...c.matchAll(/game_spawn_projectile\(/g)].length, 3);
     const retained = source.replace('let bolt =', 'marker =').replace('bolt.setPosition', 'marker.setPosition');
-    assert.match(lowerArcadeProbe(retained), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+    assert.match(lowerArcadeProbe(retained), /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
 });
 
 test('Arcade can animate and stop sprites during music continuations under a dialog', () => {

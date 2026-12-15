@@ -50,13 +50,16 @@ static struct arcade_sprite {
     int32_t lifespan_ms;
     bool has_lifespan;
     unsigned flags, obstacles, dialog_depth;
-    bool alive, clipping, destroying;
+    bool alive, detached, clipping, destroying;
     // A scene can animate a sprite belonging to a covered scene.
     struct image_animation animations[MAX_DIALOG_DEPTH + 1];
 } sprites[MAX_SPRITES];
-// Each live slot occurs once, ordered by when its current sprite was created.
+// Only sprites still attached to a scene appear here, in creation order.
 static unsigned creation_order[MAX_SPRITES], draw_count;
 static uint64_t sprite_generation;
+static const struct arcade_sprite_ref *const *global_sprite_bindings;
+static size_t global_sprite_binding_count;
+static bool sprite_is_retained(unsigned slot, bool closing_dialog);
 enum { MAX_OVERLAP_HANDLERS = 16, MAX_PHYSICS_STEPS = MAX_TIME_STEP * MAX_SPEED / 2000 };
 enum { MAX_OVERLAP_EVENTS = MAX_OVERLAP_HANDLERS * MAX_SPRITES * (MAX_SPRITES - 1) / 2 };
 static struct overlap_handler {
@@ -560,8 +563,17 @@ void game_destroy_ref(struct arcade_sprite_ref ref, bool allow_null, const char 
     if (live_sprite_ref(ref)) game_destroy(ref.slot);
 }
 
+void game_track_sprite_bindings(const struct arcade_sprite_ref *const *bindings, size_t count) {
+    global_sprite_bindings = bindings;
+    global_sprite_binding_count = count;
+}
+
+static void retire_sprite(unsigned slot, bool notify);
+
 static struct arcade_sprite_ref reserve_sprite_slot(const char *source, int line) {
+    // Reclaim detached objects once their binding or runtime references are gone.
     for (unsigned slot = ARCADE_NAMED_SPRITES; slot < MAX_SPRITES; slot++) {
+        if (sprites[slot].detached && !sprite_is_retained(slot, false)) retire_sprite(slot, false);
         if (!sprites[slot].alive && !(borrowed_overlap_slots & (UINT64_C(1) << slot))) {
             return (struct arcade_sprite_ref){slot, sprite_generation + 1};
         }
@@ -592,18 +604,24 @@ void game_set_sprite_kind(unsigned slot, int32_t kind) {
 
 static unsigned char *retire_status(unsigned slot);
 
-static void retire_sprite(unsigned slot, bool notify) {
-    if (!sprites[slot].alive || sprites[slot].destroying) return;
-    sprites[slot].alive = false;
+static void unlink_sprite(unsigned slot) {
     unsigned index = 0;
     while (creation_order[index] != slot) index++;
     draw_count--;
     memmove(&creation_order[index], &creation_order[index + 1], (draw_count - index) * sizeof(*creation_order));
+}
+
+static void retire_sprite(unsigned slot, bool notify) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    if (!sprite->alive || sprite->destroying) return;
+    const unsigned depth = sprite->detached ? current_dialog_depth() : sprite->dialog_depth;
+    if (!sprite->detached) unlink_sprite(slot);
+    sprite->alive = sprite->detached = false;
     unsigned char *status_pixels = retire_status(slot);
     unsigned char *effect_image = sprites[slot].effect_image;
     sprites[slot].effect_image = NULL;
     if (notify) {
-        const struct lifecycle_handlers *events = &sprite_events[sprites[slot].dialog_depth];
+        const struct lifecycle_handlers *events = &sprite_events[depth];
         dispatch_sprite_event(slot, events->destroyed, events->destroyed_count);
     }
     free(effect_image);
@@ -734,9 +752,9 @@ static void update_animations(unsigned depth, uint64_t delta) {
             missing_animation_target[depth].source, missing_animation_target[depth].line);
         fail("Advance Arcade image animation");
     }
-    for (unsigned index = 0; index < draw_count; index++) {
-        const unsigned slot = creation_order[index];
+    for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
         struct arcade_sprite *sprite = &sprites[slot];
+        if (!sprite->alive) continue;
         struct image_animation *animation = &sprite->animations[depth];
         if (!animation->frames) continue;
         animation->elapsed += delta;
@@ -2697,10 +2715,16 @@ static void release_dialog_scene(void) {
     missing_animation_target[depth].source = NULL;
     sprite_events[depth].created_count = 0;
     sprite_events[depth].destroyed_count = 0;
+    for (unsigned slot = 0; slot < MAX_SPRITES; slot++) sprites[slot].animations[depth].frames = NULL;
     for (unsigned index = draw_count; index > 0; index--) {
         const unsigned slot = creation_order[index - 1];
-        sprites[slot].animations[depth].frames = NULL;
-        if (sprites[slot].dialog_depth == depth) retire_sprite(slot, false);
+        if (sprites[slot].dialog_depth != depth) continue;
+        if (sprite_is_retained(slot, true)) {
+            unlink_sprite(slot);
+            sprites[slot].detached = true;
+        } else {
+            retire_sprite(slot, false);
+        }
     }
 }
 
@@ -3424,6 +3448,8 @@ struct arcade_fiber {
     bool (*condition)(const struct arcade_fiber *);
     void *locals;
     size_t local_size;
+    const size_t *sprite_offsets;
+    size_t sprite_offset_count;
     uint64_t due, order, timeout;
     unsigned step;
     struct arcade_button_queue queue;
@@ -3434,6 +3460,49 @@ static bool frame_callbacks_pending, frame_music_ready;
 static void (*blocked_startup_resume)(void);
 static uint64_t fiber_order;
 static struct arcade_fiber *tile_motion_fiber;
+
+static bool same_sprite(struct arcade_sprite_ref first, struct arcade_sprite_ref second) {
+    return first.slot == second.slot && first.generation == second.generation;
+}
+
+static bool fiber_keeps_sprite(const struct arcade_fiber *fiber, struct arcade_sprite_ref ref) {
+    // The compiler records offsets of sprite fields in this fiber's local struct.
+    const unsigned char *locals = fiber->locals;
+    for (size_t index = 0; index < fiber->sprite_offset_count; index++) {
+        const struct arcade_sprite_ref *binding = (const void *)(locals + fiber->sprite_offsets[index]);
+        if (same_sprite(*binding, ref)) return true;
+    }
+    return false;
+}
+
+static bool sprite_is_retained(unsigned slot, bool closing_dialog) {
+    if (slot < ARCADE_NAMED_SPRITES || camera.follow == (int)slot) return true;
+    if (!closing_dialog && dialog.active && dialog.camera.follow == (int)slot) return true;
+    for (unsigned index = 0; index < dialog_parent_count; index++) {
+        if (dialog_parents[index].camera.follow == (int)slot) return true;
+    }
+    const struct arcade_sprite_ref ref = game_capture_sprite(slot);
+    for (size_t index = 0; index < global_sprite_binding_count; index++) {
+        if (same_sprite(*global_sprite_bindings[index], ref)) return true;
+    }
+    if (fiber_keeps_sprite(&frame_script, ref) || fiber_keeps_sprite(&startup_script, ref)) return true;
+    for (unsigned index = 0; index < MAX_FIBERS; index++) {
+        if (fiber_keeps_sprite(&fibers[index], ref)) return true;
+    }
+    for (unsigned depth = 0; depth <= MAX_DIALOG_DEPTH; depth++) {
+        if (sprites[slot].animations[depth].frames) return true;
+    }
+    for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
+        const struct effect_source *source = &effect_sources[index];
+        if (source->particles && !source->screen && source->slot == slot && source->anchor_generation == ref.generation) {
+            return true;
+        }
+    }
+    for (unsigned index = 0; index < MAX_SPRITES; index++) {
+        if (status_bars[index].generation && same_sprite(status_bars[index].anchor, ref)) return true;
+    }
+    return false;
+}
 
 static struct arcade_fiber *reserve_fiber(void) {
     for (unsigned index = 0; index < MAX_FIBERS; index++) {
@@ -3514,6 +3583,11 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
 
 void *game_fiber_locals(const struct arcade_fiber *fiber) {
     return fiber->locals;
+}
+
+void game_track_fiber_sprites(struct arcade_fiber *fiber, const size_t *offsets, size_t count) {
+    fiber->sprite_offsets = offsets;
+    fiber->sprite_offset_count = count;
 }
 
 unsigned game_fiber_step(const struct arcade_fiber *fiber) {

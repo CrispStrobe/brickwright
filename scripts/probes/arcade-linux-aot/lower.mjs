@@ -565,12 +565,16 @@ game_continue_after_tile_move(${resume});`));
     };
     let fixedSpriteSlots = 0;
     const spriteBindings = [];
+    const spriteBindingRoots = [];
     const makeSpriteBinding = (statement, key, mutable, managed) => {
         if (!managed && fixedSpriteSlots === 8) refuse(statement, 'This probe supports up to eight named sprites with fixed slots.');
         if (managed && spriteBindings.length === 24) refuse(statement, 'Use up to 24 mutable Arcade sprite bindings.');
         const slot = managed ? 'arcade_sprite_binding_' + spriteBindings.length : fixedSpriteSlots++;
         const actor = {slot, mutable, managed};
-        if (managed) spriteBindings.push(`static struct arcade_sprite_ref ${slot};`);
+        if (managed) {
+            spriteBindings.push(`static struct arcade_sprite_ref ${slot};`);
+            spriteBindingRoots.push(`&${slot}`);
+        }
         return actor;
     };
     const declareSprite = (statement, key, initializer, mutable, managed) => {
@@ -1886,6 +1890,7 @@ ${located(statement.expression, `while (${test});`)}`);
 
     function persistFiberValue (fiber, value, type = values.cType(value.type)) {
         fiber.fields.push(`${type} ${value.symbol};`);
+        if (type === 'struct arcade_sprite_ref') (fiber.spriteFields ||= []).push(value.symbol);
         value.symbol = 'locals->' + value.symbol;
     }
 
@@ -2079,13 +2084,10 @@ arcade_resume_${step}:;`);
                 const api = name(node.expression);
                 if (SPRITE_CREATORS.has(api) && api !== 'statusbars.create') {
                     const parent = node.parent;
-                    if (ts.isExpressionStatement(parent)) return false;
-                    // Reclaim dialog sprites at dismissal. A local binding can use its
-                    // sprite until the script yields or opens another dialog.
-                    const declaration = ts.isVariableDeclaration(parent) && parent.parent.parent;
-                    if (!declaration || !ts.isVariableStatement(declaration) || !ts.isBlock(declaration.parent)) return true;
-                    return blocks.some(block => containsOperation(block, operation =>
-                        operation.pos > node.pos && (isDialog(operation) || blocksOnMusic(operation))));
+                    const initializer = ts.isVariableDeclaration(parent) && parent.initializer === node;
+                    const assignment = ts.isBinaryExpression(parent) && parent.right === node &&
+                        parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(parent.left);
+                    return !ts.isExpressionStatement(parent) && !initializer && !assignment;
                 }
                 if (api === 'sprites.destroyAllSpritesOfKind') return node.arguments.length !== 1;
                 if (ts.isPropertyAccessExpression(node.expression)) {
@@ -2141,6 +2143,10 @@ arcade_resume_${step}:;`);
             `static void ${symbol}_step(struct arcade_fiber *fiber) ${body([
                 ...setup,
                 ...(fiber.fields.length ? [`struct ${locals} *locals = game_fiber_locals(fiber);`] : []),
+                ...(fiber.spriteFields ? [
+                    `static const size_t sprite_offsets[] = {${fiber.spriteFields.map(field => `offsetof(struct ${locals}, ${field})`).join(', ')}};`,
+                    `game_track_fiber_sprites(fiber, sprite_offsets, ${fiber.spriteFields.length});`
+                ] : []),
                 'if (arcade_script_depth++ == 0) arcade_loop_budget = ARCADE_LOOP_LIMIT;',
                 ...(steps.length ? [`switch (game_fiber_step(fiber)) ${body([...steps, 'default: break;'])}`] : []),
                 ...effects,
@@ -2361,7 +2367,10 @@ arcade_resume_${step}:;`);
     const glyphs = emitDialogGlyphs(dialogCodes);
     const registerGlyphs = glyphs ?
         ['game_set_dialog_glyphs(arcade_dialog_glyphs, sizeof(arcade_dialog_glyphs) / sizeof(*arcade_dialog_glyphs));'] : [];
-    startup.push(functionCode('arcade_start', dispatch([...registerGlyphs, ...start.slice(0, startupWaits[0]?.next)])));
+    const trackSpriteBindings = spriteBindingRoots.length ?
+        [`static const struct arcade_sprite_ref *const sprite_bindings[] = {${spriteBindingRoots.join(', ')}};`,
+            `game_track_sprite_bindings(sprite_bindings, ${spriteBindingRoots.length});`] : [];
+    startup.push(functionCode('arcade_start', dispatch([...trackSpriteBindings, ...registerGlyphs, ...start.slice(0, startupWaits[0]?.next)])));
     return ['#include "host.h"\n#include "values.h"', ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...music.declarations, ...registrationFlags,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,

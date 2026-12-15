@@ -235,11 +235,11 @@ projection.
 
 ## Temporary sprites under independent dialogs
 
-A music continuation can create a sprite for the current dialog with an
-unbound `sprites.create` call or a local binding used before the script
-yields again. The sprite draws with the dialog camera and its slot is
-released when that dialog closes. Nested dialogs retain the sprites in
-each covered scene until that scene closes.
+A music continuation can create a sprite for the current dialog. The
+sprite draws with the dialog camera. Closing the dialog removes the
+sprite from the scene and releases slots that have no remaining
+references. Nested dialogs preserve the sprites in each covered scene
+until that scene closes.
 
 Run `node scripts/probes/arcade-linux-aot/verify-modal-sprites.mjs
 <new-output-directory>` to check scene ownership, camera projection and
@@ -276,16 +276,30 @@ A music continuation can register `sprites.onCreated` and
 the sprite parameter and global state. Kind counts, bulk destruction
 without effects, and off-screen projectile destruction use the active
 scene's sprites. Dismissing a dialog discards its registrations and
-reclaims its sprites without running destruction callbacks.
+removes its sprites from the scene without running destruction callbacks.
 
 Run `node scripts/probes/arcade-linux-aot/verify-modal-lifecycle.mjs
 <new-output-directory>` to verify nested callback ownership, creation
 order, scene-local counts, and cleanup when a dialog reopens.
 
+## Sprite references after dialog dismissal
+
+A global binding or a local binding in a suspended script can keep a
+dialog sprite alive after dismissal. The object retains its coordinates
+and image outside the scene. The script can still read it, launch a
+projectile from it, or use it as a camera or image animation target.
+Destroying it explicitly after dismissal dispatches the current scene's
+destruction callbacks. Slots become reusable once the object has no
+remaining references.
+
+Run `node scripts/probes/arcade-linux-aot/verify-retained-dialog-sprites.mjs
+<new-output-directory>` to verify global and local bindings, sprite
+references after dismissal, and slot reuse across repeated replacements.
+
 ## Remaining work
 
-- Model retained sprite references and direct destruction or kind changes
-  across scenes. Qualify movement animation in dialog scenes.
+- Model direct destruction or kind changes on sprites in covered
+  scenes. Qualify movement animation in dialog scenes.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.
