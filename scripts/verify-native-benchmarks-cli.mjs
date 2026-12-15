@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
+import pins from '../vendor-pins.json' with {type: 'json'};
+import {reportMachineRoutes} from './lib/machine-route-report.mjs';
 
 // The browser bundler resolves these two JSON imports. Add the attributes
 // Node requires for this import only, then use the unchanged production runner.
@@ -44,41 +46,35 @@ const cases = {
     }
 };
 
-const requested = process.argv.slice(2);
-if (requested.some(id => !Object.hasOwn(cases, id))) {
-    console.error(`Usage: node scripts/verify-native-benchmarks-cli.mjs [${Object.keys(cases).join(' | ')}] …`);
-    process.exitCode = 2;
-} else {
-    const {fetchAssets, runNativeBenchmark} = await loadBenchmarks();
-    for (const id of requested.length ? [...new Set(requested)] : Object.keys(cases)) {
-        try {
-            console.log(`Starting ${id}`);
-            const assets = await fetchAssets(id, {signal: AbortSignal.timeout(120_000)});
-            if (id === 'native-sieve') {
-                const stop = new AbortController();
-                let retiredBeforeStop = 0;
-                await assert.rejects(runNativeBenchmark(assets, {
-                    signal: stop.signal,
-                    onProgress (progress) {
-                        retiredBeforeStop = progress.retired;
-                        stop.abort();
-                    }
-                }), /Stopped; no accepted result/);
-                assert.ok(retiredBeforeStop > 0);
+let benchmarks;
+async function verifyBenchmark (id, check) {
+    const {fetchAssets, runNativeBenchmark} = await (benchmarks ??= loadBenchmarks());
+    const assets = await fetchAssets(id, {signal: AbortSignal.timeout(120_000)});
+    if (id === 'native-sieve') {
+        const stop = new AbortController();
+        let retiredBeforeStop = 0;
+        await assert.rejects(runNativeBenchmark(assets, {
+            signal: stop.signal,
+            onProgress (progress) {
+                retiredBeforeStop = progress.retired;
+                stop.abort();
             }
-            const result = await runNativeBenchmark(assets);
-            assert.equal(result.backend, 'ExperimentalI80386ATMachine');
-            assert.equal(result.status, 'complete', JSON.stringify({
-                status: result.status, exitCode: result.exitCode, unsupported: result.unsupported
-            }));
-            assert.equal(result.accepted, true);
-            assert.equal(result.terminated, true);
-            assert.ok(result.retired > 0, 'No native instructions retired.');
-            assert.deepEqual(result.unsupported, []);
-            console.log(`PASS ${id}: ${cases[id](result)}`);
-        } catch (error) {
-            process.exitCode = 1;
-            console.error(`FAIL ${id}: ${error.stack || error}`);
-        }
+        }), /Stopped; no accepted result/);
+        assert.ok(retiredBeforeStop > 0);
     }
+    const result = await runNativeBenchmark(assets);
+    assert.equal(result.backend, 'ExperimentalI80386ATMachine');
+    assert.equal(result.status, 'complete', JSON.stringify({
+        status: result.status, exitCode: result.exitCode, unsupported: result.unsupported
+    }));
+    assert.equal(result.accepted, true);
+    assert.equal(result.terminated, true);
+    assert.ok(result.retired > 0, 'No native instructions retired.');
+    assert.deepEqual(result.unsupported, []);
+    return check(result);
 }
+
+const routes = new Map(Object.entries(cases).map(([id, check]) => [id, () => verifyBenchmark(id, check)]));
+process.exitCode = await reportMachineRoutes(routes, {
+    script: 'scripts/verify-native-benchmarks-cli.mjs', argv: process.argv.slice(2), boardPin: pins['bw-board']
+});
