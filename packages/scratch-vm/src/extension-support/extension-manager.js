@@ -106,6 +106,7 @@ const builtinExtensions = {
     // upstream file); classified in scripts/spike/bundled-upstream.mjs.
     bwgpio: () => require('../extensions/crispstrobe/bwgpio'),
     technic: () => require('../extensions/crispstrobe/technic'),
+    rf24: () => require('../extensions/crispstrobe/rf24'),
     circuit: () => require('../extensions/crispstrobe/circuit'),
     // Vendored from the bw-board PACKAGE, not from CrispStrobe/extensions —
     // bw-board ships this extension and Lite had carried a five-block copy of

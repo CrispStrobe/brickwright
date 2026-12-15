@@ -56,6 +56,12 @@ const behaviors = {
             [250, 'btn1', 1], [410, 'btn1', 0], [540, 'btn1', 1]],
         checks: [{at: 100, lit: true}, {at: 210, lit: true}, {at: 360, lit: false}, {at: 500, lit: false}, {at: 660, lit: true}]
     },
+    'rf24-arduino-motor': {
+        led: 'forward',
+        sampleMs: 50,
+        durationMs: 700,
+        checks: [{at: 100, lit: true}, {at: 650, lit: false}]
+    },
     '03-night-light': {
         sampleMs: 20,
         durationMs: 660,

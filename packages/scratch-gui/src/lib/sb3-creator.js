@@ -3730,6 +3730,8 @@ class SB3Creator {
         // Generic GPIO input: `read pin N` (numeric 0-7) ⇄ the DOS Forth bench's
         // `N pin@`. Distinct from the micro:bit `pin P<n> digital` reporter below
         // and the single-token STC `read <name>` rules (a numeric pin is neither).
+        if (/^received\s+rf24\s+byte$/i.test(s.trim())) return B('rf24_receive', {}, {});
+
         if ((m = s.match(/^read\s+pin\s+(\d+)$/i))) {
             return B('bwgpio_readpin', {}, { PIN: [m[1], null] });
         }
@@ -7174,6 +7176,23 @@ class SB3Creator {
             block[id].inputs.LIVES = val(match[1]);
             return ret(block);
         }
+        if ((match = matchTopLevel(line, /^configure\s+rf24\s+(sender|receiver)\s+channel\s+(.+?)\s+address\s+(.+?)\s*$/i))) {
+            const { id, block } = cmd('rf24_configure');
+            block[id].fields.ROLE = [match[1].toLowerCase(), null];
+            block[id].inputs.CHANNEL = val(match[2]);
+            block[id].inputs.ADDRESS = val(match[3]);
+            return ret(block);
+        }
+        if ((match = matchTopLevel(line, /^send\s+rf24\s+byte\s+(.+?)\s*$/i))) {
+            const { id, block } = cmd('rf24_send');
+            block[id].inputs.BYTE = val(match[1]);
+            return ret(block);
+        }
+        if ((match = matchTopLevel(line, /^set\s+rf24\s+receiver\s+motor\s+direction\s+to\s+(.+?)\s*$/i))) {
+            const { id, block } = cmd('rf24_motor');
+            block[id].inputs.VALUE = val(match[1]);
+            return ret(block);
+        }
         if ((match = /^connect\s+technic\s+(mk40|cada)\s+via\s+(circuit|esp32)\s*$/i.exec(line))) {
             const { id, block } = cmd('technic_connect');
             block[id].fields.PROFILE = [match[1].toLowerCase(), null];
@@ -9906,6 +9925,7 @@ class SB3Creator {
             case 'microbitplus_sound': return 'read sound';
             // micro:bit+ pin/button/radio reporters (decompile to dialect).
             case 'microbitplus_digitalread': return `pin ${f('PIN')} digital`;
+            case 'rf24_receive': return 'received rf24 byte';
             case 'bwgpio_readpin': return `read pin ${f('PIN')}`;
             case 'microbitplus_analogread': return `analog value of pin ${f('PIN')}`;
             case 'microbitplus_isbutton': return `read button_${f('BTN')}`;
@@ -10314,6 +10334,9 @@ class SB3Creator {
             case 'microbitplus_setlife': return line(`set game life to ${v('VALUE')}`);
             case 'microbitplus_addlife': return line(`add game life ${v('LIVES')}`);
             case 'microbitplus_digitalwrite': return line(`set pin ${f('PIN')} to ${f('LEVEL')}`);
+            case 'rf24_configure': return line(`configure rf24 ${f('ROLE')} channel ${v('CHANNEL')} address ${v('ADDRESS')}`);
+            case 'rf24_send': return line(`send rf24 byte ${v('BYTE')}`);
+            case 'rf24_motor': return line(`set rf24 receiver motor direction to ${v('VALUE')}`);
             case 'technic_connect': return line(`connect technic ${f('PROFILE')} via ${f('ROUTE')}`);
             case 'technic_stop': return line('stop technic motors');
             case 'technic_testir': return line(`test technic infrared circuit for ${v('SECONDS')} seconds`);

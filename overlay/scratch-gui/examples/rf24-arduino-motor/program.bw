@@ -1,0 +1,14 @@
+SPRITE Controller:
+  WHEN flag clicked:
+    configure rf24 sender channel 76 address "A1B2C3D4E5"
+    configure rf24 receiver channel 76 address "A1B2C3D4E5"
+    repeat 5:
+      send rf24 byte 14
+      set command to received rf24 byte
+      if command > -1 and command < 15 then:
+        set rf24 receiver motor direction to (command - 7)
+      else:
+        set rf24 receiver motor direction to 0
+      wait 0.1 seconds
+    send rf24 byte 7
+    set rf24 receiver motor direction to 0

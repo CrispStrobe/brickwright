@@ -89,6 +89,12 @@ export default [
         featured: true
     },
     {
+        name: 'nRF24L01+',
+        extensionId: 'rf24',
+        description: 'Send and receive bytes between two virtual SPI radios in Circuit.',
+        featured: true
+    },
+    {
         name: 'Technic Remote',
         extensionId: 'technic',
         iconURL: 'static/extension-posters/circuitplayground.svg',

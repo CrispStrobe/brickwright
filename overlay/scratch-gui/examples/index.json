@@ -18042,5 +18042,28 @@
       "pico": "technic-ir-transmitter/program.bw",
       "esp32-s3": "technic-ir-transmitter/program.bw"
     }
+  },
+  {
+    "id": "rf24-arduino-motor",
+    "title": {
+      "en": "Two Arduinos and an RF24 motor link",
+      "de": "Zwei Arduinos und ein RF24-Motorfunk"
+    },
+    "kind": "full",
+    "category": "basics",
+    "difficulty": 3,
+    "files": {
+      "program": "rf24-arduino-motor/program.bw",
+      "circuit": "rf24-arduino-motor/circuit.json",
+      "intro": "rf24-arduino-motor/intro.md",
+      "expected": "rf24-arduino-motor/EXPECTED.md"
+    },
+    "authored": "arduino-uno",
+    "devices": [
+      "arduino-uno"
+    ],
+    "programs": {
+      "arduino-uno": "rf24-arduino-motor/program.bw"
+    }
   }
 ]

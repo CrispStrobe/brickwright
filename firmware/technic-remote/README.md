@@ -46,6 +46,9 @@ motor updates using Core Bluetooth in the foreground. This is connectionless,
 so the box does not appear in the LEGO or micro:bit device chooser. Rebind
 after leaving the app or powering the box off.
 
+The [LabWired BLE replay](examples/labwired-mk40/README.md) provides two ESP32-C3
+firmware roles to exercise the MK 4.0 advertising sequence in simulation.
+
 ## Build and connect the ESP32
 
 Install Espressif's Arduino ESP32 core. The commands below target an ESP32-S3
