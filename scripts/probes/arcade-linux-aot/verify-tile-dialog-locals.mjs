@@ -19,11 +19,11 @@ const terrain = original.slice(0, original.indexOf('game.onUpdate(function () {'
     tiles.setTileAt(originalTile, empty)
     points += award`);
 
-const moving = terrain + original.slice(original.indexOf('game.onUpdate(function () {'))
-    .replace('    marker.vx = 100', '');
+const moving = terrain + original.slice(original.indexOf('game.onUpdate(function () {'));
 const edges = {3: '+b', 4: '-b', 10: '+a', 11: '-a', 19: '+down', 20: '-down'};
+// The independent moving marker exposes an early restart that a static pose hides.
 const live = await replay('moving-tile-contact-locals', moving, 32, edges,
-    [0, 5, 6, 8, 13, 15, 17, 22, 24, 28, 31]);
+    [0, 5, 6, 8, 13, 15, 17, ...Array.from({length: 11}, (_, index) => 21 + index)]);
 
 const frameSource = terrain + `let armed = false
 game.onUpdate(function () {

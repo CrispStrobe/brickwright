@@ -4055,10 +4055,9 @@ static void update_dialog_input(void) {
             } else {
                 if (frame_callbacks_pending || (tile_frame_suspended && root_frame_in_progress())) {
                     physics.restored = true;
-                    // The new worker shares the dialog's condition poll while the
-                    // animation frame is still running.
-                    physics.restart_poll_origin = tile_frame_suspended && root_animation_frame.active ?
-                        dialog.poll_origin : clock_millis;
+                    // The dialog continuation and the replacement worker share PXT's
+                    // condition queue. Popping another dialog does not reset its phase.
+                    physics.restart_poll_origin = dialog.poll_origin;
                 }
                 // Only the outer dialog owns the countdown and particle suspension.
                 if (hud.timer_active) hud.deadline += (int64_t)(clock_millis - dialog.opened_at);

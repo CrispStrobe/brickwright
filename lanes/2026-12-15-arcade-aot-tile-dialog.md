@@ -333,7 +333,10 @@ A later contact starts its own handler invocation with fresh locals.
 Run `node scripts/probes/arcade-linux-aot/verify-tile-dialog-locals.mjs
 <new-output-directory>` to check a moving contact, a frame callback
 that waits for a tile handler, and consecutive contacts using the same
-handler.
+handler. The moving-contact fixture tracks a second moving sprite through
+both dismissals and checks the frame where movement resumes. The restored
+root worker uses the existing condition poll phase and starts with zero
+elapsed scene time, including after consecutive prompts.
 
 ## Remaining work
 
