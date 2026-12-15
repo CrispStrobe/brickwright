@@ -593,6 +593,28 @@ needs a compatible wiring, pin budget, and firmware image.
   projects passed.
   [STC89 workbench results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-i²c-and-spi-workbenches-on-stc89c52rc)
 
+#### Qualify continuous peripherals and fault lessons across board choices
+
+The shared gallery has 38 cards with native firmware in five languages
+on all ten boards. Ten additional cards use the hosted Circuit runtime.
+They cover Stop behavior on eight peripherals, a held I²C line, and the
+ACK EM BASIC instruction limit.
+
+**Definition of done**
+
+- [ ] Qualify Stop on PCF8574, DS3231, MCP3008, BH1750, AS5600, SSD1306,
+  BMP280, and servo. Test sustained activity and stop during a bus
+  transaction or pulse. Inspect the released I²C or SPI lines, the final
+  display state, or the end of servo pulses as applicable. Add native
+  firmware choices where the simulator can reproduce the stop contract.
+- [ ] Turn the held-bus lesson into an explicit fault and recovery
+  exercise. Replay SCL and SDA separately and verify a valid transfer
+  after release in every offered language and board route.
+- [ ] Keep the instruction-limit lesson scoped to the ACK runtime.
+  Check the visible limit status and released outputs. Explain that
+  runtime requirement in the card so the board picker reflects
+  executable combinations.
+
 #### Publish the qualified Circuit work to GitHub main
 
 **Scope.** Reconcile pending Circuit work with the current main branches and
