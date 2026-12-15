@@ -28773,5 +28773,177 @@
       "introDE": "crisplib-z80-servo/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-bmp280-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · ACK EM BASIC",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280/ack-basic.bin",
+      "intro": "crisplib-via-bmp280/intro.md",
+      "introDE": "crisplib-via-bmp280/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-bmp280-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · CrispBASIC",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280/crispbasic.bin",
+      "intro": "crisplib-via-bmp280/intro.md",
+      "introDE": "crisplib-via-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-bmp280-logo",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · CrispLogo",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280/logo.bin",
+      "intro": "crisplib-via-bmp280/intro.md",
+      "introDE": "crisplib-via-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-bmp280-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · Cowgol",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280/cowgol.bin",
+      "intro": "crisplib-via-bmp280/intro.md",
+      "introDE": "crisplib-via-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-via-bmp280-pascal",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · ACK Pascal",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280/pascal.bin",
+      "intro": "crisplib-via-bmp280/intro.md",
+      "introDE": "crisplib-via-bmp280/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-z80-bmp280-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280/ack-basic.com",
+      "intro": "crisplib-z80-bmp280/intro.md",
+      "introDE": "crisplib-z80-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-bmp280-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · CrispBASIC",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280/crispbasic.com",
+      "intro": "crisplib-z80-bmp280/intro.md",
+      "introDE": "crisplib-z80-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-bmp280-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · CrispLogo",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280/logo.com",
+      "intro": "crisplib-z80-bmp280/intro.md",
+      "introDE": "crisplib-z80-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-bmp280-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · Cowgol",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280/cowgol.com",
+      "intro": "crisplib-z80-bmp280/intro.md",
+      "introDE": "crisplib-z80-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-z80-bmp280-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · ACK Pascal",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280/pascal.com",
+      "intro": "crisplib-z80-bmp280/intro.md",
+      "introDE": "crisplib-z80-bmp280/intro.de.md"
+    }
   }
 ]

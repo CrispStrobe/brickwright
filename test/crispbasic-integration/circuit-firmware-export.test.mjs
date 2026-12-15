@@ -184,14 +184,14 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo', 'lcd20', 'oled-text', 'sh1106-text']
             .map(scenario => `stc89-${scenario}`));
     assert.deepEqual(options([{kind: 'z80'}]),
-        ['gpio-peripherals', 'keypad', 'servo', 'lcd20', 'oled-text', 'sh1106-text',
+        ['gpio-peripherals', 'keypad', 'servo', 'bmp280', 'lcd20', 'oled-text', 'sh1106-text',
             'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'l293d'].map(scenario => `z80-${scenario}`));
     assert.deepEqual(options([{kind: 'w65c02'}]),
         ['servo', 'gpio-peripherals', 'keypad', '74hc595', '74hc165', 'seven-segment', 'tmp36',
             'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop',
-            'lcd20', 'oled-text', 'sh1106-text', 'pcf8574', 'mcp4725',
+            'bmp280', 'lcd20', 'oled-text', 'sh1106-text', 'pcf8574', 'mcp4725',
             'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'l293d'].map(scenario => `via-${scenario}`));
     assert.deepEqual(options([{kind: 'arduino_uno'}, {kind: 'arduino_uno'}]), []);
@@ -202,7 +202,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
 test('Z80 firmware import uses the wired CrispLib I/O map and the complete CP/M RAM range', async () => {
     registerAllDevices();
     setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
-    for (const id of ['z80-gpio-peripherals', 'z80-keypad', 'z80-servo', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text',
+    for (const id of ['z80-gpio-peripherals', 'z80-keypad', 'z80-servo', 'z80-bmp280', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text',
         'z80-74hc595', 'z80-74hc165', 'z80-seven-segment', 'z80-tmp36', 'z80-l293d']) {
         const profile = crispBasicFirmwareProfiles.find(item => item.id === id);
         const fixture = JSON.parse(await readFile(new URL(`native-examples/${profile.fixture}`, overlay)));

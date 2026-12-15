@@ -237,7 +237,7 @@ const stc89Profiles = [
 const retroDisplays = ['lcd20', 'oled-text', 'sh1106-text'];
 
 const z80Profiles = [
-    ...['gpio-peripherals', 'keypad', 'servo', ...retroDisplays].map(scenario => ({
+    ...['gpio-peripherals', 'keypad', 'servo', 'bmp280', ...retroDisplays].map(scenario => ({
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario))
     })),
@@ -264,7 +264,7 @@ const viaProfiles = [
 export const crispBasicFirmwareProfiles = Object.freeze([
     ...stm32Profiles, ...picoProfiles, ...pico2Profiles, ...picoDeviceProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
     ...[
-        ...retroDisplays.map(scenario => ({
+        ...['bmp280', ...retroDisplays].map(scenario => ({
             scenario, ...profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22')
         })),
         ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({

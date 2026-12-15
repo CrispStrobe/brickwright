@@ -499,10 +499,31 @@ native images and schematics for 65C02 with W65C22 and Z80/CP/M.
   picker paths, 30 wired runs, five W65C22 timer-stall runs, and two
   edited CrispBASIC project round trips.
   [Servo results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#rc-servo-on-65c02-and-z80cpm)
-- [ ] Add both BMP280 routes. Check that the selected circuit and
-  image match the board, and replay compensated temperature and pressure,
-  subzero readings, chip ID errors, address NACK, and held lines.
-  Verify all five languages and an edited CrispBASIC ZIP on each board.
+- [x] Add both BMP280 routes. Verified ten chip and language choices,
+  60 wired runs, and two edited CrispBASIC ZIPs. The reference firmware
+  reads address 0x77. The edited projects also run at address 0x76.
+  [BMP280 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#bmp280-on-65c02-and-z80cpm)
+
+#### Extend the seven lessons that combine peripherals or run continuously
+
+**Scope.** The 31 standalone native cards have all five languages on
+the ten current board profiles. Apply the same picker and schematic
+checks to the continuous button and combined lessons. Each combination
+needs a compatible wiring, pin budget, and firmware image.
+
+- [ ] Extend the continuous button and LED, currently on micro:bit V2
+  and STC89. Verify repeatable press and release transitions, actual LED
+  current, and released outputs when simulation stops.
+- [ ] Extend the combined GPIO and motor, shift-registers, and digital
+  and analog workbenches. Verify their individual signals and output
+  states in one running program. Keep each existing standalone card
+  available for smaller boards or single-device exercises.
+- [ ] Extend the combined I²C peripherals, I²C sensor snapshots, and
+  mixed SPI/I²C workbenches. Verify address and voltage compatibility,
+  bus recovery, and each display or sensor result. Add a chip and
+  language choice only after a wired replay passes from that card.
+  Record pin, flash, or RAM limits for profiles that cannot run the
+  full bench.
 
 #### Publish the qualified Circuit work to GitHub main
 

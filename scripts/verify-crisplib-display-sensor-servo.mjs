@@ -34,7 +34,7 @@ const z80 = profile === 'z80';
 const via = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const retro = z80 || via;
 const displayParts = ['lcd20', 'oled-text', 'sh1106-text'];
-const supported = retro ? displayParts : ['bmp280', 'servo', ...displayParts];
+const supported = ['bmp280', ...displayParts, ...(retro ? [] : ['servo'])];
 assert.ok(path && (retro || avr || microbit || pico || pico2 || g030 || profile === 'stm32f030') && supported.includes(part),
     'Usage: node scripts/verify-crisplib-display-sensor-servo.mjs BOARD DEVICE FIRMWARE [CASE ...]');
 const platform = z80 ? 'z80' : via ? 'via' :
@@ -63,7 +63,8 @@ const sh1106 = part === 'sh1106-text';
 const cases = ['cold-boot-1', 'cold-boot-2', ...(servo ?
     avr ? ['timer-stall'] : ['missing-signal'] : ['missing', ...(bmp ? ['bad-id'] : lcd ? [] : ['page-nack'])]),
     ...((retro || pico2) && !servo ? ['held-scl', 'held-sda'] : [])];
-assert.ok(requested.every(name => cases.includes(name)), 'Unknown replay case');
+assert.ok(requested.every(name => cases.includes(name) || (retro && bmp && name === 'alternate-address')),
+    'Unknown replay case');
 const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.meta.url);
 const wasm = (microbit || pico2) ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
 if (wasm) wasm.initSync({module: await readFile(new URL('labwired_wasm_bg.wasm', labwiredRoot))});
@@ -72,6 +73,11 @@ setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
 async function replay(scenario) {
     const data = structuredClone(fixture);
+    const alternateAddress = scenario === 'alternate-address';
+    if (alternateAddress)
+        data.wires.find(wire => wire.to?.part === 'bmp' && wire.to.terminal === 'sdo').from =
+            {part: z80 ? 'GND' : 'gnd1', terminal: 'gnd'};
+    const writeAddress = alternateAddress ? 236 : 238;
     if (scenario === 'missing-signal')
         data.wires = data.wires.filter(w => w.to.part !== 'servo' || w.to.terminal !== 'signal');
     const held = scenario === 'held-scl' || scenario === 'held-sda';
@@ -257,15 +263,16 @@ async function replay(scenario) {
     }
     if (bmp) {
         assert.ok(Math.abs(voltage(id, 'vcc') - 3.3) < 0.05);
-        assert.deepEqual(frames.filter(frame => frame.values[0] === 238).map(frame => frame.values.slice(1)),
+        assert.deepEqual(frames.filter(frame => frame.values[0] === writeAddress).map(frame => frame.values.slice(1)),
             [[208], [244, 39], [136], [144], [152], [247]], details);
         const reads = frames.filter(frame => frame.repeated);
         assert.deepEqual(reads.map(frame => frame.values.length - 1), [1, 8, 8, 8, 6], details);
         assert.equal(reads[0].values[1], 0x58);
-        assert.equal(frames.at(-1).values[0], 236);
+        assert.equal(frames.at(-1).values[0], alternateAddress ? 238 : 236);
         assert.deepEqual(frames.at(-1).ack, [1]);
         assert.ok(frames[3].start - frames[2].stop >= 10000, details);
-        return {output: output.trim(), temperature: -12.5, pressure: 98760, transactions: frames.length};
+        return {output: output.trim(), temperature: -12.5, pressure: 98760, transactions: frames.length,
+            ...(retro ? {i2cAddress: writeAddress / 2, measurementWaitUs: frames[3].start - frames[2].stop} : {})};
     }
     if (lcd) {
         const rows = board.getDeviceState('lcd').text.map(row => row.trimEnd());

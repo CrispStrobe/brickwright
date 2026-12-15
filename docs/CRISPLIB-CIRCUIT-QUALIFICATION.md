@@ -2072,6 +2072,36 @@ selected the STC89 fixtures from the shared device cards.
 
 [Named display APIs, wiring, sources, and platform limits](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#hd44780-ssd1306-and-sh1106-on-stc89c52rc)
 
+### BMP280 on 65C02 and Z80/CP/M
+
+The standalone BMP280 card offers all ten board choices in ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol, and ACK Pascal. New Z80/CP/M images use the
+latch at port 0x40 and the input buffer at 0x41. The W65C22 images use
+PB6 and PB7 with a level shifter between the 5 V and 3.3 V buses.
+The 65C02 ACK images use the G-Pascal preset.
+
+All ten firmware images passed two cold boots and four faults. The
+wired replays verified 3.3 V at the sensor, chip ID 0x58, three trim
+reads, the −12.5 °C and 98,760 Pa result, and a NACK at the alternate
+address that invalidates both cached readings. The interval from the
+configuration write to the first trim read was 11.15–26.33 ms. The
+faults covered a missing sensor, wrong chip ID, SCL held low, and SDA
+held low. After each held line was released, both lines returned high.
+
+Chromium opened all ten new routes with their native firmware and
+schematics. Two CrispBASIC projects with SDO connected to ground
+were exported, rebuilt, and imported. Both returned the same readings
+at address 0x76 and detected the empty address at 0x77. Qualification
+used the wired simulators.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo.mjs gpascal bmp280 /path/to/ack-basic.rom
+node scripts/verify-crisplib-display-sensor-servo.mjs eater bmp280 /path/to/crispbasic.rom
+node scripts/verify-crisplib-display-sensor-servo.mjs z80 bmp280 /path/to/crispbasic.com
+```
+
+[API, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/retro-bmp280.md)
+
 ### RC servo on 65C02 and Z80/CP/M
 
 The **RC servo** card now has ten board choices in all five languages.
