@@ -129,5 +129,10 @@ job verifies change scope, the default source checks for code, and every
 additional tier selected by the PR's labels.
 
 The code path passed on [Robot Lab #2798](https://github.com/CrispStrobe/brickwright/pull/2798).
-This docs-only PR verifies the same check with the source and build tiers skipped.
-Enable the GitHub Actions check on main once both paths have completed.
+The docs-only path reported a passing check with the source and build tiers skipped
+in [runs 48723986732](https://github.com/CrispStrobe/brickwright/actions/runs/48723986732)
+and [48730891912](https://github.com/CrispStrobe/brickwright/actions/runs/48730891912).
+The current workflow's admission and tier selection tests also passed.
+
+Main now requires `full CI requested` from GitHub Actions. Existing administrator
+bypass and merge freshness settings were preserved.
