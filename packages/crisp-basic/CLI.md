@@ -34,10 +34,14 @@ crispbasic serve program.html
 crispbasic bundle program.bas --profile headless --target web -o console.html
 crispbasic compile program.bas -o program
 crispbasic compile program.bas --emit-c -o program.c
+crispbasic compile program.bbc --target wasm32-wasi --emit-c -o program.c
 crispbasic compile program.bas --target em44 --ack-em-package "/opt/ACK EM44" -o program.em
 crispbasic compile program.bas --target arduino-uno -o program.hex
 crispbasic compile program.bas --target pico --pico-sdk /path/to/pico-sdk -o program.uf2
 ```
+
+Both WASM targets accept tokenized `.bbc` input and preserve its original
+records when the compiled program reads a procedure definition as data.
 
 `bundle` defaults to the full SDL host. Build it with `npm run build:sdl:native`
 or `npm run build:sdl:web`; `--runtime-pack DIR` selects a matching verified

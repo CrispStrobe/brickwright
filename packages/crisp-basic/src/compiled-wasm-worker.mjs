@@ -55,10 +55,15 @@ function graphicsCallbacks(channel, envelope) {
         throw new TypeError('Invalid compiled graphics reply channel');
     const reply = new Int32Array(channel);
     let sequence = 0;
-    return {onGraphics(operation, args) {
+    return {onGraphics(operation, args, context) {
         const {resultsCount} = graphicsOperation(operation);
         Atomics.store(reply, 0, 0);
-        send({...envelope, type: 'graphics', sequence: ++sequence, operation, args});
+        const changes = context?.workspaceChanges;
+        const program = context?.workspaceProgram;
+        const transfer = changes ? Object.values(changes.files).map(bytes => bytes.buffer) :
+            program ? [...new Set([program.program, ...Object.values(program.workspace)].map(bytes => bytes.buffer))] : undefined;
+        send({...envelope, type: 'graphics', sequence: ++sequence, operation, args,
+            ...(changes && {workspaceChanges: changes}), ...(program && {workspaceProgram: program})}, transfer);
         while (Atomics.load(reply, 0) === 0) Atomics.wait(reply, 0, 0);
         const state = Atomics.load(reply, 0);
         if (state === 2) return {status: 17};

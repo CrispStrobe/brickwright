@@ -5,6 +5,7 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import {setTimeout as delay} from 'node:timers/promises';
 import {compileSource} from '../src/compiler/index.mjs';
 import {compilerPlatform} from '../src/compiler/platform.mjs';
 import {isEmscriptenCommand, resolveToolCommand} from '../src/toolchain-command.mjs';
@@ -13,6 +14,36 @@ import {buildExtendedCompiledC, listExtendedCompilerTargets, resolveExtendedComp
 import {runCompiledWasm} from '../src/compiled-wasm.mjs';
 import {copyWorkspace, workspaceTransport} from '../src/compiled-wasm-workspace.mjs';
 import {createCompiledWasmSession} from '../src/compiled-wasm-session.mjs';
+
+test('cancelling an extended build stops the compiler driver and its subprocesses',
+    {skip: process.platform === 'win32', timeout: 8000}, async t => {
+        const directory = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-build-cancel-'));
+        t.after(() => rm(directory, {recursive: true, force: true}));
+        const marker = path.join(directory, 'started'), output = path.join(directory, 'escaped');
+        const compiler = path.join(directory, 'fake-compiler'), sourcePath = path.join(directory, 'program.c');
+        const worker = `const fs = require('node:fs');
+            fs.writeFileSync(${JSON.stringify(marker)}, 'started');
+            setTimeout(() => fs.writeFileSync(${JSON.stringify(output)}, 'escaped'), 1100);`;
+        await writeFile(compiler, `#!${process.execPath}
+const {spawn} = require('node:child_process');
+spawn(process.execPath, ['-e', ${JSON.stringify(worker)}], {stdio: 'ignore'});
+setInterval(() => {}, 1000);
+`, {mode: 0o755});
+        await writeFile(sourcePath, 'int main(void) { return 0; }\n');
+        const controller = new AbortController();
+        const build = buildExtendedCompiledC({target: 'wasm32-wasi', sourcePath, cc: compiler,
+            output: path.join(directory, 'program.wasm'), timeoutMs: 5000, signal: controller.signal});
+        const cancelled = assert.rejects(build, {code: 'build-cancelled'});
+        for (let i = 0; i < 80; ++i) {
+            if (await readFile(marker, 'utf8').catch(() => null)) break;
+            await delay(25);
+        }
+        try { assert.equal(await readFile(marker, 'utf8'), 'started'); }
+        finally { controller.abort(); }
+        await cancelled;
+        await delay(1200);
+        await assert.rejects(readFile(output), {code: 'ENOENT'});
+    });
 
 const wasmCompiler = process.env.WASI_CC || (process.env.WASI_SDK_PATH && path.join(process.env.WASI_SDK_PATH, 'bin', 'clang')) || process.env.EMCC || 'emcc';
 const avrCompiler = process.env.AVR_CC || 'avr-gcc';
@@ -304,6 +335,48 @@ END
         assert.equal(second.exitCode, 0, second.text);
         assert.equal(second.text, '4\r\n66\r\n0:0\r\n');
         assert.deepEqual(second.workspace, first.workspace);
+    });
+
+    test(`managed ${target} directory listings spool their wrapped bytes`, wasmOptions, async t => {
+        const directory = await workspace(t), sourcePath = path.join(directory, 'directory.c'), output = path.join(directory, 'directory.wasm');
+        const source = `WIDTH 20
+*SPOOL "/tmp/list.txt"
+cmd$="dir ""/workspace/*.*"""
+OSCLI cmd$
+*SPOOL
+f%=OPENIN("/tmp/list.txt")
+g%=OPENOUT("directory.txt")
+WHILE NOT EOF#f%
+BPUT#g%,BGET#f%
+ENDWHILE
+CLOSE #0
+*SPOOLON "directory.txt"
+*DIR "/workspace/docs/*.BBC"
+*SPOOL
+PRINT ;COUNT
+ON ERROR PRINT ;ERR : END
+*SPOOL "/tmp/../escape.txt"
+END
+`;
+        const {c, metadata} = compileSource(source, {target, allowFileIO: true});
+        assert.equal(metadata.graphicsHostABI, undefined);
+        await writeFile(sourcePath, c);
+        await buildExtendedCompiledC({sourcePath, target, output, cc: wasmCompiler});
+        const input = {
+            'demo.bbc': Uint8Array.of(1),
+            'docs/hello.bbc': Uint8Array.of(2),
+            'docs/help.txt': Uint8Array.of(3)
+        };
+        const result = await runCompiledWasm(await readFile(output), {workspace: input});
+        const listing = [
+            'Directory of /worksp', 'ace/*.*',
+            '  .                 ', '  ..                ',
+            '  demo.bbc          ', '  docs              ', '', ''
+        ].join('\r\n');
+        const nested = ['Directory of /worksp', 'ace/docs/*.BBC', '  hello.bbc         ', '', ''].join('\r\n');
+        assert.equal(result.exitCode, 0, Buffer.from(result.stderr).toString());
+        assert.equal(result.text, listing + nested + '0\r\n189\r\n');
+        assert.deepEqual(result.workspace, {...input, 'directory.txt': Uint8Array.from(Buffer.from(listing + nested))});
     });
 }
 

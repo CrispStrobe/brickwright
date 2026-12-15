@@ -414,7 +414,7 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // -> 204cfc87 (2026-12-13): correct terminal declarations in flat circuit examples.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '204cfc87e4f160f7c22103ee7c1c1665297bbf39');
+        'b75f2d0bfe77d1c0d74c5d9c138410a02d899d46');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

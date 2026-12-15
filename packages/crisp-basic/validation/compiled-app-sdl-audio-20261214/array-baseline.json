@@ -1,0 +1,195 @@
+{
+  "baselineSHA": "9993a3b2223b484ec83cc37557baea65267e8533",
+  "baselineClean": true,
+  "supportIntroducedBy": "3d101d7b3a92ad16e2532416146438d821f8ad07",
+  "compilerInputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "baselineSHA256": "1a36947850118bbd908e216420208aec825a647dae75542f0fd1e3d78806fb17",
+      "currentSHA256": "1a36947850118bbd908e216420208aec825a647dae75542f0fd1e3d78806fb17"
+    },
+    {
+      "path": "src/compiler/raw-memory.mjs",
+      "baselineSHA256": "06cab4e39d83229819d22a43384cffedb4f0f445fd49abf4e6172e2411869f1e",
+      "currentSHA256": "06cab4e39d83229819d22a43384cffedb4f0f445fd49abf4e6172e2411869f1e"
+    },
+    {
+      "path": "src/compiler/wasm-memory.mjs",
+      "baselineSHA256": "055e00950243a1bef66aa5be77030d8906c06e2927de500b727b1559756d21f9",
+      "currentSHA256": "055e00950243a1bef66aa5be77030d8906c06e2927de500b727b1559756d21f9"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "baselineSHA256": "4838bd5622c1b63c383793e862dac3008cb0806493e70afd16af2445785d0676",
+      "currentSHA256": "4838bd5622c1b63c383793e862dac3008cb0806493e70afd16af2445785d0676"
+    }
+  ],
+  "cases": [
+    {
+      "name": "whole-array PTR assignment",
+      "target": "wasm32-wasi",
+      "source": "DIM a%(3)\nPTR(a%()) = 0\n",
+      "baseline": {
+        "accepted": true,
+        "cSHA256": "ee4a60f68f323dfa1463d7082c75c877b5151226e3a2c8e6b26872a27a3ae4f4"
+      },
+      "current": {
+        "accepted": true,
+        "cSHA256": "ee4a60f68f323dfa1463d7082c75c877b5151226e3a2c8e6b26872a27a3ae4f4"
+      }
+    },
+    {
+      "name": "whole-array RETURN scalar",
+      "target": "wasm32-wasi",
+      "source": "DIM a%(3)\nPROCp(a%())\nEND\nDEF PROCp(RETURN p%%) : ENDPROC\n",
+      "baseline": {
+        "accepted": true,
+        "cSHA256": "680dd411537fd4ad673a19e1d28afaff17255cfb8fe8d4d89b6a7d6ac2aa66ec"
+      },
+      "current": {
+        "accepted": true,
+        "cSHA256": "680dd411537fd4ad673a19e1d28afaff17255cfb8fe8d4d89b6a7d6ac2aa66ec"
+      }
+    },
+    {
+      "name": "raw array address refusal",
+      "target": "wasm32-wasi",
+      "source": "DIM a%(3)\nPRINT ^a%()\n",
+      "baseline": {
+        "accepted": false,
+        "code": "unsupported-memory-profile",
+        "line": 2,
+        "column": 7,
+        "message": "arrays.bas:2:7: address-of ^ needs hosted memory profile 1; wasm32-wasi has no reserved native address range"
+      },
+      "current": {
+        "accepted": false,
+        "code": "unsupported-memory-profile",
+        "line": 2,
+        "column": 7,
+        "message": "arrays.bas:2:7: address-of ^ needs hosted memory profile 1; wasm32-wasi has no reserved native address range"
+      }
+    },
+    {
+      "name": "indexed PTR refusal",
+      "target": "wasm32-wasi",
+      "source": "DIM a%(3)\nPTR(a%(1)) = 0\n",
+      "baseline": {
+        "accepted": false,
+        "code": "unsupported-raw-memory",
+        "line": 2,
+        "column": 5,
+        "message": "arrays.bas:2:5: PTR() = re-points a whole array or structure; scalars, strings and elements are outside the compiled subset"
+      },
+      "current": {
+        "accepted": false,
+        "code": "unsupported-raw-memory",
+        "line": 2,
+        "column": 5,
+        "message": "arrays.bas:2:5: PTR() = re-points a whole array or structure; scalars, strings and elements are outside the compiled subset"
+      }
+    },
+    {
+      "name": "ordinary scalar refusal",
+      "target": "wasm32-wasi",
+      "source": "DIM a%(3)\nPROCp(a%())\nEND\nDEF PROCp(p%%) : ENDPROC\n",
+      "baseline": {
+        "accepted": false,
+        "code": "unsupported-array-argument",
+        "line": 2,
+        "column": 7,
+        "message": "arrays.bas:2:7: whole arrays require an array parameter"
+      },
+      "current": {
+        "accepted": false,
+        "code": "unsupported-array-argument",
+        "line": 2,
+        "column": 7,
+        "message": "arrays.bas:2:7: whole arrays require an array parameter"
+      }
+    },
+    {
+      "name": "whole-array PTR assignment",
+      "target": "wasm32-brickwright",
+      "source": "DIM a%(3)\nPTR(a%()) = 0\n",
+      "baseline": {
+        "accepted": true,
+        "cSHA256": "cfb8b19a3ad16db16f381b00dd9d8e0efd0b710a75ea31728e2b663f6968c544"
+      },
+      "current": {
+        "accepted": true,
+        "cSHA256": "cfb8b19a3ad16db16f381b00dd9d8e0efd0b710a75ea31728e2b663f6968c544"
+      }
+    },
+    {
+      "name": "whole-array RETURN scalar",
+      "target": "wasm32-brickwright",
+      "source": "DIM a%(3)\nPROCp(a%())\nEND\nDEF PROCp(RETURN p%%) : ENDPROC\n",
+      "baseline": {
+        "accepted": true,
+        "cSHA256": "82ddd7c263226c5afb4cd518e545ebb14384b353ec07c6aef24876b3ad9085b8"
+      },
+      "current": {
+        "accepted": true,
+        "cSHA256": "82ddd7c263226c5afb4cd518e545ebb14384b353ec07c6aef24876b3ad9085b8"
+      }
+    },
+    {
+      "name": "raw array address refusal",
+      "target": "wasm32-brickwright",
+      "source": "DIM a%(3)\nPRINT ^a%()\n",
+      "baseline": {
+        "accepted": false,
+        "code": "unsupported-memory-profile",
+        "line": 2,
+        "column": 7,
+        "message": "arrays.bas:2:7: address-of ^ needs hosted memory profile 1; wasm32-brickwright has no reserved native address range"
+      },
+      "current": {
+        "accepted": false,
+        "code": "unsupported-memory-profile",
+        "line": 2,
+        "column": 7,
+        "message": "arrays.bas:2:7: address-of ^ needs hosted memory profile 1; wasm32-brickwright has no reserved native address range"
+      }
+    },
+    {
+      "name": "indexed PTR refusal",
+      "target": "wasm32-brickwright",
+      "source": "DIM a%(3)\nPTR(a%(1)) = 0\n",
+      "baseline": {
+        "accepted": false,
+        "code": "unsupported-raw-memory",
+        "line": 2,
+        "column": 5,
+        "message": "arrays.bas:2:5: PTR() = re-points a whole array or structure; scalars, strings and elements are outside the compiled subset"
+      },
+      "current": {
+        "accepted": false,
+        "code": "unsupported-raw-memory",
+        "line": 2,
+        "column": 5,
+        "message": "arrays.bas:2:5: PTR() = re-points a whole array or structure; scalars, strings and elements are outside the compiled subset"
+      }
+    },
+    {
+      "name": "ordinary scalar refusal",
+      "target": "wasm32-brickwright",
+      "source": "DIM a%(3)\nPROCp(a%())\nEND\nDEF PROCp(p%%) : ENDPROC\n",
+      "baseline": {
+        "accepted": false,
+        "code": "unsupported-array-argument",
+        "line": 2,
+        "column": 7,
+        "message": "arrays.bas:2:7: whole arrays require an array parameter"
+      },
+      "current": {
+        "accepted": false,
+        "code": "unsupported-array-argument",
+        "line": 2,
+        "column": 7,
+        "message": "arrays.bas:2:7: whole arrays require an array parameter"
+      }
+    }
+  ]
+}

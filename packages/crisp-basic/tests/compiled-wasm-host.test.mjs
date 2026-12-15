@@ -2,6 +2,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {runCompiledWasm, CompiledWasmError} from '../src/compiled-wasm.mjs';
+import {workspaceTransport} from '../src/compiled-wasm-workspace.mjs';
+import {createSDLIDEWebDebugger, prepareSDLIDEDebugProgram, prepareSDLIDEProfileProgram,
+    readSDLIDEWebProfile, readSDLIDEWebVariables, SDLIDE_DEBUG_COMMAND, SDLIDE_DEBUG_STATUS}
+    from '../src/sdlide-web-debug.mjs';
 import {createSimulationHost} from '../src/simulation-host.mjs';
 import {compiledSessionFixture, SESSION_BYTES} from './fixtures/compiled-wasm-session-fixtures.mjs';
 
@@ -28,6 +32,134 @@ const constant = value => [0x41, ...signed(value)];
 const call = (index, ...args) => [...args.flatMap(constant), 0x10, ...uint(index)];
 const drop = 0x1a;
 const I32 = 0x7f, I64 = 0x7e;
+
+test('the SDLIDE debugger workspace presents complete records across the shared mailbox', () => {
+    const bridge = createSDLIDEWebDebugger();
+    const mailbox = new BigInt64Array(bridge.editorOptions.sdlideDebugMailbox);
+    const memory = new Uint8Array(256);
+    const transport = workspaceTransport({}, (pointer, length) => memory.subarray(pointer, pointer + length), mailbox);
+    function open(name, mode) {
+        const path = new TextEncoder().encode(name);
+        memory.set(path);
+        return transport.request(0, mode, 0, path.length);
+    }
+
+    assert.equal(open(SDLIDE_DEBUG_STATUS, 0), 0);
+    Atomics.store(mailbox, 0, (0x204n << 32n) | 532n);
+    const status = open(SDLIDE_DEBUG_STATUS, 0);
+    assert.ok(status > 0);
+    Atomics.store(mailbox, 0, (0x006n << 32n) | 561n);
+    assert.equal(transport.request(2, status, 40, 10), 10);
+    assert.deepEqual([...memory.subarray(40, 50)], [20, 2, 0, 0, 255, 255, 255, 255, 4, 2]);
+    assert.equal(transport.request(1, status, 0, 0), 0);
+
+    const command = open(SDLIDE_DEBUG_COMMAND, 1);
+    assert.ok(command > 0);
+    const data = new DataView(memory.buffer);
+    data.setInt32(60, 545, true);
+    data.setInt32(64, 562, true);
+    assert.equal(transport.request(3, command, 60, 8), 8);
+    assert.equal(Atomics.load(mailbox, 1), 0n);
+    assert.equal(transport.request(1, command, 0, 0), 0);
+    assert.equal(Atomics.load(mailbox, 1), (562n << 32n) | 545n);
+    assert.deepEqual(transport.snapshot(), {});
+});
+
+test('the portable debugger preserves the locked SDLIDE child program offsets', () => {
+    const encoder = new TextEncoder();
+    const first = [...encoder.encode('P% = '), 0xa3, ...encoder.encode(' : '), 0xd6,
+        ...encoder.encode(' @lib$+"sdldebug"')];
+    const program = new Uint8Array(518);
+    program.set([first.length + 4, 0, 0, ...first, 13]);
+    program.set([5, 10, 0, 0xe0, 13, 0], 512);
+    assert.equal(prepareSDLIDEDebugProgram({path: '/workspace/demo.bbc', program}), null);
+    const prepared = prepareSDLIDEDebugProgram({path: '/tmp/demo.bbc.tmp', program});
+    assert.equal(prepared.program.length, program.length);
+    assert.deepEqual([...prepared.program.subarray(3, 7)], [0x0b, 32, 50, 48]);
+    assert.equal(program[3], 80);
+    assert.deepEqual(prepared.program.subarray(program[0] - 1), program.subarray(program[0] - 1));
+    assert.deepEqual(prepared.environment, {CRISP_BASIC_DEBUG: '1', CRISP_BASIC_DEBUG_ENTRY_OFFSET: '512'});
+
+    const bridge = createSDLIDEWebDebugger();
+    const mailbox = new BigInt64Array(bridge.editorOptions.sdlideDebugMailbox);
+    const launch = {path: '/tmp/demo.bbc.tmp', program};
+    Atomics.store(mailbox, 1, (999n << 32n) | 800n);
+    bridge.reset();
+    assert.equal(Atomics.load(mailbox, 1), 0n);
+    Atomics.store(mailbox, 1, (562n << 32n) | 545n);
+    const synchronized = bridge.prepareDebugProgram(launch);
+    assert.deepEqual([...synchronized.program.subarray(3, 7)], [0x0b, 32, 48, 32]);
+    assert.deepEqual(synchronized.environment, {CRISP_BASIC_DEBUG: '1', CRISP_BASIC_DEBUG_ENTRY_OFFSET: '512',
+        CRISP_BASIC_DEBUG_RANGE_START: '33', CRISP_BASIC_DEBUG_RANGE_END: '50'});
+});
+
+test('the SDLIDE profile launch admits only the profiling prelude', () => {
+    const first = [...Buffer.from('P% = '), 0xb9, ...Buffer.from(' : '), 0xd6,
+        ...Buffer.from(' @lib$+"sdldebug"')];
+    const program = new Uint8Array(518);
+    program.set([first.length + 4, 0, 0, ...first, 13]);
+    program.set([5, 10, 0, 0xe0, 13, 0], 512);
+    const launch = {path: '/tmp/demo.bbc.tmp', program};
+    assert.equal(prepareSDLIDEDebugProgram(launch), null);
+    const prepared = prepareSDLIDEProfileProgram(launch);
+    assert.deepEqual(prepared.environment, {CRISP_BASIC_PROFILE: '1', CRISP_BASIC_DEBUG_ENTRY_OFFSET: '512'});
+    assert.deepEqual(prepared.program.subarray(512), program.subarray(512));
+    assert.deepEqual([...prepared.program.subarray(3, 7)], [0x0b, 32, 48, 32]);
+    program[8] = 0xa3; // FALSE
+    assert.equal(prepareSDLIDEProfileProgram(launch), null);
+});
+
+test('the SDLIDE profiler copies only a completed report with valid record bounds', () => {
+    const heap = new Uint8Array(40);
+    const view = new DataView(heap.buffer);
+    view.setUint32(8, 10, true);
+    view.setUint32(24, 20, true);
+    view.setUint32(28, 3, true);
+    view.setFloat64(32, 121.25, true);
+    let count = 2, state = 1;
+    const runtime = {
+        HEAPU8: heap,
+        _crisp_sdl_debug_state: () => state,
+        _crisp_sdl_profile_enabled: () => 1,
+        _crisp_sdl_profile_records: () => 8,
+        _crisp_sdl_profile_count: () => count,
+        _crisp_sdl_profile_unattributed: () => 12,
+        _crisp_sdl_profile_limited: () => 1
+    };
+    assert.equal(readSDLIDEWebProfile(runtime), null);
+    state = 3;
+    assert.deepEqual(readSDLIDEWebProfile(runtime), {
+        lines: [{row: 2, line: 20, statements: 3, elapsedMs: 121.25}], unattributedMs: 12, limited: true
+    });
+    count = 3;
+    assert.equal(readSDLIDEWebProfile(runtime), null);
+});
+
+test('the SDLIDE inspector reads complete paused snapshots and preserves wide integer text', () => {
+    const integer = '9007199254740993';
+    const bytes = Uint8Array.of(1, 4, integer.length, ...Buffer.from('n_%%' + integer));
+    const heap = new Uint8Array(64);
+    heap.set(bytes, 8);
+    let state = 2, epoch = 4;
+    const runtime = {
+        HEAPU8: heap,
+        _crisp_sdl_debug_state: () => state,
+        _crisp_sdl_debug_variables_epoch: () => epoch,
+        _crisp_sdl_debug_variables_length: () => bytes.length,
+        _crisp_sdl_debug_variables: () => 8
+    };
+    assert.deepEqual(readSDLIDEWebVariables(runtime),
+        {variables: [{name: 'n_%%', value: integer}], limited: true});
+    state = 1;
+    assert.equal(readSDLIDEWebVariables(runtime), null);
+    state = 2;
+    epoch = 5;
+    assert.equal(readSDLIDEWebVariables(runtime), null);
+    epoch = 6;
+    heap[10] = 63;
+    assert.equal(readSDLIDEWebVariables(runtime), null);
+});
+
 const imported = (name, parameters, returns = [I32], module = 'wasi_snapshot_preview1') => ({name, parameters, returns, module});
 const write = imported('fd_write', [I32, I32, I32, I32]);
 const exit = imported('proc_exit', [I32], []);

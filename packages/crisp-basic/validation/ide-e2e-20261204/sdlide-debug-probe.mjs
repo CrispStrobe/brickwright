@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 export const debugSetup = `debugDue%=0:debugLine%=0:debugFlags%=0:debugMark%=0
-debugBefore%=0:debugLast%=0
+debugBefore%=0:debugLast%=0:debugInputPosition%=-1
 debugLog%=OPENOUT("debug-probe.log"):CLOSE#debugLog%`;
 
 export const debugInput = `IF TIME<debugDue% THEN ENDPROC
@@ -14,6 +14,7 @@ IF a%(0)=0 THEN PROCprobeEvent(&401,251,9,""):probeStage%=3
 WHEN 3:
 IF a%(0)=4 THEN PROCprobeEvent(&303,0,0,"d"):probeStage%=4:debugDue%=TIME+35
 WHEN 4:
+IF debugInputPosition%<0 THEN debugInputPosition%=FNprobeDebugInput
 IF FNprobeDebugState IF debugLine%>=512 AND debugLine%<768 AND (debugFlags% AND 2) THEN
 debugBefore%=debugLine%
 PROCprobeDebugLog("breakpoint "+STR$debugLine%)
@@ -66,6 +67,14 @@ probeFile%=OPENIN("chained.bmp")
 IF probeFile% CLOSE#probeFile%:PROCprobeDebugLog("run"):probeStage%=12:PROCprobeEvent(&100,0,0,"")
 ENDCASE`;
 
+// Choose Toggle Breakpoint through the Run menu on Linux. SDLIDE may
+// consume the synthetic Ctrl+B chord before the listing accepts input.
+export const linuxDebugInput = debugInput.replace(
+    'IF a%(0)=0 THEN PROCprobeEvent(&300,98,&C0,""):probeStage%=2:debugDue%=TIME+12',
+    `IF a%(0)=0 THEN PROCprobeEvent(&401,251,9,""):probeStage%=21:debugDue%=TIME+25
+WHEN 21:
+IF a%(0)=4 THEN PROCprobeEvent(&303,0,0,"b"):probeStage%=2:debugDue%=TIME+25`);
+
 // Navigate to the second Run menu item with SDL key events. A text event
 // injected at the first timed menu poll can be consumed before it opens.
 export const windowsArm64DebugInput = debugInput.replace(
@@ -76,7 +85,20 @@ IF a%(0)=4 THEN PROCprobeEvent(&300,&40000051,0,""):probeStage%=32
 WHEN 32:
 IF a%(0)=4 THEN PROCprobeEvent(&300,13,0,""):probeStage%=4:debugDue%=TIME+35`);
 
-export const debugProcedures = `DEF FNprobeDebugState
+export const debugProcedures = `DEF FNprobeDebugInput
+LOCAL file%, program$, position%
+ON ERROR LOCAL RESTORE ERROR:IF file%=0 THEN =-1 ELSE CLOSE#file%:=-1
+file%=OPENIN(@tmp$+"hello.bbc.tmp")
+IF file%=0 THEN =-1
+program$=GET$#file% BY 2048:CLOSE#file%:file%=0
+IF RIGHT$(program$,3)<>CHR$0+CHR$255+CHR$255 THEN =-1
+REM SDLIDE writes TRACE STEP as a six-byte BASIC record.
+position%=INSTR(program$,CHR$6+CHR$0+CHR$0+CHR$&FC+CHR$&88+CHR$13)
+file%=OPENOUT("debug-input.log")
+BPUT#file%,STR$position%;
+CLOSE#file%
+=position%
+DEF FNprobeDebugState
 LOCAL file%,j%,n%,record$
 ON ERROR LOCAL RESTORE ERROR:IF file%=0 THEN =FALSE ELSE CLOSE#file%:=FALSE
 file%=OPENIN(@tmp$+"sdldebug.dat")

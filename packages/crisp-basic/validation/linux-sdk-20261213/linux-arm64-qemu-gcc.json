@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "target": "linux-arm64",
+  "ci": {},
+  "host": {
+    "osRelease": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+    "kernel": "6.8.0-147-generic",
+    "architecture": "arm64",
+    "glibc": "2.39"
+  },
+  "archive": {
+    "name": "crispbasic-linux-arm64.tar.gz",
+    "bytes": 2930727,
+    "sha256": "849f5ef812cd4942826d2bb07be1ddf61359e59d53a7cab1b6b858ba01483d50",
+    "verifiedFiles": 144,
+    "sumsSha256": "5d391ad16ce803077d554f13cc13150148031241ca2571002b57a87e43a773a2"
+  },
+  "sdk": {
+    "sourceCommit": "98cd52d4f2369283197c98147d3ec0ccfbc4e793",
+    "sourceTree": "12aba8c845e11fbc8c5c71315de545f5ff99f367",
+    "version": "0.1.0-dev.11",
+    "sha256": "d4cbc4df2ea63815939f2d2aec2f86e320a01ac64f63ff8ed11addf848c743fe"
+  },
+  "runtime": {
+    "receiptSha256": "e6854e05ad620548950bdac20f3fa77d903ddda09ad19e9081a61fe94123f277",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "systemDependencies": [
+      "Linux ELF loader and glibc compatible with the build toolchain",
+      "zlib",
+      "FreeType and HarfBuzz",
+      "SDL platform graphics/audio/input dependencies and drivers (as linked by the selected SDL build)"
+    ],
+    "notices": [
+      {
+        "path": "notices/BBCSDL-LICENSE.txt",
+        "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+      },
+      {
+        "path": "notices/CrispBASIC-LICENSE.txt",
+        "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+      },
+      {
+        "path": "notices/libsdl2-dev.txt",
+        "sha256": "33a0564f6eca16eb8234f17cb0ef51004dfa0755c55624a673cc5574a4e22cf4"
+      },
+      {
+        "path": "notices/libsdl2-ttf-dev.txt",
+        "sha256": "e2723a21b16922b9fbdd081825dfe8d934778f7650f46c4c8b86dca9b0191dae"
+      },
+      {
+        "path": "notices/libsdl2-net-dev.txt",
+        "sha256": "50e8849ddcb560b3f2895dfed7fca60f427c4e5669feb6864c5766887a753e13"
+      },
+      {
+        "path": "notices/upstream/include/SDL2_gfxPrimitives_font.h",
+        "sha256": "563802eb958d1f5292c604388195aac033b10ffcec399f6dedf86b1cfb6690d8"
+      },
+      {
+        "path": "notices/upstream/include/stb_image.h",
+        "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c"
+      },
+      {
+        "path": "notices/upstream/include/dr_mp3.h",
+        "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83"
+      },
+      {
+        "path": "notices/upstream/include/SDL_stbimage.h",
+        "sha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168"
+      },
+      {
+        "path": "notices/upstream/src/SDL2_gfxPrimitives.c",
+        "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5"
+      },
+      {
+        "path": "notices/upstream/src/SDL2_rotozoom.c",
+        "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7"
+      },
+      {
+        "path": "notices/upstream/src/flood.c",
+        "sha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f"
+      }
+    ]
+  },
+  "verifierSha256": "8c6f74ad073546d0cf15f1fd4f1f92fbdbb9a89abf4ff69764987dd910a9a186",
+  "tools": {
+    "node": {
+      "path": "/opt/node",
+      "sha256": "8eeefcacdf48f58541a651016e604055d14a992e39df98636b76495bc7244395",
+      "version": "v22.22.0",
+      "role": "external CLI runtime"
+    },
+    "cc": {
+      "path": "/usr/bin/aarch64-linux-gnu-gcc-13",
+      "sha256": "12e0b13fbf7cdf59370787d592b893331513482b1b4dd8a860f5bd96c9cd4cad",
+      "version": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "role": "external C compiler"
+    },
+    "tar": {
+      "path": "/usr/bin/tar",
+      "sha256": "7fa9a971732862e37c82066f8677b9f146a60da7404ba3a3d90a08b89a91f11a",
+      "version": "tar (GNU tar) 1.35",
+      "role": "qualification tool"
+    },
+    "sha256sum": {
+      "path": "/usr/bin/sha256sum",
+      "sha256": "a077f232a92c082920430659ec57b49a388b3564c4f4f512698d9cbd6e7512a9",
+      "version": "sha256sum (GNU coreutils) 9.4",
+      "role": "qualification tool"
+    },
+    "readelf": {
+      "path": "/usr/bin/aarch64-linux-gnu-readelf",
+      "sha256": "6e8d1a616fb9b47c574ca217c25dcd77678b0971a16032ad8d09beaaca564864",
+      "version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+      "role": "qualification tool"
+    }
+  },
+  "installDirectory": "Relocated SDK München",
+  "packageMaxGlibcSymbolVersion": "2.38",
+  "elfs": {
+    ".build/sdl/native/linux-arm64/runtime/bbcsdl": {
+      "sha256": "6cb2ef4fcf235a095596718e1e835fd600e77d2563fdda0037aaf334c34ee214",
+      "requiredGlibcVersions": [
+        "GLIBC_2.17",
+        "GLIBC_2.29",
+        "GLIBC_2.34",
+        "GLIBC_2.38"
+      ],
+      "maxGlibcSymbolVersion": "2.38",
+      "linuxAbiNote": "3.7.0",
+      "needed": [
+        "libstb.so",
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libSDL2_net-2.0.so.0",
+        "libz.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ]
+    },
+    ".build/sdl/native/linux-arm64/runtime/launcher": {
+      "sha256": "8513fc719a6843d85e0a404cdb0f4012187119ab4779bf77623b6ac872c794b5",
+      "requiredGlibcVersions": [
+        "GLIBC_2.17",
+        "GLIBC_2.33",
+        "GLIBC_2.34",
+        "GLIBC_2.38"
+      ],
+      "maxGlibcSymbolVersion": "2.38",
+      "linuxAbiNote": "3.7.0",
+      "needed": [
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ]
+    },
+    ".build/sdl/native/linux-arm64/runtime/libSDL2-2.0.so.0": {
+      "sha256": "2490ad40b5af76d234f0a2aa4b713be20016138a30cdd32e36851fdd39aba6e6",
+      "requiredGlibcVersions": [
+        "GLIBC_2.17",
+        "GLIBC_2.27",
+        "GLIBC_2.29",
+        "GLIBC_2.32",
+        "GLIBC_2.33",
+        "GLIBC_2.34",
+        "GLIBC_2.38"
+      ],
+      "maxGlibcSymbolVersion": "2.38",
+      "linuxAbiNote": null,
+      "needed": [
+        "libasound.so.2",
+        "libm.so.6",
+        "libpulse.so.0",
+        "libsamplerate.so.0",
+        "libX11.so.6",
+        "libXext.so.6",
+        "libXcursor.so.1",
+        "libXi.so.6",
+        "libXfixes.so.3",
+        "libXrandr.so.2",
+        "libXss.so.1",
+        "libdrm.so.2",
+        "libgbm.so.1",
+        "libwayland-egl.so.1",
+        "libwayland-client.so.0",
+        "libwayland-cursor.so.0",
+        "libxkbcommon.so.0",
+        "libdecor-0.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ]
+    },
+    ".build/sdl/native/linux-arm64/runtime/libSDL2_net-2.0.so.0": {
+      "sha256": "fd39bc09944d2a0e4667540ef2f201eacd6bf2695bd5286c0686adb1fc29e8e3",
+      "requiredGlibcVersions": [
+        "GLIBC_2.17"
+      ],
+      "maxGlibcSymbolVersion": "2.17",
+      "linuxAbiNote": null,
+      "needed": [
+        "libSDL2-2.0.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ]
+    },
+    ".build/sdl/native/linux-arm64/runtime/libSDL2_ttf-2.0.so.0": {
+      "sha256": "8d30a356a85b112bef164575801ed53ba8f234972b9ccf0ccb83b3debb22bb40",
+      "requiredGlibcVersions": [
+        "GLIBC_2.17"
+      ],
+      "maxGlibcSymbolVersion": "2.17",
+      "linuxAbiNote": null,
+      "needed": [
+        "libfreetype.so.6",
+        "libharfbuzz.so.0",
+        "libSDL2-2.0.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ]
+    },
+    ".build/sdl/native/linux-arm64/runtime/libstb.so": {
+      "sha256": "0e145300934356eed04e046b1bff248e0513d8167bfa3894002322834ae2ea76",
+      "requiredGlibcVersions": [
+        "GLIBC_2.17"
+      ],
+      "maxGlibcSymbolVersion": "2.17",
+      "linuxAbiNote": null,
+      "needed": [
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ]
+    },
+    "examples/hello-sdl": {
+      "sha256": "b3bcdcb6a6a54f83e7002fcfb299cda494d5d592523366a8e29bf7e4aeaba9a7",
+      "requiredGlibcVersions": [
+        "GLIBC_2.17",
+        "GLIBC_2.33",
+        "GLIBC_2.34",
+        "GLIBC_2.38"
+      ],
+      "maxGlibcSymbolVersion": "2.38",
+      "linuxAbiNote": "3.7.0",
+      "needed": [
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ]
+    },
+    "fresh-sdl": {
+      "sha256": "77c0a441c8a1bc47e4d1f5d551cb8a3e920966a5cf11d69ff54c55d16720785b",
+      "requiredGlibcVersions": [
+        "GLIBC_2.17",
+        "GLIBC_2.33",
+        "GLIBC_2.34",
+        "GLIBC_2.38"
+      ],
+      "maxGlibcSymbolVersion": "2.38",
+      "linuxAbiNote": "3.7.0",
+      "needed": [
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ]
+    },
+    "compiled": {
+      "sha256": "e5695c7d575dcb525247019444ae973cb34d8e8c028dcf682576859a331795b8",
+      "requiredGlibcVersions": [
+        "GLIBC_2.17",
+        "GLIBC_2.34"
+      ],
+      "maxGlibcSymbolVersion": "2.34",
+      "linuxAbiNote": "3.7.0",
+      "needed": [
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ]
+    }
+  },
+  "samples": {
+    "packaged": {
+      "sourceSha256": "541cbf18dabda6f50520a84055b7885ae17be58d2ef990df551c41f82e5df192",
+      "stdout": "Hello, CrispBASIC!\r\nThe answer is 42\r\n",
+      "stderr": "",
+      "exitCode": 0
+    },
+    "edited": {
+      "source": "sum%=0\nFOR i%=1 TO 7\nsum%+=i%\nNEXT\nPRINT \"edited=\";sum%\nEND\n",
+      "sourceSha256": "8c888aa710e6349d4aa0928760878aa3d75ad888ca348769c7948db989d8a029",
+      "generatedCSha256": "400829e54ec477fbbf530ad08cf5dee4df14db5598837305938bee21ef492db9",
+      "stdout": "edited=28\r\n",
+      "stderr": "",
+      "exitCode": 0
+    }
+  },
+  "missingCompiler": {
+    "code": "toolchain-unavailable",
+    "preservedExecutableSha256": "e5695c7d575dcb525247019444ae973cb34d8e8c028dcf682576859a331795b8"
+  }
+}

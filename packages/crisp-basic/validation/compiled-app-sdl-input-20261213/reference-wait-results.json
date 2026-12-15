@@ -1,0 +1,11 @@
+{
+  "kind": "pinned-sdl-interpreter-wait-probe",
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "runtimeSha256": "da88b5015185eec3833214f66a357a4dea4fa3242d951669db91cffbb32a041c",
+  "receiptSha256": "55a24db8260d9cab223fc93a76d04f22dbc4045ad4bbf7298eaf603b0c54c228",
+  "sourceSha256": "b6bf7048d3e010af76c83dc1ef0851aeac1ae71af705b3b37758ed815da1b88a",
+  "exitCode": 0,
+  "durationMs": 515.903,
+  "output": "\u0016\bWAIT:bare:0:0\r\nWAIT:bare:1:0\r\nWAIT:bare:2:0\r\nWAIT:negative1:0:0\r\nWAIT:negative1:1:0\r\nWAIT:negative1:2:0\r\nWAIT:negative-min:0:0\r\nWAIT:negative-min:1:0\r\nWAIT:negative-min:2:1\r\nWAIT:zero:0:1\r\nWAIT:zero:1:1\r\nWAIT:zero:2:168\r\nWAIT:one:0:10\r\nWAIT:one:1:10\r\nWAIT:one:2:11\r\nWAIT:five:0:50\r\nWAIT:five:1:50\r\nWAIT:five:2:50\r\nWAIT:wrap4:0:4\r\nWAIT:wrap4:1:4\r\nWAIT:wrap4:2:4\r\nWAIT:wrap8:0:8\r\nWAIT:wrap8:1:8\r\nWAIT:wrap8:2:8\r\nWAIT:wrap16:0:16\r\nWAIT:wrap16:1:17\r\nWAIT:wrap16:2:16\r\nINKEY:poll:-1:0\r\nINKEY:one:-1:10\r\nINKEY:wrap4:-1:5\r\nINKEY:wrap8:-1:10\r\nINKEY:identity129:115:0\r\nINKEY:identity255:115:0\r\n",
+  "stderr": ""
+}

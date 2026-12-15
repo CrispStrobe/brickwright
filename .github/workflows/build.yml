@@ -5290,7 +5290,7 @@ jobs:
           sha256sum packages/scratch-gui/package.json packages/scratch-gui/package-lock.json \
             packages/scratch-gui/node_modules/scratch-vm/src/index.js \
             packages/scratch-gui/node_modules/bw-circuit-ui/package.json
-          # CUI 38a6d81e3d4265064910b513138ea29d3e765c1c, package blob a43bdb2b4cf95988fe0dc91c4d70f10a92d727d3.
+          # CUI 857bb812ad35cb2dcbdcf4ef531bedca6cddf4c6, package blob a43bdb2b4cf95988fe0dc91c4d70f10a92d727d3.
           printf '%s  %s\n' \
             '814d2a96184f7b490905f25317197ec0dcea8128e234efcf3fe3f173f799300a' packages/scratch-gui/node_modules/bw-board/src/i8086.js \
             'e486caa659b36f813c1e6961638e2ed7b4b239fca4b649e354a244e62eba1fb9' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check

@@ -68,9 +68,29 @@ its own documented device behavior.
 | 40 | `*command`, `OSCLI` (host family) | raw command bytes (≤ 65,536), CR excluded | BASIC error code, 0 for success |
 | 41 | `@lib$`, `@dir$`, `@usr$`, `@tmp$`, `@cmd$`, `@platform%`, last error | selector 0–7, chunk offset | byte length, then up to 8 bytes packed little-endian |
 | 42 | (native runtime) directory sync | raw directory bytes (≤ 4,096) | 0 on success, else nonzero |
+| 55 | `@ox%`, `@oy%` (SDL web) | axis, 0 for x or 1 for y | signed 32-bit display offset |
+| 56 | `@ox% =`, `@oy% =` (SDL web) | axis and signed 32-bit display offset | none |
+| 57 | `@hwo%` (SDL web) | none | signed 32-bit view of the current audio device ID |
+| 58 | `SYS "SDL_CloseAudioDevice", @hwo%, @memhdc%` (SDL web) | none | none |
+| 59 | `@hwo% = 0` (SDL web) | none | none |
+| 60 | `@panx%`, `@pany%`, `@zoom%` (SDL web) | field, 0 for pan x, 1 for pan y, 2 for zoom | signed 32-bit view of the selected slot |
+| 61 | `@panx% =`, `@pany% =`, `@zoom% =` (SDL web) | field and signed 32-bit assignment | none |
+| 62 | `SYS "SDL_GetWindowFlags", @hwnd% [, @memhdc%]` (SDL web) | none | SDL window flags |
+| 63 | `SYS "SDL_SetWindowFullscreen", @hwnd%, flag%, @memhdc%` (SDL web) | fullscreen flag | zero, matching the WASM interpreter wrapper |
+| 64 | Read supported scalar VDU field (SDL web) | field byte offset | unsigned byte or signed 32-bit value |
+| 65 | Write supported scalar VDU field (SDL web) | field byte offset and value | none |
+| 66 | `CHAIN name$`, `RUN name$` (SDL web) | transfer state followed by the virtual filename | zero after staging, or a BASIC error code |
+| 67 | `SYS "SDL_SetWindowTitle", @hwnd%, title$, @memhdc%` (SDL web) | title bytes | zero |
+| 68 | `SYS "SDL_GetPerformanceCounter"` (SDL web) | none | 64-bit counter as low and high words |
+| 69 | `SYS "SDL_SetHint", "SDL_RENDER_SCALE_QUALITY", value$` (SDL web) | value bytes | SDL boolean result |
+| 70 | Read a palette word (SDL web) | aligned byte offset from 0 to 1020 | signed 32-bit view of the colour word |
+| 71 | Write a palette word (SDL web) | aligned byte offset and signed 32-bit word | none |
+| 72 | Read a selected VDU status byte (SDL web) | byte offset 65, 70, 71 or 207 | unsigned byte |
+| 73 | `SYS "SDL_CaptureMouse", enabled% [, @memhdc%]` (SDL web) | signed 32-bit enable value | SDL result as a signed 32-bit word |
+| 74 | Window identity comparison (SDL web) | signed 32-bit candidate | BASIC Boolean, `-1` for equal and `0` for unequal |
 | 80 | `CHAIN name$`, `RUN name$` (native SDL renderer only) | raw bytes (≤ 65,536): the state that survives CHAIN, then the name | 0: the renderer is now running the chained program; else the BASIC error code |
 
-Request arities are exact except for WIDTH's bounded byte payload. A host
+Requests have fixed arities or bounded byte payloads. A host
 validates the operation, both ranges and both counts before reading or writing
 application memory or calling a provider. Fixed arrays remain bounded by
 fourteen arguments and four result values (three before revision 5). The 65,536-byte text limit is an
@@ -79,15 +99,38 @@ explicit graphics-host resource bound: longer strings fail, never truncate.
 Operations 1–12 are revision 1; revision 2 appends 13–16, revision 3
 appends 17–20, revision 4 appends 21 and revision 5 appends 22 (SYS), 23–24
 (event handlers), 40–42 (OS commands and host values), 50–53 (renderer
-memory, native pipe only) and 80 (CHAIN, native pipe only); 25–39, 43–49,
-54–79 and 81 and up are unassigned. `graphicsOperationRevision(op)` returns 5 for each of them. The
-current SDL pack source advertises `compiledGraphics: {version: 1, revision: 5,
-operations: 24, hostOSOperations: [40, 41, 42], maxArguments: 14,
-maxTextBytes: 65536, maxResults: 4, ordered: true}` in its verified build
-receipt. `_crisp_sdl_request_revision()` returns 5. The browser pack has no SYS
-provider: it rejects operation 22 at submission, and
-`createSDLStream().supportsOperation(22)` is false before the mailbox is
-touched. A revision-4 pack refuses 22–24 and 40–42, a revision-3 pack refuses
+memory, native pipe only) and 80 (CHAIN, native pipe only). Revision 6
+adds native wide host text at 54. Revision 7 adds SDL web display origin
+at 55–56. Revision 8 adds the SDL web audio device lifecycle at 57–59, and
+revision 9 adds SDL web pan and zoom at 60–61. Revision 10 adds SDL web
+window controls and selected VDU fields at 62–65. Revision 11 adds SDL web
+program transfer at 66. Revision 12 adds the SDLIDE startup calls at 67–69.
+Revision 13 adds palette words and VDU status bytes at 70–72. Revision 14
+adds mouse capture at 73. Revision 15 adds window identity comparison at 74.
+Revision 16 adds the browser host callbacks for Run and Help at 75 and 76.
+Revision 17 extends the SDL mailbox for toolbar VDU state and request wakeups.
+Revision 18 adds keyboard queue reads and synthetic byte insertion at 78–79.
+Revision 19 adds scoped character dimensions at 81.
+Revision 20 adds whole VDU snapshots at 82.
+Revision 21 adds palette and clipping rectangle copies and VDU resource controls at 83–85.
+Revision 22 extends operation 64 to read the graphics origin.
+Revision 23 adds blend mode composition and font sizing at 86 and 87.
+Revision 24 adds font surfaces and textures at 88 and 89. Revision 25 adds
+the active keyboard expansion query at 90. Revision 26 adds batched string
+widths at 91.
+The current SDL web pack lists these operation groups in its build receipt,
+and `_crisp_sdl_request_revision()` returns 26.
+The browser stream rejects native-only operations 22, 50–54 and 80
+before accessing mailbox memory. Revision 13 and older packs refuse 73.
+Revision 14 and older packs refuse 74.
+Revision 12 and older packs refuse 70–72.
+Revision 11 and older packs refuse 67–69.
+Revision 10 and older packs refuse 66.
+Revision-9 and older packs refuse 62–65.
+Revision 8 stops at operation 59, revision 7 at 56, and revision 5 at 42
+on the web route.
+A revision-4 pack refuses 22–24 and 40–42,
+a revision-3 pack refuses
 21 and later, and a revision-2 pack refuses 17 and later,
 before the mailbox is touched. An older
 pack with request exports but no revision export is revision 1; it can still
@@ -177,7 +220,14 @@ to signed 8 bits. The host receives those canonical values as signed `i32`.
 otherwise it returns the low byte. The statement `MOUSE x,y,b` samples once
 before resolving its first destination, then assigns numeric variables or
 array elements in order. An earlier assignment can therefore affect the
-index of a later destination.
+index of a later destination. The browser SDL renderer can sample on the
+GUI thread when no earlier display or SDL events are pending. It uses
+the same window-to-BASIC coordinate conversion for direct and queued
+samples, including pan, zoom and graphics origin.
+
+Browser SDL submits earlier VDU bytes in order before a keyboard request.
+`INKEY(0)` and negative key-state queries can return while the GUI applies
+those bytes. Timed `INKEY` and `GET` retain the display fence before waiting.
 
 Screen `GET` differs from keyboard `GET`: its result preserves the pinned
 renderer’s packed character bytes, including multi-byte UTF-8 when that mode
@@ -191,8 +241,13 @@ WIDTH calls the original SDL string-width service. It filters VDU control
 sequences as that service does, uses the current bitmap or selected font,
 and returns **graphics units**, not pixels or JavaScript string length. Empty
 strings, NUL, high bytes and partial VDU sequences are passed with their exact
-byte length. Every new operation observes all earlier display commands;
-WIDTH also performs an explicit display fence before the font-width request.
+byte length. The width measurement observes earlier display commands.
+
+The browser renderer can run the same upstream width calculation directly on
+the SDL GUI thread when the input contains no VDU controls and the SDL user
+event queue is empty. It uses the original queued request if there are prior
+events, if the renderer is in the background or paused in paged mode, or if
+the string contains VDU controls. Operation 16 and its results are unchanged.
 
 `TIME` and `TIME=` retain the existing compiled host monotonic-clock behavior.
 `WAIT` uses the graphics host so the browser main thread can continue processing
@@ -370,11 +425,8 @@ Observable differences from the reference:
 
 Operation 22 carries `SYS` to the renderer process that owns the SDL window.
 Only the native target with `native-bbcsdl` numbers and the native graphics
-pipe admits it; every other route refuses `SYS`, `SYS()` and the renderer
-handles with `unsupported-sys-call` (or `unsupported-system-variable`) and
-its reason. The browser SDL host has no SYS provider: `supportsOperation(22)`
-is false there. The web pack reports revision 5 for the event and OS
-operations (23–24, 40–42) and rejects operation 22 at submission.
+pipe admits it. The browser SDL host rejects operation 22 at submission.
+Its event, OS and display-origin operations have their own contracts.
 
 **Where a call executes.** In the native SDL dispatcher, a BASIC program in
 the pinned BBCSDL interpreter. It resolves a name with the interpreter's own
@@ -539,6 +591,16 @@ the channel. `GET$#ch TO t` stops at `t AND 255`, and also at CR if
 `t AND &8100` and at LF if `t AND &100`; a negative `t` never stops. Both
 operands are items, as in the reference's `itemi()`.
 
+### Browser SDL font changes and refresh
+
+Operation 40 routes `FONT` and `REFRESH` through the pinned interpreter's
+command parser. The GUI thread can apply the change directly once earlier
+display work has completed. If the renderer is busy, the command uses the
+ordered SDL event queue. A `FONT` command with an omitted size waits for
+any earlier mode change before reading the current character height.
+Bare `REFRESH` waits for presentation and preserves the automatic refresh
+setting.
+
 ## Wide host text (revision 6, operation 54)
 
 The native renderer can return up to 60 bytes of host text per request.
@@ -551,6 +613,75 @@ The native launcher advertises support to a compiled child only when
 its provider supports wide replies. The compiled child uses the
 three-word operation 41 with older providers and in WASM. The keyboard
 state selectors 8 and 9 continue to use operation 41.
+
+## SDL web display origin (revision 7, operations 55–56)
+
+The browser interpreter stores `@ox%` and `@oy%` as signed 32-bit display
+offsets at system variable offsets 88 and 100. Operation 55 reads the
+selected value. Operation 56 writes the value after the compiler applies
+BASIC's integer assignment rules. A failed conversion raises the BASIC
+error before submitting a request. Both operations are ordered with prior
+VDU bytes and graphics requests. The same renderer fields affect the
+visible source rectangle, caret and mouse coordinate conversion.
+
+The mailbox accepts selectors 0 and 1 and checks the exact argument and
+result counts before publishing a request. Both compiled WASM targets
+use these operations. The native compiler continues to use operation 22
+for display origin through its native renderer provider.
+
+## SDL web audio device (revision 8, operations 57–59)
+
+The browser renderer owns `@hwo%`, its SDL audio device ID. Operation 57
+reads the current slot. Operation 58 synchronously closes that device on
+the GUI thread and leaves the slot intact, matching the interpreter's
+literal `SYS "SDL_CloseAudioDevice", @hwo%, @memhdc%` call. Operation 59
+clears the slot so `SOUND` can open a device again. The mailbox accepts
+zero guest arguments for each operation. The compiler admits the exact
+literal close statement and `@hwo% = 0`. It keeps these operations separate
+from `SOUND OFF` and from the native SYS transport.
+
+## SDL web pan and zoom (revision 9, operations 60–61)
+
+The mailbox reads and writes the pinned SDL interpreter's pan and zoom
+slots at system variable byte offsets 380, 396 and 212. Pan offsets are
+signed pixels before scaling. The renderer interprets zoom as an
+unsigned fixed-point value with `&8000` at 1×. BASIC reads and assignments
+use signed 32-bit values and the compiler checks the assignment before
+the renderer receives it.
+
+The mailbox validates the field and request shape before publication.
+The same renderer slots control where the frame appears and how mouse
+positions map to BASIC coordinates. The native compiler continues to
+use its operation-22 provider for these variables.
+
+## SDL web window controls and VDU fields (revision 10, operations 62–65)
+
+Both window statements take the literal `@hwnd%` marker. The fullscreen
+setter also requires `@memhdc%`. The renderer supplies its window and runs
+the call on the SDL main thread. Either statement accepts an optional
+scalar integer `TO` destination. `SDL_GetWindowFlags` returns an unsigned
+word in a `%%` destination and a signed word in a `%` destination.
+`SDL_SetWindowFullscreen` requests browser fullscreen for a nonzero flag
+and exits it for zero. Its zero result reports that the call was issued.
+Entering fullscreen requires browser user activation, and the browser
+may decline the request. An exit applies to this renderer's canvas.
+
+VDU access is limited to these offsets in the pinned WASM layout.
+
+| BASIC field | Byte offsets | Access |
+| --- | --- | --- |
+| `@vdu.o.x%`, `@vdu.o.y%` | 0, 4 | Read, revision 22 |
+| `@vdu.l.x%`, `.l.y%`, `.c.x%`, `.c.y%` | 8, 12, 48, 52 | Read, write, `LOCAL` |
+| `@vdu.t.a&`, `.t.b&`, `.m.a&`, `.m.b&`, `.m.c&`, `.w.c&` | 68, 69, 72, 73, 74, 78 | Read, write, `LOCAL` |
+| `@size.x%`, `@size.y%`, `@char.x%`, `@char.y%` | 208, 212, 216, 220 | Read |
+| `@vdu%!252` | 252 | Read, write, `LOCAL` |
+
+A literal `@vdu%` indirection selects the same fields when its width
+matches. Each `LOCAL` saves the previous value, clears the field and
+restores it with the other procedure bindings. Stores use checked BASIC
+integer conversion, including low-byte narrowing for byte fields. The
+mailbox rejects whole structures, addresses, computed offsets and writes
+to the graphics origin or display and font dimensions.
 
 ## Renderer memory (revision 5, operations 50–53)
 
@@ -614,9 +745,8 @@ native SDL route the renderer is BBCSDL itself, so `CHAIN name$` and
 `RUN name$` hand the run to it: after operation 80 succeeds, the renderer
 runs the chained program and the compiled program exits 0. The run's exit
 status is the chained program's (`QUIT n`), reported by the provider as
-`chained: {exitCode, signal}`. Bare `RUN` (restart with variables cleared) is
-refused at compile time, and CHAIN on any other route is refused as
-`unsupported-chain`.
+`chained: {exitCode, signal}`. Bare `RUN` restarts with variables cleared
+and remains outside the compiled subset.
 
 **Payload** (little-endian): flags (bit 0: HIMEM was changed), HIMEM−PAGE,
 27 words for `@%` and `A%`–`Z%`, `ERR`, the `REPORT$` length and bytes
@@ -650,3 +780,319 @@ at PAGE−&500 (`@dir$`), −&400 (`@lib$`), −&300 (`@usr$`), −&200 (`@tmp$`
 filled from the host values on first use; afterwards reads of the host
 strings come from the slots, so `$PTR(@dir$) = d$ : !(^@dir$+4) = LEN(d$)`
 changes `@dir$` exactly as in TouchIDE.
+
+## CHAIN through the SDL web renderer (revision 11, operation 66)
+
+Both compiled WASM targets can hand `CHAIN name$` and `RUN name$` to the
+SDL renderer. The operation has byte arguments and one result. It uses
+the native payload layout above with the logical `HIMEM - PAGE` and only
+the `@dir$` and `@cmd$` string slots. The child also inherits `@%`,
+`A%`–`Z%`, `ERR`, `REPORT$` and the renderer's display state. Its
+`ERL` starts at zero and the compiled caller's event traps are cleared.
+
+The renderer resolves the name in its virtual filesystem and supplies
+`.bbc` when the name has no extension. Optionally pass a `workspace`
+record to `createSDLStream` to place files under `/workspace` and start
+there. The snapshot accepts up to 256 relative names and 16 MiB of
+`Uint8Array` data. The compiled file workspace and the SDL filesystem
+have separate lifetimes. To run a file written through the compiled
+file API, the host must make its bytes available to SDL.
+
+The renderer stages a tokenized program and checks its record framing
+before acknowledging the transfer. File errors are trappable in the
+compiled caller and operation 41 supplies the error text. Missing paths
+return 214. Malformed files return 189. Insufficient BASIC memory returns
+254. On success, the compiled producer exits and the stream rejects
+further producer writes and queries. At EOF from `close()`, BBCSDL runs
+the child in the existing renderer worker and canvas. Captured stream
+output includes both programs, and disposal can stop the child while it
+waits for input. Open compiled files, retained compiled libraries,
+`*LOWERCASE ON` and guest assembly state remain outside this handoff.
+
+## SDLIDE web startup calls (revision 12, operations 67–69)
+
+Both compiled WASM targets support these three literal statement calls.
+
+- `SYS "SDL_SetWindowTitle", @hwnd%, title$, @memhdc%` dispatches to the
+  SDL thread that owns the window. SDL's browser backend applies the title
+  to the document. The compiler recognizes the two markers in this call
+  without exposing their addresses to the compiled program.
+- `SYS "SDL_GetPerformanceCounter" TO counter%%` reads SDL's monotonic
+  performance counter. An optional `TO` destination takes all 64 bits for
+  `%%` or the signed low word for `%`.
+- `SYS "SDL_SetHint", "SDL_RENDER_SCALE_QUALITY", value$ TO accepted%`
+  passes the value to SDL and returns its boolean result if requested.
+  This operation accepts the literal render-scale hint name.
+
+The title and hint-value requests accept at most 65,536 bytes. The renderer
+terminates the bytes for SDL's C string API. An embedded NUL ends the string
+SDL sees.
+
+## SDL web palette and VDU status (revision 13, operations 70–72)
+
+The compiler supports reading and assigning `!@hpal%` for palette entry
+zero and `@hpal%!offset` for any of the 256 entries. The offset is measured in
+bytes and must be aligned on a four-byte word. The mailbox carries the offset
+and exact colour bits. The compiler raises BASIC error 8 for an invalid
+offset and error 20 for a stored value outside signed 32-bit range.
+The renderer reads and writes its own palette on the SDL GUI thread after
+processing earlier VDU output. `@hpal%` on its own remains outside the
+browser compiler interface.
+
+Operation 72 reads the graphics foreground colour index at 65, text
+foreground and background indices at 70 and 71, and the `keyexp` slot at
+207. The pinned web interpreter expands function keys through its key
+reader and leaves the legacy `keyexp` byte zero during that expansion.
+All four bytes are read-only through this operation.
+
+[Browser palette and keyboard evidence](../validation/ide-memory-20261204/README.md#wasm-palette-and-vdu-status)
+
+## SDL web mouse capture and clipboard status
+
+Operation 73 calls `SDL_CaptureMouse` on the renderer's GUI thread. The
+pinned SDL 2.28.4 browser backend returns `-1` for enable and disable.
+The optional `@memhdc%` marker determines how a `TO result%%` destination
+interprets the word. With the marker BBCSDL reads a 32-bit unsigned GUI
+result, so `-1` becomes `4294967295`. Without it the result stays `-1`.
+A `%` destination receives the signed word either way.
+
+`SYS "SDL_SetClipboardText", value$` evaluates its argument and returns
+`-1` if a result is requested. `SYS "SDL_HasClipboardText"` returns zero.
+Both reproduce the pinned BBCSDL web wrappers directly in the compiled
+program. They make no renderer or browser clipboard requests.
+[Headless comparison](../validation/ide-sys-20261204/README.md#sdlide-web-mouse-capture-and-clipboard-status)
+
+`SDL_GetClipboardText` creates a one-byte, NUL-terminated allocation in the
+compiled program. TouchIDE’s private clipboard uses the same program-owned
+memory through `SDL_malloc`, `SDL_memcpy` from BASIC strings, `$$` and
+`SDL_free`. These operations use logical addresses and check allocation
+bounds. [Clipboard buffer evidence](../validation/ide-sys-20261204/README.md#wasm-clipboard-buffers)
+
+## SDL web window identity comparison
+
+Operation 74 compares a signed 32-bit candidate with the word for `@hwnd%`
+on the renderer's GUI thread. It returns only a BASIC Boolean. The compiler
+uses it for `=` and `<>` with `@hwnd%` on either side. It evaluates the other
+operand once. Fractions and values outside the signed 32-bit range always
+compare unequal. A string raises BASIC error 6.
+
+The browser compiler still refuses direct reads, ordering comparisons and
+arithmetic on `@hwnd%`.
+[Headless comparison](../validation/ide-sys-20261204/README.md#sdlide-web-window-identity)
+
+## Browser Run and Help links (revision 16, operations 75–76)
+
+The JavaScript browser host handles these requests outside the SDL mailbox.
+
+- Operation 75 carries up to 255 bytes of managed file path and returns a
+  BASIC status word. The compiled host resolves the path in the current
+  workspace or its private temporary directory and checks tokenized record
+  framing. On success it attaches the absolute virtual `path`, owned
+  `program` bytes and a copy of the public `workspace` in
+  `context.workspaceProgram`. The SDL stream passes that record to
+  `onRun`. The embedding application can start a separate SDL interpreter
+  while the original producer and its display remain open.
+- Operation 76 carries up to 4,096 bytes of URL text and returns a BASIC
+  status word. The SDL stream validates and normalizes HTTP, HTTPS and
+  mail links before calling `onOpenURL`. The compiler recognizes the
+  specific Help link construction in SDLIDE.
+
+Both callbacks receive an abort signal. A missing provider or a callback
+that returns `false` reports BASIC error 255. An invalid path or URL
+reports error 204, a missing program reports 214, and malformed tokenized
+records report 189. The quoted BBC runtime command forms accept an empty
+flag string for browser Run. Desktop process flags are unavailable.
+
+## Toolbar VDU state and request wakeups (revision 17, operation 77)
+
+Operations 64 and 65 can read and write three additional words from the
+pinned WASM VDU layout. Offsets 16 and 20 hold the previous graphics
+cursor coordinates. Offset 64 holds the two packed graphics
+colour/action values. The compiler requires revision 17 when a program
+uses these offsets.
+
+Operation 77 takes a writable field offset, returns its previous value
+and clears the field as one ordered request. SDLIDE's toolbar uses
+`LOCAL` around redraws. The compiled scope restores the saved value on
+normal return. An error that discards the BASIC saves leaves the most
+recent field values in place, matching the interpreter.
+
+The renderer exports the shared mailbox state address and notifies a
+waiter after publishing a reply. The browser uses `Atomics.waitAsync`
+when available and timed polling with older renderers or browsers.
+Display work still waits for the SDL frame or display event it requires.
+
+## Synthetic keyboard input (revision 18, operations 78–79)
+
+Operation 78 reads the SDL keyboard ring's write cursor for selector 0
+or read cursor for selector 1. Both cursors wrap at 256. Operation 79
+takes one byte and calls the existing queue producer on the SDL GUI
+thread. The producer uses the current write cursor and drops the byte
+when the ring is full.
+
+On compiled WASM, `@vdu%?203` and `@vdu%?204` read those cursors.
+The keyboard buffer pointer slots `!428` and `]428` yield the same
+logical address. A byte store to that buffer stages one byte locally.
+Setting `@vdu%?203` to the successor of its staged slot commits the
+byte. A cursor write without a matching stage raises BASIC error 8.
+The renderer exposes neither the queue pointer nor a cursor setter.
+This keeps synthetic writes ordered with SDL input without overwriting
+a byte that SDL queued between the cursor read and commit.
+
+## Character metric scopes (revision 19, operation 81)
+
+`@char.x%` and `@char.y%` are the average character width and height in
+pixels. The compiler uses operation 81 for `LOCAL` of either dimension.
+The request takes the pinned VDU offset (216 or 220) and a signed ticket.
+Ticket zero saves the metric and clears it on the SDL GUI thread. The
+renderer returns a positive ticket for the save, or zero when it cannot
+allocate a record.
+
+Positive tickets restore saved values. Negative tickets discard their
+saves without changing the current dimension during BASIC error unwind.
+In both cases, the request must match the most recent live ticket and
+its field. A successful retirement returns 1, and an invalid or retired
+ticket returns zero. The renderer retains the saved values and the
+existing scalar write operation continues to refuse both dimensions.
+Renderer disposal releases any remaining scope records.
+
+## VDU snapshots (revision 20, operation 82)
+
+Operation 82 takes an action and a ticket. Action 0 with ticket zero
+captures the pinned 80-byte VDU record on the GUI thread and returns a
+positive ticket. Action 1 restores the saved record and keeps the ticket
+live. Action 2 releases it. Restore and release return 1 for a live
+ticket and zero otherwise. Release can run during BASIC unwinding and
+leaves a pending Escape for the next executable request.
+
+`DIM saved{} = @vdu{}` declares an opaque snapshot. `saved{} = @vdu{}`
+captures state, replacing its previous save, and `@vdu{} = saved{}`
+restores it. The renderer retains the saved font until it is no longer
+active or held by a snapshot. It clears cached text textures when
+restoring a different font. Palette entries, character dimensions,
+pixels and the clipping rectangle bytes remain separate from this
+record. The snapshot structure reports its declared size through
+`DIM(saved{})`. Its fields and renderer addresses are unavailable
+as ordinary BASIC data in this profile.
+
+## VDU regions (revision 21, operations 83–85)
+
+Both compiled browser targets support the four `SYS "SDL_memcpy"` forms
+used by the SDLIDE message box:
+
+```basic
+DIM pal{0%(15)}, clip{0%(3)}
+SYS "SDL_memcpy", pal{}, @hpal%, 64
+IF @vdu.hr% SYS "SDL_memcpy", clip{}, @vdu.hr%, 16
+IF @vdu.hr% SYS "SDL_memcpy", @vdu.hr%, clip{}, 16
+SYS "SDL_memcpy", @hpal%, pal{}, 64
+```
+
+- Operation 83 reads four signed 32-bit words. Its arguments are the region
+  and block. The palette uses region 0 and blocks 0–3. The active clipping
+  rectangle uses region 1 and block 0. An absent rectangle reads as four
+  zero words.
+- Operation 84 writes a complete region on the GUI thread. The payload
+  begins with the region byte, followed by 16 little-endian palette words
+  or four little-endian rectangle words. The return value is 1 on success
+  and zero for a missing or invalid rectangle. Rejected rectangles leave
+  the active rectangle intact.
+- Operation 85 takes a resource selector (font 0, rectangle 1) and an
+  action (presence 0, detach 1). BASIC reads of `@vdu.hf%` and `@vdu.hr%`
+  return 0 or 1. Assigning literal zero detaches the resource. Detaching a
+  saved font keeps it live until its snapshot is released.
+
+A transfer requires a BASIC structure containing one one-dimensional
+`%` array of the exact size shown. Renderer addresses stay inside SDL.
+
+## SDL text preparation (revision 23, operations 86–87)
+
+Operation 86 accepts the six SDL blend factors and operations in
+`SDL_ComposeCustomBlendMode` order and returns the composed word.
+The compiled BASIC statement accepts an optional `@memhdc%` marker and
+`TO` destination. A `%%` destination preserves the unsigned word.
+
+Operation 87 measures a UTF-8 byte payload using the renderer's active
+TrueType font. It accepts at most 65,534 bytes without embedded NULs.
+The renderer appends the terminator and calls `TTF_SizeUTF8` on its GUI
+thread. The reply contains status, width and height in pixels. Status
+zero carries both dimensions, and failure carries two zero words.
+The compiled BASIC statement takes `@vdu.hf%` and two `^scalar%` outputs,
+and updates the outputs on success. A missing active font returns
+status −1. The renderer keeps the font address in its own memory.
+
+## SDL text surfaces and textures (revision 24, operations 88–89)
+
+Operation 88 renders nonempty UTF-8 text with the active TrueType font.
+The byte payload starts with one mode byte (0 blended or 1 shaded)
+and two four-byte RGBA colours (foreground then background). The rest
+is NUL-free UTF-8. A positive reply is a surface ticket, and zero means
+the renderer could not create the surface. The bound is 65,525 text
+bytes plus the nine-byte header.
+
+Operation 89 takes ten signed 32-bit words. Its first two words are
+the action and ticket. The remaining words carry the blend mode or
+destination and optional source rectangles in x, y, width, height order.
+It returns three words. The first is a new ticket for texture creation
+or an SDL status for the other actions. The second and third carry
+the dimensions for a successful query.
+
+| Action | Use |
+| --- | --- |
+| 0 | Create a texture from a surface ticket |
+| 1 | Release a surface |
+| 2 | Query texture width and height |
+| 3 | Set a texture blend mode |
+| 4 | Draw the whole texture into a rectangle |
+| 5 | Draw a source rectangle into a destination rectangle |
+| 6 | Destroy a texture |
+
+The BASIC query form uses `FALSE` or zero for pixel format and access,
+then two `^` references to scalar percentage variables or members.
+The copy form accepts a four-word BASIC rectangle for the destination
+and either a source rectangle or `FALSE`. Releasing a ticket invalidates
+it. Each session holds at most 32 objects or 16,777,216 combined pixels.
+Disposal releases remaining surfaces and textures on SDL's owning thread.
+
+## SDL keyboard expansion state (revision 25, operation 90)
+
+The SDLIDE keyboard loop reads `!436` to decide whether it can flush the
+keyboard queue. On a WASM target, this read sends operation 90 without
+arguments. The renderer returns 0 when there are no unread expansion bytes
+and 1 while a `*KEY` expansion is active. The result carries no renderer
+address and does not dequeue a byte.
+
+## Batched string widths (revision 26, operation 91)
+
+The browser renderer measures four strings together with the active SDL
+font and returns their widths in BASIC graphics units, in the same order.
+The payload is at most 65,536 bytes and holds four strings separated by
+three NUL bytes. Empty strings are allowed. Other bytes below 32 are
+rejected. Use ordinary `WIDTH` for strings containing VDU controls.
+
+Compiled WASM BASIC can pass that payload to
+`SYS "crisp_sdl_width_batch", packet$, ^a%, ^b%, ^c%, ^d%`. Each output
+is a scalar percentage variable. The renderer uses the same calculation
+as `WIDTH` and sends one event through the SDL queue when earlier VDU
+work is pending. The optional SDLIDE browser menu variant measures the
+label, shortcut and two mnemonic underline widths together for each row.
+
+## SDL backdrop textures (revision 27, operation 92)
+
+The browser renderer captures a rectangle from the backing texture with
+`SYS "crisp_sdl_capture_backdrop", x%, y%, width%, height% TO ticket%`.
+The coordinates are the bottom-left position in BASIC graphics units.
+Width and height are also in graphics units and are rounded down to
+whole pixels. The mailbox sends `[0, 0, x, y, width, height]` and returns
+a positive texture ticket or zero when it cannot capture the rectangle.
+
+`SYS "crisp_sdl_restore_backdrop", ticket%, x%, y% TO status%` draws the
+saved rectangle at the given bottom-left position. The mailbox sends
+`[1, ticket, x, y, 0, 0]` and returns 0 on success or -1 on failure. A
+restore consumes its ticket. A renderer reset or disposal invalidates
+outstanding tickets. Both operations are ordered after preceding VDU
+output and run on the SDL GUI thread.
+
+SDLIDE's browser menu variant uses these operations to preserve the
+editor behind a menu. If capture returns zero, the editor uses its
+`*GSAVE` and `*DISPLAY` path for that menu.

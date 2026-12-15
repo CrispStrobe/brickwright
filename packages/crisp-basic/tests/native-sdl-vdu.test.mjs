@@ -56,9 +56,7 @@ test('VDU structures, the palette and SYS structure arguments match the referenc
     for (const operation of [22, 50, 51, 52]) assert.ok(operations.has(operation), `operation ${operation}`);
 });
 
-test('macOS logical rectangle fills preserve the pixel differences used by SDLIDE menus', {
-    ...sdlExecution, skip: (process.platform !== 'darwin' && 'macOS renderer') || sdlExecution.skip
-}, async t => {
+test('software SDL logical rectangle fills preserve the pixel differences used by SDLIDE menus', sdlExecution, async t => {
     const executable = await compileNative(t, [
         'MODE 8', 'COLOUR 1,16,32,64', 'COLOUR 2,128,64,32', 'COLOUR 3,32,128,16',
         'GCOL 0,1 : RECTANGLE FILL 60,60,180,180',
@@ -72,7 +70,8 @@ test('macOS logical rectangle fills preserve the pixel differences used by SDLID
         'PRINT a%;",";b%;",";c%;",";d%;",";e%'
     ].join('\n') + '\n');
     const result = await runCompiledNativeSDL(executable, {timeoutMs: 60000,
-        sdl: {runtimePack: pack, env: {...env, SDL_VIDEODRIVER: 'dummy', SDL_MAC_BACKGROUND_APP: '1'}}});
+        sdl: {runtimePack: pack, env: {...env,
+            ...(process.platform === 'darwin' ? {SDL_VIDEODRIVER: 'dummy', SDL_MAC_BACKGROUND_APP: '1'} : {})}}});
     assert.equal(result.exitCode, 0, result.stderr.toString());
     const rgb = (red, green, blue) => red | green << 8 | blue << 16;
     const expected = [rgb(48, 160, 80), rgb(160, 192, 48), rgb(16, 32, 64),

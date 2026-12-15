@@ -17,12 +17,14 @@ import {collectCompilerDiagnostics} from '../src/compiler/index.mjs';
 import {listCompilerTargets} from '../src/compiler-target-catalog.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const {values} = parseArgs({options: {upstream: {type: 'string'}, out: {type: 'string'}, 'primary-only': {type: 'boolean'}, help: {type: 'boolean'}}});
+const {values} = parseArgs({options: {upstream: {type: 'string'}, out: {type: 'string'}, 'primary-only': {type: 'boolean'},
+    'browser-file-io': {type: 'boolean'}, help: {type: 'boolean'}}});
 if (values.help) {
-    console.log('Usage: node scripts/inventory-ide.mjs [--upstream BBCSDL_CHECKOUT] [--out DIR]\n' +
+    console.log('Usage: node scripts/inventory-ide.mjs [--upstream BBCSDL_CHECKOUT] [--out DIR] [--browser-file-io]\n' +
         'Collect every compiler refusal in the locked IDE sources and their INSTALLed libraries\n' +
         'on every catalog route (libraries: native and wasm32-wasi), using recovery mode.\n' +
         '--primary-only limits the IDEs to native/native-bbcsdl and wasm32-wasi (quick check).\n' +
+        '--browser-file-io enables the existing virtual file I/O profile on both WASM targets.\n' +
         'Writes DIR/inventory.json and DIR/tables.md (default: print JSON to stdout).');
     process.exit(0);
 }
@@ -203,7 +205,9 @@ const definers = name => programs.filter(p => definedIn.has(name + '@' + p.name)
 // ---------------------------------------------------------------- routes
 const targets = listCompilerTargets();
 const routes = targets.map(target => ({target: target.id, numericProfile: target.numericProfile,
-    ...(target.id === 'native' ? {allowFileIO: true, allowNativeGraphics: true} : {})}));
+    ...(target.id === 'native' ? {allowFileIO: true, allowNativeGraphics: true} : {}),
+    ...(values['browser-file-io'] && ['wasm32-wasi', 'wasm32-brickwright'].includes(target.id) ?
+        {allowFileIO: true} : {})}));
 routes.push({target: 'native', numericProfile: 'binary64', allowFileIO: true, allowNativeGraphics: true});
 const routeId = route => route.target + '/' + route.numericProfile;
 const primaryRoutes = ['native/native-bbcsdl', 'wasm32-wasi/binary64'];
@@ -401,10 +405,11 @@ for (const r of results) {
 
 const sourcePaths = ['scripts/inventory-ide.mjs', 'src/compiler/index.mjs', 'src/detokenize.mjs', 'src/source.mjs',
     'ide/upstream.lock.json', 'ide/libraries.lock.json', 'sdl/upstream.lock.json', 'src/compiler-target-catalog.mjs',
-    'src/compiler/linkage.mjs', 'src/library-lock.mjs'];
+    'src/compiler/linkage.mjs', 'src/graphics-protocol.mjs', 'src/library-lock.mjs'];
 const receipt = {schemaVersion: 1, format: 'crispbasic-ide-refusal-inventory',
     scope: 'Compiler refusals collected with opt-in recovery (tooling only) plus a lexical occurrence scan; no C toolchain, no execution',
     method: {
+        ...(values['browser-file-io'] ? {browserFileIO: true} : {}),
         recovery: 'A refused statement is skipped to its boundary (: / end of record / ELSE); a refused outermost expression is skipped lexically and replaced by 0; a refused generator statement is dropped. Route-level checks after parsing and whole-file passes still stop at the first refusal (reported as fatal).',
         limits: 'Refusals later in an already-refused statement or expression are hidden from the compiler pass (see the lexical scan). Diagnostics classed secondary are consequences of earlier recovery. Libraries are compiled standalone as END followed by the library text; IDEs link the hash-locked libraries they INSTALL (ide/libraries.lock.json), and diagnostics in linked library code name the library.'
     },

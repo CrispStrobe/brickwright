@@ -58,6 +58,31 @@ npm ci --ignore-scripts && npx playwright install chromium
 npm run test:browser        # real browser workers
 ```
 
+To repeat a single SDL interaction group against an existing SDL web pack
+with matching sources, select part of its case name.
+
+```sh
+CRISP_BASIC_SDL_INTERACTION_CASE='OS commands and host values' npm run test:sdl-interaction:browser
+```
+
+The focused run compiles or reuses only the WASM fixtures requested by the
+selected cases. It writes their build identities and test results to
+`sdl-interaction-<engine>-focused.json` in `.build`. The hosted qualification
+requires the full case list.
+
+The opt-in interpreter debugger check exercises `TRACE STEP`, single-step,
+continue, Stop, and disposal while paused in the full SDL browser runtime.
+
+```sh
+CRISP_BASIC_SDL_INTERACTION_CASE='SDL interpreter portable debugger' npm run test:sdl-interaction:browser
+```
+
+For a compiled browser SDLIDE and a revision-3 interpreter debugger pack,
+add `--debug` to the [SDLIDE replay](ide-compiler-roadmap.md#full-browser-builds)
+to drive its debugger through the editor controls and inspect paused variables.
+Use `--profile` with an SDL web pack supporting `interpreterProfile.version` 1
+to check elapsed time and statement counts through the Profile Program menu.
+
 The integration tests that import Brickwright's generator, GUI adapter and
 packaging code live in Brickwright (`npm run test:crispbasic-integration` there).
 The portable `npm test` suite includes release-asset integrity checks. The
@@ -107,7 +132,8 @@ job is not target-execution evidence.
   verifies the extracted baseline remains in history, and checks the generated
   board-target catalog against bw-board at the `pins.json` commit. On a `v*` tag push
   it publishes the qualified WASM runtime, a separate CrispLib-enabled WASM
-  archive, and the IDE packages for macOS, Linux and Windows on x64 and ARM64.
+  archive, the IDE packages for macOS, Linux and Windows on x64 and ARM64,
+  and both Linux desktop SDKs with their install receipts.
   `SHA256SUMS` covers the complete release. The `release_dry_run` dispatch
   stages the same assets as an Actions artifact without publishing.
   The independent compiler runs against native and binary64 interpreter
@@ -125,6 +151,10 @@ job is not target-execution evidence.
   ARMv7-under-QEMU execution, plus complete offline HTML builds and actual
   isolated Chromium graphics/audio/input/file/byte comparisons. It uploads
   matching runtime packs and single-file sample applications.
+- [`linux-desktop-sdk.yml`](../.github/workflows/linux-desktop-sdk.yml): manual
+  verification of one Linux desktop SDK target. The selected native job
+  builds reproducible archives, runs the integrity checks and installs the
+  archive offline. It uploads the archive and install receipt together.
 
 The integration checks that stay in Brickwright cover the GUI packaging, the
 generator round trips, the controller profiles, CAD physics and the production
@@ -220,14 +250,23 @@ staging below remain required for a release cut.
 
 ## Cutting a release
 
-1. Set `package.json` `version` to the release version (for example `0.1.0`)
-   on `main`, and let CI pass.
+1. Prepare the version and matching changelog on `main`, then run the
+   [source-package inventory check](#verify-the-source-package-before-a-release).
+   Replay the [native file-record tests](../tests/compiler-file-record-native.test.mjs)
+   with the pinned headless BBCSDL build. They exchange files in both directions
+   and check exact bytes after mixed byte and record writes.
 2. Dry run: `gh workflow run ci.yml --ref main -f release_dry_run=true`. Check
    that the `release` job is green and that the `crispbasic-release-<sha>`
-   artifact holds the desktop packages for all six targets, the flat WASM
-   files, `crispbasic-wasm-crisplib.tar.gz` and `SHA256SUMS`.
-   Dispatching against an existing version tag also only stages assets; manual
-   dispatch never publishes, and omitting `release_dry_run` skips release staging.
+   artifact holds the IDE packages for all six targets, the flat WASM
+   files, `crispbasic-wasm-crisplib.tar.gz` and `SHA256SUMS`. It also
+   holds `crispbasic-linux-x64.tar.gz`, `crispbasic-linux-arm64.tar.gz`,
+   both SDK install receipts and `verify-linux-sdk.mjs`. The two Linux
+   IDE jobs build and verify these SDKs from their existing SDL builds.
+   The rehearsal also checks the source package and changelog. It retains the
+   Linux native, WASM and portable CLI gates and all six IDE builds. The
+   standalone macOS and Windows compiler jobs and the compiled board jobs
+   run on tag pushes and ordinary full qualification dispatches. A dry run
+   dispatched against an existing tag stages assets without publishing.
 3. Tag that same commit and push the tag:
    `git tag -a v0.1.0 -m "CrispBASIC 0.1.0" <sha> && git push origin v0.1.0`.
    The tag run rebuilds, qualifies and publishes the release. It refuses a tag

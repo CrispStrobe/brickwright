@@ -32,9 +32,13 @@
 // - Slot and token bytes are refused to raw memory access: the reference
 //   would read its own list and program text, which compiled programs do
 //   not have.
-// Same admission as raw-memory.mjs admitRawMemory (kept local: raw-memory.mjs
-// imports this module).
-function admitRawMemory(parser, t, feature) {
+// Native routine addresses use raw-memory admission. WASM dispatch uses its
+// own checked handles and the logical HIMEM rules for library lifetime.
+export function admitRoutine(parser, t, feature) {
+    if (parser.wasmTarget && !parser.guest) {
+        parser.memoryProfile(t);
+        return;
+    }
     if (parser.memoryRefusal !== null)
         parser.error(parser.memoryRefusal.replace(/^PAGE and HIMEM need/, `${feature} needs`), t, 'unsupported-memory-profile');
     parser.memoryToken ??= t;
@@ -81,7 +85,7 @@ export function parseIndirectCall(parser) {
     const t = parser.tokens[parser.i++];
     if (!isOperator(parser.token, '(') || !adjacent(t, parser.token))
         parser.error(`${t.value} must be followed directly by a name or by (`, t, 'syntax');
-    admitRawMemory(parser, t, 'indirect PROC/FN call');
+    admitRoutine(parser, t, 'indirect PROC/FN call');
     parser.i++;
     const pointer = cellPointer(parser) ?? parser.expression();
     parser.expect(')');
@@ -327,6 +331,91 @@ static void cb_routine_mismatch(int routine, int fn_site, int arguments) {
 }
 `;
 
+export const wasmRoutineRuntime = String.raw`
+/* Compiled BASIC handles in the gap between the keyboard queue and the
+ * program text region. Slots and RETURN definition values are distinct.
+ * No indirect call reads C pointers or executes bytes from guest memory. */
+#define CB_WASM_ROUTINE_BASE INT64_C(0x03001000)
+#define CB_WASM_ROUTINE_LIMIT INT64_C(0x03800000)
+static uint64_t cb_wasm_routine_generation;
+static int64_t cb_wasm_routine_issued[2][CB_ROUTINE_COUNT];
+static void cb_wasm_routine_error(int code, const char *message) {
+    cb_basic_error(code, cb_string_value((const unsigned char *)message, strlen(message)));
+}
+static int64_t cb_wasm_routine_integer(cb_value value) {
+    if (value.string) {
+        cb_release(value);
+        cb_wasm_routine_error(6, "Type mismatch");
+    }
+    const cb_real number = value.number;
+    if (value.integer) return value.whole;
+    if (!(number >= -9223372036854775808.0L && number < 9223372036854775808.0L))
+        cb_wasm_routine_error(20, "Number too big");
+    return (int64_t)number;
+}
+static void cb_routine_refuse(const char *reason, int routine) {
+    char message[256];
+    snprintf(message, sizeof message, "%s%s", reason, routine >= 0 ? cb_routine_names[routine] : "");
+    cb_wasm_routine_error(255, message);
+}
+static void cb_routine_installed(int unit) {
+    (void)unit;
+    cb_routine_scanned = 1;
+}
+static void cb_routine_discard(void) {
+    cb_routine_scanned = 0;
+    cb_wasm_routine_generation++;
+    for (int routine = 0; routine < CB_ROUTINE_COUNT; routine++) {
+        if (cb_routine_units[routine] < 0) continue;
+        cb_wasm_routine_issued[0][routine] = 0;
+        cb_wasm_routine_issued[1][routine] = 0;
+    }
+}
+static void cb_routine_require(int routine) {
+    int visible = cb_routine_scanned;
+#ifdef CB_HAS_LIBRARIES
+    if (cb_routine_units[routine] >= 0 && !cb_library_installed[cb_routine_units[routine]]) visible = 0;
+#endif
+    if (!visible) cb_wasm_routine_error(29, "No such FN/PROC");
+}
+static int64_t cb_wasm_routine_handle(int routine, int definition) {
+    cb_routine_require(routine);
+    const uint64_t generation = cb_routine_units[routine] < 0 ? 0 : cb_wasm_routine_generation;
+    const uint64_t index = generation * CB_ROUTINE_COUNT + (unsigned)routine;
+    const uint64_t offset = 8 * index + (definition ? 4 : 0);
+    if (offset >= CB_WASM_ROUTINE_LIMIT - CB_WASM_ROUTINE_BASE)
+        cb_wasm_routine_error(0, "No room");
+    const int64_t handle = CB_WASM_ROUTINE_BASE + (int64_t)offset;
+    cb_wasm_routine_issued[definition][routine] = handle;
+    return handle;
+}
+static int64_t cb_routine_address(int routine) { return cb_wasm_routine_handle(routine, 0); }
+static int64_t cb_routine_value(int routine) { return cb_wasm_routine_handle(routine, 1); }
+static void cb_routine_written(int routine, int64_t loaded, cb_value value) {
+    if (cb_wasm_routine_integer(value) != loaded)
+        cb_routine_refuse("a RETURN parameter changed the compiled routine definition: ", routine);
+}
+static int cb_wasm_routine_decode(int64_t address, int definition) {
+    if (definition && !address) {
+        cb_routine_scanned = 1;
+        cb_wasm_routine_error(29, "No such FN/PROC");
+    }
+    if (address < CB_WASM_ROUTINE_BASE || address >= CB_WASM_ROUTINE_LIMIT || (address & 7) != (definition ? 4 : 0))
+        cb_wasm_routine_error(8, "Address out of range");
+    const uint64_t index = (uint64_t)(address - CB_WASM_ROUTINE_BASE) / 8;
+    const int routine = (int)(index % CB_ROUTINE_COUNT);
+    if (cb_wasm_routine_issued[definition][routine] != address)
+        cb_wasm_routine_error(8, "Address out of range");
+    return routine;
+}
+static int cb_routine_at(int64_t address) { return cb_wasm_routine_decode(address, 0); }
+static int cb_routine_at_value(int64_t value) { return cb_wasm_routine_decode(value, 1); }
+static void cb_routine_mismatch(int routine, int fn_site, int arguments) {
+    if (cb_routine_fn[routine] != fn_site || !arguments) cb_wasm_routine_error(16, "Syntax error");
+    cb_wasm_routine_error(31, "Incorrect arguments");
+}
+`;
+
 /** The generator's routine table: definitions whose address or DEF pointer
  * the program can obtain. */
 export function resolveRoutine(gen, node) {
@@ -375,14 +464,16 @@ export function collectRoutines(gen, roots) {
 export function indirectCall(gen, e) {
     const fnSite = e.kind === 'indirect-call';
     const selector = gen.fresh('routine');
+    const integer = gen.parser.wasmTarget ? 'cb_wasm_routine_integer' : 'cb_raw_integer';
+    const errorRoutine = gen.parser.wasmTarget ? 'cb_wasm_routine_error' : 'cb_raw_error';
     if (e.pointer.kind === 'routine-cell') {
         const target = e.pointer.target;
         if (target.kind === 'variable') gen.emit(`cb_ensure(&${gen.name(target)});`);
         const value = gen.expression(target);
-        gen.emit(`int ${selector} = cb_routine_at_value(cb_raw_integer(${value}));`);
+        gen.emit(`int ${selector} = cb_routine_at_value(${integer}(${value}));`);
     } else {
         const value = gen.expression(e.pointer);
-        gen.emit(`int ${selector} = cb_routine_at(cb_raw_integer(${value}));`);
+        gen.emit(`int ${selector} = cb_routine_at(${integer}(${value}));`);
     }
     const result = fnSite ? gen.fresh('indirect_result') : null;
     if (result) gen.emit(`cb_value ${result} = cb_integer_value(0);`);
@@ -394,7 +485,7 @@ export function indirectCall(gen, e) {
         const count = def.params.length, given = e.args.length;
         if (!given && count) return;
         if (given && !count) {
-            gen.emit(`case ${index}: cb_raw_error(16, "Syntax error"); break;`);
+            gen.emit(`case ${index}: ${errorRoutine}(16, "Syntax error"); break;`);
             return;
         }
         const mark = gen.lines.length, indent = gen.indent;
@@ -440,5 +531,5 @@ function mismatch(gen, def, e) {
         const value = gen.expression(argument);
         gen.emit(`(void)${parameter.name.endsWith('$') ? 'cb_text' : 'cb_number'}(${value}); cb_release(${value});`);
     }
-    gen.emit('cb_raw_error(31, "Incorrect arguments");');
+    gen.emit(`${gen.parser.wasmTarget ? 'cb_wasm_routine_error' : 'cb_raw_error'}(31, "Incorrect arguments");`);
 }

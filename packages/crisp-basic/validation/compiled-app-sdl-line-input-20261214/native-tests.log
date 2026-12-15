@@ -1,0 +1,35 @@
+▶ INPUT parses shared numeric and quoted fields, preserves prompts and leaves later GET bytes queued
+  ✔ matches the independent pinned BBCSDL interpreter (115.297446ms)
+✔ INPUT parses shared numeric and quoted fields, preserves prompts and leaves later GET bytes queued (11896.324322ms)
+▶ editable INPUT LINE matches the pinned insertion, deletion, cursor and Ctrl-U behavior
+  ✔ matches the independent pinned BBCSDL interpreter (147.841012ms)
+✔ editable INPUT LINE matches the pinned insertion, deletion, cursor and Ctrl-U behavior (11585.803162ms)
+▶ line input ignores LF, commits each Enter once and preserves empty lines and subsequent GET
+  ✔ matches the independent pinned BBCSDL interpreter (146.199282ms)
+✔ line input ignores LF, commits each Enter once and preserves empty lines and subsequent GET (14860.599804ms)
+▶ Insert toggles overtype and insertion using renderer state and matches the pinned editor
+  ✔ matches the independent pinned BBCSDL interpreter (131.025559ms)
+✔ Insert toggles overtype and insertion using renderer state and matches the pinned editor (16875.462472ms)
+▶ UTF-8 cursor and deletion operate on characters while compiled INPUT retains exact bytes
+  ✔ matches the independent pinned BBCSDL interpreter (351.345431ms)
+✔ UTF-8 cursor and deletion operate on characters while compiled INPUT retains exact bytes (15756.177961ms)
+▶ the 255-byte line bound ignores end overflow and preserves pinned insertion at a full line
+  ✔ matches the independent pinned BBCSDL interpreter (235.235673ms)
+✔ the 255-byte line bound ignores end overflow and preserves pinned insertion at a full line (35062.290346ms)
+▶ Escape abandons a partially edited line, flushes stale input and permits fresh input in the BASIC handler
+  ✔ matches the independent pinned BBCSDL interpreter (3073.600156ms)
+✔ Escape abandons a partially edited line, flushes stale input and permits fresh input in the BASIC handler (50391.296215ms)
+✔ unhandled Escape during INPUT exits with BASIC failure after joining the worker (35804.068431ms)
+✔ window close cancels active INPUT without committing a partial line or entering BASIC error recovery (41446.799169ms)
+▶ the shipped form descriptor completes with edited fields and its production executable relocates and closes at INPUT
+  ✔ matches the independent pinned BBCSDL interpreter (480.727464ms)
+✔ the shipped form descriptor completes with edited fields and its production executable relocates and closes at INPUT (41012.30235ms)
+✔ unsupported screen-copy input stops the provider explicitly without BASIC recovery or interpreter fallback (23538.939032ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 298500.014961

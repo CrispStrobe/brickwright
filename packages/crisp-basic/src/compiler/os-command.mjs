@@ -135,17 +135,16 @@ export function parseKeyCommand(argument) {
  *   (revision 5 operation 40); its state (VDU, sound, fonts, spool file,
  *   timer, keys) lives there.
  * files: filesystem commands. Native programs with hosted file I/O run an
- *   independent port of the reference code; WASM programs, whose only
- *   filesystem is the graphics host's, forward them like `host`.
+ *   independent port of the reference code. WASM sends these commands to
+ *   the graphics host except for deletion in the opted-in managed workspace.
  * settings: interpreter flags whose only admitted value is the default
  *   (*HEX 32, *FLOAT 40) and the ignored *TV. *LOWERCASE sets the run-time
  *   flag (liston bit 3) that the compiled number and keyword readers test.
  * catalogue: *DIR. The reference prints the listing with its own outchr(),
  *   so the layout follows the interpreter's COUNT and WIDTH, which a compiled
- *   program keeps itself. Only native programs with hosted file I/O run it:
- *   an independent port of the reference code, printing through the
- *   program's own output. A graphics host would format with its own COUNT
- *   and WIDTH, so the command is never forwarded.
+ *   program keeps itself. Hosted native and opted-in managed WASM targets
+ *   share the formatter. Managed WASM also keeps SPOOL output in its file
+ *   workspace so the compiled producer can read it.
  * process: *RUN (and the RUN fallback for an unmatched name) runs the
  *   reference's system() on a native POSIX host with file I/O: in the SDL
  *   renderer's interpreter (operation 40) for a graphics program, in the

@@ -30,9 +30,11 @@ export async function discoverEmCorpus(target) {
         } catch (error) {
             if (!(error instanceof CompileError) || expected.has(id)) throw error;
             const diagnostic = error.diagnostics[0];
-            if (isAssemblyFixture(sourcePath) || id === 'file:examples/electron-starter/intro.bas') {
+            if (isAssemblyFixture(sourcePath) || id === 'file:examples/electron-starter/intro.bas' ||
+                id === 'file:examples/compiler/interactive-function-key.bas') {
                 // Require the exact reviewed diagnostic and position for these
-                // machine-specific examples, including the SDL launcher.
+                // machine/host-specific examples, including the SDL launcher
+                // and function-key expansion's guarded VDU status byte.
                 const reviewed = compileFixture({id, filename, source}, {target});
                 assert.equal(reviewed.status, 'expected-refusal', id);
                 assert.deepEqual(diagnostic, reviewed.diagnostics[0], id);
