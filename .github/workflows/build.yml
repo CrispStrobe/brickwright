@@ -166,6 +166,7 @@ jobs:
   # Classify PR files before selecting the source, integrated, or browser jobs.
   # The requested tier and the source scope are independent.
   scope:
+    if: github.event.pull_request.draft != true
     name: change scope
     permissions:
       contents: read
@@ -256,7 +257,7 @@ jobs:
   basic:
     name: source checks
     needs: scope
-    if: needs.scope.outputs.basic == 'true'
+    if: "${{ (needs.scope.outputs.basic == 'true') && github.event.pull_request.draft != true }}"
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -278,7 +279,7 @@ jobs:
   # the event selected it. Label events have their own optional job results.
   full-ci-gate:
     name: full CI requested
-    if: always() && github.event_name == 'pull_request'
+    if: "${{ (always() && github.event_name == 'pull_request') && github.event.pull_request.draft != true }}"
     needs: [scope, guard, basic, build, unit, corpus, browser, fpga-surface, arcade-numeric-authoring]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -355,6 +356,7 @@ jobs:
   # PRs are never superseded by this: the check is main-only and defaults to
   # running everything.
   guard:
+    if: github.event.pull_request.draft != true
     name: superseded check
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -384,7 +386,7 @@ jobs:
   unit:
     name: unit (${{ matrix.shard }}/8)
     needs: scope
-    if: needs.scope.outputs.fast == 'true'
+    if: "${{ (needs.scope.outputs.fast == 'true') && github.event.pull_request.draft != true }}"
     strategy:
       fail-fast: false
       matrix:
@@ -1004,7 +1006,7 @@ jobs:
         build_editor	${{ steps['build_editor'].outcome }}	${{ steps['build_editor'].conclusion }}
         gui_build_manifest	${{ steps['gui_build_manifest'].outcome }}	${{ steps['gui_build_manifest'].conclusion }}
         gui_pages_upload	${{ steps['gui_pages_upload'].outcome }}	${{ steps['gui_pages_upload'].conclusion }}
-    if: needs.scope.outputs.fast == 'true'
+    if: "${{ (needs.scope.outputs.fast == 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1740,35 +1742,7 @@ jobs:
   # rejects with a run that has no jobs at all.
   browser:
     needs: [guard, scope]
-    if: needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.browser == 'true'
-    # TWO SHARDS OF ONE BODY. The gates below took 13–15 min in series (two
-    # dispatch runs, 2026-09-06: labwired heavy tier 140 s, 8086 benchmark 107 s,
-    # no-engine-artifact 46 s, AVR offline bench 34 s, debugger recording 30 s,
-    # then ~250 s of everything else) while build took 5.5 and corpus 2.2, so
-    # the run's verdict waited on this job by ~8 min. Each shard installs,
-    # builds and serves for itself (~120 s of runner time, not wall time) and
-    # runs the gates whose `if:` names it: `matrix.shard == 'heavy'` on the five
-    # long ones, `'light'` on the rest. THAT CLAUSE IS THE SHARD LIST — there is
-    # no second list to keep in agreement; test/browser-gate-shards.test.mjs and
-    # the audit step both parse these lines and fail by name on a gate with no
-    # clause (would run in every shard, and upload-artifact v4 refuses the second
-    # artifact of a name), two clauses, a clause naming a shard the matrix lacks
-    # (would never run, and stay green), an empty shard, or a companion step
-    # (upload, follow-up) whose clause differs from its gate's.
-    #
-    # fail-fast is OFF on purpose: the shards are independent, and a red heavy
-    # cancelling light would (a) report light as `cancelled` — the very signal
-    # this fleet misread for a day when the job was hitting its own ceiling —
-    # and (b) leave light's gates neither run nor cleanly skipped for the audit.
-    # The Measure step (workflow_dispatch only, ~90 s) is on light4; on a manual
-    # run that is instrumentation, not a regression in that shard's time.
-    #
-    # SPLIT 2026-12-09: heavy became heavy + heavy2 and light became light +
-    # light2..light4. Run 48399075797 hit the 30-min ceiling in both, with 24
-    # heavy and 113 light gate clauses never reached. Each cut sits at a gate, so
-    # its companions moved with it; no moved step reads a step left behind. The
-    # scope job folds NEED_HEAVY2 into heavy and NEED_LIGHT2..4 into light, and
-    # verify-vercel-main-checks requires the new jobs too.
+    if: "${{ (needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.browser == 'true') && github.event.pull_request.draft != true }}"
     name: browser (${{ matrix.shard }})
     strategy:
       fail-fast: false
@@ -5061,7 +5035,7 @@ jobs:
 
   corpus:
     needs: scope
-    if: needs.scope.outputs.fast == 'true'
+    if: "${{ (needs.scope.outputs.fast == 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -5114,7 +5088,7 @@ jobs:
   fpga-surface:
     name: fpga surface (flag-on)
     needs: [guard, scope]
-    if: needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.fpga == 'true'
+    if: "${{ (needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.fpga == 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -5241,7 +5215,7 @@ jobs:
 
   arcade-numeric-authoring:
     name: Arcade numeric authoring (official build)
-    if: needs.build.result == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request')
+    if: "${{ (needs.build.result == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request')) && github.event.pull_request.draft != true }}"
     needs: build
     runs-on: ubuntu-latest
     # A normal run takes 7-9 minutes; a hung browser step otherwise holds
@@ -5387,7 +5361,7 @@ jobs:
     # Both were hit while adding `guard`. Reordered and moved rather than widening
     # either regex: one keeps deploy tied to the job that produced its artifact,
     # the other keeps browser acceptance a hard requirement for publication.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.guard.outputs.superseded != 'true'
+    if: "${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.guard.outputs.superseded != 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     permissions:
       contents: read       # the compare API, for the ordering guard
@@ -5460,7 +5434,7 @@ jobs:
     # would otherwise send this job to smoke-test somebody else's tree and
     # report the verdict against ours — a green that means nothing, or worse, a
     # red attributed to the wrong commit.
-    if: needs.deploy.outputs.deployed == 'true'
+    if: "${{ (needs.deploy.outputs.deployed == 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     # Smoke-test the deployed site in a headless browser. Catches GUI-breaking
     # regressions that pass all static guards — the unknown-cause class.

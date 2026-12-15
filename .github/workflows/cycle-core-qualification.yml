@@ -24,6 +24,7 @@ on:
       - 'test/cycle-browser-receipt.test.mjs'
       - 'test/cycle-candidate-decision.test.mjs'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/cycle-core-qualification.yml'
       - 'scripts/qualify-cycle-candidates.mjs'
@@ -48,6 +49,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
   contracts:
+    if: github.event.pull_request.draft != true
     # Cheap, dependency-free policy verdict before GitHub spends minutes on
     # four external checkouts, native/WASM compilers and Chromium.
     runs-on: ubuntu-latest
@@ -60,7 +62,7 @@ jobs:
         run: node --test test/cycle-core-qualification.test.mjs test/cycle-browser-receipt.test.mjs test/cycle-candidate-decision.test.mjs
 
   qualify:
-    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cycle-core')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cycle-core')) }}
+    if: "${{ (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cycle-core')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cycle-core'))) && github.event.pull_request.draft != true }}"
     needs: contracts
     runs-on: ubuntu-latest
     timeout-minutes: 45

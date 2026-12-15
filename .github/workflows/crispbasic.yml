@@ -151,6 +151,7 @@ on:
       - 'package-lock.json'
       - '.github/workflows/crispbasic.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'packages/crisp-basic/**'
       - 'overlay/scratch-gui/src/lib/crispbasic-*.js'
@@ -305,6 +306,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
   picobb:
+    if: github.event.pull_request.draft != true
     name: Electron Starter on the emulated PicoBB
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -334,6 +336,7 @@ jobs:
         run: node scripts/verify-electron-pico.mjs
 
   electron-cpc:
+    if: github.event.pull_request.draft != true
     name: Electron Starter on the open CPC 6128
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -382,7 +385,7 @@ jobs:
           retention-days: 7
 
   compiler:
-    if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}
+    if: "${{ (github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic'))) && github.event.pull_request.draft != true }}"
     name: Locked C99 compiler assets and editor action
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -410,7 +413,7 @@ jobs:
           node --test test/crispbasic-compiler*.test.mjs test/code-device-languages.test.mjs
 
   native:
-    if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}
+    if: "${{ (github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic'))) && github.event.pull_request.draft != true }}"
     name: Native ${{ matrix.arch }}
     strategy:
       fail-fast: false
@@ -443,6 +446,7 @@ jobs:
       - name: Run the standalone example
         run: node bin/crispbasic.mjs examples/structured.bas --json
   wasm:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -579,7 +583,7 @@ jobs:
         run: npm run test:crisplib-circuit
 
   portable-cli:
-    if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}
+    if: "${{ (github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic'))) && github.event.pull_request.draft != true }}"
     name: Portable CLI ${{ matrix.runner }}
     needs: wasm
     strategy:
@@ -608,6 +612,7 @@ jobs:
         run: node --test tests/cli-options.test.mjs tests/board-target-cli.test.mjs tests/wasm-cli.test.mjs tests/board-targets-wasm.test.mjs
 
   production:
+    if: github.event.pull_request.draft != true
     # This gate consumes the exact runtime already qualified above. It builds
     # and drives the complete webpack app; the focused React harness remains
     # a separate, faster test of editor/adapter lifecycle edge cases.
