@@ -119,29 +119,56 @@ static void apply_path_node(unsigned slot, struct movement_animation *animation,
     move_along_path(slot, target.x, target.y);
 }
 
-static void update_movement_animation(unsigned slot, struct movement_animation *animation, uint64_t delta) {
-    if (!animation->initialized) {
-        animation->start = animation->last = sprite_path_point(slot);
-        animation->initialized = true;
+static void update_movement_animation(unsigned slot, struct movement_animation *animation,
+        uint64_t delta, unsigned depth) {
+    if (animation->phase == PATH_IDLE) {
+        if (!animation->initialized) {
+            animation->start = animation->last = sprite_path_point(slot);
+            animation->initialized = true;
+        }
+        animation->elapsed += delta;
+        animation->phase = PATH_ADVANCE;
     }
-    animation->elapsed += delta;
+    const uint64_t order = animation->order;
     const double index = floor(animation->elapsed / animation->interval);
     const unsigned next = index < animation->count ? (unsigned)index : animation->count;
-    while (animation->index < next) {
-        apply_path_node(slot, animation, animation->interval);
-        animation->last = sprite_path_point(slot);
-        animation->index++;
-    }
-    if (animation->index < animation->count) {
-        apply_path_node(slot, animation, fmod((double)animation->elapsed, animation->interval));
-    } else if (animation->loop) {
-        animation->elapsed = 0;
-        animation->index = 0;
-        animation->initialized = false;
-        animation->control = (struct path_point){0};
-        game_write_coordinate(slot, ARCADE_COORD_X, animation->origin.x, 0);
-        game_write_coordinate(slot, ARCADE_COORD_Y, animation->origin.y, 0);
-    } else {
-        animation->path = NULL;
+    // A tile handler can suspend after any position write. Resume with
+    // the post-write work and keep this frame's path time.
+    while (sprites[slot].alive && animation->path && animation->order == order && !hud.game_over) {
+        switch (animation->phase) {
+        case PATH_ADVANCE:
+            if (animation->index < next) {
+                animation->phase = PATH_FINISH_NODE;
+                apply_path_node(slot, animation, animation->interval);
+            } else if (animation->index < animation->count) {
+                animation->phase = PATH_FINISH_FRAME;
+                apply_path_node(slot, animation, fmod((double)animation->elapsed, animation->interval));
+            } else if (animation->loop) {
+                animation->elapsed = 0;
+                animation->index = 0;
+                animation->initialized = false;
+                animation->control = (struct path_point){0};
+                animation->phase = PATH_RESET_Y;
+                game_write_coordinate(slot, ARCADE_COORD_X, animation->origin.x, 0);
+            } else {
+                animation->path = NULL;
+            }
+            break;
+        case PATH_FINISH_NODE:
+            animation->last = sprite_path_point(slot);
+            animation->index++;
+            animation->phase = PATH_ADVANCE;
+            break;
+        case PATH_RESET_Y:
+            animation->phase = PATH_FINISH_FRAME;
+            game_write_coordinate(slot, ARCADE_COORD_Y, animation->origin.y, 0);
+            break;
+        case PATH_FINISH_FRAME:
+            animation->phase = PATH_IDLE;
+            return;
+        case PATH_IDLE:
+            return;
+        }
+        if (!depth && tile_frame_suspended) return;
     }
 }

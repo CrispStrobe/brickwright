@@ -1258,7 +1258,6 @@ game_continue_after_tile_move(${resume});`));
             if (form.arguments.length < 3 || form.arguments.length > 4) {
                 refuse(form, 'Expected a sprite, movement path, duration and optional loop setting.');
             }
-            if (tileDialogs) refuse(form, 'Movement animations require tile handlers that do not open dialogs.');
             const [sprite, path, duration, loop] = call(form, form.arguments.length);
             const ref = managedSpriteRef(sprite, scope);
             const slot = ref ?? namedSprite(sprite, 'Expected a named Arcade sprite to animate.', false, scope);

@@ -41,10 +41,12 @@ struct movement_animation {
     uint64_t elapsed, order;
     double interval;
     unsigned count, index;
+    enum { PATH_IDLE, PATH_ADVANCE, PATH_FINISH_NODE, PATH_RESET_Y, PATH_FINISH_FRAME } phase;
     bool loop, initialized;
 };
 
 static uint64_t animation_order;
+static bool tile_frame_suspended;
 
 static struct arcade_sprite {
     int width, height;
@@ -776,7 +778,17 @@ static void update_image_animation(unsigned slot, struct image_animation *animat
     if (sprites[slot].pixels != image->pixels) game_image(slot, image->width, image->height, image->pixels);
 }
 
-static void update_animations(unsigned depth, uint64_t delta) {
+struct animation_entry { unsigned slot; uint64_t order; bool movement; };
+
+struct animation_frame {
+    struct animation_entry entries[2 * MAX_SPRITES];
+    uint64_t delta;
+    unsigned count, index;
+    bool active;
+};
+static struct animation_frame root_animation_frame;
+
+static void begin_animation_frame(struct animation_frame *frame, unsigned depth, uint64_t delta) {
     if (missing_animation_target[depth].source) {
         SDL_SetError("%s:%d: Arcade image animation has no sprite",
             missing_animation_target[depth].source, missing_animation_target[depth].line);
@@ -785,40 +797,49 @@ static void update_animations(unsigned depth, uint64_t delta) {
 
     // MakeCode updates image and movement animations in registration order.
     // Order matters when an image changes the sprite's center.
-    struct animation_entry { unsigned slot; uint64_t order; bool movement; };
-    struct animation_entry active[2 * MAX_SPRITES];
-    unsigned count = 0;
+    frame->count = frame->index = 0;
+    frame->delta = delta;
+    frame->active = true;
+    struct animation_entry *entries = frame->entries;
     for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
         const struct arcade_sprite *sprite = &sprites[slot];
         if (!sprite->alive) continue;
         if (sprite->animations[depth].frames) {
-            active[count++] = (struct animation_entry){slot, sprite->animations[depth].order, false};
+            entries[frame->count++] = (struct animation_entry){slot, sprite->animations[depth].order, false};
         }
         if (sprite->movements[depth].path) {
-            active[count++] = (struct animation_entry){slot, sprite->movements[depth].order, true};
+            entries[frame->count++] = (struct animation_entry){slot, sprite->movements[depth].order, true};
         }
     }
-    for (unsigned index = 1; index < count; index++) {
-        const struct animation_entry entry = active[index];
+    for (unsigned index = 1; index < frame->count; index++) {
+        const struct animation_entry entry = entries[index];
         unsigned position = index;
-        while (position && active[position - 1].order > entry.order) {
-            active[position] = active[position - 1];
+        while (position && entries[position - 1].order > entry.order) {
+            entries[position] = entries[position - 1];
             position--;
         }
-        active[position] = entry;
+        entries[position] = entry;
     }
-    for (unsigned index = 0; index < count; index++) {
-        const struct animation_entry entry = active[index];
+}
+
+static void update_animations(struct animation_frame *frame, unsigned depth, uint64_t delta) {
+    if (!frame->active) begin_animation_frame(frame, depth, delta);
+    for (; frame->index < frame->count && !hud.game_over; frame->index++) {
+        const struct animation_entry entry = frame->entries[frame->index];
         struct arcade_sprite *sprite = &sprites[entry.slot];
         if (!sprite->alive) continue;
         if (entry.movement) {
             struct movement_animation *animation = &sprite->movements[depth];
-            if (animation->path && animation->order == entry.order) update_movement_animation(entry.slot, animation, delta);
+            if (animation->path && animation->order == entry.order) {
+                update_movement_animation(entry.slot, animation, frame->delta, depth);
+            }
+            if (!depth && tile_frame_suspended) return;
         } else {
             struct image_animation *animation = &sprite->animations[depth];
-            if (animation->frames && animation->order == entry.order) update_image_animation(entry.slot, animation, delta);
+            if (animation->frames && animation->order == entry.order) update_image_animation(entry.slot, animation, frame->delta);
         }
     }
+    frame->active = false;
 }
 
 static bool accepts_contact(const struct arcade_sprite *sprite) {
@@ -1251,7 +1272,6 @@ void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
     tile_overlap_handlers[tile_overlap_count++] = (struct tile_overlap_handler){kind, tile, callback};
 }
 
-static bool tile_frame_suspended;
 static void (*tile_startup_resume)(void);
 static struct {
     unsigned handlers, slot;
@@ -1722,7 +1742,7 @@ static struct {
     struct moving_sprite moving[MAX_SPRITES];
     unsigned count, index, stationary;
     int steps, step;
-    uint64_t processed, delta, restored_at, restart_at;
+    uint64_t processed, delta, restart_poll_origin, restart_at;
     bool active, remaining, restored;
     enum { MOTION_MOVE, MOTION_SCREEN_X, MOTION_SCREEN_Y, MOTION_FINISH } phase;
     struct motion_wall_response walls;
@@ -1731,6 +1751,10 @@ static struct {
     int x, y;
     int32_t vx, vy;
 } physics;
+
+static bool root_frame_in_progress(void) {
+    return physics.active || root_animation_frame.active;
+}
 
 static void begin_physics(uint64_t delta) {
     const int millis = delta < MAX_TIME_STEP ? (int)delta : MAX_TIME_STEP;
@@ -3467,7 +3491,8 @@ static void advance_dialog_frame(void) {
     dialog.frame_at = clock_millis;
     const unsigned depth = current_dialog_depth();
     advance_dialog_motion(depth, (int)smaller64(delta, MAX_TIME_STEP));
-    update_animations(depth, delta);
+    struct animation_frame frame = {0};
+    update_animations(&frame, depth, delta);
 }
 
 static void draw_dialog_frame(SDL_Renderer *renderer, unsigned page) {
@@ -3598,7 +3623,7 @@ static void run_resumed_fiber(struct arcade_fiber *fiber) {
 }
 
 static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog) {
-    if (physics.active || (dialog_busy() && !under_dialog)) {
+    if (root_frame_in_progress() || (dialog_busy() && !under_dialog)) {
         if (fiber == &frame_script) frame_music_ready = true;
         else schedule_fiber(fiber, clock_millis, false);
         return;
@@ -3787,7 +3812,7 @@ static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta
     if (physics.restored) {
         // The restored EventContext polls until the old worker has left
         // its frame callbacks before starting a fresh frame worker.
-        const uint64_t elapsed = millis - physics.restored_at;
+        const uint64_t elapsed = millis - physics.restart_poll_origin;
         physics.restart_at = millis + CONDITION_POLL_MS - elapsed % CONDITION_POLL_MS;
         physics.restored = false;
     }
@@ -3849,13 +3874,13 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         blocked_startup_resume = NULL;
         resume();
     }
-    if (frame_music_ready && !dialog_busy() && !physics.active && !hud.game_over) {
+    if (frame_music_ready && !dialog_busy() && !root_frame_in_progress() && !hud.game_over) {
         frame_music_ready = false;
         frame_script.run(&frame_script);
     }
     // Timed resumes can affect the next draw. During a frame's music wait,
     // independent scripts still run while the frame retains its state.
-    if (!dialog.active && !tile_frame_suspended && !physics.active && fiber_order &&
+    if (!dialog.active && !tile_frame_suspended && !root_frame_in_progress() && fiber_order &&
             (!frame_callbacks_pending || (frame_script.run && !dialog_busy()))) tick_fibers(millis, false);
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
@@ -3878,6 +3903,10 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     if (tile_frame_suspended || (frame_callbacks_pending && dialog_busy())) {
         frame_millis = millis;
         draw(renderer);
+        // Keep the last dialog image until the suspended animation frame resumes.
+        if (tile_frame_suspended && root_animation_frame.active) {
+            draw_dialog(renderer, &dialog, 1, dialog.drawn_page, false);
+        }
         return;
     }
     if (frame_callbacks_pending) {
@@ -3890,7 +3919,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         finish_frame(renderer, millis, physics.delta);
         return;
     }
-    if (!physics.active && physics.restart_at) {
+    if (!root_frame_in_progress() && physics.restart_at) {
         frame_millis = millis;
         if (millis < physics.restart_at) {
             draw(renderer);
@@ -3899,7 +3928,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         // The registered EventContext begins with a zero-delta frame.
         physics.restart_at = 0;
     }
-    if (!physics.active) {
+    if (!root_frame_in_progress()) {
         const uint64_t delta = millis - frame_millis;
         scene_millis += delta;
         if (tilemap) {
@@ -3913,7 +3942,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         begin_physics(delta);
     }
     frame_millis = millis;
-    resume_physics();
+    if (physics.active) resume_physics();
     const uint64_t delta = physics.delta;
     if (tile_frame_suspended) {
         advance_dialog_frame();
@@ -3921,14 +3950,19 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         return;
     }
     // Probe inputs can advance the frame without advancing physics time.
-    if (!overlap_grid.count && overlap_count) {
+    if (!root_animation_frame.active && !overlap_grid.count && overlap_count) {
         for (unsigned index = 0; index < draw_count; index++) {
             const unsigned slot = creation_order[index];
             insert_overlap_sprite(slot, sprites[slot].x_fp, sprites[slot].y_fp);
         }
         observe_overlaps();
     }
-    update_animations(0, delta);
+    update_animations(&root_animation_frame, 0, delta);
+    if (tile_frame_suspended) {
+        advance_dialog_frame();
+        draw_dialog_frame(renderer, dialog.page);
+        return;
+    }
     arcade_tick(scene_millis);
     if (dialog.active || frame_script.run) {
         frame_callbacks_pending = true;
@@ -4003,9 +4037,12 @@ static void update_dialog_input(void) {
                 // The restored dialog sees the same held buttons on its first update.
                 update_dialog_input();
             } else {
-                if (frame_callbacks_pending || (tile_frame_suspended && physics.active)) {
+                if (frame_callbacks_pending || (tile_frame_suspended && root_frame_in_progress())) {
                     physics.restored = true;
-                    physics.restored_at = clock_millis;
+                    // The new worker shares the dialog's condition poll while the
+                    // animation frame is still running.
+                    physics.restart_poll_origin = tile_frame_suspended && root_animation_frame.active ?
+                        dialog.poll_origin : clock_millis;
                 }
                 // Only the outer dialog owns the countdown and particle suspension.
                 if (hud.timer_active) hud.deadline += (int64_t)(clock_millis - dialog.opened_at);

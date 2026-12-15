@@ -1514,6 +1514,14 @@ animation.stopAnimation(animation.AnimationTypes.All, marker)
     assert.throws(() => lowerArcadeProbe(source.replace('h 15', 's 1 2 3 4')), /needs a preceding curve/);
 });
 
+test('Arcade compiles movement paths alongside a tile handler that opens a dialog', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-frame-dialog-game.ts', import.meta.url), 'utf8');
+    const withPath = source.replace('hero.vx = 450', 'animation.runMovementAnimation(hero, "h 3 h 16", 80, false)');
+    const c = lowerArcadeProbe(withPath, 'tile-movement.ts');
+    assert.match(c, /game_start_movement_animation\(0, arcade_movement_0, 2, \(double\)\(80\), false\)/);
+    assert.match(c, /game_hold_tile_dialog\(\)/);
+});
+
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {
     const source = `
         music.play(music.melodyPlayable(music.jumpUp), music.PlaybackMode.UntilDone)

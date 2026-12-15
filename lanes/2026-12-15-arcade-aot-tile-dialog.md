@@ -309,11 +309,23 @@ Run `node scripts/probes/arcade-linux-aot/verify-movement-animations.mjs
 <new-output-directory>` to verify path timing, looping, replacement,
 animation stop behavior and nested dialog suspension.
 
+## Tile dialogs during movement animations
+
+When a movement animation reaches a tile handler that opens a dialog,
+the current animation frame keeps its position in the path and its
+remaining animation updates. The frame resumes after the tile handlers
+finish, without replaying the position write or charging the time spent
+in the dialog to the animation. The restored worker starts on the shared
+condition poll, with zero elapsed time for its first frame.
+
+Run `node scripts/probes/arcade-linux-aot/verify-tile-movement-animations.mjs
+<new-output-directory>` to compare interruption at a path endpoint,
+mid-command contact, and the two-axis reset of a looping animation.
+
 ## Remaining work
 
 - Model direct destruction or kind changes on sprites in covered scenes.
-- Scope SVG arcs and movement animations that meet a tile handler that
-  suspends on a dialog.
+- Qualify SVG arc commands in movement paths.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.
