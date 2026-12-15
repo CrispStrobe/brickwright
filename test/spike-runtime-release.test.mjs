@@ -203,3 +203,12 @@ test('workflows: one source of pins, pinned actions, least privilege, pre-releas
         assert.ok(app.split('\n  spike-build:')[0].includes(`name: ${name}`), `the hit path re-exposes ${name}`);
     }
 });
+
+test('the macOS app freezes and verifies the signed Renode bytes', () => {
+    const app = read('.github/workflows/release.yml');
+    assert.match(app, /Import Apple certificates[\s\S]*?sign-spike-renode\.sh[\s\S]*?stage-spike-macos-resources\.mjs[\s\S]*?Build the Tauri app/);
+    const reseal = app.split('- name: Embed provisioning profile + re-sign')[1]
+        .split('- name: Build signed .pkg')[0];
+    assert.match(reseal, /ditto .*\/resources\/renode.*\n.*BW_RENODE_SHA256.*shasum -a 256 -c -/);
+    assert.doesNotMatch(reseal, /codesign --force[^\n]*--deep/);
+});

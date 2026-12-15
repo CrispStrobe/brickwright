@@ -159,19 +159,6 @@ jobs:
         with:
           name: spike-nuttx-package
           path: ${{ runner.temp }}/spike-nuttx
-      - name: Freeze SPIKE resources and compile-time pins (macOS)
-        if: matrix.os == 'xcode-27'
-        run: |
-          set -eu
-          tar -xzf "$RUNNER_TEMP/spike-renode/renode-spike-macos-osx-arm64.tar.gz" -C "$RUNNER_TEMP/spike-renode"
-          cat "$RUNNER_TEMP/spike-renode/provenance.json"
-          node scripts/stage-spike-macos-resources.mjs "$RUNNER_TEMP/spike-renode/renode" "$RUNNER_TEMP/spike-nuttx" "$GITHUB_WORKSPACE/.spike-macos"
-          node -e 'const p=require(process.argv[1]);for(const[k,v]of Object.entries(p))console.log(`${k}=${v}`)' "$GITHUB_WORKSPACE/.spike-macos/compile-pins.json" >> "$GITHUB_ENV"
-          echo "SPIKE_TAURI_CONFIG=$GITHUB_WORKSPACE/.spike-macos/tauri-config.json" >> "$GITHUB_ENV"
-      - name: Native SPIKE child-environment test (macOS)
-        if: matrix.os == 'xcode-27'
-        run: cargo test --manifest-path apps/tauri/src-tauri/Cargo.toml --lib renode_child_env
-
       # Mac App Store provisioning profile: not part of tauri-action's own
       # keychain setup, so install it to the standard Xcode lookup path
       # ourselves before the build.
@@ -221,6 +208,22 @@ jobs:
           fi
           echo "MACOS_APP_SIGN_ID=$APP_ID" >> "$GITHUB_ENV"
           echo "MACOS_PKG_SIGN_ID=$PKG_ID" >> "$GITHUB_ENV"
+
+      - name: Freeze SPIKE resources and compile-time pins (macOS)
+        if: matrix.os == 'xcode-27'
+        run: |
+          set -eu
+          tar -xzf "$RUNNER_TEMP/spike-renode/renode-spike-macos-osx-arm64.tar.gz" -C "$RUNNER_TEMP/spike-renode"
+          cat "$RUNNER_TEMP/spike-renode/provenance.json"
+          # Signing changes the Mach-O bytes that the Rust supervisor hashes.
+          bash scripts/macos/sign-spike-renode.sh "$RUNNER_TEMP/spike-renode/renode" \
+            "$RUNNER_TEMP/brickwright-ci.keychain-db" "$MACOS_APP_SIGN_ID"
+          node scripts/stage-spike-macos-resources.mjs "$RUNNER_TEMP/spike-renode/renode" "$RUNNER_TEMP/spike-nuttx" "$GITHUB_WORKSPACE/.spike-macos"
+          node -e 'const p=require(process.argv[1]);for(const[k,v]of Object.entries(p))console.log(`${k}=${v}`)' "$GITHUB_WORKSPACE/.spike-macos/compile-pins.json" >> "$GITHUB_ENV"
+          echo "SPIKE_TAURI_CONFIG=$GITHUB_WORKSPACE/.spike-macos/tauri-config.json" >> "$GITHUB_ENV"
+      - name: Native SPIKE child-environment test (macOS)
+        if: matrix.os == 'xcode-27'
+        run: cargo test --manifest-path apps/tauri/src-tauri/Cargo.toml --lib renode_child_env
 
       - name: Build the Tauri app (+ draft release on tags)
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
@@ -272,35 +275,10 @@ jobs:
           cp apps/tauri/src-tauri/entitlements.plist /tmp/merged-entitlements.plist
           /usr/libexec/PlistBuddy -c "Merge /tmp/profile-entitlements.plist" /tmp/merged-entitlements.plist
 
-          codesign --force --deep --strict --timestamp --options runtime \
-            --entitlements /tmp/merged-entitlements.plist \
-            --sign "$MACOS_APP_SIGN_ID" \
-            "$APP_PATH"
-
-          # SPIKE runtime under Contents/Resources/renode: --deep does not cover
-          # Resources, so sign every nested Mach-O there individually, then the
-          # Renode host as an app-sandbox + inherit child, then re-seal the app
-          # (without --deep, so the child keeps its own entitlements).
+          # Restore the pre-signed runtime bytes before sealing the parent bundle.
           RENODE_DIR="$APP_PATH/Contents/Resources/renode"
-          test -x "$RENODE_DIR/renode"
-          # Mac App Store validation requires app-sandbox on EVERY executable
-          # (90296; 0.1.29's .NET `createdump` helper failed it), so helper
-          # executables get the same sandbox + inherit child entitlements as the
-          # host; libraries are signed without entitlements, as before.
-          find "$RENODE_DIR" -type f ! -path "$RENODE_DIR/renode" -print0 | while IFS= read -r -d '' f; do
-            kind=$(file -b "$f")
-            case "$kind" in
-              Mach-O*executable*)
-                codesign --force --timestamp --options runtime \
-                  --entitlements apps/tauri/src-tauri/entitlements-renode-child.plist \
-                  --sign "$MACOS_APP_SIGN_ID" "$f" ;;
-              Mach-O*)
-                codesign --force --timestamp --options runtime --sign "$MACOS_APP_SIGN_ID" "$f" ;;
-            esac
-          done
-          codesign --force --timestamp --options runtime \
-            --entitlements apps/tauri/src-tauri/entitlements-renode-child.plist \
-            --sign "$MACOS_APP_SIGN_ID" "$RENODE_DIR/renode"
+          ditto "$GITHUB_WORKSPACE/.spike-macos/resources/renode" "$RENODE_DIR"
+          printf '%s  %s\n' "$BW_RENODE_SHA256" "$RENODE_DIR/renode" | shasum -a 256 -c -
           codesign --force --strict --timestamp --options runtime \
             --entitlements /tmp/merged-entitlements.plist \
             --sign "$MACOS_APP_SIGN_ID" \
