@@ -211,8 +211,16 @@ declarations, the same CLI and two optional WASM modules with their sources.
 A clean offline Node 22 installation matched UART, registers and RAM across
 the CLI and API fixture runs. Windowless macOS WebKit ran the installed
 Worker with and without WASM initialization. Deno resolved both type exports.
-Registry publishing, standalone binaries and the graphical player remain open.
+Registry publishing and standalone binaries remain open.
 [386 PC package and installation commands](https://github.com/CrispStrobe/bw-board/blob/21717f13149fdce46f0e8a5a0f79d50fde0a628c/packages/pc-emulator/README.md)
+
+Version 0.2 adds a static 386 player to the installed package. It uses
+the functional Worker for local BIOS and disk boot, CGA/VGA display,
+keyboard input, serial output and floppy export. The installed player
+passed the windowless WebKit probe using a timer for display refresh.
+Native installers and integration into the Brickwright Machines dialog
+remain open.
+[386 browser player and test commands](https://github.com/CrispStrobe/bw-board/blob/fe4793ecbbbb049c38fe9de44020c56eabb02753/packages/pc-emulator/README.md#browser-player)
 
 ## Licensing and release evidence
 
