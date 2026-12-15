@@ -155,3 +155,17 @@ test('P21 browser CLI writes a terminal receipt when Playwright launch fails', (
         rmSync(directory, {recursive: true, force: true});
     }
 });
+
+test('P21 times the first painted textarea in the page, not by Playwright polling', () => {
+    const source = readFileSync(new URL('../scripts/verify-pseudocode-importer-activation.mjs', import.meta.url), 'utf8');
+    const activate = source.slice(source.indexOf('startedAt = await page.evaluate('), source.indexOf("stage = 'activate';"));
+    // The frame loop is armed from the same start point, before the click.
+    assert.match(activate, /const start = performance\.now\(\);/);
+    assert.match(activate, /querySelectorAll\('textarea, \.cm-editor'\)/);
+    assert.match(activate, /requestAnimationFrame\(\(\) => \{ probe\.surfacePaintedAt = performance\.now\(\); \}\)/,
+        'the reading is the first frame callback after the frame that showed the surface');
+    assert.ok(source.indexOf('startedAt = await page.evaluate(') < source.indexOf('await tab.click();'));
+    assert.match(source, /durationMs: start === null \|\| paintedAt === null \? null : paintedAt - start,/);
+    assert.match(source, /polledMs: start === null \? null : readyAt - start,/);
+    assert.match(source, /waitForFunction\(\(\) => window\.__BW_P21_CODE_PERF__\.surfacePaintedAt !== null,\s*null, \{polling: 'raf'/);
+});
