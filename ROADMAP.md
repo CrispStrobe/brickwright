@@ -13,6 +13,20 @@
 - [ ] **EMBED-4.** Package CARDIAC, CP1 and Microtronic trainers, circuit
   simulation and authoring, then the RV32 machine and MCU adapter contracts.
 
+- [ ] **EMBED-5.** Release a shared ESM API, CLI and browser worker with
+  external and Brickwright parity fixtures.
+- [ ] **EMBED-6.** Qualify Node/V8 and Deno binaries on macOS, Linux and
+  Windows with no separately installed runtime.
+- [ ] **EMBED-7.** Benchmark Bun and QuickJS with matching workloads and
+  audit their distribution dependencies.
+- [ ] **EMBED-8.** Qualify Porffor native builds for standalone 6502/65C02
+  and Z80 after conformance and bus-trace parity.
+- [ ] **EMBED-9.** Ship the browser player and Tauri installers, then qualify
+  additional desktop architectures and mobile builds separately.
+- [ ] **EMBED-10.** Compare real x86 guests across runtime candidates.
+  FreeDOS functional parity is recorded. Repeat timing comparisons on a quiet
+  host and add TOPBENCH and Whetstone before changing the default.
+
 See the [candidate inventory and release criteria](docs/REUSABLE-EMULATORS.md).
 
 ## Native graphical app programme

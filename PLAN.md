@@ -9,6 +9,26 @@ existing x86 worker, and test the same package in Brickwright. Use an existing
 supplier repository until an independent release boundary is proven. Audit
 licenses and contributions before applying MPL 2.0 to new packages.
 
+- **EMBED-5.** Define the versioned ESM/TypeScript API, CLI and browser
+  worker. Qualify W65C02 and NMOS 6502 first, then Z80. Done when an external
+  consumer and Brickwright use the same release and pass the same fixture.
+- **EMBED-6/7.** Qualify standalone Node/V8 and Deno deliverables, then
+  measure Bun/JavaScriptCore and QuickJS on the same fixtures. Done when
+  runtime choice is backed by guest parity, size, startup, steady throughput
+  and clean-target runs.
+- **EMBED-8.** Evaluate Porffor's native AOT path with the unchanged 6502
+  and Z80 cores. Done when the generated C is reproducible and the compiled
+  fixture matches the reference CPU and bus traces on every advertised target.
+- **EMBED-9.** Package the embeddable player and release platform binaries.
+  Done when the shared session API drives both standalone and Brickwright
+  surfaces, and each installer passes signed release and clean-machine checks.
+- **EMBED-10.** Qualify the functional x86 worker and runtime choices with
+  real guests. Done when repeated FreeDOS, TOPBENCH and Whetstone runs agree
+  on guest outcomes and provide valid baseline and candidate comparisons.
+
+See the [acceptance matrix](docs/REUSABLE-EMULATORS.md#standalone-package-and-runtime-roadmap)
+for the scope, license checks and packaging targets for each task.
+
 ## NES and Amiga — scoped native guest roadmap, 14 December 2026
 
 The [cross-project NES/Amiga roadmap](docs/NES-AMIGA-ROADMAP.md) scopes RETRO-00–04, NES-01–07 and AMIGA-01–09 with exact owners, dependencies and measurable gates. All new guest tasks open. Reuse released LLVM-MOS, revived ACK 6502 and 68000/Musashi, CrispBASIC and CrispLogo C generation, existing SDL/Arcade AOT and Code source-stepper; do not redo them. P0: NROM/OCS machine and artifact contracts, TetaNES/vAmiga core audits, base-68000 bare image/minimal ROM, extend existing MOS pack, split portable Arcade runtime and add shared debugger adapters. Then qualify CrispLib services, compact BASIC/Logo and constrained Arcade guest output; HUNK/OS and expanded mappers/other languages separately. Scratch C backend stays NA-03d; modern NA/CBAPP packages remain independent. Original media only, no proprietary ROMs or silent license expansion. Supplier plans are linked from the shared roadmap.
