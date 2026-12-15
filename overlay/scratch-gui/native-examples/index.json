@@ -29592,5 +29592,90 @@
       "introDE": "crisplib-continuous-button/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 Shift registers, display, and analog input · ACK EM BASIC",
+      "de": "CrispLib STC89 Schieberegister, Anzeige und Analogeingang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stc89-gpio-peripherals/ack-basic.ihx",
+      "intro": "crisplib-stc89-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stc89-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 Shift registers, display, and analog input · CrispBASIC",
+      "de": "CrispLib STC89 Schieberegister, Anzeige und Analogeingang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stc89-gpio-peripherals/crispbasic.ihx",
+      "intro": "crisplib-stc89-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stc89-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-peripherals-logo",
+    "title": {
+      "en": "CrispLib STC89 Shift registers, display, and analog input · CrispLogo",
+      "de": "CrispLib STC89 Schieberegister, Anzeige und Analogeingang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stc89-gpio-peripherals/logo.ihx",
+      "intro": "crisplib-stc89-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stc89-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib STC89 Shift registers, display, and analog input · Cowgol",
+      "de": "CrispLib STC89 Schieberegister, Anzeige und Analogeingang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stc89-gpio-peripherals/cowgol.ihx",
+      "intro": "crisplib-stc89-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stc89-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-peripherals-pascal",
+    "title": {
+      "en": "CrispLib STC89 Shift registers, display, and analog input · ACK Pascal",
+      "de": "CrispLib STC89 Schieberegister, Anzeige und Analogeingang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "rom": "crisplib-stc89-gpio-peripherals/pascal.ihx",
+      "intro": "crisplib-stc89-gpio-peripherals/intro.md",
+      "introDE": "crisplib-stc89-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

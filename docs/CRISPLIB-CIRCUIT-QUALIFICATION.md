@@ -3120,3 +3120,21 @@ done
 ```
 
 [Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-spi-device-cards.md)
+
+### Combined shift registers, display, and TMP36 on STC89C52RC
+
+**Shift registers, display, and analog input** now offers all ten board
+choices in the Circuit picker. The STC89 fixture fits the 74HC595,
+74HC165, seven-segment display and MCP3008/TMP36 on eight Port 1 pins.
+A shared clock serves the two registers and the ADC. The 595 output
+latch holds the display during ADC reads. The keypad remains a
+separate STC89 example.
+
+The five new images ran 25 wired simulator cases: two cold boots with
+a live TMP36 change, a steady-input gallery run, a wrong shift-input
+strap, and grounded ADC DOUT for each language. Chromium opened all
+five STC89 language choices from the shared Circuit card. An edited
+CrispBASIC ZIP rebuilt through SDCC, imported into the same circuit,
+and replayed with the revised serial output and the expected ADC codes.
+[Wiring and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-gpio-peripherals.md#combined-digital-and-analog-workbench) ·
+[Firmware hashes and results](https://github.com/CrispStrobe/CrispLib/blob/main/reports/stc89-combined-gpio-qualification.md)

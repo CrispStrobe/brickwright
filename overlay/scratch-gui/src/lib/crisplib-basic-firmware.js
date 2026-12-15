@@ -222,6 +222,7 @@ const stc89Profiles = [
     ['button-led', 'Button and LED', 'Taster und LED', 'gpio-motor'],
     ['l293d', 'L293D motor', 'L293D-Motor', 'gpio-motor'],
     ['shift-registers', 'Shift registers and seven-segment digit', 'Schieberegister und Siebensegmentanzeige'],
+    ['gpio-peripherals', 'Shift registers, seven-segment digit and TMP36', 'Schieberegister, Siebensegmentanzeige und TMP36'],
     ...standaloneBasicGpioLessons,
     ...standaloneShiftAdcDevices.filter(([scenario]) => scenario !== 'tmp36'),
     ['tmp36', 'TMP36 temperature', 'TMP36-Temperatur'],

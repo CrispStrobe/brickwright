@@ -1,0 +1,980 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "shift",
+      "kind": "74hc595",
+      "x": 460,
+      "y": 150,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "ser",
+        "srclk",
+        "rclk",
+        "srclr",
+        "oe",
+        "qa",
+        "qb",
+        "qc",
+        "qd",
+        "qe",
+        "qf",
+        "qg",
+        "qh"
+      ],
+      "params": {}
+    },
+    {
+      "id": "r0",
+      "kind": "resistor",
+      "x": 700,
+      "y": 80,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led0",
+      "kind": "led",
+      "x": 770,
+      "y": 80,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r1",
+      "kind": "resistor",
+      "x": 780,
+      "y": 150,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led1",
+      "kind": "led",
+      "x": 850,
+      "y": 150,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r2",
+      "kind": "resistor",
+      "x": 780,
+      "y": 300,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led2",
+      "kind": "led",
+      "x": 850,
+      "y": 300,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r3",
+      "kind": "resistor",
+      "x": 700,
+      "y": 370,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led3",
+      "kind": "led",
+      "x": 770,
+      "y": 370,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r4",
+      "kind": "resistor",
+      "x": 620,
+      "y": 300,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led4",
+      "kind": "led",
+      "x": 690,
+      "y": 300,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r5",
+      "kind": "resistor",
+      "x": 620,
+      "y": 150,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led5",
+      "kind": "led",
+      "x": 690,
+      "y": 150,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r6",
+      "kind": "resistor",
+      "x": 700,
+      "y": 225,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led6",
+      "kind": "led",
+      "x": 770,
+      "y": 225,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "inputShift",
+      "kind": "74hc165",
+      "x": 460,
+      "y": 65,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "qh",
+        "clk",
+        "shldb",
+        "clkinh",
+        "ser",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h"
+      ],
+      "params": {}
+    },
+    {
+      "id": "r7",
+      "kind": "resistor",
+      "x": 790,
+      "y": 427,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led7",
+      "kind": "led",
+      "x": 860,
+      "y": 427,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "P1.0",
+        "P1.1",
+        "P1.2",
+        "P1.3",
+        "P1.4",
+        "P1.5",
+        "P1.6",
+        "P1.7"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    },
+    {
+      "id": "adc",
+      "kind": "mcp3008",
+      "x": 880,
+      "y": 460,
+      "terminals": [
+        "vcc",
+        "vref",
+        "gnd",
+        "clk",
+        "din",
+        "dout",
+        "csb",
+        "ch0"
+      ],
+      "params": {}
+    },
+    {
+      "id": "temp",
+      "kind": "tmp36",
+      "x": 1070,
+      "y": 455,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "out"
+      ],
+      "params": {}
+    },
+    {
+      "id": "adcSelectPullup",
+      "kind": "resistor",
+      "x": 1010,
+      "y": 435,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.0"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "ser"
+      }
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "srclk"
+      }
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.1"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "rclk"
+      }
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "srclr"
+      }
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "shift",
+        "terminal": "oe"
+      }
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "shift",
+        "terminal": "qa"
+      },
+      "to": {
+        "part": "r0",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "r0",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led0",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "led0",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "shift",
+        "terminal": "qb"
+      },
+      "to": {
+        "part": "r1",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "r1",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led1",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "led1",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "shift",
+        "terminal": "qc"
+      },
+      "to": {
+        "part": "r2",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "r2",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led2",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "led2",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "shift",
+        "terminal": "qd"
+      },
+      "to": {
+        "part": "r3",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "r3",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led3",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "led3",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "shift",
+        "terminal": "qe"
+      },
+      "to": {
+        "part": "r4",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "r4",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led4",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w24",
+      "from": {
+        "part": "led4",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "shift",
+        "terminal": "qf"
+      },
+      "to": {
+        "part": "r5",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "r5",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led5",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "led5",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "shift",
+        "terminal": "qg"
+      },
+      "to": {
+        "part": "r6",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w29",
+      "from": {
+        "part": "r6",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led6",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w30",
+      "from": {
+        "part": "led6",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w31",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w33",
+      "from": {
+        "part": "inputShift",
+        "terminal": "qh"
+      },
+      "to": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      }
+    },
+    {
+      "id": "w34",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "w35",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.5"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "shldb"
+      }
+    },
+    {
+      "id": "w36",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "clkinh"
+      }
+    },
+    {
+      "id": "w37",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "ser"
+      }
+    },
+    {
+      "id": "w38",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w39",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "w40",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "c"
+      }
+    },
+    {
+      "id": "w41",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "d"
+      }
+    },
+    {
+      "id": "w42",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "e"
+      }
+    },
+    {
+      "id": "w43",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "f"
+      }
+    },
+    {
+      "id": "w44",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "g"
+      }
+    },
+    {
+      "id": "w45",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "h"
+      }
+    },
+    {
+      "id": "w64",
+      "from": {
+        "part": "shift",
+        "terminal": "qh"
+      },
+      "to": {
+        "part": "r7",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w65",
+      "from": {
+        "part": "r7",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led7",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "w66",
+      "from": {
+        "part": "led7",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w54",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "temp",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w55",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "temp",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w56",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w57",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w58",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vref"
+      }
+    },
+    {
+      "id": "w59",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "w60",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.3"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "w61",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.4"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "dout"
+      }
+    },
+    {
+      "id": "w62",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    },
+    {
+      "id": "w63",
+      "from": {
+        "part": "temp",
+        "terminal": "out"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch0"
+      }
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adcSelectPullup",
+        "terminal": "a"
+      }
+    },
+    {
+      "from": {
+        "part": "adcSelectPullup",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    }
+  ]
+}

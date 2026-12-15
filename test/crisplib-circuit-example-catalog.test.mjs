@@ -134,7 +134,8 @@ test('the STC89 gallery packages five native images and artwork for each wired b
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const part of ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad', '74hc595', '74hc165', 'seven-segment',
+    for (const part of ['button-led', 'l293d', 'shift-registers', 'gpio-peripherals', 'tmp36', 'keypad', '74hc595', '74hc165',
+        'seven-segment',
         'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
         const prefix = `crisplib-stc89-${part}`;
@@ -368,6 +369,12 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.equal(variant.nativeByDevice.eater6502.machinePreset,
                 ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
         }
+    }
+    const combinedGpio = cardsById.get('crisplib-gpio-peripherals');
+    for (const variant of combinedGpio.variants) {
+        const route = resolveCrispLibGalleryChoice(combinedGpio, {device: 'stc89c52rc', variant: variant.id});
+        assert.equal(route.example.files.circuit, 'crisplib-stc89-gpio-peripherals/circuit.json');
+        assert.ok(route.example.files.rom.endsWith('.ihx'));
     }
     for (const family of ['gpio-motor', 'gpio-peripherals', 'motor']) {
         const card = cardsById.get(`crisplib-${family}`);

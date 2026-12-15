@@ -26,6 +26,7 @@ const [profile, path, ...options] = process.argv.slice(2);
 const scenario = options.find(option => !option.startsWith('--')) ?? 'gpio-peripherals';
 const singleBoot = options.includes('--cold-boot');
 const stc89 = profile === 'stc89';
+const stcCombo = stc89 && scenario === 'gpio-peripherals';
 const z80 = profile === 'z80';
 const viaPreset = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const via = Boolean(viaPreset);
@@ -209,6 +210,7 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
             const adc = board.getDeviceState('adc');
             if (!adc._haveCfg) lastSample = false;
             if (adc._haveCfg && adc._pos >= 2 && !lastSample) {
+                if (stcCombo) assert.equal(lastLatch, 0, 'ADC clocks must leave the display latch unchanged');
                 adcCodes.push(adc._result);
                 volts.push([board.nodeVoltage(ch0), board.nodeVoltage(reference)]);
                 lastSample = true;
@@ -311,6 +313,7 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
     assert.equal(/^LIVE[ -]OK\r?\n/m.test(output), changeInputs && hasAdc, JSON.stringify(receipt));
     if (keypad) assert.deepEqual(sampledRows, [...rows, ...rows]);
     if (!hasAdc) return receipt;
+    if (stcCombo) assert.equal(read(pinFor(6)), 1, 'MCP3008 must be deselected at the end');
     assert.ok(warmCodes.includes(adcCodes[0]), JSON.stringify(receipt));
     assert.deepEqual(adcCodes, [adcCodes[0], changeInputs ? coldCode : adcCodes[0]]);
     for (const [v, wanted] of volts.map(([input, ref], i) => [[input, ref], [i && changeInputs ? 0.4 : 0.75, referenceVolts]]))

@@ -517,10 +517,13 @@ needs a compatible wiring, pin budget, and firmware image.
   edited CrispBASIC export round trips. The replay measured LED current
   and verified power-off while the LED was lit.
   [Continuous button results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#continuous-button-and-led-across-ten-board-choices)
-- [ ] Extend the combined GPIO and motor, shift-registers, and digital
-  and analog workbenches. Verify their individual signals and output
-  states in one running program. Keep each existing standalone card
-  available for smaller boards or single-device exercises.
+- [x] Extend the digital and analog workbench to all ten board choices.
+  Verified 25 wired STC89 runs across five languages, all five new
+  picker routes, and an edited CrispBASIC export round trip.
+  [Combined workbench results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-shift-registers-display-and-tmp36-on-stc89c52rc)
+- [ ] Extend the combined GPIO and motor and shift-only workbenches.
+  Verify their individual signals and output states in one running
+  program. Keep the existing standalone cards for single-device lessons.
 - [ ] Extend the combined I²C peripherals, I²C sensor snapshots, and
   mixed SPI/I²C workbenches. Verify address and voltage compatibility,
   bus recovery, and each display or sensor result. Add a chip and

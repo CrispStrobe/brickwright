@@ -15871,6 +15871,41 @@
       "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
       "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
       "bytes": 74863
+    },
+    "crisplib-stc89-gpio-peripherals-ack-basic": {
+      "source": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "input": "8a4539afacb498b3565fbfb5fa073feb7b26a829f62471187fe070403300035b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bb91f7c939fd6e8d030d42b5f2017451e5b170ac87abcb378f35e0af1a315f93.svg",
+      "bytes": 34804
+    },
+    "crisplib-stc89-gpio-peripherals-cowgol": {
+      "source": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "input": "8a4539afacb498b3565fbfb5fa073feb7b26a829f62471187fe070403300035b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bb91f7c939fd6e8d030d42b5f2017451e5b170ac87abcb378f35e0af1a315f93.svg",
+      "bytes": 34804
+    },
+    "crisplib-stc89-gpio-peripherals-crispbasic": {
+      "source": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "input": "8a4539afacb498b3565fbfb5fa073feb7b26a829f62471187fe070403300035b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bb91f7c939fd6e8d030d42b5f2017451e5b170ac87abcb378f35e0af1a315f93.svg",
+      "bytes": 34804
+    },
+    "crisplib-stc89-gpio-peripherals-logo": {
+      "source": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "input": "8a4539afacb498b3565fbfb5fa073feb7b26a829f62471187fe070403300035b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bb91f7c939fd6e8d030d42b5f2017451e5b170ac87abcb378f35e0af1a315f93.svg",
+      "bytes": 34804
+    },
+    "crisplib-stc89-gpio-peripherals-pascal": {
+      "source": "crisplib-stc89-gpio-peripherals/circuit.json",
+      "input": "8a4539afacb498b3565fbfb5fa073feb7b26a829f62471187fe070403300035b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "bb91f7c939fd6e8d030d42b5f2017451e5b170ac87abcb378f35e0af1a315f93.svg",
+      "bytes": 34804
     }
   }
 }

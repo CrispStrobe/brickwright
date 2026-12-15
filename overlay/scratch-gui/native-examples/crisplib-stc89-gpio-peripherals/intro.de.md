@@ -1,0 +1,1 @@
+Starte das Programm, um ein LED-Muster zu setzen, ein Acht-Bit-Wort zu lesen, eine Hexadezimalziffer anzuzeigen und den TMP36 über einen MCP3008 auszulesen. Die Bausteine teilen sich das Taktsignal auf P1.2. Die Konsole zeigt bei Erfolg `BUS OK`.
