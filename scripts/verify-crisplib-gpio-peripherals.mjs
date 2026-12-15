@@ -30,19 +30,22 @@ const z80 = profile === 'z80';
 const viaPreset = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const via = Boolean(viaPreset);
 const retro = stc89 || z80 || via;
+const dedicatedShifts = retro && ['74hc595', '74hc165', 'seven-segment'].includes(scenario);
 const pico2 = profile === 'pico2';
 const microbit = profile === 'microbit-v2';
 const stm32 = profile === 'stm32f030' || profile === 'stm32g030';
 assert.ok(path && (retro || microbit || pico2 || stm32 || ['uno', 'nano', 'pico'].includes(profile)) &&
     (scenario === 'gpio-peripherals' || ((retro || stm32) && scenario === 'keypad') ||
-        (stc89 && ['shift-registers', 'tmp36'].includes(scenario))),
-    'Usage: node scripts/verify-crisplib-gpio-peripherals.mjs uno|nano|pico|pico2|stm32f030|stm32g030|microbit-v2|stc89|z80|eater|gpascal FIRMWARE [keypad|shift-registers|tmp36] [--cold-boot]');
+        dedicatedShifts || (retro && scenario === 'tmp36') || (stc89 && scenario === 'shift-registers')),
+    'Usage: node scripts/verify-crisplib-gpio-peripherals.mjs uno|nano|pico|pico2|stm32f030|stm32g030|microbit-v2|stc89|z80|eater|gpascal FIRMWARE [keypad|shift-registers|74hc595|74hc165|seven-segment|tmp36] [--cold-boot]');
 const pico = profile === 'pico';
 const raspberry = pico || pico2;
 const f030 = profile === 'stm32f030';
 const logic = scenario !== 'keypad';
-const hasShift = logic && scenario !== 'tmp36';
-const hasAdc = logic && scenario !== 'shift-registers';
+const combinedShift = scenario === 'gpio-peripherals' || scenario === 'shift-registers';
+const hasShiftInput = combinedShift || scenario === '74hc165';
+const hasShiftOutput = combinedShift || scenario === '74hc595' || scenario === 'seven-segment';
+const hasAdc = scenario === 'gpio-peripherals' || scenario === 'tmp36';
 const keypad = (!retro && !stm32 && !microbit) || !logic;
 const firmware = await readFile(path);
 const image = retro || stm32 ? {image: new Uint8Array(firmware)} :
@@ -169,12 +172,12 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
             const pin = localPin(name);
             if (!wired.has(pin)) return;
             setBoardPin(qualifiedPin(pin), mode, high);
-            if (hasShift && pin === load && !high) loadWasLow = true;
-            if (hasShift && pin === load && (mode === 'pushpull' || stc89) && high && !loadHigh && (!stc89 || loadWasLow)) {
+            if (hasShiftInput && pin === load && !high) loadWasLow = true;
+            if (hasShiftInput && pin === load && (mode === 'pushpull' || stc89) && high && !loadHigh && (!stc89 || loadWasLow)) {
                 loadHigh = true;
                 inputBits.push(read(serial));
             }
-            if (hasShift && pin === clock) {
+            if (hasShiftInput && pin === clock) {
                 if (loadHigh && high && !clkHigh && inputBits.length < 8) inputBits.push(read(serial));
                 clkHigh = high;
             }
@@ -190,12 +193,12 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
                 }
             }
             if (!logic) return;
-            const latch = hasShift && board.getDeviceState('shift').latchReg;
-            if (hasShift && latch !== lastLatch) {
+            const latch = hasShiftOutput && board.getDeviceState('shift').latchReg;
+            if (hasShiftOutput && latch !== lastLatch) {
                 lastLatch = latch;
                 let lit = 0;
                 for (let bit = 0; bit < 8; bit++) {
-                    const current = via ? Math.abs(board.branchCurrent('r' + bit, 'a')) :
+                    const current = via || scenario === 'seven-segment' ? Math.abs(board.branchCurrent('r' + bit, 'a')) :
                         -board.branchCurrent('led' + bit, 'anode');
                     if (current > 0.0005) lit |= 1 << bit;
                 }
@@ -281,26 +284,29 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
         assert.deepEqual(sampledRows, [...rows, ...rows]);
         return receipt;
     }
-    if (hasShift) assert.deepEqual(inputBits, [badInput ? 0 : 1, 0, 1, 0, 0, 1, 0, 1], JSON.stringify(receipt));
+    if (hasShiftInput) assert.deepEqual(inputBits, [badInput ? 0 : 1, 0, 1, 0, 0, 1, 0, 1], JSON.stringify(receipt));
     if (badInput) {
         assert.match(output, /^BUS[ -]ERROR/m, JSON.stringify(receipt));
         assert.deepEqual(adcCodes, []);
-        assert.deepEqual(patterns, [[165, 165]]);
+        assert.deepEqual(patterns, hasShiftOutput ? [[165, 165]] : []);
         return receipt;
     }
     if (badMiso) {
         assert.match(output, /^BUS[ -]ERROR/m, JSON.stringify(receipt));
-        if (hasShift) assert.deepEqual(patterns, [[165, 165], [119, 119], [0, 0]]);
+        if (hasShiftOutput) assert.deepEqual(patterns, [[165, 165], [119, 119], [0, 0]]);
         assert.equal(adcCodes.length, 1);
         assert.ok(warmCodes.includes(adcCodes[0]));
         return receipt;
     }
     assert.match(output, /^BUS[ -]OK\r?\n/m, JSON.stringify(receipt));
-    if (hasShift) {
-        assert.deepEqual(patterns, [[165, 165], [119, 119], [0, 0]]);
+    if (hasShiftOutput) {
+        const [expected, timedTransitions] = scenario === '74hc595' ? [[[165, 165]], 0] :
+            scenario === 'seven-segment' ? [[[119, 119], [0, 0], [119, 119]], 1] :
+                [[[165, 165], [119, 119], [0, 0]], 2];
+        assert.deepEqual(patterns, expected);
         const minimumDelay = z80 ? 95 : 99;
-        assert.ok(patternTimes[1] - patternTimes[0] >= minimumDelay && patternTimes[2] - patternTimes[1] >= minimumDelay,
-            JSON.stringify(receipt));
+        for (let index = 0; index < timedTransitions; index++)
+            assert.ok(patternTimes[index + 1] - patternTimes[index] >= minimumDelay, JSON.stringify(receipt));
     }
     assert.equal(/^LIVE[ -]OK\r?\n/m.test(output), changeInputs && hasAdc, JSON.stringify(receipt));
     if (keypad) assert.deepEqual(sampledRows, [...rows, ...rows]);
@@ -319,7 +325,7 @@ if (singleBoot) {
     assert.deepEqual(await replay(), coldBoot);
     const gallery = await replay({changeInputs: false});
     console.log(JSON.stringify({profile, scenario, coldBoot, gallery,
-        ...(hasShift ? {wrongInput: await replay({badInput: true})} : {}),
+        ...(hasShiftInput ? {wrongInput: await replay({badInput: true})} : {}),
         ...(!logic ? {shortedKey: await replay({shortKey: true, changeInputs: false})} : {}),
         ...(hasAdc && (raspberry || stm32 || microbit || retro) ? {groundedMiso: await replay({badMiso: true, changeInputs: false})} : {})
     }));

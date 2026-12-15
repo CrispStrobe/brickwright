@@ -1,0 +1,175 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 270,
+      "y": 170,
+      "terminals": [
+        "gp2",
+        "gp3",
+        "gp4",
+        "gp5",
+        "gp14",
+        "gp15",
+        "gp16",
+        "gp17",
+        "3v3",
+        "gnd_1"
+      ],
+      "params": {}
+    },
+    {
+      "id": "keypad",
+      "kind": "keypad_4x4",
+      "x": 165,
+      "y": 380,
+      "terminals": [
+        "r0",
+        "r1",
+        "r2",
+        "r3",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "params": {
+        "pressed": 9
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      }
+    },
+    {
+      "id": "w46",
+      "from": {
+        "part": "pico",
+        "terminal": "gp2"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r0"
+      }
+    },
+    {
+      "id": "w47",
+      "from": {
+        "part": "pico",
+        "terminal": "gp3"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r1"
+      }
+    },
+    {
+      "id": "w48",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r2"
+      }
+    },
+    {
+      "id": "w49",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r3"
+      }
+    },
+    {
+      "id": "w50",
+      "from": {
+        "part": "pico",
+        "terminal": "gp14"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c0"
+      }
+    },
+    {
+      "id": "w51",
+      "from": {
+        "part": "pico",
+        "terminal": "gp15"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c1"
+      }
+    },
+    {
+      "id": "w52",
+      "from": {
+        "part": "pico",
+        "terminal": "gp16"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c2"
+      }
+    },
+    {
+      "id": "w53",
+      "from": {
+        "part": "pico",
+        "terminal": "gp17"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c3"
+      }
+    }
+  ]
+}

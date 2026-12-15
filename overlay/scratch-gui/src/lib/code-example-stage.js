@@ -287,6 +287,8 @@ const basicSimulatorEntry = (lesson, {machine, profile, engine}) => {
 
 const crispLibLessons = [
     {id: 'gpio', title: {en: 'CrispLib button and GPIO', de: 'CrispLib-Taster und GPIO'}},
+    {id: 'gpio-input', title: {en: 'CrispLib raw button input', de: 'CrispLib-Tastereingang'}},
+    {id: 'gpio-output', title: {en: 'CrispLib digital LED output', de: 'CrispLib-LED-Ausgang'}},
     {id: 'pwm', title: {en: 'CrispLib LED PWM', de: 'CrispLib-LED-PWM'}},
     {id: 'motor', title: {en: 'CrispLib L293D motor', de: 'CrispLib-L293D-Motor'}},
     {id: 'pcf8574', title: {en: 'CrispLib PCF8574 expander', de: 'CrispLib-PCF8574-Porterweiterung'}},

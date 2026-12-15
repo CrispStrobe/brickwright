@@ -1,0 +1,213 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "stm32",
+      "kind": "stm32f030",
+      "x": 190,
+      "y": 235,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "pa0",
+        "pa1",
+        "pa2",
+        "pa3",
+        "pa4",
+        "pa5",
+        "pa6",
+        "vcc2",
+        "pa9"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 290,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 410,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "current",
+      "kind": "ina219",
+      "x": 675,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "vin_p",
+        "vin_n"
+      ],
+      "params": {
+        "current_mA": -125,
+        "shuntOhms": 0.1,
+        "busVoltage": 4.8
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "supply-pos-current-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-current-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "level-lv1-current-scl",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullScl-b-MCU-P1.6",
+      "from": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "pa0"
+      }
+    },
+    {
+      "id": "level-lv2-current-sda",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullSda-b-MCU-P1.7",
+      "from": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "pa1"
+      }
+    },
+    {
+      "id": "pico-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vdd"
+      }
+    },
+    {
+      "id": "pico-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vss"
+      }
+    },
+    {
+      "id": "stm32-vdda",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vdda"
+      }
+    }
+  ]
+}

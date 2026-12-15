@@ -1,0 +1,356 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "adc",
+      "kind": "mcp3008",
+      "x": 470,
+      "y": 460,
+      "terminals": [
+        "vcc",
+        "vref",
+        "gnd",
+        "clk",
+        "din",
+        "dout",
+        "csb",
+        "ch0",
+        "ch1",
+        "ch2",
+        "ch3"
+      ],
+      "params": {}
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_nano",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "5v",
+        "d11",
+        "d12",
+        "d13",
+        "d9",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "adcSelectPullup",
+      "kind": "resistor",
+      "x": 600,
+      "y": 435,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "input0Hi",
+      "kind": "resistor",
+      "x": 620,
+      "y": 280,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input0Lo",
+      "kind": "resistor",
+      "x": 620,
+      "y": 350,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input3Hi",
+      "kind": "resistor",
+      "x": 740,
+      "y": 280,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input3Lo",
+      "kind": "resistor",
+      "x": 740,
+      "y": 350,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 3000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w56",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w57",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w58",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vref"
+      }
+    },
+    {
+      "id": "w59",
+      "from": {
+        "part": "avr",
+        "terminal": "d13"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "w60",
+      "from": {
+        "part": "avr",
+        "terminal": "d11"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "w61",
+      "from": {
+        "part": "avr",
+        "terminal": "d12"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "dout"
+      }
+    },
+    {
+      "id": "w62",
+      "from": {
+        "part": "avr",
+        "terminal": "d9"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adcSelectPullup",
+        "terminal": "a"
+      }
+    },
+    {
+      "from": {
+        "part": "adcSelectPullup",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    },
+    {
+      "id": "GND-gnd-adc-ch1",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch1"
+      }
+    },
+    {
+      "id": "GND-gnd-adc-ch2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch2"
+      }
+    },
+    {
+      "id": "VCC-vcc-input0Hi-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "input0Hi",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "input0Hi-b-input0Lo-a",
+      "from": {
+        "part": "input0Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "input0Lo",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "input0Lo-b-GND-gnd",
+      "from": {
+        "part": "input0Lo",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "input0Hi-b-adc-ch0",
+      "from": {
+        "part": "input0Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch0"
+      }
+    },
+    {
+      "id": "VCC-vcc-input3Hi-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "input3Hi",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "input3Hi-b-input3Lo-a",
+      "from": {
+        "part": "input3Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "input3Lo",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "input3Lo-b-GND-gnd",
+      "from": {
+        "part": "input3Lo",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "input3Hi-b-adc-ch3",
+      "from": {
+        "part": "input3Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch3"
+      }
+    },
+    {
+      "id": "avr-ground",
+      "from": {
+        "part": "avr",
+        "terminal": "gnd2"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "avr-supply",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "5v"
+      }
+    }
+  ]
+}

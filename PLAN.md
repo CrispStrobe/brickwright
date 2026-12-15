@@ -546,6 +546,78 @@ and its exact board route have passed their supplier replay.
 - [x] Compile and run native CrispLogo on STC89 through the same two gallery fixtures. [MCS-51 build and replay results](https://github.com/CrispStrobe/CrispLib/blob/40518af/docs/stc89-circuit.md)
 - [ ] The installed package records board, compiler, CrispLib and image revisions. The gallery and per-device documentation advertise the same completed cells, and the wider five-language work remains tracked until its remaining native cells pass.
 
+#### Extend the standalone button, LED, and PWM cards
+
+**Scope.** Keep the five lessons on shared gallery cards. Provide matching
+schematics, named CrispLib calls, and native firmware for each chip choice.
+Extend board coverage in batches that can be replayed independently.
+
+**Definition of done**
+
+- [x] Qualify Pico and Pico 2, STM32F030 and STM32G030, and Uno R3 and classic
+  Nano across all five lessons and consumers. For each new route, confirm the
+  picker opens the matching schematic and image, cold-boot the firmware, and
+  measure GPIO state and LED current. Rebuild and replay an edited CrispBASIC
+  ZIP for each board and lesson.
+  [Uno and Nano results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-uno-r3-and-classic-nano)
+- [x] Qualify micro:bit V2 for all five lessons with the LabWired breakout
+  fixture. Check active-low input, simulated bounce and live release, LED
+  current, PWM duty and period, and a low output after the last pulse.
+  Verified 25 new picker routes, 75 wired runs, and five edited ZIPs.
+  [Micro:bit V2 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-microbit-v2)
+- [x] Qualify the 65C02/W65C22 lessons with both the Eater and G-Pascal
+  memory maps. Check the external pull-up, LED current, Timer 1 ticks,
+  PWM waveforms and final low state. Verified 25 picker routes, 75 wired
+  runs, and five edited ZIPs.
+  [65C02 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-65c02-with-w65c22)
+- [x] Qualify the Z80/CP/M lessons with the port 0x41 input buffer and
+  port 0x40 output latch. Verify 25 picker routes, 75 wired runs, and five
+  edited ZIPs. Measure the PWM waveform and check invalid arguments and
+  the 0% and 100% duty cases.
+  [Z80 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-z80cpm)
+- [x] Qualify all five lessons on STC89C52RC. Verify 25 picker routes, 75
+  wired runs, and five edited ZIPs. Check button transitions, inverter and
+  LED current, PWM timing, and stable output after the program completes.
+  [STC89 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-stc89c52rc)
+
+#### Finish the standalone servo and pressure sensor board choices
+
+**Scope.** Keep RC servo and BMP280 on shared cards. Add the separate
+native images and schematics for 65C02 with W65C22 and Z80/CP/M.
+
+- [x] Add both RC servo routes and all five languages. Verify ten
+  picker paths, 30 wired runs, five W65C22 timer-stall runs, and two
+  edited CrispBASIC project round trips.
+  [Servo results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#rc-servo-on-65c02-and-z80cpm)
+- [x] Add both BMP280 routes. Verified ten chip and language choices,
+  60 wired runs, and two edited CrispBASIC ZIPs. The reference firmware
+  reads address 0x77. The edited projects also run at address 0x76.
+  [BMP280 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#bmp280-on-65c02-and-z80cpm)
+
+#### Extend the seven lessons that combine peripherals or run continuously
+
+**Scope.** The 31 standalone native cards have all five languages on
+the ten current board profiles. Apply the same picker and schematic
+checks to the continuous button and combined lessons. Each combination
+needs a compatible wiring, pin budget, and firmware image.
+
+- [x] Extend the continuous button and LED to all ten board choices.
+  Verified 200 wired cases across the eight new boards and five
+  languages, all 50 chip and language picker choices, and eight
+  edited CrispBASIC export round trips. The replay measured LED current
+  and verified power-off while the LED was lit.
+  [Continuous button results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#continuous-button-and-led-across-ten-board-choices)
+- [ ] Extend the combined GPIO and motor, shift-registers, and digital
+  and analog workbenches. Verify their individual signals and output
+  states in one running program. Keep each existing standalone card
+  available for smaller boards or single-device exercises.
+- [ ] Extend the combined I²C peripherals, I²C sensor snapshots, and
+  mixed SPI/I²C workbenches. Verify address and voltage compatibility,
+  bus recovery, and each display or sensor result. Add a chip and
+  language choice only after a wired replay passes from that card.
+  Record pin, flash, or RAM limits for profiles that cannot run the
+  full bench.
+
 #### Publish the qualified Circuit work to GitHub main
 
 **Scope.** Reconcile pending Circuit work with the current main branches and

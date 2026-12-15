@@ -1,0 +1,132 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 80,
+      "y": 65,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 80,
+      "y": 360,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 235,
+      "y": 195,
+      "terminals": [
+        "3v3",
+        "gnd_1",
+        "gp2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "button",
+      "kind": "button",
+      "x": 465,
+      "y": 240,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "bounces": 4,
+        "bounceSeed": 123
+      }
+    },
+    {
+      "id": "buttonPull",
+      "kind": "resistor",
+      "x": 465,
+      "y": 310,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-pico-3v3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      }
+    },
+    {
+      "id": "GND-gnd-pico-gnd_1",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      }
+    },
+    {
+      "id": "pico-gp2-button-a",
+      "from": {
+        "part": "pico",
+        "terminal": "gp2"
+      },
+      "to": {
+        "part": "button",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "button-b-GND-gnd",
+      "from": {
+        "part": "button",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "pico-3v3-buttonPull-a",
+      "from": {
+        "part": "pico",
+        "terminal": "3v3"
+      },
+      "to": {
+        "part": "buttonPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "buttonPull-b-pico-gp2",
+      "from": {
+        "part": "buttonPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gp2"
+      }
+    }
+  ]
+}

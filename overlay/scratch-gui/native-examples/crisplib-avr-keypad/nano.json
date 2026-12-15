@@ -1,0 +1,175 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_nano",
+      "x": 270,
+      "y": 170,
+      "terminals": [
+        "d2",
+        "d3",
+        "d4",
+        "d5",
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "keypad",
+      "kind": "keypad_4x4",
+      "x": 165,
+      "y": 380,
+      "terminals": [
+        "r0",
+        "r1",
+        "r2",
+        "r3",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "params": {
+        "pressed": 9
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "5v"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "gnd2"
+      }
+    },
+    {
+      "id": "w46",
+      "from": {
+        "part": "avr",
+        "terminal": "d2"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r0"
+      }
+    },
+    {
+      "id": "w47",
+      "from": {
+        "part": "avr",
+        "terminal": "d3"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r1"
+      }
+    },
+    {
+      "id": "w48",
+      "from": {
+        "part": "avr",
+        "terminal": "d4"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r2"
+      }
+    },
+    {
+      "id": "w49",
+      "from": {
+        "part": "avr",
+        "terminal": "d5"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r3"
+      }
+    },
+    {
+      "id": "w50",
+      "from": {
+        "part": "avr",
+        "terminal": "a0"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c0"
+      }
+    },
+    {
+      "id": "w51",
+      "from": {
+        "part": "avr",
+        "terminal": "a1"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c1"
+      }
+    },
+    {
+      "id": "w52",
+      "from": {
+        "part": "avr",
+        "terminal": "a2"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c2"
+      }
+    },
+    {
+      "id": "w53",
+      "from": {
+        "part": "avr",
+        "terminal": "a3"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c3"
+      }
+    }
+  ]
+}

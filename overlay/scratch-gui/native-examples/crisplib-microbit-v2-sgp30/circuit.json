@@ -1,0 +1,278 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "mcu",
+      "kind": "microbit_breakout",
+      "x": 190,
+      "y": 235,
+      "terminals": [
+        "3v_l",
+        "gnd_l",
+        "p0",
+        "p1"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 290,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 410,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "gas",
+      "kind": "sgp30",
+      "x": 675,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {
+        "rawH2": 9728,
+        "rawEthanol": 6656
+      }
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 455,
+      "y": 215,
+      "params": {}
+    },
+    {
+      "id": "supply",
+      "kind": "battery",
+      "x": 625,
+      "y": 63,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 1.8
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-level-hv",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "GND-gnd-level-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-level-lv",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "supply-neg-GND-gnd",
+      "from": {
+        "part": "supply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-gas-vcc",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-gas-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.6-level-hv1",
+      "from": {
+        "part": "mcu",
+        "terminal": "p0"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv1"
+      }
+    },
+    {
+      "id": "level-lv1-gas-scl",
+      "from": {
+        "part": "level",
+        "terminal": "lv1"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullScl-b-MCU-P1.6",
+      "from": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "p0"
+      }
+    },
+    {
+      "id": "MCU-P1.7-level-hv2",
+      "from": {
+        "part": "mcu",
+        "terminal": "p1"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv2"
+      }
+    },
+    {
+      "id": "level-lv2-gas-sda",
+      "from": {
+        "part": "level",
+        "terminal": "lv2"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullSda-b-MCU-P1.7",
+      "from": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "p1"
+      }
+    },
+    {
+      "id": "pico-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "3v_l"
+      }
+    },
+    {
+      "id": "pico-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "gnd_l"
+      }
+    }
+  ]
+}

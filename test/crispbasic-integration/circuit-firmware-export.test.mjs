@@ -38,6 +38,9 @@ test('each CrispLib firmware export preserves BASIC and includes its matching bo
         const command = await get('build.sh');
         const builder = command.match(/sh (tools\/build-[^ ]+\.sh) /)?.[1];
         assert.ok(builder && await get(builder), `${profile.id} build script`);
+        if (profile.builder === 'w65c22-i2c' && ['max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].includes(profile.args[1])) {
+            assert.ok(await get('c/ports/w65c22/spi-transfer.S'), `${profile.id} SPI transfer assembly`);
+        }
         assert.ok(await get('c/core/circuit_api.c'));
         assert.ok(await get('include/crisp/circuit_api.h'));
         const bindings = JSON.parse(await get('bindings/circuit/basic-native.json'));
@@ -137,28 +140,60 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
     for (const board of ['uno', 'nano']) {
         assert.deepEqual(options([{kind: `arduino_${board}`}]),
-            ['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => `avr-${board}-${scenario}`));
+            ['l293d', 'gpio-peripherals', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+                'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+                'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+                '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led']
+                .map(scenario => `avr-${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
-        ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => `microbit-v2-${scenario}`));
+        ['gpio-peripherals', 'keypad', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+            'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+                '74hc595', '74hc165', 'seven-segment', 'tmp36',
+            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop']
+            .map(scenario => `microbit-v2-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico'}]),
-        ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo']
-            .map(scenario => `pico-${scenario}`));
+        ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo',
+            'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+            'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+            '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad',
+            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led'].map(scenario => `pico-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico', params: {variant: 'pico2'}}]),
         [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 'l293d',
-            'i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].map(scenario => 'pico2-' + scenario));
+            'i2c-peripherals', 'spi-sensors', 'sensor-snapshots', 'pcf8574', 'mcp4725',
+            'at24c02', 'ds3231', 'hd44780',
+            'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+            '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad',
+            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led'].map(scenario => 'pico2-' + scenario));
     for (const board of ['stm32f030', 'stm32g030']) {
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
-            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo']
+            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo',
+                'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+                'ina219', 'mpu6050', 'veml7700', 'sgp30',
+                'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+                '74hc595', '74hc165', 'seven-segment', 'tmp36',
+                'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led']
                 .map(scenario => `${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),
-        ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad', 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+        ['button-led', 'l293d', 'shift-registers', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad', 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo', 'lcd20', 'oled-text', 'sh1106-text']
             .map(scenario => `stc89-${scenario}`));
-    assert.deepEqual(options([{kind: 'z80'}]), ['z80-gpio-peripherals', 'z80-keypad', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text', 'z80-l293d']);
-    assert.deepEqual(options([{kind: 'w65c02'}]), ['via-gpio-peripherals', 'via-keypad', 'via-lcd20', 'via-oled-text', 'via-sh1106-text', 'via-l293d']);
+    assert.deepEqual(options([{kind: 'z80'}]),
+        ['gpio-peripherals', 'keypad', 'servo', 'bmp280', 'lcd20', 'oled-text', 'sh1106-text',
+            'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+            'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led', 'l293d'].map(scenario => `z80-${scenario}`));
+    assert.deepEqual(options([{kind: 'w65c02'}]),
+        ['servo', 'gpio-peripherals', 'keypad', '74hc595', '74hc165', 'seven-segment', 'tmp36',
+            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led',
+            'bmp280', 'lcd20', 'oled-text', 'sh1106-text', 'pcf8574', 'mcp4725',
+            'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'l293d'].map(scenario => `via-${scenario}`));
     assert.deepEqual(options([{kind: 'arduino_uno'}, {kind: 'arduino_uno'}]), []);
     assert.deepEqual(options([{kind: 'resistor'}]), []);
     assert.equal(crispBasicFirmwareProfilesForCircuit(undefined), crispBasicFirmwareProfiles);
@@ -167,7 +202,8 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
 test('Z80 firmware import uses the wired CrispLib I/O map and the complete CP/M RAM range', async () => {
     registerAllDevices();
     setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
-    for (const id of ['z80-gpio-peripherals', 'z80-keypad', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text', 'z80-l293d']) {
+    for (const id of ['z80-gpio-peripherals', 'z80-keypad', 'z80-servo', 'z80-bmp280', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text',
+        'z80-74hc595', 'z80-74hc165', 'z80-seven-segment', 'z80-tmp36', 'z80-l293d']) {
         const profile = crispBasicFirmwareProfiles.find(item => item.id === id);
         const fixture = JSON.parse(await readFile(new URL(`native-examples/${profile.fixture}`, overlay)));
         const map = await crispBasicZ80MachineConfig(profile, Circuit.fromJSON(fixture));

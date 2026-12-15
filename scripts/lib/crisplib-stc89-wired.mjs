@@ -12,7 +12,8 @@ import {load8051Hex, validate8051Hex} from '../../overlay/scratch-gui/src/lib/bw
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
-export async function replayStc89Wired(data, firmware, {configure, complete, deadlineMs, wiredPins, sample}) {
+export async function replayStc89Wired(data, firmware, {configure, complete, deadlineMs, wiredPins,
+    sample = () => {}, observe, onSerialLine, runToDeadline = false, postCompleteMs = 0}) {
     validate8051Hex(firmware, 8192);
     const model = Circuit.fromJSON(data);
     assert.equal(model.netlistError, null);
@@ -20,7 +21,15 @@ export async function replayStc89Wired(data, firmware, {configure, complete, dea
     const wasm = await create8051();
     const adapter = createEmu8051Adapter(wasm, {fosc: 22118400, part: 'stc89c52rc', mode: 'poll', ports: [1]});
     let output = '';
-    const receive = byte => { output += String.fromCharCode(byte); };
+    let lineStart = 0;
+    const receive = byte => {
+        output += String.fromCharCode(byte);
+        if (onSerialLine && byte === 10) {
+            advance();
+            onSerialLine(board, output.slice(lineStart).trim());
+            lineStart = output.length;
+        }
+    };
     const usesCallback = adapter.onSerial(receive);
     const ring = !usesCallback ? wasm._emu_serial_read_buf() : 0;
     let cursor = 0;
@@ -29,6 +38,7 @@ export async function replayStc89Wired(data, firmware, {configure, complete, dea
     board.setPower(true);
     configure?.(board);
     sample(board, pins);
+    const onPin = observe?.(board);
     let time = 0n;
     // The lines change only at GPIO edges. Advance the circuit before
     // delivering an edge or reading a pin, and once per UART polling slice.
@@ -49,9 +59,11 @@ export async function replayStc89Wired(data, firmware, {configure, complete, dea
             pins.set(pin, high);
             board.setPin(pin, mode, high);
             sample(board, pins);
+            onPin?.(pin, mode, high);
         }
     });
     assert.equal(load8051Hex(wasm, firmware), 0);
+    let finishedAt;
     for (let ms = 0; ms < deadlineMs; ++ms) {
         adapter.runNs(1_000_000);
         advance();
@@ -62,7 +74,10 @@ export async function replayStc89Wired(data, firmware, {configure, complete, dea
                 cursor = (cursor + 1) % 18;
             }
         }
-        if (complete.test(output) || output.endsWith('\x10\xed')) break;
+        if (!runToDeadline && complete.test(output)) {
+            finishedAt ??= ms;
+            if (ms - finishedAt >= postCompleteMs) break;
+        } else if (output.endsWith('\x10\xed')) break;
     }
     return {board, output, pins};
 }

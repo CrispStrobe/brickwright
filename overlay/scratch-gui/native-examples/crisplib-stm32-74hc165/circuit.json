@@ -1,0 +1,270 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "inputShift",
+      "kind": "74hc165",
+      "x": 460,
+      "y": 65,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "qh",
+        "clk",
+        "shldb",
+        "clkinh",
+        "ser",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h"
+      ],
+      "params": {}
+    },
+    {
+      "id": "stm32",
+      "kind": "stm32f030",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "vcc2",
+        "gnd",
+        "pa0",
+        "pa1",
+        "pa2",
+        "pa3",
+        "pa4",
+        "pa5",
+        "pa6",
+        "pa7",
+        "pa9"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w31",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "w33",
+      "from": {
+        "part": "inputShift",
+        "terminal": "qh"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "pa7"
+      }
+    },
+    {
+      "id": "w34",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa2"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "w35",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa5"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "shldb"
+      }
+    },
+    {
+      "id": "w36",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "clkinh"
+      }
+    },
+    {
+      "id": "w37",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "ser"
+      }
+    },
+    {
+      "id": "w38",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "w39",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "w40",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "c"
+      }
+    },
+    {
+      "id": "w41",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "d"
+      }
+    },
+    {
+      "id": "w42",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "e"
+      }
+    },
+    {
+      "id": "w43",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "f"
+      }
+    },
+    {
+      "id": "w44",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "g"
+      }
+    },
+    {
+      "id": "w45",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "inputShift",
+        "terminal": "h"
+      }
+    },
+    {
+      "id": "vdda",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc2"
+      }
+    }
+  ]
+}

@@ -2072,6 +2072,99 @@ selected the STC89 fixtures from the shared device cards.
 
 [Named display APIs, wiring, sources, and platform limits](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#hd44780-ssd1306-and-sh1106-on-stc89c52rc)
 
+### Continuous button and LED across ten board choices
+
+The shared card adds Uno R3, classic Nano, Pico, Pico 2, STM32F030,
+STM32G030, 65C02 with W65C22, and Z80/CP/M. It uses the same wiring
+as the standalone debounced GPIO card on each added board. The new
+programs repeat the qualified press and release cycle. The 65C02
+ACK images use the G-Pascal preset.
+
+Forty board and language combinations ran five times each. Two cold
+boots exercised three complete press and release cycles and waited for
+a fourth press. Separate cases disconnected the button, disconnected the
+LED, and switched the circuit board off while the LED was lit. The
+replay checks branch current along with the GPIO edges. A disconnected
+LED draws no current, and switching off extinguishes a lit LED.
+
+Chromium opened all 50 chip and language choices, including the existing
+micro:bit and STC89 variants. Eight edited CrispBASIC projects were
+exported, rebuilt, and imported. Each changed the delay between press
+samples from 4 ms to 6 ms and completed three wired cycles.
+
+```sh
+node scripts/verify-crisplib-basic-gpio.mjs z80 button-led /path/to/firmware.com
+node scripts/verify-crisplib-basic-gpio.mjs eater button-led /path/to/firmware.rom
+node scripts/verify-crisplib-basic-gpio.mjs pico2 button-led /path/to/firmware.elf
+```
+
+[Pin maps, sources, build commands, and compiler requirement](https://github.com/CrispStrobe/CrispLib/blob/main/docs/continuous-button-led.md)
+
+### BMP280 on 65C02 and Z80/CP/M
+
+The standalone BMP280 card offers all ten board choices in ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol, and ACK Pascal. New Z80/CP/M images use the
+latch at port 0x40 and the input buffer at 0x41. The W65C22 images use
+PB6 and PB7 with a level shifter between the 5 V and 3.3 V buses.
+The 65C02 ACK images use the G-Pascal preset.
+
+All ten firmware images passed two cold boots and four faults. The
+wired replays verified 3.3 V at the sensor, chip ID 0x58, three trim
+reads, the −12.5 °C and 98,760 Pa result, and a NACK at the alternate
+address that invalidates both cached readings. The interval from the
+configuration write to the first trim read was 11.15–26.33 ms. The
+faults covered a missing sensor, wrong chip ID, SCL held low, and SDA
+held low. After each held line was released, both lines returned high.
+
+Chromium opened all ten new routes with their native firmware and
+schematics. Two CrispBASIC projects with SDO connected to ground
+were exported, rebuilt, and imported. Both returned the same readings
+at address 0x76 and detected the empty address at 0x77. Qualification
+used the wired simulators.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo.mjs gpascal bmp280 /path/to/ack-basic.rom
+node scripts/verify-crisplib-display-sensor-servo.mjs eater bmp280 /path/to/crispbasic.rom
+node scripts/verify-crisplib-display-sensor-servo.mjs z80 bmp280 /path/to/crispbasic.com
+```
+
+[API, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/retro-bmp280.md)
+
+### RC servo on 65C02 and Z80/CP/M
+
+The **RC servo** card now has ten board choices in all five languages.
+The new benches connect 65C02/W65C22 PB0 or the Z80 output latch Q0
+to the servo signal. Both use pin 8 in the CrispLib API. The ACK 65C02
+images boot with the G-Pascal preset. The other three 65C02 images use Eater.
+
+| Bench | Requested 1 ms | Requested 2 ms | Requested 20 ms frame |
+| --- | --- | --- | --- |
+| 65C02/W65C22 | 1.039–1.148 ms | 2.034–2.156 ms | 20.108–20.259 ms |
+| Z80/CP/M | 0.998 ms | 1.997 ms | 20.053–20.055 ms |
+
+The 30 wired runs each checked two pulse trains with twelve pulses per
+train. Each of the ten images ran on two cold boots and with the servo
+signal disconnected. Connected, the shaft moved in both directions and
+the provider left the pin low. Disconnected, the shaft stayed centered.
+Five more replays stalled the W65C22 timer and confirmed the firmware
+reported an error, stopped the train, and drove the signal low within
+45.2 ms of the first rising edge. The G-Pascal build uses an ACK
+assembly routine to keep C call overhead out of the pulse itself.
+
+The Chromium picker resolved all ten new routes to their matching
+schematics, firmware and machine presets. The gallery catalog check
+also verified the artwork records and SVG files for both benches. Edited
+CrispBASIC exports for Eater and Z80 built from fresh ZIPs, imported,
+and passed wired replay. These are simulator measurements.
+
+```sh
+node scripts/verify-crisplib-retro-servo.mjs gpascal /path/to/ack-basic.rom
+node scripts/verify-crisplib-retro-servo.mjs eater /path/to/crispbasic.rom
+node scripts/verify-crisplib-retro-servo.mjs z80 /path/to/crispbasic.com
+```
+
+[Named API, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/retro-servo.md)
+
 ### BMP280 and RC servo on STC89C52RC
 
 The shared BMP280 and RC servo cards offer STC89C52RC in all five
@@ -2201,3 +2294,829 @@ done
 [5 V I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md) ·
 [SPI and I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md) ·
 [Sensor snapshot APIs and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#use-the-examples)
+
+### Individual I²C devices on Pico and Pico 2
+
+The PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 cards each
+offer **Pico** and **Pico 2** for ACK EM BASIC, CrispBASIC, CrispLogo,
+Cowgol, and ACK Pascal. They load a UF2 for Pico and an ARM ELF for
+Pico 2 with the matching schematic and 5 V device-side level shifter.
+
+The 50 firmware routes pass two cold boots, held SCL, held SDA, and a
+missing-peripheral case each. The replay checks open-drain pin release,
+idle voltages on both sides of the level shifter, and standard-mode I²C
+clock timing. It checks PCF8574 LED current and readback, both LCD rows,
+the DS3231's coherent time read, the DAC voltage, and EEPROM contents
+and write-cycle delay. The HD44780 examples send strings in all five
+languages. Existing STC89 device replays use the same electrical
+assertions.
+
+Each board and device has an editable CrispBASIC ZIP recipe. The ten
+edited programs were rebuilt and the results replayed against the
+saved circuits. Testing covers the wired simulators.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-pico-i2c-device.mjs "$device" "$examples/crisplib-pico-$device/$lang.uf2" --pico
+    node scripts/verify-crisplib-pico-i2c-device.mjs "$device" "$examples/crisplib-pico2-$device/$lang.elf"
+  done
+done
+```
+
+[Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-device-cards.md)
+
+### Individual I²C sensors on Pico and Pico 2
+
+The TCS34725, INA219, MPU6050, VEML7700, and SGP30 Circuit cards each offer
+**Pico** and **Pico 2** for ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and
+ACK Pascal. The first four devices share the controller's 3.3 V rail. The
+SGP30 runs at 1.8 V behind a bidirectional level shifter.
+
+The 50 firmware routes pass 200 wired replay cases, including two cold boots
+and address NACK for each image. TCS34725 adds wrong ID and not-ready cases,
+MPU6050 adds a wrong ID, and SGP30 corrupts the two CRC bytes separately.
+The replay checks the data bytes, I²C timing, open-drain pin release, and idle
+sensor-side voltage. The ten edited CrispBASIC ZIPs were rebuilt, reimported,
+and replayed on the saved circuits. Testing covers the wired simulators.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-pico-i2c-sensors.mjs "$device" "$examples/crisplib-pico-$device/$lang.uf2" --pico
+    node scripts/verify-crisplib-pico-i2c-sensors.mjs "$device" "$examples/crisplib-pico2-$device/$lang.elf"
+  done
+done
+```
+
+[Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)
+
+### Standalone basic GPIO and LED PWM on STC89C52RC
+
+The five shared cards offer STC89 in ACK EM BASIC, CrispBASIC, CrispLogo,
+Cowgol, and ACK Pascal. They load Intel HEX onto the 22.1184 MHz STC89 bench.
+The active-low button on P1.0 uses an external 10 kΩ pull-up. P1.7 drives a
+74HC04 inverter that sinks current through the LED and its 1 kΩ resistor.
+
+The wired simulator ran all 25 images twice from cold boot and once with a
+disconnected wire. The button lessons exercise press, release, and simulated
+contact bounce. The LED lessons check current as well as the MCU pin. Digital
+output leaves the LED lit, and PWM Stop leaves it dark. Both hold checks
+continue 30 ms after the program reports success. The builder keeps the
+final port state when the CrispLogo and Cowgol programs return.
+
+Timer 0 drives the PWM sequence. The measured period was 82.40–83.46 ms
+for the requested 80 ms. The high intervals measured 20.63–20.93 ms at
+25% and 61.73–62.51 ms at 75%. These measurements include runtime overhead.
+An edited CrispBASIC run rejected invalid settings, held the LED dark at
+0%, and lit it for 41.21 ms at 100% before returning low.
+
+Chromium opened all 25 new routes with their schematics and firmware files.
+It also opened all five language variants of the separate **Continuous
+button and LED** card. Five edited CrispBASIC ZIPs rebuilt with SDCC,
+imported onto their matching schematics, and passed wired replay.
+
+```sh
+node scripts/verify-crisplib-basic-gpio.mjs stc89 pwm-stop /path/to/firmware.ihx
+```
+
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-basic-gpio-cards.md)
+
+### Standalone basic GPIO and LED PWM on Z80/CP/M
+
+The five shared cards offer **Z80**. ACK EM BASIC, CrispBASIC, CrispLogo,
+Cowgol, and ACK Pascal each load their own COM file on the same wired
+CP/M circuit. The button pulls input-buffer bit B3 low and has a 10 kΩ
+pull-up to 5 V. Output latch Q0 drives the LED.
+
+The 75 wired runs cover two cold boots and one open-wire check per
+lesson and language. The replays check button press and release with
+12 ms of simulated contact bounce, LED current during drive, PWM high
+time and period, and a low output after the final pulse. The measured
+high times were within 0.462 ms of their requested values. Periods were
+within 0.772 ms of 80 ms. A separate edited CrispBASIC program checked
+invalid pulse arguments, 0% duty, and a 100% duty train that released
+the output after 40.41 ms.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-basic-gpio.mjs z80 "$device" \
+      "$examples/crisplib-z80-$device/$lang.com"
+  done
+done
+```
+
+Chromium checked all 25 chip and language choices. Five edited
+CrispBASIC ZIPs were rebuilt, imported, and replayed on their saved
+circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-basic-gpio-cards.md)
+
+### Standalone basic GPIO and LED PWM on 65C02 with W65C22
+
+The five shared cards offer **6502 Breadboard**. The gallery loads the
+seated 65C02/W65C22 schematic and selects the G-Pascal memory map for ACK
+EM BASIC and ACK Pascal or the Eater memory map for CrispBASIC, CrispLogo,
+and Cowgol.
+
+The 75 wired runs cover two cold boots and one open-wire check per
+lesson and language. PB5 (CrispLib pin 13) has a 10 kΩ external pull-up
+and a switch to ground. PWM and digital output drive PB3 (CrispLib
+pin 11). The replay measures the LED current, the debounced transitions
+with 12 ms of simulated contact bounce, and the low output after the
+last PWM pulse.
+
+The PWM replay checks the exact number of 1 ms W65C22 Timer 1 ticks in
+each high and low delay. CPU work between delays makes the actual
+period slightly longer. Across both PWM lessons, the maximum difference
+from the requested period was 0.245 ms with the Eater builds and
+6.392 ms with the G-Pascal builds.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    machine=eater
+    case "$lang" in ack-basic|pascal) machine=gpascal ;; esac
+    node scripts/verify-crisplib-basic-gpio.mjs "$machine" "$device" \
+      "$examples/crisplib-via-$device/$lang.bin"
+  done
+done
+```
+
+Chromium checked all 25 chip and language choices, including the two
+memory maps. Five edited CrispBASIC ZIPs were rebuilt, imported, and
+replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-basic-gpio-cards.md)
+
+### Standalone basic GPIO and LED PWM on micro:bit V2
+
+The five shared cards offer **micro:bit** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. They load a micro:bit V2 breakout
+schematic and the language's nRF52833 Intel HEX image. The continuous
+button and LED example has its own card and retains its existing firmware.
+
+The 75 LabWired runs cover two cold boots and one open-wire check per
+lesson and language. The button fixture drives P0 active-low and applies
+12 ms of simulated contact bounce in the debounced lesson. The LED
+fixture measures current during P16 drive. PWM checks the configured
+80 ms period, the 20 ms and 60 ms pulses in the duty-cycle lesson, and
+three 40 ms pulses followed by a low output in the Stop lesson. The measured
+high pulse widths were all within 0.001 ms of their requested values.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-basic-gpio.mjs microbit-v2 "$device" \
+      "$examples/crisplib-microbit-v2-$device/$lang.hex"
+  done
+done
+```
+
+Chromium checked 25 new picker routes and the five existing micro:bit V2
+continuous-button routes. Five edited CrispBASIC ZIPs were rebuilt,
+imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-basic-gpio-cards.md)
+
+### Standalone basic GPIO and LED PWM on Uno R3 and classic Nano
+
+Raw button input, digital LED, debounced button and LED, LED PWM, and
+LED PWM Stop each offer **Uno** and **Nano** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. Both boards use the same 16 MHz
+ATmega328P firmware. The picker loads the schematic for the selected board.
+
+The 150 wired runs cover two cold boots and one open-wire check per
+board and language. The button fixture drives D2 active-low, with 12 ms of
+simulated bounce in the debounce lesson. The LED fixture measures current
+during D7 drive. PWM checks the 80 ms period, the 25% and 75% pulse widths,
+and three 50% pulses followed by a low output in the Stop lesson.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol ack-pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-basic-gpio.mjs "$board" "$device" \
+        "$examples/crisplib-avr-$device/$lang.hex"
+    done
+  done
+done
+```
+
+Chromium checked all 50 chip-and-language choices. Ten edited CrispBASIC ZIPs
+were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-basic-gpio-cards.md)
+
+### Standalone basic GPIO and LED PWM on STM32F030 and STM32G030
+
+The raw button input, digital LED, debounced button and LED, LED PWM, and
+LED PWM Stop cards offer **STM32F030** and **STM32G030** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. The picker opens a dedicated schematic
+with matching native firmware. Raw button input and digital LED also have
+editable Code library lessons.
+
+The 150 wired runs cover two cold boots per board and language. The button
+replays check the active-low states and the response to an open connection.
+The debounce fixture uses 12 ms of simulated contact bounce. The output
+replays measure LED current, PWM pulse widths and periods, and a low pin
+after PWM completion. Opening the LED wire removes current during the same
+GPIO drive.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-basic-gpio.mjs stm32f030 "$device" "$examples/crisplib-stm32-$device/$lang.bin"
+    node scripts/verify-crisplib-basic-gpio.mjs stm32g030 "$device" "$examples/crisplib-stm32g030-$device/$lang.bin"
+  done
+done
+```
+
+Chromium checked all 50 chip-and-language choices. Ten edited CrispBASIC
+ZIPs were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-basic-gpio-cards.md)
+
+### Standalone basic GPIO and LED PWM on Pico and Pico 2
+
+The raw button input, digital LED, debounced button and LED, LED PWM, and
+LED PWM Stop cards offer **Pico** and **Pico 2** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. The picker opens a dedicated schematic
+with matching native firmware. Raw button input and digital LED also have
+editable Code library lessons.
+
+The 150 wired runs cover two cold boots per board and language. The button
+replays check the active-low states and the response to an open connection.
+The debounce fixture uses 12 ms of simulated contact bounce. The output
+replays measure LED current, PWM pulse widths and periods, and a low pin
+after PWM completion. Opening the LED wire removes current during the same
+GPIO drive.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-pico-basic-gpio.mjs pico "$device" "$examples/crisplib-pico-$device/$lang.uf2"
+    node scripts/verify-crisplib-pico-basic-gpio.mjs pico2 "$device" "$examples/crisplib-pico2-$device/$lang.elf"
+  done
+done
+```
+
+Chromium checked all 50 chip-and-language choices. Ten edited CrispBASIC
+ZIPs were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-basic-gpio-cards.md)
+
+### Individual GPIO peripherals on Pico and Pico 2
+
+The 74HC595, 74HC165, seven-segment digit, TMP36, and 4×4 keypad cards each
+offer **Pico** and **Pico 2** for ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol,
+and ACK Pascal. Both boards use the same named library APIs. Each card routes
+to a dedicated schematic.
+
+The wired replays check the eight latched LED currents, the 74HC165's parallel
+load and serial bit order, and the common-cathode digit's segment currents.
+The digit shows A, clears, then restores A so it remains visible. The TMP36
+case changes the board temperature between ADC conversions and tries a
+grounded MISO pin. The keypad case releases the held key between scans, checks
+that each row returns to input mode, and tries a different held key.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for board in pico pico2; do
+  ext=uf2
+  if [ "$board" = pico2 ]; then ext=elf; fi
+  for device in 74hc595 74hc165 seven-segment tmp36 keypad; do
+    for lang in ack-basic crispbasic logo cowgol pascal; do
+      node scripts/verify-crisplib-pico-gpio-devices.mjs "$board" "$device" \
+        "$examples/crisplib-$board-$device/$lang.$ext"
+    done
+  done
+done
+```
+
+Qualification covers 150 wired runs across 50 firmware images on RP2040js and
+LabWired's RP2350 target, 50 chip-and-language picker choices in Chromium, and
+ten edited CrispBASIC ZIP projects rebuilt and imported onto their original
+circuits. [Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-device-cards.md)
+
+### Individual SPI and I²C devices on Pico and Pico 2
+
+The MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page-mode Circuit cards
+offer both Pico boards in ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and
+ACK Pascal. Each card opens its own schematic with the selected firmware.
+MAX7219 has a 5 V rail and a 74HCT245. MCP3008 and the three I²C devices
+use 3.3 V.
+
+The 50 images pass 210 wired simulator runs. All images repeat a cold boot.
+The MAX7219 replay checks every row and opens the LOAD wire for a separate
+shutdown test. The MCP3008 replay checks mode-0 framing, both conversion
+modes, conversion time, and an open MISO connection. Each I²C card checks
+actual device transactions, idle voltage and pin release, address NACK,
+and either line held low. The SSD1306 replay checks the rendered glyph
+and the final display byte. All ten edited CrispBASIC ZIPs rebuild and
+replay on their original circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-pico-spi-devices.mjs "$device" "$examples/crisplib-pico-$device/$lang.uf2" --pico
+    node scripts/verify-crisplib-pico-spi-devices.mjs "$device" "$examples/crisplib-pico2-$device/$lang.elf"
+  done
+done
+```
+
+[Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-device-cards.md)
+
+### Individual GPIO peripherals on STC89, Z80, and 65C02
+
+The 74HC595, 74HC165, seven-segment digit, and TMP36 cards offer
+**STC89C52RC**, **Z80/CP/M**, and **6502 Breadboard** in ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol, and ACK Pascal. This adds 55 firmware images
+and replays the five existing STC89 TMP36 images. The 65C02 ACK firmware
+uses the G-Pascal VIA map. The other three languages use the Eater map.
+The 4×4 keypad already has its own card on each target.
+
+The 210 wired runs measure LED and segment currents, read the 74HC165
+most-significant bit first, and check a changed H strap. The TMP36 case
+changes the temperature between conversions and tries a grounded MISO
+input. The digit restores A after demonstrating Clear.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in 74hc595 74hc165 seven-segment tmp36; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-gpio-peripherals.mjs stc89 "$examples/crisplib-stc89-$device/$lang.ihx" "$device"
+    node scripts/verify-crisplib-gpio-peripherals.mjs z80 "$examples/crisplib-z80-$device/$lang.com" "$device"
+    profile=eater
+    case "$lang" in ack-basic|pascal) profile=gpascal ;; esac
+    node scripts/verify-crisplib-gpio-peripherals.mjs "$profile" "$examples/crisplib-via-$device/$lang.bin" "$device"
+  done
+done
+```
+
+Chromium checked all 60 chip and language choices. Twelve edited CrispBASIC
+ZIPs were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/retro-gpio-device-cards.md)
+
+### Individual GPIO peripherals on STM32 and micro:bit V2
+
+The 74HC595, 74HC165, seven-segment digit, and TMP36 cards offer
+**STM32F030**, **STM32G030**, and **micro:bit V2** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. Each board loads a dedicated schematic and
+its compiled firmware. The keypad already has a standalone card on all three
+boards.
+
+The 165 wired runs cover two cold boots per board and language. The replays
+measure LED and segment currents, read the 74HC165 in bit order, and check a
+changed H strap. The TMP36 case changes the temperature between conversions
+and tests a grounded MISO input. The seven-segment digit restores A after
+demonstrating Clear.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in 74hc595 74hc165 seven-segment tmp36; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-gpio-devices.mjs stm32f030 "$device" "$examples/crisplib-stm32-$device/$lang.bin"
+    node scripts/verify-crisplib-gpio-devices.mjs stm32g030 "$device" "$examples/crisplib-stm32g030-$device/$lang.bin"
+    node scripts/verify-crisplib-gpio-devices.mjs microbit-v2 "$device" "$examples/crisplib-microbit-v2-$device/$lang.hex"
+  done
+done
+```
+
+Chromium checked all 60 chip and language choices. Twelve edited CrispBASIC
+ZIPs were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-microbit-gpio-device-cards.md)
+
+### Individual GPIO peripherals on Uno R3 and classic Nano
+
+The 74HC595, 74HC165, seven-segment digit, TMP36, and 4×4 keypad cards now
+offer **Uno** and **Nano** in ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and
+ACK Pascal. Each of the 25 Intel HEX images runs on both boards with its
+matching schematic.
+
+The 150 wired runs cover two cold boots per board and language. The replays
+measure LED and segment currents, read the 74HC165 in bit order, change its H
+strap, and check a live key release and an incorrect key. The TMP36 sees a
+temperature change between conversions and a grounded MISO input. The
+seven-segment digit restores A after demonstrating Clear.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in 74hc595 74hc165 seven-segment tmp36 keypad; do
+  for lang in ack-basic crispbasic logo cowgol ack-pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-gpio-devices.mjs "$board" "$device" \
+        "$examples/crisplib-avr-$device/$lang.hex"
+    done
+  done
+done
+```
+
+Chromium checked all 50 chip and language choices. Ten edited CrispBASIC ZIPs
+were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-gpio-device-cards.md)
+
+### Individual 5 V I²C devices on Uno R3 and classic Nano
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have separate
+Circuit cards with Uno and Nano wiring. Each of the 25 ATmega328P HEX
+images runs on both boards. The library uses A5 for SCL and A4 for SDA,
+with pull-ups to 5 V.
+
+The 50 board and language routes pass 250 wired simulator runs. Each
+route repeats a cold boot, holds each bus line low in turn, and removes
+the addressed peripheral. The verifier checks the LED current and port
+readback, both LCD lines, RTC seconds, DAC voltage, and EEPROM contents
+and write delay. All ten edited CrispBASIC projects were rebuilt from
+ZIP, reimported, and replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-avr-i2c-device.mjs "$board" "$device" "$examples/crisplib-avr-$device/$language.hex"
+    done
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-i2c-device-cards.md)
+
+### Individual I²C sensors on Uno R3 and classic Nano
+
+TCS34725, INA219, MPU6050, VEML7700, and SGP30 each have an Uno and a Nano
+schematic. The 25 ATmega328P HEX images run on both boards. The 5 V controller
+bus uses A5 for SCL and A4 for SDA. A bidirectional level shifter connects to
+a 3.3 V sensor rail, or 1.8 V for SGP30.
+
+The 50 board and language routes pass 300 wired simulator runs. Each route
+repeats a cold boot, injects address NACK, and holds each bus line low in turn.
+TCS34725 adds wrong ID and not-ready replies, MPU6050 adds a wrong ID, and
+SGP30 corrupts each CRC byte in a separate run. The replay checks bus timing,
+pin release, sensor voltage, and actual register traffic and returned data.
+All ten edited CrispBASIC projects were rebuilt from ZIP, reimported, and
+replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-avr-i2c-sensors.mjs "$board" "$device" "$examples/crisplib-avr-$device/$language.hex"
+    done
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-i2c-sensor-cards.md)
+
+### Individual SPI and I²C devices on Uno R3 and classic Nano
+
+MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page mode have separate Uno
+and Nano schematics. Each of the 25 ATmega328P HEX images runs on both
+boards. The SPI circuits use 5 V, including MCP3008 VREF. The I²C circuits
+shift the 5 V controller bus to 3.3 V at the peripheral.
+
+The 50 board and language routes pass 210 wired simulator runs. Each
+route repeats a cold boot. MAX7219 checks every row and stays in shutdown
+when LOAD is open. MCP3008 checks single-ended and differential codes,
+conversion time, and an open MISO connection. Each I²C route tests address
+NACK, held SCL, and held SDA. The replay verifies the BH1750 reading, the
+AS5600 register traffic, and the SSD1306 glyph and final display byte.
+All ten edited CrispBASIC projects were rebuilt from ZIP, reimported, and
+replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-avr-spi-devices.mjs "$board" "$device" "$examples/crisplib-avr-$device/$language.hex"
+    done
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-spi-device-cards.md)
+
+### Individual 5 V I²C devices on STM32F030 and STM32G030
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have dedicated
+schematics and firmware for both STM32 profiles. PA0 is SCL and PA1 is SDA.
+A bidirectional level shifter connects the 3.3 V controller bus to the 5 V
+device rail. The LCD lesson sends strings on both rows through the named
+text or console API.
+
+The 50 board and language routes pass 250 wired simulator runs. Each
+route repeats a cold boot, holds each bus line low in turn, and removes
+the addressed peripheral. The verifier checks the LED current and port
+readback, both LCD lines, RTC seconds, DAC voltage, and EEPROM contents
+and write delay. All ten edited CrispBASIC projects were rebuilt from ZIP,
+reimported, and replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-stm32-i2c-device.mjs stm32f030 "$device" "$examples/crisplib-stm32-$device/$language.bin"
+    node scripts/verify-crisplib-stm32-i2c-device.mjs stm32g030 "$device" "$examples/crisplib-stm32g030-$device/$language.bin"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-i2c-device-cards.md)
+
+### Individual I²C sensors on STM32F030 and STM32G030
+
+INA219, MPU6050, VEML7700, SGP30, and BH1750 have dedicated schematics
+and firmware for both STM32 profiles. PA0 is SCL and PA1 is SDA. The
+I²C bus uses 3.3 V pull-ups. A bidirectional level shifter connects the
+SGP30 to its separate 1.8 V rail.
+
+The 50 board and language routes pass 280 wired simulator runs. Each
+route repeats a cold boot, injects an address NACK, and holds each bus
+line low in turn. MPU6050 adds a wrong-ID reply, and SGP30 corrupts each
+CRC byte in a separate run. The replay verifies bus timing, pin release,
+and actual register traffic and returned data. All ten edited CrispBASIC
+projects were rebuilt from ZIP, reimported, and replayed on their saved
+circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in ina219 mpu6050 veml7700 sgp30 bh1750; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-stm32-i2c-sensors.mjs stm32f030 "$device" "$examples/crisplib-stm32-$device/$language.bin"
+    node scripts/verify-crisplib-stm32-i2c-sensors.mjs stm32g030 "$device" "$examples/crisplib-stm32g030-$device/$language.bin"
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-i2c-sensor-cards.md)
+
+### Individual 5 V I²C devices on micro:bit V2
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have dedicated
+schematics and nRF52833 firmware in all five languages. The V2 breakout
+uses P0 for SCL and P1 for SDA. A bidirectional level shifter connects the
+3.3 V controller bus to the 5 V device rail.
+
+The 25 images pass 125 wired simulator runs. Each route repeats a cold
+boot, holds each bus line low in turn, and injects address NACK while the
+bus stays wired. The verifier checks the LED current and port readback,
+both LCD rows, RTC seconds, DAC voltage, and EEPROM contents and write
+delay. The five edited CrispBASIC projects were rebuilt from ZIP,
+reimported, and replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-microbit-i2c-device.mjs "$device" "$examples/crisplib-microbit-v2-$device/$language.hex"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-i2c-device-cards.md)
+
+### Individual I²C sensors on micro:bit V2
+
+TCS34725, INA219, MPU6050, VEML7700, and SGP30 each have a wired schematic
+and nRF52833 firmware in all five languages. The breakout uses P0 for SCL
+and P1 for SDA. The SGP30 runs at 1.8 V through a bidirectional level shifter.
+
+The 25 routes pass 150 wired simulator runs. Each route repeats a cold boot,
+injects an address NACK, and holds each bus line low in turn. TCS34725 adds
+wrong-ID and not-ready cases, MPU6050 adds a wrong-ID case, and SGP30 corrupts
+each CRC byte separately. The verifier checks idle voltage, timing, data,
+and pin release. All five edited CrispBASIC projects were rebuilt from ZIP,
+reimported, and replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-microbit-i2c-sensors.mjs "$device" "$examples/crisplib-microbit-v2-$device/$language.hex"
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-i2c-sensor-cards.md)
+
+### Individual SPI and I²C devices on micro:bit V2
+
+MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page mode each have a
+schematic and nRF52833 firmware in all five languages. The two SPI
+circuits use P13 for SCK and P15 for MOSI. MAX7219 LOAD uses P12 through
+a 5 V 74HCT245. MCP3008 uses P16 for CS and P14 for MISO. The I²C
+circuits use P0 for SCL and P1 for SDA with 3.3 V pull-ups.
+
+The 25 routes pass 105 wired simulator runs. Each route repeats a cold
+boot. The matrix stays in shutdown with LOAD disconnected. The ADC
+returns zero with MISO disconnected and reports the failed value check.
+The I²C routes test address NACK, held clock, and held data. The five
+edited CrispBASIC projects were rebuilt from ZIP, reimported, and
+replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-microbit-spi-devices.mjs "$device" "$examples/crisplib-microbit-v2-$device/$language.hex"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-spi-device-cards.md)
+
+### Individual SPI and I²C devices on STM32F030 and STM32G030
+
+MAX7219, MCP3008, AS5600, and SSD1306 page mode join the existing BH1750
+card. Each board offers the five cards in all five languages. The SPI
+circuits share PA2 for SCK and PA3 for MOSI. MAX7219 LOAD uses PA5 through
+a 5 V 74HCT245. MCP3008 uses PA6 for CS and PA4 for MISO. The I²C
+circuits use PA0 for SCL and PA1 for SDA with 3.3 V pull-ups.
+
+The 50 routes pass 210 wired simulator runs. Each route repeats a cold
+boot. The matrix stays in shutdown with LOAD disconnected. The ADC
+returns zero with MISO disconnected and reports the failed value check.
+The I²C routes test address NACK, held clock, and held data. The ten
+edited CrispBASIC projects were rebuilt from ZIP, imported, and replayed
+on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-stm32-spi-devices.mjs stm32f030 "$device" "$examples/crisplib-stm32-$device/$language.bin"
+    node scripts/verify-crisplib-stm32-spi-devices.mjs stm32g030 "$device" "$examples/crisplib-stm32g030-$device/$language.bin"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-spi-device-cards.md)
+
+### Individual 5 V I²C devices on Z80 / CP/M
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have dedicated
+schematics and CP/M firmware in all five languages. The wired Z80
+fixtures use the latch at port `$40`, the buffer at port `$41`, and
+CrispLib pins 14 for SCL and 15 for SDA. Both lines have 5 V pull-ups.
+
+The 25 routes pass 125 wired simulator runs. Each route repeats a
+cold boot, injects an address NACK, and holds each bus line low in turn.
+The replay checks that the latch releases both lines. It also checks
+the expander readback and LED, both LCD rows, RTC seconds, DAC voltage,
+and EEPROM contents after the write-cycle delay. The five edited
+CrispBASIC projects were rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-z80-i2c-device.mjs "$device" "$examples/crisplib-z80-$device/$language.com"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-i2c-device-cards.md)
+
+### Individual I²C sensors on Z80 / CP/M
+
+TCS34725, INA219, MPU6050, VEML7700, and SGP30 each have a dedicated
+schematic and CP/M firmware in all five languages. The wired fixtures
+use the latch at port `$40`, the buffer at port `$41`, and CrispLib
+pins 14 for SCL and 15 for SDA. The controller bus uses 3.3 V pull-ups.
+The SGP30 uses a separate 1.8 V rail through a bidirectional shifter.
+
+The 25 routes pass 150 wired simulator runs. Each route repeats a
+cold boot, injects an address NACK, and holds each bus line low in turn.
+TCS34725 also tests the wrong chip ID and not-ready status, MPU6050
+checks the wrong chip ID, and SGP30 independently corrupts each CRC.
+The replay verifies the timing and returned bytes and checks that the
+latch releases both lines. All five edited CrispBASIC projects were
+rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-z80-i2c-sensors.mjs "$device" "$examples/crisplib-z80-$device/$language.com"
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-i2c-sensor-cards.md)
+
+### Individual SPI and I²C devices on Z80 / CP/M
+
+MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page mode each have a
+dedicated schematic and CP/M firmware in all five languages. The
+Z80 fixture uses the latch at port `$40` and the buffer at port `$41`.
+Both SPI devices run on 5 V. The I²C devices use 3.3 V pull-ups.
+
+The 25 routes pass 105 wired simulator runs. Each route repeats a
+cold boot. The matrix stays in shutdown with LOAD disconnected. The
+ADC fails its value check when MISO is disconnected. The I²C routes
+test an address NACK, held clock, and held data. The five edited
+CrispBASIC projects were rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for language in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-z80-spi-devices.mjs "$device" "$examples/crisplib-z80-$device/$language.com"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-spi-device-cards.md)
+
+### Individual 5 V I²C devices on 65C02 / W65C22
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have dedicated
+schematics and 32 KiB ROMs in all five languages. The 6502 Breadboard
+chooser uses the Eater VIA at `$6000` for CrispBASIC, CrispLogo, and
+Cowgol. ACK EM BASIC and ACK Pascal use the G-Pascal VIA at `$7FF0`.
+Both profiles use PB6 for SCL and PB7 for SDA.
+
+The 25 routes pass 125 wired simulator runs. Each route repeats a
+cold boot, injects an address NACK, and holds each line low in turn.
+The replay checks expander readback and LED current, both LCD rows,
+RTC seconds, DAC voltage, EEPROM write delay, and pin release. All
+five edited CrispBASIC projects were rebuilt from ZIP, imported, and
+replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in crispbasic logo cowgol; do
+    node scripts/verify-crisplib-via-i2c-device.mjs eater "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+  for language in ack-basic pascal; do
+    node scripts/verify-crisplib-via-i2c-device.mjs gpascal "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-i2c-device-cards.md)
+
+### Individual I²C sensors on 65C02 / W65C22
+
+TCS34725, INA219, MPU6050, VEML7700, and SGP30 each have a dedicated
+schematic and a 32 KiB ROM in all five languages. The 6502 Breadboard
+chooser uses Eater for CrispBASIC, CrispLogo, and Cowgol, and G-Pascal
+for ACK EM BASIC and ACK Pascal. A bidirectional shifter connects the
+5 V VIA bus to a 3.3 V sensor rail, or to 1.8 V for the SGP30.
+
+The 25 routes pass 150 wired simulator runs. Each route repeats a cold
+boot, injects an address NACK, and holds each line low in turn. TCS34725
+adds wrong-ID and not-ready checks, MPU6050 adds a wrong-ID check, and
+SGP30 checks each CRC byte independently. The five edited CrispBASIC
+projects were rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in tcs34725 ina219 mpu6050 veml7700 sgp30; do
+  for language in crispbasic logo cowgol; do
+    node scripts/verify-crisplib-via-i2c-sensors.mjs eater "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+  for language in ack-basic pascal; do
+    node scripts/verify-crisplib-via-i2c-sensors.mjs gpascal "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+done
+```
+
+[Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-i2c-sensor-cards.md)
+
+### Individual SPI and I²C devices on 65C02 / W65C22
+
+MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page mode each have a
+dedicated schematic and a 32 KiB ROM in all five languages. The 6502
+Breadboard chooser uses Eater for CrispBASIC, CrispLogo, and Cowgol, and
+G-Pascal for ACK EM BASIC and ACK Pascal. The MAX7219 uses 5 V through a
+74HCT245. The MCP3008 and the I²C devices use the 3.3 V VIA domain.
+
+The 25 routes pass 105 wired simulator runs. Each route repeats a cold
+boot. The matrix stays in shutdown with LOAD disconnected. The ADC
+fails its value check with MISO disconnected. The I²C routes test an
+address NACK and each held line. All five edited CrispBASIC projects
+were rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for language in crispbasic logo cowgol; do
+    node scripts/verify-crisplib-via-spi-devices.mjs eater "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+  for language in ack-basic pascal; do
+    node scripts/verify-crisplib-via-spi-devices.mjs gpascal "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-spi-device-cards.md)

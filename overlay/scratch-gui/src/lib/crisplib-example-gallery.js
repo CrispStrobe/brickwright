@@ -2,11 +2,12 @@
 import {normalizeDeviceId} from './example-bench.js';
 
 const nativeId = /^crisplib-(?:avr|microbit-v2|pico2?|stc89|stm32g030|stm32|via|z80)-(.+?)-(ack-basic|ack-pascal|crispbasic|cowgol|logo|pascal)$/;
-const nativeToEditable = {'l293d': 'motor', 'button-led': 'gpio', keypad: 'keypad-4x4'};
+const nativeToEditable = {'l293d': 'motor', keypad: 'keypad-4x4'};
 const languages = {basic: 'CrispBASIC', 'ack-basic': 'ACK EM BASIC', logo: 'CrispLogo',
     cowgol: 'Cowgol', pascal: 'ACK Pascal'};
 const aliases = {crispbasic: 'basic', 'ack-pascal': 'pascal'};
 const nativeTitles = {
+    'button-led': ['Continuous button and LED', 'Taster und LED im Dauerbetrieb'],
     'gpio-peripherals': ['Shift registers, display, and analog input', 'Schieberegister, Anzeige und Analogeingang'],
     'gpio-motor': ['GPIO and motor timing', 'GPIO und Motorsteuerung'],
     'i2c-peripherals': ['I²C peripherals', 'I²C-Peripherie'],

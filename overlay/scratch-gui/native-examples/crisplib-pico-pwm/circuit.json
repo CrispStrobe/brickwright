@@ -1,0 +1,121 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 80,
+      "y": 65,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 80,
+      "y": 360,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 235,
+      "y": 195,
+      "terminals": [
+        "3v3",
+        "gnd_1",
+        "gp13"
+      ],
+      "params": {}
+    },
+    {
+      "id": "ledR",
+      "kind": "resistor",
+      "x": 465,
+      "y": 120,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led",
+      "kind": "led",
+      "x": 590,
+      "y": 120,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "green",
+        "vf": 2.1
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-pico-3v3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      }
+    },
+    {
+      "id": "GND-gnd-pico-gnd_1",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      }
+    },
+    {
+      "id": "pico-gp13-ledR-a",
+      "from": {
+        "part": "pico",
+        "terminal": "gp13"
+      },
+      "to": {
+        "part": "ledR",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "ledR-b-led-anode",
+      "from": {
+        "part": "ledR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "led-cathode-GND-gnd",
+      "from": {
+        "part": "led",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    }
+  ]
+}
