@@ -148,6 +148,19 @@ has PE32+ build evidence. Its runtime and installation checks remain open
 under EMBED-6.
 [Cross-build commands and Linux execution evidence](https://github.com/CrispStrobe/bw-board/blob/d9e029e5760e3f4068d870dcd426970b4590689c/docs/PORTABLE-CPU-TARGETS.md)
 
+The EMBED-8 macOS arm64 pilot now builds both CPU probes with Porffor alpha
+27. The relocated 6502 and Z80 executables matched the Node traces. Two
+emissions of each C file were identical, and a direct Clang build of that C
+also matched. Native executable sizes were 697,088 bytes and 548,128 bytes
+respectively. This covers the authored CPU fixtures. Wider conformance,
+throughput and more platforms remain open.
+[Porffor build commands and trace evidence](https://github.com/CrispStrobe/bw-board/blob/3e699ef422c1ea704d6f0ad8336cb6c76f626bac/docs/PORTABLE-CPU-PORFFOR.md)
+
+EMBED-6 now has a manually triggered Windows x64 check that builds and
+executes both standalone binaries with their runtime dependencies off PATH.
+The first run is pending.
+[Windows probe run](https://github.com/CrispStrobe/bw-board/actions/runs/49640643845)
+
 The initial FreeDOS byte-immediate comparison matched all four guest results.
 Its two timing pairs disagreed on whether the candidate saved CPU under a
 changing host load. Use the same probe for the quiet-host follow-up.
