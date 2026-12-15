@@ -31,18 +31,33 @@ try {
         const box = await key.boundingBox();
         const slot = await gallery.getByTestId(`bw-ctl-widget-${name}`).boundingBox();
         assert.ok(box.width <= slot.width + 1 && box.height <= slot.height + 1, `${name} fits its slot`);
+        assert.ok(Math.abs(box.width - box.height) <= 1, `${name} stays round`);
     }
     await gallery.waitForFunction(() => window.__brickwrightStore.getState().scratchGui.vm.runtime
         .circuitBoard?.getDeviceState('oled1')?.fb);
-    const readDisplay = () => {
+    const readDisplay = expectedDigit => {
         const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
         const board = runtime.bwRunBoard || runtime.circuitBoard;
         const oled = board?.getDeviceState('oled1');
         const mirror = runtime.controllerPanel.getWidget('screen')?.state.fb;
-        return oled?.displayOn && oled.fb.some(Boolean) && mirror?.length === oled.fb.length &&
+        // SSD1306 page 5 ends with the right-aligned 8-column FUNSCII digit.
+        const digitOffset = 5 * 128 + 15 * 8;
+        return oled?.displayOn && expectedDigit.every((byte, index) => oled.fb[digitOffset + index] === byte) &&
+            mirror?.length === oled.fb.length &&
             mirror.every((pixel, index) => pixel === oled.fb[index]);
     };
-    await gallery.waitForFunction(readDisplay);
+    await gallery.waitForFunction(readDisplay, [0, 62, 127, 73, 69, 127, 62, 0]);
+    const boardOled = gallery.locator('[data-part-face=ssd1306]');
+    await boardOled.locator('svg[data-oled-pixels] path[d^="M"]').waitFor();
+    assert.equal(await boardOled.locator('foreignObject, canvas').count(), 0);
+    const switcher = gallery.locator('[data-circuit-view-toggle]');
+    const views = switcher.getByRole('radio');
+    assert.equal(await views.count(), 3);
+    const switcherBox = await switcher.boundingBox();
+    const boardViewBox = await views.last().boundingBox();
+    assert.ok(switcherBox.x + switcherBox.width - boardViewBox.x - boardViewBox.width <= 2,
+        'the switcher ends at the last visible view');
+
     const tap = async (name, variable, value) => {
         await gallery.getByTestId(`bw-ctl-button-${name}`).hover();
         await gallery.mouse.down();
@@ -65,7 +80,9 @@ try {
     await tap('keyExe', 'acc', 3);
     await gallery.waitForFunction(() => Number(window.__brickwrightStore.getState().scratchGui.vm.runtime
         .getTargetForStage().lookupVariableByNameAndType('entry', '')?.value) === 3);
-    await gallery.waitForFunction(readDisplay);
+    await gallery.waitForFunction(readDisplay, [0, 34, 99, 73, 73, 127, 54, 0]);
+    await tap('keyAC', 'entry', 0);
+    await gallery.waitForFunction(readDisplay, [0, 62, 127, 73, 69, 127, 62, 0]);
     await gallery.getByTestId('bw-ctl-mode-edit').click();
     await gallery.getByTestId('bw-ctl-widget-key1').focus();
     const hideLabel = gallery.getByTestId('bw-ctl-insp-hideLabel');
