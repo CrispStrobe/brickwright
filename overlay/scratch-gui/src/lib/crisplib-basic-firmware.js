@@ -152,6 +152,14 @@ const microbitProfiles = [
     fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
 }));
 
+const standaloneBasicGpioLessons = [
+    ['gpio-input', 'Raw button input', 'Tastereingang'],
+    ['gpio-output', 'Digital LED output', 'Digitaler LED-Ausgang'],
+    ['gpio', 'Debounced button and LED', 'Entprellter Taster und LED'],
+    ['pwm', 'LED PWM', 'LED-PWM'],
+    ['pwm-stop', 'LED PWM stop', 'LED-PWM-Stopp']
+];
+
 const stm32Profiles = [
     ['stm32f030', 'STM32F030', 'stm32'],
     ['stm32g030', 'STM32G030', 'stm32g030']
@@ -160,7 +168,7 @@ const stm32Profiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels(name) : profileLabels(name, scenario))
     })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'), ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'), ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => ({
         scenario, label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
@@ -175,11 +183,7 @@ const picoDeviceProfiles = [
 ].flatMap(([board, name, extension]) => [
     ...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices,
     ...standaloneGpioDevices,
-    ['gpio-input', 'Raw button input', 'Tastereingang'],
-    ['gpio-output', 'Digital LED output', 'Digitaler LED-Ausgang'],
-    ['gpio', 'Debounced button and LED', 'Entprellter Taster und LED'],
-    ['pwm', 'LED PWM', 'LED-PWM'],
-    ['pwm-stop', 'LED PWM stop', 'LED-PWM-Stopp']
+    ...standaloneBasicGpioLessons
 ].map(([scenario, label, labelDe]) => ({
     id: `${board}-${scenario}`, group: 'rp2040',
     label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`,

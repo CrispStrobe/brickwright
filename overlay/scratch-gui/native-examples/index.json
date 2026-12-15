@@ -25366,5 +25366,855 @@
       "introDE": "crisplib-pico2-pwm-stop/intro.de.md"
     },
     "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-stm32-gpio-input-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 Raw button input · ACK EM BASIC",
+      "de": "CrispLib STM32F030 Tastereingang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-input/circuit.json",
+      "rom": "crisplib-stm32-gpio-input/ack-basic.bin",
+      "intro": "crisplib-stm32-gpio-input/intro.md",
+      "introDE": "crisplib-stm32-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-input-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 Raw button input · CrispBASIC",
+      "de": "CrispLib STM32F030 Tastereingang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-input/circuit.json",
+      "rom": "crisplib-stm32-gpio-input/crispbasic.bin",
+      "intro": "crisplib-stm32-gpio-input/intro.md",
+      "introDE": "crisplib-stm32-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-input-logo",
+    "title": {
+      "en": "CrispLib STM32F030 Raw button input · CrispLogo",
+      "de": "CrispLib STM32F030 Tastereingang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-input/circuit.json",
+      "rom": "crisplib-stm32-gpio-input/logo.bin",
+      "intro": "crisplib-stm32-gpio-input/intro.md",
+      "introDE": "crisplib-stm32-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-input-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 Raw button input · Cowgol",
+      "de": "CrispLib STM32F030 Tastereingang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-input/circuit.json",
+      "rom": "crisplib-stm32-gpio-input/cowgol.bin",
+      "intro": "crisplib-stm32-gpio-input/intro.md",
+      "introDE": "crisplib-stm32-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-input-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 Raw button input · ACK Pascal",
+      "de": "CrispLib STM32F030 Tastereingang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-input/circuit.json",
+      "rom": "crisplib-stm32-gpio-input/pascal.bin",
+      "intro": "crisplib-stm32-gpio-input/intro.md",
+      "introDE": "crisplib-stm32-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-output-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 Digital LED output · ACK EM BASIC",
+      "de": "CrispLib STM32F030 Digitaler LED-Ausgang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-output/circuit.json",
+      "rom": "crisplib-stm32-gpio-output/ack-basic.bin",
+      "intro": "crisplib-stm32-gpio-output/intro.md",
+      "introDE": "crisplib-stm32-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-output-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 Digital LED output · CrispBASIC",
+      "de": "CrispLib STM32F030 Digitaler LED-Ausgang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-output/circuit.json",
+      "rom": "crisplib-stm32-gpio-output/crispbasic.bin",
+      "intro": "crisplib-stm32-gpio-output/intro.md",
+      "introDE": "crisplib-stm32-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-output-logo",
+    "title": {
+      "en": "CrispLib STM32F030 Digital LED output · CrispLogo",
+      "de": "CrispLib STM32F030 Digitaler LED-Ausgang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-output/circuit.json",
+      "rom": "crisplib-stm32-gpio-output/logo.bin",
+      "intro": "crisplib-stm32-gpio-output/intro.md",
+      "introDE": "crisplib-stm32-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-output-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 Digital LED output · Cowgol",
+      "de": "CrispLib STM32F030 Digitaler LED-Ausgang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-output/circuit.json",
+      "rom": "crisplib-stm32-gpio-output/cowgol.bin",
+      "intro": "crisplib-stm32-gpio-output/intro.md",
+      "introDE": "crisplib-stm32-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-output-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 Digital LED output · ACK Pascal",
+      "de": "CrispLib STM32F030 Digitaler LED-Ausgang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-output/circuit.json",
+      "rom": "crisplib-stm32-gpio-output/pascal.bin",
+      "intro": "crisplib-stm32-gpio-output/intro.md",
+      "introDE": "crisplib-stm32-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 Debounced button and LED · ACK EM BASIC",
+      "de": "CrispLib STM32F030 Entprellter Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-gpio/ack-basic.bin",
+      "intro": "crisplib-stm32-gpio/intro.md",
+      "introDE": "crisplib-stm32-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 Debounced button and LED · CrispBASIC",
+      "de": "CrispLib STM32F030 Entprellter Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-gpio/crispbasic.bin",
+      "intro": "crisplib-stm32-gpio/intro.md",
+      "introDE": "crisplib-stm32-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-logo",
+    "title": {
+      "en": "CrispLib STM32F030 Debounced button and LED · CrispLogo",
+      "de": "CrispLib STM32F030 Entprellter Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-gpio/logo.bin",
+      "intro": "crisplib-stm32-gpio/intro.md",
+      "introDE": "crisplib-stm32-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 Debounced button and LED · Cowgol",
+      "de": "CrispLib STM32F030 Entprellter Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-gpio/cowgol.bin",
+      "intro": "crisplib-stm32-gpio/intro.md",
+      "introDE": "crisplib-stm32-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 Debounced button and LED · ACK Pascal",
+      "de": "CrispLib STM32F030 Entprellter Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-gpio/pascal.bin",
+      "intro": "crisplib-stm32-gpio/intro.md",
+      "introDE": "crisplib-stm32-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM · ACK EM BASIC",
+      "de": "CrispLib STM32F030 LED-PWM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm/circuit.json",
+      "rom": "crisplib-stm32-pwm/ack-basic.bin",
+      "intro": "crisplib-stm32-pwm/intro.md",
+      "introDE": "crisplib-stm32-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM · CrispBASIC",
+      "de": "CrispLib STM32F030 LED-PWM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm/circuit.json",
+      "rom": "crisplib-stm32-pwm/crispbasic.bin",
+      "intro": "crisplib-stm32-pwm/intro.md",
+      "introDE": "crisplib-stm32-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-logo",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM · CrispLogo",
+      "de": "CrispLib STM32F030 LED-PWM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm/circuit.json",
+      "rom": "crisplib-stm32-pwm/logo.bin",
+      "intro": "crisplib-stm32-pwm/intro.md",
+      "introDE": "crisplib-stm32-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM · Cowgol",
+      "de": "CrispLib STM32F030 LED-PWM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm/circuit.json",
+      "rom": "crisplib-stm32-pwm/cowgol.bin",
+      "intro": "crisplib-stm32-pwm/intro.md",
+      "introDE": "crisplib-stm32-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM · ACK Pascal",
+      "de": "CrispLib STM32F030 LED-PWM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm/circuit.json",
+      "rom": "crisplib-stm32-pwm/pascal.bin",
+      "intro": "crisplib-stm32-pwm/intro.md",
+      "introDE": "crisplib-stm32-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM stop · ACK EM BASIC",
+      "de": "CrispLib STM32F030 LED-PWM-Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32-pwm-stop/ack-basic.bin",
+      "intro": "crisplib-stm32-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM stop · CrispBASIC",
+      "de": "CrispLib STM32F030 LED-PWM-Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32-pwm-stop/crispbasic.bin",
+      "intro": "crisplib-stm32-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-stop-logo",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM stop · CrispLogo",
+      "de": "CrispLib STM32F030 LED-PWM-Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32-pwm-stop/logo.bin",
+      "intro": "crisplib-stm32-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-stop-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM stop · Cowgol",
+      "de": "CrispLib STM32F030 LED-PWM-Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32-pwm-stop/cowgol.bin",
+      "intro": "crisplib-stm32-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-pwm-stop-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 LED PWM stop · ACK Pascal",
+      "de": "CrispLib STM32F030 LED-PWM-Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32-pwm-stop/pascal.bin",
+      "intro": "crisplib-stm32-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-input-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 Raw button input · ACK EM BASIC",
+      "de": "CrispLib STM32G030 Tastereingang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-input/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-input/ack-basic.bin",
+      "intro": "crisplib-stm32g030-gpio-input/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-input-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 Raw button input · CrispBASIC",
+      "de": "CrispLib STM32G030 Tastereingang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-input/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-input/crispbasic.bin",
+      "intro": "crisplib-stm32g030-gpio-input/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-input-logo",
+    "title": {
+      "en": "CrispLib STM32G030 Raw button input · CrispLogo",
+      "de": "CrispLib STM32G030 Tastereingang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-input/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-input/logo.bin",
+      "intro": "crisplib-stm32g030-gpio-input/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-input-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 Raw button input · Cowgol",
+      "de": "CrispLib STM32G030 Tastereingang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-input/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-input/cowgol.bin",
+      "intro": "crisplib-stm32g030-gpio-input/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-input-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 Raw button input · ACK Pascal",
+      "de": "CrispLib STM32G030 Tastereingang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-input/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-input/pascal.bin",
+      "intro": "crisplib-stm32g030-gpio-input/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-output-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 Digital LED output · ACK EM BASIC",
+      "de": "CrispLib STM32G030 Digitaler LED-Ausgang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-output/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-output/ack-basic.bin",
+      "intro": "crisplib-stm32g030-gpio-output/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-output-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 Digital LED output · CrispBASIC",
+      "de": "CrispLib STM32G030 Digitaler LED-Ausgang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-output/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-output/crispbasic.bin",
+      "intro": "crisplib-stm32g030-gpio-output/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-output-logo",
+    "title": {
+      "en": "CrispLib STM32G030 Digital LED output · CrispLogo",
+      "de": "CrispLib STM32G030 Digitaler LED-Ausgang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-output/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-output/logo.bin",
+      "intro": "crisplib-stm32g030-gpio-output/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-output-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 Digital LED output · Cowgol",
+      "de": "CrispLib STM32G030 Digitaler LED-Ausgang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-output/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-output/cowgol.bin",
+      "intro": "crisplib-stm32g030-gpio-output/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-output-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 Digital LED output · ACK Pascal",
+      "de": "CrispLib STM32G030 Digitaler LED-Ausgang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-output/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-output/pascal.bin",
+      "intro": "crisplib-stm32g030-gpio-output/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 Debounced button and LED · ACK EM BASIC",
+      "de": "CrispLib STM32G030 Entprellter Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-gpio/ack-basic.bin",
+      "intro": "crisplib-stm32g030-gpio/intro.md",
+      "introDE": "crisplib-stm32g030-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 Debounced button and LED · CrispBASIC",
+      "de": "CrispLib STM32G030 Entprellter Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-gpio/crispbasic.bin",
+      "intro": "crisplib-stm32g030-gpio/intro.md",
+      "introDE": "crisplib-stm32g030-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-logo",
+    "title": {
+      "en": "CrispLib STM32G030 Debounced button and LED · CrispLogo",
+      "de": "CrispLib STM32G030 Entprellter Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-gpio/logo.bin",
+      "intro": "crisplib-stm32g030-gpio/intro.md",
+      "introDE": "crisplib-stm32g030-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 Debounced button and LED · Cowgol",
+      "de": "CrispLib STM32G030 Entprellter Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-gpio/cowgol.bin",
+      "intro": "crisplib-stm32g030-gpio/intro.md",
+      "introDE": "crisplib-stm32g030-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 Debounced button and LED · ACK Pascal",
+      "de": "CrispLib STM32G030 Entprellter Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-gpio/pascal.bin",
+      "intro": "crisplib-stm32g030-gpio/intro.md",
+      "introDE": "crisplib-stm32g030-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM · ACK EM BASIC",
+      "de": "CrispLib STM32G030 LED-PWM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm/circuit.json",
+      "rom": "crisplib-stm32g030-pwm/ack-basic.bin",
+      "intro": "crisplib-stm32g030-pwm/intro.md",
+      "introDE": "crisplib-stm32g030-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM · CrispBASIC",
+      "de": "CrispLib STM32G030 LED-PWM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm/circuit.json",
+      "rom": "crisplib-stm32g030-pwm/crispbasic.bin",
+      "intro": "crisplib-stm32g030-pwm/intro.md",
+      "introDE": "crisplib-stm32g030-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-logo",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM · CrispLogo",
+      "de": "CrispLib STM32G030 LED-PWM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm/circuit.json",
+      "rom": "crisplib-stm32g030-pwm/logo.bin",
+      "intro": "crisplib-stm32g030-pwm/intro.md",
+      "introDE": "crisplib-stm32g030-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM · Cowgol",
+      "de": "CrispLib STM32G030 LED-PWM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm/circuit.json",
+      "rom": "crisplib-stm32g030-pwm/cowgol.bin",
+      "intro": "crisplib-stm32g030-pwm/intro.md",
+      "introDE": "crisplib-stm32g030-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM · ACK Pascal",
+      "de": "CrispLib STM32G030 LED-PWM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm/circuit.json",
+      "rom": "crisplib-stm32g030-pwm/pascal.bin",
+      "intro": "crisplib-stm32g030-pwm/intro.md",
+      "introDE": "crisplib-stm32g030-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM stop · ACK EM BASIC",
+      "de": "CrispLib STM32G030 LED-PWM-Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32g030-pwm-stop/ack-basic.bin",
+      "intro": "crisplib-stm32g030-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32g030-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM stop · CrispBASIC",
+      "de": "CrispLib STM32G030 LED-PWM-Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32g030-pwm-stop/crispbasic.bin",
+      "intro": "crisplib-stm32g030-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32g030-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-stop-logo",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM stop · CrispLogo",
+      "de": "CrispLib STM32G030 LED-PWM-Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32g030-pwm-stop/logo.bin",
+      "intro": "crisplib-stm32g030-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32g030-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-stop-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM stop · Cowgol",
+      "de": "CrispLib STM32G030 LED-PWM-Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32g030-pwm-stop/cowgol.bin",
+      "intro": "crisplib-stm32g030-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32g030-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-pwm-stop-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 LED PWM stop · ACK Pascal",
+      "de": "CrispLib STM32G030 LED-PWM-Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-pwm-stop/circuit.json",
+      "rom": "crisplib-stm32g030-pwm-stop/pascal.bin",
+      "intro": "crisplib-stm32g030-pwm-stop/intro.md",
+      "introDE": "crisplib-stm32g030-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

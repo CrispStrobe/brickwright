@@ -2260,6 +2260,35 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)
 
+### Standalone basic GPIO and LED PWM on STM32F030 and STM32G030
+
+The raw button input, digital LED, debounced button and LED, LED PWM, and
+LED PWM Stop cards offer **STM32F030** and **STM32G030** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. The picker opens a dedicated schematic
+with matching native firmware. Raw button input and digital LED also have
+editable Code library lessons.
+
+The 150 wired runs cover two cold boots per board and language. The button
+replays check the active-low states and the response to an open connection.
+The debounce fixture uses 12 ms of simulated contact bounce. The output
+replays measure LED current, PWM pulse widths and periods, and a low pin
+after PWM completion. Opening the LED wire removes current during the same
+GPIO drive.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-basic-gpio.mjs stm32f030 "$device" "$examples/crisplib-stm32-$device/$lang.bin"
+    node scripts/verify-crisplib-basic-gpio.mjs stm32g030 "$device" "$examples/crisplib-stm32g030-$device/$lang.bin"
+  done
+done
+```
+
+Chromium checked all 50 chip-and-language choices. Ten edited CrispBASIC
+ZIPs were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-basic-gpio-cards.md)
+
 ### Standalone basic GPIO and LED PWM on Pico and Pico 2
 
 The raw button input, digital LED, debounced button and LED, LED PWM, and

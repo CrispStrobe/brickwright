@@ -1,0 +1,142 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 80,
+      "y": 65,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 80,
+      "y": 360,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "stm32",
+      "kind": "stm32f030",
+      "x": 235,
+      "y": 195,
+      "terminals": [
+        "vcc",
+        "vcc2",
+        "gnd",
+        "pa9",
+        "pa2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "button",
+      "kind": "button",
+      "x": 465,
+      "y": 240,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {}
+    },
+    {
+      "id": "buttonPull",
+      "kind": "resistor",
+      "x": 465,
+      "y": 310,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-stm32-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-stm32-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-stm32-vcc2",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc2"
+      }
+    },
+    {
+      "id": "stm32-pa2-button-a",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa2"
+      },
+      "to": {
+        "part": "button",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "button-b-GND-gnd",
+      "from": {
+        "part": "button",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "stm32-vcc-buttonPull-a",
+      "from": {
+        "part": "stm32",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "buttonPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "buttonPull-b-stm32-pa2",
+      "from": {
+        "part": "buttonPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "pa2"
+      }
+    }
+  ]
+}

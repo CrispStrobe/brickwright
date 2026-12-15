@@ -15,7 +15,7 @@ export function stm32WiredReplayFactory(platform, program) {
     const g030 = platform === 'stm32g030';
     assert.ok(program.length > 8 && program.length <= (g030 ? 32 : 16) * 1024);
     const createAdapter = g030 ? createStm32G0Adapter : createStm32F0Adapter;
-    return (data, {complete, configure, observe, wiredPins, deadlineMs = 500}) => {
+    return (data, {complete, configure, observe, wiredPins, deadlineMs = 500, onSerialLine, runToDeadline = false}) => {
         const {board, netlistError} = Circuit.fromJSON(data);
         assert.equal(netlistError, null);
         const adapter = createAdapter({program});
@@ -23,7 +23,14 @@ export function stm32WiredReplayFactory(platform, program) {
         configure?.(board);
         const onPin = observe?.(board);
         let output = '';
-        adapter.onSerial(byte => {output += String.fromCharCode(byte);});
+        let lineStart = 0;
+        adapter.onSerial(byte => {
+            output += String.fromCharCode(byte);
+            if (onSerialLine && byte === 10) {
+                onSerialLine(board, output.slice(lineStart).trim());
+                lineStart = output.length;
+            }
+        });
         adapter.attachBoard({
             advanceTo: time => board.advanceTo(time),
             dueDeviceDeadline: time => board.dueDeviceDeadline(time),
@@ -34,7 +41,7 @@ export function stm32WiredReplayFactory(platform, program) {
                 onPin?.(name, mode, high);
             }
         });
-        for (let ms = 0; ms < deadlineMs && !complete.test(output); ms += 2) adapter.advanceNs(2_000_000);
+        for (let ms = 0; ms < deadlineMs && (runToDeadline || !complete.test(output)); ms += 2) adapter.advanceNs(2_000_000);
         return {board, output};
     };
 }

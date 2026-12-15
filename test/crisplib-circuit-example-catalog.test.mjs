@@ -381,11 +381,12 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
-            for (const board of ['pico', 'pico2']) {
+            for (const board of ['pico', 'pico2', 'stm32f030', 'stm32g030']) {
+                const prefix = board === 'stm32f030' ? 'stm32' : board;
                 const route = resolveCrispLibGalleryChoice(card, {device: board, variant: variant.id});
                 assert.equal(route.example, variant.nativeByDevice[board]);
-                assert.equal(route.example.files.circuit, `crisplib-${board}-${family}/circuit.json`);
-                assert.ok(route.example.files.rom.endsWith(board === 'pico' ? '.uf2' : '.elf'));
+                assert.equal(route.example.files.circuit, `crisplib-${prefix}-${family}/circuit.json`);
+                assert.ok(route.example.files.rom.endsWith(board === 'pico' ? '.uf2' : board === 'pico2' ? '.elf' : '.bin'));
             }
         }
     }
