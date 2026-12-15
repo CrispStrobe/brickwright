@@ -2260,6 +2260,37 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)
 
+### Standalone basic GPIO and LED PWM on Z80/CP/M
+
+The five shared cards offer **Z80**. ACK EM BASIC, CrispBASIC, CrispLogo,
+Cowgol, and ACK Pascal each load their own COM file on the same wired
+CP/M circuit. The button pulls input-buffer bit B3 low and has a 10 kΩ
+pull-up to 5 V. Output latch Q0 drives the LED.
+
+The 75 wired runs cover two cold boots and one open-wire check per
+lesson and language. The replays check button press and release with
+12 ms of simulated contact bounce, LED current during drive, PWM high
+time and period, and a low output after the final pulse. The measured
+high times were within 0.462 ms of their requested values. Periods were
+within 0.772 ms of 80 ms. A separate edited CrispBASIC program checked
+invalid pulse arguments, 0% duty, and a 100% duty train that released
+the output after 40.41 ms.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-basic-gpio.mjs z80 "$device" \
+      "$examples/crisplib-z80-$device/$lang.com"
+  done
+done
+```
+
+Chromium checked all 25 chip and language choices. Five edited
+CrispBASIC ZIPs were rebuilt, imported, and replayed on their saved
+circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-basic-gpio-cards.md)
+
 ### Standalone basic GPIO and LED PWM on 65C02 with W65C22
 
 The five shared cards offer **6502 Breadboard**. The gallery loads the

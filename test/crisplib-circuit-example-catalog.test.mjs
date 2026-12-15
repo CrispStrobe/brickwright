@@ -391,6 +391,10 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
+            const z80 = resolveCrispLibGalleryChoice(card, {device: 'z80', variant: variant.id});
+            assert.equal(z80.example, variant.nativeByDevice.z80);
+            assert.equal(z80.example.files.circuit, `crisplib-z80-${family}/circuit.json`);
+            assert.ok(z80.example.files.rom.endsWith('.com'));
             const via = resolveCrispLibGalleryChoice(card, {device: 'eater6502', variant: variant.id});
             assert.equal(via.example, variant.nativeByDevice.eater6502);
             assert.equal(via.example.files.circuit, `crisplib-via-${family}/circuit.json`);

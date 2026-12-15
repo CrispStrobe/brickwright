@@ -15136,6 +15136,181 @@
       "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
       "artwork": "84718bf6d8fb08ed2fe102c097614bc51d3967fc10a4c76808ce3453659e5832.svg",
       "bytes": 59159
+    },
+    "crisplib-z80-gpio-ack-basic": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "08b2cc1672cb7fd4d729004380152be5554f88ef3dea11c514f72852e9b87472",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
+    },
+    "crisplib-z80-gpio-cowgol": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "08b2cc1672cb7fd4d729004380152be5554f88ef3dea11c514f72852e9b87472",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
+    },
+    "crisplib-z80-gpio-crispbasic": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "08b2cc1672cb7fd4d729004380152be5554f88ef3dea11c514f72852e9b87472",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
+    },
+    "crisplib-z80-gpio-input-ack-basic": {
+      "source": "crisplib-z80-gpio-input/circuit.json",
+      "input": "f2a86d0e2339b84a92856ae320838d87deccbb206caa3b5671ae41c24b482918",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7d542aa77637fe6f2e1f0d12ac46e4a9a0bad7569a1939c17b0a1f65c8282b1f.svg",
+      "bytes": 72857
+    },
+    "crisplib-z80-gpio-input-cowgol": {
+      "source": "crisplib-z80-gpio-input/circuit.json",
+      "input": "f2a86d0e2339b84a92856ae320838d87deccbb206caa3b5671ae41c24b482918",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7d542aa77637fe6f2e1f0d12ac46e4a9a0bad7569a1939c17b0a1f65c8282b1f.svg",
+      "bytes": 72857
+    },
+    "crisplib-z80-gpio-input-crispbasic": {
+      "source": "crisplib-z80-gpio-input/circuit.json",
+      "input": "f2a86d0e2339b84a92856ae320838d87deccbb206caa3b5671ae41c24b482918",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7d542aa77637fe6f2e1f0d12ac46e4a9a0bad7569a1939c17b0a1f65c8282b1f.svg",
+      "bytes": 72857
+    },
+    "crisplib-z80-gpio-input-logo": {
+      "source": "crisplib-z80-gpio-input/circuit.json",
+      "input": "f2a86d0e2339b84a92856ae320838d87deccbb206caa3b5671ae41c24b482918",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7d542aa77637fe6f2e1f0d12ac46e4a9a0bad7569a1939c17b0a1f65c8282b1f.svg",
+      "bytes": 72857
+    },
+    "crisplib-z80-gpio-input-pascal": {
+      "source": "crisplib-z80-gpio-input/circuit.json",
+      "input": "f2a86d0e2339b84a92856ae320838d87deccbb206caa3b5671ae41c24b482918",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7d542aa77637fe6f2e1f0d12ac46e4a9a0bad7569a1939c17b0a1f65c8282b1f.svg",
+      "bytes": 72857
+    },
+    "crisplib-z80-gpio-logo": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "08b2cc1672cb7fd4d729004380152be5554f88ef3dea11c514f72852e9b87472",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
+    },
+    "crisplib-z80-gpio-output-ack-basic": {
+      "source": "crisplib-z80-gpio-output/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-gpio-output-cowgol": {
+      "source": "crisplib-z80-gpio-output/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-gpio-output-crispbasic": {
+      "source": "crisplib-z80-gpio-output/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-gpio-output-logo": {
+      "source": "crisplib-z80-gpio-output/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-gpio-output-pascal": {
+      "source": "crisplib-z80-gpio-output/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-gpio-pascal": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "08b2cc1672cb7fd4d729004380152be5554f88ef3dea11c514f72852e9b87472",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
+    },
+    "crisplib-z80-pwm-ack-basic": {
+      "source": "crisplib-z80-pwm/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-pwm-cowgol": {
+      "source": "crisplib-z80-pwm/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-pwm-crispbasic": {
+      "source": "crisplib-z80-pwm/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-pwm-logo": {
+      "source": "crisplib-z80-pwm/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-pwm-pascal": {
+      "source": "crisplib-z80-pwm/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-pwm-stop-ack-basic": {
+      "source": "crisplib-z80-pwm-stop/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-pwm-stop-cowgol": {
+      "source": "crisplib-z80-pwm-stop/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-pwm-stop-crispbasic": {
+      "source": "crisplib-z80-pwm-stop/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-pwm-stop-logo": {
+      "source": "crisplib-z80-pwm-stop/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
+    },
+    "crisplib-z80-pwm-stop-pascal": {
+      "source": "crisplib-z80-pwm-stop/circuit.json",
+      "input": "5f616f3089b610624ab4c023d8711aeeabab7b059f1e1a2ca91ad182a37e8e79",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "dacb3bdee23aa58032c0d955f7bf1c60626c445126add1a6b38c40a0dfb1f264.svg",
+      "bytes": 73304
     }
   }
 }

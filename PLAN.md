@@ -480,9 +480,14 @@ Extend board coverage in batches that can be replayed independently.
   PWM waveforms and final low state. Verified 25 picker routes, 75 wired
   runs, and five edited ZIPs.
   [65C02 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-65c02-with-w65c22)
-- [ ] Qualify the same lessons on the Z80 and STC89 benches. Map each
-  target's available I/O and timing source in the board guide. Use the same
-  observable checks and add chip choices as their five firmware routes pass.
+- [x] Qualify the Z80/CP/M lessons with the port 0x41 input buffer and
+  port 0x40 output latch. Verify 25 picker routes, 75 wired runs, and five
+  edited ZIPs. Measure the PWM waveform and check invalid arguments and
+  the 0% and 100% duty cases.
+  [Z80 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-z80cpm)
+- [ ] Qualify the same five lessons on STC89. Map the supported pins and
+  timing source in the board guide. Check button transitions, LED current,
+  and PWM timing and completion in all five firmware routes.
 
 #### Publish the qualified Circuit work to GitHub main
 

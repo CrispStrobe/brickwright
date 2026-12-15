@@ -27751,5 +27751,430 @@
     },
     "kind": "circuit",
     "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-z80-gpio-input-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M Raw button input · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M Tastereingang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-input/circuit.json",
+      "rom": "crisplib-z80-gpio-input/ack-basic.com",
+      "intro": "crisplib-z80-gpio-input/intro.md",
+      "introDE": "crisplib-z80-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-input-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M Raw button input · CrispBASIC",
+      "de": "CrispLib Z80/CP/M Tastereingang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-input/circuit.json",
+      "rom": "crisplib-z80-gpio-input/crispbasic.com",
+      "intro": "crisplib-z80-gpio-input/intro.md",
+      "introDE": "crisplib-z80-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-input-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M Raw button input · CrispLogo",
+      "de": "CrispLib Z80/CP/M Tastereingang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-input/circuit.json",
+      "rom": "crisplib-z80-gpio-input/logo.com",
+      "intro": "crisplib-z80-gpio-input/intro.md",
+      "introDE": "crisplib-z80-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-input-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M Raw button input · Cowgol",
+      "de": "CrispLib Z80/CP/M Tastereingang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-input/circuit.json",
+      "rom": "crisplib-z80-gpio-input/cowgol.com",
+      "intro": "crisplib-z80-gpio-input/intro.md",
+      "introDE": "crisplib-z80-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-input-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M Raw button input · ACK Pascal",
+      "de": "CrispLib Z80/CP/M Tastereingang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-input/circuit.json",
+      "rom": "crisplib-z80-gpio-input/pascal.com",
+      "intro": "crisplib-z80-gpio-input/intro.md",
+      "introDE": "crisplib-z80-gpio-input/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-output-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M Digital LED output · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M Digitaler LED-Ausgang · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-output/circuit.json",
+      "rom": "crisplib-z80-gpio-output/ack-basic.com",
+      "intro": "crisplib-z80-gpio-output/intro.md",
+      "introDE": "crisplib-z80-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-output-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M Digital LED output · CrispBASIC",
+      "de": "CrispLib Z80/CP/M Digitaler LED-Ausgang · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-output/circuit.json",
+      "rom": "crisplib-z80-gpio-output/crispbasic.com",
+      "intro": "crisplib-z80-gpio-output/intro.md",
+      "introDE": "crisplib-z80-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-output-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M Digital LED output · CrispLogo",
+      "de": "CrispLib Z80/CP/M Digitaler LED-Ausgang · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-output/circuit.json",
+      "rom": "crisplib-z80-gpio-output/logo.com",
+      "intro": "crisplib-z80-gpio-output/intro.md",
+      "introDE": "crisplib-z80-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-output-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M Digital LED output · Cowgol",
+      "de": "CrispLib Z80/CP/M Digitaler LED-Ausgang · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-output/circuit.json",
+      "rom": "crisplib-z80-gpio-output/cowgol.com",
+      "intro": "crisplib-z80-gpio-output/intro.md",
+      "introDE": "crisplib-z80-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-output-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M Digital LED output · ACK Pascal",
+      "de": "CrispLib Z80/CP/M Digitaler LED-Ausgang · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-output/circuit.json",
+      "rom": "crisplib-z80-gpio-output/pascal.com",
+      "intro": "crisplib-z80-gpio-output/intro.md",
+      "introDE": "crisplib-z80-gpio-output/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M Debounced button and LED · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M Entprellter Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-gpio/ack-basic.com",
+      "intro": "crisplib-z80-gpio/intro.md",
+      "introDE": "crisplib-z80-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M Debounced button and LED · CrispBASIC",
+      "de": "CrispLib Z80/CP/M Entprellter Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-gpio/crispbasic.com",
+      "intro": "crisplib-z80-gpio/intro.md",
+      "introDE": "crisplib-z80-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M Debounced button and LED · CrispLogo",
+      "de": "CrispLib Z80/CP/M Entprellter Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-gpio/logo.com",
+      "intro": "crisplib-z80-gpio/intro.md",
+      "introDE": "crisplib-z80-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M Debounced button and LED · Cowgol",
+      "de": "CrispLib Z80/CP/M Entprellter Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-gpio/cowgol.com",
+      "intro": "crisplib-z80-gpio/intro.md",
+      "introDE": "crisplib-z80-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M Debounced button and LED · ACK Pascal",
+      "de": "CrispLib Z80/CP/M Entprellter Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-gpio/pascal.com",
+      "intro": "crisplib-z80-gpio/intro.md",
+      "introDE": "crisplib-z80-gpio/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M LED-PWM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm/circuit.json",
+      "rom": "crisplib-z80-pwm/ack-basic.com",
+      "intro": "crisplib-z80-pwm/intro.md",
+      "introDE": "crisplib-z80-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM · CrispBASIC",
+      "de": "CrispLib Z80/CP/M LED-PWM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm/circuit.json",
+      "rom": "crisplib-z80-pwm/crispbasic.com",
+      "intro": "crisplib-z80-pwm/intro.md",
+      "introDE": "crisplib-z80-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM · CrispLogo",
+      "de": "CrispLib Z80/CP/M LED-PWM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm/circuit.json",
+      "rom": "crisplib-z80-pwm/logo.com",
+      "intro": "crisplib-z80-pwm/intro.md",
+      "introDE": "crisplib-z80-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM · Cowgol",
+      "de": "CrispLib Z80/CP/M LED-PWM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm/circuit.json",
+      "rom": "crisplib-z80-pwm/cowgol.com",
+      "intro": "crisplib-z80-pwm/intro.md",
+      "introDE": "crisplib-z80-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM · ACK Pascal",
+      "de": "CrispLib Z80/CP/M LED-PWM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm/circuit.json",
+      "rom": "crisplib-z80-pwm/pascal.com",
+      "intro": "crisplib-z80-pwm/intro.md",
+      "introDE": "crisplib-z80-pwm/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM stop · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M LED-PWM-Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm-stop/circuit.json",
+      "rom": "crisplib-z80-pwm-stop/ack-basic.com",
+      "intro": "crisplib-z80-pwm-stop/intro.md",
+      "introDE": "crisplib-z80-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM stop · CrispBASIC",
+      "de": "CrispLib Z80/CP/M LED-PWM-Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm-stop/circuit.json",
+      "rom": "crisplib-z80-pwm-stop/crispbasic.com",
+      "intro": "crisplib-z80-pwm-stop/intro.md",
+      "introDE": "crisplib-z80-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-stop-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM stop · CrispLogo",
+      "de": "CrispLib Z80/CP/M LED-PWM-Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm-stop/circuit.json",
+      "rom": "crisplib-z80-pwm-stop/logo.com",
+      "intro": "crisplib-z80-pwm-stop/intro.md",
+      "introDE": "crisplib-z80-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-stop-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM stop · Cowgol",
+      "de": "CrispLib Z80/CP/M LED-PWM-Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm-stop/circuit.json",
+      "rom": "crisplib-z80-pwm-stop/cowgol.com",
+      "intro": "crisplib-z80-pwm-stop/intro.md",
+      "introDE": "crisplib-z80-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-pwm-stop-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M LED PWM stop · ACK Pascal",
+      "de": "CrispLib Z80/CP/M LED-PWM-Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pwm-stop/circuit.json",
+      "rom": "crisplib-z80-pwm-stop/pascal.com",
+      "intro": "crisplib-z80-pwm-stop/intro.md",
+      "introDE": "crisplib-z80-pwm-stop/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

@@ -20,7 +20,8 @@ setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
 export function z80WiredReplayFactory(program) {
     assert.ok(program.length > 8 && program.length <= 0xfeff);
-    return function replayWired(data, {complete, configure, observe, outputs, inputs}) {
+    return function replayWired(data, {complete, configure, observe, outputs, inputs,
+        deadlineMs = 5000, runToDeadline = false, onSerialLine, requireInitialization = true}) {
         const extracted = extractMachine(data, {extractZ80Machine});
         assert.ok(extracted.ok, extracted.reasons.join('\n'));
         assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]);
@@ -33,7 +34,14 @@ export function z80WiredReplayFactory(program) {
         board.setPower(true);
         configure?.(board);
         const onPin = observe?.(board);
-        adapter.onSerial(byte => {output += String.fromCharCode(byte);});
+        let lineStart = 0;
+        adapter.onSerial(byte => {
+            output += String.fromCharCode(byte);
+            if (onSerialLine && byte === 10) {
+                onSerialLine(board, output.slice(lineStart).trim());
+                lineStart = output.length;
+            }
+        });
         adapter.attachBoard({
             advanceTo: time => board.advanceTo(time),
             dueDeviceDeadline: time => board.dueDeviceDeadline(time),
@@ -42,12 +50,12 @@ export function z80WiredReplayFactory(program) {
                 if (name === 'latch.Q2' && high) initialized = true;
                 if (!outputs.includes(name)) return;
                 board.setPin(name, mode, high);
-                onPin?.();
+                onPin?.(name, mode, high);
             }
         });
-        for (let ms = 0; ms < 5000 && !complete.test(output) && !adapter.machine.cpu.halted; ms += 2)
+        for (let ms = 0; ms < deadlineMs && (runToDeadline || !complete.test(output)) && !adapter.machine.cpu.halted; ms += 2)
             adapter.advanceNs(2_000_000);
-        assert.ok(initialized, 'Firmware did not initialize the latch');
+        if (requireInitialization) assert.ok(initialized, 'Firmware did not initialize the latch');
         return {board, output};
     };
 }

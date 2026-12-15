@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {microbitWiredReplayFactory} from './lib/crisplib-microbit-wired-replay.mjs';
 import {viaWiredReplayFactory} from './lib/crisplib-via-i2c-replay.mjs';
+import {z80WiredReplayFactory} from './lib/crisplib-z80-i2c-replay.mjs';
 import {avrWiredReplayFactory} from './lib/crisplib-avr-wired-replay.mjs';
 import {stm32WiredReplayFactory} from './lib/crisplib-stm32-wired-replay.mjs';
 import {picoWiredReplayFactory} from './lib/crisplib-pico-wired-replay.mjs';
@@ -12,9 +13,10 @@ const [platform, profile, path, ...requested] = process.argv.slice(2);
 const avr = ['uno', 'nano'].includes(platform);
 const microbit = platform === 'microbit-v2';
 const via = ['eater', 'gpascal'].includes(platform);
+const z80 = platform === 'z80';
 const stm32 = ['stm32f030', 'stm32g030'].includes(platform);
 const lessons = ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop'];
-assert.ok(path && (avr || via || microbit || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
+assert.ok(path && (avr || via || z80 || microbit || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
     'Usage: node scripts/verify-crisplib-basic-gpio.mjs BOARD LESSON FIRMWARE [CASE ...]');
 const button = profile === 'gpio-input' || profile === 'gpio';
 const hasLed = profile !== 'gpio-input';
@@ -28,14 +30,15 @@ const firmware = await readFile(path, avr ? 'utf8' : undefined);
 let replay;
 if (avr) replay = avrWiredReplayFactory(firmware);
 else if (via) replay = viaWiredReplayFactory(platform, firmware);
+else if (z80) replay = z80WiredReplayFactory(firmware);
 else if (microbit) replay = await microbitWiredReplayFactory(firmware);
 else if (stm32) replay = stm32WiredReplayFactory(platform, firmware);
 else replay = await picoWiredReplayFactory(firmware, platform);
-const input = via ? 'via1.PB5' : avr ? 'D2' : microbit ? 'P0' : stm32 ? 'PA2' : 'GP2';
-const outputPin = via ? 'via1.PB3' : avr ? 'D7' : microbit ? 'P16' : stm32 ? 'PA7' : 'GP13';
-const controller = via ? 'via1' : avr ? 'avr' : microbit ? 'mcu' : stm32 ? 'stm32' : 'pico';
+const input = via ? 'via1.PB5' : z80 ? 'buffer.1a3' : avr ? 'D2' : microbit ? 'P0' : stm32 ? 'PA2' : 'GP2';
+const outputPin = via ? 'via1.PB3' : z80 ? 'latch.Q0' : avr ? 'D7' : microbit ? 'P16' : stm32 ? 'PA7' : 'GP13';
+const controller = via ? 'via1' : z80 ? 'buffer' : avr ? 'avr' : microbit ? 'mcu' : stm32 ? 'stm32' : 'pico';
 // These VIA pulses include CPU time between exact counts of Timer 1 ticks.
-const pwmToleranceMs = platform === 'gpascal' ? 8 : via ? 2 : 0.15;
+const pwmToleranceMs = platform === 'gpascal' ? 8 : via || z80 ? 2 : 0.15;
 const traceTimer = via && profile.startsWith('pwm');
 
 async function run(scenario) {
@@ -49,6 +52,7 @@ async function run(scenario) {
     const timeMs = board => Number(board.getTime()) / 1e6;
     const {board, output, timerTicks} = await replay(data, {
         traceTimer,
+        requireInitialization: !z80,
         complete: openButton ? /^PRESS\r?\n/m : /^GPIO[ -](?:OK|ERROR)\r?\n/m,
         deadlineMs: via ? (openButton ? 250 : 1000) : (openButton ? 90 : 500),
         wiredPins: [input, outputPin],
@@ -95,7 +99,7 @@ async function run(scenario) {
             assert.deepEqual(levels, [1, 0]);
             assert.ok(events.PRESSED - events.PRESS >= 7.9);
             assert.ok(events.RELEASED - events.RELEASE >= 7.9);
-            if (via) {
+            if (via || z80) {
                 assert.ok(edges[0].time - events.PRESS >= 7.9);
                 assert.ok(edges[1].time - events.RELEASE >= 7.9);
             }
