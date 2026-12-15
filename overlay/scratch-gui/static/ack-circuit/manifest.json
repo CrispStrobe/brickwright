@@ -147,7 +147,7 @@
       "toolchain": "Emscripten 3.1.64"
     },
     "bwBoard": {
-      "revision": "af38f0f266724f9b13e557e9f12afa7bafdeb387"
+      "revision": "9398cf3aa4af4fc17f5431580542d5a63cef3171"
     }
   }
 }
