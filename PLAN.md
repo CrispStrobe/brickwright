@@ -154,7 +154,37 @@ Start here if you are picking up `integrate/dec9-wiring-gate` (PR #2637). This s
 the whole handoff; the history behind it is in `lanes/2026-12-09-wiring-gate.md` and
 `docs/CODE-ROUTE-REGRESSION-PLAN.md` ("Functional matrix run, 2026-12-10").
 
-### Where it stands
+### Checkpoint 2026-12-15 (read this first)
+
+Merged since 2026-12-11: brickwright #2784 (87cf51cbc), #2747 (2faa35228); bw-circuit-ui
+#241 (fa996cfb); sb3-creator #306 (6978b0d0, main green again) and #307 (3cb21642, siblings
+at bw-board 0d5c4eb6 / bw-circuit-ui e6154446; all four lab measurements pass, including
+the steam-train hiss); bw-board #887 (1134d45e, closes #885).
+
+Open, each waiting only on GitHub's queue (the free-tier account had about 290 queued runs).
+Main has no required checks, so merge by hand with `gh pr merge <n> --merge`, never
+`--auto`, once every check is success, skipped or neutral; if main has moved and the PR
+conflicts, merge main in first:
+- **brickwright #2805** (`fix/matrix-open-cases`): the matrix harness fixes and the full
+  matrix results (tasks 2-4), plus this checkpoint.
+- **brickwright #2781** (`feat/wired-386dx-machines`, head 2631d0969): main merged in, pins
+  moved to bw-board fd543317a6 / bw-circuit-ui dc30669e7a (first merges containing both
+  lines). The PR's checkpoint comment has the details.
+- **sb3-creator #308**: speakers seated with a 220 ohm series resistor (task 7), on bw-board
+  1134d45e. Every check green, then merge.
+- **brickwright #2786** belongs to the CAD session; leave it to them.
+
+New red on main, unowned: **6b54697e45** (CI draft guards) reformatted workflow files whose
+bytes tests check. Locally about 33 tests fail against main, among them `pin-move-chain`,
+`i80386-hdd-gui-*`, `ack-service-workflows`, `crispbasic-cad-ci` and `rust-notices`. See
+task 10.
+
+Main's Build (permissive base) has not completed since 77d78cfc5 (red). Each later merge
+cancelled the previous run. The robot-lab groups that were red there were repaired by
+#2790 to #2797 (CAD session), and two waits in
+`scripts/lib/sim-lab-measurement-experiments-gate.mjs` (lines 28 and 117) are still known flaky.
+
+### Where it stands (2026-12-11)
 
 - #2637 carries: the declared-terminal gate; the Codex lanes (trainer browser mode,
   CrispBASIC intake, green merge gate, Code toolbar 42ca7a807, visual sketches on the
@@ -185,7 +215,8 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
 
 ### Tasks
 
-1. **Get main green after #2637.**
+1. **Get main green after #2637.** (CrispBASIC workflow green on main since 77d78cfc5;
+   what remains is task 10 and the first completed Build run on main.)
    Watch every workflow on main at 10b14e92c (and later). In the CrispBASIC production job, For each failing script in the step (in order:
    `verify-code-machine-and-serial-widget`, `-wired-examples`, `-example-repairs`,
    `-wired-run`, `-pseudocode-roms`, `-arduboy-python`, `-spectrum-examples`,
@@ -206,17 +237,32 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    `node scripts/verify-code-example-matrix.mjs <url> --ids <id> --trace`.
    *Done when:* both pass in the matrix, or each has a written product decision in
    `docs/CODE-ROUTE-REGRESSION-PLAN.md`.
+   **Done 2026-12-15:** both pass on `91a2907b3`. The Stop lessons repeated the whole device
+   transaction 60 times and used up the CrispBASIC session's own request budget (not an
+   external limit). They now run once and hold on `INPUT` until Stop. The matrix presses
+   Stop only once the OLED or servo is observably active (`da1d6e9a9`). Cause and evidence:
+   "Open cases closed, 2026-12-15" in the regression plan.
 
 3. **Teach the matrix to wire a button.**
    The two AVR wired-button lessons report `needs-input`. Add a stimulus that presses
    the circuit button (the harness already drives micro:bit A/B/P0 and serial lines).
    *Done when:* AVR assembly is 14 of 14 in the matrix.
+   **Done 2026-12-15:** 14 of 14 on the Uno, Nano and ATmega328P (42 of 42). The harness
+   loads a D2 button and D8 LED circuit through the page and waits for the installed board
+   (`da1d6e9a9`, `c20e5113e`). It then presses the button twice and checks the LED sequence.
 
 4. **Run the full matrix, sharded.**
    5,561 cases take about 13 hours on one machine. Run with `--shard i/n` against a
    served production build with `static/crispbasic/`.
    *Done when:* the per-row results are recorded in `docs/CODE-ROUTE-REGRESSION-PLAN.md`
    and every new failure is a checklist item there.
+   **Done 2026-12-15:** 6,158 cases on 304 rows ran as 8 shards on two Colab CPU VMs, not
+   on the shared Mac. Failures were then re-run on one page. Result: 5,321 pass, 500 unavailable and
+   337 fail. 249 rows pass completely, and the 27 failing rows are checklist items under "Full
+   sharded matrix, 2026-12-15" in the regression plan. The largest are 153 SPIKE `.ldr` models
+   and the Electron gallery examples on other profiles. Harness fixes from the run:
+   toolchain-pack gate, Arduino D2 button stimulus, and retargeted pin numbers. Production
+   builds also need `sync-labwired-wasm` and `sync-esp32s3-roms`.
 
 5. **Fix the ESP8266 seat bug at its root, upstream.**
    bw-circuit-ui's seat generator uses `FOOTPRINTS[part.kind]`, so an `mcu` with
@@ -225,6 +271,12 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    *Done when:* a bw-circuit-ui PR makes the seater and `breadboardFootprintForPart`
    agree, with a test for a device-parameterised MCU, and sb3-creator's
    `unseat-unhonoured` pass becomes a no-op on regeneration.
+   **Done 2026-12-15:** the seater had been fixed on master by f99d69f (12-14); bw-circuit-ui
+   #241 (fa996cfb) fixed the remaining callers (`studgrid/keep-seats.js`,
+   `gen-logic-examples.mjs`) and folded `infer-seated.js`'s copy of the rule into the
+   resolver, with `test/seat-footprint-agreement.test.js`. A bare ATmega328P now gets its
+   28-pin footprint. Brickwright pins ac8a1d9 (has the seater fix); re-pin to fa996cfb or later for
+   the keep-seats fix.
 
 6. **Host requirements on macOS (optional; CI is unaffected).**
    - `i80386-freedos-interaction-fixture` needs GNU binutils `as`/`ld` on PATH; it fails by
@@ -235,6 +287,10 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
      and Python 3.12. They cannot be platform-gated in place: their file is sealed and
      `i80386-conf-control-projection` rebuilds its historical bytes.
    *Done when:* the owner has chosen to install the tools or to leave these as Linux-only.
+   **2026-12-15:** on this Mac, `i686-elf-binutils` is installed (put
+   `$(brew --prefix i686-elf-binutils)/i686-elf/bin` on PATH; the FreeDOS fixture then passes)
+   and `~/.cargo/bin/cargo` links to Homebrew's cargo. The Tauri audit still times out at
+   110 s when another session holds cargo's package lock. The HDD tests stay Linux-only.
 
 7. **Speaker drawn as buzzer.**
    `test/seated-part-matches-declared-name.test.mjs` records exact counts (tone-melody
@@ -242,6 +298,13 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    sb3-creator's seating rule must seat a `speaker` with its series resistor.
    *Done when:* sb3-creator regenerates those benches, the counts drop to zero and the
    entries are deleted.
+   **2026-12-15:** sb3-creator #308 regenerates them: pin -> 220 ohm -> speaker -> GND, in the seven
+   lessons (72 device benches, 19 flat twins). bw-board #887 lets `setTone()` reach a sounder
+   through series resistors and reads pitch correctly (440 Hz square = 440.00 Hz). Remaining:
+   merge #308, then adopt that sb3-creator main in brickwright (`scripts/sync-sb3creator.mjs`,
+   pins, `LIVE_X86_SB3` in `test/pin-move-chain.test.mjs`, `test/lego-spike-roundtrip.test.mjs`)
+   and delete all speaker entries from `seated-part-matches-declared-name.test.mjs`. That test
+   fails when counts drop, so this must happen in the same commit.
 
 8. **Owner-supplied media.**
    PDP-11 V7 (48 cases), G-Pascal (12), CPC 6128 BASIC (12) and pico-usb (4) stay
@@ -252,6 +315,25 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
 9. **Open owner question.**
    A steam-train hiss flicker was reported and has not been investigated.
    *Done when:* reproduced and fixed, or closed with the owner.
+   **2026-12-15:** `lab-steam-train` ("the astable switches the hiss on and off") passes at
+   sb3-creator's new sibling pins and is judged as majority-noise over each burst. A visible
+   flicker in the app has not been reproduced. Ask the owner whether it persists.
+
+10. **Repair the byte-checked workflow tests broken by 6b54697e45.**
+    That main commit added CI draft guards and reformatted workflow files that tests compare
+    byte for byte. Run `pin-move-chain`, `i80386-hdd-gui-*`, `ack-service-workflows`,
+    `crispbasic-cad-ci` and `rust-notices` on main and record the failing set. Decide whether each
+    projection should accept the guarded form, or whether a sealed history needs a new dated
+    entry; sealed files must not be edited.
+    *Done when:* those tests pass on main and the CI workflows touching them are green.
+
+11. **Work the full-matrix failures.**
+    27 rows fail (337 cases): see "Full sharded matrix, 2026-12-15" in
+    `docs/CODE-ROUTE-REGRESSION-PLAN.md`. The largest are 153 SPIKE `.ldr` models that the
+    harness cannot load and the Electron gallery examples on other profiles. Heavy runs go to
+    Colab CPU VMs, not the shared Mac. Stop every session afterwards (`colab sessions` empty,
+    `colab usage` 0.00/hr).
+    *Done when:* each checklist item there is fixed or carries a written decision.
 
 ## Shared Examples library and Electron projects · 11 December 2026
 

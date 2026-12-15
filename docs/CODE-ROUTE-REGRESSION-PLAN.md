@@ -185,9 +185,10 @@ Inventory and harness:
   preview builds lack `static/crispbasic/` unless `npm run build:crispbasic` (or
   `package:crispbasic` from a built `.build/wasm`) runs first; CI packages it. The two
   remaining cases (`ssd1306-stop` with no fresh output, `servo-stop` hitting the hosted
-  simulation request limit) are open.
+  simulation request limit) passed on 2026-12-15 (see "Open cases closed, 2026-12-15").
 - [x] Pico assembly (12 of 12) and AVR assembly (12 of 14; the two wired-button
-  lessons report `needs-input`) on the final build.
+  lessons reported `needs-input`) on the final build. AVR assembly is 14 of 14 on the
+  Uno, Nano and bare ATmega328P since 2026-12-15.
 - [x] `--init-script FILE` lets one case run with page instrumentation (the KIM-1 cause
   was found that way); console text is judged line by line.
 
@@ -199,6 +200,162 @@ CPC 6128 BASIC (12), pico-usb (4).
 - [x] Fill the three zero-example profiles identified by the inventory. C64 BASIC, CrispBASIC CPC and the owner-ROM CPC BASIC profile each now have twelve lessons.
 - [ ] Qualify the owner-ROM CPC BASIC set with supplied media and complete runtime checks across the full inventory.
 - [ ] Commit the fixes and qualification together. Close an item only with exact source and runtime evidence, and keep the remaining cases visible.
+
+#### Open cases closed, 2026-12-15
+
+Both were fixed on 2026-12-12 (`da1d6e9a9`, `c20e5113e`) and checked again on
+2026-12-15 in the matrix against a production build of `91a2907b3` (integrate,
+`build:gui:force`, `package:crispbasic`, `sync:makecode`), served on a Colab CPU VM.
+
+- [x] Mega CrispBASIC `basic-arduino-uno-crispbasic-ssd1306-stop` and `-servo-stop`
+  (route `arduino-mega:basic:crispbasic-circuit`): both pass with
+  `stoppedPeripheral` set. **Cause:** the generated Stop lessons
+  (`code-example-crisplib-bench.js`) wrapped the whole device transaction in
+  `FOR repeatCount%=1 TO 60`. Every pass sends simulation requests, so the run used up
+  the CrispBASIC session's own simulation or solver request budget ("Simulation request
+  limit reached" on the servo) before Stop could be exercised. The OLED run had only
+  repeated the same frame when it ended, so the matrix saw no fresh output. This is the
+  in-browser session budget, not an external rate limit, so no product decision was needed. **Product fix:** the
+  OLED and servo Stop lessons run one transaction, then hold on
+  `INPUT "Press Enter to finish, or click Stop"`, so the drawing or servo position stays
+  visible until the learner stops. **Harness fix:** for `-ssd1306-stop`/`-servo-stop`
+  the matrix waits until the peripheral is active (the OLED is on with the expected
+  framebuffer bytes, or the servo signal is a pulse), presses the CrispBASIC Stop, and
+  passes only when board power, the external clock and run ownership are released.
+- [x] AVR assembly wired-button lessons `avr-input-follow` and `avr-button-latch`:
+  14 of 14 on `arduino-uno`, `arduino-nano` and `atmega328p` (`asm:atmega328p`), 42 of 42 in
+  all. **Cause:** a harness gap. The lessons read a learner-wired button, and the
+  matrix had no stimulus for one. **Fix:** before Run, the harness loads a circuit
+  through the page's `bw-load-firmware-circuit` event: a button from D2 (PD2) to ground
+  and an LED with a 330 Ω resistor on D8 (PB0). It waits until the installed board
+  holds that LED, because the load callback can fire for the board being replaced. It then
+  presses and releases the button twice with `board.setControl` and compares the LED
+  levels: follow `off,on,off,on,off`, latch `off,on,on,off,off`.
+
+Reproduce: `node scripts/verify-code-example-matrix.mjs <url> --route
+arduino-mega:basic:crispbasic-circuit --ids
+basic-arduino-uno-crispbasic-ssd1306-stop,basic-arduino-uno-crispbasic-servo-stop --trace`
+and `--route arduino-uno:asm:atmega328p` (likewise Nano, ATmega328P).
+
+#### Full sharded matrix, 2026-12-15
+
+How it ran (repeatable; do not run the full matrix on the shared Mac):
+
+- **Build:** `91a2907b3` (main after #2789), made with `npm run integrate`,
+  `npm run build:gui:force`, `npm run package:crispbasic`, `npm run sync:makecode` and
+  `npm run sync:picomicropython`. `static/makecode/` and `static/pico-micropython/` were then
+  copied into `packages/scratch-gui/build/static/`, because they are synced after
+  webpack has copied `static/`. The build was packed as a tarball.
+- **Harness:** `3148b3b37` = that tree plus a toolchain-pack gate. A fresh profile has no
+  CrispLLVM pack, because the learner installs one with consent in Settings → Toolchains. The
+  nine LLVM rows (108 cases) therefore report `unavailable`, like owner-ROM routes;
+  `scripts/verify-llvm-*.mjs` install the pinned packs and qualify those routes.
+  That commit changes only the harness, so the build is the same.
+- **Inventory:** `node scripts/audit-code-example-coverage.mjs --cases` at `91a2907b3`,
+  frozen and passed as `--cases`. It holds **6,158 cases on 304 rows**, up from 5,561.
+- **Where:** two Colab CPU High-RAM VMs (8 vCPU, 50 GB each), started with
+  `colab new -s NAME --high-mem`. Each VM had Node 24, Playwright 1.62.1 with its own
+  Chromium, and `jszip` (the harness imports `sb3-creator.js` for pseudocode rows).
+  The repo was a `--depth 1` clone at the harness commit. The build was served with
+  `serve-brickwright-preview.py` on port 8601.
+- **Shards:** `--shard i/8`, four parallel pages per VM (1–4 and 5–8), each with
+  `--max-load 3 --max-load-wait 300 --out /content/full/shard-i.json --shots
+  /content/full/shots-i`. Four pages kept an 8-vCPU VM at load 4–8.
+- **Results:** `shard-i.json.jsonl` is written as cases finish; `shard-i.json` is written at
+  the end with `summary` and `byReason`. Copy them off the VM before `colab stop`.
+- **Summarise:** per route row from the JSONL files, for example
+  `cat shard-*.json.jsonl | jq -s 'group_by(.route) | map({route: .[0].route,
+  pass: map(select(.status=="pass")) | length, fail: map(select(.status=="fail")) | length,
+  unavailable: map(select(.status=="unavailable")) | length})'`; list failures with
+  `jq -r 'select(.status=="fail") | [.route,.id,.reason,.detail] | @tsv'`.
+
+Two environment faults were found and fixed before the counted run. Without `jszip`,
+every pseudocode row failed as `harness-error`. Without a toolchain-pack gate, every
+LLVM row failed as `error-diagnostic`.
+
+**Re-run of failures.** Every failed case was re-run on one page per VM with harness
+`9fdd97b46`, which adds two fixes: the Arduino D2 button stimulus and retargeted pin
+numbers in the source check. Before that pass, `static/labwired/` (`node
+scripts/sync-labwired-wasm.mjs`) and `static/esp32s3/` (`node scripts/sync-esp32s3-roms.mjs`)
+were added to the served build. CI's production job syncs both, but the local build steps
+had not. The SPIKE row's 153 identical `harness-error` cases were sampled with 5. The
+re-run result replaces the full-run result. Of 278 re-run cases, 78 now pass and 12 are
+`unavailable`, all of them uninstalled LLVM packs.
+
+**Results (6,158 cases, 304 rows):** 5,321 pass, 500 unavailable and 337 fail.
+249 rows pass completely, and 27 rows still have a failure. Recovered on the re-run:
+the D2 button lessons (Uno, Nano, Mega: 12), the `as5600` lessons on Mega, ESP8266,
+micro:bit, STC89C52RC and STM32F030 (10), and 56 cases that failed only under four-page
+load. Those include the STC assembly, C and ACK starters (21), the Pico, ESP8266 and STM32
+`direct-c` LED tests, and some Electron gallery examples: 10 on `pico:basic:pico-bbcbasic`,
+9 on `stage:basic:crispbasic` and 7 on `z80:basic:bbc`. Also recovered: three
+`stage:nqc` starters, the CrispBASIC `dc-motor-pwm` and Pico `button-led` lessons,
+`riscv32` `tcl-branch` and `z80` `c-sdcc-z80-port-mask`. A four-page VM is therefore not
+enough to call a timing-sensitive case failed. Re-run on one page before filing. The rows
+that still fail:
+
+| Route | pass | fail | unavailable |
+| --- | --- | --- | --- |
+| `spike:pseudocode:blocks-circuit` | 0 | 154 | 0 |
+| `pico:basic:pico-crispbasic` | 13 | 37 | 0 |
+| `stage:basic:crispbasic-sdl` | 63 | 37 | 0 |
+| `stage:basic:bw-crispbasic-wasm-arcade` | 12 | 12 | 0 |
+| `stage:basic:bw-crispbasic-wasm-build-run` | 12 | 12 | 0 |
+| `stage:basic:bw-crispbasic-wasm-circuit` | 12 | 12 | 0 |
+| `i8086:basic:i8086-ubasic` | 0 | 12 | 0 |
+| `stage:basic:crispbasic` | 42 | 11 | 0 |
+| `rcx:nqc:robot-lab-rcx` | 4 | 10 | 0 |
+| `pico:basic:pico-bbcbasic` | 41 | 9 | 0 |
+| `z80:basic:bbc` | 44 | 6 | 0 |
+| `microbit:pseudocode:microbit-pseudocode` | 17 | 5 | 0 |
+| `stage:nqc:robot-lab-rcx` | 9 | 3 | 0 |
+| `atmega168p:basic:bw-basic-avr-board-run` | 0 | 2 | 10 |
+| `calliopemini:pseudocode:microbit-pseudocode` | 10 | 2 | 0 |
+| `stc89c52:asm:stc89c52` | 12 | 2 | 0 |
+| `stc12c5a16s2`, `stc12c5a60s2`, `stc15f2k60s2`, `stc15w408as`, `stc89c52rc` `:asm:` | 12 each | 1 each | 0 |
+| `stc12c5a60s2`, `stc15f2k60s2`, `stc89c52rc` `:pseudocode:blocks-circuit` | 89–136 | 1 each | 0 |
+| `i8086:tcl:dos`, `stage:tcl:dos` | 11, 12 | 1 each | 0 |
+| `stm32f030:c:direct-c` | 12 | 1 | 0 |
+
+New failures (each still failed on the single-page re-run):
+
+- [ ] `spike:pseudocode:blocks-circuit` (154): the inventory lists the 153 Robot Lab `.ldr`
+  models as SPIKE pseudocode examples, and loading each times out in the harness
+  (`locator.waitFor`). `spike01-obstacle-avoid` loads but switches the machine to
+  `stage`. Decide whether `.ldr` models belong in the Code inventory. If they do, load
+  them through the Robot gallery path, as `runRobotGalleryExample` does.
+- [ ] Electron gallery examples on other profiles (`electron-*`): `pico:basic:pico-crispbasic`
+  37 `never-started` (Run disabled after loading), `stage:basic:crispbasic-sdl` 37 `timeout`
+  (stuck at "Press Start in Controller Widgets."; the SDL Start stimulus does not reach
+  these), `stage:basic:crispbasic` 11 and `pico:basic:pico-bbcbasic` 9 ("editor did not
+  change after loading", or `locator.fill` timeouts), and `z80:basic:bbc` 6. These arrived
+  with the shared gallery (#2668). Check whether the picker's shared selection transaction
+  loads them into Code, and teach the harness that path.
+- [ ] `stage:basic:bw-crispbasic-wasm-{arcade,build-run,circuit}` (36): the
+  `basic-crispbasic-sdl-*` lessons offer only `bw-basic-run` and `bw-basic-run-sdl-arcade`,
+  not the profile's compiled-WASM action. The other 12 lessons on each row pass.
+- [ ] `i8086:basic:i8086-ubasic` (12 of 12): no output within 150 s.
+- [ ] `rcx:nqc:robot-lab-rcx` (10) and `stage:nqc:robot-lab-rcx` (3): `locator.click`
+  timeouts or no output within 30 s.
+- [ ] micro:bit pseudocode `pin-pulse`, `pin-monitor`, `mb02-sensors`, `mb04-radio`,
+  `mb05-faceplate-matrix`, `mb07-stepcounter` (5 of 6 still fail), and Calliope
+  `pin-monitor` and `tilt` (2): no output within 30 s. The tilt stimulus applies only to
+  `microbit-pseudocode-tilt`, so Calliope's tilt lesson never gets one.
+- [ ] `atmega168p:basic:bw-basic-avr-board-run` `c99-output-high` and `c99-pulse`: the
+  row has no Run action in this build (10 cases `unavailable`), but these two load a wired
+  LED circuit and then offer `bw-crisplib-circuit-run`. Decide which route owns them.
+- [ ] STC assembly `asm-stc12c5a60s2-lookup` on six STC routes, plus `carry` once on
+  `stc89c52`: assembled and running on the simulator, with no observable output in 90 s.
+- [ ] Pseudocode `79-a2-sampler` on `stc12c5a60s2`, `stc15f2k60s2` and `stc89c52rc`:
+  `Cannot read properties of undefined (reading 'replace')`.
+- [ ] `tcl-branch` on `i8086:tcl:dos` and `tcl-branch-stage` on `stage:tcl:dos`: no
+  output within 150 s.
+- [ ] `stm32f030-starter-serial-echo`: needs-input. The serial stimulus did not fire
+  within 90 s; it passed on 2026-12-10.
+
+Raw results (per-shard JSONL, the re-run JSONL and `merge.py`, which applies re-run
+over full run) were kept off the repository and deleted after this summary. Re-create
+them with the recipe above.
 
 ### December 12 production qualification
 
