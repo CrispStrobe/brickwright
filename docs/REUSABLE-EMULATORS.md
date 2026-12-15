@@ -94,6 +94,51 @@ binary before publishing, including Bun's statically linked LGPL
 JavaScriptCore and any source or relinking obligations that apply.
 [Bun license and linked libraries](https://bun.com/docs/project/license)
 
+### Porffor native experiment
+
+Porffor is an MIT-licensed ahead-of-time JavaScript compiler that emits C
+or builds a native executable. Evaluate the unchanged W65C02 core with a
+synchronous RAM and ROM harness before trying Z80. Pin the compiler
+revision, preserve the generated C and record executable size, startup,
+CPU time and conformance against Node/V8. Verify instruction and bus
+traces, interrupt delivery and fault behavior before broadening the
+host surface. Include a clean build and run for every advertised target.
+[Porffor repository](https://github.com/CanadaHonk/porffor)
+[Compiler and compatibility documentation](https://porffor.dev/docs)
+
+Porffor's current documentation lists macOS and Linux on x64 and arm64,
+with the compiler under WSL on Windows. Establish native Windows output
+with a real target build before promising a Windows release. Its partial
+worker support and missing WebAssembly runtime leave the existing 386
+worker and optional Wasm acceleration outside this pilot. A qualified pure
+CPU build can still be useful as an independently installable CLI.
+[Porffor platform and runtime limits](https://porffor.dev/docs)
+
+## Standalone package and runtime roadmap
+
+| Task | Scope | Done when |
+| --- | --- | --- |
+| EMBED-0 | Audit files, dependencies and ROM rights. Pick the supplier repository and stable boundaries. Decide whether new first-party files use MPL 2.0. | The release has a per-file license inventory, notices, redistributable fixtures and a source-delivery record for covered binaries. |
+| EMBED-1/2 | Release 6502/65C02 first, then Z80. Package KIM-1, CP/M and Spectrum as optional machine profiles with separate media. | The standalone consumer and Brickwright install the same release and pass the corresponding CPU and machine fixtures. |
+| EMBED-3/4 | Use the x86 worker for the PC runner. Apply the package boundary to the trainers, circuit tools, RV32 and MCU integration adapters. | Each advertised surface passes its own headless, display/input, or wired execution checks. |
+| EMBED-5 | Expose ESM and TypeScript entry points, a scriptable CLI, and a browser Worker. Share a bounded session contract across integrations. | A separately installed consumer can step, reset, read state and supply memory or media. Versioned result schemas support parity checks. |
+| EMBED-6 | Package the existing Node/V8 path. Compare Node single executables and Deno compile with V8 for the portable CLI. | macOS arm64, Linux x86-64 and Windows x86-64 binaries are independently installed, relocated and run on their own target without a separately installed runtime. Worker and media files are exercised when included. |
+| EMBED-7 | Benchmark Bun/JavaScriptCore and compact QuickJS. Keep Bun's AOT mode a separate candidate and treat Deno's QuickJS path as experimental. | Publish matching CPU/guest results, binary size, startup, sustained process CPU, memory and responsiveness, plus the bundled-runtime license review. |
+| EMBED-8 | Compile the unchanged W65C02 and then Z80 core with Porffor, first with a synchronous RAM/ROM harness. Preserve emitted C and compiler identifiers. | A native pilot passes the CPU conformance suite for its claimed coverage, matches the reference bus/interrupt traces, and builds and runs on each claimed target. Native Windows proof is separate from WSL. |
+| EMBED-9 | Package the embeddable browser GUI and Tauri player. Keep firmware packs separately versioned and build releases on demand. | Screen, input, and optional sound match the CLI/API session. Target checks cover signing, notices, checksums and installation. Add macOS x86-64, Linux arm64, Windows arm64 and mobile only after their own checks. |
+| EMBED-10 | Compare runtime and emulator changes on FreeDOS boot and DIR, TOPBENCH and Whetstone. Observe CPU-owned worker boundaries and report simulated time per wall second. | Repeated paired runs agree on the guest state and work completed. Publish raw timings and separate cold startup from sustained guest CPU use before picking a default. |
+
+The EMBED-5/6 CPU fixture now matches on Node and Deno and in relocated
+macOS arm64 standalone binaries built with both runtimes. This is the first
+target receipt. Linux, Windows, the external package API and the Brickwright
+consumer are still open.
+[Portable 6502 fixture and build commands](https://github.com/CrispStrobe/bw-board/blob/532bccec7fd715b97c95a75d6403e14459b1e148/docs/PORTABLE-6502-PROBE.md)
+
+The initial FreeDOS byte-immediate comparison matched all four guest results.
+Its two timing pairs disagreed on whether the candidate saved CPU under a
+changing host load. Use the same probe for the quiet-host follow-up.
+[FreeDOS comparison and probe](https://github.com/CrispStrobe/bw-board/commit/944c79aa77ec86a511d0fb0c19c7f8730ff332ba)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions

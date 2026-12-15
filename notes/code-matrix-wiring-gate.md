@@ -18,6 +18,10 @@ This section holds what the lane's PLAN.md tasks need beyond that.
   success, skipped or neutral.
 - brickwright #2805 (`fix/matrix-open-cases`): matrix harness fixes and the full
   matrix results.
+- #2805 and #2781 are red only because of the 6b54697e45 breakage (#2805's
+  `controls` job fails on the same `i80386-hdd-gui` guard projections). Both wait
+  for #2806 (`fix/workflow-byte-tests-6b54697`): once it merges, merge main into
+  each and merge them when green.
 - brickwright #2781 (`feat/wired-386dx-machines`): pins bw-board `fd543317` and
   bw-circuit-ui `dc30669e`. The converter session's #2803 has pins that descend
   from these, so #2781 merges first. Once the workflow byte-test repair lands on
@@ -30,11 +34,13 @@ This section holds what the lane's PLAN.md tasks need beyond that.
   Suspected cause: bw-board #887 takes speaker and earphone samples only from
   accepted transient steps. Fix that in bw-board, bump #308's bw-board pin, then
   merge #308.
+  The open fix is bw-board #889, "Seed a transducer's tone tracker from the
+  coil's DC operating point".
 
 ### Workflow byte tests
 
 Commit `6b54697e45` broke 25 byte-checked workflow tests on main. The repair is
-on branch `fix/workflow-byte-tests-6b54697` (in progress). Keep the draft guards;
+on branch `fix/workflow-byte-tests-6b54697`, PR #2806 (in progress). Keep the draft guards;
 never edit sealed files (docs/receipts/** and tests that seal exact bytes).
 
 ### Adopting sb3-creator main with #308

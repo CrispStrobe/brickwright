@@ -7,6 +7,8 @@ and `LANES.md`.
 
 ## 2026-12-15
 
+- Reusable emulators EMBED-10: FreeDOS functional parity across the x86 runtime candidates is recorded (docs/REUSABLE-EMULATORS.md).
+
 - [#2784](https://github.com/CrispStrobe/brickwright/pull/2784) ([87cf51cbc](https://github.com/CrispStrobe/brickwright/commit/87cf51cbc)) and [#2747](https://github.com/CrispStrobe/brickwright/pull/2747) ([2faa35228](https://github.com/CrispStrobe/brickwright/commit/2faa35228)) merged.
 - bw-circuit-ui [#241](https://github.com/CrispStrobe/bw-circuit-ui/pull/241) (fa996cfb): seats by device (keep-seats fix).
 - sb3-creator [#306](https://github.com/CrispStrobe/sb3-creator/pull/306) (6978b0d0) turned sb3-creator main green again; sb3-creator [#307](https://github.com/CrispStrobe/sb3-creator/pull/307) (3cb21642) moved its siblings to bw-board 0d5c4eb6 and bw-circuit-ui e6154446, and the four lab measurements pass.

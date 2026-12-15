@@ -14,9 +14,9 @@ Rules for this file (read before editing):
 
 ## Code example matrix and wiring gate — [notes](notes/code-matrix-wiring-gate.md), [route plan](docs/CODE-ROUTE-REGRESSION-PLAN.md)
 
-- Land brickwright #2805 and #2781 (before #2803; merge main into it after the byte-test repair), and sb3-creator #308 after fixing bw-board #887's transient-step sampling and bumping #308's pin. Never `--auto`; `--merge` once every check is success, skipped or neutral.
+- Land brickwright #2805 and #2781 after #2806 (the 6b54697e45 test fix) merges: merge main into each, then merge when green (#2781 before #2803). Land sb3-creator #308 after bw-board #889 (seed the transducer tone tracker from the coil's DC operating point) and a pin bump. Never `--auto`; `--merge` once every check is success, skipped or neutral.
   *Done when:* all three are merged.
-- Repair the 25 byte-checked workflow tests broken by 6b54697e45 (`fix/workflow-byte-tests-6b54697`), keeping the draft guards and never editing sealed files.
+- Repair the 25 byte-checked workflow tests broken by 6b54697e45 (#2806, `fix/workflow-byte-tests-6b54697`), keeping the draft guards and never editing sealed files.
   *Done when:* those 25 tests pass on main.
 - Adopt sb3-creator main with #308: sync script, pins, `LIVE_X86_SB3` in two tests, delete all speaker entries in `test/seated-part-matches-declared-name.test.mjs`, bw-circuit-ui pin at `fa996cfb` or later.
   *Done when:* the counts are 0 and the entries are gone.
@@ -52,6 +52,16 @@ Rules for this file (read before editing):
   *Done when:* an external CLI and one Brickwright consumer pass against the same artifact.
 - EMBED-3/4: standalone x86 PC runner on the shared worker; then CARDIAC, CP1, Microtronic, circuit simulation, RV32.
   *Done when:* each package meets its release criteria in docs/REUSABLE-EMULATORS.md, after the license audit.
+- EMBED-5: versioned ESM/TypeScript API, CLI and browser worker; W65C02 and NMOS 6502 first, then Z80.
+  *Done when:* an external consumer and Brickwright use the same release and pass the same fixture.
+- EMBED-6/7: standalone Node/V8 and Deno binaries on macOS, Linux, Windows; then measure Bun and QuickJS on the same fixtures.
+  *Done when:* the runtime choice is backed by guest parity, size, startup, throughput and clean-target runs.
+- EMBED-8: Porffor native AOT of the unchanged 6502 and Z80 cores.
+  *Done when:* the generated C is reproducible and matches the reference CPU and bus traces on every advertised target.
+- EMBED-9: embeddable browser player and Tauri installers; other desktop architectures and mobile separately.
+  *Done when:* one session API drives standalone and Brickwright surfaces and each installer passes signed clean-machine checks.
+- EMBED-10: repeat x86 timing comparisons on a quiet host and add TOPBENCH and Whetstone before changing the default runtime.
+  *Done when:* repeated FreeDOS, TOPBENCH and Whetstone runs agree on guest outcomes with valid baseline and candidate comparisons.
 
 ## Native graphical applications, NES/Amiga, LLVM/WASM — [notes](notes/native-apps.md)
 
