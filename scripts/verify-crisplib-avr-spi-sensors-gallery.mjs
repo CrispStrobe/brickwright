@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
+import {openNativeCrispLibExample} from './lib/circuit-gallery-example.mjs';
 
 const [url, ...options] = process.argv.slice(2);
 assert.ok(url, 'Usage: node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL [--i2c|--snapshots] [CONSUMER ...]');
@@ -21,6 +21,7 @@ async function checkSensorConsole(page) {
     else await expanded.click();
     const controller = page.locator('[data-bw-stage-dock="controller"]');
     await controller.getByTestId('bw-serial-console').filter({hasText: /SENSOR[ -]OK/})
+        // gate-shapes-allow (EVENT-AS-STATE): the newly loaded runner owns this persistent serial receipt; the board-state checks follow.
         .first().waitFor({state: 'visible', timeout: 180_000});
     await page.waitForFunction(() => {
         const board = window.__board;
@@ -44,20 +45,7 @@ try {
         const id = `crisplib-avr-${scenario}-${language}`;
         const name = `CrispLib AVR ${title} · ${consumers[language]}`;
         for (const profile of ['uno', 'nano']) {
-            const card = await findCircuitGalleryExample(page, id, name);
-            const artwork = page.locator(`[data-example-id="${id}"] [data-example-artwork]`);
-            await artwork.scrollIntoViewIfNeeded();
-            await page.waitForFunction(example => {
-                const img = document.querySelector(`[data-example-id="${example}"] [data-example-artwork]`);
-                return img?.complete && img.naturalWidth > 0;
-            }, id);
-            await card.click();
-            const dialog = page.getByRole('dialog');
-            const picker = dialog.getByRole('combobox', {name: 'Chip'});
-            assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(o => o.value)),
-                ['arduino-uno', 'arduino-nano']);
-            await picker.selectOption(`arduino-${profile}`);
-            await dialog.getByRole('button', {name: 'OK', exact: true}).click();
+            await openNativeCrispLibExample(page, id, `arduino-${profile}`);
             await page.waitForFunction(({language, profile}) => {
                 const pending = window.__bwPendingMedia;
                 const media = pending?.detail;

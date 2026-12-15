@@ -8,6 +8,8 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
+import {controllerFixture, useProduction} from './helpers/controller-gui-effect.mjs';
+import {MACHINE_CHANGE_EVENT, subscribeProjectStop} from '../overlay/scratch-gui/src/lib/project-stop.js';
 import {kim1T} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-l10n.js';
 import {createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, localizedMedia, kim1TinyBasicListing,
     parseKim1TinyBasicListing} from
@@ -281,22 +283,24 @@ test('Tiny BASIC file operations wait for the guest and cancel when their termin
     assert.equal(scheduler.size, 0);
 });
 
-test('the Controller adopts a verified listing only while its original terminal still owns the pane', async () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
-    // The signature's default parameter holds braces, so match the body from its arrow.
-    const signature = 'const startStandaloneTerminal = (session, {autostart = true} = {}) =>';
-    assert.ok(source.includes(signature));
-    const body = balancedFrom(source, source.indexOf(signature) + signature.length, '{', '}');
+test('the Controller adopts a verified listing only while its original terminal still owns the pane', async t => {
+    const f = controllerFixture(t);
+    // Keep the runtime captured by the GUI effect and provide real Stop events.
+    const runtime = f.vm.runtime;
+    Object.setPrototypeOf(runtime, EventEmitter.prototype);
+    EventEmitter.call(runtime);
+    f.vm.stopAll = () => runtime.emit('PROJECT_STOP_ALL');
     const owned = {current: null};
-    const window = new EventTarget();
-    let shown;
-    window.bwMirrorMachineTerminal = session => {
-        shown = session;
-        return () => { if (shown === session) shown = null; };
-    };
-    const props = {vm: {stopAll () { owned.current?.(); owned.current = null; }}};
-    const start = Function('window', 'props', 'ownedControllerSession',
-        `const startStandaloneTerminal = (session, {autostart = true} = {}) => ${body}; return startStandaloneTerminal;`)(window, props, owned);
+    const releaseOwned = useProduction('        const releaseOwnedSession =',
+        '    }, [props.vm, controllerRuntime]);', {
+            ownedControllerSession: owned, props: f.props, controllerRuntime: runtime, window: f.window,
+            MACHINE_CHANGE_EVENT, subscribeProjectStop
+        });
+    t.after(releaseOwned);
+    const start = useProduction('    const startStandaloneTerminal =', '    const machineManagerModal', {
+        props: f.props, controllerRuntime: runtime, window: f.window, ownedControllerSession: owned
+    }, '\nreturn startStandaloneTerminal;');
+    const shown = () => f.state.terminal?.session;
 
     const opened = new Blob(['10 END']);
     const signal = new AbortController().signal;
@@ -312,26 +316,51 @@ test('the Controller adopts a verified listing only while its original terminal 
         return new Promise(resolve => { finish = resolve; });
     }};
     start(first);
+    assert.equal(f.state.terminal.runtime, runtime);
     const replacement = terminal();
-    const pending = shown.importFile(opened, signal);
+    const pending = shown().importFile(opened, signal);
     assert.equal(first.closed, false);
     assert.equal(replacement.starts, 0);
     finish(replacement);
     await pending;
     assert.equal(first.closed, true);
-    assert.equal(shown, replacement);
+    assert.equal(shown(), replacement);
+    assert.equal(f.state.terminal.runtime, runtime);
     assert.equal(replacement.starts, 1);
 
-    start(first);
-    const stale = shown.importFile(opened, signal);
+    const importing = {...terminal(), openBasic: first.openBasic};
+    start(importing);
+    const stale = shown().importFile(opened, signal);
     const newer = terminal();
     start(newer);
+    assert.equal(importing.closed, true);
     const abandoned = terminal();
     finish(abandoned);
     await stale;
     assert.equal(abandoned.closed, true);
     assert.equal(abandoned.starts, 0);
-    assert.equal(shown, newer);
+    assert.equal(shown(), newer);
+
+    const closing = {...terminal(), openBasic: first.openBasic};
+    start(closing);
+    const waiting = shown().importFile(opened, signal);
+    const heldMirror = f.window.bwMirrorMachineTerminal;
+    releaseOwned();
+    f.unmount();
+    assert.equal(closing.closed, true);
+    assert.equal(owned.current, null);
+    const unmounted = terminal();
+    finish(unmounted);
+    await waiting;
+    assert.equal(unmounted.closed, true);
+    assert.equal(unmounted.starts, 0);
+    heldMirror({title: 'Retired terminal'}, true)();
+    assert.equal(f.state.terminal, null);
+    const retired = terminal();
+    start(retired)();
+    assert.equal(retired.closed, true);
+    assert.equal(retired.starts, 0);
+    assert.equal(f.state.terminal, null);
 });
 
 test('opening a listing clears unsent input when Controller reuses its terminal component', async () => {

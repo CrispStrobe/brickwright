@@ -23,7 +23,10 @@
 
 import {availableClassicPeripherals} from '../../virtual-hub/bt-classic-registry.js';
 
-const copy = bytes => (bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes));
+import {copyStreamBytes} from './virtual-stream-bytes.js';
+
+const disconnected = () => new DOMException('The virtual brick is not in the scene.', 'NetworkError');
+const closedPort = () => new DOMException('The port is closed.', 'InvalidStateError');
 
 /** One virtual port: a SerialPort-shaped object over a peripheral record. */
 export class VirtualSerialPort {
@@ -38,6 +41,7 @@ export class VirtualSerialPort {
         this.ondisconnect = null;
         this._disposed = false;
         this._opening = null;
+        this._closing = null;
         this._activeToken = null;
         this._identity = typeof peripheral.identity === 'function' ? peripheral.identity() : peripheral;
         this._ownerCurrent = current;
@@ -56,34 +60,43 @@ export class VirtualSerialPort {
     }
 
     async open (options = {}) {
+        if (this._closing) await this._closing;
         if (this.session || this._opening) throw new DOMException('The port is already open.', 'InvalidStateError');
-        if (!options || !Number.isFinite(Number(options.baudRate)) || Number(options.baudRate) <= 0) {
+        const baudRate = Number(options?.baudRate);
+        if (!Number.isFinite(baudRate) || baudRate <= 0) {
             // Web Serial requires a baud rate: open() without one is a TypeError there too.
             throw new TypeError('open() needs a baudRate');
         }
-        if (!this.isCurrent()) {
-            throw new DOMException('The virtual brick is not in the scene.', 'NetworkError');
-        }
-        const opening = {};
+        if (!this.isCurrent()) throw disconnected();
+        const opening = {packets: [], pulling: false};
         this._opening = opening;
         this._activeToken = opening;
         this.openOptions = {...options};
         let controller = null;
         this.readable = new ReadableStream({
             start: value => { controller = value; this._controller = value; },
+            pull () {
+                if (opening.packets.length) controller.enqueue(opening.packets.shift());
+                else opening.pulling = true;
+            },
             cancel: () => {
+                opening.packets.length = 0;
                 if (this._activeToken === opening && this._controller === controller) this._controller = null;
             }
-        });
+        }, {highWaterMark: 0});
         this.writable = new WritableStream({
             write: async chunk => {
-                if (this._activeToken !== opening) throw new DOMException('The port is closed.', 'InvalidStateError');
+                if (this._activeToken !== opening || !this.session) throw closedPort();
                 if (!this.isCurrent()) {
-                    await this.close();
-                    throw new DOMException('The virtual brick is not in the scene.', 'NetworkError');
+                    await this.dispose();
+                    throw disconnected();
                 }
-                if (!this.session) throw new DOMException('The port is closed.', 'InvalidStateError');
-                this.session.receive(copy(chunk));
+                await this.session.receive(copyStreamBytes(chunk));
+                if (!this.isCurrent()) {
+                    if (this._activeToken === opening) await this.dispose();
+                    throw disconnected();
+                }
+                if (this._activeToken !== opening) throw closedPort();
             }
         });
         let session;
@@ -91,45 +104,61 @@ export class VirtualSerialPort {
             session = this.peripheral.open({
                 send: bytes => {
                     // A reply lands on a later macrotask, as bytes off a wire do.
-                    const packet = copy(bytes);
+                    const packet = copyStreamBytes(bytes);
                     setTimeout(() => {
-                        if (this._activeToken === opening && this._controller === controller && this.session === session && this.isCurrent()) {
-                            controller.enqueue(packet);
+                        if (this._activeToken !== opening || this.session !== session) return;
+                        if (!this.isCurrent()) {
+                            this.dispose().catch(() => {});
+                        } else if (this._controller === controller) {
+                            // Keep unread bytes under this open's ownership so
+                            // retirement can drop them and still signal EOF.
+                            if (opening.pulling) {
+                                opening.pulling = false;
+                                controller.enqueue(packet);
+                            } else {
+                                opening.packets.push(packet);
+                            }
                         }
                     }, 0);
                 },
-                close: () => this._activeToken === opening ? this.close() : undefined
+                close: error => this._activeToken === opening ? this.close(error) : undefined
             });
-            if (this._opening !== opening || !this.isCurrent()) {
-                if (session && typeof session.close === 'function') session.close();
-                throw new DOMException('The virtual brick connection was closed.', 'NetworkError');
-            }
+            if (this._opening !== opening || !this.isCurrent()) throw disconnected();
             if (!session || typeof session.receive !== 'function') throw new TypeError('a virtual serial session needs receive()');
             this.session = session;
         } catch (error) {
-            if (this._activeToken === opening) await this.close();
+            try {
+                if (this._activeToken === opening) await this.close();
+                await session?.close?.();
+            } catch (cleanupError) {
+                throw new AggregateError([error, cleanupError], 'Virtual serial open and cleanup failed.');
+            }
             throw error;
         } finally {
             if (this._opening === opening) this._opening = null;
         }
     }
 
-    async close () {
+    close (error = null) {
+        if (this._closing) return this._closing;
         const session = this.session;
         const controller = this._controller;
+        if (this._activeToken) this._activeToken.packets.length = 0;
         this.session = null;
         this._opening = null;
         this._activeToken = null;
         this._controller = null;
         this.readable = null;
         this.writable = null;
-        try {
-            if (session && typeof session.close === 'function') session.close();
-        } finally {
-            if (controller) {
-                try { controller.close(); } catch { /* already closed or cancelled */ }
-            }
+        if (controller) {
+            if (error) controller.error(error);
+            else controller.close();
         }
+        if (!session) return Promise.resolve();
+        this._closing = Promise.resolve().then(() => session.close?.()).finally(() => {
+            this._closing = null;
+        });
+        return this._closing;
     }
 
     dispose () {
@@ -138,12 +167,17 @@ export class VirtualSerialPort {
     }
 }
 
+const finishRetirements = pending => Promise.allSettled(pending).then(results => {
+    const errors = results.filter(result => result.status === 'rejected').map(result => result.reason);
+    if (errors.length) throw new AggregateError(errors, 'Virtual serial cleanup failed.');
+});
+
 /**
  * A `navigator.serial` double.
  * @param {object} [options]
  * @param {() => object[]} [options.peripherals] the peripheral records a chooser offers (default:
  *   the BT-classic registry's available ones)
- * @param {(ports: VirtualSerialPort[]) => VirtualSerialPort|null} [options.choose] what the user picks
+ * @param {(ports: VirtualSerialPort[]) => VirtualSerialPort|null|Promise<VirtualSerialPort|null>} [options.choose] what the user picks
  *   in requestPort()'s chooser (default: the first port); null is "cancelled"
  * @param {boolean} [options.granted] whether the ports count as already authorised for getPorts()
  */
@@ -151,47 +185,58 @@ export const createVirtualSerial = ({peripherals = availableClassicPeripherals, 
     granted = false} = {}) => {
     const ports = new Map();
     const authorised = new Set();
+    const retiring = new Map();
     let disposed = false;
-    const portOf = peripheral => {
-        if (disposed || !peripherals().includes(peripheral)) return Promise.resolve(null);
-        let slot = ports.get(peripheral.id);
-        if (!slot || slot.port.peripheral !== peripheral || !slot.port.isCurrent()) {
-            const previous = slot;
+    let closing = null;
+    const retire = (id, slot) => {
+        if (ports.get(id) === slot) ports.delete(id);
+        authorised.delete(slot.port);
+        const prior = retiring.get(id);
+        const pending = finishRetirements([prior, slot.port.dispose()]).finally(() => {
+            if (retiring.get(id) === pending) retiring.delete(id);
+        });
+        retiring.set(id, pending);
+        return pending;
+    };
+    const catalog = () => {
+        const devices = new Map();
+        for (const peripheral of peripherals()) {
+            if (!devices.has(peripheral.id) && peripheral.available?.() !== false) devices.set(peripheral.id, peripheral);
+        }
+        return devices;
+    };
+    const portOf = (id, peripheral) => {
+        let slot = ports.get(id);
+        if (!slot) {
             const port = new VirtualSerialPort(peripheral, {current: () => !disposed &&
-                ports.get(peripheral.id)?.port === port && peripherals().includes(peripheral)});
+                ports.get(id)?.port === port && catalog().get(id) === peripheral});
             slot = {port, pending: null};
-            ports.set(peripheral.id, slot);
+            ports.set(id, slot);
             const admitted = slot;
-            slot.pending = (async () => {
-                try {
-                    if (previous) await previous.port.dispose();
-                    if (disposed || ports.get(peripheral.id) !== admitted || !admitted.port.isCurrent()) {
-                        await admitted.port.dispose();
-                        return null;
-                    }
-                    return admitted.port;
-                } catch (error) {
-                    await admitted.port.dispose();
-                    if (ports.get(peripheral.id) === admitted) ports.delete(peripheral.id);
-                    throw error;
-                }
-            })();
+            slot.pending = Promise.resolve(retiring.get(id)).then(async () => {
+                if (port.isCurrent()) return port;
+                await retire(id, admitted);
+                return null;
+            }, async error => {
+                if (ports.get(id) === admitted) ports.delete(id);
+                await port.dispose();
+                throw error;
+            });
         }
         return slot.pending;
     };
     const offered = async () => {
         if (disposed) return [];
-        const current = peripherals();
+        const current = catalog();
         const removed = [];
         for (const [id, slot] of ports) {
-            if (!current.includes(slot.port.peripheral) || !slot.port.isCurrent()) {
-                ports.delete(id);
-                removed.push(slot.port.dispose());
-            }
+            if (current.get(id) !== slot.port.peripheral || !slot.port.isCurrent()) removed.push(retire(id, slot));
         }
-        await Promise.all(removed);
-        const offeredPorts = await Promise.all(current.map(portOf));
-        return disposed ? [] : offeredPorts.filter(port => port && port.isCurrent() && ports.get(port.peripheral.id)?.port === port);
+        const [offeredPorts] = await Promise.all([
+            Promise.all([...current].map(([id, peripheral]) => portOf(id, peripheral))),
+            finishRetirements(removed)
+        ]);
+        return offeredPorts.filter(port => port?.isCurrent());
     };
     return {
         __brickwrightVirtualSerial: true,
@@ -199,20 +244,22 @@ export const createVirtualSerial = ({peripherals = availableClassicPeripherals, 
             return (await offered()).filter(port => granted || authorised.has(port));
         },
         async requestPort () {
-            const port = choose(await offered());
-            // Web Serial rejects with NotFoundError when the chooser closes with nothing picked.
-            if (!port || disposed || !port.isCurrent()) throw new DOMException('No port selected by the user.', 'NotFoundError');
+            const portsOffered = await offered();
+            const port = portsOffered.length ? await choose(portsOffered) : null;
+            if (!portsOffered.includes(port) || !port.isCurrent()) {
+                throw new DOMException('No port selected by the user.', 'NotFoundError');
+            }
             authorised.add(port);
             return port;
         },
         addEventListener () {},
         removeEventListener () {},
         dispose () {
-            disposed = true;
-            authorised.clear();
-            const pending = [...ports.values()].map(slot => slot.port.dispose());
-            ports.clear();
-            return Promise.all(pending);
+            if (!closing) {
+                disposed = true;
+                closing = finishRetirements([...retiring.values(), ...[...ports].map(([id, slot]) => retire(id, slot))]);
+            }
+            return closing;
         }
     };
 };
@@ -225,12 +272,12 @@ const installations = new WeakMap();
  */
 export const installVirtualSerial = ({host = typeof navigator === 'undefined' ? null : navigator, ...options} = {}) => {
     if (!host) return () => {};
+    const installed = host.serial;
     let record = installations.get(host);
-    if (!record || host.serial !== record.facade) {
-        const before = host.serial;
+    if (!record || installed !== record.facade) {
         const descriptor = Object.getOwnPropertyDescriptor(host, 'serial');
         const owners = [];
-        const current = () => owners.length ? owners[owners.length - 1].serial : before;
+        const current = () => owners.at(-1)?.serial;
         const facade = {
             __brickwrightVirtualSerial: true,
             getPorts (...args) { return current()?.getPorts?.(...args) || Promise.resolve([]); },

@@ -1,0 +1,201 @@
+{
+  "note": "Most recent complete-file observation, composed across the three actual runs; this is not one combined all-green invocation.",
+  "files": {
+    "test/crispbasic-electron-machine.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "3bdaafea2aad8b7dfd372ded89e69b6277a05f330253f387bbd2fcd84f499c74"
+    },
+    "test/crispbasic-electron-session.test.mjs": {
+      "tests": 69,
+      "passed": 69,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "repaired-session",
+      "sourceSha256": "c862191a237c7138298e77c94fcc90513fa3f206adf3675e000bd8c45675ea91"
+    },
+    "test/electron-6502-sessions.test.mjs": {
+      "tests": 16,
+      "passed": 16,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "415bc098397ccdeb0d74fd462eb2b511fed0bf1322a9000a04c82559386bbbdd"
+    },
+    "test/electron-basic-ii-gallery.test.mjs": {
+      "tests": 8,
+      "passed": 8,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "8717ae51d38965c40ad450f30a1bc43347a145ce434fb97083e47cbba3218e3c"
+    },
+    "test/electron-cassette.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "0ddb514e437520b56ad4ce876d45793ae9be83d7d9c2de1317118f2e6947e8d4"
+    },
+    "test/electron-drawing.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "143a3387e49b6d03ca2684de032bc53524e84b23cf7324e115064dcdad034933"
+    },
+    "test/electron-gomoku.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "60249d57768c83666c942c6bbd8adbb64e0e6677209ac7f2f339950f67873e88"
+    },
+    "test/electron-historical.test.mjs": {
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "4178931b58994346a7c36298adf66dc6aad48069d6a0bac476be7ed573fd2ee9"
+    },
+    "test/electron-keyboard.test.mjs": {
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "6627882d26b83052074a22d2ac79619d16b0f9b3583ecbcf27469d07430f2bcb"
+    },
+    "test/electron-learner-capacity.test.mjs": {
+      "tests": 17,
+      "passed": 17,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "repaired-capacity",
+      "sourceSha256": "d761117d87aaa9599d0d819ae9e0a3aede385038a63a0bd7e49fb64307e5b126"
+    },
+    "test/electron-memory.test.mjs": {
+      "tests": 14,
+      "passed": 14,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "dba2bc32bf0a7dba756f7b0d708072d44c4d99793d9d0d5f580ecbaf8c8f1706"
+    },
+    "test/electron-motion-6502.test.mjs": {
+      "tests": 8,
+      "passed": 8,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "83414e8c31df23d60145e241a8e63d361ca4fbe4b0d62dde22589409f9c63b0c"
+    },
+    "test/electron-project-budget.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "repaired-capacity",
+      "sourceSha256": "9247232134a44ae1163690a6517dd617407b1c7d889d3fff4916756bd02ec901"
+    },
+    "test/electron-projection.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "46476e683894a54872992e1462f2cfb6d661dedee182a2e9ad6c153cc9cf13af"
+    },
+    "test/electron-projects.test.mjs": {
+      "tests": 12,
+      "passed": 12,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "repaired-capacity",
+      "sourceSha256": "0664316cafa78fe725beffb843b752c1d7ba65a4308c8f3932b90b513c1eaeb5"
+    },
+    "test/electron-solver.test.mjs": {
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "483db605feca843a186387f07c97d282b3225bdfdd9156d4c14ba4971ff86af3"
+    },
+    "test/electron-tape.test.mjs": {
+      "tests": 25,
+      "passed": 25,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "e77a6bf5fc9c50914e7f82995f182f7aa4880c5c81549942dc5cd97231c16468"
+    },
+    "test/electron-wave-6502.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "initial",
+      "sourceSha256": "417520f9f06ca750c959739303bf0b9bbb0249a4e10a9fca2e7158843ceea2c6"
+    },
+    "test/electron-wave-frame.test.mjs": {
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "stdoutBytes": 0,
+      "skipped": [],
+      "todo": [],
+      "observation": "repaired-session",
+      "sourceSha256": "dedcd91c6bd615cc452e6cbf530cae5f21ba757a5884024812490de086475564"
+    }
+  },
+  "tests": 216,
+  "passed": 216,
+  "failed": 0,
+  "skipped": 0,
+  "todo": 0,
+  "stdoutBytes": 0
+}

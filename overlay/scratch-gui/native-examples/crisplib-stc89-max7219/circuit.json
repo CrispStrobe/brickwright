@@ -1,0 +1,146 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 300,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 200,
+      "y": 210,
+      "terminals": [
+        "P1.2",
+        "P1.3",
+        "P1.6"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    },
+    {
+      "id": "matrix",
+      "kind": "max7219",
+      "x": 480,
+      "y": 210,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "din",
+        "clk",
+        "cs",
+        "dout"
+      ],
+      "params": {}
+    },
+    {
+      "id": "selectPull",
+      "kind": "resistor",
+      "x": 360,
+      "y": 75,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-matrix-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-matrix-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-selectPull-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "selectPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "selectPull-b-matrix-cs",
+      "from": {
+        "part": "selectPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "cs"
+      }
+    },
+    {
+      "id": "MCU-P1.6-matrix-cs",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "cs"
+      }
+    },
+    {
+      "id": "MCU-P1.2-matrix-clk",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "MCU-P1.3-matrix-din",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.3"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "din"
+      }
+    }
+  ]
+}

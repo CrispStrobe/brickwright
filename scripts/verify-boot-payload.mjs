@@ -42,6 +42,8 @@ const build = process.env.BW_BUILD
  * `chunk` is a prefix under build/chunks/ — production names carry a hash.
  */
 const LAZY = [
+    {what: 'Costume editor controls', marker: 'bw-costume-new', chunk: 'costume-tab',
+        why: 'the Costumes and Backdrops tab in gui.jsx must load on demand'},
     {what: 'Circuit Playground runtime', marker: 'ID: circuitplayground', chunk: 'ext-circuitplayground',
         why: 'lazyBuiltinExtensions.circuitplayground in extension-manager.js'},
     {what: 'music extension samples', marker: "'drums/1-snare.mp3'", altMarkers: ['"drums/1-snare.mp3"'],

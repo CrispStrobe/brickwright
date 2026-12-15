@@ -237,3 +237,126 @@ for (const action of ['button', 'Escape']) {
         } finally { await v.close(); }
     });
 }
+
+test('an externally aborted lesson opening can be retried while the old request drains', async () => {
+    const first = deferred();
+    const requests = [];
+    const v = await mount({onLoad: (_key, _program, request) => {
+        requests.push(request);
+        return requests.length === 1 ? first.promise : Promise.resolve(true);
+    }});
+    try {
+        await v.click(v.primary());
+        await flush(() => requests[0].abort());
+        const readyBeforeSettling = !v.primary().hasAttribute('aria-disabled');
+        await v.click(v.primary());
+        await flush(() => first.reject(new Error('Obsolete open')));
+        assert.equal(readyBeforeSettling, true);
+        assert.equal(requests.length, 2);
+        assert.equal(v.byId('bw-sim-lesson-open-error'), null);
+    } finally { await v.close(); }
+});
+
+for (const [field, change] of [
+    ['model file', {file: 'replacement.ldr'}],
+    ['bundled program', {example: 'replacement.bw'}],
+    ['availability', {blocked: true}]
+]) {
+    test(`replacing a stable lesson’s ${field} cancels its pending model open`, async () => {
+        const pending = deferred();
+        let request;
+        const stable = {...entry, id: 'stable-model'};
+        const v = await mount({entry: stable, onLoad: (_key, _program, controller) => {
+            request = controller;
+            return pending.promise;
+        }});
+        try {
+            await v.click(v.primary());
+            await v.render({entry: {...stable, ...change}});
+            const aborted = request.signal.aborted;
+            await flush(() => pending.reject(new Error('Obsolete open')));
+            assert.equal(aborted, true);
+            assert.equal(v.byId('bw-sim-lesson-open-error'), null);
+            assert.equal(v.calls.length, 1, 'the lesson document is identified by its stable key');
+        } finally { await v.close(); }
+    });
+}
+
+test('closing a lesson aborts its lesson fetch even if the parent delays unmounting', async () => {
+    const waiting = deferred();
+    const closed = [];
+    const v = await mount({onClose: () => closed.push('closed')}, () => waiting.promise);
+    try {
+        const button = v.container.querySelector('[aria-label="Close lesson"]');
+        await v.click(button);
+        const aborted = v.calls[0].options.signal.aborted;
+        await flush(() => waiting.resolve(response(v.calls[0].url)));
+        assert.equal(aborted, true);
+        assert.deepEqual(closed, ['closed']);
+        assert.doesNotMatch(v.container.textContent, /Visible lesson/);
+    } finally { await v.close(); }
+});
+
+test('Escape during IME composition or a shortcut leaves the lesson and its request active', async () => {
+    const pending = deferred();
+    const closed = [];
+    let request;
+    const v = await mount({onClose: () => closed.push('closed'), onLoad: (_key, _program, controller) => {
+        request = controller;
+        return pending.promise;
+    }});
+    try {
+        await v.click(v.primary());
+        await flush(() => {
+            Simulate.keyDown(v.primary(), {key: 'Escape', isComposing: true});
+            Simulate.keyDown(v.primary(), {key: 'Escape', ctrlKey: true});
+        });
+        assert.deepEqual(closed, []);
+        assert.equal(request.signal.aborted, false);
+        await flush(() => pending.resolve(true));
+    } finally { await v.close(); }
+});
+
+test('regional German lesson requests use German content and accept string catalogue titles', async () => {
+    const next = {...entry, file: 'second-model.ldr', title: 'Next model'};
+    const v = await mount({entry: {...entry, title: 'First model'}, models: [entry, next], locale: 'de-DE'},
+        async url => response(url, {related: [next.file]}));
+    try {
+        assert.match(v.calls[0].url, /\.de\.json$/);
+        assert.equal(v.container.querySelector('h2').textContent, 'First model');
+        assert.equal(v.container.querySelector('[data-related-model]').textContent, 'Next model');
+        assert.equal(v.container.querySelector('[role="region"]').getAttribute('aria-label'), 'Lektionsinhalt');
+    } finally { await v.close(); }
+});
+
+test('descriptive catalogue updates preserve an already loaded lesson and its scrollbar', async () => {
+    const v = await mount();
+    try {
+        const content = v.container.querySelector('[role="region"]');
+        content.scrollTop = 350;
+        await v.render({entry: {...entry, title: {en: 'Updated model'}}});
+        assert.equal(v.calls.length, 1);
+        assert.equal(v.container.querySelector('h2').textContent, 'Updated model');
+        assert.equal(content.scrollTop, 350);
+    } finally { await v.close(); }
+});
+
+for (const condition of ['before fetch', 'before reading JSON', 'during JSON parsing']) {
+    test(`aborting a lesson ${condition} prevents it from being delivered`, async () => {
+        const controller = new AbortController();
+        const phases = [];
+        if (condition === 'before fetch') controller.abort();
+        const result = loadModelLesson(entry, 'en', {signal: controller.signal, fetcher: async url => {
+            phases.push('fetch');
+            if (condition === 'before reading JSON') controller.abort();
+            return {ok: true, json: async () => {
+                phases.push('decode');
+                if (condition === 'during JSON parsing') controller.abort();
+                return response(url).json();
+            }};
+        }});
+        await assert.rejects(result, {name: 'AbortError'});
+        assert.deepEqual(phases, condition === 'before fetch' ? [] :
+            condition === 'before reading JSON' ? ['fetch'] : ['fetch', 'decode']);
+    });
+}

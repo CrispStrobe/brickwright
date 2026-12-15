@@ -14,6 +14,8 @@
     position: relative;
     width: min(920px, 100%);
     max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    overscroll-behavior: contain;
     overflow: auto;
     box-sizing: border-box;
     padding: 34px;
@@ -187,7 +189,11 @@
 
 @media (max-width: 760px) {
     .backdrop { padding: 10px; }
-    .dialog { padding: 27px 20px 20px; }
+    .dialog {
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
+        padding: 27px 20px 20px;
+    }
     .cards { grid-template-columns: 1fr; }
     .card { min-height: 164px; }
 }

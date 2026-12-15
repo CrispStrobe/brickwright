@@ -14,8 +14,8 @@
     },
     {
       "path": "basic-firmware.json",
-      "bytes": 234961,
-      "sha256": "81d595534804376515cf353f3796481d5dbb42b41540bdda7c8269744c6f0e35"
+      "bytes": 394599,
+      "sha256": "2fea7ec813ccb64d8aefc7d6c4b406df1d5c3ff39e099234dca3fad7821aeb3e"
     },
     {
       "path": "compiler-runtime.mjs",
@@ -104,8 +104,8 @@
     },
     {
       "path": "provider.json",
-      "bytes": 107302,
-      "sha256": "50fe6ff533f85f5204533bd6319d5a972c62708b9cd511f8016779cb58c7aef1"
+      "bytes": 113794,
+      "sha256": "17f1ad77e518dec1ec11d16ab9c20d8f8285ca8097556121bb473dedf2c83472"
     },
     {
       "path": "stage-em-circuit.mjs",
@@ -125,7 +125,7 @@
   ],
   "sources": {
     "crisplib": {
-      "revision": "85b03fa3f1099b179a59ca59c8ba91bf8d6aa370",
+      "revision": "45ee91011a13fb22e834587332b78d7f640abec9",
       "license": "MIT"
     },
     "ackInterpreter": {
@@ -142,12 +142,12 @@
       "cmakeOption": "LOGO_ENABLE_CIRCUIT=ON"
     },
     "crispbasic": {
-      "revision": "f7c66b1af6bb6cb851e6130f7e7c9dddd642d5d5",
+      "revision": "a0bc96da41df4d617cfd82eeaec6bb41b1680a47",
       "simulationAbi": 4,
       "toolchain": "Emscripten 3.1.64"
     },
     "bwBoard": {
-      "revision": "95d102ff301261c4e9ea559484f46585b528aad5"
+      "revision": "af38f0f266724f9b13e557e9f12afa7bafdeb387"
     }
   }
 }

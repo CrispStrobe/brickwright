@@ -199,6 +199,7 @@ class MicrobitSimPane extends React.Component {
     }
 
     componentDidMount () {
+        this._simRuntime = this.props.vm?.runtime;
         window.addEventListener('message', this._onMessage);
         window.addEventListener('bw-microbit-flash', this._onFlashEvent);
         window.addEventListener('bw-microbit-unload', this._onUnload);
@@ -213,12 +214,13 @@ class MicrobitSimPane extends React.Component {
         let pending = null;
         try { pending = window.__bwMicrobitPendingFlash || null; } catch { /* noop */ }
         if (pending) this._handleFlash(pending);
-        if (this.props.controllerSerial) {
+        if (this.props.mountControllerSerial) {
             this._serialListeners = new Set();
-            this._removeControllerSerial = window.bwMirrorMachineTerminal?.({
+            this._removeControllerSerial = this.props.mountControllerSerial({
                 title: 'Serial', simulator: true,
                 send: line => {
-                    if (!this.state.running || !this._hasProgram || this._pendingCode || this._dbg.halted ||
+                    if (this._unmounted || this._simRuntime !== this.props.vm?.runtime ||
+                        !this.state.running || !this._hasProgram || this._pendingCode || this._dbg.halted ||
                         typeof line !== 'string' || /[\x00\r\n\x1e]/.test(line)) return false;
                     // The simulator bridge writes one byte per JS code unit.
                     const bytes = new TextEncoder().encode(line + '\r');
@@ -229,7 +231,7 @@ class MicrobitSimPane extends React.Component {
                     listener(this.state.serial);
                     return () => this._serialListeners.delete(listener);
                 }
-            }, false);
+            });
         }
     }
 
@@ -252,11 +254,11 @@ class MicrobitSimPane extends React.Component {
     }
 
     componentDidUpdate (previous, previousState) {
-        if (previous.vm !== this.props.vm) {
-            const runtime = this.props.vm?.runtime;
+        const runtime = this.props.vm?.runtime;
+        if (previous.vm !== this.props.vm || runtime !== this._simRuntime) {
+            this._simRuntime = runtime;
             this._retireFrame(simulatorDevice(runtime), SIM_URL);
             this._showProgramSensors(runtime?.bwMicrobitSensorSource);
-            return;
         }
         if (previousState.serial !== this.state.serial) {
             for (const listener of this._serialListeners || []) listener(this.state.serial);
@@ -937,7 +939,7 @@ class MicrobitSimPane extends React.Component {
                     </div>
                 )}
                 {/* Serial terminal */}
-                {!this.props.controllerSerial && <div style={{
+                {!this.props.mountControllerSerial && <div style={{
                     flex: '1 1 0', minHeight: 96, overflow: 'auto',
                     padding: '6px 8px', background: '#1e293b', color: '#e2e8f0',
                     fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace',
@@ -954,7 +956,7 @@ class MicrobitSimPane extends React.Component {
 
 MicrobitSimPane.propTypes = {
     vm: PropTypes.shape({runtime: PropTypes.object}),
-    controllerSerial: PropTypes.bool
+    mountControllerSerial: PropTypes.func
 };
 
 export default connect(state => ({

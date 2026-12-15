@@ -5,7 +5,7 @@ const activationKeys = [' ', 'Enter'];
 const keySource = key => `key-${key}`;
 const pointerSource = event => `pointer-${event.pointerId}`;
 
-export default function MachineMomentaryButton ({setPressed, disabled, children, ...props}) {
+export default function MachineMomentaryButton ({setPressed, disabled, preventPointerFocus, children, ...props}) {
     const button = React.useRef(null);
     const held = React.useRef(new Set());
     const setHeld = React.useCallback((source, down) => {
@@ -26,7 +26,7 @@ export default function MachineMomentaryButton ({setPressed, disabled, children,
             held.current.clear();
             setPressed(false);
         };
-        const releaseIfHidden = () => { if (document.hidden) release(); };
+        const releaseIfHidden = () => { if (document?.hidden) release(); };
         host?.addEventListener('blur', release);
         host?.addEventListener('pagehide', release);
         // Pointer capture can be unavailable or rejected by the webview.
@@ -48,12 +48,14 @@ export default function MachineMomentaryButton ({setPressed, disabled, children,
         <button {...props} ref={button} type="button" disabled={disabled}
             onPointerDown={event => {
                 if (event.button !== 0 || !canPress(event)) return;
+                if (preventPointerFocus) event.preventDefault();
                 try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* inactive pointer */ }
                 setHeld(pointerSource(event), true);
             }}
             onPointerUp={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
             onKeyDown={event => {
-                if (!activationKeys.includes(event.key) || !canPress(event) || event.nativeEvent?.isComposing ||
+                if (!activationKeys.includes(event.key) || !canPress(event) || event.isComposing ||
+                    event.nativeEvent?.isComposing ||
                     event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey) return;
                 event.preventDefault();
                 if (!event.repeat) setHeld(keySource(event.key), true);

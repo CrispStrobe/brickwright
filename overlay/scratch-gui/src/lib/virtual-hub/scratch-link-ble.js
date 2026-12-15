@@ -28,31 +28,11 @@
 // the extension's own Connect: their real Scratch Link) — the URL reaches the page's real
 // WebSocket unchanged. BT-classic (`/scratch/bt`) is never touched here.
 
-import {virtualFactories, matchesVirtual, chooseVirtual} from './web-bluetooth-shim.js';
+import {virtualFactories, matchesVirtual, chooseVirtual, collectVirtualOffers, discardVirtualOffers} from './web-bluetooth-shim.js';
 import {canonicalUuid} from '../native-web-bluetooth.js';
 
-const dispose = peripheral => peripheral && typeof peripheral.dispose === 'function' && peripheral.dispose();
-
-/** Whether any virtual peripheral factory is registered (web-bluetooth-shim.js registerVirtualPeripheral). */
+/** Whether any virtual peripheral factory is registered. */
 const hasVirtualPeripherals = () => virtualFactories.size > 0;
-
-/**
- * One fresh peripheral per factory that matches `options` (Web Bluetooth's requestDevice filters;
- * Scratch Link's `discover` filters have the same shape: services, name, namePrefix). Factories
- * that answer null (a simulation switched off) offer nothing; a peripheral that does not match is
- * disposed at once.
- */
-const virtualCandidates = options => {
-    const created = [...virtualFactories].map(factory => factory()).filter(Boolean);
-    const candidates = created.filter(p => matchesVirtual(p, options || {}));
-    for (const peripheral of created) if (!candidates.includes(peripheral)) dispose(peripheral);
-    return candidates;
-};
-
-/** Disposes every candidate but `keep` (the one a chooser picked). */
-const disposeVirtualCandidates = (candidates, keep = null) => {
-    for (const candidate of candidates) if (candidate !== keep) dispose(candidate);
-};
 
 /** The largest base64 message a write may carry (a GATT write is ≤ 512 bytes; generous). */
 export const BLE_MESSAGE_MAX_BYTES = 4096;
@@ -101,10 +81,13 @@ export class VirtualScratchLinkBleSocket {
         this.onerror = null;
         this.onmessage = null;
         this._listeners = {};
-        /** peripheralId → VirtualPeripheral offered by the last discover */
+        /** peripheralId → offer from the last discovery */
         this._offered = new Map();
         this._candidates = [];
         this.peripheral = null;
+        this._activeOffer = null;
+        this._connecting = false;
+        this._discovery = 0;
         /** The canonical service ids the last discover allowed (filters + optionalServices). */
         this._allowed = new Set();
         this._notifying = new Set();
@@ -158,6 +141,7 @@ export class VirtualScratchLinkBleSocket {
     }
 
     async _handle (request) {
+        if (this.readyState !== 1) return;
         const {method, params = {}} = request;
         switch (method) {
         case 'discover': return this._discover(request, params);
@@ -169,7 +153,7 @@ export class VirtualScratchLinkBleSocket {
             this._notifying.delete(this._key(params));
             return this._reply(request);
         case 'getServices':
-            return this._reply(request, this.peripheral ? this.peripheral.services.map(s => canonicalUuid(s.uuid)) : []);
+            return this._reply(request, this._activeOffer?.isCurrent() ? this.peripheral.services.map(s => canonicalUuid(s.uuid)) : []);
         case 'ping': return this._reply(request, 42);
         case 'getVersion': return this._reply(request, {protocol: '1.3'});
         default: return this._error(request, `method ${method} is not offered by the virtual Scratch Link`, RPC_ERROR.methodNotFound);
@@ -179,42 +163,76 @@ export class VirtualScratchLinkBleSocket {
     _discover (request, params) {
         const filters = Array.isArray(params.filters) ? params.filters : [];
         if (filters.length === 0) return this._error(request, 'discover needs filters', RPC_ERROR.invalidParams);
-        disposeVirtualCandidates(this._candidates);
-        // Scratch Link's filters carry manufacturerData as {companyId: {dataPrefix, mask}}; a
-        // peripheral that advertises manufacturer data (LWP3 hubs: company 0x0397, docs §2) is
-        // matched on it, one without is not offered to such a filter.
-        const plain = filters.map(({manufacturerData, ...rest}) => rest);
-        const candidates = virtualCandidates({filters: plain}).filter(p => filters.some(f => manufacturerMatches(p, f)));
-        this._candidates = candidates;
-        this._allowed = new Set([...filters.flatMap(f => f.services || []), ...(params.optionalServices || [])].map(canonicalUuid));
-        this._reply(request);
+        const allowed = new Set([...filters.flatMap(f => f.services || []), ...(params.optionalServices || [])].map(canonicalUuid));
+        const chooser = globalThis.__brickwrightChooseVirtualBluetooth;
+        const offers = collectVirtualOffers(peripheral => (chooser?.offers?.(peripheral) ?? true) &&
+            filters.some(filter => matchesVirtual(peripheral, {filters: [filter]}) && manufacturerMatches(peripheral, filter)));
+        try {
+            this._disconnectPeripheral();
+            discardVirtualOffers(this._candidates);
+        } catch (error) {
+            discardVirtualOffers(offers);
+            throw error;
+        }
+        this._allowed = allowed;
+        this._candidates = offers;
         this._offered.clear();
-        candidates.forEach((peripheral, index) => {
-            const peripheralId = `brickwright-virtual-${index}-${peripheral.id}`;
-            this._offered.set(peripheralId, peripheral);
-            queueMicrotask(() => this._notify('didDiscoverPeripheral', {peripheralId, name: peripheral.name, rssi: -40}));
+        const generation = ++this._discovery;
+        // Install discovery entries before replying. Callers can immediately
+        // ask the socket to connect from the reply handler.
+        offers.forEach((offer, index) => {
+            const {peripheral} = offer;
+            const peripheralId = `brickwright-virtual-${generation}-${index}-${peripheral.id}`;
+            this._offered.set(peripheralId, offer);
+            queueMicrotask(() => {
+                if (this._offered.get(peripheralId) === offer && offer.isCurrent()) {
+                    this._notify('didDiscoverPeripheral', {peripheralId, name: peripheral.name, rssi: -40});
+                }
+            });
         });
+        this._reply(request);
     }
 
     async _connect (request, params) {
-        const offered = this._offered.get(params.peripheralId);
-        if (!offered) return this._error(request, `no peripheral ${params.peripheralId}`, RPC_ERROR.invalidParams);
-        // The host's chooser decides (connectVirtualHub picks its hub); without one it is the one asked for.
-        let selected = offered;
-        if (typeof globalThis.__brickwrightChooseVirtualBluetooth === 'function') {
-            selected = await chooseVirtual([offered], false);
-            if (selected !== offered) return this._error(request, 'the virtual chooser refused this peripheral');
+        const offer = this._offered.get(params.peripheralId);
+        if (!offer?.isCurrent()) return this._error(request, `no peripheral ${params.peripheralId}`, RPC_ERROR.invalidParams);
+        if (this._connecting) return this._error(request, 'a virtual connection is already opening');
+        const {peripheral} = offer;
+        if (this.peripheral === peripheral) return this._reply(request);
+        const chooser = globalThis.__brickwrightChooseVirtualBluetooth;
+        const current = () => this.readyState === 1 && this._offered.get(params.peripheralId) === offer &&
+            offer.isCurrent() && globalThis.__brickwrightChooseVirtualBluetooth === chooser;
+        this._connecting = true;
+        let started = false;
+        try {
+            const selected = typeof chooser === 'function' ? await chooseVirtual([peripheral], false, chooser) : peripheral;
+            if (selected !== peripheral || !current()) throw new Error('the virtual chooser refused this peripheral');
+            this._disconnectPeripheral();
+            started = true;
+            await selected.connect?.();
+            if (!current()) throw new Error('the virtual Bluetooth connection was replaced');
+            this.peripheral = selected;
+            this._activeOffer = offer;
+            selected.setTransportClose?.(() => {
+                if (this.peripheral === selected) this.close();
+            });
+            if (!current() || this.peripheral !== selected) throw new Error('the virtual Bluetooth connection was replaced');
+            selected.setNotificationSink?.((uuid, bytes) => {
+                if (this.peripheral === selected) this._onPeripheralNotify(uuid, bytes);
+            });
+            if (!current() || this.peripheral !== selected) throw new Error('the virtual Bluetooth connection was replaced');
+            discardVirtualOffers(this._candidates, offer);
+            this._candidates = [offer];
+            this._offered.clear();
+            this._offered.set(params.peripheralId, offer);
+            return this._reply(request);
+        } catch (error) {
+            if (this.peripheral === peripheral) this._disconnectPeripheral();
+            else if (started) peripheral.disconnect?.();
+            throw error;
+        } finally {
+            this._connecting = false;
         }
-        if (this.peripheral) this._disconnectPeripheral();
-        disposeVirtualCandidates(this._candidates, selected);
-        this._candidates = [selected];
-        this.peripheral = selected;
-        if (typeof selected.connect === 'function') await selected.connect();
-        selected.setTransportClose?.(() => this.close());
-        if (typeof selected.setNotificationSink === 'function') {
-            selected.setNotificationSink((uuid, bytes) => this._onPeripheralNotify(uuid, bytes));
-        }
-        return this._reply(request);
     }
 
     _serviceOf (characteristicId) {
@@ -225,7 +243,7 @@ export class VirtualScratchLinkBleSocket {
 
     /** The checks Scratch Link makes before touching a characteristic. */
     _resolve (params) {
-        if (!this.peripheral) throw new Error('not connected');
+        if (!this._activeOffer?.isCurrent()) throw new Error('not connected');
         const serviceId = canonicalUuid(params.serviceId);
         const characteristicId = canonicalUuid(params.characteristicId);
         if (!this._allowed.has(serviceId)) throw new Error(`attempt to access unexpected service: ${params.serviceId}`);
@@ -242,18 +260,28 @@ export class VirtualScratchLinkBleSocket {
 
     async _write (request, params) {
         const {characteristicId} = this._resolve(params);
+        const peripheral = this.peripheral;
         const bytes = decodeMessage(params);
         if (bytes.length > BLE_MESSAGE_MAX_BYTES) throw new RangeError('write too large');
-        await this.peripheral.onWrite(characteristicId, bytes, params.withResponse === true);
+        await peripheral.onWrite(characteristicId, bytes, params.withResponse === true);
+        if (this.peripheral !== peripheral || !this._activeOffer?.isCurrent()) {
+            throw new Error('the virtual Bluetooth connection was replaced');
+        }
         return this._reply(request, bytes.length);
     }
 
     async _read (request, params) {
         const {serviceId, characteristicId} = this._resolve(params);
-        if (typeof this.peripheral.read !== 'function') throw new Error(`characteristic ${characteristicId} is not readable`);
-        const bytes = Uint8Array.from(await this.peripheral.read(characteristicId));
+        const peripheral = this.peripheral;
+        if (typeof peripheral.read !== 'function') throw new Error(`characteristic ${characteristicId} is not readable`);
+        const bytes = Uint8Array.from(await peripheral.read(characteristicId));
+        if (this.peripheral !== peripheral || !this._activeOffer?.isCurrent()) {
+            throw new Error('the virtual Bluetooth connection was replaced');
+        }
         this._reply(request, {serviceId, characteristicId, message: toBase64(bytes), encoding: 'base64'});
-        if (params.startNotifications) this._subscribed(serviceId, characteristicId);
+        if (params.startNotifications && this.peripheral === peripheral && this._activeOffer?.isCurrent()) {
+            this._subscribed(serviceId, characteristicId);
+        }
     }
 
     _startNotifications (request, params) {
@@ -271,6 +299,7 @@ export class VirtualScratchLinkBleSocket {
     }
 
     _onPeripheralNotify (uuid, bytes) {
+        if (!this._activeOffer?.isCurrent()) return;
         const characteristicId = canonicalUuid(uuid);
         const serviceId = this._serviceOf(characteristicId);
         if (!serviceId || !this._notifying.has(`${serviceId}/${characteristicId}`)) return;
@@ -280,6 +309,7 @@ export class VirtualScratchLinkBleSocket {
     _disconnectPeripheral () {
         const p = this.peripheral;
         this.peripheral = null;
+        this._activeOffer = null;
         this._notifying.clear();
         if (!p) return;
         p.setTransportClose?.(null);
@@ -290,10 +320,18 @@ export class VirtualScratchLinkBleSocket {
     close () {
         if (this.readyState === 3) return;
         this.readyState = 3;
-        this._disconnectPeripheral();
-        disposeVirtualCandidates(this._candidates);
+        this._offered.clear();
+        const offers = this._candidates;
         this._candidates = [];
-        this._emit('close', {code: 1000, wasClean: true});
+        try {
+            this._disconnectPeripheral();
+        } finally {
+            try {
+                discardVirtualOffers(offers);
+            } finally {
+                this._emit('close', {code: 1000, wasClean: true});
+            }
+        }
     }
 }
 
@@ -310,14 +348,16 @@ export const manufacturerMatches = (peripheral, filter) => {
         if (!data) return false;
         return dataPrefix.every((byte, i) => {
             const m = mask[i] === undefined ? 0xff : mask[i];
-            return (data[i] & m) === (byte & m);
+            return i < data.length && (data[i] & m) === (byte & m);
         });
     });
 };
 
 /** Whether a Scratch Link BLE socket opened now would reach the double (see the header). */
-export const virtualScratchLinkActive = () =>
-    typeof globalThis.__brickwrightChooseVirtualBluetooth === 'function' && hasVirtualPeripherals();
+export const virtualScratchLinkActive = () => {
+    const chooser = globalThis.__brickwrightChooseVirtualBluetooth;
+    return typeof chooser === 'function' && (chooser.virtualOnly === true || hasVirtualPeripherals());
+};
 
 /**
  * Wrap the page's WebSocket so Scratch Link BLE URLs reach the double while it is active.
@@ -335,6 +375,9 @@ export default function installVirtualScratchLinkBle (win = typeof window === 'u
     Wrapped.prototype = Previous.prototype;
     for (const key of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) Wrapped[key] = Previous[key];
     Wrapped.__brickwrightVirtualScratchLinkBle = true;
+    // The Classic wrapper recognizes itself by its mark on the outermost WebSocket. Hidden behind this one
+    // it would be installed again, around this one, at the next connection, and never be removed.
+    if (Previous.__brickwrightVirtualClassic) Wrapped.__brickwrightVirtualClassic = true;
     win.WebSocket = Wrapped;
     return 'installed';
 }

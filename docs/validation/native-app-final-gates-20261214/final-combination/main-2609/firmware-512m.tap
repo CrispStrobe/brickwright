@@ -1,0 +1,50 @@
+TAP version 13
+# (node:15) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://overlay/scratch-gui/src/lib/example-bench.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: each CrispLib firmware export preserves BASIC and includes its matching board and build inputs
+ok 1 - each CrispLib firmware export preserves BASIC and includes its matching board and build inputs
+  ---
+  duration_ms: 3752.387317
+  type: 'test'
+  ...
+# Subtest: missing assets and unknown profiles fail before returning an archive
+ok 2 - missing assets and unknown profiles fail before returning an archive
+  ---
+  duration_ms: 1.933444
+  type: 'test'
+  ...
+# Subtest: all rebuilt firmware profiles match their source and exact authored circuit
+ok 3 - all rebuilt firmware profiles match their source and exact authored circuit
+  ---
+  duration_ms: 16032.825561
+  type: 'test'
+  ...
+# Subtest: the export chooser offers board-matched recipes and keeps reference-only exports available
+ok 4 - the export chooser offers board-matched recipes and keeps reference-only exports available
+  ---
+  duration_ms: 1.654771
+  type: 'test'
+  ...
+# Subtest: test/crispbasic-integration/circuit-firmware-export.test.mjs
+not ok 1 - test/crispbasic-integration/circuit-firmware-export.test.mjs
+  ---
+  duration_ms: 21088.3992
+  type: 'test'
+  location: 'test/crispbasic-integration/circuit-firmware-export.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: ~
+  signal: 'SIGKILL'
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21098.09799

@@ -19,6 +19,8 @@
 // the same records the BT-classic registry serves, so the brick behind the bridge is the scene's.
 
 import {createHostPropertyLeases} from './host-property-lease.js';
+import {findVirtualEndpoint} from './virtual-endpoint-scope.js';
+import {copyStreamBytes} from './virtual-stream-bytes.js';
 
 const endpoints = [];
 const acquireBridge = createHostPropertyLeases();
@@ -41,13 +43,14 @@ const loopback = host => ['localhost', '127.0.0.1', '[::1]', '::1'].includes(hos
  * Registers a virtual bridge endpoint. Returns its removal.
  * @param {{port: number, host?: string, framing: 'binary'|'base64'|'text', peripheral: object,
  *          onStatus?: (request: object) => object|null}} endpoint host defaults to loopback
+ * @param {{scopeHost?: object}} [options] restrict this endpoint to wrappers on one host
  */
-export const registerVirtualBridge = endpoint => {
+export const registerVirtualBridge = (endpoint, {scopeHost} = {}) => {
     if (!endpoint || !Number.isInteger(endpoint.port)) throw new TypeError('a virtual bridge needs a port');
     if (!['binary', 'base64', 'text'].includes(endpoint.framing)) throw new TypeError(`unknown bridge framing ${endpoint.framing}`);
     if (!endpoint.peripheral || typeof endpoint.peripheral.open !== 'function') throw new TypeError('a virtual bridge needs a peripheral');
     if (endpoint.matches !== undefined && typeof endpoint.matches !== 'function') throw new TypeError('a virtual bridge path matcher must be a function');
-    const entry = {endpoint, active: true, sockets: new Set()};
+    const entry = {endpoint, scopeHost, active: true, sockets: new Set()};
     endpoints.push(entry);
     return () => removeEndpoint(entry);
 };
@@ -61,25 +64,18 @@ export const clearVirtualBridgesForTest = () => {
 };
 
 /** The endpoint a ws:// URL reaches, or null. */
-const bridgeEntryFor = value => {
+const bridgeEntryFor = (value, scopeHost) => {
     let url;
     try { url = new URL(String(value)); } catch { return null; }
     if (!['ws:', 'wss:'].includes(url.protocol)) return null;
     const port = Number(url.port || (url.protocol === 'wss:' ? 443 : 80));
-    return endpoints.find(({endpoint: e}) => e.port === port &&
+    return findVirtualEndpoint(endpoints, scopeHost, e => e.port === port &&
         (e.host ? e.host === url.hostname : loopback(url.hostname)) &&
         (!e.matches || e.matches(url)) &&
-        (e.claimUnavailable === true || typeof e.peripheral.available !== 'function' || e.peripheral.available())) || null;
+        (e.claimUnavailable === true || typeof e.peripheral.available !== 'function' || e.peripheral.available()));
 };
 
-export const bridgeEndpointFor = value => bridgeEntryFor(value)?.endpoint || null;
-
-const toBytes = data => {
-    if (data instanceof Uint8Array) return data.slice();
-    if (data instanceof ArrayBuffer) return new Uint8Array(data.slice(0));
-    if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
-    return null;
-};
+export const bridgeEndpointFor = (value, scopeHost) => bridgeEntryFor(value, scopeHost)?.endpoint || null;
 
 const base64Encode = bytes => {
     let s = '';
@@ -105,34 +101,74 @@ export class VirtualBridgeSocket {
         this._decoder = new TextDecoder();
         this._encoder = new TextEncoder();
         this._owner = owner;
+        this._peripheral = endpoint.peripheral;
+        this._identity = this._peripheral.identity?.();
+        this._pendingWrite = null;
         if (owner) owner.sockets.add(this);
         setTimeout(() => {
             if (this.readyState !== 0) return;
-            if (owner && !owner.active) { this.close(); return; }
+            let session;
             try {
-                const session = endpoint.peripheral.open({
+                if (!this._available()) throw this._disconnected();
+                session = this._peripheral.open({
                     send: bytes => {
-                        const packet = new Uint8Array(bytes);
+                        const packet = copyStreamBytes(bytes);
                         setTimeout(() => this._deliver(packet), 0);
                     },
-                    close: () => this.close()
+                    close: error => { if (error) this._fail(error); else this.close(); }
                 });
-                // An open callback may synchronously close or unregister itself.
-                if (this.readyState !== 0 || (owner && !owner.active)) {
-                    if (session && typeof session.close === 'function') session.close();
-                    this.close();
-                    return;
-                }
-                if (!session || typeof session.receive !== 'function') throw new TypeError('a virtual bridge session needs receive()');
+                if (this.readyState !== 0 || !this._available()) throw this._disconnected();
+                if (typeof session?.receive !== 'function') throw new TypeError('a virtual bridge session needs receive()');
                 this.session = session;
-                this.readyState = 1;
             } catch (error) {
-                try { this._emit('error', {type: 'error', error}); }
-                finally { this.close(1006, 'Virtual brick unavailable'); }
+                try { session?.close?.(); }
+                catch (cleanupError) {
+                    error = new AggregateError([error, cleanupError], 'Virtual bridge open and cleanup failed.');
+                }
+                this._fail(error);
                 return;
             }
-            this._emit('open', {type: 'open'});
+            if (session.ready) {
+                Promise.resolve(session.ready).then(() => this._open(), error => this._fail(error));
+            } else {
+                this._open();
+            }
         }, 0);
+    }
+
+    _open () {
+        if (this.readyState !== 0) return;
+        if (!this._available()) {
+            this._fail(this._disconnected());
+            return;
+        }
+        this.readyState = 1;
+        this._emit('open', {type: 'open'});
+    }
+
+    _available () {
+        return (!this._owner || this._owner.active) && this._peripheral.identity?.() === this._identity &&
+            this._peripheral.available?.() !== false;
+    }
+
+    _disconnected () {
+        return new DOMException('The virtual brick is not in the scene.', 'NetworkError');
+    }
+
+    _fail (error) {
+        if (this.readyState === 3) return;
+        try { this.close(1006, 'Virtual bridge connection failed'); }
+        catch (cleanupError) {
+            error = new AggregateError([error, cleanupError], 'Virtual bridge session and cleanup failed.');
+        }
+        this._emit('error', {type: 'error', error});
+    }
+
+    _active () {
+        if (this.readyState !== 1) return false;
+        if (this._available()) return true;
+        this._fail(this._disconnected());
+        return false;
     }
 
     addEventListener (type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); }
@@ -145,38 +181,70 @@ export class VirtualBridgeSocket {
     }
 
     _deliver (bytes) {
-        if (this.readyState !== 1) return;
+        if (!this._active()) return;
         const framing = this.endpoint.framing;
         let data;
         if (framing === 'binary') {
             const copy = new Uint8Array(bytes);
             data = this.binaryType === 'arraybuffer' ? copy.buffer : copy;
         } else if (framing === 'base64') data = base64Encode(bytes);
-        else data = this._decoder.decode(bytes, {stream: true});
+        else {
+            data = this._decoder.decode(bytes, {stream: true});
+            if (!data) return;
+        }
         this._emit('message', {type: 'message', data});
     }
 
     send (data) {
         if (this.readyState !== 1) throw new DOMException('WebSocket is not open', 'InvalidStateError');
+        if (!this._active()) return;
+        const blob = typeof Blob === 'function' && data instanceof Blob;
+        if (!blob && typeof data !== 'string' && !(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
+            throw new TypeError('the virtual bridge takes strings and binary data');
+        }
+        const packet = blob || typeof data === 'string' ? data : copyStreamBytes(data);
+        const write = () => {
+            if (!this._active()) return;
+            if (blob) return packet.arrayBuffer().then(buffer => this._receive(new Uint8Array(buffer)));
+            return this._receive(packet);
+        };
+        try {
+            const result = this._pendingWrite ? this._pendingWrite.then(write) : write();
+            if (result && typeof result.then === 'function') {
+                const pending = Promise.resolve(result).catch(error => this._fail(error)).finally(() => {
+                    if (this._pendingWrite === pending) this._pendingWrite = null;
+                });
+                this._pendingWrite = pending;
+            }
+        } catch (error) {
+            this._fail(error);
+        }
+    }
+
+    _receive (data) {
+        if (!this._active()) return;
         const framing = this.endpoint.framing;
-        let bytes;
+        let bytes = data;
         if (typeof data === 'string') {
             if (framing === 'base64') bytes = base64Decode(data);
             else if (framing === 'text') bytes = this._encoder.encode(data);
             else {
-                // A text message on a binary relay is a control request (ev3comprehensive's status).
+                // A text message on a binary relay is a control request.
                 let request = null;
                 try { request = JSON.parse(data); } catch { /* not JSON: a relay ignores it */ }
                 const reply = request && this.endpoint.onStatus ? this.endpoint.onStatus(request) : null;
-                if (reply) setTimeout(() => this.readyState === 1 && this._emit('message', {type: 'message', data: JSON.stringify(reply)}), 0);
+                if (reply) {
+                    const response = JSON.stringify(reply);
+                    setTimeout(() => {
+                        if (this._active()) this._emit('message', {type: 'message', data: response});
+                    }, 0);
+                }
                 return;
             }
-        } else {
-            bytes = toBytes(data);
-            if (!bytes) throw new TypeError('the virtual bridge takes strings and binary data');
-            if (framing !== 'binary') bytes = framing === 'base64' ? base64Decode(this._decoder.decode(bytes)) : bytes;
+        } else if (framing === 'base64') {
+            bytes = base64Decode(new TextDecoder().decode(bytes));
         }
-        if (this.session) this.session.receive(bytes);
+        return this.session.receive(bytes);
     }
 
     close (code = 1000, reason = '') {
@@ -201,7 +269,7 @@ export class VirtualBridgeSocket {
 export const installVirtualBridge = ({host = typeof window === 'undefined' ? globalThis : window} = {}) => {
     return acquireBridge(host, 'WebSocket', (Before, active) => {
         const Wrapped = function WebSocket (url, protocols) {
-            const entry = active() ? bridgeEntryFor(url) : null;
+            const entry = active() ? bridgeEntryFor(url, host) : null;
             if (entry) return new VirtualBridgeSocket(url, entry.endpoint, entry);
             if (typeof Before !== 'function') throw new Error('no WebSocket');
             return protocols === undefined ? new Before(url) : new Before(url, protocols);

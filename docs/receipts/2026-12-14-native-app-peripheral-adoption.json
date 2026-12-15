@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-14",
+  "sourceBase": "a1f30e5bdb36e76adb1956acbdb2bc9096fe888b",
+  "host": "Linux x86-64 qualification host",
+  "supplier": {
+    "repository": "CrispStrobe/bw-circuit-ui",
+    "commit": "e14d901fe8058b01e33a25c832c673b2516abcbc",
+    "integrationPR": "https://github.com/CrispStrobe/bw-circuit-ui/pull/235",
+    "scope": "explicit keypad ribbon/header carrier, with a follow-up source-test boundary correction; unchanged supplier manifest and dependency graph"
+  },
+  "installedVerification": [
+    {
+      "installedRoot": "node_modules",
+      "name": "bw-board",
+      "sha": "c584734bbe72fc962e8a089b7de97614262afad9",
+      "files": 13937,
+      "verified": "pinned-git-npm-pack-bytes",
+      "dependenciesVerified": false
+    },
+    {
+      "installedRoot": "packages/scratch-gui/node_modules",
+      "name": "bw-board",
+      "sha": "c584734bbe72fc962e8a089b7de97614262afad9",
+      "files": 13937,
+      "verified": "pinned-git-npm-pack-bytes",
+      "dependenciesVerified": false
+    },
+    {
+      "installedRoot": "node_modules",
+      "name": "bw-circuit-ui",
+      "sha": "e14d901fe8058b01e33a25c832c673b2516abcbc",
+      "files": 1535,
+      "verified": "pinned-git-npm-pack-bytes",
+      "dependenciesVerified": false
+    },
+    {
+      "installedRoot": "packages/scratch-gui/node_modules",
+      "name": "bw-circuit-ui",
+      "sha": "e14d901fe8058b01e33a25c832c673b2516abcbc",
+      "files": 1535,
+      "verified": "pinned-git-npm-pack-bytes",
+      "dependenciesVerified": false
+    },
+    {
+      "root": "node_modules",
+      "verified": "single-engine-resolution",
+      "engineManifest": "node_modules/bw-board/package.json"
+    },
+    {
+      "root": "packages/scratch-gui/node_modules",
+      "verified": "single-engine-resolution",
+      "engineManifest": "packages/scratch-gui/node_modules/bw-board/package.json"
+    }
+  ],
+  "commands": [
+    "node scripts/pin-packages.mjs --check",
+    "npm install --package-lock-only --offline --ignore-scripts --no-audit --no-fund",
+    "npm install --package-lock-only --offline --ignore-scripts --legacy-peer-deps --no-audit --no-fund (GUI)",
+    "node scripts/package-upstream-notices.mjs --check",
+    "node scripts/check-mirrors.mjs"
+  ],
+  "lockRefresh": "Supplier package.json is byte-identical to the previous pinned revision. Both existing lock graphs update only the CUI source identity and remove its former archive integrity; npm validated both locks offline. Installed source bytes are verified independently.",
+  "fixtureSourceRevision": "23e3af1143847b8b57452c57f1f15c784a6ae7c6",
+  "fixtureOriginalSha256": {
+    "crisplib-74hc165-bench.json": "e117631438a79fd277be88951eb85553b51281224a606d605c53528aba5203c8",
+    "crisplib-74hc595-bench.json": "cb659168554b38745df8148b0fda7f5e14de0829ba0bbabf4826022887871a3a",
+    "crisplib-seven-segment-bench.json": "1d4cb86b8a0b4cf2dc2658d511f7a66c3a7e1f4784f0f6105d02db4b629ed440",
+    "crisplib-tmp36-bench.json": "fda9db3a36eb7d88ef7227c208e8c86aa8f75efb10a939b88c0cb75d59f68400",
+    "crisplib-keypad-4x4-bench.json": "fe7331e1c4190d5e0f6efc7b8295b9a29d0c190a9f53bd8f6824c1ed9a9487c1"
+  },
+  "fixtureTestSha256": "82b1891b85ae6c49c848f312b20dba2570d147a09823c343756376c1f7c6c318",
+  "notes": [
+    "Unchanged bw-board c584 was installed and verified in both roots.",
+    "Only tracked mirrors are committed; integrate generates the remaining GUI copies.",
+    "The upstream owner must be merged before the downstream integration lands."
+  ],
+  "installedVerificationApi": "scripts/package-provenance.mjs: verifyInstalledPackage for both suppliers in both locations, followed by verifySingleEngineResolution for each location",
+  "equivalentVerificationCommand": "node scripts/pin-packages.mjs --verify-installed --source bw-board=<trusted-board-git-store> --source bw-circuit-ui=<trusted-circuit-ui-git-store> --installed-root node_modules --installed-root packages/scratch-gui/node_modules"
+}

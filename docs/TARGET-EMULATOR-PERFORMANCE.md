@@ -84,6 +84,195 @@ The scheduler run matched all final results and accepted a Stop click.
 The timer run also matched the I/O sequence, charged board cycles, BIOS
 timer ticks and final PIC state. The pairs used separate baselines.
 
+### Tiny386 native backend evaluation
+
+Keep bw-board's 386 for circuit-bound machines, reset and bus observability,
+single stepping and instruction reference tests. Evaluate Tiny386 as a
+selectable backend for functional PC sessions. Its portable predecoded
+interpreter can run without a host-native JIT. Qualify native and browser-WASM
+builds separately, with [v86](https://github.com/copy/v86) as a browser
+full-PC reference and QEMU as an external reference.
+[Tiny386 documentation](https://github.com/hchunhui/tiny386/blob/master/README.md)
+
+A CPU-only probe ran the same
+[375-byte Sieve binary](https://github.com/CrispStrobe/brickwright-media-lab/blob/c8dc584d39b69b1ed9f98af69e548d9da3d5b240/projects/x86-benchmarks/native-sieve/SIEVE.BIN)
+on bw-board `95d102ff` with Node 24.22.1 and Tiny386 `157cd702` with GCC
+13.3.0 on a shared Skylake VPS. Standard and optimized dispatch used
+`-O3`. The predecoded build used `-O1`, so the probe cannot attribute the
+difference between the Tiny386 builds to predecoding alone. Each engine started in flat 32-bit
+protected mode at `0x10000` with the stack at `0x90000`, 1 MiB of RAM and
+a minimal COM1 callback. All configurations printed the exact prime count and sum. Time
+covers the execution loop after initialization, with five runs after an
+excluded warmup per configuration.
+
+| CPU-only harness | Median | Range |
+|---|---:|---:|
+| bw-board plain JavaScript | 1,756 ms | 1,154–2,613 ms |
+| Tiny386 standard interpreter | 56.8 ms | 36.6–85.2 ms |
+| Tiny386 optimized dispatch (`USE_FAST=y`) | 15.8 ms | 14.4–17.8 ms |
+| Tiny386 predecoded (`USE_FAST=pd`) | 13.4 ms | 12.4–14.7 ms |
+
+The host was busy and the sets were run sequentially. Brickwright's timer
+ended at halt and Tiny386's stopped after the batch that emitted the final
+serial line. These figures show the scale of the integer-core gap. They
+qualify neither a physical 386 clock rate nor complete PC throughput,
+browsers or mobile runtimes. Full AT performance depends on where RAM and
+device work run and what crosses the host boundary.
+
+The first integration experiment should give one backend ownership of CPU
+state, RAM and the virtual clock for the entire session. Run bounded slices
+on a worker or native thread. Keep decode, RAM accesses, interrupts and
+time-sensitive device effects on that side. The frontend submits ordered
+input and debugger commands between slices and receives display updates,
+serial output and requested debugger snapshots. Breakpoints and single-step
+requests execute on the owning side. Rendering can use dirty regions and
+does not require a CPU snapshot. Measure transfer counts, bytes copied and
+stop latency alongside throughput.
+
+Start with CPU plus RAM and use the existing device contract to qualify it.
+If moving I/O effects across that contract dominates a workload, keep its
+devices with the CPU for the functional backend before enabling the route.
+A permanent instruction-level bridge or replicated live state would retain
+the cost this design is meant to remove. Select a backend at machine start.
+Fall back for unsupported configurations before boot and qualify any future
+cross-engine restore against a versioned state format. The existing circuit
+machine remains the execution path for editable wiring and bus observation.
+At the probed Tiny386 revision, the predecoded cache is global and initialized
+for one CPU and RAM size at a time. Qualify per-session isolation or move
+that cache into instance state before admitting concurrent native machines.
+[Tiny386 cache implementation](https://github.com/hchunhui/tiny386/blob/157cd7020b14fa30c8ae24fccb2fe1be2d6c856d/fast/fast_pd.h)
+
+Advance beyond the CPU probe only after matched AT runs preserve guest
+results, comparable architectural state, IRQ and I/O order, halt and restart
+semantics, and actual Controller display and keyboard interaction. Compare
+total wall time and process CPU separately for the existing Sieve, TOPBENCH
+and Whetstone fixtures, then check boot, storage, graphics and sound on
+admitted DOS and ELKS guests. Include the packaged mobile builds and compare
+startup and download size. Higher CPU generations and broader PC guest
+support need independent qualification. Audit the selected source subset,
+particularly optional sound components and firmware, before distribution.
+[Tiny386 source license](https://github.com/hchunhui/tiny386/blob/master/LICENSE)
+
+### Wired 386DX breadboard
+
+Offer the wired 386DX beside the functional 386 PC in Machines. Start with
+bw-board's 386 instruction engine and reuse the Harris 286 bus/test
+contracts where they apply. The Harris proof already exercises an
+authoritative wired memory path, READY-stalled odd transfers, mixed
+single stepping and disconnected RAM pins. Its qualified memory fixture
+provides a reference for how to test the interface.
+[Harris hybrid implementation](https://github.com/CrispStrobe/bw-board/blob/40cf6beb985b9b21677c7521092f3d3255333a49/docs/HARRIS-HYBRID-CPU-IMPLEMENTATION.md)
+
+Use the Breadboarding Labs series as the reference for incremental lessons.
+Its `DeskPro386_16` repository declares MIT and contains KiCad, CUPL and
+PALASM files. Its README identifies material transcribed from Compaq's
+design documents and mentions a legacy tool archive. Audit provenance by
+file before redistributing any of those items. Use an original circuit and
+an owned, redistributable EPROM for the first lesson.
+[Breadboard series](https://www.youtube.com/playlist?list=PL0HI91x0gPoGCINU_xEbs1fEjoHymO5l0)
+[DeskPro source and provenance](https://github.com/breadboardinglabs/DeskPro386_16/blob/39537333e0ad568f704aeb2507c30037cbf56dc9/README.md)
+[Repository license](https://github.com/breadboardinglabs/DeskPro386_16/blob/39537333e0ad568f704aeb2507c30037cbf56dc9/LICENSE)
+
+The W386-00 inventory pins the public reference above at `39537333`.
+Use the recreated KiCad schematic to identify the address, latch and bus
+control groups. Treat `PALASM/` as a reference to the original Compaq
+material and `CUPL/` as derived logic and compiler outputs. The historical
+`PALASM/Logical_Devices_CUPL_v3.2b.zip` is outside the first lesson's
+toolchain. The first implementation needs no copied schematics,
+programmable-logic bitstreams, firmware or tool binaries. Its reference
+signals come from Intel's bus documentation, and its decode equations and
+test ROM can be authored for the small SRAM/POST topology.
+[Pinned DeskPro source tree](https://github.com/breadboardinglabs/DeskPro386_16/tree/39537333e0ad568f704aeb2507c30037cbf56dc9)
+
+The bus interface must be resumable between transfers and during waits.
+The initial non-pipelined pin model needs CLK2, RESET, A2–A31, D0–D31,
+BE0#–BE3#, ADS#, READY#, BS16# and the W/R#, M/IO# and D/C# status lines.
+The circuit drives read data and transfer completion. Subsequent admission
+covers INTR/NMI and interrupt acknowledge, HOLD/HLDA, LOCK#, NA# address
+pipelining and prefetch behavior. An instruction can have several transfers
+with earlier effects already visible when a later transfer stalls or
+faults. The interface must preserve that ordering.
+[Intel386 DX datasheet](https://media.digikey.com/pdf/Data%20Sheets/Intel%20PDFs/Intel386%20DX.pdf)
+
+| Milestone | Acceptance |
+|---|---|
+| W386-00 | Map the DeskPro and breadboard references to an original lesson circuit and record the provenance of each reused file. |
+| W386-01–02 | Add the PGA CPU component and non-pipelined bus state machine. Verify reset and the first visible ROM fetch. |
+| W386-03–04 | Connect the bw-board CPU and execute an owned reset ROM that emits a POST byte through the wired decoder. |
+| W386-05–07 | Wire four byte-wide SRAM banks, 8/16/32-bit lane selection, READY# waits and BS16# transfers. Exercise latches, buffers and decode logic. Disconnect a data lane and hold READY# inactive in independent negative checks. |
+| W386-08–09 | Add wired UART, PIC, PIT and ISA, followed by interrupt acknowledgement, DMA arbitration, locked transfers and address pipelining. Check ordered traces across bus ownership changes. |
+| W386-10–11 | Boot a redistributable DOS image through actual wired I/O. Run a protected-mode program on the same board. |
+| W386-12 | Compile the wired region to WASM and compare architecture state, RAM, ordered transfers, wait periods and failure behavior with the clock-stepped reference. Measure throughput and Stop latency. |
+| W386-13–14 | Investigate Tiny386 as a replaceable instruction engine and ao486 as an independent RTL-based 486 target. Keep both evaluations outside the first wired 386DX proof. |
+
+### Memory lesson qualification and Machines integration
+
+The first memory lesson uses the Intel PGA-132 face, four SRAM banks,
+four EEPROMs and fixture blocks for reset, decode, bus control and POST.
+The same owned ROM halts at 135 bus phases and writes POST `0x5A` in
+both digital solvers. Swapping the first two POST data wires produces
+`0x59`. Cutting ROM D0 stops the first fetch at PGA H12.
+[bw-board implementation](https://github.com/CrispStrobe/bw-board/commit/417569fcb5dc3555befa85d7c4271bd300a2d145)
+
+The standalone Circuit Editor opens the lesson at
+`/?lesson=386dx`. Run uses the 324 wires in the current document and shows
+the POST byte or the solver fault beside the canvas. A browser-free probe
+clicked Run in the production bundle, then reopened the document with
+ROM D0 disconnected and checked the visible fault.
+[Circuit Editor PR](https://github.com/CrispStrobe/bw-circuit-ui/pull/232)
+
+The Brickwright candidate adds **Intel386 DX memory and POST** and
+**Intel386 DX COM1 echo** under **80386 → Wired circuit**. The functional
+386 AT BIOS keeps its separate launch. Both wired lessons load the
+editor's current circuit, and the COM1 terminal belongs to Controller.
+Hosted acceptance verified Machines filtering, UTF-8 echo in fullscreen,
+Stop, a cut UART wire, and reopening the POST lesson.
+[Combined app PR](https://github.com/CrispStrobe/brickwright/pull/2781) ·
+[Hosted acceptance](https://github.com/CrispStrobe/brickwright/actions/runs/49236786253)
+
+### COM1 supplier checkpoint
+
+The Board's COM1 option reuses the NS16C550 model at ports
+`0x3F8–0x3FF`. The ROM polls line status and echoes bytes through the
+PGA data pins. Both net solvers verify READY# waits, RESET cancellation,
+and the effects of rewiring or disconnecting data pins. This completes
+the byte-level UART part of W386-08. IRQ4 and serial bit timing remain
+open. [Board implementation](https://github.com/CrispStrobe/bw-board/pull/878) ·
+[Exact Board qualification](https://github.com/CrispStrobe/bw-board/actions/runs/49222050751)
+
+The qualified standalone editor exposes the editable echo circuit at
+`/?lesson=386dx-com1`. Its saved-circuit regression echoes UTF-8 and
+checks the failure after a UART wire is cut. Direct pin-to-pin wires
+drive these lessons. Board-hole connectivity and a wired DOS boot
+remain later milestones.
+[Circuit Editor PR](https://github.com/CrispStrobe/bw-circuit-ui/pull/233)
+
+Use the same wired circuit model for **Clock-stepped** and **Wired,
+accelerated** modes. Clock-stepped resolves each modeled clock period and
+feeds the logic analyzer from the simulated nets. Accelerated mode can batch
+settled work inside the owning backend while respecting observable signal,
+device, debugger and input boundaries. Use the same qualification fixtures
+in both modes. The **Functional PC** route owns its CPU, RAM and devices in
+one backend and publishes UI updates at slice boundaries. Share Code,
+Controller and debugger controls across the routes.
+
+Tiny386 can execute the functional PC with direct RAM accesses. A wired
+adapter needs to bring every external fetch, load, store and string
+transfer through the modeled bus, including any access currently serviced
+by a RAM shortcut. Prove disconnected wires and wait states before sharing
+the core between routes.
+[Tiny386 CPU interface](https://github.com/hchunhui/tiny386/blob/157cd7020b14fa30c8ae24fccb2fe1be2d6c856d/i386.h)
+[Tiny386 predecoded engine](https://github.com/hchunhui/tiny386/blob/157cd7020b14fa30c8ae24fccb2fe1be2d6c856d/fast/fast_pd.h)
+
+ao486 exposes Avalon memory and I/O interfaces and its own pipeline and
+caches. It is suitable for investigating a separate RTL-based 486 lesson.
+The upstream license covers `rtl`, `ao486_tool` and `sim` under BSD-2-Clause
+terms and identifies separate Bochs-derived and guest assets. Review
+ao486-sim and any firmware separately before reuse.
+[ao486 architecture](https://github.com/alfikpl/ao486#features)
+[ao486 license](https://github.com/alfikpl/ao486/blob/master/LICENSE)
+[ao486-sim](https://github.com/nand2mario/ao486-sim)
+
 See the [benchmark CLI](MACHINE-ROUTE-QUALIFICATION.md#browser-free-native-386-benchmarks)
 and [upstream 386 performance work](https://github.com/CrispStrobe/bw-board/blob/95d102ff301261c4e9ea559484f46585b528aad5/docs/I80386-10X-PERFORMANCE.md).
 

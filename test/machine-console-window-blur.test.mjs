@@ -7,6 +7,8 @@ import {pcSet1Bytes} from '../overlay/scratch-gui/src/lib/bw-machines/pc-scancod
 import {spectrumKeyboardEvent} from '../overlay/scratch-gui/src/lib/bw-machines/spectrum-keyboard.js';
 import {ps2ButtonBit, ps2Delta} from '../overlay/scratch-gui/src/lib/bw-machines/ps2-pointer.js';
 
+import {createRgbaFramePainter, isRgbaFrame} from '../overlay/scratch-gui/src/lib/rgba-frame.js';
+
 // Execute the actual component hooks and handlers without React/Babel installs.
 // JSX rendering and browser event delivery are outside these focused controls.
 const source = readFileSync(new URL(
@@ -20,7 +22,7 @@ const pasteHandler = /onPaste=\{serialIn \? (\w+) : undefined\}/.exec(source)?.[
 const componentBody = source.slice(start, end).replace('export default ', '') +
     `\nreturn {pointerDown, pointerMove, pointerUp, pointerLeave: ${leaveHandler}, paste: ${pasteHandler}, release};\n}`;
 
-function harness(props, canvas = null) {
+function harness(props, canvas = null, useOwnerDocument = false) {
     const previous = {window: globalThis.window, document: globalThis.document};
     const listeners = new Map();
     const root = {focus() { document.activeElement = root; }};
@@ -37,6 +39,11 @@ function harness(props, canvas = null) {
             if (!listeners.get(name)?.size) listeners.delete(name);
         }
     };
+    if (useOwnerDocument) {
+        root.ownerDocument = {...document, defaultView: {...window}};
+        globalThis.document = {addEventListener () {}, removeEventListener () {}};
+        globalThis.window = {addEventListener () {}, removeEventListener () {}};
+    }
     const refs = [], effects = [];
     let refIndex, effectIndex, pending, handlers;
     const stateUpdates = [];
@@ -60,13 +67,13 @@ function harness(props, canvas = null) {
     };
     React.useLayoutEffect = React.useEffect;
     const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport', 'ImageData',
-        'spectrumKeyboardEvent', 'keyToBytes', 'makeT', `${helpSource}
+        'spectrumKeyboardEvent', 'keyToBytes', 'makeT', 'createRgbaFramePainter', 'isRgbaFrame', `${helpSource}
 ${componentBody}; return MachineConsole;`)(
         React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {
             constructor(data, width, height) {
                 if (width <= 0 || height <= 0 || data.length !== width * height * 4) throw new RangeError('Bad frame');
             }
-        }, spectrumKeyboardEvent, keyToBytes, makeT);
+        }, spectrumKeyboardEvent, keyToBytes, makeT, createRgbaFramePainter, isRgbaFrame);
     // The controller supplies a concrete video widget, even before a frame
     // arrives. Match its AT VGA shape so the real component can read config.
     const widget = {name: 'AT VGA', type: 'simplevga', source: 'video',
@@ -81,7 +88,7 @@ ${componentBody}; return MachineConsole;`)(
         for (const listener of listeners.get(name) || []) listener(event);
     };
     return {
-        listeners, render, dispatch, stateUpdates,
+        listeners, render, dispatch, stateUpdates, root, owner: root.ownerDocument || document,
         paste(text, options = {}) {
             let prevented = false;
             handlers.paste?.({target: root, clipboardData: {getData: () => text},
@@ -170,6 +177,7 @@ test('runner replacement releases into the old runner and removes obsolete blur 
 test('the interactive machine canvas clears the previous image when the signal drops', () => {
     const operations = [];
     const canvas = {width: 2, height: 1, getContext: () => ({
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
         putImageData() { operations.push('paint'); },
         clearRect(...bounds) { operations.push(bounds); }
     })};
@@ -432,7 +440,8 @@ for (const [label, invalid] of [
     test(`a frame with ${label} blanks the canvas and the next valid frame paints`, () => {
         const operations = [];
         const canvas = {width: 2, height: 1, getContext: () => ({
-            putImageData() { operations.push('paint'); },
+            createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData() { operations.push('paint'); },
             clearRect() { operations.push('clear'); }
         })};
         const widget = {name: 'CRT', config: {width: 2, height: 1}, state: {rgba: new Uint8Array(8), signal: true}};
@@ -512,5 +521,209 @@ test('a retired serial route throwing on a key does not escape the screen handle
     try {
         assert.equal(ui.key('KeyA', true, {key: 'a'}), true);
         assert.match(ui.stateUpdates.at(-1), /Tastendruck nicht annehmen/);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a WebView that refuses pointer capture still releases outside the screen', () => {
+    const packets = [];
+    const ui = harness({mouseIn: packet => packets.push(packet)});
+    try {
+        ui.down(0, {pointerId: 7, currentTarget: {setPointerCapture () { throw new Error('not supported'); }}});
+        ui.dispatch('pointerup', {pointerId: 8, button: 0, buttons: 0});
+        assert.deepEqual(packets.map(packet => packet.buttons), [1]);
+        ui.dispatch('pointerup', {pointerId: 7, button: 0, buttons: 0});
+        assert.deepEqual(packets.map(packet => packet.buttons), [1, 0]);
+        ui.up(0, {pointerId: 7, buttons: 0});
+        assert.deepEqual(packets.map(packet => packet.buttons), [1, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('cancelling an active pointer outside the console releases the guest button', () => {
+    const packets = [];
+    const ui = harness({mouseIn: packet => packets.push(packet)});
+    try {
+        ui.down(2, {pointerId: 2});
+        ui.dispatch('pointercancel', {pointerId: 1});
+        assert.deepEqual(packets.map(packet => packet.buttons), [2]);
+        ui.dispatch('pointercancel', {pointerId: 2});
+        assert.deepEqual(packets.map(packet => packet.buttons), [2, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a queued pointer release from the previous guest cannot clear the new guest’s press', () => {
+    const first = [];
+    const second = [];
+    const ui = harness({mouseIn: packet => first.push(packet.buttons)});
+    try {
+        const [lateRelease] = ui.listeners.get('pointerup');
+        ui.down();
+        ui.render({mouseIn: packet => second.push(packet.buttons)});
+        ui.down();
+        lateRelease({pointerId: 1, button: 0, buttons: 0});
+        assert.deepEqual(first, [1, 0]);
+        assert.deepEqual(second, [1]);
+        ui.dispatch('pointerup', {pointerId: 1, button: 0, buttons: 0});
+        assert.deepEqual(second, [1, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a failed mouse packet is reported and later input clears the message', () => {
+    let count = 0;
+    const ui = harness({mouseIn () {
+        if (count++ === 0) throw new Error('guest closed the mouse');
+    }});
+    try {
+        ui.down();
+        assert.match(ui.stateUpdates.at(-1), /could not accept mouse input/);
+        ui.up(0, {buttons: 0});
+        assert.equal(ui.stateUpdates.at(-1), '');
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a failed guest key release cannot block other breaks or the mouse release', () => {
+    const keys = [];
+    const packets = [];
+    const ui = harness({keyIn (byte) {
+        keys.push(byte);
+        if (byte === 0x9e) throw new Error('retired keyboard transport');
+    }, mouseIn: packet => packets.push(packet.buttons)});
+    try {
+        ui.key('KeyA');
+        ui.key('KeyB');
+        ui.down();
+        ui.dispatch('blur');
+        assert.deepEqual(keys, [0x1e, 0x30, 0x9e, 0xb0]);
+        assert.deepEqual(packets, [1, 0]);
+        ui.dispatch('blur');
+        assert.equal(keys.length, 4);
+        assert.equal(packets.length, 2);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a refused keyboard byte appears in Controller and the next accepted key clears it', () => {
+    const ui = harness({keyIn: byte => byte !== 0x1e});
+    try {
+        ui.key('KeyA');
+        assert.match(ui.stateUpdates.at(-1), /could not accept that keystroke/);
+        ui.key('KeyA', false);
+        assert.equal(ui.stateUpdates.at(-1), '');
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('Spectrum keyboard transport failure reports cleanly and blur clears the guest chord', () => {
+    const received = [];
+    const ui = harness({keyboardSet: 'spectrum', keyIn (names) {
+        received.push(names);
+        if (names.length) throw new Error('guest input refused');
+    }});
+    try {
+        ui.key('KeyA', true, {key: 'a'});
+        assert.match(ui.stateUpdates.at(-1), /could not accept that keystroke/);
+        ui.dispatch('blur');
+        assert.deepEqual(received, [['a'], []]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('key releases reach the guest even if focus has already moved outside the screen', () => {
+    const keys = [];
+    const ui = harness({keyIn: byte => keys.push(byte)});
+    try {
+        ui.key('KeyA');
+        ui.owner.activeElement = {};
+        assert.equal(ui.key('KeyA', false), false);
+        ui.key('KeyB');
+        assert.deepEqual(keys, [0x1e, 0x9e]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('keyboard and pointer listeners use the console’s own WebView document', () => {
+    const received = [];
+    const ui = harness({serialIn: byte => received.push(byte)}, null, true);
+    try {
+        assert.equal(ui.key('KeyA', true, {key: 'a'}), true);
+        ui.owner.hidden = true;
+        assert.equal(ui.key('KeyB', true, {key: 'b'}), false);
+        assert.deepEqual(received, [97]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a nested composition event does not send an unfinished PC keystroke', () => {
+    const received = [];
+    const ui = harness({keyIn: byte => received.push(byte)});
+    try {
+        assert.equal(ui.key('Enter', true, {key: 'Enter', nativeEvent: {isComposing: true}}), false);
+        assert.deepEqual(received, []);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a late native key callback does not send input after the guest is replaced', () => {
+    const first = [];
+    const second = [];
+    const ui = harness({keyIn: byte => first.push(byte)});
+    try {
+        const [lateKey] = ui.listeners.get('keydown');
+        ui.render({keyIn: byte => second.push(byte)});
+        lateKey({code: 'KeyA', preventDefault () {}, stopPropagation () {}});
+        ui.key('KeyB');
+        assert.deepEqual(first, []);
+        assert.deepEqual(second, [0x30]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a WebView that throws when checking pointer capture still clears the press', () => {
+    const packets = [];
+    const ui = harness({mouseIn: packet => packets.push(packet.buttons)});
+    try {
+        ui.down(0, {currentTarget: {
+            setPointerCapture () {},
+            hasPointerCapture () { throw new Error('capture is no longer available'); }
+        }});
+        ui.leave();
+        assert.deepEqual(packets, [1, 0]);
+        ui.down();
+        ui.dispatch('blur');
+        assert.deepEqual(packets, [1, 0, 1, 0]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('the machine canvas recovers if a WebView rejects putImageData for one frame', () => {
+    const operations = [];
+    let unavailable = true;
+    const canvas = {width: 2, height: 1, getContext: () => ({
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData() {
+            if (unavailable) throw new RangeError('canvas backing store unavailable');
+            operations.push('paint');
+        },
+        clearRect() { operations.push('clear'); }
+    })};
+    const widget = {name: 'CRT', config: {width: 2, height: 1}, state: {rgba: new Uint8Array(8), signal: true, frame: 1}};
+    const ui = harness({widget}, canvas);
+    try {
+        unavailable = false;
+        ui.render({widget: {...widget, state: {...widget.state, frame: 2}}});
+        assert.deepEqual(operations, ['clear', 'paint']);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('the machine canvas safely reuses frame storage until the video mode changes', () => {
+    const allocations = [];
+    const colors = [];
+    const canvas = {width: 2, height: 1, getContext: () => ({
+        createImageData (width, height) {
+            allocations.push([width, height]);
+            return {data: new Uint8ClampedArray(width * height * 4)};
+        },
+        putImageData(image) { colors.push(image.data[0]); },
+        clearRect () {}
+    })};
+    const widget = {name: 'CRT', config: {width: 2, height: 1}, state: {rgba: new Uint8Array(8).fill(3), signal: true}};
+    const ui = harness({widget}, canvas);
+    try {
+        ui.render({widget: {...widget, state: {...widget.state, rgba: new Uint8Array(8).fill(7)}}});
+        ui.render({widget: {...widget, config: {width: 1, height: 2},
+            state: {...widget.state, rgba: new Uint8Array(8).fill(9)}}});
+        assert.deepEqual(allocations, [[2, 1], [1, 2]]);
+        assert.deepEqual(colors, [3, 7, 9]);
     } finally { ui.unmount(); ui.restore(); }
 });

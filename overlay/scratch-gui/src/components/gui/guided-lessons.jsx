@@ -37,6 +37,8 @@ const UI = {
         openProject: 'Open lesson project',
         opening: 'Opening project…',
         opened: 'Project opened',
+        cancelled: 'Project opening cancelled',
+        openFailed: 'Could not open the lesson project.',
         prereqs: 'Builds on',
         hint: 'Show hint',
         hideHint: 'Hide hint',
@@ -64,6 +66,8 @@ const UI = {
         openProject: 'Lektionsprojekt öffnen',
         opening: 'Projekt wird geöffnet…',
         opened: 'Projekt geöffnet',
+        cancelled: 'Das Öffnen des Projekts wurde abgebrochen.',
+        openFailed: 'Das Lektionsprojekt konnte nicht geöffnet werden.',
         prereqs: 'Baut auf auf',
         hint: 'Hinweis zeigen',
         hideHint: 'Hinweis ausblenden',
@@ -79,14 +83,32 @@ const UI = {
         benchReady: 'Aufbau bereit — hake diesen Schritt ab, wenn du die Messung hast.'}
 };
 
+const DEPTH_LABELS = {
+    discover: 'Einstieg',
+    foundation: 'Grundlagen',
+    practitioner: 'Anwendung',
+    advanced: 'Fortgeschritten',
+    research: 'Forschung'
+};
+
 const language = locale => (/^de/i.test(locale || '') ? 'de' : 'en');
 const localized = (value, lang) => value[lang] || value.en;
+const POSITION_KEY = 'bw-lessons-position';
+const savePosition = point => {
+    try { localStorage.setItem(POSITION_KEY, JSON.stringify(point)); } catch { /* private mode */ }
+};
+let nextProjectRequest = 0;
+
 const progressKey = lesson => `bw-lesson-progress:${lesson.id}:v${lesson.version}`;
 
 const loadProgress = lesson => {
     try {
-        const value = JSON.parse(localStorage.getItem(progressKey(lesson)) || '{}');
-        return value.completed && typeof value.completed === 'object' ? value.completed : {};
+        const saved = JSON.parse(localStorage.getItem(progressKey(lesson)) || '{}')?.completed;
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+        return Object.fromEntries(lesson.checkpoints.flatMap(({id}) => {
+            const entry = Object.hasOwn(saved, id) && saved[id];
+            return ['manual', 'observed'].includes(entry?.method) ? [[id, entry]] : [];
+        }));
     } catch {
         return {};
     }
@@ -142,6 +164,7 @@ const ARMING_EVENTS = new Set(['circuit-ready']);
 const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson, onOpenAcademy}) => {
     const lang = language(locale);
     const text = UI[lang];
+    const depthLabel = depth => (lang === 'de' ? DEPTH_LABELS[depth] || depth : depth);
     const lesson = catalog.lessons.find(item => item.id === lessonId) || null;
     const [completed, setCompleted] = React.useState(() => (lesson ? loadProgress(lesson) : {}));
     const [step, setStep] = React.useState(0);
@@ -157,59 +180,91 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
     const [collapsed, setCollapsed] = React.useState(false);
     const [position, setPosition] = React.useState(() => {
         try {
-            const saved = JSON.parse(localStorage.getItem('bw-lessons-position'));
+            const saved = JSON.parse(localStorage.getItem(POSITION_KEY));
             if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) return saved;
         } catch { /* use the initial position */ }
         return {x: 10, y: 52};
     });
     const panel = React.useRef(null);
     const drag = React.useRef(null);
-    const bounded = (x, y) => {
-        const rect = panel.current && panel.current.getBoundingClientRect();
-        return {x: Math.max(0, Math.min(x, window.innerWidth - (rect ? rect.width : 360))),
-            y: Math.max(0, Math.min(y, window.innerHeight - (rect ? rect.height : 48)))};
-    };
-    React.useEffect(() => {
-        const resize = () => setPosition(previous => bounded(previous.x, previous.y));
+    const currentPosition = React.useRef(position);
+    const bounded = React.useCallback((x, y) => {
+        const rect = panel.current?.getBoundingClientRect();
+        // Keep the entire header reachable even when the drawer body scrolls.
+        const header = panel.current?.querySelector('header')?.getBoundingClientRect().height || 48;
+        return {x: Math.max(0, Math.min(x, window.innerWidth - (rect?.width || 360))),
+            y: Math.max(0, Math.min(y, window.innerHeight - header - 10))};
+    }, []);
+    const move = React.useCallback((x, y) => {
+        const point = bounded(x, y);
+        currentPosition.current = point;
+        setPosition(point);
+        return point;
+    }, [bounded]);
+    const cancelDrag = React.useCallback(() => {
+        if (!drag.current) return;
+        const {origin} = drag.current;
+        drag.current = null;
+        move(origin.x, origin.y);
+    }, [move]);
+    React.useLayoutEffect(() => {
+        const resize = () => {
+            cancelDrag();
+            const {x, y} = currentPosition.current;
+            move(x, y);
+        };
         resize();
-        window.addEventListener('resize', resize);
-        return () => window.removeEventListener('resize', resize);
-    }, [collapsed]);
-    const savePosition = point => {
-        try { localStorage.setItem('bw-lessons-position', JSON.stringify(point)); } catch { /* private mode */ }
-    };
+        const movePointer = event => {
+            const active = drag.current;
+            if (!active || active.pointerId !== event.pointerId) return;
+            move(active.origin.x + event.clientX - active.x, active.origin.y + event.clientY - active.y);
+        };
+        const release = event => {
+            if (drag.current?.pointerId !== event.pointerId) return;
+            movePointer(event);
+            drag.current = null;
+            savePosition(currentPosition.current);
+        };
+        const cancel = event => {
+            if (drag.current?.pointerId === event.pointerId) cancelDrag();
+        };
+        const visibility = () => { if (window.document.hidden) cancelDrag(); };
+        // Window listeners also work when the WebView refuses pointer capture.
+        const listeners = {resize, pointermove: movePointer, pointerup: release,
+            pointercancel: cancel, lostpointercapture: cancel, blur: cancelDrag, pagehide: cancelDrag};
+        for (const [name, handler] of Object.entries(listeners)) window.addEventListener(name, handler, true);
+        window.document.addEventListener('visibilitychange', visibility);
+        return () => {
+            for (const [name, handler] of Object.entries(listeners)) window.removeEventListener(name, handler, true);
+            window.document.removeEventListener('visibilitychange', visibility);
+            if (drag.current) {
+                currentPosition.current = drag.current.origin;
+                drag.current = null;
+            }
+        };
+    }, [collapsed, lesson, move, cancelDrag]);
+
     const headerProps = {
         className: styles.header, tabIndex: 0, title: text.move, 'aria-label': text.move,
         'data-testid': 'bw-lessons-drag-handle',
         onPointerDown: event => {
-            if (event.button !== 0 || event.target.closest('button, input, select, a')) return;
+            if (drag.current || event.defaultPrevented || event.button !== 0 ||
+                event.target.closest?.('button, input, select, a, textarea, [contenteditable="true"]')) return;
             event.preventDefault();
-            drag.current = {x: event.clientX, y: event.clientY, start: position, point: position};
-            event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.focus?.({preventScroll: true});
+            drag.current = {pointerId: event.pointerId, x: event.clientX, y: event.clientY,
+                origin: currentPosition.current};
+            try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* window handlers still track it */ }
         },
-        onPointerMove: event => {
-            if (!drag.current) return;
-            const start = drag.current;
-            start.point = bounded(start.start.x + event.clientX - start.x,
-                start.start.y + event.clientY - start.y);
-            setPosition(start.point);
-        },
-        onPointerUp: event => {
-            if (!drag.current) return;
-            savePosition(drag.current.point);
-            drag.current = null;
-            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-                event.currentTarget.releasePointerCapture(event.pointerId);
-            }
-        },
-        onPointerCancel: () => { drag.current = null; },
         onKeyDown: event => {
-            if (event.target !== event.currentTarget || !/^Arrow(Left|Right|Up|Down)$/.test(event.key)) return;
+            if (drag.current || event.defaultPrevented || event.target !== event.currentTarget ||
+                event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent?.isComposing ||
+                !/^Arrow(Left|Right|Up|Down)$/.test(event.key)) return;
             event.preventDefault();
             const delta = event.shiftKey ? 40 : 10;
-            const point = bounded(position.x + (event.key === 'ArrowRight' ? delta : event.key === 'ArrowLeft' ? -delta : 0),
-                position.y + (event.key === 'ArrowDown' ? delta : event.key === 'ArrowUp' ? -delta : 0));
-            setPosition(point);
+            const {x, y} = currentPosition.current;
+            const point = move(x + (event.key === 'ArrowRight' ? delta : event.key === 'ArrowLeft' ? -delta : 0),
+                y + (event.key === 'ArrowDown' ? delta : event.key === 'ArrowUp' ? -delta : 0));
             savePosition(point);
         }
     };
@@ -225,40 +280,72 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
         <button type="button" aria-label={text.close} onClick={onClose}>×</button>
     </div>;
 
-    React.useEffect(() => {
-        setCompleted(lesson ? loadProgress(lesson) : {});
-        setStep(0);
+    const savedProgress = React.useRef({lesson, completed});
+    const pendingProject = React.useRef(null);
+    React.useLayoutEffect(() => {
+        const progress = lesson ? loadProgress(lesson) : {};
+        savedProgress.current = {lesson, completed: progress};
+        setCompleted(progress);
+        const firstIncomplete = lesson?.checkpoints.findIndex(({id}) => !progress[id]);
+        setStep(firstIncomplete === -1 ? lesson.checkpoints.length - 1 : firstIncomplete ?? 0);
         setHint(false);
         setArmed({});
         setProjectStatus('');
-        setSelectedVariant(lesson && lesson.languages.length ? lesson.languages[0] : '');
-    }, [lessonId]);
-
-    React.useEffect(() => {
-        const result = event => {
-            const detail = event.detail || {};
-            if (!lesson || detail.journeyId !== `lesson:${lesson.id}`) return;
-            setProjectStatus(detail.ok ? 'opened' : (detail.cancelled ? '' :
-                (detail.error || 'Could not open the lesson project.')));
+        setSelectedVariant(lesson?.languages[0] || '');
+        return () => {
+            savedProgress.current = {lesson: null, completed: {}};
+            const request = pendingProject.current;
+            pendingProject.current = null;
+            request?.controller.abort();
         };
-        window.addEventListener('bw-lesson-project-result', result);
-        return () => window.removeEventListener('bw-lesson-project-result', result);
     }, [lesson]);
 
     const complete = React.useCallback((checkpointId, method) => {
-        if (!lesson) return;
-        setCompleted(previous => {
-            if (previous[checkpointId]) return previous;
-            const next = {...previous, [checkpointId]: {method, at: new Date().toISOString()}};
-            try {
-                localStorage.setItem(progressKey(lesson), JSON.stringify({
-                    lessonVersion: lesson.version,
-                    completed: next
-                }));
-            } catch { /* local progress is optional in private mode */ }
-            return next;
-        });
+        const progress = savedProgress.current;
+        if (!lesson || progress.lesson !== lesson || progress.completed[checkpointId]) return;
+        const next = {...progress.completed, [checkpointId]: {method, at: new Date().toISOString()}};
+        savedProgress.current = {lesson, completed: next};
+        setCompleted(next);
+        try {
+            localStorage.setItem(progressKey(lesson), JSON.stringify({
+                lessonVersion: lesson.version,
+                completed: next
+            }));
+        } catch { /* local progress is optional in private mode */ }
     }, [lesson]);
+    const completeStarter = React.useCallback(() => {
+        for (const checkpoint of lesson.checkpoints) {
+            if (checkpoint.observe?.event === 'starter-loaded') complete(checkpoint.id, 'observed');
+        }
+    }, [complete, lesson]);
+
+    React.useLayoutEffect(() => {
+        if (!lesson) return undefined;
+        const result = event => {
+            const detail = event.detail || {};
+            const request = pendingProject.current;
+            if (!request || detail.journeyId !== request.journeyId) return;
+            pendingProject.current = null;
+            if (detail.ok) {
+                setProjectStatus('opened');
+                completeStarter();
+            } else {
+                setProjectStatus(detail.cancelled ? 'cancelled' : (detail.error || 'openFailed'));
+            }
+        };
+        const editorError = event => {
+            const request = pendingProject.current;
+            if (!request || lesson.loadMode === 'logikus' || event.detail?.name !== 'Circuit') return;
+            result({detail: {journeyId: request.journeyId, error: event.detail.message}});
+            request.controller.abort();
+        };
+        window.addEventListener('bw-lesson-project-result', result);
+        window.addEventListener('bw-editor-error', editorError);
+        return () => {
+            window.removeEventListener('bw-lesson-project-result', result);
+            window.removeEventListener('bw-editor-error', editorError);
+        };
+    }, [completeStarter, lesson]);
 
     React.useEffect(() => {
         if (!lesson) return undefined;
@@ -281,13 +368,8 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
     }, [complete, lesson]);
 
     React.useEffect(() => {
-        if (!lesson || initialEvent !== 'starter-loaded') return;
-        for (const checkpoint of lesson.checkpoints) {
-            if (checkpoint.observe && checkpoint.observe.event === initialEvent) {
-                complete(checkpoint.id, 'observed');
-            }
-        }
-    }, [complete, initialEvent, lesson]);
+        if (lesson && initialEvent === 'starter-loaded') completeStarter();
+    }, [completeStarter, initialEvent, lesson]);
 
     if (collapsed) {
         return <aside ref={panel} className={styles.drawer} style={panelStyle}
@@ -327,11 +409,11 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
                         onChange={event => setDepthFilter(event.target.value)}
                     >
                         <option value="">{text.allLevels}</option>
-                        {['discover', 'foundation', 'practitioner', 'advanced', 'research'].map(depth => (
+                        {Object.keys(DEPTH_LABELS).map(depth => (
                             <option
                                 key={depth}
                                 value={depth}
-                            >{depth}</option>
+                            >{depthLabel(depth)}</option>
                         ))}
                     </select>
                 </div>
@@ -355,7 +437,7 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
                             >
                                 <span className={styles.lessonTitle}>{copy.title}</span>
                                 <span className={styles.lessonMeta}>
-                                    {`${item.depth} · ${item.ageGuidance} · ${item.minutes} min`}
+                                    {`${depthLabel(item.depth)} · ${item.ageGuidance} · ${item.minutes} min`}
                                 </span>
                                 {item.topic ? (
                                     <span className={styles.lessonTopic}>{item.topic.replace(/-/g, ' ')}</span>
@@ -384,9 +466,23 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
         try {
             localStorage.removeItem(progressKey(lesson));
         } catch { /* private mode */ }
+        savedProgress.current = {lesson, completed: {}};
         setCompleted({});
         setStep(0);
         setHint(false);
+    };
+    const openProject = () => {
+        if (pendingProject.current || savedProgress.current.lesson !== lesson) return;
+        const request = {journeyId: `lesson:${lesson.id}:${++nextProjectRequest}`, controller: new AbortController()};
+        pendingProject.current = request;
+        setProjectStatus('opening');
+        const received = !window.dispatchEvent(new CustomEvent('bw-open-lesson-project', {
+            cancelable: true, detail: {...lesson, journeyId: request.journeyId, signal: request.controller.signal}
+        }));
+        if (!received && pendingProject.current === request) {
+            pendingProject.current = null;
+            setProjectStatus('openFailed');
+        }
     };
 
     return (
@@ -406,24 +502,22 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
             </header>
             <div className={styles.lessonBody}>
                 <div className={styles.badges}>
-                    <span>{lesson.depth}</span><span>{lesson.ageGuidance}</span><span>{`${lesson.minutes} min`}</span>
+                    <span>{depthLabel(lesson.depth)}</span><span>{lesson.ageGuidance}</span><span>{`${lesson.minutes} min`}</span>
                 </div>
                 <h2>{copy.title}</h2>
                 <div className={styles.objective}><strong>{`${text.objective}: `}</strong>{copy.objective}</div>
                 <button
                     className={styles.openProject}
                     type="button"
-                    onClick={() => {
-                        setProjectStatus('opening');
-                        window.dispatchEvent(new CustomEvent('bw-open-lesson-project', {detail: lesson}));
-                    }}
+                    disabled={projectStatus === 'opening'}
+                    onClick={openProject}
                 >{text.openProject}</button>
                 <span
                     className={styles.projectStatus}
                     aria-live="polite"
                 >
-                    {projectStatus === 'opening' ? text.opening :
-                        (projectStatus === 'opened' ? text.opened : projectStatus)}
+                    {['opening', 'opened', 'cancelled', 'openFailed'].includes(projectStatus) ?
+                        text[projectStatus] : projectStatus}
                 </span>
                 {lesson.languages.length ? (
                     <div className={styles.variantPicker}>
@@ -433,6 +527,7 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
                                 className={item === selectedVariant ? styles.variantSelected : styles.variant}
                                 key={item}
                                 type="button"
+                                aria-pressed={item === selectedVariant}
                                 onClick={() => setSelectedVariant(item)}
                             >{item}</button>
                         ))}
@@ -441,7 +536,11 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
                 ) : null}
                 <div
                     className={styles.progressBar}
-                    aria-label={`${count}/${lesson.checkpoints.length} ${text.progress}`}
+                    role="progressbar"
+                    aria-label={text.progress}
+                    aria-valuemin={0}
+                    aria-valuemax={lesson.checkpoints.length}
+                    aria-valuenow={count}
                 >
                     <span style={{width: `${100 * count / lesson.checkpoints.length}%`}} />
                 </div>
@@ -458,6 +557,7 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson,
                     <button
                         className={styles.hintButton}
                         type="button"
+                        aria-expanded={hint}
                         onClick={() => setHint(value => !value)}
                     >
                         {hint ? text.hideHint : text.hint}

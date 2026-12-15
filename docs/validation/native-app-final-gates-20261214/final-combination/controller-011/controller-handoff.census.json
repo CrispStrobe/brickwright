@@ -1,0 +1,53 @@
+{
+ "files": {
+  "/home/agent/brickwright-work-17864bbddc93/test/code-example-selection-handoff.test.mjs": {
+   "tests": 86,
+   "passed": 86,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/controller-machine-screen-faces.test.mjs": {
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/controller-route-lifecycle.test.mjs": {
+   "tests": 17,
+   "passed": 17,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/controller-screen-faces.test.mjs": {
+   "tests": 29,
+   "passed": 29,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/machine-terminal-ui.test.mjs": {
+   "tests": 18,
+   "passed": 18,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "/home/agent/brickwright-work-17864bbddc93/test/microbit-controller-board.test.mjs": {
+   "tests": 28,
+   "passed": 28,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  }
+ },
+ "events": 185
+}

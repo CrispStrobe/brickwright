@@ -55,10 +55,15 @@ const requireConnection = peripheral => {
 };
 
 const disposeRadio = peripheral => {
+    if (peripheral.disposed) return;
+    peripheral.disposed = true;
     const close = peripheral._closeTransport;
     peripheral.setTransportClose(null);
     try { close?.(); }
-    finally { peripheral.disconnect(); }
+    finally {
+        try { peripheral.disconnect(); }
+        finally { peripheral.onDispose?.(); }
+    }
 };
 
 /**
@@ -191,13 +196,15 @@ export const registerRobotLabBlePeripherals = getHubs => {
     // installed before (the native Scratch Link bridge's, the browser's).
     installVirtualScratchLinkBle();
     const made = new Set();
-    const factory = (protocol, Make) => registerVirtualPeripheral(() => {
-        const hub = (getHubs() || []).find(h => h && h.protocol === protocol);
-        if (!hub) return null;
-        const p = new Make(hub);
-        made.add(p);
-        return p;
-    });
+    const factory = (protocol, Make) => registerVirtualPeripheral(() => (getHubs() || [])
+        .filter(hub => hub?.protocol === protocol)
+        .map(hub => {
+            const peripheral = new Make(hub);
+            peripheral.isAvailable = () => !peripheral.disposed && (getHubs() || []).includes(hub);
+            peripheral.onDispose = () => made.delete(peripheral);
+            made.add(peripheral);
+            return peripheral;
+        }));
     const off = [factory('lwp3', Lwp3Peripheral), factory('wedo2', Wedo2Peripheral)];
     return () => {
         for (const f of off) f();

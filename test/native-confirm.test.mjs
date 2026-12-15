@@ -23,6 +23,7 @@
 //   3. a census of every confirm() call in the sources the app ships: a new direct use of
 //      `confirm(...)` anywhere turns this red, naming file and line.
 import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {codeExampleAcceptsTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, existsSync, statSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -323,7 +324,7 @@ const SITES = [
             const editor = new Editor();
             editor.props = {vm: {runtime: {}}, dispatch: () => {}, isVisible: false};
             editor.state = {lang: 'c', buffers: {c: current},
-                codeExampleLibrary: {codeExampleBasicProfile: () => null, codeExampleMachines: () => [],
+                codeExampleLibrary: {codeExampleAcceptsTarget, codeExampleBasicProfile: () => null, codeExampleMachines: () => [],
                     resolveCodeExampleTarget: () => null}};
             editor.L = {noChips: 'Stage', stError: String, asmExampleReplace: 'Replace?'};
             editor.publishGameControls = () => {};

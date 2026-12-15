@@ -203,7 +203,7 @@ test('a backwards simulation clock starts a fresh judge immediately without inhe
     const previous = make('oval-lap');
     const p = {challengeRun: previous, challengeFrom: 0, challengeLast: 5_000, session: {time: 1_000},
         lib: {createChallengeRun: make}, challengeObservation: t => t, state: {challengeResult: {progress: 0.8}},
-        setState(update) { Object.assign(this.state, update); }};
+        setState(update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); }};
     const {judgeChallenge} = paneMethods(null, 100);
     judgeChallenge.call(p);
     assert.notEqual(p.challengeRun, previous);
@@ -219,7 +219,7 @@ test('a progress change is published even when elapsed time rounds to the same t
     const previous = {status: 'running', progress: 0.1, timeS: 0};
     const next = {...previous, progress: 0.6};
     const p = {challengeRun: {result: previous, step: () => next}, session: {time: 2},
-        challengeObservation: () => ({}), setState(update) { this.rendered = update.challengeResult; }};
+        challengeObservation: () => ({}), setState(update) { this.rendered = (typeof update === 'function' ? update(this.state) : update).challengeResult; }};
     paneMethods(null, 100).judgeChallenge.call(p);
     assert.equal(p.rendered, next);
 });
@@ -341,9 +341,138 @@ test('a different challenge session restarts progress even when its clock advanc
         session: {time: 3000}, state: {replayAt: null}, lib: {createChallengeRun(id) {
             challenges.push(id);
             return {result: {status: 'running', progress: 0}, step(timeS) { return {status: 'running', timeS, progress: 0}; }};
-        }}, challengeObservation: time => time, setState(update) { Object.assign(this.state, update); }};
+        }}, challengeObservation: time => time, setState(update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); }};
     paneMethods(null, 100).judgeChallenge.call(p);
     assert.deepEqual(challenges, ['wall-stop']);
     assert.equal(p.state.challengeResult.timeS, 0);
     assert.equal(p.challengeSession, p.session);
+});
+
+const challengePane = (overrides = {}) => {
+    const effects = [];
+    const base = {status: 'running', timeS: 0, progress: 0};
+    const complete = {status: 'done', timeS: 0, progress: 1, stars: 3, value: 0.02};
+    const challenge = {id: 'wall-stop', mat: 'wall'};
+    let result = base;
+    const run = {challenge, get result() { return result; }, step() {
+        effects.push('judge');
+        return result = complete;
+    }};
+    const p = {
+        state: {status: 'running', challenge: challenge.id, mat: challenge.mat},
+        props: {vm: {runtime: {}}}, session: {time: 500}, challengeRun: run,
+        challengeObservation(tS) { return {tS, points: [[0, 0]]}; },
+        setState(update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); },
+        pause() { effects.push('pause'); },
+        keepBest() { effects.push('score'); },
+        ...overrides
+    };
+    return {p, effects, run, complete, judge: () => paneMethods(null, 100).judgeChallenge.call(p)};
+};
+
+for (const [replacement, action] of [
+    ['scene', 'replaces the scene'],
+    ['runtime', 'switches runtimes'],
+    ['API', 'replaces the Robot Lab API'],
+    ['challenge', 'switches challenges'],
+    ['pause', 'pauses the robot'],
+    ['physics', 'discovers a physics failure']
+]) {
+    test(`an observation that ${action} cannot be judged against the obsolete world`, () => {
+        const {p, judge, effects} = challengePane();
+        p.challengeObservation = () => {
+            if (replacement === 'scene') p.session = {time: 500};
+            if (replacement === 'runtime') p.props.vm.runtime = {};
+            if (replacement === 'API') p.api = {};
+            if (replacement === 'challenge') { p.state.challenge = 'sumo-stay'; p.challengeRun = {}; }
+            if (replacement === 'pause') p.state.status = 'paused';
+            if (replacement === 'physics') p.session.failed = new Error('Physics failed');
+            return {tS: 0, points: [[0, 0]]};
+        };
+        judge();
+        assert.deepEqual(effects, []);
+        assert.equal(p.state.challengeResult, undefined);
+        assert.equal(p.challengeLast, undefined);
+    });
+}
+
+test('a failed physics session cannot produce a challenge score while the pause commit is pending', () => {
+    const {p, judge, effects} = challengePane();
+    p.session.failed = new Error('Physics failed');
+    judge();
+    assert.deepEqual(effects, []);
+    assert.equal(p.state.challengeResult, undefined);
+});
+
+test('no judge samples or pauses the old challenge on a different mat', () => {
+    const {p, judge, effects} = challengePane();
+    p.state.mat = 'sumo';
+    judge();
+    assert.deepEqual(effects, []);
+    assert.equal(p.state.challengeResult, undefined);
+});
+
+test('scoring an outcome can never stop a new run installed during score publication', () => {
+    const {p, judge, effects} = challengePane();
+    const newer = {};
+    p.keepBest = () => {
+        effects.push('score');
+        p.challengeRun = newer;
+        p.state.challengeResult = {status: 'ready'};
+    };
+    judge();
+    assert.deepEqual(effects, ['judge', 'score']);
+    assert.equal(p.challengeRun, newer);
+    assert.deepEqual(p.state.challengeResult, {status: 'ready'});
+});
+
+test('a queued result is ignored when the same challenge is rearmed before React commits it', () => {
+    const {p, judge} = challengePane();
+    const queue = [];
+    const apply = p.setState.bind(p);
+    p.setState = update => queue.push(update);
+    judge();
+    p.challengeRun = {challenge: {id: 'wall-stop', mat: 'wall'}};
+    p.state.challengeResult = {status: 'ready'};
+    queue.forEach(apply);
+    assert.deepEqual(p.state.challengeResult, {status: 'ready'});
+});
+
+test('a completed challenge writes one score and pauses once across additional frames', () => {
+    const {p, judge, effects, complete} = challengePane();
+    judge();
+    p.session.time += 1000;
+    judge();
+    assert.deepEqual(effects, ['judge', 'score', 'pause']);
+    assert.deepEqual(p.state.challengeResult, complete);
+});
+
+test('a sampling gap without a challenge observation does not consume its first timestamp', () => {
+    const {p, judge, effects} = challengePane();
+    const observe = p.challengeObservation;
+    p.challengeObservation = () => null;
+    judge();
+    assert.deepEqual(effects, []);
+    assert.equal(p.challengeFrom, undefined);
+    p.session.time += 250;
+    p.challengeObservation = tS => { assert.equal(tS, 0); return observe(tS); };
+    judge();
+    assert.deepEqual(effects, ['judge', 'score', 'pause']);
+});
+
+test('a score committed by another pane between the updater and storage write survives', () => {
+    const first = {'wall-stop': {stars: 2, value: 0.15}};
+    let stored = JSON.stringify(first);
+    const storage = {getItem: () => stored, setItem: (_key, value) => { stored = value; }};
+    const {keepBest} = paneMethods(storage);
+    const p = {lib: {betterResult}, state: {challengeBest: {}}, setState(update, persisted) {
+        Object.assign(this.state, update(this.state));
+        stored = JSON.stringify({'wall-stop': {stars: 3, value: 0.02}, 'sumo-stay': {stars: 3, value: 0}});
+        persisted();
+    }};
+    keepBest.call(p, {id: 'wall-stop'}, {stars: 2, value: 0.1});
+    assert.deepEqual(JSON.parse(stored), {
+        'wall-stop': {stars: 3, value: 0.02},
+        'sumo-stay': {stars: 3, value: 0}
+    });
 });

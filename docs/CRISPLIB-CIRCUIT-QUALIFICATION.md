@@ -102,6 +102,21 @@ The export menu shows the firmware recipes that match the board in the
 open circuit. An export without an open circuit includes the tested
 reference schematic for the selected recipe.
 
+STC89 recipes cover the button and LED, L293D motor, shift registers
+and digit, TMP36, and keypad. They build Intel HEX with SDCC and check
+the STC89C52RC's 8 KiB flash limit. Z80 recipes cover the L293D, combined shift/ADC
+fixture, and keypad. They build CP/M COM files with ACK. The Circuit
+loader verifies 64 KiB of wired RAM and the latch at port 0x40. The
+shift/ADC and keypad recipes also require an input buffer at port 0x41.
+
+Edited programs for all eight STC89 and Z80 recipes built from their
+extracted ZIPs, passed the result importer, and ran in the wired simulator.
+The shift/ADC and keypad replays covered live inputs and injected faults.
+The button replay checked the LED on press and release. Both motor replays
+checked forward, coast, reverse, brake, and final coast. The STC89 motor
+replay used a 20 µs GPIO polling interval. The five default fixture builds
+reproduced all 25 gallery images byte for byte.
+
 The result picker belongs to the project and draft that opened it. A
 result returned after switching projects is discarded. Stopping an
 import during validation leaves the previously attached firmware and
@@ -813,7 +828,8 @@ node scripts/verify-crisplib-avr-l293d-gallery.mjs http://127.0.0.1:8621/
 
 ### Native micro:bit V2 GPIO and motor control
 
-Search for **CrispLib micro:bit V2** in **Circuit → Examples**. Both the
+Open **CrispLib button and GPIO** or **CrispLib L293D motor** in
+**Circuit → Examples** and choose **micro:bit**. Both the
 button and LED and the L293D bench use the same nRF52833 adapter at 64 MHz.
 Each bench has one firmware image for each of the five consumers. The
 Circuit board owns the wiring while LabWired drives its pads. The fixture
@@ -897,7 +913,7 @@ node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs http://127.0.0.1:8621/
 
 ### Native ATmega328P 5 V I²C peripherals
 
-The five **CrispLib AVR I²C peripherals** cards offer Uno R3 and classic
+The **CrispLib I²C peripherals** card offers Uno R3 and classic
 Nano in the Chip picker and share one HEX image per language. The two
 benches expose the PCF8574 GPIO expander, HD44780 16×2 display, DS3231 RTC,
 MCP4725 DAC, and AT24C02 EEPROM. The simulator connects A5 and A4 to the
@@ -942,7 +958,7 @@ shared GPIO provider. These are native simulator results.
 
 ### Native ATmega328P I²C sensor snapshots
 
-The five **CrispLib AVR I²C sensor snapshots** cards offer Uno R3 and
+The **CrispLib I²C sensor snapshots** card offers Uno R3 and
 classic Nano. Both wire TCS34725, INA219, MPU6050, VEML7700, and SGP30 on
 A5 and A4, with 4.7 kΩ pull-ups to the 3.3 V sensor rail and common ground
 to the 5 V controller. The same 16 MHz image runs on either board.
@@ -985,7 +1001,7 @@ node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL --snapshots
 
 ### Native micro:bit V2 5 V I²C peripherals
 
-The five **CrispLib micro:bit V2 5 V I²C peripherals** cards connect
+Choose **micro:bit** on **CrispLib I²C peripherals**. The circuit connects
 P0 and P1 to the 3.3 V side of a bidirectional shifter. The LCD
 backpack, GPIO expander, clock, DAC and EEPROMs use its 5 V side.
 Select **Sim mode** and open the Controller serial console to see
@@ -1026,7 +1042,7 @@ node scripts/verify-crisplib-microbit-v2-gallery.mjs http://localhost:8617/ --i2
 
 ### Native micro:bit V2 I²C sensor snapshots
 
-The five **CrispLib micro:bit V2 I²C sensor snapshots** cards wire TCS34725,
+Choose **micro:bit** on **CrispLib I²C sensor snapshots**. The circuit wires TCS34725,
 INA219, MPU6050, VEML7700, and SGP30 on P0/SCL and P1/SDA. Both bus lines
 have 4.7 kΩ pull-ups to the 3.3 V rail. The 64 MHz nRF52833 uses TIMER1
 at 1 MHz and reports through the Controller UART console.
@@ -1106,7 +1122,8 @@ the language choices inside the example card, and the alternate STC15 bench.
 
 ### Native Z80 SPI and I²C fixture
 
-In **Circuit → Examples**, search for **CrispLib Z80** and choose a language.
+In **Circuit → Examples**, open **CrispLib SPI and I²C peripherals**
+and choose **Z80** and a language.
 The gallery loads the corresponding `.COM` image into the debugger. Select
 **Sim mode** (▶) to run it on the displayed circuit and **Build mode** to stop. The Z80 extractor reads the
 address decoder in the [authored schematic](../overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/circuit.json).
@@ -1135,8 +1152,8 @@ node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/
 
 ## Z80/CP/M 5 V I²C peripherals
 
-Open **Circuit → Examples** and search for **CrispLib Z80 I²C
-peripherals**. Choose a language and start **Sim mode**. The first LCD
+Open **Circuit → Examples** and search for **CrispLib I²C
+peripherals**. Choose **Z80** and a language, then start **Sim mode**. The first LCD
 row reads `CRISP` and the second reads `OK` at column 2. The GPIO
 expander LED lights, and the Controller serial console reports
 `I2C OK` after the program checks the clock, DAC and both EEPROMs.
@@ -1167,8 +1184,8 @@ node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/ --i2c-periph
 
 ## Z80/CP/M I²C sensor snapshots
 
-Open **Circuit → Examples** and search for **CrispLib Z80 I²C sensor
-snapshots**. Select a language, switch to **Sim mode**, and open the
+Open **Circuit → Examples** and search for **CrispLib I²C sensor
+snapshots**. Select **Z80** and a language, switch to **Sim mode**, and open the
 Controller’s serial console. Each native CP/M program prints `SENSOR OK`
 after verifying readings from the TCS34725, INA219, MPU6050, VEML7700, and
 SGP30 on the displayed circuit.
@@ -1817,3 +1834,370 @@ the same wired replay. Rebuilt CrispBASIC images of the existing SPI/I²C
 fixture also passed on both STM32 variants. Physical board tests are pending.
 [Replay script](../scripts/verify-crisplib-gpio-peripherals.mjs) ·
 [Pin map, five-language sources and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-gpio-peripherals.md)
+
+## Native micro:bit V2 shift registers, digit, TMP36, and keypad
+
+The two micro:bit breakout circuits each ship five native nRF52833 Intel
+HEX images, one per consumer, and a schematic preview. All ten rebuilt
+byte for byte and passed 45 instruction-level runs. The shift and ADC
+fixture checks input bit order, latch
+patterns, LED branch current and timing, the warm and cold ADC codes,
+and faults on the 165 strap and ADC MISO. The keypad fixture checks all
+four scanned rows, internal column pull-ups, released rows, rejection
+of invalid pin assignments, and held, released, and multiple-key results.
+
+Labwired batches GPIO feedback in short intervals on the keypad,
+shift-register input, and ADC fixtures. Its wiring classifier treats a
+sensor power terminal separately from its signal output, so the ADC
+chip-select pull-up cannot be mistaken for an analog connection to the
+host controller. The original micro:bit SPI/I²C fixture was rebuilt and
+replayed with the updated provider.
+
+Both CrispBASIC recipes build edited programs and load their results back
+onto the matching circuits. Physical board tests are pending.
+[Shift and ADC replay](../scripts/verify-crisplib-gpio-peripherals.mjs) ·
+[Keypad replay](../scripts/verify-crisplib-microbit-keypad.mjs) ·
+[Pin map and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-gpio-peripherals.md)
+
+## STC89 and Z80/CP/M shift registers, digit, TMP36, and keypad
+
+In **Circuit → Examples**, search for the part or lesson name. Choose
+**STC89** or **Z80** and a language, then switch to **Sim mode**. The cards include a schematic preview
+and firmware for the board shown. STC89 has three fixtures to fit its
+8 KiB flash. Z80 has a combined shift/ADC fixture and a separate keypad.
+
+The wired replay runs 15 STC89 Intel HEX files and ten Z80 CP/M binaries.
+Each image is cold-booted twice with live input changes and once with the
+gallery defaults. The other replays inject an incorrect shift input,
+grounded ADC MISO, or a shorted key, as applicable. That gives 60 STC89
+and 45 Z80 runs. The verifier checks register clock and latch sequencing,
+segment current, ADC codes and reference voltage, and keypad row release.
+The Z80 keypad uses four low-side switches with pulled-up columns. The
+STC89 uses quasi-bidirectional port pins.
+
+Run `node scripts/verify-crisplib-gpio-peripherals.mjs <stc89|z80> <firmware> <scenario>`
+with `shift-registers`, `tmp36`, or `keypad` for STC89 and
+`gpio-peripherals` or `keypad` for Z80.
+[STC89 wiring, APIs, source, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-gpio-peripherals.md) ·
+[Z80 wiring, APIs, source, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-gpio-peripherals.md)
+
+## 65C02/W65C22 shift registers, digit, TMP36, and keypad
+
+In **Circuit → Examples**, choose **CrispLib Shift registers, display,
+and analog input** or **CrispLib 4×4 keypad**. Choose **6502 Breadboard**
+and a language. They use a 1 MHz W65C02 and the same wired
+VIA address decode. The shift-register fixture drives an seven-segment
+common-cathode digit and its decimal point. The keypad fixture
+uses VIA direction changes to release rows and external column pull-ups.
+
+The verifier cold-boots each ROM twice, replays the gallery defaults,
+and injects an incorrect shift input, grounded ADC MISO, or a second
+closed key as applicable. The ten ROMs account for 45 runs. The verifier
+checks segment current, the 165 bit
+order, ADC codes and reference voltage, and keypad row release.
+The edited CrispBASIC exports also built from their exported ZIPs,
+passed result import, and ran on the original wired fixtures.
+[Pin maps, named APIs, source, and replay commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-gpio-peripherals.md)
+
+## STC89C52RC native I²C peripherals
+
+In **Circuit → Examples**, search for PCF8574, HD44780, DS3231, MCP4725,
+or AT24C02. Choose **STC89** and a language. Each fixture includes Intel HEX for ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol, and ACK Pascal.
+
+The wired replay runs each firmware through two cold boots, held SCL,
+and held SDA. It decodes I²C frames, checks clock timing and released
+bus lines, and measures the LED or DAC output, display rows, clock
+registers, or EEPROM data. The five edited CrispBASIC exports also
+build from their ZIPs, import, and run on their original circuits.
+
+```sh
+node scripts/verify-crisplib-stc89-i2c.mjs pcf8574 /path/to/firmware.ihx
+```
+
+[Pin maps, named APIs, source and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-i2c-peripherals.md)
+
+## STC89C52RC native I²C sensors
+
+In **Circuit → Examples**, search for TCS34725, INA219, MPU6050,
+VEML7700, or SGP30 and choose **STC89**. Each device has a schematic
+preview and native Intel HEX firmware for ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal.
+
+The 25 images passed 100 wired simulator cases. Each image boots twice
+and runs once with an address NACK. The TCS34725 and MPU6050 also run with
+a wrong chip ID. The TCS34725 checks conversion readiness and the SGP30
+rejects corruption of either CRC. The replay verifies the wire bytes,
+measured bus edges, and sensor-side supply voltage. The longest VEML7700
+clock period was 45.8 μs. All five edited CrispBASIC ZIPs also built,
+imported, and replayed on their original circuits.
+
+```sh
+node scripts/verify-crisplib-stc89-sensors.mjs veml7700 overlay/scratch-gui/native-examples/crisplib-stc89-veml7700/crispbasic.ihx
+```
+
+[Pin maps, named device APIs, and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-sensor-snapshots.md)
+
+## CrispLib chip and language choices
+
+**Circuit → Examples** groups the CrispLib entries by lesson. Choose **Chip**
+and **Language**. A native choice loads the selected board's wired fixture
+and exact firmware image. A portable choice opens editable source in
+Code, where **Run in Circuit** drives the selected board. Use **Code →
+Examples** to edit the portable source directly.
+
+The catalog checks preserve all 310 native program entries and their
+335 board and language routes. The Uno and Nano routes share the AVR
+firmware image and retain separate circuits. The 65C02 routes retain the
+original firmware variants and machine presets. Examples with a single
+qualified board show that board in the picker.
+
+The focused Chromium check used the shipped gallery component to select
+the same sensor lesson on STC89, STM32G030, and the editable Pico route.
+It also switched the motor lesson between Nano, Pico, and Z80.
+
+## STC89C52RC native SPI and I²C devices
+
+Select **STC89** and a language on the MAX7219, MCP3008, BH1750, AS5600,
+or SSD1306 card in **Circuit → Examples**. The gallery carries a
+schematic and Intel HEX image for each board and language pairing.
+SSD1306 uses its page-output API on this chip.
+
+The 25 images passed 105 simulator cases. Each image boots twice.
+Bus-fault replays cover missing LOAD, disconnected MISO, I²C device
+NACK, and held clock and data lines. The replay verifies both displays,
+both MCP3008 modes, the light and magnetic readings, and bus timing.
+The longest measured ADC conversion took 128.942 μs. All five edited
+CrispBASIC ZIPs also built, imported, and ran on the corresponding circuits.
+
+```sh
+node scripts/verify-crisplib-stc89-spi-sensors.mjs mcp3008 overlay/scratch-gui/native-examples/crisplib-stc89-mcp3008/crispbasic.ihx
+```
+
+[Pin maps, named device APIs, and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-spi-peripherals.md)
+
+## BMP280, servo and display cross-board replay
+
+Open **Circuit → Examples** and choose a device lesson, then a chip and
+language. Uno R3, classic Nano and micro:bit V2 have dedicated fixtures
+for BMP280, RC servo, HD44780 20×4, SSD1306 text and SH1106 text. The
+STM32F030 and STM32G030 have dedicated BMP280, RC servo and display
+fixtures. Pico RP2040 also has dedicated fixtures for all five. Both
+device cards, BMP280 and RC servo, select standalone firmware and
+wiring on all six board profiles. Every new fixture has a schematic
+preview and firmware in all five CrispLib languages. Uno and Nano share
+the compiled AVR firmware and use separate wiring files. The 23
+CrispBASIC export profiles were tested by editing the program, building
+the exported archive, importing the result, and replaying the edited
+program on the same board.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs uno nano microbit-v2 stm32f030 stm32g030 pico
+```
+
+Pass a board name such as `nano` or `microbit-v2` to run a subset. The
+matrix covers all 150 combinations of the six boards, five devices,
+and five languages in 540 wired simulator cases. It reads the gallery images and replays two cold boots
+per route. It checks all four LCD rows, all eight OLED pages and their
+command bytes, calibrated BMP280 readings, and servo pulse widths and
+timing. Fault cases cover address and page-data NACK, the BMP280 chip ID,
+an AVR timer stall, and a disconnected micro:bit, Pico, or STM32 servo signal.
+
+[Device APIs, wiring and build instructions](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md)
+
+### HD44780 20×4 on Z80 and 65C02
+
+Choose **CrispLib HD44780 20×4 text** in **Circuit → Examples**.
+Z80/CP/M loads a `.COM` image and the latch at `0x40` and buffer at
+`0x41`. On **6502 Breadboard**, the C-emitting consumers use Eater's
+VIA at `$6000`. The ACK EM BASIC and ACK Pascal choices load the ROM
+with the G-Pascal VIA at `$7FF0`. Both 65C02 configurations drive the
+LCD over PB6 and PB7.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs z80 via lcd20
+```
+
+The ten board and language routes passed 50 wired simulator cases.
+The two boots per language check all four display rows, including the
+character in column 20, and confirm the bus returns to idle. The three
+fault cases inject an address NACK and hold SCL or SDA independently.
+The edited CrispBASIC export for each board was rebuilt and imported
+before its wired replay.
+
+[HD44780 API, wiring, and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#hd44780-on-z80-and-65c02)
+
+### SSD1306 and SH1106 text on Z80 and 65C02
+
+The two OLED text cards offer the same Z80/CP/M and 6502 Breadboard
+chip choices. The Z80 latch drives two open-drain sinks and its input
+buffer reads the bus. The two 65C02 configurations use W65C22 PB6 and
+PB7. All four wired fixtures supply 3.3 V to the panel at I²C address
+0x3C. Each draws a full 1,024-byte frame before sending eight pages.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs z80 via oled-text sh1106-text
+```
+
+The 20 firmware images pass 120 wired simulator cases. Each route
+checks two cold boots, address NACK, a NACK on the first page byte,
+held SCL, and held SDA. The tests compare the visible framebuffer,
+page payloads, and SSD1306/SH1106 column offsets. Four edited
+CrispBASIC projects also rebuilt and replayed after import. The
+1 MHz G-Pascal programs use a longer replay window for full redraws.
+
+[Named OLED APIs, wiring, and rebuild commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#ssd1306-and-sh1106-on-z80-and-65c02)
+
+### HD44780, SSD1306 and SH1106 text on STC89C52RC
+
+The three shared display cards in **Circuit → Examples** offer
+**STC89C52RC** and all five language choices. The LCD uses a 5 V
+PCF8574 at 0x27. The two OLEDs use 3.3 V at 0x3C and a level
+shifter. Firmware drives P1.6 for SCL and P1.7 for SDA.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs stc89 lcd20 oled-text sh1106-text
+```
+
+The 15 firmware images passed 85 wired simulator cases. The LCD replay
+checks all four rows and the final character in column 20. The OLED replay checks the 1,024-byte clear, the complete visible
+panel, the SH1106 column offset, and the clipped right-edge glyph. Each
+image is cold-booted twice. Faults include an address NACK, a NACK during
+the first OLED page payload, and a held SCL or SDA. The tests verify
+the firmware releases the bus after faults.
+
+The edited CrispBASIC project for each display was exported, built
+with SDCC, imported, and replayed on the same wiring. Chromium tests
+selected the STC89 fixtures from the shared device cards.
+
+[Named display APIs, wiring, sources, and platform limits](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#hd44780-ssd1306-and-sh1106-on-stc89c52rc)
+
+### BMP280 and RC servo on STC89C52RC
+
+The shared BMP280 and RC servo cards offer STC89C52RC in all five
+languages. The BMP280 fixture runs a 3.3 V sensor through a level shifter.
+The servo fixture drives P1.0 from Timer 0, with Timer 1 available to the
+serial console.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs stc89 bmp280 servo
+```
+
+The ten firmware images pass 45 wired simulator cases. Each image boots
+twice. The BMP280 examples check calibrated values of −12.50 °C and
+98,760 Pa and check cached fields after a deliberate address NACK. The
+fixture also injects a wrong chip ID and independently holds SCL and SDA
+to check bus release. The servo examples send 24 measured pulses per
+run, move the model shaft in both directions, and leave the output low.
+The disconnected-signal case keeps the servo centered.
+
+Both editable CrispBASIC projects were rebuilt and imported onto their
+original circuits. Chromium checked the STC89 routes in the chip picker.
+The archived BMP280 host vectors and 20,000 deterministic comparisons
+against the previous fixed-width decoder produced matching results.
+
+[Named APIs, wiring, and complete programs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#bmp280-and-rc-servo-on-stc89c52rc)
+
+### Pico 2 (RP2350) display, BMP280, and servo
+
+The shared BMP280, RC servo, HD44780 20×4, SSD1306 text, and SH1106 text
+cards offer **Pico 2** for ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and
+ACK Pascal. The Circuit picker loads each lesson's RP2350 ARM ELF and its
+authored wiring in LabWired.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs pico2
+```
+
+The 25 firmware routes passed 130 wired LabWired cases. The replay measures
+both servo pulse widths and the frame period, compares the four LCD rows
+and each OLED framebuffer, and checks the BMP280 compensated readings.
+It also tests address NACK, a wrong BMP280 ID, OLED page-data NACK, held SCL
+and SDA, and a disconnected servo signal.
+
+Each of the five edited CrispBASIC projects was exported as a ZIP, rebuilt to
+RP2350 ELF and UF2, and reimported into a matching Code Editor project.
+The rebuilt ELF replayed successfully with the saved wiring. Qualification
+covers the simulator.
+
+[Named APIs, Pico 2 wiring, and rebuild commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#pico-2-rp2350)
+
+### Pico and Pico 2 GPIO, PWM, and L293D
+
+The shared **CrispLib GPIO and motor timing** card now has native firmware
+and a matching schematic on Pico and Pico 2. Start the circuit, then
+press and release the button to see the LED PWM and motor sequence. Pico 2
+also appears on the standalone **CrispLib L293D motor** and **CrispLib
+Shift registers, display, and analog input** cards. Each route offers ACK
+EM BASIC, CrispBASIC, CrispLogo, Cowgol, and ACK Pascal.
+
+| Board and example | Firmware routes | Wired replay cases |
+| --- | ---: | ---: |
+| Pico GPIO and motor timing | 5 | 15 |
+| Pico 2 GPIO and motor timing | 5 | 20 |
+| Pico 2 L293D motor | 5 | 15 |
+| Pico 2 shift registers, display, and analog input | 5 | 25 |
+
+The motor replays check forward, reverse, coast, and brake, and confirm
+that resetting the running controller releases the bridge enable. The
+timing bench verifies button bounce, LED current during the high pulse,
+duty cycle, and idle-low stop. Pico 2 also verifies that a held button
+keeps the motor disabled. The mixed bench verifies the shift order,
+display LED currents, keypad scan and release, and TMP36 conversion
+through MCP3008, including incorrect 74HC165 input and grounded MISO.
+
+Each new CrispBASIC ZIP recipe was rebuilt from edited source and
+reimported using the schematic it was exported from. Qualification covers
+wired simulators.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for lang in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-gpio-motor-firmware.mjs "$examples/crisplib-pico-gpio-motor/$lang.uf2"
+  node scripts/verify-crisplib-gpio-motor-firmware.mjs "$examples/crisplib-pico2-gpio-motor/$lang.elf" pico2
+  node scripts/verify-crisplib-l293d-firmware.mjs "$examples/crisplib-pico2-l293d/$lang.elf" pico2
+  node scripts/verify-crisplib-gpio-peripherals.mjs pico2 "$examples/crisplib-pico2-gpio-peripherals/$lang.elf"
+done
+```
+
+[GPIO and PWM](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-motor.md) ·
+[L293D](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-l293d.md) ·
+[Shift registers, keypad, display, and TMP36](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-peripherals.md)
+
+### Pico 2 I²C peripherals, mixed SPI and I²C, and sensor snapshots
+
+The shared Circuit cards offer **Pico 2** for ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. They load an ARM ELF in LabWired with
+the authored wiring and schematic artwork.
+
+| Circuit card | Firmware routes | Wired replay cases |
+| --- | ---: | ---: |
+| I²C peripherals | 5 | 30 |
+| SPI and I²C peripherals | 5 | 15 |
+| I²C sensor snapshots | 5 | 30 |
+
+The 5 V I²C bench checks the PCF8574 GPIO output, HD44780 text, DS3231
+seconds, MCP4725 voltage, and EEPROM write delay and protection. It also
+checks held SCL and SDA, followed by recovery once either line is
+released. The mixed bench checks each MAX7219 row, MCP3008 conversions
+and disconnected MISO, BH1750 integration time, AS5600 data, and SSD1306
+page writes. The snapshot bench checks TCS34725, INA219, MPU6050,
+VEML7700, and SGP30 transfers, including wrong ID, not-ready, and both
+bad-CRC cases.
+
+All three edited CrispBASIC projects were exported as ZIPs, rebuilt,
+and reimported into their saved circuits for replay. Testing covers the
+wired simulator.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for lang in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-stm32-i2c-peripherals.mjs "$examples/crisplib-pico2-i2c-peripherals/$lang.elf" pico2
+  node scripts/verify-crisplib-spi-sensors-firmware.mjs "$examples/crisplib-pico2-spi-sensors/$lang.elf" pico2
+  node scripts/verify-crisplib-sensor-snapshots.mjs pico2 "$examples/crisplib-pico2-sensor-snapshots/$lang.elf"
+done
+```
+
+[5 V I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md) ·
+[SPI and I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md) ·
+[Sensor snapshot APIs and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#use-the-examples)

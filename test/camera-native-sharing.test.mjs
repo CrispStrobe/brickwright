@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import downloadBlob from '../overlay/scratch-gui/src/lib/download-blob.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const native = path.join(root, 'apps/tauri/src-tauri');
@@ -45,12 +46,48 @@ test('camera and LAN permission declarations are purpose-limited and do not requ
     }
 });
 
-test('browser sharing falls back to download and camera costumes become real stored assets', () => {
-    const download = readFileSync(path.join(root, 'overlay/scratch-gui/src/lib/download-blob.js'), 'utf8');
+test('browser sharing downloads after an ordinary failure, but preserves cancellation and session ownership', async context => {
+    const blob = new Blob(['camera capture'], {type: 'image/png'});
+    const filename = 'capture.png';
+    for (const [label, error, retire, expectedDownloads] of [
+        ['current share failure', new Error('share unavailable'), false, 1],
+        ['cancelled share', new DOMException('User cancelled', 'AbortError'), false, 0],
+        ['retired export', new Error('share unavailable'), true, 0]
+    ]) {
+        await context.test(label, async t => {
+            let current = true;
+            let shared;
+            const downloads = [];
+            for (const [key, value] of Object.entries({
+                window: {},
+                navigator: {
+                    async share (data) {
+                        shared = data;
+                        if (retire) current = false;
+                        throw error;
+                    },
+                    msSaveOrOpenBlob: (...args) => downloads.push(args)
+                }
+            })) {
+                const previous = Object.getOwnPropertyDescriptor(globalThis, key);
+                Object.defineProperty(globalThis, key, {value, configurable: true});
+                t.after(() => {
+                    if (previous) Object.defineProperty(globalThis, key, previous);
+                    else delete globalThis[key];
+                });
+            }
+            await downloadBlob(filename, blob, {isCurrent: () => current});
+            assert.equal(shared.title, filename);
+            assert.equal(shared.files.length, 1);
+            assert.equal(shared.files[0].name, filename);
+            assert.equal(await shared.files[0].text(), 'camera capture');
+            assert.deepEqual(downloads, expectedDownloads ? [[blob, filename]] : []);
+        });
+    }
+});
+
+test('camera costumes become real stored assets', () => {
     const bridge = readFileSync(path.join(root, 'overlay/scratch-gui/src/lib/tauri-bridge.js'), 'utf8');
-    // A rejected share falls back to the (still current) browser download.
-    assert.match(download, /navigator\.share\(shareData\)\.catch\(saveInBrowser\)/);
-    assert.match(download, /const saveInBrowser = \(\) => \{\n\s+if \(isCurrent\(\)\) return browserDownload\(/);
     assert.match(bridge, /storage\.createAsset\(/);
     assert.match(bridge, /storage\.AssetType\.ImageBitmap/);
     assert.match(bridge, /vm\.addCostume\(md5/);

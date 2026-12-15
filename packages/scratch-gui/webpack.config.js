@@ -102,6 +102,9 @@ const preserveProofAssetInfo = ({filename}) =>
 // Restore the digest-verified snapshot AFTER all hash/minify passes.
 class PinnedCadSdkPlugin {
     apply(compiler) {
+        // Part of the SDK's address (src/lib/bw-cad-sdk.js).
+        new webpack.DefinePlugin({'process.env.BW_CAD_SDK_COMMIT': JSON.stringify(process.env.BW_ENABLE_CAD === '1' ?
+            JSON.parse(require('fs').readFileSync(path.resolve(__dirname, 'static/cad-sdk/manifest.json'), 'utf8')).commit : '')}).apply(compiler);
         compiler.hooks.thisCompilation.tap('PinnedCadSdk', compilation => {
             compilation.hooks.processAssets.tap({name:'PinnedCadSdk',stage:webpack.Compilation.PROCESS_ASSETS_STAGE_REPORT}, () => {
                 if (process.env.BW_ENABLE_CAD !== '1') return;

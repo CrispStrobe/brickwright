@@ -22,6 +22,7 @@
 .badges span { padding: 3px 7px; border-radius: 999px; background: #e8f1ff; color: #3155a5; font-size: 10.5px; font-weight: 700; text-transform: capitalize; }
 .objective { color: #526079; font-size: 13px; line-height: 1.4; }
 .open-project { margin-top: 10px; padding: 7px 10px; border: 0; border-radius: 8px; background: #3155a5; color: white; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.open-project:disabled { opacity: .55; cursor: default; }
 .project-status { display: inline-block; margin-left: 8px; color: #526079; font-size: 11px; }
 .variant-picker { margin-top: 10px; color: #526079; font-size: 11px; }
 .variant, .variant-selected { margin: 3px 3px 0 0; padding: 3px 7px; border: 1px solid #cbd8ea; border-radius: 999px; background: white; color: #3155a5; font: inherit; font-weight: 700; text-transform: capitalize; cursor: pointer; }

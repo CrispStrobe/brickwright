@@ -9,7 +9,8 @@ import downloadBlob from '../lib/download-blob';
 import {attachBrickwrightState} from '../lib/bw-project-bundle';
 import {writeArtworkToZip} from '../lib/bw-artwork-bundle';
 import {packActiveLms} from '../lib/mindstorms-lms';
-import {saveNativeProject} from '../lib/tauri-bridge';
+import {captureNativeSave, saveNativeProject} from '../lib/tauri-bridge';
+import {runProjectOperation} from '../lib/bw-project-operation';
 /**
  * Project saver component passes a downloadProject function to its child.
  * It expects this child to be a function with the signature
@@ -37,50 +38,38 @@ class SB3Downloader extends React.Component {
         ]);
     }
     downloadProject (mode) {
-        const project = this.props.vm?.runtime?.getTargetForStage?.();
-        const documentMode = (mode === 'save' || mode === 'saveAs') && this.props.format === 'sb3' ?
-            mode : null;
-        // EVERY step here can fail, and until 2026-08-24 none of them reported it.
-        // saveProjectSb3() rejecting, or downloadBlob() throwing, produced an
-        // unhandled promise rejection: no dialog, no console entry the user would
-        // find, nothing saved. On iOS that is exactly what "the app just crashes
-        // and nothing is saved" looked like from the outside, and it made every
-        // possible cause — serializer, memory, the blob download path — present
-        // identically, which is why the report could not be acted on.
-        //
-        // The message is shown IN THE GUI rather than logged, because the person
-        // who needs it is holding the device.
-        this.props.saveProjectSb3()
-            // Fold the Circuit / Code / Widgets tabs into the same .sb3 before it
-            // leaves. Extra zip entries are inert to every existing reader, so
-            // one format serves both directions — see lib/bw-project-bundle.js.
-            // It returns the original blob if anything goes wrong: saving the
-            // Scratch half beats saving nothing.
-            .then(content => attachBrickwrightState(content, {
-                project,
-                mutateZip: zip => writeArtworkToZip(zip, this.props.vm)
-            }))
-            .then(content => (this.props.format === 'lms' ?
-                packActiveLms(content, this.props.projectFilename.replace(/\.sb3$/i, ''),
-                    {unchanged: !this.props.projectChanged}) : content))
-            .then(content => {
-                if (documentMode) {
-                    return saveNativeProject(this.props.projectFilename, content, documentMode)
-                        .then(result => {
-                            if (!result.saved) return;
-                            if (this.props.onSaveFinished) this.props.onSaveFinished();
-                            this.props.onDocumentSaved(result.name);
-                        });
+        const {vm, projectFilename, format, projectChanged, saveProjectSb3} = this.props;
+        const documentMode = (mode === 'save' || mode === 'saveAs') && format === 'sb3' ? mode : null;
+        const capture = async guard => {
+            if (guard?.isCurrent() === false) return null;
+            const project = vm?.runtime?.getTargetForStage?.();
+            const scratch = await saveProjectSb3();
+            const content = await attachBrickwrightState(scratch, {
+                project, mutateZip: zip => writeArtworkToZip(zip, vm)
+            });
+            return format === 'lms' ?
+                packActiveLms(content, projectFilename.replace(/\.sb3$/i, ''), {unchanged: !projectChanged}) : content;
+        };
+
+        // Hold the VM queue only for the snapshot, not while the native
+        // chooser is open. The guard keeps a delayed save tied to that snapshot.
+        const save = async () => {
+            if (documentMode) {
+                const guard = captureNativeSave(vm);
+                const content = await runProjectOperation(vm, () => capture(guard));
+                if (!content || !guard.isCurrent()) return;
+                const result = await saveNativeProject(projectFilename, content, documentMode, guard);
+                if (result.saved && guard.isUnchanged()) {
+                    this.props.onSaveFinished?.();
+                    this.props.onDocumentSaved?.(result.name);
                 }
-                if (this.props.onSaveFinished) {
-                    this.props.onSaveFinished();
-                }
-                // downloadBlob is not async on the browser path but CAN throw
-                // synchronously (blob URL creation, the anchor click), so it is
-                // inside the chain rather than after it.
-                return downloadBlob(this.props.format === 'lms' ?
-                    this.props.projectFilename.replace(/\.sb3$/i, '.lms') : this.props.projectFilename, content);
-            })
+                return;
+            }
+            const content = await capture();
+            this.props.onSaveFinished?.();
+            return downloadBlob(format === 'lms' ? projectFilename.replace(/\.sb3$/i, '.lms') : projectFilename, content);
+        };
+        return save()
             .catch(err => {
                 const detail = (err && (err.message || err.name)) || String(err);
                 // eslint-disable-next-line no-console

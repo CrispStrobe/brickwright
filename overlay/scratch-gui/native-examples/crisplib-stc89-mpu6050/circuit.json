@@ -1,0 +1,274 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 190,
+      "y": 235,
+      "terminals": [
+        "P1.6",
+        "P1.7"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 290,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 410,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "motion",
+      "kind": "mpu6050",
+      "x": 675,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "ad0",
+        "int"
+      ],
+      "params": {
+        "ax": 0.25,
+        "ay": -0.5,
+        "az": 1,
+        "temperature": 23.47,
+        "gx": -20,
+        "gy": 50,
+        "gz": 0
+      }
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 455,
+      "y": 215,
+      "params": {}
+    },
+    {
+      "id": "supply",
+      "kind": "battery",
+      "x": 625,
+      "y": 63,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 3.3
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-level-hv",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "GND-gnd-level-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-level-lv",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "supply-neg-GND-gnd",
+      "from": {
+        "part": "supply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-motion-vcc",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-motion-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.6-level-hv1",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv1"
+      }
+    },
+    {
+      "id": "level-lv1-motion-scl",
+      "from": {
+        "part": "level",
+        "terminal": "lv1"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullScl-b-MCU-P1.6",
+      "from": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      }
+    },
+    {
+      "id": "MCU-P1.7-level-hv2",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv2"
+      }
+    },
+    {
+      "id": "level-lv2-motion-sda",
+      "from": {
+        "part": "level",
+        "terminal": "lv2"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullSda-b-MCU-P1.7",
+      "from": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      }
+    },
+    {
+      "id": "GND-gnd-motion-ad0",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "ad0"
+      }
+    }
+  ]
+}

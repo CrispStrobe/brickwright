@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#ifndef ARCADE_AOT_PROBE_HOST_H
+#define ARCADE_AOT_PROBE_HOST_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+enum arcade_sprite_flag {
+    ARCADE_INVISIBLE = 1u << 0,
+    ARCADE_GHOST_THROUGH_SPRITES = 1u << 1,
+    ARCADE_RELATIVE_TO_CAMERA = 1u << 2,
+    ARCADE_GHOST_THROUGH_WALLS = 1u << 3,
+    ARCADE_GHOST_THROUGH_TILES = 1u << 4,
+    ARCADE_STAY_IN_SCREEN = 1u << 5,
+    ARCADE_BOUNCE_ON_WALL = 1u << 6,
+    ARCADE_AUTO_DESTROY = 1u << 7,
+    ARCADE_DESTROY_ON_WALL = 1u << 8
+};
+
+enum arcade_alignment {
+    ARCADE_ALIGN_LEFT, ARCADE_ALIGN_RIGHT, ARCADE_ALIGN_TOP, ARCADE_ALIGN_BOTTOM, ARCADE_ALIGN_CENTER
+};
+
+struct arcade_image {
+    int width, height;
+    const unsigned char *pixels;
+};
+
+enum { ARCADE_TILE_LIMIT = 256 };
+
+struct arcade_tilemap {
+    int width, height, size;
+    unsigned char *cells;
+    struct arcade_image *images;
+    unsigned char *walls;
+    int image_count;
+};
+
+void game_set_tilemap(struct arcade_tilemap *map);
+void game_register_tile_overlap(unsigned slots, const struct arcade_image *tile,
+        void (*callback)(unsigned, int32_t, int32_t));
+void game_set_tile(int32_t column, int32_t row, const struct arcade_image *tile);
+void game_set_wall(int32_t column, int32_t row, bool on);
+bool game_tile_equals(int32_t column, int32_t row, const struct arcade_image *tile);
+bool game_tile_is_wall(int32_t column, int32_t row);
+void game_place_on_tile(unsigned slot, int32_t column, int32_t row);
+void game_camera_at(int32_t x, int32_t y);
+void game_camera_follow(int slot);
+void game_parallax(int width, int height, const unsigned char *pixels, int32_t distance,
+    enum arcade_alignment alignment);
+void game_background(int color);
+void game_backdrop(int width, int height, const unsigned char *pixels);
+void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels);
+void game_destroy(unsigned slot);
+void game_z(unsigned slot, int32_t z);
+void game_flag(unsigned slot, enum arcade_sprite_flag flag, bool enabled);
+void game_image(unsigned slot, int width, int height, const unsigned char *pixels);
+void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
+    unsigned count, unsigned interval, bool loop);
+void game_stop_image_animation(unsigned slot);
+bool game_overlaps(unsigned first, unsigned second);
+void game_register_overlap(unsigned first, unsigned second, void (*callback)(void));
+enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND };
+int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding);
+int32_t game_sprite_size(unsigned slot, bool horizontal);
+void game_position(unsigned slot, int32_t x, int32_t y);
+void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate);
+void game_set_velocity(unsigned slot, int32_t x, int32_t y);
+void game_set_velocity_axis(unsigned slot, bool horizontal, int32_t speed);
+void game_set_motion_rate(unsigned slot, bool horizontal, bool friction, int32_t rate);
+int32_t game_sprite_motion_rate(unsigned slot, bool horizontal, bool friction);
+int32_t game_sprite_velocity(unsigned slot, bool horizontal, const char *source, int line);
+int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade_rounding rounding);
+void game_control_sprite(unsigned slot, int32_t x, int32_t y);
+void game_move(unsigned slot, int64_t dx, int64_t dy);
+void game_tone(int hz, int milliseconds);
+uint64_t game_runtime_ms(void);
+
+void arcade_start(void);
+void arcade_tick(uint64_t millis);
+void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row);
+enum arcade_button {
+    ARCADE_BUTTON_LEFT, ARCADE_BUTTON_RIGHT, ARCADE_BUTTON_A,
+    ARCADE_BUTTON_UP, ARCADE_BUTTON_DOWN, ARCADE_BUTTON_B, ARCADE_BUTTON_COUNT
+};
+
+bool game_button_pressed(enum arcade_button button);
+
+void arcade_left(void);
+void arcade_left_released(void);
+void arcade_right(void);
+void arcade_right_released(void);
+void arcade_a(void);
+void arcade_a_released(void);
+void arcade_up(void);
+void arcade_up_released(void);
+void arcade_down(void);
+void arcade_down_released(void);
+void arcade_b(void);
+void arcade_b_released(void);
+
+#endif

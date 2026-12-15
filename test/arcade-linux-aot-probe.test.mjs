@@ -1,0 +1,544 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {test} from 'node:test';
+import {lowerArcadeProbe} from '../scripts/probes/arcade-linux-aot/lower.mjs';
+
+const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/game.ts', import.meta.url), 'utf8');
+
+test('the Arcade probe lowers the authored image, position, movement and tone to C', () => {
+    const c = lowerArcadeProbe(source);
+    assert.match(c, /pixels\[\] = \{0, 2, 2, 0, 2, 5, 5, 2,/);
+    assert.match(c, /game_position\(0, 30, 60\)/);
+    assert.match(c, /arcade_right\(void\) \{[\s\S]*?game_move\(0, 8, 0\);/);
+    assert.match(c, /arcade_left\(void\) \{[\s\S]*?game_move\(0, -8, 0\);/);
+    assert.match(c, /arcade_a\(void\) \{[\s\S]*?game_move\(0, 0, -8\);[\s\S]*?game_tone\(440, 80\);/);
+    const changed = lowerArcadeProbe(source.replace('cursor.x += 8', 'cursor.x += 13').replace('440, 80', '660, 45'));
+    assert.match(changed, /game_move\(0, 13, 0\)/);
+    assert.match(changed, /game_tone\(660, 45\)/);
+    assert.equal(lowerArcadeProbe(source), c);
+});
+
+test('the Arcade probe refuses unsupported operations at the authored location', () => {
+    assert.throws(() => lowerArcadeProbe(source.replace('cursor.x += 8', 'pause(100)')),
+        /game\.ts:12:5 A callback can move the sprite/);
+    assert.throws(() => lowerArcadeProbe(source.replace('ControllerButtonEvent.Pressed', 'ControllerButtonEvent.Repeated')),
+        /game\.ts:11:26 Use a Pressed or Released controller event/);
+    assert.throws(() => lowerArcadeProbe(source.replace('30, 60', 'cursor.x, 60')), /A sprite center can be fractional/);
+    assert.throws(() => lowerArcadeProbe(source.replace('2 5 5 2', '2 5 2')), /Expected a rectangular Arcade image/);
+});
+
+const valuesSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/values-game.ts', import.meta.url), 'utf8');
+
+test('integer and Boolean state, scoped values and typed procedures lower with authored locations', () => {
+    const c = lowerArcadeProbe(valuesSource, 'values-game.ts');
+    assert.match(c, /static int32_t value_0;/);
+    assert.match(c, /static bool value_2;/);
+    assert.match(c, /void arcade_procedure_0\(int32_t value_3, bool value_4\)/);
+    assert.match(c, /#line 16 "values-game.ts"\s+int32_t value_5 = arcade_checked_number\(\(int64_t\)\(value_3\) \* \(value_0\)/);
+    assert.match(c, /if \(value_4\) \{[\s\S]*?game_move\(0, 0, value_5\);[\s\S]*?else \{[\s\S]*?game_move\(0, value_5, 0\);/);
+    assert.match(c, /arcade_procedure_0\(2, false\)/);
+    assert.match(c, /arcade_checked_number\(\(int64_t\)\(value_1\) \+ \(1\), __FILE__, __LINE__\)/);
+    assert.equal(lowerArcadeProbe(valuesSource, 'values-game.ts'), c);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['fractional literal', 'const step = 8', 'const step = 1.5', /signed 32-bit integer literal/],
+    ['out-of-range literal', 'const step = 8', 'const step = 2147483648', /signed 32-bit integer literal/],
+    ['number used as Boolean', 'if (alongY) {', 'if (distance) {', /Expected an Arcade boolean value/],
+    ['wrong argument type', 'moveBy(1, false)', 'moveBy(1, 0)', /Expected an Arcade boolean value/],
+    ['mutated const', 'moves += 1', 'step += 1', /“step” is a const value/],
+    ['mixed comparison', 'moves === 0', 'moves === true', /Expected an Arcade number value/],
+    ['unsupported division', 'multiplier * step', 'multiplier / step', /supported integer or Boolean expression/],
+    ['unbraced branch', 'if (boosted) {\n        moveBy(-2, false)\n    }', 'if (boosted) moveBy(-2, false);', /Use braces/],
+    ['procedural recursion', 'let distance = multiplier * step', 'moveBy(multiplier, alongY)', /Procedure calls are available only in button or periodic callbacks/],
+    ['shadowed global', 'let distance = multiplier * step', 'let moves = multiplier * step', /“moves” is already in scope/]
+]) {
+    test(`the value profile refuses ${label} at an authored position`, () => {
+        assert.ok(valuesSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(valuesSource.replace(before, after), 'edited.ts'),
+            error => /^edited\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+const timedSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/timed-game.ts', import.meta.url), 'utf8');
+
+test('Arcade periodic callbacks lower in source order with independent deadlines', () => {
+    const emitted = lowerArcadeProbe(timedSource, 'timed-game.ts');
+    assert.match(emitted, /arcade_tick\(uint64_t millis\)/);
+    assert.match(emitted, /if \(millis >= next_interval_0\) \{\s+next_interval_0 = millis \+ 200;[\s\S]*?arcade_procedure_0\(\);[\s\S]*?if \(millis >= next_interval_1\) \{\s+next_interval_1 = millis \+ 400;/);
+    assert.match(lowerArcadeProbe(timedSource.replace('200, function', '275, function')), /next_interval_0 = millis \+ 275;/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['zero period', '200, function', '0, function', /Integer must be between 1 and 60000/],
+    ['period outside the supported range', '200, function', '60001, function', /Integer must be between 1 and 60000/],
+    ['computed period', '200, function', '100 + 100, function', /Expected an integer literal/],
+    ['async callback', '200, function', '200, async function', /synchronous, parameterless periodic callback/],
+    ['parameterized callback', '200, function ()', '200, function (count)', /synchronous, parameterless periodic callback/],
+    ['expression-bodied callback', '400, () => {\n    cursor.y += -pulses\n}', '400, () => movePulse()', /synchronous, parameterless periodic callback/],
+    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /outside the value subset/],
+    ['tone inside periodic callback', '    cursor.y += -pulses', '    music.playTone(440, 80)', /final statement of a button callback/]
+]) {
+    test(`the timing profile refuses ${label} at an authored position`, () => {
+        assert.ok(timedSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(timedSource.replace(before, after), 'timed.ts'),
+            error => /^timed\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('the Arcade probe bounds the number of registered periodic callbacks', () => {
+    const more = 'game.onUpdateInterval(2, function () {})\n';
+    assert.doesNotThrow(() => lowerArcadeProbe(timedSource + more.repeat(6)));
+    assert.throws(() => lowerArcadeProbe(timedSource + more.repeat(7)), /up to eight periodic callbacks/);
+});
+
+const lifetimeSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/lifetime-game.ts', import.meta.url), 'utf8');
+
+test('Arcade sprite lifecycle lowers to independent slots with positioned operations', () => {
+    const emitted = lowerArcadeProbe(lifetimeSource, 'lifetime-game.ts');
+    assert.match(emitted, /game_sprite\(0, 4, 4, pixels\);/);
+    assert.match(emitted, /game_sprite\(1, 4, 4, pixels\);/);
+    assert.match(emitted, /#line 26 "lifetime-game\.ts"\s+game_destroy\(1\);\s+#line 27 "lifetime-game\.ts"[\s\S]*?game_sprite\(1, 3, 3, pixels\);/);
+    assert.match(emitted, /game_move\(0, -50, 0\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['replacement without destruction', 'front.destroy()\n    front =', 'front =', /immediately after destroying it/],
+    ['destroying a different sprite', 'front.destroy()\n    front =', 'back.destroy()\n    front =', /immediately after destroying it/],
+    ['an intervening statement', 'front.destroy()\n    front =', 'front.destroy()\n    back.x += 1\n    front =', /immediately after destroying it/],
+    ['a destruction effect', 'front.destroy()', 'front.destroy(effects.fire, 300)', /call with 0 argument/],
+    ['an undeclared operation', 'front.x += 3', 'front.setScale(2)', /outside the value subset/],
+    ['an alias', 'front.setPosition(30, 60)\n})', 'let alias = front\n})', /outside this scope/]
+]) {
+    test(`the sprite profile refuses ${label} at an authored position`, () => {
+        assert.ok(lifetimeSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(lifetimeSource.replace(before, after), 'lifetime.ts'),
+            error => /^lifetime\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('the Arcade probe bounds the number of named sprite slots', () => {
+    const extra = index => `\nlet more${index} = sprites.create(img\`7\`, SpriteKind.Player)`;
+    const eight = lifetimeSource + Array.from({length: 6}, (_, i) => extra(i)).join('');
+    assert.match(lowerArcadeProbe(eight), /game_sprite\(7, 1, 1, pixels\);/);
+    assert.throws(() => lowerArcadeProbe(eight + extra(6)), /up to eight named sprites/);
+});
+
+const collisionSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/collision-game.ts', import.meta.url), 'utf8');
+
+test('Arcade overlap queries are Boolean and image replacement keeps the same slot', () => {
+    const emitted = lowerArcadeProbe(collisionSource, 'collision-game.ts');
+    const query = emitted.match(/#line 25 "collision-game\.ts"\s+bool (value_\d+) = game_overlaps\(0, 1\);/);
+    assert.ok(query);
+    assert.ok(emitted.includes(`if (((${query[1]}) && (!(game_overlaps(0, 0)))))`));
+    assert.match(emitted, /game_image\(2, 2, 2, pixels\);/);
+    assert.match(emitted, /game_image\(1, 4, 2, pixels\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['non-sprite operand', 'player.overlapsWith(obstacle)', 'player.overlapsWith(1)', /named Arcade sprite/],
+    ['omitted operand', 'player.overlapsWith(obstacle)', 'player.overlapsWith()', /call with 1 argument/],
+    ['optional invocation', 'player.overlapsWith(obstacle)', 'player.overlapsWith?.(obstacle)', /call with 1 argument/],
+    ['Boolean overlap used as a number', 'const touching =', 'const touching: number =', /Expected an Arcade number value/],
+    ['query used as an effect', 'const touching = player.overlapsWith(obstacle)', 'player.overlapsWith(obstacle)', /outside the value subset/],
+    ['image supplied by variable', 'obstacle.setImage(img`', 'obstacle.setImage(other || img`', /literal Arcade img image/],
+    ['image wider than 16 pixels', '9 9 9 9\n        9 9 9 9', '99999999999999999', /rectangular Arcade image up to 16 × 16/]
+]) {
+    test(`the collision profile refuses ${label} at an authored position`, () => {
+        assert.ok(collisionSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(collisionSource.replace(before, after), 'collision.ts'),
+            error => /^collision\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+const overlapSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/overlap-game.ts', import.meta.url), 'utf8');
+
+test('Arcade overlap event parameters bind by requested kind, independently of slot order', () => {
+    const emitted = lowerArcadeProbe(overlapSource, 'overlap-game.ts');
+    assert.match(emitted, /game_register_overlap\(1, 0, arcade_overlap_0\)/);
+    const handler = emitted.split('static void arcade_overlap_0(void)')[1].split('void arcade_start')[0];
+    assert.match(handler, /game_image\(1, 4, 4, pixels\);/);
+    assert.match(handler, /game_move\(0, 0, 1\);/);
+    assert.match(handler, /game_destroy\(1\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['equal kinds', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Enemy, SpriteKind.Enemy', /two distinct sprite kinds/],
+    ['a missing kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Enemy, SpriteKind.Projectile', /exactly one named sprite/],
+    ['a custom kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Custom, SpriteKind.Player', /built-in Arcade sprite kind/],
+    ['multiple sprites of the selected kind', 'let hits = 0', 'let more = sprites.create(img`7`, SpriteKind.Player)\nlet hits = 0', /exactly one named sprite/],
+    ['too many registrations', 'let hits = 0', 'sprites.onOverlap(SpriteKind.Enemy, SpriteKind.Player, (one, two) => {})\n'.repeat(16) + 'let hits = 0', /up to 16 sprite overlap registrations/],
+    ['a missing parameter', 'target: Sprite, player: Sprite', 'target: Sprite', /two named sprite parameters/],
+    ['duplicate parameter names', 'target: Sprite, player: Sprite', 'target: Sprite, target: Sprite', /unique sprite name/],
+    ['a parameter shadowing a sprite', 'target: Sprite, player: Sprite', 'hero: Sprite, player: Sprite', /unique sprite name/],
+    ['asynchronous callback syntax', 'function (target:', 'async function (target:', /synchronous overlap callback/],
+    ['rebinding an event parameter', 'player.y += 1', 'player = hero', /cannot replace its binding/],
+    ['changing kind on recreation', '    `, SpriteKind.Enemy)\n    enemy.setPosition', '    `, SpriteKind.Food)\n    enemy.setPosition', /keep its declared kind/],
+    ['suspension', 'player.y += 1', 'pause(100)', /outside the value subset/]
+]) {
+    test(`the event profile refuses ${label} at an authored position`, () => {
+        assert.ok(overlapSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(overlapSource.replace(before, after), 'overlap.ts'),
+            error => /^overlap\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+const compositorSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/compositor-game.ts', import.meta.url), 'utf8');
+
+test('Arcade composition lowers backdrop changes, layer values and independent flags', () => {
+    const emitted = lowerArcadeProbe(compositorSource, 'compositor-game.ts');
+    assert.match(emitted, /game_backdrop\(4, 4, pixels\);/);
+    assert.match(emitted, /game_backdrop\(2, 2, pixels\);/);
+    assert.match(emitted, /game_backdrop\(0, 0, 0\);/);
+    assert.match(emitted, /game_z\(0, value_0\);/);
+    assert.match(emitted, /game_flag\(0, ARCADE_INVISIBLE, value_1\);/);
+    assert.match(emitted, /game_flag\(0, ARCADE_GHOST_THROUGH_SPRITES, value_2\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['computed backdrop images', 'scene.setBackgroundImage(null)', 'scene.setBackgroundImage(image.create(8, 8))', /literal Arcade img image/],
+    ['non-Boolean visibility', 'SpriteFlag.Invisible, hidden', 'SpriteFlag.Invisible, 1', /Expected an Arcade boolean value/],
+    ['the combined Ghost flag', 'SpriteFlag.GhostThroughSprites', 'SpriteFlag.Ghost', /supported SpriteFlag/],
+    ['Boolean z assignment', 'rear.z = layer', 'rear.z = hidden', /Expected an Arcade number value/],
+    ['palette indices above 15', 'scene.setBackgroundColor(12)', 'scene.setBackgroundColor(16)', /Integer must be between 0 and 15/]
+]) {
+    test(`the composition profile refuses ${label} at an authored position`, () => {
+        assert.ok(compositorSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(compositorSource.replace(before, after), 'compositor.ts'),
+            error => /^compositor\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('backdrops accept a full screen and reject either dimension beyond it', () => {
+    const backdrop = (w, h) => 'scene.setBackgroundImage(img`\n' + Array(h).fill('2'.repeat(w)).join('\n') + '\n`)\n';
+    assert.match(lowerArcadeProbe(backdrop(160, 120) + source), /game_backdrop\(160, 120, pixels\);/);
+    assert.throws(() => lowerArcadeProbe(backdrop(161, 120) + source), /up to 160 × 120/);
+    assert.throws(() => lowerArcadeProbe(backdrop(160, 121) + source), /up to 160 × 120/);
+});
+
+const cameraSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/camera-game.ts', import.meta.url), 'utf8');
+
+test('Arcade camera operations and literal backgrounds lower with named targets and distinct alignments', () => {
+    const emitted = lowerArcadeProbe(cameraSource, 'camera-game.ts');
+    assert.match(emitted, /game_parallax\(8, 4, pixels, 2, ARCADE_ALIGN_BOTTOM\);/);
+    assert.match(emitted, /game_parallax\(3, 3, pixels, 5, ARCADE_ALIGN_LEFT\);/);
+    assert.match(emitted, /game_flag\(2, ARCADE_RELATIVE_TO_CAMERA, true\);/);
+    assert.match(emitted, /game_camera_follow\(0\);/);
+    assert.match(emitted, /game_camera_at\(value_\d+, value_\d+\);/);
+    assert.match(lowerArcadeProbe(cameraSource.replace('scene.cameraFollowSprite(hero)', 'scene.cameraFollowSprite(null)')),
+        /game_camera_follow\(-1\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['Boolean camera coordinates', 'manualX, manualY', 'true, manualY', /Expected an Arcade number value/],
+    ['non-sprite camera targets', 'scene.cameraFollowSprite(hero)', 'scene.cameraFollowSprite(0)', /named Arcade sprite or null/],
+    ['an unknown background alignment', 'BackgroundAlignment.Left', 'BackgroundAlignment.North', /Expected an Arcade background alignment/],
+    ['a computed layer distance', ', 2, BackgroundAlignment.Bottom', ', manualX, BackgroundAlignment.Bottom', /Expected an integer literal/],
+    ['a fourth layer argument', ', 2, BackgroundAlignment.Bottom', ', 2, BackgroundAlignment.Bottom, 0', /optional distance and alignment/],
+    ['layer registration inside a callback', '    hero.x += 14', '    scene.addBackgroundLayer(img`9`)', /parallax background layers at startup/]
+]) {
+    test(`the camera profile refuses ${label} at an authored position`, () => {
+        assert.ok(cameraSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(cameraSource.replace(before, after), 'camera.ts'),
+            error => /^camera\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('Arcade parallax bounds startup layer count and implements distance defaults', () => {
+    const add = '\nscene.addBackgroundLayer(img`6`)';
+    const four = cameraSource + add + '\nscene.addBackgroundLayer(img`6`, -1)';
+    assert.match(lowerArcadeProbe(four), /game_parallax\(1, 1, pixels, 100, ARCADE_ALIGN_BOTTOM\);/);
+    assert.match(lowerArcadeProbe(four), /game_parallax\(1, 1, pixels, 1, ARCADE_ALIGN_BOTTOM\);/);
+    assert.throws(() => lowerArcadeProbe(four + add), /up to four parallax background layers/);
+});
+
+const tilemapSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/tilemap-game.ts', import.meta.url), 'utf8');
+const oneTile = 'tiles.createTilemap(hex`0100010000`, img`.`, [img`5`], TileScale.Eight)';
+
+test('Arcade tilemaps lower named and inline maps, tile placement, and removal', () => {
+    const emitted = lowerArcadeProbe(tilemapSource, 'tilemap-game.ts');
+    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{24, 18, 8, tilemap_0_cells, tilemap_0_images, tilemap_0_walls, \d+\};/);
+    assert.match(emitted, /struct arcade_tilemap tilemap_1 = \{5, 4, 16, tilemap_1_cells, tilemap_1_images, tilemap_1_walls, \d+\};/);
+    assert.match(emitted, /game_set_tilemap\(&tilemap_1\);/);
+    assert.match(emitted, /game_set_tilemap\(0\);/);
+    assert.match(emitted, /game_place_on_tile\(2, 3, 2\);/);
+    assert.match(emitted, /game_place_on_tile\(2, value_\d+, value_\d+\);/);
+    assert.match(lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n`+source), /game_set_tilemap\(&tilemap_0\);/);
+    assert.doesNotMatch(lowerArcadeProbe(`const unused = ${oneTile}\n`+source), /struct arcade_tilemap tilemap_0/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['non-hex data', '0100010000', '010001000g', /hexadecimal tile bytes/],
+    ['zero width', '0100010000', '0000010000', /dimensions from 1 through 64/],
+    ['excess map width', '0100010000', '4100010000', /dimensions from 1 through 64/],
+    ['missing tile bytes', '0100010000', '01000100', /length does not match/],
+    ['extra tile bytes', '0100010000', '010001000000', /length does not match/],
+    ['missing tile image', '0100010000', '0100010001', /index exceeds the supplied tileset/],
+    ['incorrect wall mask dimensions', 'img`.`', 'img`..`', /mask dimensions must match/],
+    ['invalid wall index', 'img`.`', 'img`1`', /wall index 2/],
+    ['computed tileset', '[img`5`]', 'makeTiles()', /array of 1 through 64 literal/],
+    ['oversized tile image', 'img`5`', 'img`555555555`', /up to 8 × 8 pixels/],
+    ['unknown scale', 'TileScale.Eight', 'TileScale.Small', /Expected TileScale.Four/]
+]) {
+    test(`the tilemap profile refuses ${label} at an authored position`, () => {
+        assert.throws(() => lowerArcadeProbe(`const invalid = ${oneTile.replace(before, after)}\n` + source, 'tilemap.ts'),
+            error => /^tilemap\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('Arcade tile placement refuses a number used as a tile location', () => {
+    assert.throws(() => lowerArcadeProbe(source + '\ntiles.placeOnTile(cursor, 1)', 'tilemap.ts'),
+        /tilemap\.ts:\d+:\d+ Expected tiles.getTileLocation/);
+});
+
+test('the Arcade probe bounds literal tilemap storage', () => {
+    const set = `\ntiles.setCurrentTilemap(${oneTile})\n`;
+    assert.doesNotThrow(() => lowerArcadeProbe(source + set.repeat(8)));
+    assert.throws(() => lowerArcadeProbe(source + set.repeat(9)), /up to eight literal tilemaps/);
+});
+
+const wallSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/wall-game.ts', import.meta.url), 'utf8');
+
+test('Arcade wall masks and synchronous location fields lower into the native movement path', () => {
+    const emitted = lowerArcadeProbe(wallSource, 'wall-game.ts');
+    assert.match(emitted, /static unsigned char tilemap_0_walls\[\] = \{/);
+    assert.match(emitted, /struct arcade_tilemap tilemap_0 = \{12, 10, 8, tilemap_0_cells, tilemap_0_images, tilemap_0_walls, \d+\};/);
+    assert.match(emitted, /arcade_hit_wall\(unsigned slot, int32_t wall_column, int32_t wall_row\)/);
+    assert.match(emitted, /wall_column[\s\S]*?wall_row/);
+    assert.match(emitted, /game_flag\(0, ARCADE_GHOST_THROUGH_WALLS, true\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['a duplicate registration', 'let hits = 0', 'scene.onHitWall(SpriteKind.Player, (one, two) => {})\nlet hits = 0', /one sprite wall registration/],
+    ['an absent kind', 'scene.onHitWall(SpriteKind.Player', 'scene.onHitWall(SpriteKind.Projectile', /exactly one named sprite/],
+    ['a missing location parameter', 'target: Sprite, location: tiles.Location', 'target: Sprite', /sprite and location parameters/],
+    ['an unsupported location member', 'location.column === 4', 'location.x === 4', /Use column or row/],
+    ['movement inside the synchronous handler', '    hits += 1', '    target.x += 1', /Move sprites outside the synchronous wall callback/],
+]) {
+    test(`the wall profile refuses ${label} at an authored position`, () => {
+        assert.ok(wallSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(wallSource.replace(before, after), 'walls.ts'),
+            error => /^walls\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('controller events retain their edge and held-state queries in generated C', async () => {
+    const controllerSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/controller-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(controllerSource, 'controller-game.ts');
+    assert.match(result, /void arcade_up_released\(void\)[\s\S]*?game_move/);
+    assert.match(result, /game_button_pressed\(ARCADE_BUTTON_UP\)/);
+    assert.match(result, /game_button_pressed\(ARCADE_BUTTON_B\)/);
+    assert.throws(() => lowerArcadeProbe(controllerSource +
+        '\ncontroller.B.onEvent(ControllerButtonEvent.Released, function () {})', 'controller-game.ts'),
+    /controller-game\.ts:\d+:1 Add one synchronous Released callback/);
+    assert.throws(() => lowerArcadeProbe(controllerSource.replace('controller.up.isPressed()', 'controller.up.isPressed(1)'),
+        'controller-game.ts'), /controller-game\.ts:\d+:\d+ Expected an Arcade call with 0 argument/);
+});
+
+test('Arcade intervals precede frame callbacks and frame callbacks keep registration order', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/frame-update-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'frame-update-game.ts');
+    const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_hit_wall')[0];
+    assert.match(tick, /next_interval_0[\s\S]*?game_move\(0,[^;]*, 0\);[\s\S]*?game_move\(0, 0, 1\);/);
+    assert.match(tick, /arcade_checked_number\(game_runtime_ms\(\), __FILE__, __LINE__\)/);
+    assert.match(result.split('void arcade_tick')[0], /game_runtime_ms\(\)/);
+    const tooMany = 'game.onUpdate(function () {})\n'.repeat(9);
+    assert.throws(() => lowerArcadeProbe(tooMany, 'frame-update-game.ts'),
+        /frame-update-game\.ts:9:1 This probe supports up to eight frame callbacks/);
+    assert.throws(() => lowerArcadeProbe('game.onUpdate((elapsed) => {})', 'frame-update-game.ts'),
+        /frame-update-game\.ts:1:15 Expected a synchronous, parameterless frame callback/);
+    assert.throws(() => lowerArcadeProbe('let time = game.runtime(1)', 'frame-update-game.ts'),
+        /frame-update-game\.ts:1:12 Expected an Arcade call with 0 argument/);
+});
+
+test('Arcade coordinate expressions preserve half-pixel state until the authored integer projection', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/coordinate-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'coordinate-game.ts');
+    assert.match(result, /game_position\(0, value_\d+, value_\d+\)/);
+    assert.match(result, /game_set_axis\(1, true, 8\)/);
+    assert.match(result, /game_sprite_center\(0, true, ARCADE_FLOOR\)/);
+    assert.match(result, /game_sprite_center\(0, false, ARCADE_CEIL\)/);
+    assert.match(result, /game_sprite_center\(0, true, ARCADE_ROUND\)/);
+    assert.match(result, /game_move\(0, -\(int64_t\)\(game_sprite_size\(0, true\)\), 0\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Math.round(hero.x)', 'hero.x'), 'coordinate-game.ts'),
+        /coordinate-game\.ts:\d+:\d+ A sprite center can be fractional/);
+    assert.throws(() => lowerArcadeProbe(source.replace('hero.x -= hero.width', 'hero.x *= hero.width'), 'coordinate-game.ts'),
+        /coordinate-game\.ts:\d+:\d+ Use =, \+= or -=/);
+    assert.throws(() => lowerArcadeProbe(source.replace('hero.setPosition(originX, originY)', 'hero.setPosition(true, originY)'),
+        'coordinate-game.ts'), /coordinate-game\.ts:\d+:\d+ Expected an Arcade number value/);
+});
+
+test('literal Arcade tile edits use matching image bytes and typed, inline locations', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-edit-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-edit-game.ts');
+    assert.match(result, /game_set_tile\(value_\d+, 1, &(arcade_tile_\d+)\);[\s\S]*?game_tile_equals\(value_\d+, 1, &\1\)/);
+    assert.match(result, /game_set_wall\(4, 1, true\)/);
+    assert.match(result, /game_tile_is_wall\(-1, 1\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('tiles.getTileLocation(4, 1), true', '4, true'),
+        'tile-edit-game.ts'), /tile-edit-game\.ts:\d+:\d+ Expected tiles.getTileLocation/);
+    assert.throws(() => lowerArcadeProbe(source.replace('tiles.getTileLocation(4, 1), true', 'tiles.getTileLocation(4, 1), 1'),
+        'tile-edit-game.ts'), /tile-edit-game\.ts:\d+:\d+ Expected an Arcade boolean value/);
+    assert.throws(() => lowerArcadeProbe(wallSource.replace('hits += 1', 'tiles.setWallAt(location, false)'),
+        'wall-game.ts'), /wall-game\.ts:\d+:\d+ Edit tiles outside the synchronous wall callback/);
+});
+
+test('named Arcade images resolve in tilemaps, edits, sprites and backdrops', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/named-images-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'named-images-game.ts');
+    assert.match(result, /game_backdrop\(1, 1, pixels\)/);
+    assert.match(result, /game_sprite\(0, 4, 4, pixels\)/);
+    assert.match(result, /game_image\(1, 2, 2, pixels\)/);
+    assert.match(result, /game_set_tile\(value_\d+, 1, &arcade_tile_\d+\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('const heroImage', 'let heroImage'), 'named-images-game.ts'),
+        /named-images-game\.ts:\d+:1 Declare each Arcade image as a const literal/);
+    assert.throws(() => lowerArcadeProbe(source.replace('myTiles.closedGate]', 'myTiles.missing]'), 'named-images-game.ts'),
+        /named-images-game\.ts:\d+:\d+ Unknown Arcade image asset “myTiles.missing”/);
+    assert.throws(() => lowerArcadeProbe(source.replace('export const empty', 'const empty'), 'named-images-game.ts'),
+        /named-images-game\.ts:\d+:5 Declare each namespace member as an exported const/);
+    assert.throws(() => lowerArcadeProbe(source.replace('sprites.create(heroImage', 'sprites.create(myTiles.wide')
+        .replace('namespace myTiles {', 'namespace myTiles {\n    export const wide = img`22222222222222222`'),
+    'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 16 × 16/);
+});
+
+test('Arcade tile overlap binds the watched image and callback location to native tile edits', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-contact-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-contact-game.ts');
+    assert.match(result, /game_register_tile_overlap\(1, &arcade_tile_\d+, arcade_tile_overlap_0\)/);
+    assert.match(result, /arcade_tile_overlap_0\(unsigned tile_slot, int32_t tile_column, int32_t tile_row\)[\s\S]*?game_set_tile\(tile_column, tile_row,/);
+    assert.match(result, /ARCADE_GHOST_THROUGH_TILES/);
+    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'hero.x += 1'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Move sprites outside the synchronous tile overlap callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'player.destroy()'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Destroy sprites outside the synchronous tile overlap callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('location.column >= 2', 'location.x >= 2'), 'tile-contact-game.ts'),
+        /tile-contact-game\.ts:\d+:\d+ Use column or row to read the tile overlap location/);
+});
+
+test('Arcade image animation lowers named and literal frames with positioned profile checks', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/image-animation-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'image-animation-game.ts');
+    assert.match(result, /struct arcade_image \*const arcade_animation_0\[\]/);
+    assert.match(result, /game_start_image_animation\(0, arcade_animation_0, 3, 40, true\)/);
+    assert.match(result, /game_stop_image_animation\(0\)/);
+    assert.match(lowerArcadeProbe(source.replace('[red, cyanWide, green], 40, true', '[red]')),
+        /game_start_image_animation\(0, arcade_animation_0, 1, 500, false\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('[red, cyanWide, green]', '[]'), 'animation.ts'),
+        /animation\.ts:\d+:\d+ Expected a literal array of 1 through 32 Arcade image frames/);
+    assert.throws(() => lowerArcadeProbe(source.replace(', 40, true)', ', -1, true)'), 'animation.ts'),
+        /animation\.ts:\d+:\d+ Integer must be between 0 and 60000/);
+    assert.throws(() => lowerArcadeProbe(source.replace(', 40, true)', ', 40, 1)'), 'animation.ts'),
+        /animation\.ts:\d+:\d+ Expected an Arcade boolean value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('AnimationTypes.ImageAnimation', 'AnimationTypes.MovementAnimation'),
+        'animation.ts'), /animation\.ts:\d+:\d+ Use ImageAnimation or All/);
+});
+
+test('Arcade velocity lowers integer setters and reads for an admitted scene', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/velocity-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'velocity-game.ts');
+    assert.match(result, /game_set_velocity\(0, value_\d+, -23\)/);
+    assert.match(result, /game_set_velocity_axis\(0, false, 0\)/);
+    assert.match(result, /game_sprite_velocity\(0, true, __FILE__, __LINE__\)/);
+    assert.doesNotThrow(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'velocity-game.ts'));
+    const registeredOverlap = source +
+        '\nlet rival = sprites.create(img`2`, SpriteKind.Enemy)' +
+        '\nsprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, (player, foe) => {})';
+    assert.match(lowerArcadeProbe(registeredOverlap, 'velocity-game.ts'), /game_register_overlap\(0, 1, arcade_overlap_0\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('ship.vy = 0', 'ship.vy = false'), 'velocity-game.ts'),
+        /velocity-game\.ts:\d+:\d+ Expected an Arcade number value/);
+});
+
+test('Arcade velocity and wall contact coexist without reentrant velocity changes', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/velocity-walls-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'velocity-walls-game.ts');
+    assert.match(result, /game_set_velocity\(0, 160, 70\)/);
+    assert.match(result, /game_set_wall\(5, 3, false\)/);
+    assert.match(result, /game_sprite_velocity\(0, true, __FILE__, __LINE__\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('verticalHit = true', 'target.vx = 0'), 'velocity-walls-game.ts'),
+        /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous wall callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('collected = true', 'target.setVelocity(1, 0)'), 'velocity-walls-game.ts'),
+        /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous tile overlap callback/);
+});
+
+test('Arcade controller movement lowers independent speeds and explicit fractional projections', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/controller-movement-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'controller-movement-game.ts');
+    assert.match(result, /game_control_sprite\(0, 100, 75\)/);
+    assert.match(result, /game_control_sprite\(0, 100, 0\)/);
+    assert.match(result, /game_sprite_velocity_rounded\(0, true, ARCADE_ROUND\)/);
+    assert.match(lowerArcadeProbe(source.replace('controller.moveSprite(hero, 100, 75)', 'controller.moveSprite(hero)')),
+        /game_control_sprite\(0, 100, 100\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('controller.moveSprite(hero, 100, 75)', 'controller.moveSprite(hero, true, 75)'),
+        'controller-movement-game.ts'), /controller-movement-game\.ts:\d+:\d+ Expected an Arcade number value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('controller.moveSprite(hero, 100, 75)', 'controller.moveSprite(0, 100, 75)'),
+        'controller-movement-game.ts'), /controller-movement-game\.ts:\d+:\d+ Expected a named Arcade sprite/);
+});
+
+test('Arcade viewport flags lower for a scene with or without a tilemap', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/screen-edges-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'screen-edges-game.ts');
+    assert.match(result, /game_flag\(0, ARCADE_STAY_IN_SCREEN, true\)/);
+    assert.match(result, /game_flag\(0, ARCADE_STAY_IN_SCREEN, false\)/);
+    assert.match(result, /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(2, ARCADE_AUTO_DESTROY, true\)/);
+    assert.match(lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'screen-edges-game.ts'),
+        /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.doesNotThrow(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` +
+        source.replace('setBounceOnWall(true)', 'setBounceOnWall(false)'), 'screen-edges-game.ts'));
+    assert.throws(() => lowerArcadeProbe(source.replace('setStayInScreen(true)', 'setStayInScreen(1)'), 'screen-edges-game.ts'),
+        /screen-edges-game\.ts:\d+:\d+ Expected an Arcade boolean value/);
+});
+
+test('Arcade tile wall responses lower alongside ghosting and wall callbacks', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-wall-response-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-wall-response-game.ts');
+    assert.match(result, /game_flag\(0, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(1, ARCADE_BOUNCE_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(2, ARCADE_DESTROY_ON_WALL, true\)/);
+    assert.match(result, /game_flag\(3, ARCADE_GHOST_THROUGH_WALLS, true\)/);
+    assert.match(result, /void arcade_hit_wall\(/);
+});
+
+test('Arcade acceleration and friction lower integer reads, writes and guards', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/acceleration-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'acceleration-game.ts');
+    assert.match(result, /game_set_motion_rate\(0, true, false, 73\)/);
+    assert.match(result, /game_set_motion_rate\(0, false, false,/);
+    assert.match(result, /game_set_motion_rate\(1, false, true, 25000\)/);
+    assert.match(result, /game_sprite_motion_rate\(0, false, true\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('falling.ax = 73', 'falling.ax += 73'), 'acceleration-game.ts'),
+        /acceleration-game\.ts:\d+:\d+ Assign an integer Arcade sprite acceleration or friction with =/);
+    assert.throws(() => lowerArcadeProbe(source.replace('falling.ax = 73', 'falling.ax = 0.1'), 'acceleration-game.ts'),
+        /acceleration-game\.ts:\d+:\d+/);
+});
+
+test('Arcade deferred overlap can change both moving sprites after contact', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/moving-overlap-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'moving-overlap-game.ts');
+    const handler = result.split('static void arcade_overlap_0(void)')[1].split('void arcade_start')[0];
+    assert.match(handler, /game_set_velocity_axis\(0, true, -100\)/);
+    assert.match(handler, /game_set_velocity_axis\(1, true, 0\)/);
+    assert.match(handler, /game_destroy\(1\)/);
+});
+
+test('Arcade emits distinct callbacks for repeated and reversed overlap pairs', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/overlap-registrations-game.ts', import.meta.url), 'utf8');
+    const registrations = [...lowerArcadeProbe(source).matchAll(/game_register_overlap\((\d+), (\d+), arcade_overlap_(\d+)\)/g)];
+    assert.deepEqual(registrations.map(match => match.slice(1).map(Number)),
+        [[2, 0, 0], [1, 0, 1], [0, 1, 2], [2, 1, 3], [3, 1, 4]]);
+});
+
+test('Arcade tile handlers receive the triggering sprite and support repeated registrations', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-registrations-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'tile-registrations-game.ts');
+    const registrations = [...result.matchAll(/game_register_tile_overlap\((\d+), (&arcade_tile_\d+), arcade_tile_overlap_(\d+)\)/g)];
+    assert.deepEqual(registrations.map(match => [Number(match[1]), Number(match[3])]), [[3, 0], [3, 1], [4, 2]]);
+    assert.equal(registrations[0][2], registrations[1][2]);
+    assert.match(result, /game_image\(tile_slot, 2, 2, pixels\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('scene.onOverlapTile(SpriteKind.Enemy, hazard',
+        'scene.onOverlapTile(SpriteKind.Projectile, hazard'), 'tile-registrations-game.ts'),
+        /tile-registrations-game\.ts:\d+:\d+ Declare at least one named sprite of the registered tile overlap kind/);
+    const extra = '\nscene.onOverlapTile(SpriteKind.Player, coin, (runner, contact) => {})';
+    assert.throws(() => lowerArcadeProbe(source + extra.repeat(14), 'tile-registrations-game.ts'),
+        /tile-registrations-game\.ts:\d+:\d+ Use up to 16 tile overlap registrations/);
+});

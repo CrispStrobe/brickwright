@@ -20,6 +20,20 @@ These are open AOT tasks. G3/G4 and J4–J6 below remain the separate
 Python/JavaScript package tracks, sharing useful semantics and delivery tests.
 An interpreter/VM or WebView package does not close a native-program AOT task.
 
+## 386 machines
+
+- [ ] **Wired 386DX lessons.** The SRAM/POST and byte-level COM1 suppliers
+  have landed and Brickwright's hosted browser acceptance passed. Land
+  the app integration, then wire PIC, PIT and ISA. DOS, protected
+  mode, and parity between clock-stepped and accelerated execution
+  remain open. [Wired 386DX roadmap](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
+- [ ] **Functional 386 PC.** Prototype Tiny386 for the existing functional
+  PC route. Batch UI traffic at execution boundaries. Compare throughput,
+  responsiveness and hardware-facing behavior across browser and native
+  builds. [Tiny386 evaluation](docs/TARGET-EMULATOR-PERFORMANCE.md#tiny386-native-backend-evaluation)
+- [ ] **RTL 486.** Evaluate ao486 as its own target, including the interface,
+  source licenses and executable fixture. [W386-14](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
+
 ## LLVM/WASM compiler programme
 
 See the [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md) for target-specific checks

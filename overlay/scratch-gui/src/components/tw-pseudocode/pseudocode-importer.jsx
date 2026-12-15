@@ -72,7 +72,7 @@ import {buildMicrobitBasicFirmware, microbitV2HexToElf, microbitBasicFirmwareAva
     MICROBIT_TFT_RUN_ACTION, MICROBIT_TFT_WIRED_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
-import {crispBasicFirmwareProfilesForCircuit, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
+import {crispBasicZ80MachineConfig, crispBasicFirmwareProfilesForCircuit, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
     from '../../lib/crisplib-basic-firmware.js';
 
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled} from '../../lib/bw-asm/editor-profiles.js';
@@ -204,7 +204,7 @@ import {
 import {createFrameChannel} from '../../lib/screen-session.js';
 
 import {prepareStarter, validStarterState, validStarterFile, starterFile} from '../../lib/basic-electron-starter-state.js';
-import {buildCrispBasicWasm, forgetCrispBasicCheckpoint, CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_EXPORTS} from '../../lib/crispbasic-wasm-build.js';
+import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, forgetCrispBasicCheckpoint, CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_EXPORTS} from '../../lib/crispbasic-wasm-build.js';
 
 import {PASCUAL_EXPORT_ACTION, pascualTranslatorPath} from '../../lib/bw-lang/pascual-export.js';
 
@@ -500,6 +500,7 @@ const L10N = {
         deployPicoDone: 'Deployed to the Pico — main.py is running (and survives reboot).',
         deployPicoSaved: 'This browser cannot talk to USB serial (Chrome or Edge can). Saved main.py instead — copy it to the Pico with Thonny, or `bw flash` from the sb3-creator CLI.',
         deployPicoFail: e => `Pico deploy failed: ${e}`,
+        usbSerialChoosePort: 'Enter the number of the USB device to use.',
         deployPicoNoPort: 'No Pico found on USB. Plug it in (a normal boot, not BOOTSEL) and try again.',
         picoSimNoFirmware: 'The Pico simulator firmware is not in this build. Run `npm run sync:picomicropython` and rebuild, then ▶ Run again.',
         picoSimStopped: 'Simulator stopped.',
@@ -960,6 +961,7 @@ const L10N = {
         deployPicoDone: 'Auf den Pico übertragen — main.py läuft (auch nach Neustart).',
         deployPicoSaved: 'Dieser Browser kann kein USB-Serial (Chrome oder Edge können es). main.py wurde stattdessen gespeichert — mit Thonny auf den Pico kopieren, oder `bw flash` aus der sb3-creator-CLI.',
         deployPicoFail: e => `Pico-Übertragung fehlgeschlagen: ${e}`,
+        usbSerialChoosePort: 'Nummer des zu verwendenden USB-Geräts eingeben.',
         deployPicoNoPort: 'Kein Pico am USB gefunden. Anstecken (normaler Start, nicht BOOTSEL) und erneut versuchen.',
         picoSimNoFirmware: 'Die Pico-Simulator-Firmware fehlt in diesem Build. `npm run sync:picomicropython` ausführen und neu bauen, dann erneut ▶ ausführen.',
         picoSimStopped: 'Simulator gestoppt.',
@@ -2570,20 +2572,27 @@ class PseudocodeImporter extends React.Component {
         const usbTransport = lang === 'pseudocode' && device === 'spike' ? this.state.spikeUsbRoute : null;
         const picoBasicMachine = lang === 'basic' && device === 'pico' ? this.selectedPicoBasicMachine() : null;
         const vm = this.props.vm;
+        const runtime = vm?.runtime;
         const before = this._codeRunRoute;
         if (this._libraryBuild?.matchesSource?.() === false) this.cancelLibraryBuild();
         if (this._basicCompileRequest?.matchesSource?.() === false) this.cancelBasicCompilation();
-        if (before && before.machine === machine && before.lang === lang && before.profile === profile &&
+        if (before && before.runtime === runtime && before.device === device && before.machine === machine && before.lang === lang && before.profile === profile &&
             before.action === action && before.cToolchain === cToolchain && before.usbTransport === usbTransport &&
             before.pascalEngine === pascalEngine && before.picoBasicMachine === picoBasicMachine && before.vm === vm) {
             if (this._retroBasicRun?.matchesSource?.() === false) this.disposeCodeRun();
             return;
         }
-        this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, usbTransport, pascalEngine, picoBasicMachine, vm};
+        const route = this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, usbTransport,
+            pascalEngine, picoBasicMachine, vm, runtime};
+        const current = () => !this._unmounted && this._codeRunRoute === route &&
+            this.props.vm === vm && vm?.runtime === runtime;
+        if (before?.runtime && before.runtime !== runtime && before.runtime.bwCodeRunRoute === before) {
+            delete before.runtime.bwCodeRunRoute;
+        }
+        if (runtime) runtime.bwCodeRunRoute = route;
         if (lang === 'c' && device === 'eater6502') this.refreshMosInstallation();
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
-        if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
-        if (!before) return;
+        if (!before || !current()) return;
         this._makeCodeRequest = null;
         const exampleSelection = this._codeExampleSelection;
         if (exampleSelection && !this.ownsCodeExampleSelection(exampleSelection)) this.cancelCodeExampleSelection();
@@ -2591,26 +2600,35 @@ class PseudocodeImporter extends React.Component {
             exampleSelection.route = this._codeRunRoute;
             if (trainer === exampleSelection.trainerMachine) exampleSelection.trainerMachine = null;
         }
-        if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
-        if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
-        if (this._spikeCodeRun) this.cancelSpikeCodeRun();
-        if (this._basicCompileRequest) this.cancelBasicCompilation();
-        if (this._llvmRequest) this.cancelLlvmBuild();
+        if (current() && this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
+        if (current() && this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
+        if (current() && this._spikeCodeRun) this.cancelSpikeCodeRun();
+        if (current() && this._basicCompileRequest) this.cancelBasicCompilation();
+        if (current() && this._llvmRequest) this.cancelLlvmBuild();
+        if (!current()) return;
         this.disposeCodeRun();
+        if (!current()) return;
         this.cancelLibraryBuild();
+        if (!current()) return;
         this.cancelLibraryProgramRun();
+        if (!current()) return;
         const blinkBoot = this._asmBlinkBoot;
         blinkBoot?.bootCompletion.cancel();
+        if (!current()) return;
         const build = this._codeBuild;
         this._codeBuild = null;
         build?.controller?.abort();
+        if (!current()) return;
         const hardware = this._picoBasicHardware;
-        if (hardware && (before.vm !== vm || lang !== 'basic' || before.machine !== machine ||
+        if (hardware && (before.vm !== vm || before.runtime !== runtime || lang !== 'basic' || before.machine !== machine ||
             this.selectedBasicProfile()?.id !== hardware.profile.id)) this.closePicoBasicHardware();
+        if (!current()) return;
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
+        if (!current()) return;
         const cProfileChanged = before.lang === 'c' && lang === 'c' &&
             (profile !== before.profile || cToolchain !== before.cToolchain);
         this.setState(state => {
+            if (!current() || this._codeConsoleAdmission || this._codeRunRequest) return null;
             const patch = {};
             if (state.output != null || state.basicRawOutput) Object.assign(patch, {output: null, basicRawOutput: ''});
             if (cProfileChanged || build || blinkBoot) patch.status = '';
@@ -2621,12 +2639,12 @@ class PseudocodeImporter extends React.Component {
             return Object.keys(patch).length ? patch : null;
         });
         if (this._crispBasicRun) this.disposeCrispBasic().catch(error => console.warn(error));
-        if (this.props.isVisible === false || !vm?.runtime || typeof window === 'undefined') return;
-        const deviceChanged = before.machine !== machine || before.vm !== vm;
+        if (!current() || this.props.isVisible === false || !runtime || typeof window === 'undefined') return;
+        const deviceChanged = before.machine !== machine || before.vm !== vm || before.runtime !== runtime;
         if (deviceChanged) {
-            vm.runtime.bwCodeDebuggerTarget = {device: machine, core: DEVICE_BY_ID[machine]?.core || null};
+            runtime.bwCodeDebuggerTarget = {device: machine, core: DEVICE_BY_ID[machine]?.core || null};
         }
-        if (window.__bwPendingMedia?.detail?.codeRoute) delete window.__bwPendingMedia;
+        if (window.__bwPendingMedia?.detail?.codeRoute === before) delete window.__bwPendingMedia;
         if (machine !== 'arduboy' && (deviceChanged || cProfileChanged)) {
             delete window.__bwArduboyPending;
             let dock;
@@ -2638,7 +2656,7 @@ class PseudocodeImporter extends React.Component {
                 detail: {key: 'bw-debug-dock', value: 'right'}
             }));
         }
-        window.dispatchEvent(new CustomEvent('bw-code-run-route-change', {detail: {vm, deviceChanged, trainer}}));
+        if (current()) window.dispatchEvent(new CustomEvent('bw-code-run-route-change', {detail: {vm, deviceChanged, trainer}}));
     }
 
     componentDidUpdate (prevProps, prevState) {
@@ -2659,6 +2677,11 @@ class PseudocodeImporter extends React.Component {
         if (prevState.lang !== this.state.lang && ['basic', ACK_BASIC_PROFILE].includes(this.state.lang)) {
             this._lastBasicEditor = this.state.lang;
         }
+        const previousConsole = this._codeRunRequest;
+        const previousRoute = this._codeRunRoute;
+        const runtimeChanged = prevProps.vm !== this.props.vm ||
+            (this._codeStopBinding && this._codeStopBinding.runtime !== this.props.vm?.runtime) ||
+            (previousRoute && previousRoute.runtime !== this.props.vm?.runtime);
         this.syncCodeRunRoute();
         const robotExample = this._codeExampleSelection;
         if (robotExample?.robotLab && (!this.ownsCodeExampleSelection(robotExample) ||
@@ -2702,13 +2725,14 @@ class PseudocodeImporter extends React.Component {
             const lang = this.fallbackEditorLanguage(this.codeDevice());
             if (lang) this.setState({lang, output: null, emptyTabOffer: null, langMenuOpen: false});
         }
-        if (prevProps.vm !== this.props.vm || prevState.codeTarget !== this.state.codeTarget ||
-            (this._codeSession && this._codeRunRequest?.pascalDocument &&
-                this._codeRunRequest.pascalDocument !== this.state.codeDocument)) {
+        if (this._codeRunRequest === previousConsole && (!previousRoute || this._codeRunRoute === previousRoute) && (
+            (runtimeChanged && (previousConsole || this._picoSimRequest || this._picoSimStop)) || prevState.codeTarget !== this.state.codeTarget ||
+            (this._codeSession && previousConsole?.pascalDocument &&
+                previousConsole.pascalDocument !== this.state.codeDocument))) {
             this.disposeCodeRun();
             if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         }
-        if (prevProps.vm !== this.props.vm) {
+        if (runtimeChanged) {
             if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
             this.bindCodeStopRuntime();
             this.bindCodeIde();
@@ -4139,9 +4163,9 @@ class PseudocodeImporter extends React.Component {
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) this.closePicoBasicHardware();
         window.removeEventListener('bw-stop-all', this._onExplicitStopCodeRun);
-        if (this.clearInAppSql) this._codeStopRuntime?.removeListener('PROJECT_LOADED', this.clearInAppSql);
-        if (this._codeStopRuntime) this._codeStopRuntime.removeListener('PROJECT_STOP_ALL', this._onStopCodeRun);
-        this._codeStopRuntime = null;
+        this.releaseCodeStopRuntime();
+        const route = this._codeRunRoute;
+        if (route?.runtime && route.runtime.bwCodeRunRoute === route) delete route.runtime.bwCodeRunRoute;
         this.disposeCrispBasic().catch(() => {});
         if (this._unregisterCodeMenu) this._unregisterCodeMenu();
         this._makeCodeRequest = null;
@@ -5724,12 +5748,27 @@ class PseudocodeImporter extends React.Component {
 
     runPyMain (...args) { return importerAction(this, 'runPyMain', args); }
 
+    releaseCodeStopRuntime () {
+        const binding = this._codeStopBinding;
+        this._codeStopBinding = null;
+        if (!binding) return;
+        binding.runtime.removeListener('PROJECT_STOP_ALL', binding.stop);
+        if (binding.loaded) binding.runtime.removeListener('PROJECT_LOADED', binding.loaded);
+    }
+
     bindCodeStopRuntime () {
-        if (this.clearInAppSql) this._codeStopRuntime?.removeListener('PROJECT_LOADED', this.clearInAppSql);
-        if (this._codeStopRuntime) this._codeStopRuntime.removeListener('PROJECT_STOP_ALL', this._onStopCodeRun);
-        this._codeStopRuntime = this.props.vm && this.props.vm.runtime;
-        if (this.clearInAppSql) this._codeStopRuntime?.on('PROJECT_LOADED', this.clearInAppSql);
-        if (this._codeStopRuntime) this._codeStopRuntime.on('PROJECT_STOP_ALL', this._onStopCodeRun);
+        this.releaseCodeStopRuntime();
+        const vm = this.props.vm;
+        const runtime = vm?.runtime;
+        if (this._unmounted || !runtime) return;
+        const binding = this._codeStopBinding = {runtime};
+        const current = () => !this._unmounted && this._codeStopBinding === binding && this.props.vm === vm && vm.runtime === runtime;
+        binding.stop = () => { if (current()) this._onStopCodeRun(); };
+        runtime.on('PROJECT_STOP_ALL', binding.stop);
+        if (this.clearInAppSql && current()) {
+            binding.loaded = () => { if (current()) this.clearInAppSql(); };
+            runtime.on('PROJECT_LOADED', binding.loaded);
+        }
     }
 
     _onExplicitStopCodeRun = () => {
@@ -5753,7 +5792,28 @@ class PseudocodeImporter extends React.Component {
         this.stopCodeRun();
     };
 
+    beginCodeConsoleRun () {
+        if (this._unmounted) return null;
+        const vm = this.props.vm;
+        const request = this._codeConsoleAdmission = {vm, vmRuntime: vm?.runtime, route: this._codeRunRoute};
+        this.disposeCodeRun({consoleAdmission: request});
+        return !this._unmounted && this._codeConsoleAdmission === request && this.props.vm === vm &&
+            vm?.runtime === request.vmRuntime && request.route === this._codeRunRoute ? request : null;
+    }
+
+    ownsCodeConsole (request) {
+        return !this._unmounted && request && this._codeRunRequest === request && this.props.vm === request.vm &&
+            this.props.vm?.runtime === request.vmRuntime && this._codeRunRoute === request.route;
+    }
+
+    loadCodeLineDebugAdapter () {
+        return import('../../lib/bw-debug/line-event-ide-adapter.js');
+    }
+
     stopCodeRun () {
+        const session = this._codeSession;
+        const sdl = this._crispSdlRun;
+        this._codeConsoleAdmission = null;
         if (this._assemblyRun || this.state.assemblySnapshot) this.stopBasic6502();
         if (this._llvmRequest) this.cancelLlvmBuild();
         this.stopCrispBasicWasmBuild?.();
@@ -5788,49 +5848,66 @@ class PseudocodeImporter extends React.Component {
             if (this.state.busy) this.closePicoBasicHardware();
             else this._picoBasicHardware.session?.terminal.send([3]);
         }
-        if (this._codeSession) this._codeSession.stop();
-        this._crispSdlRun?.session.stop();
+        if (session === this._codeSession) session?.stop();
+        if (sdl === this._crispSdlRun) sdl?.session.stop();
     }
 
-    disposeCodeRun ({retainBbcScreen = false} = {}) {
-        if (this._assemblyRun || this.state.assemblySnapshot) this.stopBasic6502();
-        this.stopCrispBasicWasmBuild?.();
-        this.stopRetroMachine?.();
-        this.closeCrispBasicScreen?.();
-        this._kim1BasicTerminal?.();
-        if (this._sqliteRequest) this.stopInAppSql();
-        if (this._pdp11DiskRequest?.controller) {
-            this._pdp11DiskRequest.controller.abort();
-            this.setState({pdp11DiskDownloading: false, showPdp11DiskDialog: false});
-        }
-        this._pdp11DiskRequest = null;
-        this._compiledFileRequest = null;
-        this._ackConsoleUnmirror?.();
-        const sdl = this._crispSdlRun;
-        this._crispSdlRun = null;
-        sdl?.session.dispose();
-        if (sdl?.active && !this._unmounted) this.setState({running: false, codeSessionRunning: false, status: ''});
-        const retro = this._retroBasicRun;
-        const owned = this._codeRunRequest || this._codeSession || retro;
+    disposeCodeRun ({retainBbcScreen = false, consoleAdmission} = {}) {
+        if (this._codeConsoleAdmission !== consoleAdmission) this._codeConsoleAdmission = null;
+        const admission = this._codeConsoleAdmission;
+        const route = this._codeRunRoute;
+        const request = this._codeRunRequest;
         const session = this._codeSession;
-        // Revoke the component owner BEFORE cleanup callbacks or lazy loads can
-        // publish. A subsequent run must not inherit this run's final output.
-        const display = this._codeRunRequest?.display;
+        const retro = this._retroBasicRun;
+        const retroMachine = this._retroSession;
+        const sdl = this._crispSdlRun;
+        const sound = this._z80Sound;
+        const disk = this._pdp11DiskRequest;
+        const owned = request || session || retro || sdl?.active;
+        // A cleanup callback can start a newer console. Retire only the captured owners.
         this._codeRunRequest = null;
         this._codeSession = null;
         this._retroBasicRun = null;
-        retro?.controller?.abort();
-        this._z80Sound?.stop();
+        this._crispSdlRun = null;
         this._z80Sound = null;
-        if (retro?.frame != null) cancelAnimationFrame(retro.frame);
-        display?.close();
-        // Stop freezes the Controller screen. Route teardown releases it.
-        if (retainBbcScreen) this._bbcZ80Screen?.update({keyboard: null, inputMethod: null});
-        else this.closeBbcZ80Screen();
-        if (session) session.dispose();
-        if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
-            running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
-            ...(retro && {status: '', basicDirectKeys: false, basicInputError: ''})
+        this._pdp11DiskRequest = null;
+        this._compiledFileRequest = null;
+        const ownsCleanup = () => this._codeConsoleAdmission === admission && this._codeRunRoute === route &&
+            !this._codeRunRequest && !this._codeSession && !this._retroBasicRun && !this._crispSdlRun;
+        const retire = fn => {
+            try { fn(); } catch (error) {
+                recordDiagnostic('code', 'console cleanup failed', {error: error?.message || String(error)});
+            }
+        };
+        if (this._assemblyRun || this.state.assemblySnapshot) retire(() => this.stopBasic6502());
+        if (ownsCleanup()) retire(() => this.stopCrispBasicWasmBuild?.());
+        if (ownsCleanup()) retire(() => this.stopRetroMachine?.());
+        if (ownsCleanup()) retire(() => this.closeCrispBasicScreen?.());
+        if (ownsCleanup()) retire(() => this._kim1BasicTerminal?.());
+        if (ownsCleanup() && this._sqliteRequest) retire(() => this.stopInAppSql());
+        if (disk?.controller) {
+            retire(() => disk.controller.abort());
+            if (!this._unmounted && ownsCleanup()) this.setState(() => this._pdp11DiskRequest || !ownsCleanup() ? null :
+                {pdp11DiskDownloading: false, showPdp11DiskDialog: false});
+        }
+        if (ownsCleanup()) retire(() => this._ackConsoleUnmirror?.());
+        retire(() => sdl?.session.dispose());
+        retire(() => retro?.controller?.abort());
+        retire(() => sound?.stop());
+        if (retro?.frame != null) retire(() => cancelAnimationFrame(retro.frame));
+        retire(() => request?.releaseDebug?.());
+        retire(() => request?.display?.close());
+        if (ownsCleanup()) {
+            // Stop freezes the Controller screen. Route teardown releases it.
+            if (retainBbcScreen) retire(() => this._bbcZ80Screen?.update({keyboard: null, inputMethod: null}));
+            else retire(() => this.closeBbcZ80Screen());
+        }
+        retire(() => session?.dispose());
+        if (owned && !this._unmounted) this.setState(() => this._unmounted || !ownsCleanup() ? null : {
+            running: false, codeSessionRunning: false, codeSessionDebugging: false,
+            codeInput: null, codeInputValue: '', codeRunLabel: '',
+            ...((retro || sdl || (retroMachine && retroMachine.request === request)) && {status: ''}),
+            ...(retro && {basicDirectKeys: false, basicInputError: ''})
         });
     }
 
@@ -5838,9 +5915,11 @@ class PseudocodeImporter extends React.Component {
     closeBbcZ80Screen () {
         const screen = this._bbcZ80Screen;
         if (!screen) return;
+        const request = this._codeRunRequest;
         this._bbcZ80Screen = null;
         screen.close();
-        if (!this._unmounted) this.setState({basicOnScreen: false, basicRawOutput: '', output: null});
+        if (!this._unmounted) this.setState(() => this._unmounted || this._bbcZ80Screen || this._codeRunRequest !== request ?
+            null : {basicOnScreen: false, basicRawOutput: '', output: null});
     }
 
     /** The in-app CrispBASIC screen face of the last run (kept after it ends). */
@@ -5857,8 +5936,7 @@ class PseudocodeImporter extends React.Component {
         const session = this._codeSession;
         const input = this.state.codeInput;
         const request = this._codeRunRequest;
-        if (this._unmounted || !request || this.props.vm !== request.vm ||
-            !session || !input || input !== expectedInput || input.runId !== session.id) return;
+        if (!this.ownsCodeConsole(request) || !session || !input || input !== expectedInput || input.runId !== session.id) return;
         session.replyToInput(input.requestId, this.state.codeInputValue);
     }
 
@@ -5965,7 +6043,7 @@ class PseudocodeImporter extends React.Component {
      */
     handleCpcBasicScreenKey (request, key) {
         const session = this._codeSession;
-        if (!session || this._unmounted || this._codeRunRequest !== request || this.props.vm !== request.vm) return;
+        if (!session || !this.ownsCodeConsole(request)) return;
         const input = this.state.codeInput;
         const character = key.length === 1;
         if (!input || input.runId !== session.id) {
@@ -5977,7 +6055,7 @@ class PseudocodeImporter extends React.Component {
             this.submitCodeInput(null, input);
         } else if (character || key === 'Backspace') {
             this.setState(state => {
-                if (this._codeRunRequest !== request || state.codeInput !== input) return null;
+                if (!this.ownsCodeConsole(request) || this._codeSession !== session || state.codeInput !== input) return null;
                 const line = state.codeInputValue;
                 return {codeInputValue: character ? (line + key).slice(0, 65536) : line.slice(0, -1)};
             });
@@ -6544,9 +6622,14 @@ class PseudocodeImporter extends React.Component {
             const name = `crispbasic.${profile.extension}`;
             const status = pickLocale(this.props.locale) === 'de' ? 'CrispLib-Firmware geladen.' : 'CrispLib firmware loaded.';
             const retro = profile.group === 'z80-latch' || profile.group === 'w65c22';
-            if (profile.group === 'rp2040' || retro) {
+            if (device === 'pico2') {
+                this.deliverAssembly({format: 'firmware', kind: 'labwired', target: device,
+                    labwiredChip: '', keepCircuitView: true, startPaused: true,
+                    firmware: {name, device, bytes, wiredBoard: board, wiredCircuitCurrent: matchesCircuit}}, null, status);
+            } else if (profile.group === 'rp2040' || retro) {
                 const z80 = profile.group === 'z80-latch';
-                const config = retro && await this.blinkCircuitConfig(z80 ? 'z80' : '6502', model);
+                const config = z80 ? await crispBasicZ80MachineConfig(profile, model) :
+                    retro && await this.blinkCircuitConfig('6502', model);
                 if (!current()) return;
                 if (retro && !config) throw new Error('The circuit does not provide the memory and I/O map required by this firmware.');
                 const detail = {
@@ -6559,12 +6642,19 @@ class PseudocodeImporter extends React.Component {
                 window.__bwPendingMedia = {type: 'media', detail};
                 window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail}));
                 this.setState({status});
+            } else if (profile.group === 'stc89') {
+                this.deliverAssembly({format: 'firmware', kind: 'emulator', target: device,
+                    keepCircuitView: true, startPaused: true,
+                    firmware: {name, device, text, fCpu: 22118400, wiredBoard: board,
+                        wiredCircuitCurrent: matchesCircuit}}, null, status);
             } else {
                 const avr = profile.group === 'atmega328p';
+                const microbit = profile.group === 'microbit-v2';
                 this.deliverAssembly({format: avr ? 'avr-sketch' : 'firmware', keepCircuitView: true, startPaused: true,
-                    kind: avr ? 'avr8js' : device === 'stm32g030' ? 'stm32g0' : 'stm32f0',
+                    kind: avr ? 'avr8js' : microbit ? 'labwired' : device === 'stm32g030' ? 'stm32g0' : 'stm32f0',
+                    ...(microbit && {target: 'microbit', labwiredChip: ''}),
                     firmware: {name, device, wiredBoard: board, wiredCircuitCurrent: matchesCircuit,
-                        ...(avr ? {text, clockHz: 16000000} : {bytes})}}, null, status);
+                        ...(avr ? {text, clockHz: 16000000} : microbit ? {bytes: new TextEncoder().encode(text)} : {bytes})}}, null, status);
             }
             if (current()) this.rememberCrispLibFirmwareProfile(profile.id, matchesSource);
         } catch (error) {
@@ -7747,29 +7837,35 @@ class PseudocodeImporter extends React.Component {
         if (profile === 'basic-ii') return this.runElectronBasic(code);
         if (isRetroProfile(profile)) return this.runRetroMachine(profile, code);
         if (profile === 'cpcbasic') {
-            this.disposeCodeRun();
-            const request = {vm: this.props.vm, lang: 'basic'};
+            const request = this.beginCodeConsoleRun();
+            if (!request) return;
+            request.lang = 'basic';
             this._codeRunRequest = request;
-            this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '',
+            this.setState(() => this.ownsCodeConsole(request) ? {
+                running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '',
                 output: '', basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null,
-                status: '', cpcFrame: null, codeRunLabel: this.basicProfileLabel(profile)});
+                status: '', cpcFrame: null, codeRunLabel: this.basicProfileLabel(profile)
+            } : null);
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: selection.device || 'scratch-stage',
                 execution: 'worker'});
             // CPCBasic's screen is the Controller's CPC screen face, like the
             // emulated CPC 6128; without a Controller the Code tab shows it.
             const frames = createFrameChannel();
             const de = pickLocale(this.props.locale) === 'de';
-            const release = this._retroScreenRelease = window.bwMountScreenSession?.({
+            if (!this.ownsCodeConsole(request)) return;
+            const release = window.bwMountScreenSession?.({
                 face: 'cpc', title: this.basicProfileLabel(profile), frames,
                 keyDown: key => this.handleCpcBasicScreenKey(request, key),
                 keyUp: () => {}, // CPCBasic consumes characters on key-down.
                 help: de ? 'Klicke zum Tippen auf den Bildschirm. Eingaben sind auch im Code-Tab möglich.' :
                     'Click the screen to type. You can also enter input in the Code tab.'
             }) || null;
+            if (!this.ownsCodeConsole(request)) { release?.(); return; }
+            this._retroScreenRelease = release;
             return this.runCpcBasicSession(request, code, cpcFrame => {
-                if (this._codeRunRequest !== request) return;
+                if (!this.ownsCodeConsole(request)) return;
                 if (release) frames.publish(cpcFrame);
-                else this.setState({cpcFrame});
+                else this.setState(() => this.ownsCodeConsole(request) ? {cpcFrame} : null);
             }).finally(() => {
                 if (release && this._retroScreenRelease === release && !frames.latest) this.closeRetroScreen();
             });
@@ -8051,7 +8147,7 @@ class PseudocodeImporter extends React.Component {
         // briefly away again while the new board attaches (its first
         // board-ready has no trainer part yet). Those changes are the
         // selection's own; once the bench is in, an edit still disowns it.
-        if (request.trainerBench === 'loading' ||
+        if (request.loadingCadProject || request.trainerBench === 'loading' ||
             (request.trainerBench === 'loaded' && state.buffers === request.buffers)) return true;
         if (request.trainerMachine && state.buffers === request.buffers) {
             const route = this._codeRunRoute;
@@ -8208,9 +8304,10 @@ class PseudocodeImporter extends React.Component {
     bindCodeIde () {
         this._unsubscribeCodeIde?.();
         const vm = this.props.vm;
+        const runtime = vm?.runtime;
         const session = vm ? codeIdeSessionFor(vm) : null;
         this._ideSession = session;
-        const ownsView = () => !this._unmounted && this.props.vm === vm && this._ideSession === session;
+        const ownsView = () => !this._unmounted && this.props.vm === vm && vm?.runtime === runtime && this._ideSession === session;
         this.setState(() => ownsView() ? {ideAttachedGeneration: null, ideAttachedRoute: null,
             ideAttachedVm: null, ideSnapshot: session?.read() || null, ideInspection: null, ideError: ''} : null);
         this._unsubscribeCodeIde = session?.subscribe(snapshot => {

@@ -29,3 +29,13 @@ test('lesson search normalizes query and catalog separators symmetrically', () =
 test('blank search remains an unfiltered catalog query', () => {
     assert.equal(lessonMatchesQuery(motor, motor.copy.en, '   '), true);
 });
+
+test('search terms can be entered in any order and span title, topic and language', () => {
+    assert.equal(lessonMatchesQuery(motor, motor.copy.en, 'flyback motor circuits'), true);
+    assert.equal(lessonMatchesQuery(motor, motor.copy.en, 'flyback motor spectroscopy'), false);
+});
+
+test('a German query works without accents or a sharp S on the keyboard', () => {
+    const copy = {title: 'Stromstärke messen', objective: 'Miss die Größe in beiden Fällen.'};
+    assert.equal(lessonMatchesQuery(motor, copy, 'stromstarke grosse'), true);
+});

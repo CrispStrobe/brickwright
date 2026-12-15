@@ -1,0 +1,61 @@
+{
+ "files": {
+  "<repo>/test/bw-sim-manual-jog-pane.test.mjs": {
+   "tests": 44,
+   "passed": 44,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "<repo>/test/crisplib-circuit-example-catalog.test.mjs": {
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "<repo>/test/robot-editor-menu.test.mjs": {
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "<repo>/test/robot-lab-connection-pane.test.mjs": {
+   "tests": 64,
+   "passed": 64,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "<repo>/test/robot-lab-example-preparation.test.mjs": {
+   "tests": 169,
+   "passed": 169,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "<repo>/test/robot-lab-run-connection.test.mjs": {
+   "tests": 65,
+   "passed": 65,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "<repo>/test/robot-lab-runtime-handoff.test.mjs": {
+   "tests": 18,
+   "passed": 18,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  }
+ },
+ "events": 376
+}

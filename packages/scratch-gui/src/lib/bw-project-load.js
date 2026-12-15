@@ -27,9 +27,12 @@ const announce = detail => {
  * @param {object} vm the scratch-vm instance
  * @param {ArrayBuffer} input the file's bytes
  * @param {string} [filename] the file's name; `.lms` selects the MINDSTORMS unwrapping
+ * @param {Function} [options.beforeCommit] caller guard inside the VM queue before state changes
+ * @param {Function} [options.loadScratch] load the Scratch bytes with caller-owned document tracking
+ * @param {Function} [options.afterCommit] publish document ownership before leaving the VM queue
  * @returns {Promise<void>} resolves once every tab has been told its storage changed
  */
-const loadProjectFile = async (vm, input, filename) => {
+const loadProjectFile = async (vm, input, filename, options) => {
     return runProjectOperation(vm, async () => {
         let rawFile = input;
         let lms = null;
@@ -44,11 +47,13 @@ const loadProjectFile = async (vm, input, filename) => {
             const reason = inspection.reason || inspection.report?.action;
             throw new Error(`Brickwright project state ${inspection.outcome}: ${reason}`);
         }
+        options?.beforeCommit?.();
         const bundle = applyBrickwrightInspection(inspection);
         if (bundle.outcome === 'storage-failed') {
             throw new Error(`Brickwright project state storage failed: ${bundle.reason}`);
         }
-        await vm.loadProject(rawFile).catch(error => {
+        const loading = options?.loadScratch ? options.loadScratch(rawFile) : vm.loadProject(rawFile);
+        await loading.catch(error => {
             const rollback = rollbackBrickwrightInspection(bundle);
             if (!rollback.rolledBack) {
                 error.message += `; auxiliary rollback failed: ${rollback.reason}`;
@@ -82,6 +87,7 @@ const loadProjectFile = async (vm, input, filename) => {
         // their storage changed; they seed from localStorage on mount and this is what makes an
         // already-mounted tab notice.
         if (bundle && typeof window !== 'undefined') announce(bundle);
+        if (options?.afterCommit) await options.afterCommit();
     });
 };
 

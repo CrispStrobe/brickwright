@@ -12,7 +12,7 @@ import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
-import {scopeAfter} from './helpers/js-scope.mjs';
+import {controllerFixture} from './helpers/controller-gui-effect.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
@@ -180,23 +180,25 @@ test('an image choice from a retired Code route does not read the file', async (
     assert.equal(f.pane.state.busy, undefined);
 });
 
-test('focusing a Controller terminal expands the right pane and selects the Controller dock', () => {
-    const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
+test('focusing a Controller terminal expands the right pane and selects the Controller dock', context => {
+    const f = controllerFixture(context);
     const events = [];
-    const panel = {setMode: mode => events.push(mode)};
-    let active;
-    const setTerminal = update => { active = typeof update === 'function' ? update(active) : update; };
-    const window = {dispatchEvent: event => events.push(event.detail)};
-    const createMirror = new Function('window', 'setCodeDisplay', 'setMachineTerminal', 'controllerPanel',
-        `return (session, focus) => ${scopeAfter(gui, 'window.bwMirrorMachineTerminal = (session, focus) => {')}`);
-    const focus = createMirror(window, () => {}, setTerminal, panel);
+    f.panel.setMode = mode => events.push(mode);
+    f.window.addEventListener('bw-settings-change', event => events.push(event.detail));
+    const focus = f.window.bwMirrorMachineTerminal;
     const old = {};
     const replacement = {};
     const unmount = focus(old, false);
     assert.deepEqual(events, ['play'], 'the terminal is playable without changing the dock');
     focus(replacement, true);
     unmount();
-    assert.equal(active, replacement);
+    assert.equal(f.state.terminal.session, replacement);
+    assert.equal(f.state.terminal.runtime, f.vm.runtime);
+    assert.deepEqual(events, ['play', 'play', {key: 'bw-right-pane-hidden', value: '0'}, {key: 'bw-debug-dock', value: 'controller'}]);
+    f.unmount();
+    assert.equal(f.state.terminal, null);
+    focus({}, true)();
+    assert.equal(f.state.terminal, null, 'the retired Controller callback cannot mount another terminal');
     assert.deepEqual(events, ['play', 'play', {key: 'bw-right-pane-hidden', value: '0'}, {key: 'bw-debug-dock', value: 'controller'}]);
 });
 

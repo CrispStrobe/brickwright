@@ -64,7 +64,7 @@ const audit = ({fileio, cargo, lock, vendored, bridge, menu}) => {
     'open_recent_project must refuse a path that is not in Recent Projects before reading it');
     const activate = byName.get('activate_project_document');
     assert.doesNotMatch(activate.body, /read_document|write_document|std::fs/,
-        'activate_project_document only compares its path with the candidate');
+        'activate_project_document only binds an existing candidate');
 
     // Vendoring decision: the published crate. The WIP's local copy patched only Android's
     // picker (persistable write grants) for an in-place Android save this port does not ship.
@@ -105,10 +105,10 @@ test('native project documents audit turns red on each defect it names', () => {
         input => { input.fileio = input.fileio.replace(
             'if !unchanged_on_disk(&document.path, &document.digest) {', 'if false {'); },
         input => { input.fileio = input.fileio.replace(
-            'if !read_recents(&app).iter().any(|recent| recent.path == path) {\n        return Err("This project is not in Recent Projects".into());\n    }\n', ''); },
+            /if !read_recents\(&app\)\.iter\(\)\.any\(\|recent\| recent\.path == path\) \{\s*return Err\("This project is not in Recent Projects"\.into\(\)\);\s*\}/, ''); },
         input => { input.fileio = input.fileio.replace(
-            '    *lock(&documents.pending)? = None;\n    remember(&app, &candidate.path);',
-            '    *lock(&documents.pending)? = None;\n    write_document(&candidate.path, b"", Path::new("x"))?;'); },
+            '        remember(&app, &accepted);',
+            '        write_document(&accepted, b"", Path::new("x"), None)?;'); },
         input => { input.cargo = input.cargo.replace('tauri-plugin-share = { path = "vendor/tauri-plugin-share" }',
             'tauri-plugin-share = { path = "vendor/tauri-plugin-share" }\ntauri-plugin-dialog = { path = "vendor/tauri-plugin-dialog" }'); },
         input => { input.vendored = true; },
@@ -119,7 +119,7 @@ test('native project documents audit turns red on each defect it names', () => {
         const input = structuredClone(base);
         const before = JSON.stringify(input);
         mutate(input);
-        assert.notEqual(JSON.stringify(input), before, `mutation did not apply: ${mutate}`);
+        assert.ok(JSON.stringify(input) !== before, `mutation did not apply: ${mutate}`);
         assert.throws(() => audit(input), `mutation did not turn the gate red: ${mutate}`);
     }
 });

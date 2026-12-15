@@ -1,0 +1,426 @@
+TAP version 13
+# (node:11) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/agent/brickwright-work-17864bbddc93/overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-toolbar-text.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/agent/brickwright-work-17864bbddc93/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Robot Edit menus reuse real grouped commands and omit render-only controls and duplicate history
+ok 1 - Robot Edit menus reuse real grouped commands and omit render-only controls and duplicate history
+  ---
+  duration_ms: 5.676433
+  type: 'test'
+  ...
+# Subtest: Robot registry revalidates selection, running state and explicit full-tab ownership at click time
+ok 2 - Robot registry revalidates selection, running state and explicit full-tab ownership at click time
+  ---
+  duration_ms: 3.82307
+  type: 'test'
+  ...
+# Subtest: Robot File commands share localized rows and preserve busy, library and model guards
+ok 3 - Robot File commands share localized rows and preserve busy, library and model guards
+  ---
+  duration_ms: 5.683925
+  type: 'test'
+  ...
+# Subtest: Robot menu refresh follows command/UI changes without physics-frame notifications
+ok 4 - Robot menu refresh follows command/UI changes without physics-frame notifications
+  ---
+  duration_ms: 3.619529
+  type: 'test'
+  ...
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/agent/brickwright-work-17864bbddc93/overlay/scratch-gui/src/lib/bw-sim/transports/lab-connection-coordinator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/agent/brickwright-work-17864bbddc93/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pane wiring retires old model motors, Connect leaves execution idle and Run starts through the coordinator
+ok 5 - pane wiring retires old model motors, Connect leaves execution idle and Run starts through the coordinator
+  ---
+  duration_ms: 11.528106
+  type: 'test'
+  ...
+# Subtest: a stale same-scene provider failure cannot replace feedback from a newer action
+ok 6 - a stale same-scene provider failure cannot replace feedback from a newer action
+  ---
+  duration_ms: 2.415426
+  type: 'test'
+  ...
+# Subtest: one throwing motor-list producer does not prevent retirement of another old brick
+ok 7 - one throwing motor-list producer does not prevent retirement of another old brick
+  ---
+  duration_ms: 1.876268
+  type: 'test'
+  ...
+# Subtest: API Stop cancels a pending green flag without stopping the running script
+ok 8 - API Stop cancels a pending green flag without stopping the running script
+  ---
+  duration_ms: 2.651625
+  type: 'test'
+  ...
+# Subtest: explicit SPIKE Connect enables only its selected native hub and leaves execution paused
+ok 9 - explicit SPIKE Connect enables only its selected native hub and leaves execution paused
+  ---
+  duration_ms: 5.981124
+  type: 'test'
+  ...
+# Subtest: the transport coordinator does not claim firmware or RCX program ownership
+ok 10 - the transport coordinator does not claim firmware or RCX program ownership
+  ---
+  duration_ms: 1.41209
+  type: 'test'
+  ...
+# Subtest: pane feedback preserves the operation and clock-cleanup errors without an unhandled rejection
+ok 11 - pane feedback preserves the operation and clock-cleanup errors without an unhandled rejection
+  ---
+  duration_ms: 1.051257
+  type: 'test'
+  ...
+# Subtest: pane feedback publication failures retain the original operation error
+ok 12 - pane feedback publication failures retain the original operation error
+  ---
+  duration_ms: 1.291302
+  type: 'test'
+  ...
+# Subtest: a failed Run reports the paused world before a delayed provider finishes cleanup
+ok 13 - a failed Run reports the paused world before a delayed provider finishes cleanup
+  ---
+  duration_ms: 1.881886
+  type: 'test'
+  ...
+# Subtest: switching from a delayed Bluetooth provider to the bridge waits for the old producer before admission
+ok 14 - switching from a delayed Bluetooth provider to the bridge waits for the old producer before admission
+  ---
+  duration_ms: 8.276985
+  type: 'test'
+  ...
+# Subtest: an old Bluetooth session cannot send its real direct command into a replacement scene
+ok 15 - an old Bluetooth session cannot send its real direct command into a replacement scene
+  ---
+  duration_ms: 3.906334
+  type: 'test'
+  ...
+# Subtest: model teardown closes every owned Bluetooth link even when one link callback throws
+ok 16 - model teardown closes every owned Bluetooth link even when one link callback throws
+  ---
+  duration_ms: 5.155843
+  type: 'test'
+  ...
+# Subtest: a closed Bluetooth peer cannot close a later peer sharing the same link
+ok 17 - a closed Bluetooth peer cannot close a later peer sharing the same link
+  ---
+  duration_ms: 1.770631
+  type: 'test'
+  ...
+# Subtest: failed second-family Bluetooth registration rolls back its own first registration
+ok 18 - failed second-family Bluetooth registration rolls back its own first registration
+  ---
+  duration_ms: 0.79712
+  type: 'test'
+  ...
+# Subtest: Bluetooth open rolls back its returned handle when opening retires the scene registration
+ok 19 - Bluetooth open rolls back its returned handle when opening retires the scene registration
+  ---
+  duration_ms: 0.934023
+  type: 'test'
+  ...
+# Subtest: a Bluetooth Run refused by uncertain provider cleanup cannot fall through to a green flag
+ok 20 - a Bluetooth Run refused by uncertain provider cleanup cannot fall through to a green flag
+  ---
+  duration_ms: 1.845953
+  type: 'test'
+  ...
+# Subtest: API model replacement preserves its caller while retiring old routes, clock and motors
+ok 21 - API model replacement preserves its caller while retiring old routes, clock and motors
+  ---
+  duration_ms: 1.908396
+  type: 'test'
+  ...
+# Subtest: model preservation refuses non-boolean options before retiring the current scene
+ok 22 - model preservation refuses non-boolean options before retiring the current scene
+  ---
+  duration_ms: 0.853513
+  type: 'test'
+  ...
+# Subtest: the actual API loader carries caller preservation through shipped and inline model paths
+ok 23 - the actual API loader carries caller preservation through shipped and inline model paths
+  ---
+  duration_ms: 0.681499
+  type: 'test'
+  ...
+# Subtest: a replaced Robot Lab API load cannot report the replacement model as its own success
+ok 24 - a replaced Robot Lab API load cannot report the replacement model as its own success
+  ---
+  duration_ms: 0.355787
+  type: 'test'
+  ...
+# Subtest: actual pane teardown forwards caller preservation and still disposes old world resources
+ok 25 - actual pane teardown forwards caller preservation and still disposes old world resources
+  ---
+  duration_ms: 0.839042
+  type: 'test'
+  ...
+# Subtest: actual shipped loader forwards caller preservation without importing a replacement program
+ok 26 - actual shipped loader forwards caller preservation without importing a replacement program
+  ---
+  duration_ms: 0.705284
+  type: 'test'
+  ...
+# Subtest: the Robot Lab API rejects an unadmitted replacement without losing the Build editor or Reset source
+ok 27 - the Robot Lab API rejects an unadmitted replacement without losing the Build editor or Reset source
+  ---
+  duration_ms: 3.577887
+  type: 'test'
+  ...
+# Subtest: actual model loader preserves caller=true through async scene installation
+ok 28 - actual model loader preserves caller=true through async scene installation
+  ---
+  duration_ms: 3.180739
+  type: 'test'
+  ...
+# Subtest: actual model loader preserves caller=false through async scene installation
+ok 29 - actual model loader preserves caller=false through async scene installation
+  ---
+  duration_ms: 0.617354
+  type: 'test'
+  ...
+# Subtest: the model loader opens the supplied gallery mat as part of the new scene
+ok 30 - the model loader opens the supplied gallery mat as part of the new scene
+  ---
+  duration_ms: 1.222459
+  type: 'test'
+  ...
+# Subtest: a mat closes an incompatible challenge after the new scene is admitted
+ok 31 - a mat closes an incompatible challenge after the new scene is admitted
+  ---
+  duration_ms: 0.975855
+  type: 'test'
+  ...
+# Subtest: an admitted gallery model leaves Build when the simulation is ready to install
+ok 32 - an admitted gallery model leaves Build when the simulation is ready to install
+  ---
+  duration_ms: 0.701969
+  type: 'test'
+  ...
+# Subtest: model replacement dismisses instructions before the new model finishes loading
+ok 33 - model replacement dismisses instructions before the new model finishes loading
+  ---
+  duration_ms: 0.617424
+  type: 'test'
+  ...
+# Subtest: API caller preservation still cancels a pending toolbar Run without starting it later
+ok 34 - API caller preservation still cancels a pending toolbar Run without starting it later
+  ---
+  duration_ms: 1.144144
+  type: 'test'
+  ...
+# Subtest: a replaced asynchronous API load cannot install its scene or leak preservation into the UI successor
+ok 35 - a replaced asynchronous API load cannot install its scene or leak preservation into the UI successor
+  ---
+  duration_ms: 0.813394
+  type: 'test'
+  ...
+# Subtest: a pending model build cannot install after a new gallery selection starts
+ok 36 - a pending model build cannot install after a new gallery selection starts
+  ---
+  duration_ms: 0.759654
+  type: 'test'
+  ...
+# Subtest: a late drawing failure leaves the replacement Robot Lab view and status alone
+ok 37 - a late drawing failure leaves the replacement Robot Lab view and status alone
+  ---
+  duration_ms: 1.444158
+  type: 'test'
+  ...
+# Subtest: a pending shipped API fetch cannot replace a newer UI model or feedback (HTTP success=true)
+ok 38 - a pending shipped API fetch cannot replace a newer UI model or feedback (HTTP success=true)
+  ---
+  duration_ms: 1.860465
+  type: 'test'
+  ...
+# Subtest: a pending shipped API fetch cannot replace a newer UI model or feedback (HTTP success=false)
+ok 39 - a pending shipped API fetch cannot replace a newer UI model or feedback (HTTP success=false)
+  ---
+  duration_ms: 1.116713
+  type: 'test'
+  ...
+# Subtest: a current shipped request retains its identity through model installation and project-title publication
+ok 40 - a current shipped request retains its identity through model installation and project-title publication
+  ---
+  duration_ms: 1.117985
+  type: 'test'
+  ...
+# Subtest: project-title callback reentrancy cannot publish old lesson or help text over a successor model
+ok 41 - project-title callback reentrancy cannot publish old lesson or help text over a successor model
+  ---
+  duration_ms: 1.970778
+  type: 'test'
+  ...
+# Subtest: a stale shipped handoff is refused before any model or teardown effect
+ok 42 - a stale shipped handoff is refused before any model or teardown effect
+  ---
+  duration_ms: 0.604776
+  type: 'test'
+  ...
+# Subtest: a Robot Lab example's mat rebuild retains its own download
+ok 43 - a Robot Lab example's mat rebuild retains its own download
+  ---
+  duration_ms: 2.784772
+  type: 'test'
+  ...
+# Subtest: a Robot Lab example's mat rebuild leaves a newer download alone
+ok 44 - a Robot Lab example's mat rebuild leaves a newer download alone
+  ---
+  duration_ms: 1.49312
+  type: 'test'
+  ...
+# Subtest: pausing Robot Lab stops its RCX task and floats the motor until Run
+ok 45 - pausing Robot Lab stops its RCX task and floats the motor until Run
+  ---
+  duration_ms: 70.6196
+  type: 'test'
+  ...
+# Subtest: Robot Lab preserves the RCX program only when needed to open a replacement model
+ok 46 - Robot Lab preserves the RCX program only when needed to open a replacement model
+  ---
+  duration_ms: 1.426172
+  type: 'test'
+  ...
+# Subtest: Robot Lab preserves the RCX program only when needed to reset the current model
+ok 47 - Robot Lab preserves the RCX program only when needed to reset the current model
+  ---
+  duration_ms: 1.360855
+  type: 'test'
+  ...
+# Subtest: Robot Lab preserves the RCX program only when needed to move the current model to another mat
+ok 48 - Robot Lab preserves the RCX program only when needed to move the current model to another mat
+  ---
+  duration_ms: 0.986741
+  type: 'test'
+  ...
+# Subtest: an admitted Robot Lab challenge arms on the new mat after retiring the previous judge
+ok 49 - an admitted Robot Lab challenge arms on the new mat after retiring the previous judge
+  ---
+  duration_ms: 1.941324
+  type: 'test'
+  ...
+# Subtest: a failed physical rebuild leaves the previous challenge selection and score intact
+ok 50 - a failed physical rebuild leaves the previous challenge selection and score intact
+  ---
+  duration_ms: 0.64871
+  type: 'test'
+  ...
+# Subtest: a different model clears the old challenge result even when staying on the same mat
+ok 51 - a different model clears the old challenge result even when staying on the same mat
+  ---
+  duration_ms: 0.991428
+  type: 'test'
+  ...
+# Subtest: the pane gives model loading an ownership check that expires on a newer selection
+ok 52 - the pane gives model loading an ownership check that expires on a newer selection
+  ---
+  duration_ms: 0.558998
+  type: 'test'
+  ...
+# Subtest: an exception preparing policy retires the uninstalled physics scene
+ok 53 - an exception preparing policy retires the uninstalled physics scene
+  ---
+  duration_ms: 0.669772
+  type: 'test'
+  ...
+# Subtest: an exception preparing insight retires the uninstalled physics scene
+ok 54 - an exception preparing insight retires the uninstalled physics scene
+  ---
+  duration_ms: 0.66197
+  type: 'test'
+  ...
+# Subtest: reentrant editor teardown cannot admit its superseded physics scene
+ok 55 - reentrant editor teardown cannot admit its superseded physics scene
+  ---
+  duration_ms: 0.672465
+  type: 'test'
+  ...
+# Subtest: falling back for one scene preserves a healthy worker for the next model
+ok 56 - falling back for one scene preserves a healthy worker for the next model
+  ---
+  duration_ms: 0.818802
+  type: 'test'
+  ...
+# Subtest: falling back after a terminal worker error retires the dead worker
+ok 57 - falling back after a terminal worker error retires the dead worker
+  ---
+  duration_ms: 0.658845
+  type: 'test'
+  ...
+# Subtest: model teardown still retires routes, drawings and physics when several callbacks fail
+ok 58 - model teardown still retires routes, drawings and physics when several callbacks fail
+  ---
+  duration_ms: 1.253746
+  type: 'test'
+  ...
+# Subtest: retiring a scene cannot erase a reentrant successor or its drawing subscription
+ok 59 - retiring a scene cannot erase a reentrant successor or its drawing subscription
+  ---
+  duration_ms: 0.897709
+  type: 'test'
+  ...
+# Subtest: renderer failure during detach cannot prevent releasing the view and its GPU context
+ok 60 - renderer failure during detach cannot prevent releasing the view and its GPU context
+  ---
+  duration_ms: 1.161219
+  type: 'test'
+  ...
+# Subtest: renderer failure during probe cannot prevent releasing the view and its GPU context
+ok 61 - renderer failure during probe cannot prevent releasing the view and its GPU context
+  ---
+  duration_ms: 0.76333
+  type: 'test'
+  ...
+# Subtest: renderer failure during dispose cannot prevent releasing the view and its GPU context
+ok 62 - renderer failure during dispose cannot prevent releasing the view and its GPU context
+  ---
+  duration_ms: 0.653718
+  type: 'test'
+  ...
+# Subtest: editor listener failures cannot keep its renderer, thumbnails or pending preview alive
+ok 63 - editor listener failures cannot keep its renderer, thumbnails or pending preview alive
+  ---
+  duration_ms: 0.582232
+  type: 'test'
+  ...
+# Subtest: unmount releases independent registrations and runtime resources after earlier retirement faults
+ok 64 - unmount releases independent registrations and runtime resources after earlier retirement faults
+  ---
+  duration_ms: 1.164024
+  type: 'test'
+  ...
+# Subtest: a failed old-scene retirement reports the failure and refuses to admit a replacement
+ok 65 - a failed old-scene retirement reports the failure and refuses to admit a replacement
+  ---
+  duration_ms: 0.578957
+  type: 'test'
+  ...
+# Subtest: an error closing the Build editor retires the newly prepared scene
+ok 66 - an error closing the Build editor retires the newly prepared scene
+  ---
+  duration_ms: 0.583453
+  type: 'test'
+  ...
+# Subtest: a reentrant scene retirement leaves the newer model loading state untouched
+ok 67 - a reentrant scene retirement leaves the newer model loading state untouched
+  ---
+  duration_ms: 0.545557
+  type: 'test'
+  ...
+# Subtest: a renderer cleanup fault still permits the fallback view to open
+ok 68 - a renderer cleanup fault still permits the fallback view to open
+  ---
+  duration_ms: 0.865001
+  type: 'test'
+  ...
+1..68
+# tests 68
+# suites 0
+# pass 68
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 489.096517

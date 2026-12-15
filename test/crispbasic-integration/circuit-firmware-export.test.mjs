@@ -7,10 +7,16 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import JSZip from 'jszip';
+import {BoardImpl} from 'bw-board/board.js';
+import {getDevice} from 'bw-board/devices.js';
+import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
+import {registerAllDevices} from 'bw-board/register-all.js';
+import {setEngine} from 'bw-circuit-ui/engine.js';
+import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {codeEditorMethod} from '../helpers/code-document-editor.mjs';
 import {readPseudocodeImporterSource} from '../../scripts/lib/pseudocode-importer-source.mjs';
 import {crispBasicFirmwareProfiles, crispBasicFirmwareProfilesForCircuit, exportCrispBasicCircuit,
-    readCrispBasicFirmwareResult} from
+    crispBasicZ80MachineConfig, readCrispBasicFirmwareResult} from
     '../../overlay/scratch-gui/src/lib/crisplib-basic-firmware.js';
 
 const overlay = new URL('../../overlay/scratch-gui/', import.meta.url);
@@ -94,6 +100,30 @@ test('all rebuilt firmware profiles match their source and exact authored circui
             await assert.rejects(readCrispBasicFirmwareResult(withImage(Buffer.from(':00000001FF\n')), options),
                 /Intel HEX firmware with flash data/);
         }
+        if (profile.id === 'microbit-v2-keypad') {
+            const avrImage = await readFile(new URL('native-examples/crisplib-avr-l293d/crispbasic.hex', overlay));
+            await assert.rejects(readCrispBasicFirmwareResult(withImage(avrImage), options),
+                /micro:bit V2 vector table or flash range/);
+        }
+        if (profile.id === 'stc89-keypad') {
+            const outOfFlash = Buffer.from(':0120000000DF\n:00000001FF\n');
+            await assert.rejects(readCrispBasicFirmwareResult(withImage(outOfFlash), options), /8192-byte program address/);
+        }
+        if (profile.id === 'z80-keypad') {
+            await assert.rejects(readCrispBasicFirmwareResult(withImage(Buffer.alloc(0xff01)), options),
+                /exceeds the CP\/M memory range/);
+        }
+        if (profile.id === 'pico2-gpio-motor') {
+            assert.ok(zip.file('bindings/basic/circuit-arguments.h'));
+        }
+        if (profile.id === 'pico2-lcd20') {
+            assert.match(await zip.file('build.sh').async('text'), /lcd20 build pico2/);
+            const wrong = await readFile(new URL('native-examples/crisplib-pico-lcd20/crispbasic.uf2', overlay));
+            await assert.rejects(readCrispBasicFirmwareResult(withImage(wrong), options), /Expected an RP2350 ARM ELF/);
+            const malformed = Buffer.from(image);
+            malformed.writeUInt32LE(0xffffffff, 28);
+            await assert.rejects(readCrispBasicFirmwareResult(withImage(malformed), options), /Expected an RP2350 ARM ELF/);
+        }
         if (profile.id === 'pico-lcd20') {
             await assert.rejects(readCrispBasicFirmwareResult(withImage(image.subarray(0, -512)), options),
                 /missing, duplicated, or incomplete blocks/);
@@ -104,17 +134,58 @@ test('all rebuilt firmware profiles match their source and exact authored circui
 
 test('the export chooser offers board-matched recipes and keeps reference-only exports available', () => {
     const options = parts => crispBasicFirmwareProfilesForCircuit({parts}).map(profile => profile.id);
-    assert.deepEqual(options([{kind: 'arduino_uno'}]), ['avr-uno-l293d', 'avr-uno-gpio-peripherals']);
-    assert.deepEqual(options([{kind: 'arduino_nano'}]), ['avr-nano-l293d', 'avr-nano-gpio-peripherals']);
-    assert.deepEqual(options([{kind: 'pi_pico'}]), ['pico-l293d', 'pico-lcd20', 'pico-gpio-peripherals']);
+    const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
+    for (const board of ['uno', 'nano']) {
+        assert.deepEqual(options([{kind: `arduino_${board}`}]),
+            ['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => `avr-${board}-${scenario}`));
+    }
+    assert.deepEqual(options([{kind: 'microbit_breakout'}]),
+        ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => `microbit-v2-${scenario}`));
+    assert.deepEqual(options([{kind: 'pi_pico'}]),
+        ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo']
+            .map(scenario => `pico-${scenario}`));
+    assert.deepEqual(options([{kind: 'pi_pico', params: {variant: 'pico2'}}]),
+        [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 'l293d',
+            'i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].map(scenario => 'pico2-' + scenario));
     for (const board of ['stm32f030', 'stm32g030']) {
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
-            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad']
+            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo']
                 .map(scenario => `${board}-${scenario}`));
     }
+    assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),
+        ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad', 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+            'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo', 'lcd20', 'oled-text', 'sh1106-text']
+            .map(scenario => `stc89-${scenario}`));
+    assert.deepEqual(options([{kind: 'z80'}]), ['z80-gpio-peripherals', 'z80-keypad', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text', 'z80-l293d']);
+    assert.deepEqual(options([{kind: 'w65c02'}]), ['via-gpio-peripherals', 'via-keypad', 'via-lcd20', 'via-oled-text', 'via-sh1106-text', 'via-l293d']);
     assert.deepEqual(options([{kind: 'arduino_uno'}, {kind: 'arduino_uno'}]), []);
     assert.deepEqual(options([{kind: 'resistor'}]), []);
     assert.equal(crispBasicFirmwareProfilesForCircuit(undefined), crispBasicFirmwareProfiles);
+});
+
+test('Z80 firmware import uses the wired CrispLib I/O map and the complete CP/M RAM range', async () => {
+    registerAllDevices();
+    setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
+    for (const id of ['z80-gpio-peripherals', 'z80-keypad', 'z80-lcd20', 'z80-oled-text', 'z80-sh1106-text', 'z80-l293d']) {
+        const profile = crispBasicFirmwareProfiles.find(item => item.id === id);
+        const fixture = JSON.parse(await readFile(new URL(`native-examples/${profile.fixture}`, overlay)));
+        const map = await crispBasicZ80MachineConfig(profile, Circuit.fromJSON(fixture));
+        assert.ok(map, id);
+        assert.equal(map.clockHz, 7372800);
+        assert.ok(map.ports.some(port => port.kind === 'latch' && port.at === 0x40));
+        assert.equal(map.ports.some(port => port.kind === 'buffer' && port.at === 0x41), id !== 'z80-l293d');
+        const incomplete = {...fixture,
+            parts: fixture.parts.filter(part => part.id !== 'ramHigh'),
+            wires: fixture.wires.filter(({from, to}) => from.part !== 'ramHigh' && to.part !== 'ramHigh')
+        };
+        assert.ok(incomplete.parts.length < fixture.parts.length);
+        assert.equal(await crispBasicZ80MachineConfig(profile, Circuit.fromJSON(incomplete)), null);
+        if (id === 'z80-l293d') {
+            const keypad = crispBasicFirmwareProfiles.find(item => item.id === 'z80-keypad');
+            assert.equal(await crispBasicZ80MachineConfig(keypad, Circuit.fromJSON(fixture)), null);
+        }
+    }
 });
 
 test('the rebuilt firmware picker and pending read belong to the originating project', async () => {
@@ -124,11 +195,18 @@ test('the rebuilt firmware picker and pending read belong to the originating pro
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     let readCount = 0;
     let completeRead;
-    const Editor = new Function('readCrispBasicFirmwareResult', 'pickLocale', `return class { ${methods} }`)(
+    const host = new EventTarget();
+    const z80Map = {ports: [{kind: 'latch', at: 0x40}, {kind: 'buffer', at: 0x41}]};
+    let mappedCircuit;
+    const Editor = new Function('readCrispBasicFirmwareResult', 'pickLocale', 'crispBasicZ80MachineConfig',
+        'window', `return class { ${methods} }`)(
         () => {
             readCount++;
             return new Promise(resolve => { completeRead = resolve; });
-        }, () => 'en'
+        }, () => 'en', async (_, model) => {
+            mappedCircuit = model;
+            return z80Map;
+        }, host
     );
     let stage = {};
     let pickCount = 0;
@@ -161,4 +239,54 @@ test('the rebuilt firmware picker and pending read belong to the originating pro
     await pending;
     assert.equal(editor.state.busy, false);
     assert.equal(editor._libraryBuild, null);
+
+    let delivered;
+    let selectedProfile;
+    editor.deliverAssembly = detail => { delivered = detail; };
+    editor.rememberCrispLibFirmwareProfile = id => { selectedProfile = id; };
+    editor.openCrispBasicFirmwarePicker();
+    const loaded = editor.loadCrispBasicFirmwareResult(selection());
+    const profile = crispBasicFirmwareProfiles.find(item => item.id === 'microbit-v2-keypad');
+    const text = ':00000001FF\\n';
+    completeRead({profile, device: 'microbit', text});
+    await loaded;
+    assert.equal(delivered.kind, 'labwired');
+    assert.equal(delivered.labwiredChip, '');
+    assert.equal(delivered.startPaused, true);
+    assert.equal(delivered.firmware.wiredBoard, board);
+    assert.equal(delivered.firmware.wiredCircuitCurrent(), true);
+    assert.equal(new TextDecoder().decode(delivered.firmware.bytes), text);
+    assert.equal(selectedProfile, profile.id);
+
+    editor.openCrispBasicFirmwarePicker();
+    const stcLoaded = editor.loadCrispBasicFirmwareResult(selection());
+    const stcProfile = crispBasicFirmwareProfiles.find(item => item.id === 'stc89-keypad');
+    completeRead({profile: stcProfile, device: 'stc89c52rc', text});
+    await stcLoaded;
+    assert.equal(delivered.kind, 'emulator');
+    assert.equal(delivered.target, 'stc89c52rc');
+    assert.equal(delivered.startPaused, true);
+    assert.equal(delivered.firmware.wiredBoard, board);
+    assert.equal(delivered.firmware.wiredCircuitCurrent(), true);
+    assert.equal(delivered.firmware.fCpu, 22118400);
+    assert.equal(delivered.firmware.text, text);
+    assert.equal(selectedProfile, stcProfile.id);
+
+    let media;
+    host.addEventListener('bw-machine-media-load', event => { media = event.detail; });
+    editor.openCrispBasicFirmwarePicker();
+    const z80Loaded = editor.loadCrispBasicFirmwareResult(selection());
+    const z80Profile = crispBasicFirmwareProfiles.find(item => item.id === 'z80-keypad');
+    const bytes = Uint8Array.of(0xc9);
+    completeRead({profile: z80Profile, device: 'z80', bytes});
+    await z80Loaded;
+    assert.equal(mappedCircuit, circuitModel);
+    assert.equal(media.kind, 'z80');
+    assert.equal(media.slotId, 'com');
+    assert.equal(media.machineConfigZ80, z80Map);
+    assert.equal(media.wiredZ80Board, board);
+    assert.equal(media.wiredCircuitCurrent(), true);
+    assert.equal(media.startPaused, true);
+    assert.equal(media.bytes, bytes);
+    assert.equal(selectedProfile, z80Profile.id);
 });

@@ -1,0 +1,37 @@
+{
+ "files": {
+  "test/ci-skip-census.test.mjs": {
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/ci-step-census.test.mjs": {
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/lanes-claims.test.mjs": {
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/test-run-todo-accounting.test.mjs": {
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  }
+ },
+ "events": 27
+}

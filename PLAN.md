@@ -1,11 +1,20 @@
 # Brickwright improvement plan
 
-## Native graphical applications — 13 December 2026
+## NES and Amiga — scoped native guest roadmap, 14 December 2026
+
+The [cross-project NES/Amiga roadmap](docs/NES-AMIGA-ROADMAP.md) scopes RETRO-00–04, NES-01–07 and AMIGA-01–09 with exact owners, dependencies and measurable gates. All new guest tasks open. Reuse released LLVM-MOS, revived ACK 6502 and 68000/Musashi, CrispBASIC and CrispLogo C generation, existing SDL/Arcade AOT and Code source-stepper; do not redo them. P0: NROM/OCS machine and artifact contracts, TetaNES/vAmiga core audits, base-68000 bare image/minimal ROM, extend existing MOS pack, split portable Arcade runtime and add shared debugger adapters. Then qualify CrispLib services, compact BASIC/Logo and constrained Arcade guest output; HUNK/OS and expanded mappers/other languages separately. Scratch C backend stays NA-03d; modern NA/CBAPP packages remain independent. Original media only, no proprietary ROMs or silent license expansion. Supplier plans are linked from the shared roadmap.
+
+## Native graphical applications — 14 December 2026
 
 The [native application compilation roadmap](docs/NATIVE-APP-COMPILATION-ROADMAP.md)
 scopes actual compiled app exports for macOS, Windows, Linux, Android, iOS and
 web, with graphics, input, audio, resources and saved data. All NA tasks are
-open. Existing MCU firmware, JS/Python packages and interpreter bundles retain
+open at the parent level. The [first source/build contract](docs/NATIVE-APP-CONTRACT.md)
+implements the NA-00/01 snapshot and receipt foundation and the NA-10 CLI
+validation path, with default PR source checks. A bounded Linux provider is
+available below. Broader native lowering, SDL host integration and platform
+qualification remain open. Existing MCU firmware,
+JS/Python packages and interpreter bundles retain
 their own support claims; none alone closes this new application goal.
 
 | Tasks | Scoped delivery |
@@ -30,6 +39,67 @@ Start with NA-00/01/02 and one Linux graphical AOT slice, then deliver the
 desktop cells and mobile/web hosts independently. CrispBASIC supplier work
 can proceed in parallel. Generated source projects are useful intermediate
 exports; NA-10 completes only when it returns the requested runnable package.
+
+The [experimental Linux package command](docs/LINUX-AOT-PACKAGING.md) now
+delivers a relocatable x86-64 ELF archive for the admitted Arcade TypeScript
+subset, with source/runtime hashes and declared system SDL2 dependencies.
+Its focused qualification executes the extracted binary without the original
+build tree or development tools on PATH. The [experimental NA-10 CLI
+provider](docs/NATIVE-APP-LINUX-PROVIDER.md) now connects an explicitly admitted
+authored JavaScript/Arcade snapshot to this builder through `brickwright app
+build`, with shared receipts, statement maps, progress and cancellation.
+Ordinary authored Arcade Code documents can now keep their reviewed editor
+preferences, including either BASIC line-number setting, in that build input.
+The actual editor save/reopen path and the public CLI-to-ELF replay share one
+complete fixture. Preference-only edits keep the native program unchanged but
+change the source/receipt identity; authored edits change native behavior.
+Unknown modes and external assets still refuse. See the
+[saved document milestone](docs/NATIVE-APP-COMPILATION-ROADMAP.md#saved-editor-document-delivery--14-december-2026).
+The [authored saved-project handoff](docs/NATIVE-APP-COMPILATION-ROADMAP.md#authored-saved-project-delivery--14-december-2026)
+also reads that selected Arcade document directly from a current `.sb3`.
+The source receipt binds the original archive separately from executable
+resources. The actual editor/GUI save routine supplies the native fixture;
+relocated ELF checks distinguish unrelated saved media changes from authored
+program edits. Other project surfaces and external runtime resources remain
+explicitly outside this bounded adapter.
+After relocation, `brickwright app desktop my-app --out launchers` checks
+the delivery and generates a Linux desktop entry for its installed path.
+The general Blocks/pseudocode/BASIC and editor export, qualified platform floor,
+desktop menu presentation and other OS/CPU cells remain open under NA-05/10.
+
+**14 December continuation.** The Linux executable, shared receipts and
+desktop launcher have been rechecked, and the production editor now meets
+its unchanged startup budget. Electron lesson rendering and offline project
+replay also pass the supplementary browser check. [Integration PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759)
+remains unmerged: five CrispLib breadboard fixtures (including a keypad that
+needs an upstream connector/footprint), remaining external-ROM/compiled-matrix
+execution references and the zero-test Electron CPC census still block landing.
+The preceding candidate passed hosted native packaging and compiled
+Electron/6502 execution. The stale simulation/audit/matrix fixtures are repaired;
+fresh selected integration CI is required on the resulting head.
+The [continuation evidence](docs/NATIVE-APP-COMPILATION-ROADMAP.md#integration-continuation--14-december-2026)
+records those integration blockers and the open native platform cells.
+
+## 386DX on a breadboard and functional PC
+
+The [wired 386DX milestones](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
+track W386-00 through W386-14. The supplier lessons now execute the
+owned reset ROM, exercise four SRAM lanes and POST, and echo serial
+input through a wired COM1 UART. Hosted acceptance passed on the
+Brickwright candidate with the exact supplier pins. The combined app PR
+remains open.
+
+Next, wire PIC and PIT register accesses and timer output, then qualify
+interrupt acknowledge and ordered bus ownership changes. Compare the
+accelerated wired region with clock stepping before claiming equivalent
+execution. ISA, DOS and protected-mode exercises need the same edited
+circuit to drive the guest's I/O.
+
+The [functional 386 plan](docs/TARGET-EMULATOR-PERFORMANCE.md#functional-386-performance)
+evaluates Tiny386 with one backend owning CPU, memory, virtual time and
+devices. Use Sieve, TOPBENCH, Whetstone and live DOS/ELKS interaction to
+qualify speed and compatibility. The CPU-only comparison informs the
+experiment. ao486 is a separate RTL-based 486 investigation.
 
 ## Open work — [testing feedback and profile matrix, 2026-12-12](docs/ROADMAP-2026-12-12-TESTING-FEEDBACK.md)
 

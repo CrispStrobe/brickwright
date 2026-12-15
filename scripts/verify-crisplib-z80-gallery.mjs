@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {findCircuitGalleryExample, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
+import {openNativeCrispLibExample, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
 
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const names = {pascal: 'ACK Pascal', 'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol'};
@@ -14,7 +14,7 @@ const modes = {
 const selected = args.filter(arg => Object.hasOwn(modes, arg));
 assert.ok(selected.length <= 1, 'Choose one Z80 lesson');
 const targets = args.filter(arg => !Object.hasOwn(modes, arg));
-const [scenario, label] = modes[selected[0]] ?? ['spi-sensors', 'SPI and I²C'];
+const [scenario] = modes[selected[0]] ?? ['spi-sensors', 'SPI and I²C'];
 const serialResult = {'sensor-snapshots': 'SENSOR', 'i2c-peripherals': 'I2C'}[scenario];
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1440, height: 980}, serviceWorkers: 'block'});
@@ -27,15 +27,7 @@ try {
     for (const language of targets.length ? targets : Object.keys(names)) {
         assert.ok(names[language], `Unknown consumer ${language}`);
         const id = `crisplib-z80-${scenario}-${language}`;
-        const title = await findCircuitGalleryExample(page, id, `CrispLib Z80 ${label} · ${names[language]}`);
-        const artwork = page.locator(`[data-example-id="${id}"] [data-example-artwork]`);
-        await artwork.scrollIntoViewIfNeeded();
-        await page.waitForFunction(example => {
-            const element = document.querySelector(`[data-example-id="${example}"] [data-example-artwork]`);
-            return element?.complete && element.naturalWidth > 0;
-        }, id);
-        await title.click();
-        await page.getByRole('dialog').getByRole('button', {name: 'OK', exact: true}).click();
+        await openNativeCrispLibExample(page, id, 'z80');
         await page.waitForFunction(variant => {
             const media = window.__bwPendingMedia?.detail;
             return media?.kind === 'z80' && media.slotId === 'com' && media.name === `${variant}.com` &&
@@ -55,6 +47,7 @@ try {
                 else await expanded.click();
                 const controller = page.locator('[data-bw-stage-dock="controller"]');
                 const serial = controller.getByTestId('bw-serial-console').filter({hasText: new RegExp(`${serialResult}[ -]OK`)}).first();
+                // gate-shapes-allow (EVENT-AS-STATE): the newly loaded runner owns this persistent serial receipt; the board-state checks follow.
                 await serial.waitFor({state: 'visible', timeout: 180000});
                 await page.waitForFunction(snapshots => {
                     const board = window.__board;

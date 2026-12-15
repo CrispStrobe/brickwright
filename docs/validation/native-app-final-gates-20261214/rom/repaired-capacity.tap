@@ -1,0 +1,210 @@
+TAP version 13
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-basic/uef.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: piano at capacity · live Z80 → German compact Wasm → fresh learner
+ok 1 - piano at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 916.219306
+  type: 'test'
+  ...
+# Subtest: piano at capacity · English and German BASIC II ROM resave the entire file
+ok 2 - piano at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 3803.649971
+  type: 'test'
+  ...
+# Subtest: sketch at capacity · live Z80 → German compact Wasm → fresh learner
+ok 3 - sketch at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 15475.906189
+  type: 'test'
+  ...
+# Subtest: sketch at capacity · English and German BASIC II ROM resave the entire file
+ok 4 - sketch at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 32304.728139
+  type: 'test'
+  ...
+# Subtest: solver at capacity · live Z80 → German compact Wasm → fresh learner
+ok 5 - solver at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 6608.35964
+  type: 'test'
+  ...
+# Subtest: solver at capacity · English and German BASIC II ROM resave the entire file
+ok 6 - solver at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 4464.006884
+  type: 'test'
+  ...
+# Subtest: patterns at capacity · live Z80 → German compact Wasm → fresh learner
+ok 7 - patterns at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 797.287653
+  type: 'test'
+  ...
+# Subtest: patterns at capacity · English and German BASIC II ROM resave the entire file
+ok 8 - patterns at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 1553.894896
+  type: 'test'
+  ...
+# Subtest: turtle at capacity · live Z80 → German compact Wasm → fresh learner
+ok 9 - turtle at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 2997.56968
+  type: 'test'
+  ...
+# Subtest: turtle at capacity · English and German BASIC II ROM resave the entire file
+ok 10 - turtle at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 15807.829936
+  type: 'test'
+  ...
+# Subtest: keyboard at capacity · live Z80 → German compact Wasm → fresh learner
+ok 11 - keyboard at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 2939.242906
+  type: 'test'
+  ...
+# Subtest: keyboard at capacity · English and German BASIC II ROM resave the entire file
+ok 12 - keyboard at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 9258.228306
+  type: 'test'
+  ...
+# Subtest: dodgems at capacity · live Z80 → German compact Wasm → fresh learner
+ok 13 - dodgems at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 3167.355815
+  type: 'test'
+  ...
+# Subtest: dodgems at capacity · English and German BASIC II ROM resave the entire file
+ok 14 - dodgems at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 1680.383505
+  type: 'test'
+  ...
+# Subtest: The BASIC II ROM rejects a nonterminating full-capacity SKETCH within its finite allowance
+ok 15 - The BASIC II ROM rejects a nonterminating full-capacity SKETCH within its finite allowance
+  ---
+  duration_ms: 5993.158136
+  type: 'test'
+  ...
+# Subtest: KEYBOARD rolls 730 days forward once, resumes on the same day and transfers the latest 28 on tape
+ok 16 - KEYBOARD rolls 730 days forward once, resumes on the same day and transfers the latest 28 on tape
+  ---
+  duration_ms: 3245.829204
+  type: 'test'
+  ...
+# Subtest: A bad last field on a full tape fails before replacing any learner work
+ok 17 - A bad last field on a full tape fails before replacing any learner work
+  ---
+  duration_ms: 93.743064
+  type: 'test'
+  ...
+# Subtest: Only an exact full-capacity SKETCH file gets the measured finite redraw allowance
+ok 18 - Only an exact full-capacity SKETCH file gets the measured finite redraw allowance
+  ---
+  duration_ms: 1.130033
+  type: 'test'
+  ...
+# Subtest: The existing large-TURTLE boundary and finite allowance stay unchanged
+ok 19 - The existing large-TURTLE boundary and finite allowance stay unchanged
+  ---
+  duration_ms: 0.231082
+  type: 'test'
+  ...
+# Subtest: Other projects keep the default allowance at and around the SKETCH capacity
+ok 20 - Other projects keep the default allowance at and around the SKETCH capacity
+  ---
+  duration_ms: 0.225624
+  type: 'test'
+  ...
+# (node:36) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Fourteen project editions have legal BASIC II branches and leave tour source untouched
+ok 21 - Fourteen project editions have legal BASIC II branches and leave tour source untouched
+  ---
+  duration_ms: 23.020241
+  type: 'test'
+  ...
+# Subtest: piano exchanges files both ways and rejects corrupt data without replacing work
+ok 22 - piano exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 10959.535425
+  type: 'test'
+  ...
+# Subtest: sketch exchanges files both ways and rejects corrupt data without replacing work
+ok 23 - sketch exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 8094.471209
+  type: 'test'
+  ...
+# Subtest: solver exchanges files both ways and rejects corrupt data without replacing work
+ok 24 - solver exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 10328.789278
+  type: 'test'
+  ...
+# Subtest: patterns exchanges files both ways and rejects corrupt data without replacing work
+ok 25 - patterns exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 4827.231113
+  type: 'test'
+  ...
+# Subtest: turtle exchanges files both ways and rejects corrupt data without replacing work
+ok 26 - turtle exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 5771.104122
+  type: 'test'
+  ...
+# Subtest: keyboard exchanges files both ways and rejects corrupt data without replacing work
+ok 27 - keyboard exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 19732.149145
+  type: 'test'
+  ...
+# Subtest: dodgems exchanges files both ways and rejects corrupt data without replacing work
+ok 28 - dodgems exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 5641.64349
+  type: 'test'
+  ...
+# Subtest: The project SOLVER parses 120 characters, then runs all 24 rules
+ok 29 - The project SOLVER parses 120 characters, then runs all 24 rules
+  ---
+  duration_ms: 4058.827606
+  type: 'test'
+  ...
+# Subtest: Maximum sizes round-trip with 96 score positions and 512 marks
+ok 30 - Maximum sizes round-trip with 96 score positions and 512 marks
+  ---
+  duration_ms: 12522.425504
+  type: 'test'
+  ...
+# Subtest: TURTLE project keeps a user-defined square and handles its full two-page capacity
+ok 31 - TURTLE project keeps a user-defined square and handles its full two-page capacity
+  ---
+  duration_ms: 7123.146882
+  type: 'test'
+  ...
+# Subtest: KEYBOARD refuses an out-of-order practice history before it reaches the coach
+ok 32 - KEYBOARD refuses an out-of-order practice history before it reaches the coach
+  ---
+  duration_ms: 6419.733972
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 207329.735947

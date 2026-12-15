@@ -1,0 +1,176 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 65,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 220,
+      "y": 65,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 140,
+      "y": 220,
+      "terminals": [
+        "3v3",
+        "gnd_1",
+        "gp9"
+      ],
+      "params": {}
+    },
+    {
+      "id": "servo",
+      "kind": "servo",
+      "x": 440,
+      "y": 160,
+      "terminals": [
+        "signal",
+        "vcc",
+        "gnd"
+      ],
+      "params": {
+        "minPulseUs": 1000,
+        "maxPulseUs": 2000
+      }
+    },
+    {
+      "id": "servoSupply",
+      "kind": "battery",
+      "x": 440,
+      "y": 280,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 5,
+        "rInternal": 0.1
+      }
+    },
+    {
+      "id": "signalPull",
+      "kind": "resistor",
+      "x": 290,
+      "y": 225,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      },
+      "color": "black"
+    },
+    {
+      "id": "pico-gp9-servo-signal",
+      "from": {
+        "part": "pico",
+        "terminal": "gp9"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "signal"
+      },
+      "color": "orange"
+    },
+    {
+      "id": "servoSupply-pos-servo-vcc",
+      "from": {
+        "part": "servoSupply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "servoSupply-neg-GND-gnd",
+      "from": {
+        "part": "servoSupply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "GND-gnd-servo-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "servo-pin-pull",
+      "from": {
+        "part": "pico",
+        "terminal": "gp9"
+      },
+      "to": {
+        "part": "signalPull",
+        "terminal": "a"
+      },
+      "color": "orange"
+    },
+    {
+      "id": "servo-pull-ground",
+      "from": {
+        "part": "signalPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    }
+  ]
+}

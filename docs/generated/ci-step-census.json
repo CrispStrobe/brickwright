@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T07:56:21.939Z",
+  "generatedAt": "2026-12-13T23:12:52.178Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -3099,12 +3099,43 @@
       "workflow": "llvm-consumer.yml",
       "branch": "feat/llvm-v030-code-services",
       "sha": "5b68ef686"
+    },
+    {
+      "run": 49172199991,
+      "workflow": "arcade-linux-package.yml",
+      "branch": "feat/native-app-contracts",
+      "sha": "308a01b11"
+    },
+    {
+      "run": 49172188778,
+      "workflow": "arcade-linux-package.yml",
+      "branch": "feat/native-app-contracts",
+      "sha": "308a01b11"
+    },
+    {
+      "run": 49159117587,
+      "workflow": "arcade-linux-package.yml",
+      "branch": "feat/native-app-contracts",
+      "sha": "f12be8cec"
+    },
+    {
+      "run": 49152690416,
+      "workflow": "arcade-linux-package.yml",
+      "branch": "feat/native-app-contracts",
+      "sha": "dc8588c66"
+    },
+    {
+      "run": 49152688539,
+      "workflow": "arcade-linux-package.yml",
+      "branch": "feat/native-app-contracts",
+      "sha": "dc8588c66"
     }
   ],
   "workflowsInTree": [
     "ack-z80-cpm.yml",
     "appstore-screenshots.yml",
     "arcade-controls.yml",
+    "arcade-linux-package.yml",
     "arcade-private-assessment.yml",
     "basic-oracle.yml",
     "build.yml",
@@ -11935,12 +11966,82 @@
         }
       },
       "sourceSha": "979f68d65"
+    },
+    "arcade-linux-package.yml": {
+      "runs": 5,
+      "stepsInFile": [],
+      "inFileInNoRun": [],
+      "steps": {
+        "Install Linux compilation and SDL headers": {
+          "existed": 3,
+          "ran": 3,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-x86_64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install the exact TypeScript package from the existing GUI lock": {
+          "existed": 3,
+          "ran": 3,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-x86_64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Compile, relocate and exercise the delivered packages": {
+          "existed": 3,
+          "ran": 3,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-x86_64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Publish the tested binary package and execution receipt": {
+          "existed": 3,
+          "ran": 3,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-x86_64"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "linux-x86_64": {
+          "existed": 5,
+          "ran": 3,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "sometimes"
+        }
+      },
+      "sourceSha": "308a01b11",
+      "sourceBranch": "feat/native-app-contracts"
     }
   },
   "lastRefresh": {
-    "workflow": "llvm-consumer.yml",
-    "at": "2026-12-13T07:56:21.939Z",
-    "sourceSha": "979f68d65"
+    "workflow": "arcade-linux-package.yml",
+    "at": "2026-12-13T23:12:52.178Z",
+    "sourceSha": "308a01b11"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {

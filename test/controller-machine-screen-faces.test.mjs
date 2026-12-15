@@ -114,7 +114,7 @@ test('GUI auto-places the actual guest screen and keyboard when their names are 
     const savedKeyboardName = panel.addWidget('PC keyboard', 'button', {}, {x: 8, y: 114, h: 90});
     const args = ['controllerPanel', 'createKeyboardSteer', 'createMachineVideoMirror',
         'placeClear', 'placeMachineScreen', 'machineScreenFace', 'setMachineConsole',
-        'setScreenSession', 'setCodeDisplay', 'stop', 'stopKbd'];
+        'setScreenSession', 'setCodeDisplay', 'stop', 'stopKbd', 'current'];
     const make = new Function(...args, `let steer, mirror; ${methods}
         return {start, startKbd, close: () => {steer?.stop(); mirror?.stop();}};`);
     const schedule = () => 1;
@@ -122,7 +122,7 @@ test('GUI auto-places the actual guest screen and keyboard when their names are 
     let activeScreen;
     const gui = make(panel, opts => createKeyboardSteer({...opts, schedule, cancel}),
         opts => createMachineVideoMirror({...opts, schedule, cancel}), placeClear, placeMachineScreen,
-        machineScreenFace, console => { activeScreen = console.widget; }, () => {}, () => {}, () => {}, () => {});
+        machineScreenFace, console => { activeScreen = console.widget; }, () => {}, () => {}, () => {}, () => {}, () => true);
 
     try {
         gui.start({name: 'PC screen', videoFn: () => null, focusController: false});
@@ -143,7 +143,7 @@ test('CPCBasic draws into the CPC face and the Z80 bench BBC BASIC into the code
     const editor = source('components/tw-pseudocode/pseudocode-importer.jsx');
     const cpcbasic = editor.slice(editor.indexOf("        if (profile === 'cpcbasic') {"), editor.indexOf('        if (selection.openSe)'));
     assert.match(cpcbasic, /window\.bwMountScreenSession\?\.\(\{\s*face: 'cpc'/);
-    assert.match(cpcbasic, /if \(release\) frames\.publish\(cpcFrame\);\s*else this\.setState\(\{cpcFrame\}\);/);
+    assert.match(cpcbasic, /if \(release\) frames\.publish\(cpcFrame\);\s*else this\.setState\(\(\) => this\.ownsCodeConsole\(request\) \? \{cpcFrame\} : null\);/);
     // The screen outlives the program (#2647 kept the frame, B1): release only
     // when nothing was drawn, and only for the run that still owns it.
     assert.match(cpcbasic, /\.finally\(\(\) => \{\s*if \(release && this\._retroScreenRelease === release && !frames\.latest\) this\.closeRetroScreen\(\);/);
@@ -162,7 +162,7 @@ async function loadFace (t) {
     const dir = new URL(`${gui}components/tw-pseudocode/`, import.meta.url);
     const compiled = [];
     let href;
-    for (const name of ['screen-face.jsx', 'code-screen-face.jsx']) {
+    for (const name of ['machine-momentary-button.jsx', 'screen-face.jsx', 'code-screen-face.jsx']) {
         const text = await readFile(new URL(name, dir), 'utf8');
         let code = babel.transformSync(text.replace(/from 'react'/g, `from '${react}'`), {
             filename: name, babelrc: false, configFile: false,

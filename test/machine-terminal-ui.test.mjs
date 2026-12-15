@@ -442,3 +442,34 @@ test('PyBadge D5 releases on page hide, visibility loss, disable, and GPIO repla
     act(() => button().onKeyUp(key(' ')));
     assert.deepEqual(second.presses, [true, false]);
 });
+
+test('retired serial form, reset and Escape handlers cannot reach an old guest', () => {
+    const sent = [];
+    const first = serialSession('Old guest');
+    first.send = first.interrupt = first.reset = () => { sent.push('old'); return true; };
+    const second = serialSession('Current guest');
+    second.send = line => { sent.push(line); return true; };
+    const screen = session => React.createElement(MachineTerminal, {session});
+    let view;
+    act(() => { view = create(screen(first)); });
+    const input = () => view.root.findByProps({'data-testid': 'bw-serial-input'});
+    const form = () => view.root.findByType('form');
+    try {
+        act(() => input().props.onChange({target: {value: 'old line'}}));
+        const oldSubmit = form().props.onSubmit;
+        const oldInterrupt = input().props.onKeyDown;
+        const oldReset = view.root.findByProps({'data-testid': 'terminal-reset'}).props.onClick;
+        act(() => view.update(screen(second)));
+        act(() => {
+            oldSubmit({preventDefault () {}});
+            oldInterrupt({key: 'Escape', preventDefault () {}, stopPropagation () {}});
+            oldReset();
+        });
+        assert.deepEqual(sent, []);
+        act(() => input().props.onChange({target: {value: 'new line'}}));
+        act(() => form().props.onSubmit({preventDefault () {}, nativeEvent: {isComposing: true}}));
+        assert.deepEqual(sent, []);
+        act(() => form().props.onSubmit({preventDefault () {}}));
+        assert.deepEqual(sent, ['new line']);
+    } finally { act(() => view.unmount()); }
+});

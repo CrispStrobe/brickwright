@@ -38,7 +38,9 @@ const sensorReading = (api, device) => {
 /** Live values can refresh while paused, without adding points at the same simulated instant. */
 export const updateReadings = (history, api, time, append) => {
     let next = history;
+    const devices = new Set();
     const store = (key, {now, value}) => {
+        devices.add(key);
         const previous = history.get(key);
         if (!append && previous?.now === now) return;
         const entry = previous ? {...previous, now} : {now, values: [], at: null};
@@ -54,6 +56,11 @@ export const updateReadings = (history, api, time, append) => {
     };
     for (const motor of api.motors()) store(`motor-${refOf(motor)}`, motorReading(api, motor));
     for (const sensor of api.sensors()) store(`sensor-${refOf(sensor)}`, sensorReading(api, sensor));
+    for (const key of history.keys()) {
+        if (devices.has(key)) continue;
+        if (next === history) next = new Map(history);
+        next.delete(key);
+    }
     return next;
 };
 

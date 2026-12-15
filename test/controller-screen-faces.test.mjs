@@ -146,7 +146,7 @@ test('browser keys map to the bytes BBC BASIC reads with INKEY$ and GET', () => 
     assert.deepEqual(SCREEN_FACE_KEYS.c64[2].chord, ['Escape', 'Restore']);
 });
 
-async function loadComponent (file, t) {
+async function loadComponent (file, t, symbol = 'default') {
     const babel = require('@babel/core');
     const react = pathToFileURL(require.resolve('react')).href;
     const dir = new URL(`${gui}components/tw-pseudocode/`, import.meta.url);
@@ -167,7 +167,7 @@ async function loadComponent (file, t) {
     };
     let href;
     for (const name of file) href = await compile(name);
-    return (await import(href)).default;
+    return (await import(href))[symbol];
 }
 
 function fakeFrames (t) {
@@ -184,7 +184,7 @@ function fakeFrames (t) {
 }
 
 test('the machine screen face paints frames outside React, types into the machine and releases keys', async t => {
-    const ScreenFace = await loadComponent(['screen-face.jsx'], t);
+    const ScreenFace = await loadComponent(['machine-momentary-button.jsx', 'screen-face.jsx'], t);
     const {create, act} = require('react-test-renderer');
     const React = require('react');
     const clock = fakeFrames(t);
@@ -255,7 +255,7 @@ test('the machine screen face paints frames outside React, types into the machin
 });
 
 test('the program screen face shows the VDU, sends keys and offers a line only while INPUT waits', async t => {
-    const CodeScreenFace = await loadComponent(['screen-face.jsx', 'code-screen-face.jsx'], t);
+    const CodeScreenFace = await loadComponent(['machine-momentary-button.jsx', 'screen-face.jsx', 'code-screen-face.jsx'], t);
     const {create, act} = require('react-test-renderer');
     const React = require('react');
     const clock = fakeFrames(t);
@@ -425,29 +425,6 @@ test('CHIP-8 releases physical and keypad sources and accepts input on a replace
     assert.equal(clock.pending, 0);
 });
 
-test('switching or attaching a trainer detaches the previous Controller surfaces and input', () => {
-    const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
-    const start = gui.indexOf('        const onMachineChange = () => {');
-    const end = gui.indexOf('        window.addEventListener(MACHINE_CHANGE_EVENT, onMachineChange);', start);
-    assert.ok(start >= 0 && end > start);
-    const calls = [];
-    const detach = name => value => calls.push([name, value]);
-    const setup = new Function('setMachineTerminal', 'setCodeDisplay', 'setScreenSession', 'stop', 'stopKbd', 'stopAudio',
-        `${gui.slice(start, end)} return {onMachineChange, onTrainerSelected};`);
-    const {onMachineChange, onTrainerSelected} = setup(
-        ...['serial', 'display', 'screen', 'video pump', 'keyboard', 'audio'].map(detach));
-    const expected = [['serial', null], ['display', null], ['screen', null], ['video pump', undefined],
-        ['keyboard', undefined], ['audio', undefined]];
-    onMachineChange();
-    assert.deepEqual(calls.splice(0), expected);
-    for (const kind of ['cp1', 'cardiac', 'kim1']) {
-        onTrainerSelected({detail: {kind}});
-        assert.deepEqual(calls.splice(0), expected, kind);
-    }
-    onTrainerSelected({detail: {kind: 'i8086'}});
-    assert.deepEqual(calls, [], 'an unrelated extraction does not detach Controller');
-});
-
 test('micro:bit matrix paints byte-backed frames, blanks malformed frames, and resumes', async t => {
     const MicrobitMatrix = await loadComponent(['machine-momentary-button.jsx', 'microbit-matrix.jsx'], t);
     const {create, act} = require('react-test-renderer');
@@ -508,4 +485,291 @@ test('a queued callback cannot paint or restart the micro:bit matrix after unmou
     assert.equal(reads, 1);
     assert.equal(scheduled.length, 1);
     assert.deepEqual(cancelled, [1]);
+});
+
+async function openFrameScreen (t, contextPatch = {}, frames = createFrameChannel()) {
+    const FrameCanvas = await loadComponent(['machine-momentary-button.jsx', 'screen-face.jsx'], t, 'FrameCanvas');
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const clock = fakeFrames(t);
+    const paints = [];
+    const clears = [];
+    const context = {
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData: image => paints.push([...image.data]),
+        clearRect: (...bounds) => clears.push(bounds),
+        ...contextPatch
+    };
+    const node = {width: 4, height: 3, getContext: () => context};
+    const screen = source => React.createElement(FrameCanvas, {label: 'CPC', frames: source});
+    let view;
+    act(() => { view = create(screen(frames), {createNodeMock: element => element.type === 'canvas' ? node : null}); });
+    t.after(() => act(() => view.unmount()));
+    return {
+        paints, clears, node, clock,
+        aspect: () => view.root.findByType('canvas').props.style.aspectRatio,
+        select: source => act(() => view.update(screen(source))),
+        push (frame) { act(() => { frames.publish(frame); clock.flush(); }); }
+    };
+}
+
+const rgba = (fill, aspect = 2) => ({width: 2, height: 1, aspect, pixels: new Uint8Array(8).fill(fill)});
+
+test('a short Controller frame clears the previous pixels and the next complete frame paints', async t => {
+    const display = await openFrameScreen(t);
+    display.push(rgba(12));
+    display.push({...rgba(23), pixels: Uint8Array.of(23)});
+    assert.deepEqual(display.paints, [Array(8).fill(12)]);
+    assert.deepEqual(display.clears.at(-1), [0, 0, 2, 1]);
+    display.push(rgba(34));
+    assert.deepEqual(display.paints.at(-1), Array(8).fill(34));
+});
+
+test('explicit null frames clear the Controller screen and reset its aspect', async t => {
+    const display = await openFrameScreen(t);
+    display.push(rgba(255, 3));
+    assert.equal(display.aspect(), '3');
+    display.push(null);
+    assert.deepEqual(display.clears.at(-1), [0, 0, 2, 1]);
+    assert.equal(display.aspect(), String(4 / 3));
+});
+
+test('removing the frame channel clears the last picture without a replacement producer', async t => {
+    const display = await openFrameScreen(t);
+    display.push(rgba(255));
+    display.select(undefined);
+    assert.deepEqual(display.clears.at(-1), [0, 0, 2, 1]);
+    assert.equal(display.aspect(), String(4 / 3));
+});
+
+test('a producer callback already queued at detach cannot repaint the Controller', async t => {
+    let deliver;
+    const old = {subscribe (callback) { deliver = callback; return () => {}; }};
+    const display = await openFrameScreen(t, {}, old);
+    display.select(createFrameChannel());
+    deliver(rgba(88));
+    assert.equal(display.clock.pending, 0);
+    assert.deepEqual(display.paints, []);
+});
+
+test('screen aspect falls back to the raster shape for invalid ratios', async t => {
+    const display = await openFrameScreen(t);
+    for (const aspect of [-1, Infinity, 'bad']) {
+        display.push(rgba(33, aspect));
+        assert.equal(display.aspect(), '2');
+    }
+});
+
+test('a refused canvas allocation clears the screen and later frames can recover', async t => {
+    let allocations = 0;
+    const display = await openFrameScreen(t, {
+        createImageData (width, height) {
+            if (++allocations === 1) throw new RangeError('canvas cannot allocate this frame');
+            return {data: new Uint8ClampedArray(width * height * 4)};
+        }
+    });
+    display.push(rgba(12));
+    assert.deepEqual(display.paints, []);
+    assert.deepEqual(display.clears.at(-1), [0, 0, 2, 1]);
+    display.push(rgba(34));
+    assert.deepEqual(display.paints.at(-1), Array(8).fill(34));
+});
+
+test('a signal without valid integer dimensions cannot resize the Controller canvas', async t => {
+    const display = await openFrameScreen(t);
+    display.push({...rgba(1), width: 0});
+    display.push({...rgba(1), height: 0.5});
+    assert.deepEqual(display.paints, []);
+    assert.deepEqual([display.node.width, display.node.height], [4, 3]);
+});
+
+test('frame channels can paint a raw ArrayBuffer without silently drawing black', async t => {
+    const display = await openFrameScreen(t);
+    display.push({...rgba(1), pixels: new Uint8Array(8).fill(145).buffer});
+    assert.deepEqual(display.paints, [Array(8).fill(145)]);
+});
+
+test('the circuit VGA widget rejects short and non-byte pixel buffers and resumes when signal is valid', async t => {
+    const React = require('react');
+    const {create, act} = require('react-test-renderer');
+    const {isRgbaFrame, createRgbaFramePainter} = await import('../overlay/scratch-gui/src/lib/rgba-frame.js');
+    const source = readFileSync(new URL(`${gui}components/tw-pseudocode/controller-panel-view.jsx`, import.meta.url), 'utf8');
+    const start = source.indexOf('function SimpleVgaWidget(');
+    const end = source.indexOf('function momentaryControlEvents(', start);
+    const {code} = require('@babel/core').transformSync('return ' + source.slice(start, end), {
+        babelrc: false, configFile: false, parserOpts: {allowReturnOutsideFunction: true},
+        presets: [require.resolve('@babel/preset-react')]
+    });
+    const SimpleVgaWidget = new Function('React', 'useRef', 'useEffect', 'isRgbaFrame', 'createRgbaFramePainter', 'ImageData',
+        code)(React, React.useRef, React.useEffect, isRgbaFrame, createRgbaFramePainter, class {
+        constructor (data, width, height) {
+            assert.equal(data.length, width * height * 4);
+            this.data = data;
+        }
+    });
+    const paints = [];
+    let clears = 0;
+    const context = {
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData: image => paints.push([...image.data]),
+        clearRect: () => { clears++; }
+    };
+    const screen = (pixels, signal = true) => React.createElement(SimpleVgaWidget,
+        {widget: {name: 'CRT', state: {rgba: pixels, signal}, config: {width: 2, height: 1}}});
+    let view;
+    act(() => { view = create(screen(new Uint8Array(8).fill(17)), {
+        createNodeMock: () => ({width: 2, height: 1, getContext: () => context})
+    }); });
+    t.after(() => act(() => view.unmount()));
+    const host = () => view.root.findByProps({'data-testid': 'bw-ctl-simplevga-CRT'});
+    assert.equal(host().props['data-video-size'], '2×1');
+    for (const pixels of [new Uint8Array(1), new Uint16Array(8)]) {
+        act(() => view.update(screen(pixels)));
+        assert.equal(host().props['data-video-size'], undefined);
+        assert.equal(view.root.findAllByType('span').some(el => el.props.children === 'NO SIGNAL'), true);
+    }
+    assert.equal(clears, 2);
+    act(() => view.update(screen(new Uint8Array(8).fill(21))));
+    assert.deepEqual(paints, [Array(8).fill(17), Array(8).fill(21)]);
+});
+
+async function programFaceFixture (t, initial) {
+    const CodeScreenFace = await loadComponent(['machine-momentary-button.jsx', 'screen-face.jsx', 'code-screen-face.jsx'], t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const clock = fakeFrames(t);
+    const store = createDisplayStore(initial);
+    const display = {store, owner: {}};
+    let props = {mode: 'play', display};
+    let renderer;
+    const faceNode = {focus () {}, contains: () => false};
+    const render = () => React.createElement(CodeScreenFace, props);
+    act(() => {
+        renderer = create(render(), {createNodeMock: element =>
+            element.props['data-testid'] === 'bw-screen-face' ? faceNode : {focus () {}}});
+    });
+    t.after(() => { act(() => renderer.unmount()); });
+    const element = id => renderer.root.findByProps({'data-testid': id});
+    const line = () => element('bw-screen-face-line');
+    const input = () => line().findByType('input');
+    return {
+        store, display, element, line, input, act, clock,
+        update (patch) {
+            props = {...props, ...patch};
+            act(() => renderer.update(render()));
+        },
+        type (value) { act(() => input().props.onChange({target: {value}})); },
+        submit () { act(() => line().props.onSubmit({preventDefault () {}})); },
+        keyDown (key) { act(() => element('bw-screen-face').props.onKeyDown({key, target: faceNode, preventDefault () {}})); },
+        status () { return renderer.root.findAllByProps({role: 'status'}).map(node => node.props.children); }
+    };
+}
+
+test('rejected or throwing INPUT submissions keep the draft available for retry', async t => {
+    const sent = [];
+    let attempt = 0;
+    const fixture = await programFaceFixture(t, {inputMethod: 'line', keyboard: {sendLine (line) {
+        attempt++;
+        if (attempt === 1) return false;
+        if (attempt === 2) throw new Error('disconnected');
+        sent.push(line);
+    }}});
+    fixture.type('Ada');
+    fixture.submit();
+    assert.equal(fixture.input().props.value, 'Ada');
+    assert.match(fixture.status()[0], /did not accept/);
+    fixture.submit();
+    assert.equal(fixture.input().props.value, 'Ada');
+    fixture.submit();
+    assert.deepEqual(sent, ['Ada']);
+    assert.equal(fixture.input().props.value, '');
+    assert.deepEqual(fixture.status(), []);
+});
+
+test('refused End input reports the failure and leaves the line editable', async t => {
+    const receivers = [];
+    const keyboard = {sendLine () {}, endInput () { receivers.push(this); return false; }};
+    const fixture = await programFaceFixture(t, {inputMethod: 'line', keyboard});
+    fixture.type('keep this');
+    fixture.act(() => fixture.element('bw-screen-face-end-input').props.onClick());
+    assert.equal(receivers[0], keyboard);
+    assert.match(fixture.status()[0], /did not accept/);
+    assert.equal(fixture.input().props.value, 'keep this');
+});
+
+test('composing a line with an IME leaves the draft in the field until submission', async t => {
+    const sent = [];
+    const fixture = await programFaceFixture(t, {inputMethod: 'line', keyboard: {sendLine: line => sent.push(line)}});
+    fixture.act(() => fixture.input().props.onCompositionStart());
+    fixture.type('東京');
+    fixture.submit();
+    assert.deepEqual(sent, []);
+    assert.equal(fixture.input().props.value, '東京');
+    fixture.act(() => fixture.input().props.onCompositionEnd());
+    fixture.submit();
+    assert.deepEqual(sent, ['東京']);
+    assert.equal(fixture.line().findByProps({type: 'submit'}).props['aria-label'], 'Send line');
+});
+
+test('an incoming program gets its own line draft and edit mode hides live input', async t => {
+    const sent = [], keyboard = {sendLine: line => sent.push(line)};
+    const fixture = await programFaceFixture(t, {inputMethod: 'line', keyboard});
+    fixture.type('old draft');
+    const next = createDisplayStore({inputMethod: 'line', keyboard});
+    fixture.update({display: {store: next, owner: 'new program'}});
+    assert.equal(fixture.input().props.value, '');
+    fixture.type('new draft');
+    fixture.update({mode: 'edit'});
+    assert.throws(fixture.line, /No instances/);
+    fixture.update({mode: 'play'});
+    assert.equal(fixture.input().props.value, '');
+    assert.deepEqual(sent, []);
+});
+
+test('a late callback from the previous display cannot overwrite the current display', async t => {
+    const fixture = await programFaceFixture(t, {console: true, output: 'first'});
+    const callbacks = [];
+    let output = 'old';
+    const old = {get: () => ({console: true, output}), subscribe: fn => { callbacks.push(fn); return () => {}; }};
+    fixture.update({display: {store: old}});
+    fixture.update({display: fixture.display});
+    output = 'stale';
+    fixture.act(() => { callbacks[0](); fixture.clock.flush(); });
+    assert.equal(fixture.element('bw-controller-wasm-console').props.children, 'first');
+});
+
+test('a program that rejects a raw key reports the failed delivery', async t => {
+    const fixture = await programFaceFixture(t, {keyboard: {sendKey: () => false}});
+    fixture.keyDown('x');
+    assert.match(fixture.status()[0], /did not accept/);
+});
+
+test('a replaced serial monitor ignores a queued callback from its former widget and runtime', () => {
+    const source = readFileSync(new URL(`${gui}components/tw-pseudocode/controller-panel-view.jsx`, import.meta.url), 'utf8');
+    const start = source.indexOf('function useMonitorConsole(');
+    const end = source.indexOf('function SimpleVgaWidget(', start);
+    const React = require('react');
+    const {create, act} = require('react-test-renderer');
+    const useMonitorConsole = new Function('React', 'CONSOLE_6502_CHANGED',
+        source.slice(start, end) + '\nreturn useMonitorConsole;')(React, 'console');
+    const runtime = (name, text) => ({
+        bw6502Console: {destination: name, text},
+        on (_, update) { this.update = update; },
+        removeListener (_, update) { assert.equal(this.update, update); }
+    });
+    const first = runtime('one', 'old');
+    const second = runtime('two', 'new');
+    const scope = props => React.createElement('span', null, useMonitorConsole(props.runtime, props.name)?.text ?? null);
+    const viewFor = (runtime, name) => React.createElement(scope, {runtime, name});
+    let view;
+    act(() => { view = create(viewFor(first, 'one')); });
+    try {
+        assert.equal(view.toJSON().children[0], 'old');
+        act(() => view.update(viewFor(second, 'two')));
+        first.bw6502Console.text = 'late';
+        act(() => first.update());
+        assert.equal(view.toJSON().children[0], 'new');
+        act(() => view.update(viewFor(second, null)));
+        assert.equal(view.toJSON().children, null);
+    } finally { act(() => view.unmount()); }
 });

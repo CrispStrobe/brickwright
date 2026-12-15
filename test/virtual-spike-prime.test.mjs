@@ -28,6 +28,8 @@ test('answers fragmented info and notification requests', () => {
 
 test('maps JSON motor tunnels and safely retains the Python subset', () => {
     const hub = new VirtualSpikePrimePeripheral();
+    hub.hubState.setSimulationEnabled(true);
+    hub.connect();
     const tunnel = text => {
         const body = new TextEncoder().encode(text);
         hub.onWrite(SPIKE_RX, packSpikeFrame(Uint8Array.from([

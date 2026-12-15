@@ -13,6 +13,7 @@ import {confirmTrainerDraftReplacement} from '../../lib/trainer-draft-replacemen
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
+import {crispLibExampleGallery, resolveCrispLibGalleryChoice} from '../../lib/crisplib-example-gallery.js';
 import {circuitGalleryExample, fetchExampleBench, isDrawingOnlyExample, isAtmega328pCircuitFirmware, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
@@ -163,6 +164,8 @@ const DEVICE_DOCKS = new Set(['controller', 'microbit', 'arcade', 'cpx', 'ardubo
 const matchesFirmwareBoard = (part, device) => {
     const kind = normalizeDeviceId(part.kind === 'mcu' ? part.params?.device : part.kind);
     const target = normalizeDeviceId(device);
+    if (target === 'pico2') return kind === 'pi-pico' && part.params?.variant === 'pico2';
+    if (target === 'pi-pico' && part.params?.variant === 'pico2') return false;
     return kind === target || (target === 'microbit' && ['microbit-v2', 'microbit-breakout'].includes(kind));
 };
 
@@ -1789,13 +1792,23 @@ class CircuitTab extends React.Component {
     async loadExamples () {
         if (this.state.examples) return this.state.examples;
         if (this.examplesLoadingPromise) return this.examplesLoadingPromise;
-        this.examplesLoadingPromise = (async () => {
+        this.examplesLoadingPromise = Promise.resolve().then(async () => {
             try {
                 const res = await fetch('examples/index.json');
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                const list = Array.isArray(data) ? data : data?.examples;
-                if (!Array.isArray(list)) throw new Error('Invalid example catalog');
+                const entries = Array.isArray(data) ? data : data?.examples;
+                if (!Array.isArray(entries)) throw new Error('Invalid example catalog');
+                const ids = new Set();
+                const list = entries.filter(entry => {
+                    const id = entry?.id;
+                    if (typeof id !== 'string' || !id.trim() || ids.has(id) ||
+                        (entry.devices != null && !Array.isArray(entry.devices))) return false;
+                    ids.add(id);
+                    return true;
+                });
+                if (entries.length && !list.length) throw new Error('Invalid example catalog');
+                if (this._menuMounted === false) return null;
                 this._markReactUpdate('host:examples');
                 const previousError = this.examplesLoadError;
                 this.examplesLoadError = null;
@@ -1805,34 +1818,56 @@ class CircuitTab extends React.Component {
             } catch (e) {
                 const message = pt(this.props.locale, 'examples.notVendored', {message: e.message});
                 this.examplesLoadError = message;
-                this.setState({examplesError: message});
+                if (this._menuMounted !== false) this.setState({examplesError: message});
                 return null;
             } finally {
                 this.examplesLoadingPromise = null;
             }
-        })();
+        });
         return this.examplesLoadingPromise;
+    }
+
+    loadCrispLibCircuitExamples () {
+        return import(/* webpackChunkName: "code-example-stage" */ '../../lib/code-example-stage.js')
+            .then(({crispLibCircuitExamples}) => crispLibCircuitExamples());
     }
 
     loadExamplesGallery () {
         const artwork = loadGalleryArtwork('circuits');
-        if (this.galleryArtworkRequest === artwork) return;
-        this.galleryArtworkRequest = artwork;
-        const code = import(/* webpackChunkName: "code-example-stage" */ '../../lib/code-example-stage.js');
-        Promise.all([this.loadExamples(), artwork, code]).then(([list, index, {crispLibCircuitExamples}]) => {
-            if (this.galleryArtworkRequest !== artwork) return;
-            if (!list) {
-                this.galleryArtworkRequest = null;
-                return;
-            }
-            const decorated = circuitExamplesWithArtwork(list, index);
-            const galleryExamples = [...decorated.map(circuitGalleryExample).filter(Boolean),
-                ...circuitExamplesWithArtwork(crispLibCircuitExamples(), index)];
-            this.setState({examples: decorated, galleryExamples});
-        }).catch(error => {
-            this.galleryArtworkRequest = null;
-            this.setState({examplesError: error.message});
+        if (this.galleryArtworkRequest?.artwork === artwork && !this.galleryArtworkRequest.retryCatalog) return;
+        const request = {artwork, retryCatalog: false};
+        this.galleryArtworkRequest = request;
+        let list, index;
+        let supplemental = [];
+        const publish = () => {
+            if (this.galleryArtworkRequest !== request || (!list && !supplemental.length)) return;
+            const decorated = circuitExamplesWithArtwork(list || [], index);
+            const galleryExamples = crispLibExampleGallery(decorated.map(circuitGalleryExample).filter(Boolean),
+                circuitExamplesWithArtwork(supplemental, index));
+            this.setState({galleryExamples});
+        };
+        const publishError = error => {
+            if (this.galleryArtworkRequest !== request) return;
+            request.retryCatalog = true;
+            this.setState({examplesError: error?.message || String(error)});
+        };
+        const examples = this.loadExamples().then(loaded => {
+            list = loaded;
+            publish();
+            return Boolean(list);
         });
+        const builtins = this.loadCrispLibCircuitExamples().then(loaded => {
+            supplemental = loaded;
+            publish();
+            return true;
+        }, () => false);
+        artwork.then(records => {
+            index = records;
+            publish();
+        }).catch(publishError);
+        return Promise.all([examples, builtins]).then(results => {
+            if (results.includes(false)) request.retryCatalog = true;
+        }).catch(publishError);
     }
 
     openInlineExamples () {
@@ -2667,6 +2702,15 @@ class CircuitTab extends React.Component {
         announceMachineChange();
     }
 
+    openGalleryExample = (example, options) => {
+        const choice = resolveCrispLibGalleryChoice(example, options);
+        if (choice.error) {
+            this.setState({examplesError: choice.error});
+            return {ok: false, error: choice.error};
+        }
+        return this.loadExample(choice.example, choice.options);
+    };
+
     async loadExample (ex, opts) {
         const cancelled = {ok: false, cancelled: true};
         if (opts?.signal?.aborted || opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
@@ -2801,13 +2845,14 @@ class CircuitTab extends React.Component {
                 cpu.kind === 'z80' ? 'z80' : 'i8086');
             const stm32Kind = {stm32f030: 'stm32f0', stm32g030: 'stm32g0'}[ex.authored];
             const picoImage = ex.authored === 'pico' && ex.files?.rom?.endsWith('.uf2');
+            const pico2Image = ex.authored === 'pico2' && ex.firmwareChip === 'rp2350' && ex.files?.rom?.endsWith('.elf');
             const stc89Image = ex.authored === 'stc89c52rc' && ex.files?.rom?.endsWith('.ihx');
             const microbitImage = ex.firmwareChip === 'nrf52833' && ex.authored === 'microbit' && ex.files?.rom?.endsWith('.hex');
             const firmwareDevice = avrImage ? (pick || ex.authored) : picoImage ? 'pi_pico' : ex.authored;
             const firmwareKind = avrImage ? 'avr8js' : picoImage ? 'rp2040js' : stc89Image ? 'emulator' :
-                microbitImage ? 'labwired' : ex.files?.rom?.endsWith('.bin') && stm32Kind;
+                (microbitImage || pico2Image) ? 'labwired' : ex.files?.rom?.endsWith('.bin') && stm32Kind;
             const wiredFirmware = firmwareKind && data.parts.some(part => matchesFirmwareBoard(part, firmwareDevice));
-            if ((avrImage || stc89Image || microbitImage) && !wiredFirmware) throw new Error(`The circuit has no matching ${firmwareDevice} board.`);
+            if ((avrImage || stc89Image || microbitImage || pico2Image) && !wiredFirmware) throw new Error(`The circuit has no matching ${firmwareDevice} board.`);
             const wiredCpu = circuitFirmware?.kind === 'z80' ? 'z80' : 'w65c02';
             const wiredBlink = !circuitFirmware && ex.id === 'i8086-blink' && exampleMachine === 'i8086';
             const wiredBoot = this.state.Designer?.supportsWiredExampleBoot &&
@@ -2907,7 +2952,7 @@ class CircuitTab extends React.Component {
                     const bytes = new Uint8Array(await response.arrayBuffer());
                     if (!isCurrent()) return cancelled;
                     directMedia = {format: 'firmware', kind: firmwareKind, keepCircuitView: true, startPaused,
-                        ...(microbitImage && {labwiredChip: ''}),
+                        ...((microbitImage || pico2Image) && {labwiredChip: ''}),
                         firmware: {name: romPath.split('/').pop(), device: firmwareDevice, bytes,
                             ...(stc89Image && {fCpu: 22118400})}};
                 } else if (romPath && exampleMachine && !circuitFirmware && !prepareWiredSource) {
@@ -2919,6 +2964,8 @@ class CircuitTab extends React.Component {
                     if (slotId === 'com' && !wiredBoot) throw new Error('The wired CP/M circuit could not be opened.');
                     const media = {slotId, bytes, kind: exampleMachine,
                         profile: wiredBlink ? 'blink' : null, name: romPath.split('/').pop(),
+                        ...(exampleMachine === 'eater6502' && ex.machinePreset === 'ack-eater65c02' ?
+                            {machinePreset: ex.machinePreset} : {}),
                         ...(startPaused ? {startPaused} : {}),
                         ...(wiredBoot && exampleMachine === 'i8086' ? {wiredExample: true} : {})};
                     if (wiredBoot) wiredMedia = media;
@@ -3528,11 +3575,11 @@ class CircuitTab extends React.Component {
                         onEsp32S040Input={this.state.debugState?.onEsp32S040Input || null}
                     performanceProbe={this._performanceProbe}
                     stc={stc}
-                    examples={this.state.examples || undefined}
+                    examples={this.state.galleryExamples || this.state.examples || undefined}
                     examplesError={this.state.examplesError}
                     curriculum={this.state.curriculum || undefined}
                     onOpenExamples={this.openInlineExamples}
-                    onLoadExample={this.loadExample}
+                    onLoadExample={this.openGalleryExample}
                     board={this.state.board || undefined}
                     debugState={this.state.debugState || undefined}
                     onEditorMenuActions={this.handleDesignerMenuActions}
@@ -3810,7 +3857,7 @@ class CircuitTab extends React.Component {
                 examples={galleryExamples}
                 examplesError={examplesError}
                 currentDevice={stc && stc.device ? String(stc.device).toLowerCase() : null}
-                onLoadExample={this.loadExample}
+                onLoadExample={this.openGalleryExample}
                 onDismissError={() => this.setState({examplesError: null})}
             />
         );

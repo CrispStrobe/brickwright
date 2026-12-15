@@ -247,8 +247,9 @@ test('replay rendering and forced measurement refreshes stay on the selected fra
     const refreshMeasurements = paneMethod('refreshMeasurements', '    /** The Readings');
     const live = {id: 'live'}, past = {id: 'past'};
     const frames = [];
-    const pane = {state: {replayAt: 0}, replay: {frames: [{snapshot: past}]}, renderScene, setState () {},
-        session: {viewSnapshot: () => live}, view: {render: (...args) => frames.push(args)}};
+    const session = {viewSnapshot: () => live};
+    const pane = {state: {replayAt: 0}, replay: {session, frames: [{snapshot: past}]}, renderScene, setState () {},
+        session, view: {render: (...args) => frames.push(args)}};
     pane.renderScene();
     refreshMeasurements.call(pane);
     pane.state.replayAt = null;
