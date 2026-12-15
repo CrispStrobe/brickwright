@@ -39,21 +39,43 @@ function readRecord (text, filename) {
     return record;
 }
 
-function omitEmptyLegacyFactories (source) {
+const EMPTY_FACTORY = /^helpers\._registerFactory\(\s*"(?:song|json)"\s*,\s*function\s*\(\s*name\s*:\s*string\s*\)\s*\{\s*switch\s*\(\s*helpers\.stringTrim\(name\)\s*\)\s*\{\s*\}\s*return\s+null\s*;\s*\}\s*\)\s*;?$/;
+const TRANSPARENCY_FACTORY = /^helpers\._registerFactory\(\s*"tile"\s*,\s*function\s*\(\s*name\s*:\s*string\s*\)\s*\{\s*switch\s*\(\s*helpers\.stringTrim\(name\)\s*\)\s*\{\s*case\s+"transparency16"\s*:\s*return\s+transparency16\s*;\s*\}\s*return\s+null\s*;\s*\}\s*\)\s*;?$/;
+
+function omitGeneratedFactories (source, pattern) {
     const file = ts.createSourceFile('generated.ts', source, ts.ScriptTarget.Latest, true);
     if (file.parseDiagnostics.length) return source;
-    const emptyFactory = /^helpers\._registerFactory\(\s*"(?:song|json)"\s*,\s*function\s*\(\s*name\s*:\s*string\s*\)\s*\{\s*switch\s*\(\s*helpers\.stringTrim\(name\)\s*\)\s*\{\s*\}\s*return\s+null\s*;\s*\}\s*\)\s*;?$/;
     const spans = [];
     for (const statement of file.statements) {
         if (!ts.isModuleDeclaration(statement) || !statement.body || !ts.isModuleBlock(statement.body)) continue;
         for (const member of statement.body.statements) {
-            if (ts.isExpressionStatement(member) && emptyFactory.test(member.getText(file))) {
+            if (ts.isExpressionStatement(member) && pattern.test(member.getText(file))) {
                 spans.push([member.getStart(file), member.getEnd()]);
             }
         }
     }
     for (const [start, end] of spans.reverse()) source = source.slice(0, start) + source.slice(end);
     return source;
+}
+
+function transparencyOnly (gallery) {
+    const entry = gallery.transparency16;
+    if (Object.keys(gallery).length !== 2 || gallery['*']?.namespace !== 'myTiles' ||
+        entry?.tilemapTile !== true || entry.mimeType !== 'image/x-mkcd-f4' || typeof entry.data !== 'string' ||
+        entry.id || entry.namespace || entry.displayName) return false;
+    const image = decodeMkcdImage(entry.data);
+    return image?.width === 16 && image.height === 16 && image.pixels.every(pixel => pixel === 0);
+}
+
+function matchesGeneratedCompanion (saved, expected, gallery) {
+    if (typeof expected !== 'string') return false;
+    const normalized = generatedTokens(omitGeneratedFactories(saved, EMPTY_FACTORY));
+    const canonical = omitGeneratedFactories(expected, EMPTY_FACTORY);
+    if (normalized === generatedTokens(canonical)) return true;
+    // Some original exports declare the transparent tile without registering
+    // a tagged-template factory. Keep its member but compare all other code.
+    return transparencyOnly(gallery) &&
+        normalized === generatedTokens(omitGeneratedFactories(canonical, TRANSPARENCY_FACTORY));
 }
 
 function generatedTokens (source) {
@@ -128,11 +150,9 @@ export async function readArcadeProbeProject (manifestPath, readSource) {
         const {resolveProjectInputs} = await import('../../lib/pxt-node.mjs');
         const {generatedRootFiles} = await resolveProjectInputs('arcade', original);
         for (const name of companions) {
-            const expected = generatedRootFiles?.[name];
-            // Older pinned exports omit the empty song and JSON factory stubs.
-            // Compare every resource and every nonempty factory as before.
-            if (typeof expected !== 'string' ||
-                generatedTokens(omitEmptyLegacyFactories(projectFiles[name])) !== generatedTokens(omitEmptyLegacyFactories(expected))) {
+            const galleryName = name.replace(/\.ts$/, '.jres');
+            const gallery = readRecord(projectFiles[galleryName], join(dirname(manifestPath), galleryName));
+            if (!matchesGeneratedCompanion(projectFiles[name], generatedRootFiles?.[name], gallery)) {
                 throw new Error(`${join(dirname(manifestPath), name)}: Generated companion differs from pinned MakeCode output.`);
             }
         }
@@ -163,13 +183,19 @@ export function arcadeProjectAssetLookup (projectFiles) {
         const gallery = readRecord(source, filename);
         const maps = Object.values(gallery).filter(entry => entry?.mimeType === 'application/mkcd-tilemap');
         if (maps.length) {
-            mapGalleries[filename] = source;
             for (const map of maps) {
                 for (const key of [map.displayName, map.id]) {
                     if (typeof key === 'string' && key && !tilemaps.has(key)) tilemaps.set(key, map);
                 }
             }
-            for (const {key, tile} of parseTileAssetEntries(source)) {
+        }
+        const entries = parseTileAssetEntries(source);
+        if (entries.length) {
+            const companion = projectFiles[filename.replace(/\.jres$/, '.ts')];
+            const omittedFactory = typeof companion === 'string' && transparencyOnly(gallery) &&
+                companion === omitGeneratedFactories(companion, TRANSPARENCY_FACTORY);
+            if (!omittedFactory) mapGalleries[filename] = source;
+            for (const {key, tile} of entries) {
                 const member = `myTiles.${key.split('.').at(-1)}`;
                 if (tiles.has(member)) throw new Error(`${filename}: Duplicate project tile member ${member}.`);
                 tiles.set(member, tile);

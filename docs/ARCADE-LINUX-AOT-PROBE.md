@@ -1041,10 +1041,19 @@ the supported Arcade TypeScript subset and its bundled dependencies.
 
 When a project includes a MakeCode-generated `*.g.ts` companion, the
 builder regenerates the source from the paired `*.g.jres` with pinned PXT
-and checks its tokens and compiler annotations. Install the integrated,
-pinned MakeCode runtime for this check. Stale or hand-edited companions
-report the affected file. Standalone `build.mjs game.ts` continues to
-accept inline artwork without the pinned PXT runtime.
+and checks its tokens and compiler annotations. Pinned MakeCode generates
+tile companions for galleries containing only tile artwork as well as
+galleries containing maps. Linux can use their named tiles and registered
+`assets.tile` entries as sprite or background artwork.
+
+Some old Arcade exports declare only the transparent 16 × 16 tile and
+omit the factory. The validator accepts that specific generated form and
+keeps the fixed image member available. Tagged lookup still follows the
+factories registered by the project. Stale declarations, changed aliases
+and handwritten code in generated companions report the affected file.
+
+Install the integrated, pinned MakeCode runtime for the companion check.
+Standalone `build.mjs game.ts` accepts inline artwork without that runtime.
 
 The [fixture](../scripts/probes/arcade-linux-aot/project-images/pxt.json)
 uses asymmetric transparent artwork from a real image gallery. The replay
