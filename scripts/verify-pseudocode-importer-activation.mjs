@@ -123,10 +123,34 @@ try {
         beforePseudocodeScripts = await page.evaluate(() => performance.getEntriesByType('resource')
             .filter(entry => entry.initiatorType === 'script' && /pseudocode-importer/i.test(entry.name))
             .map(entry => ({name: entry.name, encodedBodySize: entry.encodedBodySize || 0})));
-        startedAt = await page.evaluate(() => performance.now());
+        // The reading is taken IN THE PAGE. Playwright's waitFor polls at 0, 20, 70,
+        // 170, 270 ms…, so a surface painted just after one poll was read up to
+        // ~100 ms late (CI medians split into ~200 and ~300 ms clusters for the same
+        // code, 2026-12-15). From the same start point, a frame loop records the
+        // first frame in which the Code panel holds a visible textarea (or
+        // CodeMirror), and the next frame's callback — the first moment after
+        // that frame was painted — is the reading. waitFor below only waits; it
+        // no longer times anything.
+        startedAt = await page.evaluate(id => {
+            const start = performance.now();
+            const probe = window.__BW_P21_CODE_PERF__;
+            probe.surfacePaintedAt = null;
+            const surfaceVisible = () => [...(document.getElementById(id)?.querySelectorAll('textarea, .cm-editor') || [])]
+                .some(node => node.getClientRects().length);
+            const frame = () => {
+                if (surfaceVisible()) {
+                    requestAnimationFrame(() => { probe.surfacePaintedAt = performance.now(); });
+                } else if (performance.now() - start < 30000) requestAnimationFrame(frame);
+            };
+            requestAnimationFrame(frame);
+            return start;
+        }, panelId);
         stage = 'activate';
         await tab.click();
         await boundPanel.locator('textarea:visible, .cm-editor:visible').first().waitFor({timeout: 30000});
+        stage = 'paint';
+        await page.waitForFunction(() => window.__BW_P21_CODE_PERF__.surfacePaintedAt !== null,
+            null, {polling: 'raf', timeout: 30000});
     } catch (error) {
         failure = {stage, message: String(error?.message || error)};
     }
@@ -148,8 +172,12 @@ try {
                 const panelNode = id ? document.getElementById(id) : null;
                 const textarea = panelNode?.querySelector('textarea');
                 const codemirror = panelNode?.querySelector('.cm-editor');
+                const paintedAt = probe?.surfacePaintedAt ?? null;
                 resolve({
-                    durationMs: start === null ? null : readyAt - start,
+                    // Activation click to the first painted frame with the textarea.
+                    durationMs: start === null || paintedAt === null ? null : paintedAt - start,
+                    // The former reading (poll detection + two frames), kept for comparison.
+                    polledMs: start === null ? null : readyAt - start,
                     longTasks: (probe?.longTasks || []).filter(task => start !== null && task.at >= start && task.at <= readyAt),
                     scripts,
                     beforePseudocodeScripts: before,
