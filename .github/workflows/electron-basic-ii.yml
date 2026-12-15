@@ -1,6 +1,7 @@
 name: Electron BASIC II listings
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/electron-basic-ii.yml'
       - 'examples/electron-basic-ii/**'
@@ -41,8 +42,13 @@ on:
       - 'test/electron-solver.test.mjs'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   listings:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     steps:

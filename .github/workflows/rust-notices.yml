@@ -14,6 +14,7 @@ on:
       - 'apps/tauri/src-tauri/Cargo.lock'
       - 'apps/tauri/src-tauri/**/Cargo.toml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/rust-notices.yml'
       - 'THIRD-PARTY-NOTICES.md'
@@ -32,6 +33,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
   check:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
