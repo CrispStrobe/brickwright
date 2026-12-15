@@ -140,7 +140,13 @@ raw ROM execution. Deno ran the Worker from a fresh tarball install
 and resolved the message types. Deno and a windowless macOS WebKit
 view reproduced the CLI's Z80 result. Other browser engines, a
 Brickwright consumer and registry release remain open.
-[Package interface, CLI and Worker evidence](https://github.com/CrispStrobe/bw-board/blob/c52358e98cde31ff19625637ad607086f1ff0b5f/docs/PORTABLE-CPU-PACKAGE.md)
+Version 0.4.0 adds the EMBED-9 static browser ROM runner for the
+same Worker. It ships built-in CPU demos, local ROM loading, step
+and batch run controls, reset, register and cycle output, and a RAM
+inspector. The installed page passed desktop and narrow viewport
+checks in macOS WebKit. A Brickwright consumer, desktop installation
+and additional browser engines are still open.
+[Package interface, CLI, Worker and browser runner](https://github.com/CrispStrobe/bw-board/blob/f19506a8648d6d8dbeed190ebde606b2a18267cc/docs/PORTABLE-CPU-PACKAGE.md)
 
 The EMBED-5/6 CPU fixture now matches on Node and Deno and in relocated
 macOS arm64 standalone binaries built with both runtimes. This is the first
