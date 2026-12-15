@@ -23,6 +23,8 @@ npm-*
 
 # Downloaded during "npm install"
 /static/microbit
+/static/portable-cpu
+/static/portable-cpu-*/
 
 # for act
 .secrets
