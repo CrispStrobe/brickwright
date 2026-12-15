@@ -424,6 +424,21 @@ test('Arcade tile overlap binds the watched image and callback location to nativ
         /tile-contact-game\.ts:\d+:\d+ Use column or row/);
 });
 
+test('Arcade tile contact dialogs retain the sprite and location across sequential dismissals', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-contact-game.ts', import.meta.url), 'utf8');
+    const withDialog = source.replace('    if (location.row', `    game.splash("Coin")
+    game.showLongText("Collect it", DialogLayout.Bottom)
+    points += Math.floor(player.x)
+    if (location.row`);
+    const result = lowerArcadeProbe(withDialog, 'tile-dialog.ts');
+    assert.match(result, /game_capture_sprite\(tile_slot\)/);
+    assert.match(result, /game_resolve_sprite\(arcade_tile_overlap_0_saved_sprite, __FILE__, __LINE__\)/);
+    assert.match(result, /tile_overlap_0_saved_column/);
+    assert.equal(result.match(/game_hold_tile_dialog\(\)/g).length, 2);
+    assert.throws(() => lowerArcadeProbe(withDialog.replace('game.splash("Coin")', 'let value = 2\n    game.splash("Coin")'),
+        'tile-dialog.ts'), /Declare tile callback locals after a blocking dialog/);
+});
+
 test('Arcade image animation lowers named and literal frames with positioned profile checks', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/image-animation-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'image-animation-game.ts');

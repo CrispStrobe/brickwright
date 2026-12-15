@@ -98,6 +98,7 @@ struct arcade_sprite_ref {
     unsigned slot;
     uint64_t generation;
 };
+struct arcade_sprite_ref game_capture_sprite(unsigned slot);
 unsigned game_resolve_sprite(struct arcade_sprite_ref ref, const char *source, int line);
 int game_optional_sprite(struct arcade_sprite_ref ref);
 void game_destroy_ref(struct arcade_sprite_ref ref, bool allow_null, const char *source, int line);
@@ -234,6 +235,7 @@ struct arcade_dialog_glyph {
 void game_set_dialog_glyphs(const struct arcade_dialog_glyph *glyphs, size_t count);
 void game_set_dialog_text_color(int32_t ink);
 void game_set_dialog_art(bool frame, const struct arcade_image *image);
+void game_hold_tile_dialog(void);
 void game_dialog_splash(const char16_t *title, const char16_t *subtitle, void (*resume)(void));
 void game_dialog_text(const char16_t *text, enum arcade_dialog_layout layout, void (*resume)(void));
 

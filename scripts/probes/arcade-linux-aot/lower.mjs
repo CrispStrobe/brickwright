@@ -2037,7 +2037,7 @@ arcade_resume_${step}:;`);
         if (!startupMaySuspend) start.push(registration);
         return spriteCallback(callback, symbol, true);
     });
-    const locationCallback = (handler, kind, prefix, slot) => {
+    const locationCallback = (handler, kind, prefix, slot, block, suspend) => {
         for (const [index, parameter] of handler.callback.parameters.entries()) {
             const id = parameter.name;
             const type = index === 0 ? 'Sprite' : 'tiles.Location';
@@ -2050,20 +2050,58 @@ arcade_resume_${step}:;`);
             if (index === 0) callbackSprites.set(id.text, slot);
             else contact = {name: id.text, kind, prefix};
         }
-        const effects = statements(handler.callback.body, new Map(globals), true);
+        const scope = new Map(globals);
+        const effects = statements({statements: block}, scope, true);
+        if (suspend) effects.push(located(suspend.statement, dialogCall(suspend.statement.expression, suspend.resume, scope)));
         reserved.delete(contact.name);
         for (const key of callbackSprites.keys()) reserved.delete(key);
         callbackSprites.clear();
         contact = null;
         return effects;
     };
-    const contactHandlers = (handlers, kind, prefix) => handlers.map(handler => {
+    const contactHandlers = (handlers, kind, prefix) => handlers.flatMap(handler => {
         if (!startupMaySuspend) start.push(handler.registration);
+        const {symbol} = handler;
         const [slot, column, row] = ['slot', 'column', 'row'].map(member => `${prefix}_${member}`);
-        return `static void ${handler.symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row}) ${body(dispatch([
-            `(void)${slot};`, `(void)${column};`, `(void)${row};`,
-            ...locationCallback(handler, kind, prefix, slot)
-        ]))}`;
+        const segments = [];
+        let block = [];
+        for (const statement of handler.callback.body.statements) {
+            if (kind === 'tile overlap' && ts.isExpressionStatement(statement) && isDialog(statement.expression)) {
+                if (block.some(ts.isVariableStatement)) {
+                    refuse(statement, 'Declare tile callback locals after a blocking dialog, or use global state.');
+                }
+                segments.push({block, statement, resume: `${symbol}_resume_${segments.length}`});
+                block = [];
+            } else block.push(statement);
+        }
+        const saved = `${symbol}_saved`;
+        const savedSlot = `game_resolve_sprite(${saved}_sprite, __FILE__, __LINE__)`;
+        const heldDialog = 'game_hold_tile_dialog();';
+        const code = [];
+        let entry;
+        if (segments.length) {
+            code.push(`static struct arcade_sprite_ref ${saved}_sprite;`,
+                `static int32_t ${saved}_column, ${saved}_row;`);
+            code.push('static ' + functionCode(segments.at(-1).resume, dispatch(
+                locationCallback(handler, kind, saved, savedSlot, block)
+            )));
+            for (let index = segments.length - 1; index > 0; index--) {
+                const segment = segments[index];
+                code.push('static ' + functionCode(segments[index - 1].resume, dispatch([
+                    ...locationCallback(handler, kind, saved, savedSlot, segment.block, segment), heldDialog
+                ])));
+            }
+            const first = segments[0];
+            entry = [
+                `${saved}_sprite = game_capture_sprite(${slot});`,
+                `${saved}_column = ${column};`, `${saved}_row = ${row};`,
+                ...locationCallback(handler, kind, prefix, slot, first.block, first), heldDialog
+            ];
+        } else entry = locationCallback(handler, kind, prefix, slot, block);
+        code.push(`static void ${symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row}) ${body(dispatch([
+            `(void)${slot};`, `(void)${column};`, `(void)${row};`, ...entry
+        ]))}`);
+        return code;
     });
     const wallHandlers = contactHandlers(wallHits, 'wall', 'wall');
     const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile');

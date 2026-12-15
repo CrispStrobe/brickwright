@@ -562,6 +562,10 @@ static bool live_sprite_ref(struct arcade_sprite_ref ref) {
         sprites[ref.slot].alive && sprites[ref.slot].generation == ref.generation;
 }
 
+struct arcade_sprite_ref game_capture_sprite(unsigned slot) {
+    return (struct arcade_sprite_ref){slot, sprites[slot].generation};
+}
+
 unsigned game_resolve_sprite(struct arcade_sprite_ref ref, const char *source, int line) {
     if (!live_sprite_ref(ref)) {
         SDL_SetError("%s:%d: Arcade sprite binding is empty or its sprite has expired", source, line);
@@ -1186,20 +1190,39 @@ void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
     tile_overlap_handlers[tile_overlap_count++] = (struct tile_overlap_handler){kind, tile, callback};
 }
 
+static bool tile_frame_suspended;
+static struct {
+    unsigned handlers, slot;
+    int32_t column, row;
+} pending_tile_handlers;
+
+static void run_tile_handlers(unsigned handlers, unsigned slot, int32_t column, int32_t row) {
+    for (unsigned index = 0; index < tile_overlap_count && !tile_frame_suspended; index++) {
+        const unsigned bit = 1u << index;
+        if (!(handlers & bit)) continue;
+        handlers &= ~bit;
+        tile_overlap_handlers[index].callback(slot, column, row);
+    }
+    if (tile_frame_suspended) {
+        pending_tile_handlers.handlers = handlers;
+        pending_tile_handlers.slot = slot;
+        pending_tile_handlers.column = column;
+        pending_tile_handlers.row = row;
+    }
+}
+
 static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row, const struct arcade_image *tile) {
     unsigned matches = 0;
     for (unsigned index = 0; index < tile_overlap_count; index++) {
         const struct tile_overlap_handler *handler = &tile_overlap_handlers[index];
         if ((handler->kind == sprites[slot].kind) && tile_images_equal(tile, handler->tile)) matches |= 1u << index;
     }
-    // PXT filters handlers before invoking any callback for the current location.
-    for (unsigned index = 0; index < tile_overlap_count; index++) {
-        if (matches & (1u << index)) tile_overlap_handlers[index].callback(slot, column, row);
-    }
+    // Retain the preselected handlers even if the first changes the current tile.
+    run_tile_handlers(matches, slot, column, row);
 }
 
 static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map) {
-    if (!watches_tile_overlap(sprites[slot].kind)) return;
+    if (tile_frame_suspended || !watches_tile_overlap(sprites[slot].kind)) return;
     const struct arcade_sprite *sprite = &sprites[slot];
     if (!sprite->alive || sprite->flags & (ARCADE_RELATIVE_TO_CAMERA | ARCADE_GHOST_THROUGH_TILES)) return;
     const struct wall_bounds ink = ink_bounds(sprite);
@@ -1219,7 +1242,7 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
             contacts[count++].row = (int32_t)row;
         }
     }
-    for (unsigned index = 0; index < count; index++) {
+    for (unsigned index = 0; index < count && !tile_frame_suspended; index++) {
         const int32_t column = contacts[index].column, row = contacts[index].row;
         dispatch_tile_overlaps(slot, column, row, &map->images[map_tile_index(map, column, row)]);
     }
@@ -1610,6 +1633,7 @@ static uint64_t update_velocity(uint64_t delta) {
             const int64_t next_x = sprite->x_fp + x, next_y = sprite->y_fp + y;
             insert_overlap_sprite(motion->slot, next_x, next_y);
             const struct motion_wall_response walls = move_sprite(motion->slot, next_x, next_y);
+            if (tile_frame_suspended) return processed;
             if (sprite->alive && has_screen_edges(sprite)) constrain_to_screen(motion->slot);
             processed |= UINT64_C(1) << motion->slot;
             motion->dx = walls.x == WALL_STOP || (vx && !sprite->vx_fp) ? 0 : motion->dx - x;
@@ -2660,6 +2684,10 @@ static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arc
     };
 }
 
+void game_hold_tile_dialog(void) {
+    if (dialog.active) tile_frame_suspended = true;
+}
+
 void game_dialog_splash(const char16_t *title, const char16_t *subtitle, void (*resume)(void)) {
     open_dialog(title, subtitle, ARCADE_DIALOG_CENTER, true, resume);
 }
@@ -3234,11 +3262,17 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         void (*resume)(void) = dialog.resume;
         last_dialog_poll = dialog.resume_at;
         dialog.resume = NULL;
+        const bool resumed_tile = tile_frame_suspended;
         resume();
+        if (resumed_tile && !dialog.active) {
+            tile_frame_suspended = false;
+            if (!hud.game_over) run_tile_handlers(pending_tile_handlers.handlers, pending_tile_handlers.slot,
+                pending_tile_handlers.column, pending_tile_handlers.row);
+        }
     }
     // Timed resumes can affect the next draw. Background starts and repeat
     // dispatches run after the scene has presented its current frame.
-    if (!dialog.active && fiber_order) tick_fibers(millis, false);
+    if (!dialog.active && !tile_frame_suspended && fiber_order) tick_fibers(millis, false);
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
         const unsigned page = dialog.page;
@@ -3256,6 +3290,11 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         if (show_finish) draw_finish(renderer);
         return;
     }
+    if (tile_frame_suspended) {
+        frame_millis = millis;
+        draw(renderer);
+        return;
+    }
     const uint64_t delta = millis - frame_millis;
     frame_millis = millis;
     scene_millis += delta;
@@ -3269,10 +3308,15 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     begin_overlap_grid();
     const uint64_t processed = update_velocity(delta);
     if (tilemap && tile_overlap_count) {
-        for (unsigned index = 0; index < draw_count; index++) {
+        for (unsigned index = 0; index < draw_count && !tile_frame_suspended; index++) {
             const unsigned slot = creation_order[index];
             if (!(processed & (UINT64_C(1) << slot))) observe_tile_overlap(slot, tilemap);
         }
+    }
+    if (tile_frame_suspended) {
+        draw(renderer);
+        draw_dialog(renderer, dialog.page);
+        return;
     }
     // Probe inputs can advance the frame without advancing physics time.
     if (!overlap_grid.count && overlap_count) {
