@@ -406,6 +406,34 @@ routes. Use nonblocking audio in cooperative callbacks.
 node scripts/probes/arcade-linux-aot/verify-fibers.mjs /tmp/arcade-fibers
 ```
 
+## Gameplay expressions
+
+Sprite centers, edges and velocities can appear in comparisons, position
+and velocity writes, and camera targets. These contexts admit decimal
+literals and arithmetic over native Fx8 values. For example, use
+`if (player.y > 119.5)`, `marker.x = player.right + 3.5` and
+`player.vy -= 1.25`. Coordinate calculations retain subpixel precision
+until the sprite or camera applies its own rounding.
+
+Use `Math.floor`, `Math.ceil`, `Math.round` or `expression | 0` to produce
+an integer explicitly. The native compiler continues to check ordinary
+integer variables and bindings. `Math.constrain` clamps integer values.
+`Math.percentChance` uses Arcade's random stream and preserves the
+short-circuit behavior of Boolean expressions.
+
+Sprites can query recorded wall contacts with
+`isHittingTile(CollisionDirection.Bottom)` and the other directions.
+Conditional statements can use one statement per branch or a braced
+block, including chained `else if` clauses.
+
+When a button handler waits for music or a dialog, repeat events for
+that handler queue up to Arcade's six-event limit. Other button handlers
+can continue while it waits.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-gameplay-expressions.mjs /tmp/arcade-gameplay-expressions
+```
+
 ## Integer values and conditional procedures
 
 The [values fixture](../scripts/probes/arcade-linux-aot/values-game.ts)

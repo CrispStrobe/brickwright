@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 export const TILE_LOCATION = 'tile location';
-const TYPES = {number: 'int32_t', wide: 'int64_t', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location'};
+const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location'};
 
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence) {
     const kinds = ts.SyntaxKind;

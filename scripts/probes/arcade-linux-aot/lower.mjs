@@ -22,6 +22,11 @@ const EDGES = new Map([
     ['left', 'ARCADE_EDGE_LEFT'], ['right', 'ARCADE_EDGE_RIGHT'],
     ['top', 'ARCADE_EDGE_TOP'], ['bottom', 'ARCADE_EDGE_BOTTOM']
 ]);
+const COORDINATES = new Set(['x', 'y', 'left', 'right', 'top', 'bottom', 'vx', 'vy']);
+const COORDINATE_ARITHMETIC = new Set(['+', '-', '*', '/']);
+const ASSIGN_MODE = new Map([
+    [ts.SyntaxKind.EqualsToken, 0], [ts.SyntaxKind.PlusEqualsToken, 1], [ts.SyntaxKind.MinusEqualsToken, -1]
+]);
 const INTEGER_MATH = new Map([
     ['Math.abs', ['arcade_abs', 1, true]],
     ['Math.idiv', ['arcade_idiv', 2, false]],
@@ -29,7 +34,7 @@ const INTEGER_MATH = new Map([
     ['Math.max', ['arcade_max', 2, false]]
 ]);
 
-const RANDOM_CALLS = new Set(['randint', 'Math.randomRange', 'tiles.getRandomTileByType', 'tiles.placeOnRandomTile']);
+const RANDOM_CALLS = new Set(['randint', 'Math.randomRange', 'Math.percentChance', 'tiles.getRandomTileByType', 'tiles.placeOnRandomTile']);
 
 const INFO_VALUE_CALLS = new Map([
     ['info.score', ['game_info_value', 'SCORE', 'number']], ['info.life', ['game_info_value', 'LIFE', 'number']],
@@ -550,9 +555,53 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         return emitAnimation(node.elements.map(image => imageReference(image, MAX_SPRITE_IMAGE)));
     };
+    function coordinateOperand (node, scope) {
+        if (ts.isParenthesizedExpression(node)) return coordinateOperand(node.expression, scope);
+        if (ts.isNumericLiteral(node)) return !Number.isInteger(Number(node.text));
+        if (ts.isPropertyAccessExpression(node)) return COORDINATES.has(spriteMember(node, scope)?.member);
+        if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
+            return coordinateOperand(node.operand, scope);
+        }
+        if (!ts.isBinaryExpression(node)) return false;
+        const operator = name(node.operatorToken);
+        return operator === '/' || COORDINATE_ARITHMETIC.has(operator) &&
+            (coordinateOperand(node.left, scope) || coordinateOperand(node.right, scope));
+    }
+
+    function coordinateExpression (node, scope) {
+        if (!coordinateOperand(node, scope)) return `(double)(${integerExpression(node, scope)})`;
+        if (ts.isParenthesizedExpression(node)) return coordinateExpression(node.expression, scope);
+        if (ts.isNumericLiteral(node)) {
+            const literal = Number(node.text);
+            if (!Number.isFinite(literal)) refuse(node, 'Expected a finite Arcade number.');
+            return String(literal);
+        }
+        if (ts.isPrefixUnaryExpression(node)) return `-(${coordinateExpression(node.operand, scope)})`;
+        if (ts.isPropertyAccessExpression(node)) {
+            const {slot, member} = spriteMember(node, scope);
+            return `game_sprite_coordinate(${slot}, ARCADE_COORD_${member.toUpperCase()})`;
+        }
+        return orderedCoordinates([node.left, node.right], scope,
+            ([left, right]) => `((${left}) ${name(node.operatorToken)} (${right}))`);
+    }
+
+    function orderedCoordinates (nodes, scope, emit) {
+        return sequence(nodes, nodes.map(node => ({type: 'real', code: coordinateExpression(node, scope)})), emit);
+    }
+
+    function coordinateCall (form, scope, integerCall, preciseCall) {
+        const nodes = call(form, 2);
+        return nodes.some(node => coordinateOperand(node, scope)) ?
+            orderedCoordinates(nodes, scope, preciseCall) : orderedIntegers(nodes, scope, integerCall);
+    }
+
     function arcadeExpression (form, scope) {
         if (ts.isBinaryExpression(form)) {
-            const compare = COUNTDOWN_COMPARISONS.get(name(form.operatorToken));
+            const operator = name(form.operatorToken);
+            if (operator === '|' && ts.isNumericLiteral(form.right) && Number(form.right.text) === 0) {
+                return {type: 'number', code: `game_to_int32(${coordinateExpression(form.left, scope)})`};
+            }
+            const compare = COUNTDOWN_COMPARISONS.get(operator);
             if (compare === '==' || compare === '!=') {
                 const candidate = form.right.kind === ts.SyntaxKind.NullKeyword ? form.left :
                     form.left.kind === ts.SyntaxKind.NullKeyword ? form.right : null;
@@ -567,7 +616,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             const comparison = COUNTDOWN_COMPARISONS.get(form.operatorToken.getText(file));
             if (!comparison) return null;
             const leftTimer = bareCountdown(form.left), rightTimer = bareCountdown(form.right);
-            if (!leftTimer && !rightTimer) return null;
+            if (!leftTimer && !rightTimer) {
+                const args = [form.left, form.right];
+                if (!args.some(node => coordinateOperand(node, scope))) return null;
+                return {type: 'boolean', code: orderedCoordinates(args, scope,
+                    ([left, right]) => `((${left}) ${comparison} (${right}))`)};
+            }
             const left = leftTimer ? 'game_info_countdown_ms()' : countdownMilliseconds(form.left, scope);
             const right = rightTimer ? 'game_info_countdown_ms()' : countdownMilliseconds(form.right, scope);
             return {type: 'boolean', code: sequence([form.left, form.right], [
@@ -695,6 +749,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             return {type: 'number', code: orderedIntegers(nodes, scope, args =>
                 `${helper}(${[...args, ...(diagnostic ? ['__FILE__', '__LINE__'] : [])].join(', ')})`)};
         }
+        if (api === 'Math.percentChance') {
+            const [percentage] = call(form, 1);
+            return {type: 'boolean', code: `game_percent_chance(${coordinateExpression(percentage, scope)})`};
+        }
+        if (api === 'Math.constrain') {
+            return {type: 'number', code: orderedIntegers(call(form, 3), scope,
+                args => `arcade_constrain(${args.join(', ')})`)};
+        }
         if (api === 'randint' || api === 'Math.randomRange') {
             return {type: 'number', code: orderedIntegers(call(form, 2), scope, args => `game_randint(${args.join(', ')})`)};
         }
@@ -733,7 +795,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             const edge = EDGES.get(target?.member);
             if (edge) return {type: 'number', code: `game_sprite_edge_rounded(${target.slot}, ${edge}, ${rounding})`};
             if (target?.member !== 'x' && target?.member !== 'y') {
-                refuse(coordinate, 'Round a named Arcade sprite coordinate or velocity.');
+                return {type: 'number', code:
+                    `game_number_round(${coordinateExpression(coordinate, scope)}, ${rounding}, __FILE__, __LINE__)`};
             }
             return {type: 'number', code:
                 `game_sprite_center(${target.slot}, ${target.member === 'x'}, ${rounding})`};
@@ -747,6 +810,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             call(form, 0);
             return {type: 'boolean', code: `game_button_pressed(ARCADE_BUTTON_${button.toUpperCase()})`};
         }
+        if (target?.member === 'isHittingTile') {
+            const [direction] = call(form, 1);
+            const match = /^CollisionDirection\.(Left|Right|Top|Bottom)$/.exec(name(direction));
+            if (!match) refuse(direction, 'Use an Arcade CollisionDirection for a tile collision query.');
+            return {type: 'boolean', code: `game_is_hitting_tile(${target.slot}, ARCADE_EDGE_${match[1].toUpperCase()})`};
+        }
         if (target?.member !== 'overlapsWith') return null;
         const [other] = call(form, 1);
         const slot = ts.isIdentifier(other) ? spriteSlot(other.text) : undefined;
@@ -759,10 +828,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (!target) return null;
         const operator = operation.operatorToken.kind;
         if (target.status && ['value', 'max'].includes(target.member)) {
-            const modes = new Map([[ts.SyntaxKind.EqualsToken, 0], [ts.SyntaxKind.PlusEqualsToken, 1],
-                [ts.SyntaxKind.MinusEqualsToken, -1]]);
-            if (!modes.has(operator)) refuse(operation, 'Assign or increment a status bar value with =, += or -=.');
-            return `game_write_status(${target.slot}, ${target.member === 'max'}, ${integerExpression(operation.right, scope)}, ${modes.get(operator)});`;
+            if (!ASSIGN_MODE.has(operator)) refuse(operation, 'Assign or increment a status bar value with =, += or -=.');
+            return `game_write_status(${target.slot}, ${target.member === 'max'}, ${integerExpression(operation.right, scope)}, ${ASSIGN_MODE.get(operator)});`;
         }
         if (target.member === 'lifespan') {
             if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite lifespan with =.');
@@ -773,8 +840,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (target.member === 'vx' || target.member === 'vy') {
             if (contact) refuse(operation, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
-            if (operator !== ts.SyntaxKind.EqualsToken) refuse(operation, 'Assign an integer Arcade sprite velocity with =.');
-            return `game_set_velocity_axis(${target.slot}, ${target.member === 'vx'}, ${integerExpression(operation.right, scope)});`;
+            if (!ASSIGN_MODE.has(operator)) refuse(operation, 'Use =, += or -= to change this Arcade sprite velocity.');
+            if (operator === ts.SyntaxKind.EqualsToken && !coordinateOperand(operation.right, scope)) {
+                return `game_set_velocity_axis(${target.slot}, ${target.member === 'vx'}, ${integerExpression(operation.right, scope)});`;
+            }
+            return writeCoordinate(target, operation, scope);
         }
         if (/^[af][xy]$/.test(target.member)) {
             if (contact) refuse(operation, `Change sprite acceleration or friction outside the synchronous ${contact.kind} callback.`);
@@ -788,6 +858,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             operator !== ts.SyntaxKind.MinusEqualsToken) {
             refuse(operation, 'Use =, += or -= to change this Arcade sprite coordinate.');
         }
+        if (coordinateOperand(operation.right, scope)) return writeCoordinate(target, operation, scope);
         const amount = integerExpression(operation.right, scope);
         const horizontal = ['x', 'left', 'right'].includes(target.member);
         if (operator === ts.SyntaxKind.EqualsToken) {
@@ -797,6 +868,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const step = operator === ts.SyntaxKind.MinusEqualsToken ? `-(int64_t)(${amount})` : amount;
         return `game_move(${target.slot}, ${horizontal ? `${step}, 0` : `0, ${step}`});`;
     };
+    const writeCoordinate = (target, operation, scope) =>
+        `game_write_coordinate(${target.slot}, ARCADE_COORD_${target.member.toUpperCase()}, ${coordinateExpression(operation.right, scope)}, ${ASSIGN_MODE.get(operation.operatorToken.kind)});`;
     const projectTilemap = (form, fresh) => {
         if (!ts.isNoSubstitutionTemplateLiteral(form.template)) refuse(form, 'Expected a literal Arcade project tilemap name.');
         const key = form.template.text.trim();
@@ -1063,7 +1136,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
                 imageCall(image, 'game_backdrop');
         }
         if (api === 'scene.centerCameraAt') {
-            return orderedIntegers(call(form, 2), scope, args => `game_camera_at(${args.join(', ')})`) + ';';
+            return coordinateCall(form, scope, args => `game_camera_at(${args.join(', ')})`,
+                args => `game_camera_precise(${args.join(', ')})`) + ';';
         }
         if (api === 'scene.cameraShake') {
             if (form.arguments.length > 2) refuse(form, 'Expected optional Arcade camera shake amplitude and duration.');
@@ -1108,11 +1182,13 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (target?.member === 'setVelocity') {
             if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
-            return orderedIntegers(call(form, 2), scope, args => `game_set_velocity(${target.slot}, ${args.join(', ')})`) + ';';
+            return coordinateCall(form, scope, args => `game_set_velocity(${target.slot}, ${args.join(', ')})`,
+                args => `game_velocity_precise(${target.slot}, ${args.join(', ')})`) + ';';
         }
         if (target?.member === 'setPosition') {
             if (contact) refuse(form, `Move sprites outside the synchronous ${contact.kind} callback.`);
-            return orderedIntegers(call(form, 2), scope, args => `game_position(${target.slot}, ${args.join(', ')})`) + ';';
+            return coordinateCall(form, scope, args => `game_position(${target.slot}, ${args.join(', ')})`,
+                args => `game_position_precise(${target.slot}, ${args.join(', ')})`) + ';';
         }
         if (target?.member === 'setImage') {
             const [image] = call(form, 1);
@@ -1582,8 +1658,8 @@ arcade_resume_${step}:;`);
     }
 
     function braced (block, scope, callback, inLoop, fiber) {
-        if (!ts.isBlock(block)) refuse(block, 'Use braces for Arcade conditional branches.');
-        return body(statements(block, new Map(scope), callback, false, inLoop, fiber));
+        const branch = ts.isBlock(block) ? block : {statements: [block]};
+        return body(statements(branch, new Map(scope), callback, false, inLoop, fiber));
     }
 
     function body (lines) {
@@ -1667,18 +1743,24 @@ arcade_resume_${step}:;`);
         }
         const effects = (list, allowTone) => statements({statements: list}, new Map(globals), true, allowTone);
         const active = handler.ready ? [`if (!${handler.ready}) return;`] : [];
-        const code = [functionCode(segments.at(-1)?.resume || symbol,
-            [...(segments.length ? [] : active), ...dispatch(effects(current, true))])];
-        if (segments.length) code[0] = 'static ' + code[0];
+        if (!segments.length) return [functionCode(symbol, [...active, ...dispatch(effects(current, true))])];
+        const entry = symbol + '_entry';
+        const queue = symbol + '_queue';
+        const code = [
+            `static struct arcade_button_queue ${queue};`,
+            `static void ${entry}(void);`,
+            'static ' + functionCode(segments.at(-1).resume, [
+                ...dispatch(effects(current, true)),
+                `if (game_button_event_continue(&${queue})) ${entry}();`
+            ])
+        ];
         for (let index = segments.length - 1; index >= 0; index--) {
             const {current: preceding, resume, statement} = segments[index];
-            const entry = segments[index - 1]?.resume || symbol;
-            code.push((index ? 'static ' : '') + functionCode(entry, [
-                ...(index ? [] : active), ...dispatch([
-                    ...effects(preceding, false), located(statement, suspensionCall(statement.expression, resume))
-                ])
-            ]));
+            code.push('static ' + functionCode(segments[index - 1]?.resume || entry, dispatch([
+                ...effects(preceding, false), located(statement, suspensionCall(statement.expression, resume))
+            ])));
         }
+        code.push(functionCode(symbol, [...active, `if (game_button_event_enter(&${queue})) ${entry}();`]));
         return code;
     };
     const controllerHandlers = [...BUTTONS.values()].flatMap(button => [button, button + '_released']).flatMap(lowerButton);

@@ -46,7 +46,7 @@ static struct arcade_sprite {
     int32_t kind, z;
     int32_t lifespan_ms;
     bool has_lifespan;
-    unsigned flags;
+    unsigned flags, obstacles;
     bool alive, clipping, destroying;
     struct image_animation animation;
 } sprites[MAX_SPRITES];
@@ -377,6 +377,12 @@ int32_t game_randint(int32_t first, int32_t second) {
     return (int32_t)(minimum + (int64_t)(arcade_random() * (maximum - minimum + 1)));
 }
 
+bool game_percent_chance(double percentage) {
+    if (percentage >= 100) return true;
+    if (percentage <= 0) return false;
+    return game_randint(0, 99) < percentage;
+}
+
 static void update_camera(void) {
     update_camera_follow();
     camera.draw_x = camera.x;
@@ -420,6 +426,14 @@ void game_camera_shake(int32_t amplitude, int32_t duration) {
 void game_camera_at(int32_t x, int32_t y) {
     camera.follow = -1;
     set_camera_offset((int64_t)x - WIDTH / 2, (int64_t)y - HEIGHT / 2);
+}
+
+void game_camera_precise(double x, double y) {
+    if (!isfinite(x) || !isfinite(y) || fabs(x) > INT32_MAX || fabs(y) > INT32_MAX) {
+        SDL_SetError("Arcade camera target is outside the guarded coordinate range");
+        fail("Center Arcade camera");
+    }
+    game_camera_at((int32_t)floor(x), (int32_t)floor(y));
 }
 
 void game_set_tilemap(struct arcade_tilemap *map) {
@@ -1088,6 +1102,9 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
         hits[count++] = (struct wall_hit){(int32_t)column, (int32_t)row};
     }
     if (!count) return WALL_NONE;
+    const enum arcade_edge direction = horizontal ? (forward ? ARCADE_EDGE_RIGHT : ARCADE_EDGE_LEFT) :
+        (forward ? ARCADE_EDGE_BOTTOM : ARCADE_EDGE_TOP);
+    sprite->obstacles |= 1u << direction;
     const int64_t start = forward ? axis_cell * map->size - far - 1 : (axis_cell + 1) * map->size - near;
     if (horizontal) sprite->x_fp = SUBPIXELS * start + sprite->width * HALF_PIXEL;
     else sprite->y_fp = SUBPIXELS * start + sprite->height * HALF_PIXEL;
@@ -1192,6 +1209,28 @@ static int32_t project_fixed(int64_t fixed, enum arcade_rounding rounding) {
 int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding) {
     const struct arcade_sprite *sprite = &sprites[slot];
     return project_fixed(horizontal ? sprite->x_fp : sprite->y_fp, rounding);
+}
+
+bool game_is_hitting_tile(unsigned slot, enum arcade_edge edge) {
+    return (sprites[slot].obstacles & (1u << edge)) != 0;
+}
+
+int32_t game_number_round(double value, enum arcade_rounding rounding, const char *source, int line) {
+    const double lower = floor(value);
+    const double rounded = rounding == ARCADE_CEIL ? ceil(value) :
+        rounding == ARCADE_ROUND && value - lower >= 0.5 ? lower + 1 : lower;
+    if (!isfinite(rounded) || rounded < INT32_MIN || rounded > INT32_MAX) {
+        fprintf(stderr, "%s:%d: Rounded Arcade number is outside the signed 32-bit range.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return (int32_t)rounded;
+}
+
+int32_t game_to_int32(double value) {
+    if (!isfinite(value)) return 0;
+    double bits = fmod(trunc(value), 4294967296.0);
+    if (bits < 0) bits += 4294967296.0;
+    return (int32_t)(bits > INT32_MAX ? bits - 4294967296.0 : bits);
 }
 
 static bool horizontal_edge(enum arcade_edge edge) {
@@ -1330,6 +1369,64 @@ int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade
     return project_fixed(velocity_fixed(slot, horizontal), rounding);
 }
 
+double game_sprite_coordinate(unsigned slot, enum arcade_coordinate coordinate) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    switch (coordinate) {
+    case ARCADE_COORD_X: return sprite->x_fp / (double)SUBPIXELS;
+    case ARCADE_COORD_Y: return sprite->y_fp / (double)SUBPIXELS;
+    case ARCADE_COORD_VX: return sprite->vx_fp / (double)SUBPIXELS;
+    case ARCADE_COORD_VY: return sprite->vy_fp / (double)SUBPIXELS;
+    default: return sprite_edge_fixed(slot, (enum arcade_edge)(coordinate - ARCADE_COORD_LEFT)) / (double)SUBPIXELS;
+    }
+}
+
+static int64_t precise_fixed(double value) {
+    if (!isfinite(value) || fabs(value) > POSITION_LIMIT + 64) {
+        SDL_SetError("Arcade coordinate or velocity is outside the guarded fixed-point range");
+        fail("Write Arcade sprite position or velocity");
+    }
+    return (int64_t)(value * SUBPIXELS);
+}
+
+void game_position_precise(unsigned slot, double x, double y) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    const int64_t half_width = sprite->width * HALF_PIXEL;
+    const int64_t half_height = sprite->height * HALF_PIXEL;
+    move_sprite(slot, precise_fixed(x - sprite->width / 2.0) + half_width,
+        precise_fixed(y - sprite->height / 2.0) + half_height);
+}
+
+static int32_t precise_speed(double value) {
+    if (!isfinite(value) || fabs(value) > POSITION_LIMIT) {
+        SDL_SetError("Arcade velocity is outside the guarded fixed-point range");
+        fail("Set Arcade sprite velocity");
+    }
+    return (int32_t)(value * SUBPIXELS);
+}
+
+void game_velocity_precise(unsigned slot, double x, double y) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    sprite->vx_fp = precise_speed(x);
+    sprite->vy_fp = precise_speed(y);
+}
+
+void game_write_coordinate(unsigned slot, enum arcade_coordinate coordinate, double value, int adjustment) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    if (adjustment) value = game_sprite_coordinate(slot, coordinate) + adjustment * value;
+    if (coordinate == ARCADE_COORD_VX || coordinate == ARCADE_COORD_VY) {
+        const int32_t fixed = precise_speed(value);
+        if (coordinate == ARCADE_COORD_VX) sprite->vx_fp = fixed;
+        else sprite->vy_fp = fixed;
+        return;
+    }
+    const bool horizontal = coordinate == ARCADE_COORD_X || coordinate == ARCADE_COORD_LEFT || coordinate == ARCADE_COORD_RIGHT;
+    const int size = horizontal ? sprite->width : sprite->height;
+    if (coordinate == ARCADE_COORD_X || coordinate == ARCADE_COORD_Y) value -= size / 2.0;
+    else if (coordinate == ARCADE_COORD_RIGHT || coordinate == ARCADE_COORD_BOTTOM) value -= size;
+    const int64_t center = precise_fixed(value) + size * HALF_PIXEL;
+    move_sprite(slot, horizontal ? center : sprite->x_fp, horizontal ? sprite->y_fp : center);
+}
+
 void game_control_sprite(unsigned slot, int32_t x, int32_t y) {
     if (slot >= MAX_SPRITES || !sprites[slot].alive) return;
     struct arcade_sprite *sprite = &sprites[slot];
@@ -1432,6 +1529,7 @@ static uint32_t update_velocity(uint64_t delta) {
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         struct arcade_sprite *sprite = &sprites[slot];
+        if (sprite->vx_fp || sprite->vy_fp) sprite->obstacles = 0;
         if (!sprite->vx_fp && !sprite->vy_fp && !sprite->ax_fp && !sprite->ay_fp && !has_screen_edges(sprite) &&
             !watches_overlap(sprite->kind) && !(tilemap && watches_tile_overlap(sprite->kind))) continue;
         const int dx = integrate_axis(&sprite->vx_fp, sprite->ax_fp, sprite->fx_fp, millis);
@@ -2751,13 +2849,33 @@ static void destroy_offscreen_sprites(void) {
 }
 
 enum { MAX_FIBERS = 64, MAX_QUEUED_CONTROLLER_EVENTS = 6 };
+bool game_button_event_enter(struct arcade_button_queue *queue) {
+    if (hud.game_over) return false;
+    if (queue->active) {
+        if (queue->pending < MAX_QUEUED_CONTROLLER_EVENTS) queue->pending++;
+        return false;
+    }
+    queue->active = true;
+    return true;
+}
+
+bool game_button_event_continue(struct arcade_button_queue *queue) {
+    if (!hud.game_over && queue->pending) {
+        queue->pending--;
+        return true;
+    }
+    *queue = (struct arcade_button_queue){0};
+    return false;
+}
+
 struct arcade_fiber {
     void (*run)(struct arcade_fiber *);
     void (*continuation)(void);
     void *locals;
     size_t local_size;
     uint64_t due, order;
-    unsigned step, pending;
+    unsigned step;
+    struct arcade_button_queue queue;
     bool repeat, after_frame, controller;
 };
 static struct arcade_fiber fibers[MAX_FIBERS];
@@ -2784,7 +2902,7 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
         for (unsigned index = 0; index < MAX_FIBERS; index++) {
             struct arcade_fiber *active = &fibers[index];
             if (active->controller && active->run == run) {
-                if (active->pending < MAX_QUEUED_CONTROLLER_EVENTS) active->pending++;
+                game_button_event_enter(&active->queue);
                 return;
             }
         }
@@ -2795,8 +2913,10 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
         fputs("Unable to allocate Arcade fiber locals.\n", stderr);
         exit(EXIT_FAILURE);
     }
-    if (immediate) run(fiber);
-    else schedule_fiber(fiber, clock_millis, true);
+    if (immediate) {
+        game_button_event_enter(&fiber->queue);
+        run(fiber);
+    } else schedule_fiber(fiber, clock_millis, true);
 }
 
 void *game_fiber_locals(const struct arcade_fiber *fiber) {
@@ -2818,18 +2938,14 @@ static void release_fiber(struct arcade_fiber *fiber) {
 }
 
 void game_fiber_complete(struct arcade_fiber *fiber) {
-    if (hud.game_over || (!fiber->repeat && !fiber->pending)) {
+    if (hud.game_over || (!fiber->repeat && (!fiber->controller || !game_button_event_continue(&fiber->queue)))) {
         release_fiber(fiber);
         return;
     }
     fiber->step = 0;
     if (fiber->locals) memset(fiber->locals, 0, fiber->local_size);
-    if (fiber->controller) {
-        fiber->pending--;
-        fiber->run(fiber);
-    } else {
-        schedule_fiber(fiber, clock_millis + (fiber->after_frame ? FRAME_PERIOD_MS : 0), true);
-    }
+    if (fiber->controller) fiber->run(fiber);
+    else schedule_fiber(fiber, clock_millis + (fiber->after_frame ? FRAME_PERIOD_MS : 0), true);
 }
 
 void game_pause_then(int32_t millis, void (*resume)(void)) {

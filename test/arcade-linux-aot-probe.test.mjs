@@ -29,7 +29,7 @@ test('the Arcade probe refuses unsupported operations at the authored location',
         /game\.ts:12:5 Expected an Arcade call with 1 argument/);
     assert.throws(() => lowerArcadeProbe(source.replace('ControllerButtonEvent.Pressed', 'ControllerButtonEvent.Repeated')),
         /game\.ts:11:26 Use a Pressed or Released controller event/);
-    assert.throws(() => lowerArcadeProbe(source.replace('30, 60', 'cursor.x, 60')), /A sprite center can be fractional/);
+    assert.throws(() => lowerArcadeProbe(source.replace('30, 60', 'true, 60')), /Expected an Arcade number value/);
     assert.throws(() => lowerArcadeProbe(source.replace('2 5 5 2', '2 5 2')), /Expected a rectangular Arcade image/);
 });
 
@@ -55,7 +55,6 @@ for (const [label, before, after, diagnostic] of [
     ['mutated const', 'moves += 1', 'step += 1', /“step” is a const value/],
     ['mixed comparison', 'moves === 0', 'moves === true', /Expected an Arcade number value/],
     ['unsupported division', 'multiplier * step', 'multiplier / step', /supported integer or Boolean expression/],
-    ['unbraced branch', 'if (boosted) {\n        moveBy(-2, false)\n    }', 'if (boosted) moveBy(-2, false);', /Use braces/],
     ['procedural recursion', 'let distance = multiplier * step', 'moveBy(multiplier, alongY)', /Procedure calls are available only in button or periodic callbacks/],
     ['shadowed global', 'let distance = multiplier * step', 'let moves = multiplier * step', /“moves” is already in scope/]
 ]) {
@@ -371,8 +370,8 @@ test('Arcade coordinate expressions preserve half-pixel state until the authored
     assert.match(result, /game_sprite_center\(0, false, ARCADE_CEIL\)/);
     assert.match(result, /game_sprite_center\(0, true, ARCADE_ROUND\)/);
     assert.match(result, /game_move\(0, -\(int64_t\)\(game_sprite_size\(0, true\)\), 0\)/);
-    assert.throws(() => lowerArcadeProbe(source.replace('Math.round(hero.x)', 'hero.x'), 'coordinate-game.ts'),
-        /coordinate-game\.ts:\d+:\d+ A sprite center can be fractional/);
+    assert.match(lowerArcadeProbe(source.replace('Math.round(hero.x)', 'hero.x'), 'coordinate-game.ts'),
+        /game_write_coordinate\(0, ARCADE_COORD_Y, .*game_sprite_coordinate\(0, ARCADE_COORD_X\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('hero.x -= hero.width', 'hero.x *= hero.width'), 'coordinate-game.ts'),
         /coordinate-game\.ts:\d+:\d+ Use =, \+= or -=/);
     assert.throws(() => lowerArcadeProbe(source.replace('hero.setPosition(originX, originY)', 'hero.setPosition(true, originY)'),
@@ -448,7 +447,7 @@ test('Arcade velocity lowers integer setters and reads for an admitted scene', a
     const result = lowerArcadeProbe(source, 'velocity-game.ts');
     assert.match(result, /game_set_velocity\(0, value_\d+, -23\)/);
     assert.match(result, /game_set_velocity_axis\(0, false, 0\)/);
-    assert.match(result, /game_sprite_velocity\(0, true, __FILE__, __LINE__\)/);
+    assert.match(result, /game_sprite_coordinate\(0, ARCADE_COORD_VX\)/);
     assert.doesNotThrow(() => lowerArcadeProbe(`tiles.setCurrentTilemap(${oneTile})\n` + source, 'velocity-game.ts'));
     const registeredOverlap = source +
         '\nlet rival = sprites.create(img`2`, SpriteKind.Enemy)' +
@@ -463,7 +462,7 @@ test('Arcade velocity and wall contact coexist without reentrant velocity change
     const result = lowerArcadeProbe(source, 'velocity-walls-game.ts');
     assert.match(result, /game_set_velocity\(0, 160, 70\)/);
     assert.match(result, /game_set_wall\(game_tile_location\(5, 3\), false\)/);
-    assert.match(result, /game_sprite_velocity\(0, true, __FILE__, __LINE__\)/);
+    assert.match(result, /game_sprite_coordinate\(0, ARCADE_COORD_VX\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('verticalHit = true', 'target.vx = 0'), 'velocity-walls-game.ts'),
         /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous wall callback/);
     assert.throws(() => lowerArcadeProbe(source.replace('collected = true', 'target.setVelocity(1, 0)'), 'velocity-walls-game.ts'),
@@ -555,7 +554,7 @@ test('Arcade wall handlers receive the triggering sprite and preserve multiple r
     const result = lowerArcadeProbe(source, 'wall-registrations-game.ts');
     const registrations = [...result.matchAll(/game_register_wall_hit\((\d+), arcade_wall_hit_(\d+)\)/g)];
     assert.deepEqual(registrations.map(match => match.slice(1).map(Number)), [[1000, 0], [1000, 1], [1, 2], [1, 3]]);
-    assert.match(result, /game_sprite_velocity\(wall_slot, true, __FILE__, __LINE__\)/);
+    assert.match(result, /game_sprite_coordinate\(wall_slot, ARCADE_COORD_VX\)/);
     assert.match(result, /game_image\(wall_slot, 4, 4, pixels\)/);
     assert.match(result, /game_destroy\(wall_slot\)/);
 });
@@ -728,7 +727,7 @@ test('sprite and tile queries lower to the Linux host and use live sprite kinds'
     const generated = lowerArcadeProbe(spriteTileQuerySource, 'sprite-tile-query-game.ts');
     for (const fragment of [
         'game_screen_dimension(true)', 'game_screen_dimension(false)',
-        'game_set_edge(0, ARCADE_EDGE_LEFT, 24)', 'game_sprite_edge(0, ARCADE_EDGE_TOP',
+        'game_set_edge(0, ARCADE_EDGE_LEFT, 24)', 'game_sprite_coordinate(0, ARCADE_COORD_TOP)',
         'game_sprite_edge_rounded(3, ARCADE_EDGE_RIGHT', 'game_sprite_z(0)', 'game_sprite_lifespan(0',
         'game_count_sprites(1002)', 'game_destroy_sprites(1002)',
         'game_randint(9, 4)', 'game_randint(1, 1)', 'game_background_color()',
@@ -1093,4 +1092,41 @@ test('Arcade lowers cooperative loop waits and per-invocation locals into a resu
 test('Arcade guards frame callbacks from cooperative suspension at the authored line', () => {
     assert.throws(() => lowerArcadeProbe('game.onUpdate(() => { pause(20) })', 'fiber.ts'),
         /fiber\.ts:1:23 Pause is supported in startup, controller and background scripts/);
+});
+
+test('Arcade lowers spatial expressions while retaining checked integer bindings', () => {
+    const source = `
+        const actor = sprites.create(img\`2 2 2\`, SpriteKind.Player)
+        actor.setPosition(20.5, 37.25)
+        actor.vx += 2.5
+        actor.right = actor.left + 5.25
+        const bucket = Math.floor(actor.x / 2)
+        const wrapped = (-3.75) | 0
+        if (actor.right > 20.25) actor.y = bucket + wrapped
+        else if (actor.isHittingTile(CollisionDirection.Bottom)) actor.vy -= 1
+    `;
+    const c = lowerArcadeProbe(source, 'gameplay.ts');
+    assert.match(c, /game_position_precise\(0, 20\.5, 37\.25\)/);
+    assert.match(c, /game_write_coordinate\(0, ARCADE_COORD_VX, 2\.5, 1\)/);
+    assert.match(c, /game_write_coordinate\(0, ARCADE_COORD_RIGHT, .*game_sprite_coordinate\(0, ARCADE_COORD_LEFT\)/);
+    assert.match(c, /game_number_round\(.*game_sprite_coordinate\(0, ARCADE_COORD_X\)/);
+    assert.match(c, /game_to_int32\(-\(3\.75\)\)/);
+    assert.match(c, /game_is_hitting_tile\(0, ARCADE_EDGE_BOTTOM\)/);
+    assert.throws(() => lowerArcadeProbe('const number = 1.25', 'gameplay.ts'), /signed 32-bit integer literal/);
+});
+
+test('Arcade queues controller events for handlers that suspend on music or dialogs', () => {
+    const source = `
+        controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
+            music.play(music.tonePlayable(440, 80), music.PlaybackMode.UntilDone)
+        })
+        controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
+            game.showLongText("A message", DialogLayout.Bottom)
+        })
+    `;
+    const c = lowerArcadeProbe(source, 'queued.ts');
+    for (const button of ['a', 'b']) {
+        assert.ok(c.includes(`game_button_event_enter(&arcade_${button}_queue)`));
+        assert.ok(c.includes(`game_button_event_continue(&arcade_${button}_queue)`));
+    }
 });

@@ -161,6 +161,19 @@ void game_status_flag(unsigned slot, unsigned flag, bool enabled);
 int32_t game_status_value(unsigned slot, bool maximum);
 void game_write_status(unsigned slot, bool maximum, int32_t value, int adjustment);
 void game_register_status(int32_t kind, int comparison, bool percentage, int32_t threshold, void (*callback)(unsigned));
+enum arcade_coordinate {
+    ARCADE_COORD_X, ARCADE_COORD_Y, ARCADE_COORD_LEFT, ARCADE_COORD_RIGHT,
+    ARCADE_COORD_TOP, ARCADE_COORD_BOTTOM, ARCADE_COORD_VX, ARCADE_COORD_VY
+};
+double game_sprite_coordinate(unsigned slot, enum arcade_coordinate coordinate);
+void game_position_precise(unsigned slot, double x, double y);
+void game_write_coordinate(unsigned slot, enum arcade_coordinate coordinate, double value, int adjustment);
+void game_velocity_precise(unsigned slot, double x, double y);
+void game_camera_precise(double x, double y);
+bool game_is_hitting_tile(unsigned slot, enum arcade_edge edge);
+bool game_percent_chance(double percentage);
+int32_t game_number_round(double value, enum arcade_rounding rounding, const char *source, int line);
+int32_t game_to_int32(double value);
 int32_t game_sprite_edge(unsigned slot, enum arcade_edge edge, const char *source, int line);
 int32_t game_sprite_edge_rounded(unsigned slot, enum arcade_edge edge, enum arcade_rounding rounding);
 void game_set_edge(unsigned slot, enum arcade_edge edge, int32_t coordinate);
@@ -217,6 +230,9 @@ void game_info_stop_timer(void);
 int64_t game_info_countdown_ms(void);
 int32_t game_info_countdown(enum arcade_rounding rounding, const char *source, int line);
 
+struct arcade_button_queue { unsigned pending; bool active; };
+bool game_button_event_enter(struct arcade_button_queue *queue);
+bool game_button_event_continue(struct arcade_button_queue *queue);
 struct arcade_fiber;
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate);
 void *game_fiber_locals(const struct arcade_fiber *fiber);

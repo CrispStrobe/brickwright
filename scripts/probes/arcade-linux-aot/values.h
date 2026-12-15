@@ -42,6 +42,10 @@ static inline int32_t arcade_max(int32_t a, int32_t b) {
     return a > b ? a : b;
 }
 
+static inline int32_t arcade_constrain(int32_t value, int32_t low, int32_t high) {
+    return value < low ? low : value > high ? high : value;
+}
+
 enum { ARCADE_LOOP_LIMIT = 10000 };
 
 static inline void arcade_loop_step(unsigned *remaining, const char *source, int line) {
