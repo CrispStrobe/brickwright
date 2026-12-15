@@ -20,6 +20,7 @@ on:
       - 'scripts/spike-runtime-key.mjs'
       - 'scripts/lib/spike-runtime-key.mjs'
       - 'scripts/prepare-spike-nuttx-package.mjs'
+      - 'scripts/data/renode-notices/mono-unix-pinned-license'
       - 'scripts/lib/spike-*.mjs'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
@@ -30,6 +31,7 @@ on:
       - 'scripts/spike-runtime-key.mjs'
       - 'scripts/lib/spike-runtime-key.mjs'
       - 'scripts/prepare-spike-nuttx-package.mjs'
+      - 'scripts/data/renode-notices/mono-unix-pinned-license'
       - 'scripts/lib/spike-*.mjs'
   workflow_dispatch:
 

@@ -7,6 +7,7 @@
   "recipe": [
     ".github/workflows/spike-runtime-build.yml",
     ".github/workflows/spike-runtime-release.yml",
-    "scripts/prepare-spike-nuttx-package.mjs"
+    "scripts/prepare-spike-nuttx-package.mjs",
+    "scripts/data/renode-notices/mono-unix-pinned-license"
   ]
 }

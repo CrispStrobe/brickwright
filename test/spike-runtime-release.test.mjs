@@ -194,6 +194,11 @@ test('workflows: one source of pins, pinned actions, least privilege, pre-releas
     assert.match(release, /github\.event\.pull_request\.draft != true/);
     for (const asset of [SUMS_ASSET, MANIFEST_ASSET, NUTTX_ASSET, ...Object.values(PLATFORMS)]) assert.ok(release.includes(asset), asset);
     assert.match(build, /tools\/check_ti_free_image\.py/, 'the TI-free image gate stays in the build');
+    const monoNotice = 'scripts/data/renode-notices/mono-unix-pinned-license';
+    assert.ok(pins.recipe.includes(monoNotice));
+    assert.ok(release.includes(`'${monoNotice}'`));
+    assert.ok(build.includes(monoNotice));
+    assert.match(build, /requireRuntimeNotices\(readdirSync\(notices\)\)/);
     // release.yml: download first, build only on a miss, tauri waits for whichever ran.
     assert.ok(app.indexOf('\n  spike-runtime:\n') < app.indexOf('\n  spike-build:\n'));
     assert.match(app, /node scripts\/fetch-spike-runtime\.mjs --platform macos-arm64/);
