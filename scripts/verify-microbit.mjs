@@ -315,6 +315,9 @@ async function verify () {
         const sensorExample = gallery.locator('[data-testid="bw-catalog-item"][title="mb02-sensors"]');
         await sensorExample.waitFor({state: 'visible', timeout: 15000});
         await sensorExample.click();
+        // The editor already said DEVICE MICROBIT before the pick. The library closes once the
+        // example is loaded; until then it is modal and the device cannot be changed.
+        await gallery.waitFor({state: 'hidden'});
         await page.waitForFunction(() => Array.from(document.querySelectorAll('.cm-content'))
             .some(element => /DEVICE MICROBIT/.test(element.textContent || '')));
         pass('authored Sensor Readout example loaded as micro:bit pseudocode');
