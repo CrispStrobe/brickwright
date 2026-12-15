@@ -282,7 +282,10 @@ export const measurementInteractions = async (page, {shotsDir}) => {
     await panel.getByRole('textbox', {name: 'Name', exact: true}).fill('Chassis speed');
     await panel.getByTestId('bw-sim-lab-measurement-add').click();
     const speed = panel.getByTestId('bw-sim-lab-measurement-custom-2');
-    await tool(page, 'run');
+    // Start the world without the green flag: Run raises it once the hub is connected, and the stop that
+    // comes with it would end these motor commands whenever they were sent first.
+    await lab(page, () => window.__bwSimLab.api.start());
+    await page.waitForFunction(() => window.__bwSimLab.status === 'running', null, {timeout: 10000});
     await lab(page, () => Promise.all(['A','B'].map(p => window.__bwSimLab.api.setMotorSpeed(p, p === 'A' ? 180 : -180))));
     await page.waitForFunction(() => parseFloat(document.querySelector('[data-testid="bw-sim-lab-measurement-custom-2"] output')?.textContent) > 0.01 && window.__bwSimLab._pane.state.replayFrames >= 2, null, {timeout: 10000});
     const boxes = await page.locator('[data-testid="bw-sim-lab-measurement-overlay"] text').evaluateAll(nodes => nodes.map(n => {

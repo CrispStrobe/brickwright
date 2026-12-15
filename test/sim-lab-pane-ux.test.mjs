@@ -275,6 +275,33 @@ const galleryFixture = async ({models, artwork, onChoose = () => {}, onLesson = 
     }};
 };
 
+test('text typed before the gallery has settled still filters the Robot Lab examples', async () => {
+    const ids = ['flywheel', 'clutch'];
+    const Gallery = loadGallery(Object.fromEntries(ids.map(id => [id, {
+        topic: 'motion', description: {en: 'Test model'}, pieces: 2, motors: 0, hubs: []
+    }])));
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const cards = () => [...box.querySelectorAll('article')].map(card => card.getAttribute('data-model'));
+    const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    try {
+        // No act() around the first render: it would flush the passive effects, and the
+        // keystrokes that got lost arrive in the moment before React does that itself.
+        ReactDOM.render(React.createElement(Gallery, {models: ids.map(id => ({id, title: {en: id}})), locale: 'en',
+            onChoose() {}, onLesson() {}, onClose() {}}), box);
+        assert.deepEqual(cards(), ids);
+        const search = box.querySelector('input[type="search"]');
+        setValue.call(search, 'clutch');
+        search.dispatchEvent(new window.Event('input', {bubbles: true}));
+        await act(async () => {});
+        assert.equal(search.value, 'clutch');
+        assert.deepEqual(cards(), ['clutch']);
+    } finally {
+        act(() => { ReactDOM.unmountComponentAtNode(box); });
+        box.remove();
+    }
+});
+
 test('a failed Robot Lab gallery cover leaves its card usable and other covers visible', async () => {
     const models = ['first', 'second'].map(id => ({id, file: `${id}.ldr`, title: {en: id}}));
     const artwork = {'first.ldr': `${'a'.repeat(64)}.png`, 'second.ldr': `${'b'.repeat(64)}.png`};
