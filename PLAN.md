@@ -563,9 +563,13 @@ needs a compatible wiring, pin budget, and firmware image.
   chip-and-language combinations, all 50 Chromium picker routes, and
   nine edited CrispBASIC firmware projects.
   [Shift-register results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#shift-registers-and-seven-segment-digit-across-ten-board-choices)
-- [ ] Extend the combined GPIO and motor workbench from Pico, Pico 2,
-  STM32F030 and STM32G030 to the other six board choices. Review
-  timer and pin sharing for LED PWM and motor enable on each board.
+- [x] Add Uno, classic Nano and 65C02 to the combined GPIO and motor
+  workbench. All 15 new board and language routes have a wired replay,
+  including held-button, PWM-timer and motor-timer tests.
+  [GPIO and motor results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#gpio-and-motor-timing-on-uno-nano-and-65c02)
+- [ ] Extend the combined GPIO and motor workbench to micro:bit V2,
+  STC89C52RC and Z80/CP/M. Review timer and pin sharing for LED PWM
+  and motor enable on each board.
   A route is complete when all five languages open its schematic and
   verify button input, LED current and PWM, both motor directions,
   brake, and coast in one wired simulator run. Keep the existing

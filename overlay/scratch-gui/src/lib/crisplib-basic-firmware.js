@@ -208,7 +208,7 @@ const pico2Profiles = [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 
 
 const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']]
     .flatMap(([board, name, nameDe]) => [
-        ...['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => ({
+        ...['l293d', 'gpio-motor', 'gpio-peripherals', ...displaySensorServo].map(scenario => ({
             scenario,
             ...profileLabels(name, scenario, nameDe)
         })),
@@ -259,6 +259,7 @@ const z80Profiles = [
 }));
 
 const viaProfiles = [
+    ['gpio-motor', profileLabels('65C02 with W65C22', 'gpio-motor', '65C02 mit W65C22')],
     ['servo', profileLabels('65C02 with W65C22', 'servo', '65C02 mit W65C22')],
     ['gpio-peripherals', shiftAdcLabels('65C02 with W65C22')],
     ['keypad', profileLabels('65C02 with W65C22', 'keypad', '65C02 mit W65C22')],

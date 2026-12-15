@@ -146,7 +146,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
     for (const board of ['uno', 'nano']) {
         assert.deepEqual(options([{kind: `arduino_${board}`}]),
-            ['l293d', 'gpio-peripherals', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+            ['l293d', 'gpio-motor', 'gpio-peripherals', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
                 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
                 'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
                 '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad', 'shift-registers', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led']
@@ -195,7 +195,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'shift-registers', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led', 'l293d'].map(scenario => `z80-${scenario}`));
     assert.deepEqual(options([{kind: 'w65c02'}]),
-        ['servo', 'gpio-peripherals', 'keypad', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'shift-registers',
+        ['gpio-motor', 'servo', 'gpio-peripherals', 'keypad', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'shift-registers',
             'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led',
             'bmp280', 'lcd20', 'oled-text', 'sh1106-text', 'pcf8574', 'mcp4725',
             'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',

@@ -3155,3 +3155,19 @@ the shared card. Nine edited CrispBASIC ZIPs rebuilt and replayed after
 firmware import.
 [Wiring and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/shift-registers-workbench.md) ·
 [Firmware hashes and results](https://github.com/CrispStrobe/CrispLib/blob/main/reports/shift-registers-workbench-qualification.md)
+
+### GPIO and motor timing on Uno, Nano and 65C02
+
+The common Circuit lesson now has seven native board choices. Uno and
+Nano share five ATmega328P images and use separate schematics. On
+65C02, ACK BASIC and ACK Pascal use the G-Pascal VIA preset. CrispBASIC,
+CrispLogo and Cowgol use Eater.
+
+Each of the 15 new routes passed two cold boots, a held-button run
+and timer stalls during the LED pulse and forward motion. The replays
+measured LED current and pulse duration, both motor directions, brake,
+coast, and enable before direction changes. All 15 new picker paths
+opened the intended firmware and schematic in Chromium. Three
+edited CrispBASIC ZIPs rebuilt and replayed after firmware import.
+[Wiring and programs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/gpio-motor-workbench.md) ·
+[Firmware hashes and results](https://github.com/CrispStrobe/CrispLib/blob/main/reports/gpio-motor-workbench-qualification.md)

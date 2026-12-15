@@ -30414,5 +30414,222 @@
       "introDE": "crisplib-z80-shift-registers/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-motor-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 GPIO and motor timing · CrispBASIC",
+      "de": "CrispLib 65C02 GPIO und Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-motor/circuit.json",
+      "rom": "crisplib-via-gpio-motor/crispbasic.bin",
+      "intro": "crisplib-via-gpio-motor/intro.md",
+      "introDE": "crisplib-via-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-motor-logo",
+    "title": {
+      "en": "CrispLib 65C02 GPIO and motor timing · CrispLogo",
+      "de": "CrispLib 65C02 GPIO und Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-motor/circuit.json",
+      "rom": "crisplib-via-gpio-motor/logo.bin",
+      "intro": "crisplib-via-gpio-motor/intro.md",
+      "introDE": "crisplib-via-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-motor-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 GPIO and motor timing · Cowgol",
+      "de": "CrispLib 65C02 GPIO und Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-motor/circuit.json",
+      "rom": "crisplib-via-gpio-motor/cowgol.bin",
+      "intro": "crisplib-via-gpio-motor/intro.md",
+      "introDE": "crisplib-via-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-motor-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 GPIO and motor timing · ACK EM BASIC",
+      "de": "CrispLib 65C02 GPIO und Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-motor/circuit.json",
+      "rom": "crisplib-via-gpio-motor/ack-basic.bin",
+      "intro": "crisplib-via-gpio-motor/intro.md",
+      "introDE": "crisplib-via-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-gpio-motor-pascal",
+    "title": {
+      "en": "CrispLib 65C02 GPIO and motor timing · ACK Pascal",
+      "de": "CrispLib 65C02 GPIO und Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-motor/circuit.json",
+      "rom": "crisplib-via-gpio-motor/pascal.bin",
+      "intro": "crisplib-via-gpio-motor/intro.md",
+      "introDE": "crisplib-via-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-avr-gpio-motor-crispbasic",
+    "title": {
+      "en": "CrispLib AVR GPIO and motor timing · CrispBASIC",
+      "de": "CrispLib AVR GPIO und Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-motor/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-motor/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-motor/uno.json",
+      "rom": "crisplib-avr-gpio-motor/crispbasic.hex",
+      "intro": "crisplib-avr-gpio-motor/intro.md",
+      "introDE": "crisplib-avr-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-motor-logo",
+    "title": {
+      "en": "CrispLib AVR GPIO and motor timing · CrispLogo",
+      "de": "CrispLib AVR GPIO und Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-motor/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-motor/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-motor/uno.json",
+      "rom": "crisplib-avr-gpio-motor/logo.hex",
+      "intro": "crisplib-avr-gpio-motor/intro.md",
+      "introDE": "crisplib-avr-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-motor-cowgol",
+    "title": {
+      "en": "CrispLib AVR GPIO and motor timing · Cowgol",
+      "de": "CrispLib AVR GPIO und Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-motor/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-motor/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-motor/uno.json",
+      "rom": "crisplib-avr-gpio-motor/cowgol.hex",
+      "intro": "crisplib-avr-gpio-motor/intro.md",
+      "introDE": "crisplib-avr-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-motor-ack-basic",
+    "title": {
+      "en": "CrispLib AVR GPIO and motor timing · ACK EM BASIC",
+      "de": "CrispLib AVR GPIO und Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-motor/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-motor/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-motor/uno.json",
+      "rom": "crisplib-avr-gpio-motor/ack-basic.hex",
+      "intro": "crisplib-avr-gpio-motor/intro.md",
+      "introDE": "crisplib-avr-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-motor-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR GPIO and motor timing · ACK Pascal",
+      "de": "CrispLib AVR GPIO und Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-motor/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-motor/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-motor/uno.json",
+      "rom": "crisplib-avr-gpio-motor/ack-pascal.hex",
+      "intro": "crisplib-avr-gpio-motor/intro.md",
+      "introDE": "crisplib-avr-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

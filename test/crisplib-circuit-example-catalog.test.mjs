@@ -388,6 +388,22 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.match(await readFile(new URL(schematic.artwork, artworkRoot), 'utf8'), /<svg/);
         }
     }
+    const gpioMotor = cardsById.get('crisplib-gpio-motor');
+    for (const [device, board, filename] of [
+        ['arduino-uno', 'avr', 'uno.json'], ['arduino-nano', 'avr', 'nano.json'],
+        ['eater6502', 'via', 'circuit.json']
+    ]) {
+        for (const variant of gpioMotor.variants) {
+            const route = resolveCrispLibGalleryChoice(gpioMotor, {device, variant: variant.id});
+            const expected = `crisplib-${board}-gpio-motor/${filename}`;
+            assert.equal(resolveExampleBench(route.example, device, route.example.authored).path, expected);
+            assert.equal(route.example.machinePreset, board === 'via' &&
+                ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
+            const schematic = artwork.circuits[route.example.id];
+            assert.equal(schematic.source, route.example.files.circuit);
+            assert.match(await readFile(new URL(schematic.artwork, artworkRoot), 'utf8'), /<svg/);
+        }
+    }
     const combinedGpio = cardsById.get('crisplib-gpio-peripherals');
     for (const variant of combinedGpio.variants) {
         const route = resolveCrispLibGalleryChoice(combinedGpio, {device: 'stc89c52rc', variant: variant.id});
