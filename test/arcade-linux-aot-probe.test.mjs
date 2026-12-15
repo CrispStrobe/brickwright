@@ -1089,7 +1089,7 @@ for (const [source, message] of [
     ['music.play(music.stringPlayable("C X", 120), music.PlaybackMode.InBackground)', /melody-editor notes/],
     ['music.play(music.createSong(hex`00780004080101`), music.PlaybackMode.InBackground)', /Truncated Arcade song track/],
     ['music.play(music.tonePlayable(440, 20), 2)', /PlaybackMode member/],
-    ['game.onUpdate(() => { music.playMelody("C D", 120) })', /blocking Arcade music in startup, controller or background scripts/]
+    ['game.onUpdate(() => { music.playMelody(7, 120) })', /literal Arcade editor melody notes/]
 ]) {
     test('Arcade reports unsupported music at the authored call', () => {
         assert.throws(() => lowerArcadeProbe(source, 'music-boundary.ts'), error =>
@@ -1313,6 +1313,23 @@ control.runInParallel(function () {
     }
     assert.equal(c.match(/game_play_score_fiber\([^;]+, fiber, 1\)/g)?.length, 2);
     assert.equal(c.match(/game_fiber_pause\(fiber, locals->value_\d+, 2\)/g)?.length, 2);
+});
+
+test('Arcade retains frame locals across score playback and a later dialog', () => {
+    const source = `let value = 0
+game.onUpdateInterval(20, function () {
+    let amount = 3
+    music.playMelody("C D", 120)
+    game.splash("Continue")
+    value += amount
+})
+`;
+    const c = lowerArcadeProbe(source, 'frame-music.ts');
+    assert.match(c, /struct arcade_frame_locals/);
+    assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1\)/);
+    assert.match(c, /game_fiber_wait_for_dialog\(fiber, 2\)/);
+    assert.match(c, /arcade_resume_2:;[\s\S]*?locals->value_\d+/);
+    assert.match(c, /game_start_frame_script\(arcade_frame_step, &locals\)/);
 });
 
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {

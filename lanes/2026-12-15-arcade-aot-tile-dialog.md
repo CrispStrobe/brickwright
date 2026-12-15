@@ -132,11 +132,24 @@ The headless replay is
 background waits, a tile-dialog-and-music sequence and two music waits
 interrupted by one stop.
 
+## Blocking music in frame callbacks
+
+An update or interval callback can wait for a score, preserve its locals
+and complete the same frame when playback releases it. The display
+holds the last presented frame while independent controller and
+background scripts can still run. A frame callback can open a dialog
+after its music wait and finish the frame after dismissal.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-frame-music.mjs
+<new-output-directory>`. It compares update and interval callbacks,
+music followed by a dialog, and a frame wait with independent input
+and background activity against pinned PXT.
+
 ## Remaining work
 
-- Qualify blocking music from frame callbacks with the pinned frame
-  scheduler. Verify scene and playback timing when audio completes
-  under a separate modal.
+- Qualify scene and playback timing when audio completes under a
+  separate modal.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

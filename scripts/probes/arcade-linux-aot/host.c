@@ -3253,7 +3253,7 @@ struct arcade_fiber {
     bool repeat, after_frame, controller;
 };
 static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
-static bool frame_callbacks_pending;
+static bool frame_callbacks_pending, frame_music_ready;
 static uint64_t fiber_order;
 static struct arcade_fiber *tile_motion_fiber, *dialog_fiber;
 
@@ -3280,8 +3280,9 @@ void game_play_score_fiber(const struct arcade_score *score, bool shared, int vo
 }
 
 static void resume_music_fiber(struct arcade_fiber *fiber) {
-    if (dialog.resume || physics.active || frame_callbacks_pending) schedule_fiber(fiber, clock_millis, false);
-    else fiber->run(fiber);
+    if (!dialog.resume && !physics.active) fiber->run(fiber);
+    else if (fiber == &frame_script) frame_music_ready = true;
+    else schedule_fiber(fiber, clock_millis, false);
 }
 
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void)) {
@@ -3497,9 +3498,14 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
             }
         }
     }
-    // Timed resumes can affect the next draw. Background starts and repeat
-    // dispatches run after the scene has presented its current frame.
-    if (!dialog.active && !tile_frame_suspended && !physics.active && !frame_callbacks_pending && fiber_order) tick_fibers(millis, false);
+    if (frame_music_ready && !dialog.resume && !physics.active && !hud.game_over) {
+        frame_music_ready = false;
+        frame_script.run(&frame_script);
+    }
+    // Timed resumes can affect the next draw. During a frame's music wait,
+    // independent scripts still run while the frame retains its state.
+    if (!dialog.active && !tile_frame_suspended && !physics.active && fiber_order &&
+            (!frame_callbacks_pending || (frame_script.run && !dialog.resume))) tick_fibers(millis, false);
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
         const unsigned page = dialog.page;
@@ -3523,8 +3529,12 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         return;
     }
     if (frame_callbacks_pending) {
+        if (frame_script.run) {
+            if (fiber_order) tick_fibers(millis, true);
+            return;
+        }
         frame_callbacks_pending = false;
-        frame_millis = millis;
+        if (physics.restored) frame_millis = millis;
         finish_frame(renderer, millis, physics.delta);
         return;
     }
@@ -3568,10 +3578,12 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     }
     update_animations(delta);
     arcade_tick(scene_millis);
-    if (dialog.active) {
+    if (dialog.active || frame_script.run) {
         frame_callbacks_pending = true;
-        draw(renderer);
-        draw_dialog(renderer, dialog.page);
+        if (dialog.active) {
+            draw(renderer);
+            draw_dialog(renderer, dialog.page);
+        } else if (fiber_order) tick_fibers(millis, true);
         return;
     }
     finish_frame(renderer, millis, delta);

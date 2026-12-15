@@ -1982,7 +1982,6 @@ arcade_resume_${step}:;`);
                     return located(statement, waitCheckpoint(open, fiber, 'game_fiber_wait_for_dialog'));
                 }
                 if (fiber && blocksOnMusic(operation)) {
-                    if (fiber.frame) refuse(operation, 'Play blocking Arcade music outside frame callbacks.');
                     const step = ++fiber.steps;
                     return located(statement, `${music.emit(operation, null, step)} goto arcade_fiber_return;
 arcade_resume_${step}:;`);
@@ -2042,7 +2041,7 @@ arcade_resume_${step}:;`);
         ], procedure.parameters);
     });
     const frameCanSuspend = [...intervals, ...updates].some(({block}) =>
-        containsOperation(block, node => isDialog(node) || (tileDialogs && maySuspendOnMotion(node))));
+        containsOperation(block, node => isDialog(node) || blocksOnMusic(node) || (tileDialogs && maySuspendOnMotion(node))));
     const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true} : null;
     const frameEffects = block => statements(block, new Map(globals), true, false, false, frameFiber);
     const ticks = intervals.flatMap(({period, block, ready}, index) => {
