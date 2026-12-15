@@ -141,6 +141,13 @@ This adds a JavaScriptCore compatibility check for EMBED-7. Sustained
 benchmarks and the Z80 machine profiles remain open.
 [Z80 and Bun qualification](https://github.com/CrispStrobe/bw-board/blob/c6fbdbcd58f808856cdd67e406191ffe0fcf5aad/docs/PORTABLE-Z80-PROBE.md)
 
+The same CPU fixtures now cross-build from macOS for GNU/Linux x86-64
+and Windows x64. Both Linux executables exited successfully in a diskless
+Debian 13 guest and matched the reference traces byte for byte. Windows
+has PE32+ build evidence. Its runtime and installation checks remain open
+under EMBED-6.
+[Cross-build commands and Linux execution evidence](https://github.com/CrispStrobe/bw-board/blob/d9e029e5760e3f4068d870dcd426970b4590689c/docs/PORTABLE-CPU-TARGETS.md)
+
 The initial FreeDOS byte-immediate comparison matched all four guest results.
 Its two timing pairs disagreed on whether the candidate saved CPU under a
 changing host load. Use the same probe for the quiet-host follow-up.
