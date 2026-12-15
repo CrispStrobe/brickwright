@@ -94,6 +94,26 @@ binary before publishing, including Bun's statically linked LGPL
 JavaScriptCore and any source or relinking obligations that apply.
 [Bun license and linked libraries](https://bun.com/docs/project/license)
 
+### Porffor native experiment
+
+Porffor is an MIT-licensed ahead-of-time JavaScript compiler that emits C
+or builds a native executable. Evaluate the unchanged W65C02 core with a
+synchronous RAM and ROM harness before trying Z80. Pin the compiler
+revision, preserve the generated C and record executable size, startup,
+CPU time and conformance against Node/V8. Verify instruction and bus
+traces, interrupt delivery and fault behavior before broadening the
+host surface. Include a clean build and run for every advertised target.
+[Porffor repository](https://github.com/CanadaHonk/porffor)
+[Compiler and compatibility documentation](https://porffor.dev/docs)
+
+Porffor's current documentation lists macOS and Linux on x64 and arm64,
+with the compiler under WSL on Windows. Establish native Windows output
+with a real target build before promising a Windows release. Its partial
+worker support and missing WebAssembly runtime leave the existing 386
+worker and optional Wasm acceleration outside this pilot. A qualified pure
+CPU build can still be useful as an independently installable CLI.
+[Porffor platform and runtime limits](https://porffor.dev/docs)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
