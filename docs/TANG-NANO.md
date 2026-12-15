@@ -240,7 +240,7 @@ to be measured, not facts**), well understood, and **we already own the
 emulators** that become their functional tier. A clean or permissively-licensed
 core is tractable in a way a C64 never will be.
 
-This mirrors how [ROADMAP.md](../ROADMAP.md)'s M68K entry scopes its own trap:
+This mirrors how [notes/hardware-debugger.md](../notes/hardware-debugger.md)'s M68K entry scopes its own trap:
 *"The first machine is not an Amiga, Macintosh, or Mega Drive. It is a small
 serial SBC."* Same discipline, same reason.
 

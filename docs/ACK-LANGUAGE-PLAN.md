@@ -9,7 +9,7 @@ separate decision.
 
 This is the coordinating plan. The current lane is
 [ACK language integration](../lanes/2026-11-29-ack-language-plan.md). Existing
-[language/platform work](../PLAN.md#language-execution-across-simulator-and-silicon--2026-11-28)
+[language/platform work](../notes/languages.md#language-execution-across-simulator-and-silicon--2026-11-28)
 and [runtime/source ownership](CODE-RUNTIME-AND-GAME-EXPORT.md) retain their
 scope. ACK extends the retro toolchain family; it does not replace the MCU
 compilers or CrispBASIC's BBC-compatible runtime.
@@ -362,7 +362,7 @@ Initial source audit references include the
 [PC86 runtime limits](https://github.com/CrispStrobe/ack/blob/7afa32a0a0f13e865fa2e8104e442689005cd627/plat/pc86/README),
 [VideoCore target](https://github.com/CrispStrobe/ack/blob/7afa32a0a0f13e865fa2e8104e442689005cd627/plat/rpi/README),
 [finite DPMI receipt](https://github.com/CrispStrobe/bw-board/blob/master/docs/I80386-DPMI-HIGHMEM-AT-RESULTS.md)
-and the [M68K roadmap](../ROADMAP.md). The 68000 SBC is planned, not shipped;
+and the [M68K roadmap](../PLAN.md). The 68000 SBC is planned, not shipped;
 its proposed core and console hardware still need their own acceptance.
 
 Open decisions are driven by evidence: which BASIC CP/M subset survives the

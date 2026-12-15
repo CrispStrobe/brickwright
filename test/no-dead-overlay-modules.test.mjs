@@ -48,7 +48,10 @@ const repo = resolve(here, '..');
 const overlaySrc = resolve(repo, 'overlay/scratch-gui/src');
 const builtSrc = resolve(repo, 'packages/scratch-gui/src');
 const scriptsDir = resolve(repo, 'scripts');
-const roadmapPath = resolve(repo, 'ROADMAP.md');
+// The numbered standing-debt items (### 4.2 …) that own each exclusion lived in
+// ROADMAP.md until 2026-12-15; they moved verbatim, headings unchanged, to
+// notes/standing-debt.md when ROADMAP.md was folded into PLAN.md and notes/.
+const roadmapPath = resolve(repo, 'notes/standing-debt.md');
 
 /**
  * Modules that are legitimately imported by nobody, each with the reason and
@@ -489,7 +492,7 @@ test('every exclusion is owned by a ROADMAP item that names it', () => {
         `${bad.length} exclusion(s) are not owned by a roadmap item:\n` +
         bad.map((b) => `  ${b}`).join('\n') +
         '\n\nAn exclusion that says "later" with no owner and no date is a to-do with ' +
-        'a green checkmark on it. Add a `### N.M` item to ROADMAP.md saying what it ' +
+        'a green checkmark on it. Add a `### N.M` item to notes/standing-debt.md saying what it ' +
         'would take and what it is blocked on, name the file in it, and point the ' +
         'entry at it — or delete the file.');
 });

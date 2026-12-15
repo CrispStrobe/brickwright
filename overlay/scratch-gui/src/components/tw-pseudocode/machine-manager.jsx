@@ -38,6 +38,7 @@ import {canDownloadGuest, canDownloadGuestInput, canDownloadGuestOnWeb, dojsMedi
 import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';
 import {downloadFreedosFloppy, freedosFloppyZipUrl, freedosGuestFormat} from '../../lib/bw-machines/freedos-guest.js';
 import {localAtBiosMachine, localFreedosVgaMachine} from '../../lib/bw-machines/local-freedos-vga.js';
+import {openConfiguredCircuit} from '../../lib/bw-machines/machine-launch-control.js';
 import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activate.js';
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-machines/library-circuits.js';
@@ -439,6 +440,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         resetLaunch();
         if (onClose) onClose(event);
     };
+    const runConfiguredMachine = async (cfg, options) => {
+        const result = await onRun?.(cfg, options);
+        return openConfiguredCircuit(result, onOpenExample, options.signal);
+    };
     const run = async (cfg, opts, {localMediaKind = null} = {}) => {
         invalidateDosPackage();
         resetLaunch();
@@ -448,14 +453,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         const {signal} = request;
         setLaunching(cfg.id);
         try {
-            const result = await onRun?.(cfg, {...opts, signal});
-            if (signal.aborted || result === false || result?.mode === 'cancelled') return;
-            if (result?.mode === 'wired') {
-                if (!onOpenExample) throw new Error('Circuit editor unavailable');
-                const id = result.activated.circuit.ref.replace(/^circuits\//, '');
-                if (await onOpenExample(id, false, {signal, isCurrent: () => !signal.aborted}) === false ||
-                    signal.aborted) return;
-            }
+            const result = await runConfiguredMachine(cfg, {...opts, signal});
+            if (signal.aborted || result === false) return;
         } catch (error) {
             if (!signal.aborted) setStatus(error.message);
             return;
@@ -652,7 +651,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         try {
             const media = await lesson.prepare?.(file, signal);
             signal.throwIfAborted();
-            const started = await onRun?.(media?.config || (cold ? lesson.coldConfig : lesson.config),
+            const started = await runConfiguredMachine(media?.config || (cold ? lesson.coldConfig : lesson.config),
                 {signal, ...(media && {code: media.code, fetcher: media.fetcher})});
             if (signal.aborted || started === false || started?.mode === 'cancelled') return;
         } catch (error) {
@@ -793,7 +792,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 if (Array.isArray(obj) || Array.isArray(obj?.machines)) {
                     configurations = await store.import(obj);
                 } else {
-                    cfg = obj?.slots && obj.machine && !obj.executionMode ? fromMediaManifest(obj) : newMachineConfig(obj);
+                    const mediaManifest = obj?.machine && (obj.slots || obj.circuit) &&
+                        (obj.executionMode === undefined || (!obj.id && !obj.provenance));
+                    cfg = mediaManifest ? fromMediaManifest(obj) : newMachineConfig(obj);
                 }
             }
             if (!configurations) {
@@ -1381,11 +1382,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 const {config, fetcher} = await openLibraryXv6(item, guestMedia[item.id], signal);
                                                                 return await onRun(config, {fetcher, signal});
                                                             }
-                                                            const [config, code] = await Promise.all([
-                                                                openLibraryMedia(item, {signal}), readLibraryCode(item, {signal})
-                                                            ]);
+                                                            const config = await openLibraryMedia(item, {signal});
+                                                            const code = usesWiredCircuit(config) ? null : await readLibraryCode(item, {signal});
                                                             signal.throwIfAborted();
-                                                            return await onRun(config, {code, signal, controllerConsole: item.controllerConsole});
+                                                            return await runConfiguredMachine(config, {code, signal, controllerConsole: item.controllerConsole});
                                                         } catch (error) {
                                                             if (build.signal.aborted) return false;
                                                             throw error;
