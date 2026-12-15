@@ -196,8 +196,8 @@ address fix of #2789.
 
 Document version 61 (previously 54). Files of version 54 and older open unchanged and keep their version until a newer feature
 is used. The SDK Lite ships before this pin refuses files of version 55 and later. The exact kernel goes from 0.1.12 to 0.1.15. It still loads on first use
-only, now also when a kernelCAD script has a fillet, chamfer or shell: 3.7 MB gzipped. Opening the CAD tab takes 4.61 MB gzipped
-(4.44 MB before); the SDK directory is 65.3 MB (64.5 MB).
+only, now also when a kernelCAD script has a fillet, chamfer or shell: 3.8 MB gzipped. Opening the CAD tab takes 4.76 MB gzipped
+(4.44 MB before); the SDK directory is 66.6 MB (64.5 MB).
 
 ## Kernel lab catalog, importers and exporters, typed commands, drawing tools (10 December 2026)
 
