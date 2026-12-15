@@ -2322,6 +2322,35 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-device-cards.md)
 
+### Individual GPIO peripherals on STM32 and micro:bit V2
+
+The 74HC595, 74HC165, seven-segment digit, and TMP36 cards offer
+**STM32F030**, **STM32G030**, and **micro:bit V2** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. Each board loads a dedicated schematic and
+its compiled firmware. The keypad already has a standalone card on all three
+boards.
+
+The 165 wired runs cover two cold boots per board and language. The replays
+measure LED and segment currents, read the 74HC165 in bit order, and check a
+changed H strap. The TMP36 case changes the temperature between conversions
+and tests a grounded MISO input. The seven-segment digit restores A after
+demonstrating Clear.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in 74hc595 74hc165 seven-segment tmp36; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-gpio-devices.mjs stm32f030 "$device" "$examples/crisplib-stm32-$device/$lang.bin"
+    node scripts/verify-crisplib-gpio-devices.mjs stm32g030 "$device" "$examples/crisplib-stm32g030-$device/$lang.bin"
+    node scripts/verify-crisplib-gpio-devices.mjs microbit-v2 "$device" "$examples/crisplib-microbit-v2-$device/$lang.hex"
+  done
+done
+```
+
+Chromium checked all 60 chip and language choices. Twelve edited CrispBASIC
+ZIPs were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-microbit-gpio-device-cards.md)
+
 ### Individual GPIO peripherals on Uno R3 and classic Nano
 
 The 74HC595, 74HC165, seven-segment digit, TMP36, and 4×4 keypad cards now

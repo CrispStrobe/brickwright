@@ -22508,5 +22508,1045 @@
       "introDE": "crisplib-avr-keypad/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc595-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 74HC595 output shift register · ACK EM BASIC",
+      "de": "CrispLib STM32F030 74HC595-Ausgabeschieberegister · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc595/circuit.json",
+      "rom": "crisplib-stm32-74hc595/ack-basic.bin",
+      "intro": "crisplib-stm32-74hc595/intro.md",
+      "introDE": "crisplib-stm32-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc595-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 74HC595 output shift register · CrispBASIC",
+      "de": "CrispLib STM32F030 74HC595-Ausgabeschieberegister · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc595/circuit.json",
+      "rom": "crisplib-stm32-74hc595/crispbasic.bin",
+      "intro": "crisplib-stm32-74hc595/intro.md",
+      "introDE": "crisplib-stm32-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc595-logo",
+    "title": {
+      "en": "CrispLib STM32F030 74HC595 output shift register · CrispLogo",
+      "de": "CrispLib STM32F030 74HC595-Ausgabeschieberegister · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc595/circuit.json",
+      "rom": "crisplib-stm32-74hc595/logo.bin",
+      "intro": "crisplib-stm32-74hc595/intro.md",
+      "introDE": "crisplib-stm32-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc595-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 74HC595 output shift register · Cowgol",
+      "de": "CrispLib STM32F030 74HC595-Ausgabeschieberegister · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc595/circuit.json",
+      "rom": "crisplib-stm32-74hc595/cowgol.bin",
+      "intro": "crisplib-stm32-74hc595/intro.md",
+      "introDE": "crisplib-stm32-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc595-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 74HC595 output shift register · ACK Pascal",
+      "de": "CrispLib STM32F030 74HC595-Ausgabeschieberegister · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc595/circuit.json",
+      "rom": "crisplib-stm32-74hc595/pascal.bin",
+      "intro": "crisplib-stm32-74hc595/intro.md",
+      "introDE": "crisplib-stm32-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc165-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 74HC165 input shift register · ACK EM BASIC",
+      "de": "CrispLib STM32F030 74HC165-Eingabeschieberegister · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc165/circuit.json",
+      "rom": "crisplib-stm32-74hc165/ack-basic.bin",
+      "intro": "crisplib-stm32-74hc165/intro.md",
+      "introDE": "crisplib-stm32-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc165-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 74HC165 input shift register · CrispBASIC",
+      "de": "CrispLib STM32F030 74HC165-Eingabeschieberegister · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc165/circuit.json",
+      "rom": "crisplib-stm32-74hc165/crispbasic.bin",
+      "intro": "crisplib-stm32-74hc165/intro.md",
+      "introDE": "crisplib-stm32-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc165-logo",
+    "title": {
+      "en": "CrispLib STM32F030 74HC165 input shift register · CrispLogo",
+      "de": "CrispLib STM32F030 74HC165-Eingabeschieberegister · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc165/circuit.json",
+      "rom": "crisplib-stm32-74hc165/logo.bin",
+      "intro": "crisplib-stm32-74hc165/intro.md",
+      "introDE": "crisplib-stm32-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc165-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 74HC165 input shift register · Cowgol",
+      "de": "CrispLib STM32F030 74HC165-Eingabeschieberegister · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc165/circuit.json",
+      "rom": "crisplib-stm32-74hc165/cowgol.bin",
+      "intro": "crisplib-stm32-74hc165/intro.md",
+      "introDE": "crisplib-stm32-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-74hc165-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 74HC165 input shift register · ACK Pascal",
+      "de": "CrispLib STM32F030 74HC165-Eingabeschieberegister · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-74hc165/circuit.json",
+      "rom": "crisplib-stm32-74hc165/pascal.bin",
+      "intro": "crisplib-stm32-74hc165/intro.md",
+      "introDE": "crisplib-stm32-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-seven-segment-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 Seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib STM32F030 Siebensegmentanzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-seven-segment/circuit.json",
+      "rom": "crisplib-stm32-seven-segment/ack-basic.bin",
+      "intro": "crisplib-stm32-seven-segment/intro.md",
+      "introDE": "crisplib-stm32-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-seven-segment-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 Seven-segment digit · CrispBASIC",
+      "de": "CrispLib STM32F030 Siebensegmentanzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-seven-segment/circuit.json",
+      "rom": "crisplib-stm32-seven-segment/crispbasic.bin",
+      "intro": "crisplib-stm32-seven-segment/intro.md",
+      "introDE": "crisplib-stm32-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-seven-segment-logo",
+    "title": {
+      "en": "CrispLib STM32F030 Seven-segment digit · CrispLogo",
+      "de": "CrispLib STM32F030 Siebensegmentanzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-seven-segment/circuit.json",
+      "rom": "crisplib-stm32-seven-segment/logo.bin",
+      "intro": "crisplib-stm32-seven-segment/intro.md",
+      "introDE": "crisplib-stm32-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-seven-segment-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 Seven-segment digit · Cowgol",
+      "de": "CrispLib STM32F030 Siebensegmentanzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-seven-segment/circuit.json",
+      "rom": "crisplib-stm32-seven-segment/cowgol.bin",
+      "intro": "crisplib-stm32-seven-segment/intro.md",
+      "introDE": "crisplib-stm32-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-seven-segment-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 Seven-segment digit · ACK Pascal",
+      "de": "CrispLib STM32F030 Siebensegmentanzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-seven-segment/circuit.json",
+      "rom": "crisplib-stm32-seven-segment/pascal.bin",
+      "intro": "crisplib-stm32-seven-segment/intro.md",
+      "introDE": "crisplib-stm32-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tmp36-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 TMP36 temperature sensor · ACK EM BASIC",
+      "de": "CrispLib STM32F030 TMP36-Temperatursensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tmp36/circuit.json",
+      "rom": "crisplib-stm32-tmp36/ack-basic.bin",
+      "intro": "crisplib-stm32-tmp36/intro.md",
+      "introDE": "crisplib-stm32-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tmp36-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 TMP36 temperature sensor · CrispBASIC",
+      "de": "CrispLib STM32F030 TMP36-Temperatursensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tmp36/circuit.json",
+      "rom": "crisplib-stm32-tmp36/crispbasic.bin",
+      "intro": "crisplib-stm32-tmp36/intro.md",
+      "introDE": "crisplib-stm32-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tmp36-logo",
+    "title": {
+      "en": "CrispLib STM32F030 TMP36 temperature sensor · CrispLogo",
+      "de": "CrispLib STM32F030 TMP36-Temperatursensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tmp36/circuit.json",
+      "rom": "crisplib-stm32-tmp36/logo.bin",
+      "intro": "crisplib-stm32-tmp36/intro.md",
+      "introDE": "crisplib-stm32-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tmp36-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 TMP36 temperature sensor · Cowgol",
+      "de": "CrispLib STM32F030 TMP36-Temperatursensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tmp36/circuit.json",
+      "rom": "crisplib-stm32-tmp36/cowgol.bin",
+      "intro": "crisplib-stm32-tmp36/intro.md",
+      "introDE": "crisplib-stm32-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tmp36-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 TMP36 temperature sensor · ACK Pascal",
+      "de": "CrispLib STM32F030 TMP36-Temperatursensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tmp36/circuit.json",
+      "rom": "crisplib-stm32-tmp36/pascal.bin",
+      "intro": "crisplib-stm32-tmp36/intro.md",
+      "introDE": "crisplib-stm32-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc595-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 74HC595 output shift register · ACK EM BASIC",
+      "de": "CrispLib STM32G030 74HC595-Ausgabeschieberegister · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc595/circuit.json",
+      "rom": "crisplib-stm32g030-74hc595/ack-basic.bin",
+      "intro": "crisplib-stm32g030-74hc595/intro.md",
+      "introDE": "crisplib-stm32g030-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc595-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 74HC595 output shift register · CrispBASIC",
+      "de": "CrispLib STM32G030 74HC595-Ausgabeschieberegister · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc595/circuit.json",
+      "rom": "crisplib-stm32g030-74hc595/crispbasic.bin",
+      "intro": "crisplib-stm32g030-74hc595/intro.md",
+      "introDE": "crisplib-stm32g030-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc595-logo",
+    "title": {
+      "en": "CrispLib STM32G030 74HC595 output shift register · CrispLogo",
+      "de": "CrispLib STM32G030 74HC595-Ausgabeschieberegister · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc595/circuit.json",
+      "rom": "crisplib-stm32g030-74hc595/logo.bin",
+      "intro": "crisplib-stm32g030-74hc595/intro.md",
+      "introDE": "crisplib-stm32g030-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc595-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 74HC595 output shift register · Cowgol",
+      "de": "CrispLib STM32G030 74HC595-Ausgabeschieberegister · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc595/circuit.json",
+      "rom": "crisplib-stm32g030-74hc595/cowgol.bin",
+      "intro": "crisplib-stm32g030-74hc595/intro.md",
+      "introDE": "crisplib-stm32g030-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc595-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 74HC595 output shift register · ACK Pascal",
+      "de": "CrispLib STM32G030 74HC595-Ausgabeschieberegister · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc595/circuit.json",
+      "rom": "crisplib-stm32g030-74hc595/pascal.bin",
+      "intro": "crisplib-stm32g030-74hc595/intro.md",
+      "introDE": "crisplib-stm32g030-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc165-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 74HC165 input shift register · ACK EM BASIC",
+      "de": "CrispLib STM32G030 74HC165-Eingabeschieberegister · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc165/circuit.json",
+      "rom": "crisplib-stm32g030-74hc165/ack-basic.bin",
+      "intro": "crisplib-stm32g030-74hc165/intro.md",
+      "introDE": "crisplib-stm32g030-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc165-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 74HC165 input shift register · CrispBASIC",
+      "de": "CrispLib STM32G030 74HC165-Eingabeschieberegister · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc165/circuit.json",
+      "rom": "crisplib-stm32g030-74hc165/crispbasic.bin",
+      "intro": "crisplib-stm32g030-74hc165/intro.md",
+      "introDE": "crisplib-stm32g030-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc165-logo",
+    "title": {
+      "en": "CrispLib STM32G030 74HC165 input shift register · CrispLogo",
+      "de": "CrispLib STM32G030 74HC165-Eingabeschieberegister · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc165/circuit.json",
+      "rom": "crisplib-stm32g030-74hc165/logo.bin",
+      "intro": "crisplib-stm32g030-74hc165/intro.md",
+      "introDE": "crisplib-stm32g030-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc165-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 74HC165 input shift register · Cowgol",
+      "de": "CrispLib STM32G030 74HC165-Eingabeschieberegister · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc165/circuit.json",
+      "rom": "crisplib-stm32g030-74hc165/cowgol.bin",
+      "intro": "crisplib-stm32g030-74hc165/intro.md",
+      "introDE": "crisplib-stm32g030-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-74hc165-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 74HC165 input shift register · ACK Pascal",
+      "de": "CrispLib STM32G030 74HC165-Eingabeschieberegister · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-74hc165/circuit.json",
+      "rom": "crisplib-stm32g030-74hc165/pascal.bin",
+      "intro": "crisplib-stm32g030-74hc165/intro.md",
+      "introDE": "crisplib-stm32g030-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-seven-segment-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 Seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib STM32G030 Siebensegmentanzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-seven-segment/circuit.json",
+      "rom": "crisplib-stm32g030-seven-segment/ack-basic.bin",
+      "intro": "crisplib-stm32g030-seven-segment/intro.md",
+      "introDE": "crisplib-stm32g030-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-seven-segment-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 Seven-segment digit · CrispBASIC",
+      "de": "CrispLib STM32G030 Siebensegmentanzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-seven-segment/circuit.json",
+      "rom": "crisplib-stm32g030-seven-segment/crispbasic.bin",
+      "intro": "crisplib-stm32g030-seven-segment/intro.md",
+      "introDE": "crisplib-stm32g030-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-seven-segment-logo",
+    "title": {
+      "en": "CrispLib STM32G030 Seven-segment digit · CrispLogo",
+      "de": "CrispLib STM32G030 Siebensegmentanzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-seven-segment/circuit.json",
+      "rom": "crisplib-stm32g030-seven-segment/logo.bin",
+      "intro": "crisplib-stm32g030-seven-segment/intro.md",
+      "introDE": "crisplib-stm32g030-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-seven-segment-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 Seven-segment digit · Cowgol",
+      "de": "CrispLib STM32G030 Siebensegmentanzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-seven-segment/circuit.json",
+      "rom": "crisplib-stm32g030-seven-segment/cowgol.bin",
+      "intro": "crisplib-stm32g030-seven-segment/intro.md",
+      "introDE": "crisplib-stm32g030-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-seven-segment-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 Seven-segment digit · ACK Pascal",
+      "de": "CrispLib STM32G030 Siebensegmentanzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-seven-segment/circuit.json",
+      "rom": "crisplib-stm32g030-seven-segment/pascal.bin",
+      "intro": "crisplib-stm32g030-seven-segment/intro.md",
+      "introDE": "crisplib-stm32g030-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tmp36-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 TMP36 temperature sensor · ACK EM BASIC",
+      "de": "CrispLib STM32G030 TMP36-Temperatursensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tmp36/circuit.json",
+      "rom": "crisplib-stm32g030-tmp36/ack-basic.bin",
+      "intro": "crisplib-stm32g030-tmp36/intro.md",
+      "introDE": "crisplib-stm32g030-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tmp36-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 TMP36 temperature sensor · CrispBASIC",
+      "de": "CrispLib STM32G030 TMP36-Temperatursensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tmp36/circuit.json",
+      "rom": "crisplib-stm32g030-tmp36/crispbasic.bin",
+      "intro": "crisplib-stm32g030-tmp36/intro.md",
+      "introDE": "crisplib-stm32g030-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tmp36-logo",
+    "title": {
+      "en": "CrispLib STM32G030 TMP36 temperature sensor · CrispLogo",
+      "de": "CrispLib STM32G030 TMP36-Temperatursensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tmp36/circuit.json",
+      "rom": "crisplib-stm32g030-tmp36/logo.bin",
+      "intro": "crisplib-stm32g030-tmp36/intro.md",
+      "introDE": "crisplib-stm32g030-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tmp36-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 TMP36 temperature sensor · Cowgol",
+      "de": "CrispLib STM32G030 TMP36-Temperatursensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tmp36/circuit.json",
+      "rom": "crisplib-stm32g030-tmp36/cowgol.bin",
+      "intro": "crisplib-stm32g030-tmp36/intro.md",
+      "introDE": "crisplib-stm32g030-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tmp36-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 TMP36 temperature sensor · ACK Pascal",
+      "de": "CrispLib STM32G030 TMP36-Temperatursensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tmp36/circuit.json",
+      "rom": "crisplib-stm32g030-tmp36/pascal.bin",
+      "intro": "crisplib-stm32g030-tmp36/intro.md",
+      "introDE": "crisplib-stm32g030-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc595-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC595 output shift register · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 74HC595-Ausgabeschieberegister · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc595/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc595/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-74hc595/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc595-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC595 output shift register · CrispBASIC",
+      "de": "CrispLib micro:bit V2 74HC595-Ausgabeschieberegister · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc595/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc595/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-74hc595/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc595-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC595 output shift register · CrispLogo",
+      "de": "CrispLib micro:bit V2 74HC595-Ausgabeschieberegister · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc595/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc595/logo.hex",
+      "intro": "crisplib-microbit-v2-74hc595/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc595-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC595 output shift register · Cowgol",
+      "de": "CrispLib micro:bit V2 74HC595-Ausgabeschieberegister · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc595/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc595/cowgol.hex",
+      "intro": "crisplib-microbit-v2-74hc595/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc595-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC595 output shift register · ACK Pascal",
+      "de": "CrispLib micro:bit V2 74HC595-Ausgabeschieberegister · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc595/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc595/pascal.hex",
+      "intro": "crisplib-microbit-v2-74hc595/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc595/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc165-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC165 input shift register · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 74HC165-Eingabeschieberegister · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc165/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc165/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-74hc165/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc165-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC165 input shift register · CrispBASIC",
+      "de": "CrispLib micro:bit V2 74HC165-Eingabeschieberegister · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc165/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc165/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-74hc165/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc165-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC165 input shift register · CrispLogo",
+      "de": "CrispLib micro:bit V2 74HC165-Eingabeschieberegister · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc165/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc165/logo.hex",
+      "intro": "crisplib-microbit-v2-74hc165/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc165-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC165 input shift register · Cowgol",
+      "de": "CrispLib micro:bit V2 74HC165-Eingabeschieberegister · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc165/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc165/cowgol.hex",
+      "intro": "crisplib-microbit-v2-74hc165/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-74hc165-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 74HC165 input shift register · ACK Pascal",
+      "de": "CrispLib micro:bit V2 74HC165-Eingabeschieberegister · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-74hc165/circuit.json",
+      "rom": "crisplib-microbit-v2-74hc165/pascal.hex",
+      "intro": "crisplib-microbit-v2-74hc165/intro.md",
+      "introDE": "crisplib-microbit-v2-74hc165/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-seven-segment-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 Seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 Siebensegmentanzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-seven-segment/circuit.json",
+      "rom": "crisplib-microbit-v2-seven-segment/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-seven-segment/intro.md",
+      "introDE": "crisplib-microbit-v2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-seven-segment-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 Seven-segment digit · CrispBASIC",
+      "de": "CrispLib micro:bit V2 Siebensegmentanzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-seven-segment/circuit.json",
+      "rom": "crisplib-microbit-v2-seven-segment/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-seven-segment/intro.md",
+      "introDE": "crisplib-microbit-v2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-seven-segment-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 Seven-segment digit · CrispLogo",
+      "de": "CrispLib micro:bit V2 Siebensegmentanzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-seven-segment/circuit.json",
+      "rom": "crisplib-microbit-v2-seven-segment/logo.hex",
+      "intro": "crisplib-microbit-v2-seven-segment/intro.md",
+      "introDE": "crisplib-microbit-v2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-seven-segment-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 Seven-segment digit · Cowgol",
+      "de": "CrispLib micro:bit V2 Siebensegmentanzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-seven-segment/circuit.json",
+      "rom": "crisplib-microbit-v2-seven-segment/cowgol.hex",
+      "intro": "crisplib-microbit-v2-seven-segment/intro.md",
+      "introDE": "crisplib-microbit-v2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-seven-segment-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 Seven-segment digit · ACK Pascal",
+      "de": "CrispLib micro:bit V2 Siebensegmentanzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-seven-segment/circuit.json",
+      "rom": "crisplib-microbit-v2-seven-segment/pascal.hex",
+      "intro": "crisplib-microbit-v2-seven-segment/intro.md",
+      "introDE": "crisplib-microbit-v2-seven-segment/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-tmp36-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 TMP36 temperature sensor · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 TMP36-Temperatursensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-tmp36/circuit.json",
+      "rom": "crisplib-microbit-v2-tmp36/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-tmp36/intro.md",
+      "introDE": "crisplib-microbit-v2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-tmp36-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 TMP36 temperature sensor · CrispBASIC",
+      "de": "CrispLib micro:bit V2 TMP36-Temperatursensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-tmp36/circuit.json",
+      "rom": "crisplib-microbit-v2-tmp36/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-tmp36/intro.md",
+      "introDE": "crisplib-microbit-v2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-tmp36-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 TMP36 temperature sensor · CrispLogo",
+      "de": "CrispLib micro:bit V2 TMP36-Temperatursensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-tmp36/circuit.json",
+      "rom": "crisplib-microbit-v2-tmp36/logo.hex",
+      "intro": "crisplib-microbit-v2-tmp36/intro.md",
+      "introDE": "crisplib-microbit-v2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-tmp36-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 TMP36 temperature sensor · Cowgol",
+      "de": "CrispLib micro:bit V2 TMP36-Temperatursensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-tmp36/circuit.json",
+      "rom": "crisplib-microbit-v2-tmp36/cowgol.hex",
+      "intro": "crisplib-microbit-v2-tmp36/intro.md",
+      "introDE": "crisplib-microbit-v2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-tmp36-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 TMP36 temperature sensor · ACK Pascal",
+      "de": "CrispLib micro:bit V2 TMP36-Temperatursensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-tmp36/circuit.json",
+      "rom": "crisplib-microbit-v2-tmp36/pascal.hex",
+      "intro": "crisplib-microbit-v2-tmp36/intro.md",
+      "introDE": "crisplib-microbit-v2-tmp36/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
   }
 ]

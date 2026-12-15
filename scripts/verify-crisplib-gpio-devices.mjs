@@ -3,28 +3,38 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {avrWiredReplayFactory} from './lib/crisplib-avr-wired-replay.mjs';
+import {microbitWiredReplayFactory} from './lib/crisplib-microbit-wired-replay.mjs';
+import {stm32WiredReplayFactory} from './lib/crisplib-stm32-wired-replay.mjs';
 import {picoWiredReplayFactory} from './lib/crisplib-pico-wired-replay.mjs';
 
 const [platform, profile, path, ...requested] = process.argv.slice(2);
 const avr = ['uno', 'nano'].includes(platform);
+const stm32 = ['stm32f030', 'stm32g030'].includes(platform);
+const microbit = platform === 'microbit-v2';
 const variants = {'74hc595': [], '74hc165': ['wrong-input'], 'seven-segment': [],
     tmp36: ['live', 'missing-miso'], keypad: ['live', 'wrong-key']};
-assert.ok(path && (avr || ['pico', 'pico2'].includes(platform)) && Object.hasOwn(variants, profile),
-    'Usage: node scripts/verify-crisplib-gpio-devices.mjs uno|nano|pico|pico2 DEVICE FIRMWARE [CASE ...]');
+assert.ok(path && (avr || stm32 || microbit || ['pico', 'pico2'].includes(platform)) && Object.hasOwn(variants, profile),
+    'Usage: node scripts/verify-crisplib-gpio-devices.mjs BOARD DEVICE FIRMWARE [CASE ...]');
 const cases = ['cold-boot-1', 'cold-boot-2', ...variants[profile]];
 assert.ok(requested.every(name => cases.includes(name)), 'Unknown replay case');
+const prefix = platform === 'stm32f030' ? 'stm32' : platform;
 const relative = avr ? 'crisplib-avr-' + profile + '/' + platform + '.json' :
-    'crisplib-' + platform + '-' + profile + '/circuit.json';
+    'crisplib-' + prefix + '-' + profile + '/circuit.json';
 const fixture = JSON.parse(await readFile(new URL('../overlay/scratch-gui/native-examples/' + relative,
     import.meta.url), 'utf8'));
 const firmware = await readFile(path, avr ? 'utf8' : undefined);
-const replay = avr ? avrWiredReplayFactory(firmware) : await picoWiredReplayFactory(firmware, platform);
-const controller = avr ? 'avr' : 'pico';
+let replay;
+if (avr) replay = avrWiredReplayFactory(firmware);
+else if (stm32) replay = stm32WiredReplayFactory(platform, firmware);
+else if (microbit) replay = await microbitWiredReplayFactory(firmware);
+else replay = await picoWiredReplayFactory(firmware, platform);
+const controller = avr ? 'avr' : stm32 ? 'stm32' : microbit ? 'mcu' : 'pico';
 const ground = {part: 'GND', terminal: 'gnd'};
 const pinName = number => !avr ? 'GP' + number : number < 14 ? 'D' + number : 'A' + (number - 14);
 const rows = [2, 3, 4, 5].map(pinName);
 const columns = [14, 15, 16, 17].map(pinName);
-const loadPin = pinName(10), clockPin = pinName(7), shiftInput = pinName(18), selectPin = avr ? 'D9' : 'GP13';
+const [loadPin, clockPin, shiftInput, selectPin] = stm32 ? ['PA5', 'PA2', 'PA7', 'PA6'] :
+    microbit ? ['P8', 'P13', 'P2', 'P16'] : [pinName(10), pinName(7), pinName(18), avr ? 'D9' : 'GP13'];
 const localPin = name => name.toUpperCase().split('.').at(-1);
 const [reference, warmCodes, coldCode] = avr ? [5, [153], 82] : [3.3, [232, 233], 124];
 
@@ -46,7 +56,7 @@ async function run(scenario) {
     let lastLatch = 0, loaded = false, clockHigh = false, loadLow = false, sampled = false, changed = false;
     const complete = /^BUS[ -](?:OK|ERROR)\r?\n/m;
     const wiredPins = [...new Set(data.wires.flatMap(({from, to}) => [from, to])
-        .filter(end => end.part === controller && /^[ad]\d+$/i.test(end.terminal))
+        .filter(end => end.part === controller && /^(?:pa|[ad])\d+$/i.test(end.terminal))
         .map(end => localPin(end.terminal)))];
     const {board, output} = await replay(data, {complete, deadlineMs: 600, wiredPins, configure: board => {
         if (wrongKey) board.setPartParam('keypad', 'pressed', 0);
@@ -110,6 +120,7 @@ async function run(scenario) {
             }
         };
     }});
+    assert.match(output, complete, `${platform} ${profile} ${scenario} emitted ${JSON.stringify(output)}`);
     const result = output.match(complete)[0].trim().replace('-', ' ');
     assert.equal(result, wrongInput || missingMiso || wrongKey ? 'BUS ERROR' : 'BUS OK');
     if (profile === '74hc595') assert.deepEqual(patterns, [[165, 165]]);

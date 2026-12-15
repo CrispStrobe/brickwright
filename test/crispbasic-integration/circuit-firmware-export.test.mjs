@@ -149,7 +149,8 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
         ['gpio-peripherals', 'keypad', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
-            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+                '74hc595', '74hc165', 'seven-segment', 'tmp36']
             .map(scenario => `microbit-v2-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico'}]),
         ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo',
@@ -169,7 +170,8 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
             ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo',
                 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
                 'ina219', 'mpu6050', 'veml7700', 'sgp30',
-                'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']
+                'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+                '74hc595', '74hc165', 'seven-segment', 'tmp36']
                 .map(scenario => `${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),

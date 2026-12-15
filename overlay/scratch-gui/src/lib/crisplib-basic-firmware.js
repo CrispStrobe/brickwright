@@ -127,12 +127,24 @@ const standaloneSpiAndI2cDevices = [
     ['ssd1306', 'SSD1306 OLED display', 'SSD1306 OLED-Anzeige']
 ];
 
+const standaloneShiftAdcDevices = [
+    ['74hc595', '74HC595 output shift register', '74HC595-Ausgabeschieberegister'],
+    ['74hc165', '74HC165 input shift register', '74HC165-Eingabeschieberegister'],
+    ['seven-segment', 'Seven-segment digit', 'Siebensegmentanzeige'],
+    ['tmp36', 'TMP36 temperature sensor', 'TMP36-Temperatursensor']
+];
+
+const standaloneGpioDevices = [
+    ...standaloneShiftAdcDevices,
+    ['keypad', '4×4 keypad', '4×4-Tastenfeld']
+];
+
 const microbitProfiles = [
     ...['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => ({
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario))
     })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices].map(([scenario, label, labelDe]) => ({
         scenario, label: `micro:bit V2 · ${label}`, labelDe: `micro:bit V2 · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
@@ -148,7 +160,7 @@ const stm32Profiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels(name) : profileLabels(name, scenario))
     })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'), ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'), ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices].map(([scenario, label, labelDe]) => ({
         scenario, label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
@@ -156,14 +168,6 @@ const stm32Profiles = [
     fixture: `crisplib-${fixture}-${scenario}/circuit.json`,
     args: [scenario, 'build', board], extension: 'bin'
 })));
-
-const standaloneGpioDevices = [
-    ['74hc595', '74HC595 output shift register', '74HC595-Ausgabeschieberegister'],
-    ['74hc165', '74HC165 input shift register', '74HC165-Eingabeschieberegister'],
-    ['seven-segment', 'Seven-segment digit', 'Siebensegmentanzeige'],
-    ['tmp36', 'TMP36 temperature sensor', 'TMP36-Temperatursensor'],
-    ['keypad', '4×4 keypad', '4×4-Tastenfeld']
-];
 
 const picoDeviceProfiles = [
     ['pico', 'Pico RP2040', 'uf2'],

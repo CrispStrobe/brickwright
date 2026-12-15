@@ -161,7 +161,8 @@ test('the micro:bit V2 gallery packages five native images on each wired breakou
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const part of ['button-led', 'l293d', 'sensor-snapshots', 'i2c-peripherals', 'spi-sensors', 'keypad', 'gpio-peripherals']) {
+    for (const part of ['button-led', 'l293d', 'sensor-snapshots', 'i2c-peripherals', 'spi-sensors', 'keypad', 'gpio-peripherals',
+        '74hc595', '74hc165', 'seven-segment', 'tmp36']) {
         const prefix = `crisplib-microbit-v2-${part}`;
         const entries = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
@@ -244,7 +245,8 @@ test('the Circuit gallery packages each native MCU bench with five flash images 
         ['crisplib-stm32g030-lcd20', 'stm32g030', 32 * 1024, 0x20002000],
         ['crisplib-stm32g030-oled-text', 'stm32g030', 32 * 1024, 0x20002000],
         ['crisplib-stm32g030-sh1106-text', 'stm32g030', 32 * 1024, 0x20002000],
-        ...['max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].flatMap(part => [
+        ...['max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+            '74hc595', '74hc165', 'seven-segment', 'tmp36'].flatMap(part => [
             [`crisplib-stm32-${part}`, 'stm32f030', 16 * 1024, 0x20001000],
             [`crisplib-stm32g030-${part}`, 'stm32g030', 32 * 1024, 0x20002000]
         ])
@@ -414,7 +416,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     }
     for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',
         'ina219', 'mpu6050', 'veml7700', 'sgp30',
-        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
+        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+        '74hc595', '74hc165', 'seven-segment', 'tmp36']) {
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
@@ -424,6 +427,12 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
                 assert.equal(route.options.device, device);
                 assert.equal(route.example.files.circuit, 'crisplib-' + prefix + '-' + family + '/circuit.json');
                 assert.ok(route.example.files.rom.endsWith('.bin'));
+            }
+            if (['74hc595', '74hc165', 'seven-segment', 'tmp36'].includes(family)) {
+                const route = resolveCrispLibGalleryChoice(card, {device: 'microbit', variant: variant.id});
+                assert.equal(route.example, variant.nativeByDevice.microbit);
+                assert.equal(route.example.files.circuit, 'crisplib-microbit-v2-' + family + '/circuit.json');
+                assert.ok(route.example.files.rom.endsWith('.hex'));
             }
         }
     }
