@@ -3234,3 +3234,22 @@ cases and edited firmware export results.
 [SPI and I²C guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md) ·
 [Sensor snapshot guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#use-the-examples) ·
 [Simulator qualification and image hashes](https://github.com/CrispStrobe/CrispLib/blob/main/reports/pico-i2c-workbench-qualification.md)
+
+## Combined I²C and SPI workbenches on STC89C52RC
+
+The three shared workbench cards in **Circuit → Examples** now offer
+ten different board choices in all five CrispLib languages. Choose
+**STC89C52RC** to open its wired schematic and load the selected
+language's Intel HEX image. All 15 images fit in the board's 8 KiB flash.
+
+The export SDK files match CrispLib `1ab0d90e92e66ab8b9f944ea9d77b5e6d6bd4550`.
+
+The wired replays check the 5 V peripheral bench, the 3.3 V and 1.8 V
+sensor branches, and the mixed SPI and I²C bench. The 100 scenarios
+cover cold boots, lines held low and released, missing devices,
+invalid sensor data, and disconnected MISO. The Chromium picker
+selected all 15 STC89 routes, and the three edited CrispBASIC ZIPs
+rebuilt, imported, and ran on their original circuits.
+
+[Wiring, language sources, and device APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-i2c-workbenches.md) ·
+[Simulator qualification and image hashes](https://github.com/CrispStrobe/CrispLib/blob/main/reports/stc89-i2c-workbench-qualification.md)

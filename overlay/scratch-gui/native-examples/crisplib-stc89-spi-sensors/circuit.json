@@ -1,0 +1,801 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 190,
+      "y": 235,
+      "terminals": [
+        "P1.0",
+        "P1.2",
+        "P1.3",
+        "P1.4",
+        "P1.5",
+        "P1.6",
+        "P1.7"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 290,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 410,
+      "y": 40,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "light",
+      "kind": "bh1750",
+      "x": 675,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "addr"
+      ],
+      "params": {
+        "lux": 40000
+      }
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 455,
+      "y": 215,
+      "params": {}
+    },
+    {
+      "id": "supply",
+      "kind": "battery",
+      "x": 625,
+      "y": 63,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 3.3
+      }
+    },
+    {
+      "id": "angle",
+      "kind": "as5600",
+      "x": 900,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "dir",
+        "out"
+      ],
+      "params": {
+        "angle": 270,
+        "magnitude": 3000
+      }
+    },
+    {
+      "id": "oled",
+      "kind": "ssd1306",
+      "x": 1125,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {}
+    },
+    {
+      "id": "matrix",
+      "kind": "max7219",
+      "x": 450,
+      "y": 480,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "din",
+        "clk",
+        "cs",
+        "dout"
+      ],
+      "params": {}
+    },
+    {
+      "id": "selectPull",
+      "kind": "resistor",
+      "x": 330,
+      "y": 345,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "adc",
+      "kind": "mcp3008",
+      "x": 780,
+      "y": 575,
+      "terminals": [
+        "vcc",
+        "vref",
+        "gnd",
+        "clk",
+        "din",
+        "dout",
+        "csb",
+        "ch0",
+        "ch1",
+        "ch2",
+        "ch3"
+      ],
+      "params": {}
+    },
+    {
+      "id": "adcSelectPullup",
+      "kind": "resistor",
+      "x": 910,
+      "y": 550,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "input0Hi",
+      "kind": "resistor",
+      "x": 930,
+      "y": 395,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input0Lo",
+      "kind": "resistor",
+      "x": 930,
+      "y": 465,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input3Hi",
+      "kind": "resistor",
+      "x": 1050,
+      "y": 395,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input3Lo",
+      "kind": "resistor",
+      "x": 1050,
+      "y": 465,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 3000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-level-hv",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "GND-gnd-level-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-level-lv",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "supply-neg-GND-gnd",
+      "from": {
+        "part": "supply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-light-vcc",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-light-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.6-level-hv1",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv1"
+      }
+    },
+    {
+      "id": "level-lv1-light-scl",
+      "from": {
+        "part": "level",
+        "terminal": "lv1"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullScl-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullScl-b-MCU-P1.6",
+      "from": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      }
+    },
+    {
+      "id": "MCU-P1.7-level-hv2",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv2"
+      }
+    },
+    {
+      "id": "level-lv2-light-sda",
+      "from": {
+        "part": "level",
+        "terminal": "lv2"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "VCC-vcc-pullSda-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullSda-b-MCU-P1.7",
+      "from": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      }
+    },
+    {
+      "id": "supply-pos-light-addr",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "addr"
+      }
+    },
+    {
+      "id": "as5600-supply-pos-angle-vcc",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "as5600-GND-gnd-angle-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "as5600-level-lv1-angle-scl",
+      "from": {
+        "part": "level",
+        "terminal": "lv1"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "as5600-level-lv2-angle-sda",
+      "from": {
+        "part": "level",
+        "terminal": "lv2"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "as5600-GND-gnd-angle-dir",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "dir"
+      }
+    },
+    {
+      "id": "ssd1306-supply-pos-oled-vcc",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "ssd1306-GND-gnd-oled-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "ssd1306-level-lv1-oled-scl",
+      "from": {
+        "part": "level",
+        "terminal": "lv1"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "ssd1306-level-lv2-oled-sda",
+      "from": {
+        "part": "level",
+        "terminal": "lv2"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "sda"
+      }
+    },
+    {
+      "id": "max7219-VCC-vcc-matrix-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "max7219-GND-gnd-matrix-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "max7219-VCC-vcc-selectPull-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "selectPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "max7219-selectPull-b-matrix-cs",
+      "from": {
+        "part": "selectPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "cs"
+      }
+    },
+    {
+      "id": "max7219-MCU-P1.6-matrix-cs",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.5"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "cs"
+      }
+    },
+    {
+      "id": "max7219-MCU-P1.2-matrix-clk",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "max7219-MCU-P1.3-matrix-din",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.3"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "mcp3008-w56",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "mcp3008-w57",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "mcp3008-w58",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vref"
+      }
+    },
+    {
+      "id": "mcp3008-w59",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "mcp3008-w60",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.3"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "mcp3008-w61",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.4"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "dout"
+      }
+    },
+    {
+      "id": "mcp3008-w62",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.0"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adcSelectPullup",
+        "terminal": "a"
+      },
+      "id": "mcp3008-wire-7"
+    },
+    {
+      "from": {
+        "part": "adcSelectPullup",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      },
+      "id": "mcp3008-wire-8"
+    },
+    {
+      "id": "mcp3008-GND-gnd-adc-ch1",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch1"
+      }
+    },
+    {
+      "id": "mcp3008-GND-gnd-adc-ch2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch2"
+      }
+    },
+    {
+      "id": "mcp3008-VCC-vcc-input0Hi-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "input0Hi",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "mcp3008-input0Hi-b-input0Lo-a",
+      "from": {
+        "part": "input0Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "input0Lo",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "mcp3008-input0Lo-b-GND-gnd",
+      "from": {
+        "part": "input0Lo",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "mcp3008-input0Hi-b-adc-ch0",
+      "from": {
+        "part": "input0Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch0"
+      }
+    },
+    {
+      "id": "mcp3008-VCC-vcc-input3Hi-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "input3Hi",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "mcp3008-input3Hi-b-input3Lo-a",
+      "from": {
+        "part": "input3Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "input3Lo",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "mcp3008-input3Lo-b-GND-gnd",
+      "from": {
+        "part": "input3Lo",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "mcp3008-input3Hi-b-adc-ch3",
+      "from": {
+        "part": "input3Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch3"
+      }
+    }
+  ]
+}

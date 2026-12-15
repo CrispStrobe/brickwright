@@ -586,12 +586,12 @@ needs a compatible wiring, pin budget, and firmware image.
   previews, and edited CrispBASIC builds. The Pico and Pico 2 snapshot
   lessons use named sensor calls and a separate 1.8 V SGP30 branch.
   [Pico workbench results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-i²c-and-spi-workbenches-on-rp2040-pico)
-- [ ] Fit the three combined workbenches to STC89C52RC where possible.
-  Keep flash within 8 KiB and measure the stack and data requirements.
-  Preserve the 3.3 V and 1.8 V sensor branches and the bus clock limits.
-  Verify cold boots and faults through the circuit for each language
-  offered in the picker. Record any exact flash or RAM limit that
-  prevents a full bench from qualifying.
+- [x] Add STC89C52RC to the three combined workbenches. All three
+  cards now offer ten board choices in five languages. The 15 STC89
+  images fit in 8 KiB and pass the simulated bus, device, and fault
+  checks. The picker routes, schematics, and three edited CrispBASIC
+  projects passed.
+  [STC89 workbench results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-i²c-and-spi-workbenches-on-stc89c52rc)
 
 #### Publish the qualified Circuit work to GitHub main
 

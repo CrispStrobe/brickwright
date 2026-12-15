@@ -134,7 +134,7 @@ test('the STC89 gallery packages five native images and artwork for each wired b
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const part of ['button-led', 'l293d', 'shift-registers', 'gpio-peripherals', 'tmp36', 'keypad', '74hc595', '74hc165',
+    for (const part of ['i2c-peripherals', 'sensor-snapshots', 'spi-sensors', 'button-led', 'l293d', 'shift-registers', 'gpio-peripherals', 'tmp36', 'keypad', '74hc595', '74hc165',
         'seven-segment',
         'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
@@ -487,13 +487,19 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
         'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
         '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad-4x4'];
-    for (const family of ['i2c-peripherals', 'spi-sensors', 'sensor-snapshots',
-        ...dedicatedDevices]) {
+    const workbenchFamilies = ['i2c-peripherals', 'spi-sensors', 'sensor-snapshots'];
+    for (const family of [...workbenchFamilies, ...dedicatedDevices]) {
         const card = cardsById.get(`crisplib-${family}`);
+        const workbench = workbenchFamilies.includes(family);
+        if (workbench) assert.deepEqual(new Set(card.targets), new Set(shiftRegisters.targets));
         for (const variant of card.variants) {
             assert.equal(variant.nativeByDevice.pico2.firmwareChip, 'rp2350');
             assert.ok(variant.nativeByDevice.pico2.files.rom.endsWith('.elf'));
-            if (['i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].includes(family)) {
+            if (workbench) {
+                for (const device of card.targets) assert.ok(variant.nativeByDevice[device], `${family} / ${device} / ${variant.label}`);
+                const stc89 = resolveCrispLibGalleryChoice(card, {device: 'stc89c52rc', variant: variant.id});
+                assert.equal(stc89.example.files.circuit, `crisplib-stc89-${family}/circuit.json`);
+                assert.ok(stc89.example.files.rom.endsWith('.ihx'));
                 const pico = resolveCrispLibGalleryChoice(card, {device: 'pico', variant: variant.id});
                 assert.equal(pico.example.firmwareChip, 'rp2040');
                 assert.equal(pico.example.files.circuit, `crisplib-pico-${family}/circuit.json`);

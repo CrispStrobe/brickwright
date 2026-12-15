@@ -16,8 +16,8 @@ export async function replayStc89I2c(data, firmware, options) {
     };
     const {board, output, pins} = await replayStc89Wired(data, firmware, {...options, wiredPins, sample});
     const frames = clockFrames(trace, true);
-    assert.equal(pins.get(sclPin), true, JSON.stringify({output, frames}));
-    assert.equal(pins.get(sdaPin), true, JSON.stringify({output, frames}));
+    assert.equal(pins.get(sclPin), true, JSON.stringify({output, pins: Object.fromEntries(pins), frames: frames.slice(-4)}));
+    assert.equal(pins.get(sdaPin), true, JSON.stringify({output, pins: Object.fromEntries(pins), frames: frames.slice(-4)}));
     return {board, output, frames, trace};
 }
 

@@ -31342,5 +31342,260 @@
     },
     "kind": "circuit",
     "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-stc89-sensor-snapshots-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 I²C sensor snapshots · ACK EM BASIC",
+      "de": "CrispLib STC89 I²C-Sensormessungen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stc89-sensor-snapshots/ack-basic.ihx",
+      "intro": "crisplib-stc89-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stc89-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-sensor-snapshots-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 I²C sensor snapshots · CrispBASIC",
+      "de": "CrispLib STC89 I²C-Sensormessungen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stc89-sensor-snapshots/crispbasic.ihx",
+      "intro": "crisplib-stc89-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stc89-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-sensor-snapshots-logo",
+    "title": {
+      "en": "CrispLib STC89 I²C sensor snapshots · CrispLogo",
+      "de": "CrispLib STC89 I²C-Sensormessungen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stc89-sensor-snapshots/logo.ihx",
+      "intro": "crisplib-stc89-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stc89-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-sensor-snapshots-cowgol",
+    "title": {
+      "en": "CrispLib STC89 I²C sensor snapshots · Cowgol",
+      "de": "CrispLib STC89 I²C-Sensormessungen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stc89-sensor-snapshots/cowgol.ihx",
+      "intro": "crisplib-stc89-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stc89-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-sensor-snapshots-pascal",
+    "title": {
+      "en": "CrispLib STC89 I²C sensor snapshots · ACK Pascal",
+      "de": "CrispLib STC89 I²C-Sensormessungen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stc89-sensor-snapshots/pascal.ihx",
+      "intro": "crisplib-stc89-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stc89-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 5 V I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib STC89 5-V-I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stc89-i2c-peripherals/ack-basic.ihx",
+      "intro": "crisplib-stc89-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stc89-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 5 V I²C peripherals · CrispBASIC",
+      "de": "CrispLib STC89 5-V-I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stc89-i2c-peripherals/crispbasic.ihx",
+      "intro": "crisplib-stc89-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stc89-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib STC89 5 V I²C peripherals · CrispLogo",
+      "de": "CrispLib STC89 5-V-I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stc89-i2c-peripherals/logo.ihx",
+      "intro": "crisplib-stc89-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stc89-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib STC89 5 V I²C peripherals · Cowgol",
+      "de": "CrispLib STC89 5-V-I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stc89-i2c-peripherals/cowgol.ihx",
+      "intro": "crisplib-stc89-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stc89-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-i2c-peripherals-pascal",
+    "title": {
+      "en": "CrispLib STC89 5 V I²C peripherals · ACK Pascal",
+      "de": "CrispLib STC89 5-V-I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stc89-i2c-peripherals/pascal.ihx",
+      "intro": "crisplib-stc89-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stc89-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 SPI and I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib STC89 SPI- und I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-spi-sensors/circuit.json",
+      "rom": "crisplib-stc89-spi-sensors/ack-basic.ihx",
+      "intro": "crisplib-stc89-spi-sensors/intro.md",
+      "introDE": "crisplib-stc89-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 SPI and I²C peripherals · CrispBASIC",
+      "de": "CrispLib STC89 SPI- und I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-spi-sensors/circuit.json",
+      "rom": "crisplib-stc89-spi-sensors/crispbasic.ihx",
+      "intro": "crisplib-stc89-spi-sensors/intro.md",
+      "introDE": "crisplib-stc89-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib STC89 SPI and I²C peripherals · CrispLogo",
+      "de": "CrispLib STC89 SPI- und I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-spi-sensors/circuit.json",
+      "rom": "crisplib-stc89-spi-sensors/logo.ihx",
+      "intro": "crisplib-stc89-spi-sensors/intro.md",
+      "introDE": "crisplib-stc89-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib STC89 SPI and I²C peripherals · Cowgol",
+      "de": "CrispLib STC89 SPI- und I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-spi-sensors/circuit.json",
+      "rom": "crisplib-stc89-spi-sensors/cowgol.ihx",
+      "intro": "crisplib-stc89-spi-sensors/intro.md",
+      "introDE": "crisplib-stc89-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-spi-sensors-pascal",
+    "title": {
+      "en": "CrispLib STC89 SPI and I²C peripherals · ACK Pascal",
+      "de": "CrispLib STC89 SPI- und I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-spi-sensors/circuit.json",
+      "rom": "crisplib-stc89-spi-sensors/pascal.ihx",
+      "intro": "crisplib-stc89-spi-sensors/intro.md",
+      "introDE": "crisplib-stc89-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

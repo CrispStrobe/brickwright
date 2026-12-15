@@ -13,7 +13,7 @@ registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
 export async function replayStc89Wired(data, firmware, {configure, complete, deadlineMs, wiredPins,
-    sample = () => {}, observe, onSerialLine, runToDeadline = false, postCompleteMs = 0}) {
+    sample = () => {}, observe, onSerialLine, onTimeSlice, runToDeadline = false, postCompleteMs = 0}) {
     validate8051Hex(firmware, 8192);
     const model = Circuit.fromJSON(data);
     assert.equal(model.netlistError, null);
@@ -73,6 +73,10 @@ export async function replayStc89Wired(data, firmware, {configure, complete, dea
                 receive(wasm.HEAPU8[ring + cursor]);
                 cursor = (cursor + 1) % 18;
             }
+        }
+        if (onTimeSlice) {
+            onTimeSlice(board, ms + 1);
+            sample(board, pins);
         }
         if (!runToDeadline && complete.test(output)) {
             finishedAt ??= ms;
