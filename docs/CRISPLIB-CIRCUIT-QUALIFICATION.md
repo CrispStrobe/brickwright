@@ -2322,6 +2322,35 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-device-cards.md)
 
+### Individual GPIO peripherals on Uno R3 and classic Nano
+
+The 74HC595, 74HC165, seven-segment digit, TMP36, and 4×4 keypad cards now
+offer **Uno** and **Nano** in ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and
+ACK Pascal. Each of the 25 Intel HEX images runs on both boards with its
+matching schematic.
+
+The 150 wired runs cover two cold boots per board and language. The replays
+measure LED and segment currents, read the 74HC165 in bit order, change its H
+strap, and check a live key release and an incorrect key. The TMP36 sees a
+temperature change between conversions and a grounded MISO input. The
+seven-segment digit restores A after demonstrating Clear.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in 74hc595 74hc165 seven-segment tmp36 keypad; do
+  for lang in ack-basic crispbasic logo cowgol ack-pascal; do
+    for board in uno nano; do
+      node scripts/verify-crisplib-gpio-devices.mjs "$board" "$device" \
+        "$examples/crisplib-avr-$device/$lang.hex"
+    done
+  done
+done
+```
+
+Chromium checked all 50 chip and language choices. Ten edited CrispBASIC ZIPs
+were rebuilt, imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-gpio-device-cards.md)
+
 ### Individual 5 V I²C devices on Uno R3 and classic Nano
 
 PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have separate

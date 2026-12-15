@@ -21858,5 +21858,655 @@
     },
     "kind": "circuit",
     "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-avr-74hc595-crispbasic",
+    "title": {
+      "en": "CrispLib 74HC595 output shift register · CrispBASIC",
+      "de": "CrispLib 74HC595-Ausgabeschieberegister · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc595/uno.json",
+      "arduino-nano": "crisplib-avr-74hc595/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc595/uno.json",
+      "rom": "crisplib-avr-74hc595/crispbasic.hex",
+      "intro": "crisplib-avr-74hc595/intro.md",
+      "introDE": "crisplib-avr-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-74hc595-logo",
+    "title": {
+      "en": "CrispLib 74HC595 output shift register · CrispLogo",
+      "de": "CrispLib 74HC595-Ausgabeschieberegister · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc595/uno.json",
+      "arduino-nano": "crisplib-avr-74hc595/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc595/uno.json",
+      "rom": "crisplib-avr-74hc595/logo.hex",
+      "intro": "crisplib-avr-74hc595/intro.md",
+      "introDE": "crisplib-avr-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-74hc595-cowgol",
+    "title": {
+      "en": "CrispLib 74HC595 output shift register · Cowgol",
+      "de": "CrispLib 74HC595-Ausgabeschieberegister · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc595/uno.json",
+      "arduino-nano": "crisplib-avr-74hc595/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc595/uno.json",
+      "rom": "crisplib-avr-74hc595/cowgol.hex",
+      "intro": "crisplib-avr-74hc595/intro.md",
+      "introDE": "crisplib-avr-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-74hc595-ack-basic",
+    "title": {
+      "en": "CrispLib 74HC595 output shift register · ACK EM BASIC",
+      "de": "CrispLib 74HC595-Ausgabeschieberegister · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc595/uno.json",
+      "arduino-nano": "crisplib-avr-74hc595/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc595/uno.json",
+      "rom": "crisplib-avr-74hc595/ack-basic.hex",
+      "intro": "crisplib-avr-74hc595/intro.md",
+      "introDE": "crisplib-avr-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-74hc595-ack-pascal",
+    "title": {
+      "en": "CrispLib 74HC595 output shift register · ACK Pascal",
+      "de": "CrispLib 74HC595-Ausgabeschieberegister · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc595/uno.json",
+      "arduino-nano": "crisplib-avr-74hc595/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc595/uno.json",
+      "rom": "crisplib-avr-74hc595/ack-pascal.hex",
+      "intro": "crisplib-avr-74hc595/intro.md",
+      "introDE": "crisplib-avr-74hc595/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-74hc165-crispbasic",
+    "title": {
+      "en": "CrispLib 74HC165 input shift register · CrispBASIC",
+      "de": "CrispLib 74HC165-Eingabeschieberegister · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc165/uno.json",
+      "arduino-nano": "crisplib-avr-74hc165/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc165/uno.json",
+      "rom": "crisplib-avr-74hc165/crispbasic.hex",
+      "intro": "crisplib-avr-74hc165/intro.md",
+      "introDE": "crisplib-avr-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-74hc165-logo",
+    "title": {
+      "en": "CrispLib 74HC165 input shift register · CrispLogo",
+      "de": "CrispLib 74HC165-Eingabeschieberegister · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc165/uno.json",
+      "arduino-nano": "crisplib-avr-74hc165/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc165/uno.json",
+      "rom": "crisplib-avr-74hc165/logo.hex",
+      "intro": "crisplib-avr-74hc165/intro.md",
+      "introDE": "crisplib-avr-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-74hc165-cowgol",
+    "title": {
+      "en": "CrispLib 74HC165 input shift register · Cowgol",
+      "de": "CrispLib 74HC165-Eingabeschieberegister · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc165/uno.json",
+      "arduino-nano": "crisplib-avr-74hc165/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc165/uno.json",
+      "rom": "crisplib-avr-74hc165/cowgol.hex",
+      "intro": "crisplib-avr-74hc165/intro.md",
+      "introDE": "crisplib-avr-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-74hc165-ack-basic",
+    "title": {
+      "en": "CrispLib 74HC165 input shift register · ACK EM BASIC",
+      "de": "CrispLib 74HC165-Eingabeschieberegister · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc165/uno.json",
+      "arduino-nano": "crisplib-avr-74hc165/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc165/uno.json",
+      "rom": "crisplib-avr-74hc165/ack-basic.hex",
+      "intro": "crisplib-avr-74hc165/intro.md",
+      "introDE": "crisplib-avr-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-74hc165-ack-pascal",
+    "title": {
+      "en": "CrispLib 74HC165 input shift register · ACK Pascal",
+      "de": "CrispLib 74HC165-Eingabeschieberegister · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-74hc165/uno.json",
+      "arduino-nano": "crisplib-avr-74hc165/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-74hc165/uno.json",
+      "rom": "crisplib-avr-74hc165/ack-pascal.hex",
+      "intro": "crisplib-avr-74hc165/intro.md",
+      "introDE": "crisplib-avr-74hc165/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-seven-segment-crispbasic",
+    "title": {
+      "en": "CrispLib Seven-segment digit · CrispBASIC",
+      "de": "CrispLib Siebensegmentanzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-seven-segment/uno.json",
+      "arduino-nano": "crisplib-avr-seven-segment/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-seven-segment/uno.json",
+      "rom": "crisplib-avr-seven-segment/crispbasic.hex",
+      "intro": "crisplib-avr-seven-segment/intro.md",
+      "introDE": "crisplib-avr-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-seven-segment-logo",
+    "title": {
+      "en": "CrispLib Seven-segment digit · CrispLogo",
+      "de": "CrispLib Siebensegmentanzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-seven-segment/uno.json",
+      "arduino-nano": "crisplib-avr-seven-segment/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-seven-segment/uno.json",
+      "rom": "crisplib-avr-seven-segment/logo.hex",
+      "intro": "crisplib-avr-seven-segment/intro.md",
+      "introDE": "crisplib-avr-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-seven-segment-cowgol",
+    "title": {
+      "en": "CrispLib Seven-segment digit · Cowgol",
+      "de": "CrispLib Siebensegmentanzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-seven-segment/uno.json",
+      "arduino-nano": "crisplib-avr-seven-segment/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-seven-segment/uno.json",
+      "rom": "crisplib-avr-seven-segment/cowgol.hex",
+      "intro": "crisplib-avr-seven-segment/intro.md",
+      "introDE": "crisplib-avr-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-seven-segment-ack-basic",
+    "title": {
+      "en": "CrispLib Seven-segment digit · ACK EM BASIC",
+      "de": "CrispLib Siebensegmentanzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-seven-segment/uno.json",
+      "arduino-nano": "crisplib-avr-seven-segment/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-seven-segment/uno.json",
+      "rom": "crisplib-avr-seven-segment/ack-basic.hex",
+      "intro": "crisplib-avr-seven-segment/intro.md",
+      "introDE": "crisplib-avr-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-seven-segment-ack-pascal",
+    "title": {
+      "en": "CrispLib Seven-segment digit · ACK Pascal",
+      "de": "CrispLib Siebensegmentanzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-seven-segment/uno.json",
+      "arduino-nano": "crisplib-avr-seven-segment/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-seven-segment/uno.json",
+      "rom": "crisplib-avr-seven-segment/ack-pascal.hex",
+      "intro": "crisplib-avr-seven-segment/intro.md",
+      "introDE": "crisplib-avr-seven-segment/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-tmp36-crispbasic",
+    "title": {
+      "en": "CrispLib TMP36 temperature sensor · CrispBASIC",
+      "de": "CrispLib TMP36-Temperatursensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-tmp36/uno.json",
+      "arduino-nano": "crisplib-avr-tmp36/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-tmp36/uno.json",
+      "rom": "crisplib-avr-tmp36/crispbasic.hex",
+      "intro": "crisplib-avr-tmp36/intro.md",
+      "introDE": "crisplib-avr-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-tmp36-logo",
+    "title": {
+      "en": "CrispLib TMP36 temperature sensor · CrispLogo",
+      "de": "CrispLib TMP36-Temperatursensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-tmp36/uno.json",
+      "arduino-nano": "crisplib-avr-tmp36/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-tmp36/uno.json",
+      "rom": "crisplib-avr-tmp36/logo.hex",
+      "intro": "crisplib-avr-tmp36/intro.md",
+      "introDE": "crisplib-avr-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-tmp36-cowgol",
+    "title": {
+      "en": "CrispLib TMP36 temperature sensor · Cowgol",
+      "de": "CrispLib TMP36-Temperatursensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-tmp36/uno.json",
+      "arduino-nano": "crisplib-avr-tmp36/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-tmp36/uno.json",
+      "rom": "crisplib-avr-tmp36/cowgol.hex",
+      "intro": "crisplib-avr-tmp36/intro.md",
+      "introDE": "crisplib-avr-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-tmp36-ack-basic",
+    "title": {
+      "en": "CrispLib TMP36 temperature sensor · ACK EM BASIC",
+      "de": "CrispLib TMP36-Temperatursensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-tmp36/uno.json",
+      "arduino-nano": "crisplib-avr-tmp36/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-tmp36/uno.json",
+      "rom": "crisplib-avr-tmp36/ack-basic.hex",
+      "intro": "crisplib-avr-tmp36/intro.md",
+      "introDE": "crisplib-avr-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-tmp36-ack-pascal",
+    "title": {
+      "en": "CrispLib TMP36 temperature sensor · ACK Pascal",
+      "de": "CrispLib TMP36-Temperatursensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-tmp36/uno.json",
+      "arduino-nano": "crisplib-avr-tmp36/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-tmp36/uno.json",
+      "rom": "crisplib-avr-tmp36/ack-pascal.hex",
+      "intro": "crisplib-avr-tmp36/intro.md",
+      "introDE": "crisplib-avr-tmp36/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-keypad-crispbasic",
+    "title": {
+      "en": "CrispLib 4×4 keypad · CrispBASIC",
+      "de": "CrispLib 4×4-Tastenfeld · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-keypad/uno.json",
+      "arduino-nano": "crisplib-avr-keypad/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-keypad/uno.json",
+      "rom": "crisplib-avr-keypad/crispbasic.hex",
+      "intro": "crisplib-avr-keypad/intro.md",
+      "introDE": "crisplib-avr-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-keypad-logo",
+    "title": {
+      "en": "CrispLib 4×4 keypad · CrispLogo",
+      "de": "CrispLib 4×4-Tastenfeld · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-keypad/uno.json",
+      "arduino-nano": "crisplib-avr-keypad/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-keypad/uno.json",
+      "rom": "crisplib-avr-keypad/logo.hex",
+      "intro": "crisplib-avr-keypad/intro.md",
+      "introDE": "crisplib-avr-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-keypad-cowgol",
+    "title": {
+      "en": "CrispLib 4×4 keypad · Cowgol",
+      "de": "CrispLib 4×4-Tastenfeld · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-keypad/uno.json",
+      "arduino-nano": "crisplib-avr-keypad/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-keypad/uno.json",
+      "rom": "crisplib-avr-keypad/cowgol.hex",
+      "intro": "crisplib-avr-keypad/intro.md",
+      "introDE": "crisplib-avr-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-keypad-ack-basic",
+    "title": {
+      "en": "CrispLib 4×4 keypad · ACK EM BASIC",
+      "de": "CrispLib 4×4-Tastenfeld · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-keypad/uno.json",
+      "arduino-nano": "crisplib-avr-keypad/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-keypad/uno.json",
+      "rom": "crisplib-avr-keypad/ack-basic.hex",
+      "intro": "crisplib-avr-keypad/intro.md",
+      "introDE": "crisplib-avr-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-keypad-ack-pascal",
+    "title": {
+      "en": "CrispLib 4×4 keypad · ACK Pascal",
+      "de": "CrispLib 4×4-Tastenfeld · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-keypad/uno.json",
+      "arduino-nano": "crisplib-avr-keypad/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-keypad/uno.json",
+      "rom": "crisplib-avr-keypad/ack-pascal.hex",
+      "intro": "crisplib-avr-keypad/intro.md",
+      "introDE": "crisplib-avr-keypad/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

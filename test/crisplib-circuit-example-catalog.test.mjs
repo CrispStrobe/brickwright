@@ -99,7 +99,8 @@ test('the ATmega328P lessons offer the Uno and Nano circuits for the same HEX im
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     const prefixes = ['crisplib-avr-l293d', 'crisplib-avr-spi-sensors',
         'crisplib-avr-i2c-peripherals', 'crisplib-avr-sensor-snapshots', 'crisplib-avr-gpio-peripherals',
-        ...['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'].map(name => `crisplib-avr-${name}`)];
+        ...['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo', '74hc595', '74hc165',
+            'seven-segment', 'tmp36', 'keypad'].map(name => `crisplib-avr-${name}`)];
     for (const prefix of prefixes) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['crispbasic', 'logo', 'cowgol', 'ack-basic', 'ack-pascal']);
@@ -393,7 +394,9 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     }
     for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',
         'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
-        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
+        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
+        '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad-4x4']) {
+        const nativeFamily = family === 'keypad-4x4' ? 'keypad' : family;
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
@@ -405,7 +408,7 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
                 assert.equal(route.options.device, device);
                 assert.equal(native.firmwareChip, 'atmega328p');
                 assert.ok(native.files.rom.endsWith('.hex'));
-                assert.equal(native.benches[device], 'crisplib-avr-' + family + '/' + board + '.json');
+                assert.equal(native.benches[device], 'crisplib-avr-' + nativeFamily + '/' + board + '.json');
             }
         }
     }

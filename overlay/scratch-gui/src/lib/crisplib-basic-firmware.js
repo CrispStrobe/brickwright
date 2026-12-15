@@ -157,16 +157,20 @@ const stm32Profiles = [
     args: [scenario, 'build', board], extension: 'bin'
 })));
 
-const picoDeviceProfiles = [
-    ['pico', 'Pico RP2040', 'uf2'],
-    ['pico2', 'Pico 2 (RP2350)', 'elf']
-].flatMap(([board, name, extension]) => [
-    ...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices,
+const standaloneGpioDevices = [
     ['74hc595', '74HC595 output shift register', '74HC595-Ausgabeschieberegister'],
     ['74hc165', '74HC165 input shift register', '74HC165-Eingabeschieberegister'],
     ['seven-segment', 'Seven-segment digit', 'Siebensegmentanzeige'],
     ['tmp36', 'TMP36 temperature sensor', 'TMP36-Temperatursensor'],
     ['keypad', '4×4 keypad', '4×4-Tastenfeld']
+];
+
+const picoDeviceProfiles = [
+    ['pico', 'Pico RP2040', 'uf2'],
+    ['pico2', 'Pico 2 (RP2350)', 'elf']
+].flatMap(([board, name, extension]) => [
+    ...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices,
+    ...standaloneGpioDevices
 ].map(([scenario, label, labelDe]) => ({
     id: `${board}-${scenario}`, group: 'rp2040',
     label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`,
@@ -187,7 +191,7 @@ const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Na
             scenario,
             ...profileLabels(name, scenario, nameDe)
         })),
-        ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
+        ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneGpioDevices].map(([scenario, label, labelDe]) => ({
             scenario,
             label: `${name} · ${label}`, labelDe: `${nameDe ?? name} · ${labelDe}`
         }))
