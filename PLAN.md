@@ -95,6 +95,14 @@ accelerated wired region with clock stepping before claiming equivalent
 execution. ISA, DOS and protected-mode exercises need the same edited
 circuit to drive the guest's I/O.
 
+The functional PC worker on the bw-board integration branch owns CPU, memory
+and devices across execution slices. It reports debugger stops, publishes video,
+accepts ordered keyboard and PS/2 input, and copies mounted floppy media.
+Bring the worker into the functional Machines route after the upstream pin
+advances. Qualify boot, pause, Stop, reset, keyboard, mouse, and floppy export
+from Controller. While the synchronous 386 route is active, give its debugger
+pump the same cooperative wall-time budget as the 8086.
+
 The [functional 386 plan](docs/TARGET-EMULATOR-PERFORMANCE.md#functional-386-performance)
 evaluates Tiny386 with one backend owning CPU, memory, virtual time and
 devices. Use Sieve, TOPBENCH, Whetstone and live DOS/ELKS interaction to
