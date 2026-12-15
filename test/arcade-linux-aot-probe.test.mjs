@@ -1213,6 +1213,32 @@ controller.B.onEvent`).replace('    hero.vx = 450', '    advance(3)');
     assert.match(result, /arcade_resume_1:;[\s\S]*?locals->value_\d+_call_0 = .*locals->value_\d+_call_0/);
 });
 
+test('Arcade retains startup loop locals while a tile move waits', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-frame-dialog-game.ts', import.meta.url), 'utf8');
+    const setup = source.slice(0, source.indexOf('controller.B.onEvent'));
+    const result = lowerArcadeProbe(setup + `for (let index = 0; index < 2; index++) {
+    let amount = 3
+    if (index === 0) { hero.x += amount }
+    points += (index + 1) * amount
+}
+marker.x = 40
+`, 'startup-loop.ts');
+    assert.match(result, /struct arcade_startup_script_\d+_locals/);
+    assert.match(result, /game_move\(0, locals->value_\d+, 0\);[\s\S]*?game_fiber_wait_for_tile\(fiber, 1\)/);
+    assert.match(result, /game_start_startup_script\(arcade_startup_script_\d+_step, &locals, arcade_resume_start_\d+\)/);
+});
+
+test('Arcade accepts a startup procedure call before its declaration', () => {
+    const result = lowerArcadeProbe(`let value = 0
+advance(7)
+if (value === 7) { advance(11) }
+function advance(amount: number) { value += amount }
+`, 'startup-procedure.ts');
+    assert.match(result, /arcade_procedure_0\(7\)/);
+    assert.match(result, /arcade_procedure_0\(11\)/);
+    assert.equal(result.match(/game_start_startup_script\(/g)?.length, 2);
+});
+
 test('Arcade lowers spatial expressions while retaining checked integer bindings', () => {
     const source = `
         const actor = sprites.create(img\`2 2 2\`, SpriteKind.Player)

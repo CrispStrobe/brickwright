@@ -290,13 +290,32 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             callback.body.statements.some(effect => ts.isExpressionStatement(effect) && isDialog(effect.expression));
     });
     const tileDialogs = Boolean(firstTileDialog);
-    const isStartupMove = (statement, form) => firstTileDialog && statement.pos > firstTileDialog.pos && isExplicitMove(form);
+    const startupProcedures = new Map(file.statements.filter(statement =>
+        ts.isFunctionDeclaration(statement) && statement.name && statement.body)
+        .map(statement => [statement.name.text, statement.body]));
+    const startupProcedure = node => ts.isCallExpression(node) && startupProcedures.get(name(node.expression));
+    const afterTileRegistration = statement => firstTileDialog && statement.pos > firstTileDialog.pos;
+    const isStartupMove = (statement, form) => afterTileRegistration(statement) && isExplicitMove(form);
+    const startupMotion = node => {
+        if (isExplicitMove(node)) return true;
+        const procedure = startupProcedure(node);
+        return procedure && containsOperation(procedure, isExplicitMove);
+    };
+    const usesStartupControl = statement => isLoop(statement) || ts.isIfStatement(statement);
     const startupMaySuspend = file.statements.some(statement => {
+        if (afterTileRegistration(statement) && usesStartupControl(statement)) return containsOperation(statement, startupMotion);
         if (!ts.isExpressionStatement(statement)) return false;
         const form = statement.expression;
-        return isStartupMove(statement, form) || (ts.isCallExpression(form) &&
+        return (afterTileRegistration(statement) && startupMotion(form)) || (ts.isCallExpression(form) &&
             (music.waits(form) || music.preparesBackgroundSong(form) || isPause(form) || isPauseUntil(form) || isDialog(form)));
     });
+    const startupScript = statement => {
+        const index = startupWaits.length;
+        const resume = 'arcade_resume_start_' + index;
+        const symbol = 'arcade_startup_script_' + index;
+        start.push(located(statement, `${symbol}_start();`));
+        startupWaits.push({resume, next: start.length, script: {symbol, statement, scope: new Map(globals)}});
+    };
     const startupMove = (statement, form, code) => {
         if (isStartupMove(statement, form)) {
             const resume = 'arcade_resume_start_' + startupWaits.length;
@@ -1451,8 +1470,11 @@ game_continue_after_tile_move(${resume});`));
             else declareSprite(statement, sprite, nullSprite ? null : initializer, mutable, managed);
             continue;
         }
-        if (isLoop(statement) || ts.isIfStatement(statement)) {
-            start.push(...statements({statements: [statement]}, new Map(globals)));
+        if (usesStartupControl(statement)) {
+            const canMove = afterTileRegistration(statement);
+            if (containsOperation(statement, node => startupProcedure(node) || (canMove && isExplicitMove(node)))) {
+                startupScript(statement);
+            } else start.push(...statements({statements: [statement]}, new Map(globals)));
             continue;
         }
         const form = expression(statement);
@@ -1488,7 +1510,9 @@ game_continue_after_tile_move(${resume});`));
         if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported sprite assignment.');
         const api = name(form.expression);
         const preparesSong = music.preparesBackgroundSong(form);
-        if (preparesSong || isPauseUntil(form) || suspends(form)) {
+        if (startupProcedure(form)) {
+            startupScript(statement);
+        } else if (preparesSong || isPauseUntil(form) || suspends(form)) {
             const resume = 'arcade_resume_start_' + startupWaits.length;
             const begin = preparesSong ? `game_after_frame_then(${resume});` :
                 isPauseUntil(form) ? startupConditionWait(form, resume, globals) : suspensionCall(form, resume, globals);
@@ -1895,7 +1919,7 @@ if (game_has_ended()) goto arcade_script_end;`;
                 return located(statement, `${fiber ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
             }
             if (isLoop(statement)) return loopStatement(statement, scope, callback, fiber);
-            if (ts.isReturnStatement(statement) && fiber && !fiber.frame && !statement.expression) return located(statement, 'goto arcade_script_end;');
+            if (ts.isReturnStatement(statement) && fiber && !fiber.frame && !fiber.startup && !statement.expression) return located(statement, 'goto arcade_script_end;');
             if (ts.isBreakStatement(statement) || ts.isContinueStatement(statement)) {
                 if (!inLoop || statement.label) refuse(statement, 'Use an unlabelled break or continue inside an Arcade loop.');
                 return located(statement, ts.isBreakStatement(statement) ? 'break;' : 'continue;');
@@ -1932,12 +1956,14 @@ if (game_has_ended()) goto arcade_script_end;`;
             }
             if (ts.isCallExpression(operation)) {
                 if (isPause(operation)) {
+                    if (fiber?.startup) refuse(operation, 'Use a top-level pause during Arcade startup.');
                     if (!fiber || fiber.frame) refuse(operation, 'Pause is supported in startup, controller and background scripts.');
                     const step = ++fiber.steps;
                     return located(statement, `game_fiber_pause(fiber, ${pauseMillis(operation, scope)}, ${step}); goto arcade_fiber_return;
 arcade_resume_${step}:;`);
                 }
                 if (fiber && isDialog(operation)) {
+                    if (fiber.startup) refuse(operation, 'Use a top-level dialog during Arcade startup.');
                     const open = dialogCall(operation, 'game_fiber_dialog_ready', scope);
                     return located(statement, modalCheckpoint(open, fiber, 'game_fiber_wait_for_dialog'));
                 }
@@ -2205,12 +2231,26 @@ arcade_resume_${step}:;`);
     });
     const wallHandlers = contactHandlers(wallHits, 'wall', 'wall');
     const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile');
-    const startup = startupWaits.map(({resume, next, beginScore}, index) =>
-        'static ' + functionCode(resume, dispatch([
+    const startup = startupWaits.map(({resume, next, beginScore, script}, index) => {
+        const code = ['static ' + functionCode(resume, dispatch([
             ...(beginScore ? [beginScore] : []),
             ...start.slice(next, startupWaits[index + 1]?.next)
-        ])));
-    startup.reverse();
+        ]))];
+        if (script) {
+            const {symbol, statement, scope} = script;
+            const fiber = {fields: [], steps: 0, startup: true};
+            const effects = statements({statements: [statement]}, scope, true, false, false, fiber);
+            const locals = `${symbol}_locals`;
+            code.push(...fiberStep(fiber, symbol, effects), 'static ' + functionCode(symbol + '_start', [
+                ...(fiber.fields.length ? [
+                    `static struct ${locals} locals;`,
+                    `locals = (struct ${locals}){0};`
+                ] : []),
+                `game_start_startup_script(${symbol}_step, ${fiber.fields.length ? '&locals' : 'NULL'}, ${resume});`
+            ]));
+        }
+        return code;
+    }).reverse().flat();
     const glyphs = emitDialogGlyphs(dialogCodes);
     const registerGlyphs = glyphs ?
         ['game_set_dialog_glyphs(arcade_dialog_glyphs, sizeof(arcade_dialog_glyphs) / sizeof(*arcade_dialog_glyphs));'] : [];

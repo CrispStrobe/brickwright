@@ -3222,7 +3222,7 @@ struct arcade_fiber {
     struct arcade_button_queue queue;
     bool repeat, after_frame, controller;
 };
-static struct arcade_fiber fibers[MAX_FIBERS], frame_script;
+static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
 static bool frame_callbacks_pending;
 static uint64_t fiber_order;
 static struct arcade_fiber *tile_motion_fiber, *dialog_fiber;
@@ -3241,6 +3241,12 @@ static void schedule_fiber(struct arcade_fiber *fiber, uint64_t due, bool after_
     fiber->due = due;
     fiber->after_frame = after_frame;
     fiber->order = ++fiber_order;
+}
+
+void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void)) {
+    if (hud.game_over) return;
+    startup_script = (struct arcade_fiber){.run = run, .continuation = resume, .locals = locals};
+    run(&startup_script);
 }
 
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals) {
@@ -3314,6 +3320,12 @@ static void release_fiber(struct arcade_fiber *fiber) {
 }
 
 void game_fiber_complete(struct arcade_fiber *fiber) {
+    if (fiber == &startup_script) {
+        void (*resume)(void) = fiber->continuation;
+        startup_script = (struct arcade_fiber){0};
+        if (!hud.game_over) resume();
+        return;
+    }
     if (fiber == &frame_script) {
         frame_script = (struct arcade_fiber){0};
         return;

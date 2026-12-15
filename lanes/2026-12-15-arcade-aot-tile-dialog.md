@@ -88,11 +88,24 @@ The headless replay is
 <new-output-directory>`. It compares startup moves and procedure calls
 from both controller and frame callbacks with pinned PXT.
 
+## Startup control flow
+
+Startup loops and branches can wait for a tile dialog at a move and
+continue the same iteration after dismissal. Startup can call an
+authored procedure directly or from inside those blocks, including
+procedures declared later in the source. The next startup segment runs
+only after the block or procedure finishes. Loop counters, parameters
+and locals stay with the suspended invocation.
+
+The startup replay covers a loop containing a conditional move, a
+procedure called directly during startup and a procedure called from a
+startup branch followed by a top-level pause.
+
 ## Remaining work
 
-- Extend caller suspension to moves inside startup control flow and
-  procedure calls at startup. Qualify controller handlers that combine
-  a tile-triggering move with blocking music.
+- Qualify controller handlers that combine a tile-triggering move with
+  blocking music. Explicit pauses and dialogs in startup blocks still
+  use the existing top-level-only contract.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

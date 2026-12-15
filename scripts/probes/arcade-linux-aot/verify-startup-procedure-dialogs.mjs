@@ -46,4 +46,26 @@ game.onUpdate(function () {
 controller.B.onEvent(ControllerButtonEvent.Pressed, function () { armed = true })
 `;
 const frame = await replay('frame-procedure-move', frameSource, 20, edges, samples);
-await writeFile(join(output, 'receipt.json'), JSON.stringify({start, procedure, frame}, null, 2) + '\n');
+const startupEdges = {9: '+a', 10: '-a'};
+const startupSamples = [0, 3, 6, 8, 13, 15, 17];
+const loopSource = terrain + `for (let index = 0; index < 2; index++) {
+    let distance = 3
+    if (index === 0) {
+        ${setTiles.join('\n        ')}
+        hero.x += distance
+    }
+    points += (index + 1) * distance
+}
+marker.x = 10 + points
+`;
+const loop = await replay('startup-loop-move', loopSource, 19, startupEdges, startupSamples);
+const startupCall = terrain + invoke.join('\n') + '\n' + advance;
+const call = await replay('startup-procedure-move', startupCall, 19, startupEdges, startupSamples);
+const mixed = terrain + `if (points === 0) {
+    ${invoke.join('\n    ')}
+}
+pause(50)
+marker.y = 40
+` + advance;
+const control = await replay('startup-branch-procedure', mixed, 19, startupEdges, startupSamples);
+await writeFile(join(output, 'receipt.json'), JSON.stringify({start, procedure, frame, loop, call, control}, null, 2) + '\n');
