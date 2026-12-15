@@ -887,6 +887,17 @@ test('Arcade modal calls split startup and button callbacks into separate resuma
     assert.ok(generated.indexOf('static void arcade_b_resume_0') < generated.indexOf('void arcade_b(void)'));
 });
 
+test('Arcade registers startup listeners only after reaching their declaration across a dialog', () => {
+    const source = `controller.A.onEvent(ControllerButtonEvent.Pressed, () => { scene.setBackgroundColor(8) })
+game.splash("Start")
+game.onUpdate(() => { scene.setBackgroundColor(7) })
+`;
+    const generated = lowerArcadeProbe(source, 'dialog-registration.ts');
+    assert.match(generated, /void arcade_start\(void\) \{[\s\S]*?arcade_registration_0 = true;[\s\S]*?game_dialog_splash/);
+    assert.match(generated, /static void arcade_resume_start_0\(void\) \{[\s\S]*?arcade_registration_1 = true;/);
+    assert.match(generated, /if \(arcade_registration_1\) \{/);
+});
+
 test('Arcade game over terminates callbacks and propagates through authored procedures', () => {
     const source = [
         'function finish() { game.gameOver(true) }',

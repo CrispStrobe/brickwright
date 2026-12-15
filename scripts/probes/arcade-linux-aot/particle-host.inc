@@ -45,7 +45,7 @@ struct effect_source {
 static struct effect_source effect_sources[MAX_EFFECT_SOURCES];
 static uint16_t effect_seed, spray_random, dissolve_random;
 static unsigned effect_particles;
-static uint64_t next_effect_prune = 250;
+static uint64_t last_effect_update, next_effect_prune = 250;
 
 static unsigned effect_random(uint16_t *state) {
     *state = (*state >> 1) ^ (-(*state & 1) & 0xb400);
@@ -66,6 +66,14 @@ static void clear_effect_source(struct effect_source *source) {
         source->particles = particle->next;
         free(particle);
         effect_particles--;
+    }
+}
+
+static void clear_dialog_particles(void) {
+    for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
+        struct effect_source *source = &effect_sources[index];
+        clear_effect_source(source);
+        if (source->enabled) source->timer = 0;
     }
 }
 
@@ -399,10 +407,13 @@ static bool create_effect_particle(struct effect_source *source, struct effect_p
     return true;
 }
 
-static void update_effects(uint64_t delta) {
+static void update_effects(void) {
+    // The pinned particle updater samples the wall clock on active scene frames.
+    const uint64_t delta = clock_millis - last_effect_update;
+    last_effect_update = clock_millis;
     const int dt = delta > 1000 ? 1000 : (int)delta;
-    const bool prune = frame_millis >= next_effect_prune;
-    if (prune) next_effect_prune = frame_millis + 250;
+    const bool prune = scene_millis >= next_effect_prune;
+    if (prune) next_effect_prune = scene_millis + 250;
     const int fixed_dt = dt / 4;
     struct effect_source *ordered[MAX_EFFECT_SOURCES];
     unsigned count = 0;

@@ -12,6 +12,7 @@
 #include <string.h>
 
 enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = ARCADE_AUDIO_RATE, FRAME_PERIOD_MS = 20 };
+enum { CONDITION_POLL_MS = 50 };
 
 static const uint32_t palette[] = {
     0x000000, 0xffffff, 0xff2121, 0xff93c4, 0xff8135, 0xfff609, 0x249ca3, 0x78dc52,
@@ -126,7 +127,7 @@ static SDL_AudioDeviceID audio;
 static bool probe_input;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
 static int last_hz;
-static uint64_t frame_millis, clock_millis;
+static uint64_t frame_millis, clock_millis, scene_millis;
 static uint32_t random_state;
 
 enum { HUD_Z = 100, MAX_SCORE_HANDLERS = 16, MAX_SCORE_CALLBACK_DEPTH = 32 };
@@ -2509,16 +2510,19 @@ struct arcade_dialog {
     bool splash, active;
     unsigned page, cursor_tick, ink;
     bool advance_latched, back_latched;
-    uint64_t opened_at, splash_updated_at;
+    uint64_t opened_at, splash_updated_at, poll_origin, resume_at;
     unsigned splash_hold_ms;
     int splash_offset;
 };
 
 static struct arcade_dialog dialog;
+static uint64_t last_dialog_poll;
 static const struct arcade_image *dialog_frame, *dialog_cursor;
 static unsigned dialog_ink = 15;
 static const char16_t *finish_messages[2];
 static bool show_finish, finish_win;
+
+static void clear_dialog_particles(void);
 
 static void end_arcade_run(void);
 
@@ -2549,12 +2553,15 @@ void game_set_dialog_art(bool frame, const struct arcade_image *image) {
 static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arcade_dialog_layout layout,
     bool splash, void (*resume)(void)) {
     if (hud.game_over) return;
+    clear_dialog_particles();
     dialog = (struct arcade_dialog){
         .frame = splash ? &splash_frame : dialog_frame ? dialog_frame : &default_dialog_frame,
         .cursor = dialog_cursor ? dialog_cursor : &default_dialog_cursor,
         .text = text, .subtitle = subtitle, .resume = resume, .layout = layout, .splash = splash,
         .active = true, .ink = splash ? 1u : dialog_ink, .opened_at = clock_millis,
         .advance_latched = true, .back_latched = true,
+        .poll_origin = last_dialog_poll && clock_millis - last_dialog_poll < CONDITION_POLL_MS ?
+            last_dialog_poll : clock_millis,
         .splash_updated_at = clock_millis, .splash_hold_ms = 2000
     };
 }
@@ -2734,7 +2741,7 @@ static void draw_splash_text(unsigned char *pixels, SDL_Rect bounds, int inset) 
     }
 }
 
-static void draw_dialog(SDL_Renderer *renderer) {
+static void draw_dialog(SDL_Renderer *renderer, unsigned page) {
     const struct dialog_area area = dialog_text_area();
     const SDL_Rect bounds = area.bounds;
     const int unit = area.unit, columns = bounds.w / unit, rows = bounds.h / unit;
@@ -2754,7 +2761,7 @@ static void draw_dialog(SDL_Renderer *renderer) {
     } else {
         struct dialog_line lines[DIALOG_LINES];
         bool next;
-        const unsigned count = dialog_page(area, dialog.page, lines, &next);
+        const unsigned count = dialog_page(area, page, lines, &next);
         const int x = 1 + area.left + unit + area.width % HUD_CHARACTER_WIDTH / 2;
         const int y = 1 + bounds.h / 2 - (int)(count * DIALOG_LINE_HEIGHT) / 2;
         for (unsigned row = 0; row < count; row++) {
@@ -2795,7 +2802,7 @@ static void draw_finish(SDL_Renderer *renderer) {
     draw_image(renderer, panel.w, panel.h, pixels, panel.x, panel.y, true);
 }
 
-static bool update_dialog_input(void);
+static void update_dialog_input(void);
 
 
 static void end_arcade_run(void) {
@@ -2890,7 +2897,7 @@ static void draw(SDL_Renderer *renderer) {
 }
 
 uint64_t game_runtime_ms(void) {
-    return frame_millis;
+    return scene_millis;
 }
 
 static void expire_sprites(uint64_t delta) {
@@ -2925,7 +2932,7 @@ static void destroy_offscreen_sprites(void) {
     }
 }
 
-enum { MAX_FIBERS = 64, MAX_QUEUED_CONTROLLER_EVENTS = 6, CONDITION_POLL_MS = 50 };
+enum { MAX_FIBERS = 64, MAX_QUEUED_CONTROLLER_EVENTS = 6 };
 bool game_button_event_enter(struct arcade_button_queue *queue) {
     if (hud.game_over) return false;
     if (queue->active) {
@@ -3080,15 +3087,27 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
 
 static void update(SDL_Renderer *renderer, uint64_t millis) {
     tick_music(millis);
-    if (dialog.active && update_dialog_input()) {
-        frame_millis = millis;
-        draw(renderer);
-        draw_dialog(renderer);
-        return;
+    if (!dialog.active && dialog.resume && !hud.game_over && millis >= dialog.resume_at) {
+        void (*resume)(void) = dialog.resume;
+        last_dialog_poll = dialog.resume_at;
+        dialog.resume = NULL;
+        resume();
     }
     // Timed resumes can affect the next draw. Background starts and repeat
     // dispatches run after the scene has presented its current frame.
-    if (fiber_order) tick_fibers(millis, false);
+    if (!dialog.active && fiber_order) tick_fibers(millis, false);
+    if (dialog.active) {
+        // The text bitmap is updated before the controller changes the selected page.
+        const unsigned page = dialog.page;
+        update_dialog_input();
+        frame_millis = millis;
+        if (dialog.active) {
+            draw(renderer);
+            draw_dialog(renderer, page);
+            return;
+        }
+        // The restored scene renders immediately with zero scene-time delta.
+    }
     if (hud.game_over) {
         draw(renderer);
         if (show_finish) draw_finish(renderer);
@@ -3096,6 +3115,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     }
     const uint64_t delta = millis - frame_millis;
     frame_millis = millis;
+    scene_millis += delta;
     if (tilemap) {
         for (unsigned index = 0; index < draw_count; index++) {
             struct arcade_sprite *sprite = &sprites[creation_order[index]];
@@ -3120,7 +3140,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         observe_overlaps();
     }
     update_animations(delta);
-    arcade_tick(millis);
+    arcade_tick(scene_millis);
     if (hud.game_over) {
         draw(renderer);
         if (show_finish) draw_finish(renderer);
@@ -3132,7 +3152,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     expire_sprites(delta);
     destroy_offscreen_sprites();
     update_status_bars();
-    update_effects(delta);
+    update_effects();
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
     if (!hud.game_over) dispatch_overlaps();
@@ -3158,7 +3178,6 @@ static const struct controller_button {
     [ARCADE_BUTTON_B] = {"b", SDLK_x, SDL_CONTROLLER_BUTTON_B, arcade_b, arcade_b_released}
 };
 static bool keyboard_held[ARCADE_BUTTON_COUNT], gamepad_held[ARCADE_BUTTON_COUNT];
-static bool modal_held[ARCADE_BUTTON_COUNT];
 
 static SDL_GameController *gamepad;
 static SDL_JoystickID gamepad_id = -1;
@@ -3168,7 +3187,7 @@ static bool raw_button_pressed(enum arcade_button button) {
 }
 
 bool game_button_pressed(enum arcade_button button) {
-    return !modal_held[button] && raw_button_pressed(button);
+    return raw_button_pressed(button);
 }
 
 bool game_any_button_pressed(void) {
@@ -3178,12 +3197,9 @@ bool game_any_button_pressed(void) {
     return false;
 }
 
-static bool update_dialog_input(void) {
+static void update_dialog_input(void) {
     const bool advance = raw_button_pressed(ARCADE_BUTTON_A) ||
         (!dialog.splash && raw_button_pressed(ARCADE_BUTTON_DOWN));
-    const bool back = raw_button_pressed(ARCADE_BUTTON_UP);
-    if (!dialog.splash && back && !dialog.back_latched && dialog.page) dialog.page--;
-    dialog.back_latched = back;
     if (advance && !dialog.advance_latched) {
         bool next = false;
         if (!dialog.splash) {
@@ -3192,27 +3208,26 @@ static bool update_dialog_input(void) {
         }
         if (next) dialog.page++;
         else {
-            for (unsigned i = 0; i < ARCADE_BUTTON_COUNT; i++) modal_held[i] = raw_button_pressed(i);
-            void (*resume)(void) = dialog.resume;
+            const uint64_t elapsed = clock_millis - dialog.opened_at;
+            // The parent scene returns now. The waiting script resumes at the next poll.
+            const uint64_t poll_elapsed = clock_millis - dialog.poll_origin;
+            dialog.resume_at = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS;
             // Arcade countdowns use scene time, which stops underneath a dialog.
-            if (hud.timer_active) hud.deadline += (int64_t)(clock_millis - dialog.opened_at);
+            if (hud.timer_active) hud.deadline += (int64_t)elapsed;
             dialog.active = false;
-            resume();
-            return dialog.active;
+            return;
         }
     }
     dialog.advance_latched = advance;
-    return true;
+    const bool back = raw_button_pressed(ARCADE_BUTTON_UP);
+    if (!dialog.splash && back && !dialog.back_latched && dialog.page) dialog.page--;
+    dialog.back_latched = back;
 }
 
 static void set_button(unsigned index, bool *held, bool down) {
     const bool was_pressed = raw_button_pressed(index);
     held[index] = down;
-    if (was_pressed == raw_button_pressed(index) || hud.game_over || dialog.active) return;
-    if (modal_held[index]) {
-        modal_held[index] = false;
-        return;
-    }
+    if (was_pressed == raw_button_pressed(index) || hud.game_over || dialog.resume) return;
     // The pinned event bus dispatches a wildcard value before a specific button value.
     if (down) {
         arcade_any_button();

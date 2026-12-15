@@ -208,7 +208,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const music = arcadeMusic(ts, {name, call, integer, refuse}, projectFiles);
     const startupMaySuspend = file.statements.some(statement => ts.isExpressionStatement(statement) &&
         ts.isCallExpression(statement.expression) && (music.waits(statement.expression) ||
-        music.preparesBackgroundSong(statement.expression) || isPause(statement.expression) || isPauseUntil(statement.expression)));
+        music.preparesBackgroundSong(statement.expression) || isPause(statement.expression) ||
+        isPauseUntil(statement.expression) || isDialog(statement.expression)));
     const registrationFlags = [];
     function registerDispatch (statement) {
         if (!startupMaySuspend) return null;

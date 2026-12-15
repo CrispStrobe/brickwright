@@ -28,7 +28,7 @@ async function replay (name, source, commands) {
 async function differential (name, source, commands, anchors) {
     const {trace, frames} = await replay(name, source, commands);
     const edges = new Map(commands.flatMap((step, index) => {
-        const match = /^([+-])(a|b|up|down)@20$/.exec(step);
+        const match = /^([+-])(a|b|up|down|left|right)@20$/.exec(step);
         if (!match) return [];
         const button = match[2].length === 1 ? match[2].toUpperCase() : match[2];
         return [[index * 2 + 1, {button, down: match[1] === '+'}]];
@@ -59,8 +59,9 @@ const startupCommands = [
     'wait=20', 'wait=20', 'wait=20', '+a@20', 'wait=20', '-a@20', 'wait=20', 'wait=20'
 ];
 const startupFrames = await differential('startup', startup, startupCommands, [
-    [1, 'splash', 0, 2], [4, 'text', 0, 8], [9, undefined, undefined, 18],
-    [15, undefined, undefined, 30]
+    [1, 'splash', 0, 2], [2, undefined, undefined, 3], [4, 'text', 0, 8],
+    [5, undefined, undefined, 10], [7, undefined, undefined, 13],
+    [9, undefined, undefined, 18], [15, undefined, undefined, 30]
 ]);
 
 const paged = await readFile(join(hostDirectory, 'paged-dialog-game.ts'), 'utf8');
@@ -70,8 +71,9 @@ const pageCommands = [
     'wait=20', 'wait=20', 'wait=20', 'wait=20'
 ];
 const pagedFrames = await differential('paged', paged, pageCommands, [
-    [1, undefined, undefined, 2], [5, 'text', 0, 10], [8, 'text', 1, 16],
-    [11, 'text', 0, 22], [14, 'text', 1, 28], [20, undefined, undefined, 40]
+    [1, undefined, undefined, 2], [5, 'text', 0, 10], [6, 'text', 1, 12], [8, 'text', 1, 16],
+    [9, 'text', 0, 18], [11, 'text', 0, 22], [12, 'text', 1, 24],
+    [14, 'text', 1, 28], [20, undefined, undefined, 40]
 ]);
 
 const layouts = ['Top', 'Bottom', 'Left', 'Right', 'Center', 'Full'];
@@ -101,6 +103,72 @@ scene.setBackgroundColor(9)
     ]);
     splashFrames.push({name, frames});
 }
+
+const resumeSource = `scene.setBackgroundColor(7)
+const player = sprites.create(img\`22\`, SpriteKind.Player)
+player.vx = 50
+game.onUpdate(() => {
+    if (game.runtime() === 20) scene.setBackgroundColor(6)
+})
+game.splash("Ready?")
+scene.setBackgroundColor(9)
+const enemy = sprites.create(img\`33\`, SpriteKind.Enemy)
+enemy.vx = 50
+`;
+const resumeFrames = [];
+for (const [name, close] of [['resume-before-poll', 3], ['resume-on-poll', 5]]) {
+    const commands = Array.from({length: 11}, (_, index) =>
+        index + 1 === close ? '+a@20' : index === close ? '-a@20' : 'wait=20');
+    const anchors = Array.from({length: commands.length}, (_, index) => {
+        const frame = index + 1;
+        return [frame, frame < close ? 'splash' : undefined,
+            frame < close ? 0 : undefined, frame * 2 - 1];
+    });
+    resumeFrames.push({name, frames: await differential(name, resumeSource, commands, anchors)});
+}
+
+const redrawSource = `scene.setBackgroundColor(7)
+let ticks = 0
+game.onUpdate(() => {
+    ticks += 1
+    scene.setBackgroundColor(ticks % 10)
+})
+`;
+const redrawFrames = [];
+for (const [name, source, commands, opened, closed] of [
+    ['redraw-startup-dialog', redrawSource + 'game.splash("Ready?")', [
+        'wait=20', 'wait=20', '+a@20', 'wait=20', '-a@20', 'wait=20'
+    ], 0, 3],
+    ['redraw-button-dialog', redrawSource + `controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
+    game.splash("Ready?")
+})`, [
+        'wait=20', 'wait=20', '+b@20', '-b@20', 'wait=20', '+a@20', '-a@20', 'wait=20'
+    ], 3, 6]
+]) {
+    const anchors = commands.map((_command, index) => {
+        const frame = index + 1;
+        const modal = frame >= opened && frame < closed;
+        return [frame, modal ? 'splash' : undefined, modal ? 0 : undefined, frame * 2];
+    });
+    redrawFrames.push({name, frames: await differential(name, source, commands, anchors)});
+}
+
+const controllerSource = `scene.setBackgroundColor(7)
+const player = sprites.create(img\`22\`, SpriteKind.Player)
+controller.moveSprite(player, 50, 0)
+controller.A.onEvent(ControllerButtonEvent.Released, () => { scene.setBackgroundColor(2) })
+game.splash("Ready?")
+scene.setBackgroundColor(9)
+`;
+const controllerCommands = [
+    '+right@20', 'wait=20', '+a@20', 'wait=20', 'wait=20', 'wait=20',
+    '-a@20', 'wait=20', '-right@20', 'wait=20'
+];
+const controllerFrames = await differential('dialog-controller', controllerSource, controllerCommands,
+    controllerCommands.map((_command, index) => {
+        const frame = index + 1;
+        return [frame, frame < 3 ? 'splash' : undefined, frame < 3 ? 0 : undefined, frame * 2 - 1];
+    }));
 
 const scrollingSubtitle = "Press A when you are ready to start solving the puzzle";
 const scrollingSource = `scene.setBackgroundColor(7)
@@ -177,5 +245,5 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => { info.changeLifeBy(-1
     assert.deepEqual(frames[1], frames[3]);
     outcomes.push({name: 'default-' + mode, win: false, sha256: sha256(frames[1])});
 }
-await writeFile(join(output, 'receipt.json'), JSON.stringify({startupFrames, pagedFrames, layoutFrames, splashFrames, countdownFrames, outcomes}, null, 2) + '\n');
-console.log(`${startupFrames.length + pagedFrames.length + layoutFrames.length + splashFrames.reduce((total, entry) => total + entry.frames.length, 0)} exact PXT frame comparisons and ${outcomes.length} native game-over traces passed.`);
+await writeFile(join(output, 'receipt.json'), JSON.stringify({startupFrames, pagedFrames, layoutFrames, splashFrames, resumeFrames, redrawFrames, controllerFrames, countdownFrames, outcomes}, null, 2) + '\n');
+console.log(`${startupFrames.length + pagedFrames.length + layoutFrames.length + controllerFrames.length + [...splashFrames, ...resumeFrames, ...redrawFrames].reduce((total, entry) => total + entry.frames.length, 0)} exact PXT frame comparisons and ${outcomes.length} native game-over traces passed.`);
