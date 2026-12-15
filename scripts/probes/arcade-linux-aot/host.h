@@ -277,6 +277,7 @@ void game_play_score_fiber(const struct arcade_score *score, bool shared, int vo
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void),
     bool continue_under_dialog);
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals);
+void game_start_tile_script(void (*run)(struct arcade_fiber *), void *locals);
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate);
 void *game_fiber_locals(const struct arcade_fiber *fiber);
 void game_track_fiber_sprites(struct arcade_fiber *fiber, const size_t *offsets, size_t count);

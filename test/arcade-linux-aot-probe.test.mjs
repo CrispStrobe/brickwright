@@ -424,19 +424,26 @@ test('Arcade tile overlap binds the watched image and callback location to nativ
         /tile-contact-game\.ts:\d+:\d+ Use column or row/);
 });
 
-test('Arcade tile contact dialogs retain the sprite and location across sequential dismissals', async () => {
+test('Arcade tile contact dialogs retain sprite, location and scoped locals across dismissals', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-contact-game.ts', import.meta.url), 'utf8');
-    const withDialog = source.replace('    if (location.row', `    game.splash("Coin")
-    game.showLongText("Collect it", DialogLayout.Bottom)
-    points += Math.floor(player.x)
+    const withDialog = source.replace('    if (location.row', `    let award = location.column
+    if (award > 0) {
+        game.splash("Coin")
+        award += Math.floor(player.x)
+    }
+    game.showLongText("Collect " + award, DialogLayout.Bottom)
+    points += award
     if (location.row`);
     const result = lowerArcadeProbe(withDialog, 'tile-dialog.ts');
     assert.match(result, /game_capture_sprite\(tile_slot\)/);
-    assert.match(result, /game_resolve_sprite\(arcade_tile_overlap_0_saved_sprite, __FILE__, __LINE__\)/);
-    assert.match(result, /tile_overlap_0_saved_column/);
-    assert.equal(result.match(/game_hold_tile_dialog\(\)/g).length, 2);
-    assert.throws(() => lowerArcadeProbe(withDialog.replace('game.splash("Coin")', 'let value = 2\n    game.splash("Coin")'),
-        'tile-dialog.ts'), /Declare tile callback locals after a blocking dialog/);
+    assert.match(result, /game_resolve_sprite\(locals->contact_sprite, __FILE__, __LINE__\)/);
+    assert.match(result, /locals->contact_column/);
+    assert.match(result, /struct arcade_tile_overlap_0_locals/);
+    assert.match(result, /game_start_tile_script\(arcade_tile_overlap_0_step, &locals\)/);
+    assert.equal(result.match(/game_fiber_wait_for_dialog\(fiber, [12]\)/g).length, 2);
+    assert.match(result, /arcade_resume_2:;[\s\S]*?locals->value_\d+/);
+    assert.throws(() => lowerArcadeProbe(withDialog.replace('game.splash("Coin")', 'pause(100)\n        game.splash("Coin")'),
+        'tile-dialog.ts'), /Use dialogs as the only waits inside a tile overlap callback/);
 });
 
 test('Arcade sends explicit tile moves through the controller fiber with scoped locals', async () => {
@@ -1519,7 +1526,7 @@ test('Arcade compiles movement paths alongside a tile handler that opens a dialo
     const withPath = source.replace('hero.vx = 450', 'animation.runMovementAnimation(hero, "h 3 h 16", 80, false)');
     const c = lowerArcadeProbe(withPath, 'tile-movement.ts');
     assert.match(c, /game_start_movement_animation\(0, arcade_movement_0, 2, \(double\)\(80\), false\)/);
-    assert.match(c, /game_hold_tile_dialog\(\)/);
+    assert.match(c, /game_start_tile_script\(arcade_tile_overlap_0_step, &locals\)/);
 });
 
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {

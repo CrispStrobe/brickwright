@@ -322,13 +322,24 @@ Run `node scripts/probes/arcade-linux-aot/verify-tile-movement-animations.mjs
 <new-output-directory>` to compare interruption at a path endpoint,
 mid-command contact, and the two-axis reset of a looping animation.
 
+## Locals in tile-overlap dialog handlers
+
+A tile-overlap handler retains its local values, loop position, sprite
+reference and tile location while waiting on a dialog. Dialog calls can
+appear inside branches and loops, and the same contact can show successive
+prompts. The waiting move or animation picks up after the handler returns.
+A later contact starts its own handler invocation with fresh locals.
+
+Run `node scripts/probes/arcade-linux-aot/verify-tile-dialog-locals.mjs
+<new-output-directory>` to check a moving contact, a frame callback
+that waits for a tile handler, and consecutive contacts using the same
+handler.
+
 ## Remaining work
 
 - Model direct destruction or kind changes on sprites in covered scenes.
 - Qualify SVG arc commands in movement paths.
-- Support local variables across yields and nested dialogs inside the
-  tile handler itself when the lowerer can represent its whole suspended
-  frame.
+- Model waits for timers or music inside tile-overlap handlers.
 - Model independent PXT scene workers after a modal closes. The native
   host currently holds the parent scene until the outstanding tile
   continuation runs. PXT can dispatch another contact in that interval.

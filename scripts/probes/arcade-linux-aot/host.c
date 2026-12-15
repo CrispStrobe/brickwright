@@ -3541,7 +3541,7 @@ struct arcade_fiber {
     struct arcade_button_queue queue;
     bool repeat, after_frame, controller, continue_under_dialog;
 };
-static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
+static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script, tile_script;
 static bool frame_callbacks_pending, frame_music_ready;
 static void (*blocked_startup_resume)(void);
 static uint64_t fiber_order;
@@ -3571,7 +3571,8 @@ static bool sprite_is_retained(unsigned slot, bool closing_dialog) {
     for (size_t index = 0; index < global_sprite_binding_count; index++) {
         if (same_sprite(*global_sprite_bindings[index], ref)) return true;
     }
-    if (fiber_keeps_sprite(&frame_script, ref) || fiber_keeps_sprite(&startup_script, ref)) return true;
+    if (fiber_keeps_sprite(&frame_script, ref) || fiber_keeps_sprite(&startup_script, ref) ||
+            fiber_keeps_sprite(&tile_script, ref)) return true;
     for (unsigned index = 0; index < MAX_FIBERS; index++) {
         if (fiber_keeps_sprite(&fibers[index], ref)) return true;
     }
@@ -3645,6 +3646,16 @@ void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals) {
     run(&frame_script);
 }
 
+void game_start_tile_script(void (*run)(struct arcade_fiber *), void *locals) {
+    if (hud.game_over) return;
+    if (tile_script.run) {
+        SDL_SetError("Arcade tile callback was entered before the previous contact finished");
+        fail("Start Arcade tile callback");
+    }
+    tile_script = (struct arcade_fiber){.run = run, .locals = locals};
+    run(&tile_script);
+}
+
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate) {
     if (immediate) {
         for (unsigned index = 0; index < MAX_FIBERS; index++) {
@@ -3697,6 +3708,7 @@ bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step) {
     if (!dialog.active) return false;
     fiber->step = step;
     dialog.fiber = fiber;
+    if (fiber == &tile_script) game_hold_tile_dialog();
     return true;
 }
 
@@ -3723,6 +3735,10 @@ void game_fiber_complete(struct arcade_fiber *fiber) {
     }
     if (fiber == &frame_script) {
         frame_script = (struct arcade_fiber){0};
+        return;
+    }
+    if (fiber == &tile_script) {
+        tile_script = (struct arcade_fiber){0};
         return;
     }
     if (hud.game_over || (!fiber->repeat && (!fiber->controller || !game_button_event_continue(&fiber->queue)))) {

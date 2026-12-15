@@ -289,7 +289,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         const callback = form.arguments[2];
         return name(form.expression) === 'scene.onOverlapTile' && callback &&
             (ts.isFunctionExpression(callback) || ts.isArrowFunction(callback)) && ts.isBlock(callback.body) &&
-            callback.body.statements.some(effect => ts.isExpressionStatement(effect) && isDialog(effect.expression));
+            containsOperation(callback.body, isDialog);
     });
     const tileDialogs = Boolean(firstTileDialog);
     const startupProcedures = new Map(file.statements.filter(statement =>
@@ -2286,7 +2286,7 @@ arcade_resume_${step}:;`);
         if (!startupMaySuspend) start.push(registration);
         return spriteCallback(callback, symbol, true);
     });
-    const locationCallback = (handler, kind, prefix, slot, block, suspend) => {
+    const locationCallback = (handler, kind, prefix, slot, fiber = null) => {
         for (const [index, parameter] of handler.callback.parameters.entries()) {
             const id = parameter.name;
             const type = index === 0 ? 'Sprite' : 'tiles.Location';
@@ -2300,8 +2300,7 @@ arcade_resume_${step}:;`);
             else contact = {name: id.text, kind, prefix};
         }
         const scope = new Map(globals);
-        const effects = statements({statements: block}, scope, true);
-        if (suspend) effects.push(located(suspend.statement, dialogCall(suspend.statement.expression, suspend.resume, scope)));
+        const effects = statements(handler.callback.body, scope, true, false, false, fiber);
         reserved.delete(contact.name);
         for (const key of callbackSprites.keys()) reserved.delete(key);
         callbackSprites.clear();
@@ -2312,45 +2311,37 @@ arcade_resume_${step}:;`);
         if (!startupMaySuspend) start.push(handler.registration);
         const {symbol} = handler;
         const [slot, column, row] = ['slot', 'column', 'row'].map(member => `${prefix}_${member}`);
-        const segments = [];
-        let block = [];
-        for (const statement of handler.callback.body.statements) {
-            if (kind === 'tile overlap' && ts.isExpressionStatement(statement) && isDialog(statement.expression)) {
-                if (block.some(ts.isVariableStatement)) {
-                    refuse(statement, 'Declare tile callback locals after a blocking dialog, or use global state.');
-                }
-                segments.push({block, statement, resume: `${symbol}_resume_${segments.length}`});
-                block = [];
-            } else block.push(statement);
+        const header = `static void ${symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row})`;
+        const block = handler.callback.body;
+        if (kind !== 'tile overlap' || !containsOperation(block, isDialog)) {
+            const effects = locationCallback(handler, kind, prefix, slot);
+            return [header + ' ' + body(dispatch([
+                `(void)${slot};`, `(void)${column};`, `(void)${row};`, ...effects
+            ]))];
         }
-        const saved = `${symbol}_saved`;
-        const savedSlot = `game_resolve_sprite(${saved}_sprite, __FILE__, __LINE__)`;
-        const heldDialog = 'game_hold_tile_dialog();';
-        const code = [];
-        let entry;
-        if (segments.length) {
-            code.push(`static struct arcade_sprite_ref ${saved}_sprite;`,
-                `static int32_t ${saved}_column, ${saved}_row;`);
-            code.push('static ' + functionCode(segments.at(-1).resume, dispatch(
-                locationCallback(handler, kind, saved, savedSlot, block)
-            )));
-            for (let index = segments.length - 1; index > 0; index--) {
-                const segment = segments[index];
-                code.push('static ' + functionCode(segments[index - 1].resume, dispatch([
-                    ...locationCallback(handler, kind, saved, savedSlot, segment.block, segment), heldDialog
-                ])));
-            }
-            const first = segments[0];
-            entry = [
-                `${saved}_sprite = game_capture_sprite(${slot});`,
-                `${saved}_column = ${column};`, `${saved}_row = ${row};`,
-                ...locationCallback(handler, kind, prefix, slot, first.block, first), heldDialog
-            ];
-        } else entry = locationCallback(handler, kind, prefix, slot, block);
-        code.push(`static void ${symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row}) ${body(dispatch([
-            `(void)${slot};`, `(void)${column};`, `(void)${row};`, ...entry
-        ]))}`);
-        return code;
+
+        // Other waits have a different scheduler and cannot finish a pending tile contact.
+        if (containsOperation(block, node => isPause(node) || isPauseUntil(node) || blocksOnMusic(node))) {
+            refuse(handler.callback, 'Use dialogs as the only waits inside a tile overlap callback.');
+        }
+        const fiber = {
+            fields: ['struct arcade_sprite_ref contact_sprite;', 'int32_t contact_column;', 'int32_t contact_row;'],
+            spriteFields: ['contact_sprite'],
+            steps: 0
+        };
+        const actor = 'game_resolve_sprite(locals->contact_sprite, __FILE__, __LINE__)';
+        const effects = locationCallback(handler, kind, 'locals->contact', actor, fiber);
+        const locals = `${symbol}_locals`;
+        return [
+            ...fiberStep(fiber, symbol, effects),
+            header + ' ' + body([
+                `static struct ${locals} locals;`,
+                `locals = (struct ${locals}){`,
+                `    .contact_sprite = game_capture_sprite(${slot}), .contact_column = ${column}, .contact_row = ${row}`,
+                '};',
+                `game_start_tile_script(${symbol}_step, &locals);`
+            ])
+        ];
     });
     const wallHandlers = contactHandlers(wallHits, 'wall', 'wall');
     const tileHandlers = contactHandlers(tileOverlaps, 'tile overlap', 'tile');
