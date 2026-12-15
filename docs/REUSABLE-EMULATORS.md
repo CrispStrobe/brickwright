@@ -131,9 +131,16 @@ CPU build can still be useful as an independently installable CLI.
 The EMBED-5 package candidate, `@crispstrobe/cpu-cores`, now builds as a
 16.3 kB local npm tarball with no runtime dependencies. A separate offline
 installation reproduced both CPU probe traces and resolved the packaged
-TypeScript declarations. The Brickwright consumer, CLI, Worker and registry
-release remain open.
-[Package interface, build command and offline consumer evidence](https://github.com/CrispStrobe/bw-board/blob/378ba7c712c7a3aa9a3a738d48f21368f19ae9d0/docs/PORTABLE-CPU-PACKAGE.md)
+TypeScript declarations. Version 0.2.0 adds the installed `bw-cpu-run`
+command for bounded W65C02, NMOS 6502 and Z80 raw ROM execution. Its
+offline install checks covered guest stop states, instruction budgets,
+RAM inspection and invalid inputs. Version 0.3.0 adds a module Worker
+with bounded run requests, snapshots and reset. The Worker and CLI share
+raw ROM execution. Deno ran the Worker from a fresh tarball install
+and resolved the message types. Deno and a windowless macOS WebKit
+view reproduced the CLI's Z80 result. Other browser engines, a
+Brickwright consumer and registry release remain open.
+[Package interface, CLI and Worker evidence](https://github.com/CrispStrobe/bw-board/blob/c52358e98cde31ff19625637ad607086f1ff0b5f/docs/PORTABLE-CPU-PACKAGE.md)
 
 The EMBED-5/6 CPU fixture now matches on Node and Deno and in relocated
 macOS arm64 standalone binaries built with both runtimes. This is the first
