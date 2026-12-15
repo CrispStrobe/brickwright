@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-import {createHash} from 'node:crypto';
-import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises';
-import {dirname, join, resolve} from 'node:path';
+import {resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {stagePinnedBrowserAssets} from './lib/stage-pinned-browser-assets.mjs';
 
 // @crispstrobe/cpu-cores 0.4.0, independent of the app's bw-board engine pin.
 const source = 'https://raw.githubusercontent.com/CrispStrobe/bw-board/f19506a8648d6d8dbeed190ebde606b2a18267cc/';
@@ -18,38 +17,15 @@ const assets = {
     'src/nmos6502.js': '8fe97022e6289f2468714c564abccfacdf563a3a062cda7d838512e6a947acb7',
     'src/z80.js': '2a83493f98a5c227680bef50dbf38f388e0be4f560a2a015b03aa875458f9b01'
 };
-const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-
-export async function packagePortableCpu(target, fetchAsset = fetch) {
-    const updates = await Promise.all(Object.entries(assets).map(async ([name, expected]) => {
-        const existing = await readFile(join(target, name)).catch(error => {
-            if (error.code === 'ENOENT') return null;
-            throw error;
-        });
-        if (existing && digest(existing) === expected) return null;
-        const upstreamPath = name === 'LICENSE' || name.startsWith('src/') ? name : `packages/cpu-cores/${name}`;
-        const response = await fetchAsset(source + upstreamPath, {signal: AbortSignal.timeout(20000)});
-        if (!response.ok) throw new Error(`CPU ROM runner asset ${name}: HTTP ${response.status}`);
-        const bytes = Buffer.from(await response.arrayBuffer());
-        if (digest(bytes) !== expected) throw new Error(`CPU ROM runner asset ${name}: SHA-256 mismatch`);
-        return {name, bytes};
-    }));
-    if (updates.every(update => update === null)) return;
-
-    await mkdir(dirname(target), {recursive: true});
-    const temporary = await mkdtemp(`${target}-`);
-    try {
-        for (const {name, bytes} of updates.filter(Boolean)) {
-            const staged = join(temporary, name);
-            const destination = join(target, name);
-            await mkdir(dirname(staged), {recursive: true});
-            await writeFile(staged, bytes);
-            await mkdir(dirname(destination), {recursive: true});
-            await rename(staged, destination);
+export function packagePortableCpu(target, fetchAsset) {
+    return stagePinnedBrowserAssets(target, {
+        label: 'CPU ROM runner',
+        files: assets,
+        sourceUrl(name) {
+            const path = name === 'LICENSE' || name.startsWith('src/') ? name : `packages/cpu-cores/${name}`;
+            return source + path;
         }
-    } finally {
-        await rm(temporary, {recursive: true, force: true});
-    }
+    }, fetchAsset);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

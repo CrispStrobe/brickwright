@@ -216,10 +216,13 @@ Registry publishing and standalone binaries remain open.
 
 Version 0.2 adds a static 386 player to the installed package. It uses
 the functional Worker for local BIOS and disk boot, CGA/VGA display,
-keyboard input, serial output and floppy export. The installed player
-passed the windowless WebKit probe using a timer for display refresh.
-Native installers and integration into the Brickwright Machines dialog
-remain open.
+keyboard input, serial output and floppy export. Brickwright opens the same player
+from **Machines → 386 PC player**. Integration and GUI builds stage its
+digest-verified files from the exact bw-board revision. Once staged, the
+player loads its Worker and locally selected media without a network request.
+The windowless WebKit probe exercised the staged player in the rendered
+Machines dialog using a fixture machine store and a timer for display
+refresh. Native installers remain open.
 [386 browser player and test commands](https://github.com/CrispStrobe/bw-board/blob/fe4793ecbbbb049c38fe9de44020c56eabb02753/packages/pc-emulator/README.md#browser-player)
 
 ## Licensing and release evidence
