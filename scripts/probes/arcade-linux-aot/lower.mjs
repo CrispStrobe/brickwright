@@ -2047,6 +2047,7 @@ arcade_resume_${step}:;`);
         'music.tonePlayable', 'music.melodyPlayable', 'music.createSong', 'music.createSoundEffect',
         'scene.backgroundColor', 'scene.setBackgroundColor', 'scene.setBackgroundImage', 'scene.addBackgroundLayer',
         'scene.centerCameraAt', 'scene.cameraFollowSprite', 'scene.cameraProperty', 'scene.cameraLeft', 'scene.cameraTop',
+        'scene.cameraShake',
         'game.setDialogTextColor', 'game.setDialogFrame', 'game.setDialogCursor'
     ]);
 

@@ -221,10 +221,22 @@ Run `node scripts/probes/arcade-linux-aot/verify-modal-cameras.mjs
 <new-output-directory>` to compare nested camera positioning, follow
 updates and restoration against the pinned MakeCode simulator.
 
+## Camera shake under independent dialogs
+
+A music continuation can also start, cancel and restart shake on the
+active dialog camera. The open dialog uses its own shake timer while the
+covered scene retains its last projection. The comparison with MakeCode
+runs on a shared 20 ms frame grid to sample damping and expiry at the
+same elapsed time.
+
+Run `node scripts/probes/arcade-linux-aot/verify-modal-camera-shake.mjs
+<new-output-directory>` to verify the shake lifecycle and nested dialog
+projection.
+
 ## Remaining work
 
-- Qualify camera shake timing, sprite creation and other scene-owned
-  effects when a continuation runs under an independent modal.
+- Qualify sprite creation and other scene-owned effects when a
+  continuation runs under an independent modal.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

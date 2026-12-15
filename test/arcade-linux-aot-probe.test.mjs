@@ -1397,6 +1397,18 @@ marker.y += scene.cameraLeft() + scene.cameraTop()
     }
 });
 
+test('Arcade can set and cancel camera shake in a music continuation under a dialog', () => {
+    const source = `music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+scene.cameraShake(12, 160)
+music.play(music.tonePlayable(880, 60), music.PlaybackMode.UntilDone)
+scene.cameraShake(0, 0)
+`;
+    const c = lowerArcadeProbe(source, 'modal-camera-shake.ts');
+    assert.match(c, /game_camera_shake\(12, 160\)/);
+    assert.match(c, /game_camera_shake\(0, 0\)/);
+    assert.equal([...c.matchAll(/game_start_startup_script\([^;]+, true\)/g)].length, 2);
+});
+
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {
     const source = `
         music.play(music.melodyPlayable(music.jumpUp), music.PlaybackMode.UntilDone)
