@@ -232,8 +232,15 @@ const viaProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
 
 export const crispBasicFirmwareProfiles = Object.freeze([
     ...stm32Profiles, ...picoProfiles, ...pico2Profiles, ...picoDeviceProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
-    ...retroDisplays.map(scenario => ({
-        id: `via-${scenario}`, ...profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22'),
+    ...[
+        ...retroDisplays.map(scenario => ({
+            scenario, ...profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22')
+        })),
+        ...standaloneI2cDevices.map(([scenario, label, labelDe]) => ({
+            scenario, label: `65C02 with W65C22 · ${label}`, labelDe: `65C02 mit W65C22 · ${labelDe}`
+        }))
+    ].map(({scenario, ...labels}) => ({
+        id: `via-${scenario}`, ...labels,
         group: 'w65c22', builder: 'w65c22-i2c', fixture: `crisplib-via-${scenario}/circuit.json`,
         args: ['build', scenario], extension: 'rom'
     })),

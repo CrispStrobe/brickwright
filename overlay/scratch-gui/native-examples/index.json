@@ -19678,5 +19678,440 @@
       "introDE": "crisplib-z80-ssd1306/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pcf8574-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574/ack-basic.bin",
+      "intro": "crisplib-via-pcf8574/intro.md",
+      "introDE": "crisplib-via-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-pcf8574-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574/crispbasic.bin",
+      "intro": "crisplib-via-pcf8574/intro.md",
+      "introDE": "crisplib-via-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pcf8574-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574/logo.bin",
+      "intro": "crisplib-via-pcf8574/intro.md",
+      "introDE": "crisplib-via-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pcf8574-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574/cowgol.bin",
+      "intro": "crisplib-via-pcf8574/intro.md",
+      "introDE": "crisplib-via-pcf8574/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-pcf8574-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574/pascal.bin",
+      "intro": "crisplib-via-pcf8574/intro.md",
+      "introDE": "crisplib-via-pcf8574/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-hd44780-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 HD44780 16\u00d72 display \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 HD44780-16\u00d72-Anzeige \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-hd44780/circuit.json",
+      "rom": "crisplib-via-hd44780/ack-basic.bin",
+      "intro": "crisplib-via-hd44780/intro.md",
+      "introDE": "crisplib-via-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-hd44780-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 HD44780 16\u00d72 display \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 HD44780-16\u00d72-Anzeige \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-hd44780/circuit.json",
+      "rom": "crisplib-via-hd44780/crispbasic.bin",
+      "intro": "crisplib-via-hd44780/intro.md",
+      "introDE": "crisplib-via-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-hd44780-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 HD44780 16\u00d72 display \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 HD44780-16\u00d72-Anzeige \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-hd44780/circuit.json",
+      "rom": "crisplib-via-hd44780/logo.bin",
+      "intro": "crisplib-via-hd44780/intro.md",
+      "introDE": "crisplib-via-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-hd44780-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 HD44780 16\u00d72 display \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 HD44780-16\u00d72-Anzeige \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-hd44780/circuit.json",
+      "rom": "crisplib-via-hd44780/cowgol.bin",
+      "intro": "crisplib-via-hd44780/intro.md",
+      "introDE": "crisplib-via-hd44780/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-hd44780-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 HD44780 16\u00d72 display \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 HD44780-16\u00d72-Anzeige \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-hd44780/circuit.json",
+      "rom": "crisplib-via-hd44780/pascal.bin",
+      "intro": "crisplib-via-hd44780/intro.md",
+      "introDE": "crisplib-via-hd44780/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-ds3231-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231/ack-basic.bin",
+      "intro": "crisplib-via-ds3231/intro.md",
+      "introDE": "crisplib-via-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-ds3231-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231/crispbasic.bin",
+      "intro": "crisplib-via-ds3231/intro.md",
+      "introDE": "crisplib-via-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-ds3231-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231/logo.bin",
+      "intro": "crisplib-via-ds3231/intro.md",
+      "introDE": "crisplib-via-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-ds3231-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231/cowgol.bin",
+      "intro": "crisplib-via-ds3231/intro.md",
+      "introDE": "crisplib-via-ds3231/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-ds3231-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231/pascal.bin",
+      "intro": "crisplib-via-ds3231/intro.md",
+      "introDE": "crisplib-via-ds3231/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-mcp4725-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP4725 DAC \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 MCP4725-DAC \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp4725/circuit.json",
+      "rom": "crisplib-via-mcp4725/ack-basic.bin",
+      "intro": "crisplib-via-mcp4725/intro.md",
+      "introDE": "crisplib-via-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-mcp4725-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP4725 DAC \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 MCP4725-DAC \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp4725/circuit.json",
+      "rom": "crisplib-via-mcp4725/crispbasic.bin",
+      "intro": "crisplib-via-mcp4725/intro.md",
+      "introDE": "crisplib-via-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-mcp4725-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP4725 DAC \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 MCP4725-DAC \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp4725/circuit.json",
+      "rom": "crisplib-via-mcp4725/logo.bin",
+      "intro": "crisplib-via-mcp4725/intro.md",
+      "introDE": "crisplib-via-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-mcp4725-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP4725 DAC \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 MCP4725-DAC \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp4725/circuit.json",
+      "rom": "crisplib-via-mcp4725/cowgol.bin",
+      "intro": "crisplib-via-mcp4725/intro.md",
+      "introDE": "crisplib-via-mcp4725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-mcp4725-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP4725 DAC \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 MCP4725-DAC \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp4725/circuit.json",
+      "rom": "crisplib-via-mcp4725/pascal.bin",
+      "intro": "crisplib-via-mcp4725/intro.md",
+      "introDE": "crisplib-via-mcp4725/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-at24c02-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AT24C02 EEPROM \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 AT24C02-EEPROM \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-at24c02/circuit.json",
+      "rom": "crisplib-via-at24c02/ack-basic.bin",
+      "intro": "crisplib-via-at24c02/intro.md",
+      "introDE": "crisplib-via-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-at24c02-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AT24C02 EEPROM \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 AT24C02-EEPROM \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-at24c02/circuit.json",
+      "rom": "crisplib-via-at24c02/crispbasic.bin",
+      "intro": "crisplib-via-at24c02/intro.md",
+      "introDE": "crisplib-via-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-at24c02-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AT24C02 EEPROM \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 AT24C02-EEPROM \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-at24c02/circuit.json",
+      "rom": "crisplib-via-at24c02/logo.bin",
+      "intro": "crisplib-via-at24c02/intro.md",
+      "introDE": "crisplib-via-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-at24c02-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AT24C02 EEPROM \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 AT24C02-EEPROM \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-at24c02/circuit.json",
+      "rom": "crisplib-via-at24c02/cowgol.bin",
+      "intro": "crisplib-via-at24c02/intro.md",
+      "introDE": "crisplib-via-at24c02/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-at24c02-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AT24C02 EEPROM \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 AT24C02-EEPROM \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-at24c02/circuit.json",
+      "rom": "crisplib-via-at24c02/pascal.bin",
+      "intro": "crisplib-via-at24c02/intro.md",
+      "introDE": "crisplib-via-at24c02/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   }
 ]

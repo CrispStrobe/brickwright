@@ -72,7 +72,8 @@ test('the Circuit gallery serves five native ROMs and artwork for each wired W65
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     for (const prefix of ['crisplib-via-spi-sensors', 'crisplib-via-l293d',
         'crisplib-via-gpio-peripherals', 'crisplib-via-keypad', 'crisplib-via-lcd20',
-        'crisplib-via-oled-text', 'crisplib-via-sh1106-text']) {
+        'crisplib-via-oled-text', 'crisplib-via-sh1106-text',
+        ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02'].map(part => `crisplib-via-${part}`)]) {
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         assert.equal(rows.length, languages.size);
@@ -442,6 +443,19 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.equal(route.options.device, 'z80');
             assert.equal(route.example.files.circuit, 'crisplib-z80-' + family + '/circuit.json');
             assert.ok(route.example.files.rom.endsWith('.com'));
+        }
+    }
+    for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02']) {
+        const card = cardsById.get('crisplib-' + family);
+        assert.equal(card.variants.length, 5);
+        for (const variant of card.variants) {
+            const route = resolveCrispLibGalleryChoice(card, {device: 'eater6502', variant: variant.id});
+            assert.equal(route.example, variant.nativeByDevice.eater6502);
+            assert.equal(route.options.device, 'eater6502');
+            assert.equal(route.example.files.circuit, 'crisplib-via-' + family + '/circuit.json');
+            assert.ok(route.example.files.rom.endsWith('.bin'));
+            assert.equal(route.example.machinePreset,
+                ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
         }
     }
     const motor = cardsById.get('crisplib-motor');

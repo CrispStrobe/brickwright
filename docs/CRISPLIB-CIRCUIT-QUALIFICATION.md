@@ -2604,3 +2604,32 @@ done
 ```
 
 [Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-spi-device-cards.md)
+
+### Individual 5 V I²C devices on 65C02 / W65C22
+
+PCF8574, HD44780 16×2, DS3231, MCP4725, and AT24C02 have dedicated
+schematics and 32 KiB ROMs in all five languages. The 6502 Breadboard
+chooser uses the Eater VIA at `$6000` for CrispBASIC, CrispLogo, and
+Cowgol. ACK EM BASIC and ACK Pascal use the G-Pascal VIA at `$7FF0`.
+Both profiles use PB6 for SCL and PB7 for SDA.
+
+The 25 routes pass 125 wired simulator runs. Each route repeats a
+cold boot, injects an address NACK, and holds each line low in turn.
+The replay checks expander readback and LED current, both LCD rows,
+RTC seconds, DAC voltage, EEPROM write delay, and pin release. All
+five edited CrispBASIC projects were rebuilt from ZIP, imported, and
+replayed on their saved circuits.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in pcf8574 hd44780 ds3231 mcp4725 at24c02; do
+  for language in crispbasic logo cowgol; do
+    node scripts/verify-crisplib-via-i2c-device.mjs eater "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+  for language in ack-basic pascal; do
+    node scripts/verify-crisplib-via-i2c-device.mjs gpascal "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-i2c-device-cards.md)
