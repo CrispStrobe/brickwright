@@ -218,6 +218,7 @@ jobs:
   # below crosses the real Tauri ACL in the real process.
   e2e:
     if: "${{ ((github.event_name != 'workflow_dispatch' || (inputs.spike_prime_only != true && inputs.ev3_only != true)) && (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:tauri')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:tauri')))) && github.event.pull_request.draft != true }}"
+    # The Tauri WebDriver package below is provided by Ubuntu 24.04.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

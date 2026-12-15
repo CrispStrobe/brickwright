@@ -82,6 +82,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {hddBeforeFixtureControl, hddBeforeConcurrencyControl, hddHistoricalHashBody, studyBeforeConcurrencyPolicy} from './helpers/reviewed-concurrency-projections.mjs';
 import {hddBeforeRepositoryIdentityControl, hddWorkflowBeforeRepositoryIdentity} from './helpers/reviewed-repository-identity.mjs';
+import {workflowBeforeDraftGuard} from './helpers/reviewed-draft-guard.mjs';
 import {hddBeforeCrispBasicNoticeControl} from './helpers/reviewed-basic-oracle-notice.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -1378,7 +1379,9 @@ test('reviewed fixture inverse retains sealed extents and rejects missing duplic
 
 test('reviewed repository identity restores the exact four historical workflow guards', () => {
     const review=JSON.parse(readFileSync(path.join(ROOT,'test/fixtures/i80386-repository-identity-review.json'),'utf8'));
-    const file=review.workflow.file,source=readFileSync(path.join(ROOT,file),'utf8');
+    // The later reviewed draft-guard hunks (6b54697e45) are inverted first, so
+    // the identity change's own after-profile stays byte-binding.
+    const file=review.workflow.file,source=workflowBeforeDraftGuard(file,readFileSync(path.join(ROOT,file),'utf8'));
     const held=hddWorkflowBeforeRepositoryIdentity(file,source);
     for(const [text,profile] of [[source,review.workflow.after],[held,review.workflow.before]]){
         assert.equal(Buffer.byteLength(text),profile.bytes);
