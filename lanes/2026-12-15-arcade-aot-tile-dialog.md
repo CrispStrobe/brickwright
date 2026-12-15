@@ -296,10 +296,24 @@ Run `node scripts/probes/arcade-linux-aot/verify-retained-dialog-sprites.mjs
 <new-output-directory>` to verify global and local bindings, sprite
 references after dismissal, and slot reuse across repeated replacements.
 
+## Movement animations
+
+The compiler accepts space-separated literal paths and the presets from
+the bundled MakeCode Arcade SDK. Paths support absolute and relative
+moves, lines, horizontal and vertical steps, quadratic and cubic curves,
+smooth curves, and path closure. The duration is divided across path
+commands as in MakeCode. Movement and image animations run in registration
+order, can be stopped independently, and pause with their owning scene.
+
+Run `node scripts/probes/arcade-linux-aot/verify-movement-animations.mjs
+<new-output-directory>` to verify path timing, looping, replacement,
+animation stop behavior and nested dialog suspension.
+
 ## Remaining work
 
-- Model direct destruction or kind changes on sprites in covered
-  scenes. Qualify movement animation in dialog scenes.
+- Model direct destruction or kind changes on sprites in covered scenes.
+- Scope SVG arcs and movement animations that meet a tile handler that
+  suspends on a dialog.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

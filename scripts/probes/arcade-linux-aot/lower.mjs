@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {arcadeValues, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
+import {lowerMovementPath} from './lower-movement.mjs';
 import {arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
 import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-tilemap.mjs';
 
@@ -237,6 +238,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const mapDefinitions = [];
     const emittedImages = new Map();
     const animationFrames = [];
+    const movementPaths = [];
     const namedAnimations = new Map();
     const emittedAnimations = new Map();
     const functions = new Map();
@@ -1252,14 +1254,38 @@ game_continue_after_tile_move(${resume});`));
             return ref ? `game_start_ref_image_animation(${[...args, '__FILE__', '__LINE__'].join(', ')});` :
                 `game_start_image_animation(${args.join(', ')});`;
         }
+        if (api === 'animation.runMovementAnimation') {
+            if (form.arguments.length < 3 || form.arguments.length > 4) {
+                refuse(form, 'Expected a sprite, movement path, duration and optional loop setting.');
+            }
+            if (tileDialogs) refuse(form, 'Movement animations require tile handlers that do not open dialogs.');
+            const [sprite, path, duration, loop] = call(form, form.arguments.length);
+            const ref = managedSpriteRef(sprite, scope);
+            const slot = ref ?? namedSprite(sprite, 'Expected a named Arcade sprite to animate.', false, scope);
+            const nodes = lowerMovementPath(path, ts, {name, call, refuse});
+            const symbol = `arcade_movement_${movementPaths.length}`;
+            movementPaths.push(`static const struct arcade_path_node ${symbol}[] = {\n    ${nodes.join(',\n    ')}\n};`);
+            const repeat = loop ? values.requireType(loop, values.expression(loop, scope), 'boolean') : 'false';
+            return sequence([duration, loop], [
+                {type: 'real', code: coordinateExpression(duration, scope)}, {type: 'boolean', code: repeat}
+            ], ([period, looping]) => {
+                const args = [slot, symbol, nodes.length, period, looping];
+                return ref ? `game_start_ref_movement_animation(${[...args, '__FILE__', '__LINE__'].join(', ')})` :
+                    `game_start_movement_animation(${args.join(', ')})`;
+            }) + ';';
+        }
         if (api === 'animation.stopAnimation') {
             const [type, sprite] = call(form, 2);
-            if (!['animation.AnimationTypes.ImageAnimation', 'animation.AnimationTypes.All'].includes(name(type))) {
-                refuse(type, 'Use ImageAnimation or All to stop an Arcade image animation.');
-            }
+            const kinds = new Map([
+                ['animation.AnimationTypes.ImageAnimation', ['image']],
+                ['animation.AnimationTypes.MovementAnimation', ['movement']],
+                ['animation.AnimationTypes.All', ['image', 'movement']]
+            ]).get(name(type));
+            if (!kinds) refuse(type, 'Use ImageAnimation, MovementAnimation or All to stop an Arcade animation.');
             const ref = managedSpriteRef(sprite, scope);
-            if (ref) return `game_stop_ref_image_animation(${ref}, __FILE__, __LINE__);`;
-            return `game_stop_image_animation(${namedSprite(sprite, 'Expected a named Arcade sprite to stop animating.', false, scope)});`;
+            const slot = ref ?? namedSprite(sprite, 'Expected a named Arcade sprite to stop animating.', false, scope);
+            return kinds.map(kind => ref ? `game_stop_ref_${kind}_animation(${ref}, __FILE__, __LINE__);` :
+                `game_stop_${kind}_animation(${slot});`).join(' ');
         }
         if (api === 'controller.moveSprite' || api === 'controller.player1.moveSprite') {
             if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
@@ -2069,7 +2095,7 @@ arcade_resume_${step}:;`);
         'scene.backgroundColor', 'scene.setBackgroundColor', 'scene.setBackgroundImage', 'scene.addBackgroundLayer',
         'scene.centerCameraAt', 'scene.cameraFollowSprite', 'scene.cameraProperty', 'scene.cameraLeft', 'scene.cameraTop',
         'scene.cameraShake',
-        'animation.runImageAnimation', 'animation.stopAnimation',
+        'animation.runImageAnimation', 'animation.runMovementAnimation', 'animation.animationPresets', 'animation.stopAnimation',
         'sprites.onCreated', 'sprites.onDestroyed', 'sprites.allOfKind',
         'game.setDialogTextColor', 'game.setDialogFrame', 'game.setDialogCursor'
     ]);
@@ -2372,7 +2398,7 @@ arcade_resume_${step}:;`);
             `game_track_sprite_bindings(sprite_bindings, ${spriteBindingRoots.length});`] : [];
     startup.push(functionCode('arcade_start', dispatch([...trackSpriteBindings, ...registerGlyphs, ...start.slice(0, startupWaits[0]?.next)])));
     return ['#include "host.h"\n#include "values.h"', ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
-        ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...music.declarations, ...registrationFlags,
+        ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         ...generatedFrame(),
         ...controllerHandlers

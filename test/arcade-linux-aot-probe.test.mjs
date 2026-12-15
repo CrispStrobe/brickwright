@@ -477,8 +477,8 @@ test('Arcade image animation lowers named and literal frames with positioned pro
         /animation\.ts:\d+:\d+ Integer must be between 0 and 60000/);
     assert.throws(() => lowerArcadeProbe(source.replace(', 40, true)', ', 40, 1)'), 'animation.ts'),
         /animation\.ts:\d+:\d+ Expected an Arcade boolean value/);
-    assert.throws(() => lowerArcadeProbe(source.replace('AnimationTypes.ImageAnimation', 'AnimationTypes.MovementAnimation'),
-        'animation.ts'), /animation\.ts:\d+:\d+ Use ImageAnimation or All/);
+    assert.throws(() => lowerArcadeProbe(source.replace('AnimationTypes.ImageAnimation', 'AnimationTypes.Path'),
+        'animation.ts'), /animation\.ts:\d+:\d+ Use ImageAnimation, MovementAnimation or All/);
 });
 
 test('Arcade velocity lowers integer setters and reads for an admitted scene', async () => {
@@ -1492,6 +1492,26 @@ control.runInParallel(function () {
     const capturesLocal = source.replace('    sprites.onDestroyed', '    let amount = 6\n    sprites.onDestroyed')
         .replace('marker.x += 6', 'marker.x += amount');
     assert.throws(() => lowerArcadeProbe(capturesLocal), /Use global state or the sprite parameter in a lifecycle callback/);
+});
+
+test('Arcade lowers literal and preset movement paths and stops paths independently', () => {
+    const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+let duration = 400
+music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+animation.runMovementAnimation(marker, "M 10 20 h 15 q 4 -8 12 0 t 12 0 z", duration, true)
+animation.stopAnimation(animation.AnimationTypes.MovementAnimation, marker)
+animation.runMovementAnimation(marker, animation.animationPresets(animation.bobbing), 180)
+animation.stopAnimation(animation.AnimationTypes.All, marker)
+`;
+    const c = lowerArcadeProbe(source, 'modal-movement.ts');
+    assert.match(c, /\{'H', true, \{15\}\}/);
+    assert.match(c, /\{'C', true, \{0, -20, 0, 20, 0, 0\}\}/);
+    assert.match(c, /game_start_movement_animation\(0, arcade_movement_0, 5, [^,]+, true\)/);
+    assert.match(c, /game_stop_image_animation\(0\); game_stop_movement_animation\(0\);/);
+    assert.match(c, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, true\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('h 15', 'A 1 1 0 0 0 2 2')), /Arc commands are unavailable/);
+    assert.throws(() => lowerArcadeProbe(source.replace('h 15', 'h')), /requires 1 finite coordinates/);
+    assert.throws(() => lowerArcadeProbe(source.replace('h 15', 's 1 2 3 4')), /needs a preceding curve/);
 });
 
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {

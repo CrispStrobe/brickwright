@@ -28,10 +28,23 @@ enum { MAX_SPEED = 500, MAX_TIME_STEP = 100, MIN_STEP = 2 * SUBPIXELS, MAX_STEP 
 
 struct image_animation {
     const struct arcade_image *const *frames;
-    uint64_t elapsed, last_frame;
+    uint64_t elapsed, last_frame, order;
     unsigned count, interval;
     bool loop;
 };
+
+struct path_point { double x, y; };
+
+struct movement_animation {
+    const struct arcade_path_node *path;
+    struct path_point origin, start, last, control;
+    uint64_t elapsed, order;
+    double interval;
+    unsigned count, index;
+    bool loop, initialized;
+};
+
+static uint64_t animation_order;
 
 static struct arcade_sprite {
     int width, height;
@@ -53,6 +66,7 @@ static struct arcade_sprite {
     bool alive, detached, clipping, destroying;
     // A scene can animate a sprite belonging to a covered scene.
     struct image_animation animations[MAX_DIALOG_DEPTH + 1];
+    struct movement_animation movements[MAX_DIALOG_DEPTH + 1];
 } sprites[MAX_SPRITES];
 // Only sprites still attached to a scene appear here, in creation order.
 static unsigned creation_order[MAX_SPRITES], draw_count;
@@ -717,7 +731,8 @@ void game_set_lifespan(unsigned slot, int32_t remaining) {
 void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
         unsigned count, unsigned interval, bool loop) {
     sprites[slot].animations[current_dialog_depth()] = (struct image_animation){
-        .frames = frames, .last_frame = UINT64_MAX, .count = count, .interval = interval, .loop = loop
+        .frames = frames, .last_frame = UINT64_MAX, .order = ++animation_order,
+        .count = count, .interval = interval, .loop = loop
     };
 }
 
@@ -746,27 +761,63 @@ void game_stop_ref_image_animation(struct arcade_sprite_ref ref, const char *sou
     if (live_sprite_ref(ref)) game_stop_image_animation(ref.slot);
 }
 
+#include "movement-animation-host.inc"
+
+static void update_image_animation(unsigned slot, struct image_animation *animation, uint64_t delta) {
+    animation->elapsed += delta;
+    const uint64_t frame = animation->elapsed / animation->interval;
+    if (!animation->loop && frame >= animation->count) {
+        animation->frames = NULL;
+        return;
+    }
+    if (frame == animation->last_frame) return;
+    animation->last_frame = frame;
+    const struct arcade_image *image = animation->frames[frame % animation->count];
+    if (sprites[slot].pixels != image->pixels) game_image(slot, image->width, image->height, image->pixels);
+}
+
 static void update_animations(unsigned depth, uint64_t delta) {
     if (missing_animation_target[depth].source) {
         SDL_SetError("%s:%d: Arcade image animation has no sprite",
             missing_animation_target[depth].source, missing_animation_target[depth].line);
         fail("Advance Arcade image animation");
     }
+
+    // MakeCode updates image and movement animations in registration order.
+    // Order matters when an image changes the sprite's center.
+    struct animation_entry { unsigned slot; uint64_t order; bool movement; };
+    struct animation_entry active[2 * MAX_SPRITES];
+    unsigned count = 0;
     for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
-        struct arcade_sprite *sprite = &sprites[slot];
+        const struct arcade_sprite *sprite = &sprites[slot];
         if (!sprite->alive) continue;
-        struct image_animation *animation = &sprite->animations[depth];
-        if (!animation->frames) continue;
-        animation->elapsed += delta;
-        const uint64_t frame = animation->elapsed / animation->interval;
-        if (!animation->loop && frame >= animation->count) {
-            animation->frames = NULL;
-            continue;
+        if (sprite->animations[depth].frames) {
+            active[count++] = (struct animation_entry){slot, sprite->animations[depth].order, false};
         }
-        if (frame == animation->last_frame) continue;
-        animation->last_frame = frame;
-        const struct arcade_image *image = animation->frames[frame % animation->count];
-        if (sprite->pixels != image->pixels) game_image(slot, image->width, image->height, image->pixels);
+        if (sprite->movements[depth].path) {
+            active[count++] = (struct animation_entry){slot, sprite->movements[depth].order, true};
+        }
+    }
+    for (unsigned index = 1; index < count; index++) {
+        const struct animation_entry entry = active[index];
+        unsigned position = index;
+        while (position && active[position - 1].order > entry.order) {
+            active[position] = active[position - 1];
+            position--;
+        }
+        active[position] = entry;
+    }
+    for (unsigned index = 0; index < count; index++) {
+        const struct animation_entry entry = active[index];
+        struct arcade_sprite *sprite = &sprites[entry.slot];
+        if (!sprite->alive) continue;
+        if (entry.movement) {
+            struct movement_animation *animation = &sprite->movements[depth];
+            if (animation->path && animation->order == entry.order) update_movement_animation(entry.slot, animation, delta);
+        } else {
+            struct image_animation *animation = &sprite->animations[depth];
+            if (animation->frames && animation->order == entry.order) update_image_animation(entry.slot, animation, delta);
+        }
     }
 }
 
@@ -1506,6 +1557,13 @@ static int64_t precise_fixed(double value) {
         fail("Write Arcade sprite position or velocity");
     }
     return (int64_t)(value * SUBPIXELS);
+}
+
+static void move_along_path(unsigned slot, double x, double y) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    const int64_t dx = precise_fixed(x - sprite->x_fp / (double)SUBPIXELS);
+    const int64_t dy = precise_fixed(y - sprite->y_fp / (double)SUBPIXELS);
+    move_sprite(slot, sprite->x_fp + dx, sprite->y_fp + dy);
 }
 
 void game_position_precise(unsigned slot, double x, double y) {
@@ -2715,7 +2773,10 @@ static void release_dialog_scene(void) {
     missing_animation_target[depth].source = NULL;
     sprite_events[depth].created_count = 0;
     sprite_events[depth].destroyed_count = 0;
-    for (unsigned slot = 0; slot < MAX_SPRITES; slot++) sprites[slot].animations[depth].frames = NULL;
+    for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
+        sprites[slot].animations[depth].frames = NULL;
+        sprites[slot].movements[depth].path = NULL;
+    }
     for (unsigned index = draw_count; index > 0; index--) {
         const unsigned slot = creation_order[index - 1];
         if (sprites[slot].dialog_depth != depth) continue;
@@ -3490,7 +3551,7 @@ static bool sprite_is_retained(unsigned slot, bool closing_dialog) {
         if (fiber_keeps_sprite(&fibers[index], ref)) return true;
     }
     for (unsigned depth = 0; depth <= MAX_DIALOG_DEPTH; depth++) {
-        if (sprites[slot].animations[depth].frames) return true;
+        if (sprites[slot].animations[depth].frames || sprites[slot].movements[depth].path) return true;
     }
     for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
         const struct effect_source *source = &effect_sources[index];
