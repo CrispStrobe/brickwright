@@ -469,8 +469,13 @@ class CircuitTab extends React.Component {
                     // published a model to be stale — leave it to seed on mount.
                     return false;
                 }
-                if (data.nets?.length) model.syncWithExternalNets(data.nets);
-                else if (typeof model._syncNetlist === 'function') model._syncNetlist();
+                // Every caller is a LOAD (project bundle, example bench,
+                // firmware circuit, FPGA demo, Cardiac example), never an
+                // in-place edit: the new circuit starts at time 0 with no
+                // engine state carried from the previous bench (bw-circuit-ui
+                // #240). Edits go through the Designer and keep their state.
+                if (data.nets?.length) model.syncWithExternalNets(data.nets, {fresh: true});
+                else if (typeof model._syncNetlist === 'function') model._syncNetlist({fresh: true});
                 // Publish hidden replacements through the same authority/event
                 // as Designer.onBoardReady, so runtime widget bindings follow.
                 rt.circuitBoard = model.board;
