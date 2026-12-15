@@ -1262,7 +1262,7 @@ static struct motion_wall_response move_sprite(unsigned slot, int64_t x_fp, int6
     const int64_t dx = x_fp - sprite->x_fp, dy = y_fp - sprite->y_fp;
     sprite->x_fp = x_fp;
     sprite->y_fp = y_fp;
-    const struct arcade_tilemap *map = tilemap;
+    const struct arcade_tilemap *map = sprite->dialog_depth ? NULL : tilemap;
     struct motion_wall_response walls = {0};
     if (!map) return walls;
     if (llabs(round_wall_coordinate(dx)) > WALL_STEP || llabs(round_wall_coordinate(dy)) > WALL_STEP) {
@@ -1359,11 +1359,13 @@ void game_projectile(unsigned slot, int width, int height, const unsigned char *
     if (from >= 0) {
         move_sprite(slot, sprites[from].x_fp, sprites[from].y_fp);
     } else {
+        const struct arcade_camera *state = current_camera();
+        const bool has_tilemap = !sprites[slot].dialog_depth && tilemap;
         const int half_width = sprites[slot].width / 2, half_height = sprites[slot].height / 2;
-        const int x_offset = tilemap ? -half_width : half_width - 1;
-        const int y_offset = tilemap ? -half_height : half_height - 1;
-        const int64_t x = camera.draw_x + (vx < 0 ? WIDTH + x_offset : vx > 0 ? -x_offset : 0);
-        const int64_t y = camera.draw_y + (vy < 0 ? HEIGHT + y_offset : vy > 0 ? -y_offset : 0);
+        const int x_offset = has_tilemap ? -half_width : half_width - 1;
+        const int y_offset = has_tilemap ? -half_height : half_height - 1;
+        const int64_t x = state->x + (vx < 0 ? WIDTH + x_offset : vx > 0 ? -x_offset : 0);
+        const int64_t y = state->y + (vy < 0 ? HEIGHT + y_offset : vy > 0 ? -y_offset : 0);
         move_sprite(slot, x * SUBPIXELS, y * SUBPIXELS);
     }
     sprites[slot].flags |= ARCADE_AUTO_DESTROY | ARCADE_DESTROY_ON_WALL;
@@ -1595,6 +1597,30 @@ struct moving_sprite {
     bool active;
 };
 
+static struct moving_sprite sprite_motion(unsigned slot, int millis) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    const int dx = integrate_axis(&sprite->vx_fp, sprite->ax_fp, sprite->fx_fp, millis);
+    const int dy = integrate_axis(&sprite->vy_fp, sprite->ay_fp, sprite->fy_fp, millis);
+    int sx = dx, sy = dy;
+    while (abs(sx) > MAX_STEP || abs(sy) > MAX_STEP) {
+        if (abs(sx) > MIN_STEP) sx /= 2;
+        if (abs(sy) > MIN_STEP) sy /= 2;
+    }
+    return (struct moving_sprite){game_capture_sprite(slot), dx, dy, sx, sy, true};
+}
+
+static int motion_steps(int millis) {
+    return (millis * MAX_SPEED / 2 + 500) / 1000;
+}
+
+static int motion_step(int remaining, int stride) {
+    return abs(stride) > abs(remaining) ? remaining : stride;
+}
+
+static bool motion_remaining(const struct moving_sprite *motion) {
+    return abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10;
+}
+
 static struct {
     struct moving_sprite moving[MAX_SPRITES];
     unsigned count, index, stationary;
@@ -1613,7 +1639,7 @@ static void begin_physics(uint64_t delta) {
     const int millis = delta < MAX_TIME_STEP ? (int)delta : MAX_TIME_STEP;
     physics.active = true;
     physics.delta = delta;
-    physics.steps = (millis * MAX_SPEED / 2 + 500) / 1000;
+    physics.steps = motion_steps(millis);
     physics.step = 0;
     physics.count = physics.index = physics.stationary = 0;
     physics.processed = 0;
@@ -1624,14 +1650,7 @@ static void begin_physics(uint64_t delta) {
         if (sprite->vx_fp || sprite->vy_fp) sprite->obstacles = 0;
         if (!sprite->vx_fp && !sprite->vy_fp && !sprite->ax_fp && !sprite->ay_fp && !has_screen_edges(sprite) &&
             !watches_overlap(sprite->kind) && !(tilemap && watches_tile_overlap(sprite->kind))) continue;
-        const int dx = integrate_axis(&sprite->vx_fp, sprite->ax_fp, sprite->fx_fp, millis);
-        const int dy = integrate_axis(&sprite->vy_fp, sprite->ay_fp, sprite->fy_fp, millis);
-        int sx = dx, sy = dy;
-        while (abs(sx) > MAX_STEP || abs(sy) > MAX_STEP) {
-            if (abs(sx) > MIN_STEP) sx /= 2;
-            if (abs(sy) > MIN_STEP) sy /= 2;
-        }
-        physics.moving[physics.count++] = (struct moving_sprite){game_capture_sprite(slot), dx, dy, sx, sy, true};
+        physics.moving[physics.count++] = sprite_motion(slot, millis);
     }
     physics.remaining = false;
     if (!physics.count) physics.step = physics.steps;
@@ -1641,8 +1660,8 @@ static void resume_motion(struct moving_sprite *motion) {
     const unsigned slot = motion->ref.slot;
     struct arcade_sprite *sprite = &sprites[slot];
     if (physics.phase == MOTION_MOVE) {
-        physics.x = abs(motion->sx) > abs(motion->dx) ? motion->dx : motion->sx;
-        physics.y = abs(motion->sy) > abs(motion->dy) ? motion->dy : motion->sy;
+        physics.x = motion_step(motion->dx, motion->sx);
+        physics.y = motion_step(motion->dy, motion->sy);
         physics.vx = sprite->vx_fp;
         physics.vy = sprite->vy_fp;
         const int64_t next_x = sprite->x_fp + physics.x, next_y = sprite->y_fp + physics.y;
@@ -1681,8 +1700,7 @@ static void resume_motion(struct moving_sprite *motion) {
         motion->dy = -motion->dy;
         motion->sy = -motion->sy;
     }
-    motion->active = sprite->alive &&
-        (abs(motion->dx) > SUBPIXELS / 10 || abs(motion->dy) > SUBPIXELS / 10);
+    motion->active = sprite->alive && motion_remaining(motion);
     physics.phase = MOTION_MOVE;
     physics.remaining |= motion->active;
 }
@@ -2626,7 +2644,7 @@ struct arcade_dialog {
     bool splash, active, tile_wait;
     unsigned page, cursor_tick, ink, drawn_page, drawn_cursor_tick;
     bool advance_latched, back_latched;
-    uint64_t opened_at, splash_updated_at, poll_origin;
+    uint64_t opened_at, splash_updated_at, poll_origin, motion_millis;
     unsigned splash_hold_ms;
     int splash_offset;
 };
@@ -2855,7 +2873,7 @@ static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arc
         .advance_latched = true, .back_latched = true,
         .poll_origin = !dialog_parent_count && last_dialog_poll && clock_millis - last_dialog_poll < CONDITION_POLL_MS ?
             last_dialog_poll : clock_millis,
-        .splash_updated_at = clock_millis, .splash_hold_ms = 2000
+        .splash_updated_at = clock_millis, .splash_hold_ms = 2000, .motion_millis = clock_millis
     };
     struct arcade_dialog_buffer title = {dialog.text, 0, splash ? MAX_DIALOG_TITLE + 1 : MAX_DIALOG_TEXT + 1};
     game_dialog_append_text(&title, text, __FILE__, __LINE__);
@@ -3148,15 +3166,6 @@ static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, u
     }
 }
 
-static void draw_dialog_stack(SDL_Renderer *renderer, unsigned page) {
-    for (unsigned index = 0; index < dialog_parent_count; index++) {
-        struct arcade_dialog *parent = &dialog_parents[index];
-        draw_dialog(renderer, parent, index + 1, parent->drawn_page, false);
-    }
-    update_camera(&dialog.camera);
-    draw_dialog(renderer, &dialog, current_dialog_depth(), page, true);
-}
-
 static void draw_finish(SDL_Renderer *renderer) {
     const char16_t *message = finish_messages[finish_win];
     if (!finish_message_set[finish_win]) message = finish_win ? u"You win!" : u"Game over";
@@ -3303,20 +3312,58 @@ static void expire_sprites(uint64_t delta) {
     }
 }
 
-static void destroy_offscreen_sprites(void) {
+static void destroy_offscreen_sprites(unsigned depth, int64_t camera_x, int64_t camera_y) {
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
-        if (!(sprite->flags & ARCADE_AUTO_DESTROY) || sprite->destroying) continue;
+        if (sprite->dialog_depth != depth || !(sprite->flags & ARCADE_AUTO_DESTROY) || sprite->destroying) continue;
         const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
-        const int64_t x = sprite->x_fp - (relative ? 0 : camera.rendered_x * SUBPIXELS);
-        const int64_t y = sprite->y_fp - (relative ? 0 : camera.rendered_y * SUBPIXELS);
+        const int64_t x = sprite->x_fp - (relative ? 0 : camera_x * SUBPIXELS);
+        const int64_t y = sprite->y_fp - (relative ? 0 : camera_y * SUBPIXELS);
         const int half_width = sprite->width * HALF_PIXEL, half_height = sprite->height * HALF_PIXEL;
         if (x + half_width < 0 || y + half_height < 0 ||
             x - half_width > WIDTH * SUBPIXELS || y - half_height > HEIGHT * SUBPIXELS) {
             game_destroy(slot);
         }
     }
+}
+
+static void advance_dialog_motion(unsigned depth) {
+    const int millis = (int)smaller64(clock_millis - dialog.motion_millis, MAX_TIME_STEP);
+    dialog.motion_millis = clock_millis;
+    const int steps = motion_steps(millis);
+    if (!steps) return;
+    for (unsigned index = 0; index < draw_count; index++) {
+        const unsigned slot = creation_order[index];
+        const struct arcade_sprite *sprite = &sprites[slot];
+        if (sprite->dialog_depth != depth || (!sprite->vx_fp && !sprite->vy_fp)) continue;
+
+        // Dialog scenes have no tilemap or collision handlers. Use the same
+        // fixed-point step and stopping rules as the main scene.
+        struct moving_sprite motion = sprite_motion(slot, millis);
+        int64_t x = sprite->x_fp, y = sprite->y_fp;
+        for (int step = 0; step < steps; step++) {
+            const int dx = motion_step(motion.dx, motion.sx), dy = motion_step(motion.dy, motion.sy);
+            x += dx;
+            y += dy;
+            motion.dx -= dx;
+            motion.dy -= dy;
+            if (!motion_remaining(&motion)) break;
+        }
+        move_sprite(slot, x, y);
+    }
+}
+
+static void draw_dialog_stack(SDL_Renderer *renderer, unsigned page) {
+    for (unsigned index = 0; index < dialog_parent_count; index++) {
+        struct arcade_dialog *parent = &dialog_parents[index];
+        draw_dialog(renderer, parent, index + 1, parent->drawn_page, false);
+    }
+    const unsigned depth = current_dialog_depth();
+    advance_dialog_motion(depth);
+    update_camera(&dialog.camera);
+    destroy_offscreen_sprites(depth, dialog.camera.draw_x, dialog.camera.draw_y);
+    draw_dialog(renderer, &dialog, depth, page, true);
 }
 
 enum { MAX_FIBERS = 64, MAX_QUEUED_CONTROLLER_EVENTS = 6 };
@@ -3564,7 +3611,7 @@ static void finish_frame_state(uint64_t delta) {
     camera.rendered_x = camera.draw_x;
     camera.rendered_y = camera.draw_y;
     expire_sprites(delta);
-    destroy_offscreen_sprites();
+    destroy_offscreen_sprites(0, camera.rendered_x, camera.rendered_y);
     update_status_bars();
     update_effects();
 }
@@ -3784,6 +3831,7 @@ static void update_dialog_input(void) {
             if (dialog_parent_count) {
                 dialog = dialog_parents[--dialog_parent_count];
                 dialog.splash_updated_at = clock_millis;
+                dialog.motion_millis = clock_millis;
                 // The restored dialog sees the same held buttons on its first update.
                 update_dialog_input();
             } else {

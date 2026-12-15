@@ -245,10 +245,22 @@ Run `node scripts/probes/arcade-linux-aot/verify-modal-sprites.mjs
 <new-output-directory>` to check scene ownership, camera projection and
 slot reuse across repeated dismissals.
 
+## Projectile motion under independent dialogs
+
+A music continuation can launch a temporary projectile from the view
+edge or from a sprite. It starts relative to the active scene's logical
+camera, moves with that scene's frame clock, and leaves the scene when
+it goes off-screen. A covered dialog's projectiles resume with zero
+elapsed time on the first frame after the covering dialog closes.
+
+Run `node scripts/probes/arcade-linux-aot/verify-modal-projectiles.mjs
+<new-output-directory>` to compare launch position, motion, removal,
+nested suspension and launch during camera shake against MakeCode.
+
 ## Remaining work
 
 - Model retained sprite references across dialog dismissal and qualify
-  projectile, animation and lifecycle APIs in dialog scenes.
+  animation and lifecycle APIs in dialog scenes.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

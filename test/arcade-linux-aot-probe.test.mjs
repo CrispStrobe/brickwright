@@ -1427,6 +1427,23 @@ control.runInParallel(function () {
     assert.match(lowerArcadeProbe(waits), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
 });
 
+test('Arcade admits temporary projectiles in a music continuation under a dialog', () => {
+    const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+control.runInParallel(function () {
+    music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+    sprites.createProjectileFromSide(img\`66\`, 100, 0)
+    sprites.createProjectileFromSprite(img\`88\`, marker, -100, 0)
+    let bolt = sprites.createProjectile(img\`44\`, 0, 100, SpriteKind.Food)
+    bolt.setPosition(30, 70)
+})
+`;
+    const c = lowerArcadeProbe(source, 'modal-projectiles.ts');
+    assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.equal([...c.matchAll(/game_spawn_projectile\(/g)].length, 3);
+    const retained = source.replace('let bolt =', 'marker =').replace('bolt.setPosition', 'marker.setPosition');
+    assert.match(lowerArcadeProbe(retained), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+});
+
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {
     const source = `
         music.play(music.melodyPlayable(music.jumpUp), music.PlaybackMode.UntilDone)

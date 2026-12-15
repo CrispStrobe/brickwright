@@ -2059,7 +2059,7 @@ arcade_resume_${step}:;`);
         return blocks.every(block => !containsOperation(block, node => {
             if (ts.isCallExpression(node)) {
                 const api = name(node.expression);
-                if (api === 'sprites.create') {
+                if (SPRITE_CREATORS.has(api) && api !== 'statusbars.create') {
                     const parent = node.parent;
                     if (ts.isExpressionStatement(parent)) return false;
                     // Reclaim dialog sprites at dismissal. A local binding can use its
