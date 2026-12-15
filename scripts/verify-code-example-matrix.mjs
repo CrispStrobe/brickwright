@@ -572,6 +572,14 @@ async function waitForSource (page, lines, previous, wide) {
         text = await editorText(page, wide).catch(() => '');
         const flat = normal(text);
         if (lines.length ? lines.some(line => flat.includes(line)) : flat.trim() && flat !== previous) return {ok: true, text: flat};
+        // An example authored for another board is loaded with its pin numbers
+        // retargeted (Uno I2C SCL/SDA 19, 18 become 21, 20 on the Mega). Accept a
+        // probe line that differs only in its integer literals, and say so.
+        const loose = value => value.replace(/\d+/g, '#');
+        if (Date.now() > deadline - 14000 && lines.length && text && lines.some(line => /\d/.test(line) && loose(flat).includes(loose(line))) &&
+            !(previous && loose(flat) === loose(previous))) {
+            return {ok: true, text: flat, retargetedNumbers: true};
+        }
         await sleep(300);
     }
     return {ok: false, text: normal(text).slice(0, 200)};
@@ -1036,6 +1044,7 @@ async function runCase (page, row, example, previousText) {
     await page.locator('dialog[open]').filter({has: page.getByTestId('bw-catalog-search')}).waitFor({state: 'hidden', timeout: 30000}).catch(() => {});
     const held = await waitForSource(page, lines, previousText, Boolean(TRAINERS[row.language]));
     result.editorText = held.text.slice(0, 200);
+    if (held.retargetedNumbers) result.notes.push('source matched with retargeted integer literals (pin numbers)');
     if (!held.ok) {
         result.reason = 'wrong-route';
         result.detail = lines.length ? `editor does not hold the example source (wanted "${lines[0]}")` :
