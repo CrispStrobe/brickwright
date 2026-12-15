@@ -226,6 +226,8 @@ test('the Circuit gallery packages each native MCU bench with five flash images 
         ['crisplib-pico-l293d', 'pico', 2 * 1024 * 1024],
         ['crisplib-pico-lcd20', 'pico', 2 * 1024 * 1024],
         ['crisplib-pico-gpio-peripherals', 'pico', 2 * 1024 * 1024],
+        ...['i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].map(part =>
+            [`crisplib-pico-${part}`, 'pico', 2 * 1024 * 1024]),
         ['crisplib-stm32-spi-sensors', 'stm32f030', 16 * 1024, 0x20001000],
         ['crisplib-stm32-gpio-peripherals', 'stm32f030', 16 * 1024, 0x20001000],
         ['crisplib-stm32-keypad', 'stm32f030', 16 * 1024, 0x20001000],
@@ -420,12 +422,6 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         for (const variant of card.variants) {
             assert.equal(variant.nativeByDevice.pico2.firmwareChip, 'rp2350');
             assert.ok(variant.nativeByDevice.pico2.files.rom.endsWith('.elf'));
-            if (['i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].includes(family)) {
-                const route = resolveCrispLibGalleryChoice(card, {device: 'eater6502', variant: variant.id});
-                assert.equal(route.example.files.circuit, `crisplib-via-${family}/circuit.json`);
-                assert.equal(route.example.machinePreset,
-                    ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label) ? 'ack-eater65c02' : undefined);
-            }
             assert.ok(variant.nativeByDevice.pico.files.rom.endsWith('.uf2'));
         }
     }
@@ -498,6 +494,10 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.equal(variant.nativeByDevice.pico2.firmwareChip, 'rp2350');
             assert.ok(variant.nativeByDevice.pico2.files.rom.endsWith('.elf'));
             if (['i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].includes(family)) {
+                const pico = resolveCrispLibGalleryChoice(card, {device: 'pico', variant: variant.id});
+                assert.equal(pico.example.firmwareChip, 'rp2040');
+                assert.equal(pico.example.files.circuit, `crisplib-pico-${family}/circuit.json`);
+                assert.ok(pico.example.files.rom.endsWith('.uf2'));
                 const route = resolveCrispLibGalleryChoice(card, {device: 'eater6502', variant: variant.id});
                 assert.equal(route.example.files.circuit, `crisplib-via-${family}/circuit.json`);
                 assert.equal(route.example.machinePreset,

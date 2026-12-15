@@ -98,9 +98,10 @@ const shiftAdcLabels = board => ({
 
 const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
 
-const picoProfiles = ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo'].map(scenario => ({
+const picoProfiles = ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo',
+    'i2c-peripherals', 'spi-sensors', 'sensor-snapshots'].map(scenario => ({
     id: `pico-${scenario}`, ...profileLabels('Pico RP2040', scenario), group: 'rp2040',
-    fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
+    fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario === 'i2c-peripherals' ? 'peripherals' : scenario, 'build'], extension: 'uf2'
 }));
 
 const standaloneI2cDevices = [

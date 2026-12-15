@@ -1211,7 +1211,8 @@
         "hole": "t+2"
       },
       "color": "red",
-      "genPower": true
+      "genPower": true,
+      "id": "bus-wire-64"
     },
     {
       "from": {
@@ -1223,7 +1224,8 @@
         "hole": "t+3"
       },
       "color": "red",
-      "genPower": true
+      "genPower": true,
+      "id": "bus-wire-65"
     },
     {
       "from": {
@@ -1235,7 +1237,8 @@
         "hole": "b-2"
       },
       "color": "black",
-      "genPower": true
+      "genPower": true,
+      "id": "bus-wire-66"
     },
     {
       "from": {
@@ -1247,7 +1250,8 @@
         "hole": "b-3"
       },
       "color": "black",
-      "genPower": true
+      "genPower": true,
+      "id": "bus-wire-67"
     }
   ],
   "holeWires": [

@@ -7,6 +7,8 @@ import {registerAllDevices} from 'bw-board/register-all.js';
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import {getDevice} from 'bw-board/devices.js';
 import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
+import {parseUF2} from 'bw-board/uf2.js';
+import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createDebugTarget} from 'bw-board/debug-target-factory.js';
 import {extract6502Machine} from 'bw-board/m6502-extract.js';
@@ -25,20 +27,23 @@ import {labwiredFirmwareImage} from '../overlay/scratch-gui/src/lib/bw-debug/lab
 const [profile, path, ...requested] = process.argv.slice(2);
 const config = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const pico2 = profile === 'pico2';
+const pico = profile === 'pico';
 const microbit = profile === 'microbit-v2';
 const z80 = profile === 'z80';
 const avr = profile === 'uno' || profile === 'nano';
 const g030 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || g030;
 const cases = ['cold-boot-1', 'cold-boot-2', 'wrong-id', 'not-ready', 'crc-first', 'crc-second'];
-assert.ok((config || stm32 || avr || microbit || z80 || pico2) && path && requested.every(name => cases.includes(name) || (stm32 && name === 'color-quickstart')),
-    'Usage: node scripts/verify-crisplib-sensor-snapshots.mjs eater|gpascal|stm32f030|stm32g030|uno|nano|microbit-v2|z80|pico2 FIRMWARE [SCENARIO ...]');
+assert.ok((config || stm32 || avr || microbit || z80 || pico || pico2) && path && requested.every(name => cases.includes(name) || (stm32 && name === 'color-quickstart')),
+    'Usage: node scripts/verify-crisplib-sensor-snapshots.mjs eater|gpascal|stm32f030|stm32g030|uno|nano|microbit-v2|z80|pico|pico2 FIRMWARE [SCENARIO ...]');
 const firmware = await readFile(path);
-const rom = microbit || pico2 ? labwiredFirmwareImage({bytes: firmware}, pico2 ? 'pico2' : 'microbit_v2').image :
+const picoImage = pico ? parseUF2(firmware) : null;
+if (picoImage) assert.equal(picoImage.base, 0x10000000);
+const rom = picoImage ? picoImage.image : microbit || pico2 ? labwiredFirmwareImage({bytes: firmware}, pico2 ? 'pico2' : 'microbit_v2').image :
     avr ? parseIntelHex(firmware.toString('utf8')) : firmware;
 if (avr) {
     assert.ok(rom.length > 8 && rom.length <= 32768);
-} else if (microbit || pico2) {
+} else if (microbit || pico || pico2) {
     assert.ok(rom.length > 8 && rom.length < 512 * 1024);
 } else if (stm32) {
     assert.ok(rom.length > 8 && rom.length <= (g030 ? 32 : 16) * 1024);
@@ -48,7 +53,7 @@ if (avr) {
 } else {
     assert.equal(rom.length, 32768);
 }
-const fixturePath = pico2 ? 'native-examples/crisplib-pico2-sensor-snapshots/circuit.json' : microbit ? 'native-examples/crisplib-microbit-v2-sensor-snapshots/circuit.json' :
+const fixturePath = pico ? 'native-examples/crisplib-pico-sensor-snapshots/circuit.json' : pico2 ? 'native-examples/crisplib-pico2-sensor-snapshots/circuit.json' : microbit ? 'native-examples/crisplib-microbit-v2-sensor-snapshots/circuit.json' :
     avr ? `native-examples/crisplib-avr-sensor-snapshots/${profile}.json` : stm32
     ? `native-examples/crisplib-${g030 ? 'stm32g030' : 'stm32'}-sensor-snapshots/circuit.json`
     : z80 ? 'native-examples/crisplib-z80-sensor-snapshots/circuit.json'
@@ -77,7 +82,7 @@ if (z80) {
     assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]);
     z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
 }
-const [sclPin, sdaPin] = pico2 ? ['gp5', 'gp4'] : microbit ? ['p0', 'p1'] : avr ? ['A5', 'A4'] : stm32 ? ['PA0', 'PA1'] :
+const [sclPin, sdaPin] = pico ? ['GP5', 'GP4'] : pico2 ? ['gp5', 'gp4'] : microbit ? ['p0', 'p1'] : avr ? ['A5', 'A4'] : stm32 ? ['PA0', 'PA1'] :
     z80 ? ['buffer.1a1', 'buffer.1a0'] : ['via1.PB6', 'via1.PB7'];
 const wired = new Set([sclPin, sdaPin]);
 const drivers = z80 ? new Set(['latch.Q4', 'latch.Q5']) : wired;
@@ -94,10 +99,11 @@ async function replay(scenario) {
     const adapter = labwired?.adapter ?? (avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: rom}) :
         stm32 ? createStm32({program: rom}) :
             z80 ? createZ80Adapter({config: z80Config, cpm: {com: new Uint8Array(rom)}}) :
-                createM6502Adapter({config: viaConfig, rom}));
+                pico ? createRp2040jsAdapter() : createM6502Adapter({config: viaConfig, rom}));
     const trace = [];
     let output = '';
     let injected = false;
+    if (pico) adapter.bootFromFlash(rom);
     board.setPower(true);
     if (scenario === 'wrong-id' || scenario === 'not-ready') {
         const color = board.getDeviceState('color');
@@ -171,7 +177,7 @@ async function replay(scenario) {
         assert.ok(adapter.maxBatchCycles, 'The fixture needs bounded GPIO feedback');
         labwired.target.run();
     }
-    const deadlineMs = stm32 || avr || labwired ? 1000 : 5000;
+    const deadlineMs = stm32 || avr || pico || labwired ? 1000 : 5000;
     try {
         for (let ms = 0; ms < deadlineMs; ms += 5) {
             if (labwired) labwired.target.runFor(5_000_000);
@@ -186,7 +192,7 @@ async function replay(scenario) {
         }
     }
 
-    if (stm32 || avr || labwired) {
+    if (stm32 || avr || pico || labwired) {
         const pads = board.getPinStates().filter(({pin}) => wired.has(pin));
         assert.equal(pads.length, 2);
         assert.ok(pads.every(({mode}) => mode === 'input'), JSON.stringify(pads));
@@ -201,7 +207,7 @@ async function replay(scenario) {
     const busVoltage = config ? 5 : 3.3;
     for (const pin of wired)
         assert.ok(Math.abs(board.readAnalog(pin) - busVoltage) < 0.02, `${pin} idle voltage`);
-    if (config) {
+    if (config || pico || pico2) {
         for (const [sensor, volts] of [['color', 3.3], ['current', 3.3], ['motion', 3.3],
             ['light', 3.3], ['gas', 1.8]]) {
             for (const terminal of ['vcc', 'scl', 'sda']) {
@@ -214,13 +220,8 @@ async function replay(scenario) {
     const fault = {'wrong-id': -7, 'not-ready': -8, 'crc-first': -9, 'crc-second': -9}[scenario];
     if (fault) {
         assert.ok(injected);
-        if (pico2) {
-            assert.match(output, /SENSOR[ -]ERROR/, output);
-            assert.doesNotMatch(output, /SENSOR[ -]OK/);
-        } else {
-            assert.match(output, new RegExp(`SENSOR[ -]FAULT\\s+${fault}(?:\\s|$)`), output);
-            assert.doesNotMatch(output, /SENSOR[ -]OK|SENSOR[ -]ERROR/);
-        }
+        assert.match(output, new RegExp(`SENSOR[ -]FAULT\\s+${fault}(?:\\s|$)`), output);
+        assert.doesNotMatch(output, /SENSOR[ -]OK|SENSOR[ -]ERROR/);
         const last = frames.at(-1);
         assert.ok(last?.stop !== undefined);
         if (fault === -9) {

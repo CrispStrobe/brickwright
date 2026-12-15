@@ -771,7 +771,7 @@
       "color": "black"
     },
     {
-      "id": "w43",
+      "id": "bus-wire-37",
       "from": {
         "part": "expander",
         "terminal": "p1"
@@ -793,7 +793,7 @@
       }
     },
     {
-      "id": "w45",
+      "id": "bus-wire-39",
       "from": {
         "part": "expander",
         "terminal": "p3"
@@ -804,7 +804,7 @@
       }
     },
     {
-      "id": "w46",
+      "id": "bus-wire-40",
       "from": {
         "part": "GND",
         "terminal": "gnd"
@@ -815,7 +815,7 @@
       }
     },
     {
-      "id": "w47",
+      "id": "bus-wire-41",
       "from": {
         "part": "expander",
         "terminal": "p4"
@@ -826,7 +826,7 @@
       }
     },
     {
-      "id": "w48",
+      "id": "bus-wire-42",
       "from": {
         "part": "GND",
         "terminal": "gnd"
@@ -837,7 +837,7 @@
       }
     },
     {
-      "id": "w49",
+      "id": "bus-wire-43",
       "from": {
         "part": "expander",
         "terminal": "p5"
@@ -848,7 +848,7 @@
       }
     },
     {
-      "id": "w50",
+      "id": "bus-wire-44",
       "from": {
         "part": "GND",
         "terminal": "gnd"
@@ -859,7 +859,7 @@
       }
     },
     {
-      "id": "w51",
+      "id": "bus-wire-45",
       "from": {
         "part": "expander",
         "terminal": "p6"
@@ -870,7 +870,7 @@
       }
     },
     {
-      "id": "w52",
+      "id": "bus-wire-46",
       "from": {
         "part": "GND",
         "terminal": "gnd"
@@ -881,7 +881,7 @@
       }
     },
     {
-      "id": "w53",
+      "id": "bus-wire-47",
       "from": {
         "part": "expander",
         "terminal": "p7"
@@ -892,7 +892,7 @@
       }
     },
     {
-      "id": "w54",
+      "id": "bus-wire-48",
       "from": {
         "part": "GND",
         "terminal": "gnd"

@@ -31072,5 +31072,275 @@
     },
     "kind": "circuit",
     "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-pico-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 5 V I²C expansion, LCD, clock, DAC and EEPROM · ACK EM BASIC",
+      "de": "CrispLib Pico 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico-i2c-peripherals/ack-basic.uf2",
+      "intro": "crisplib-pico-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 5 V I²C expansion, LCD, clock, DAC and EEPROM · CrispBASIC",
+      "de": "CrispLib Pico 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico-i2c-peripherals/crispbasic.uf2",
+      "intro": "crisplib-pico-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib Pico 5 V I²C expansion, LCD, clock, DAC and EEPROM · CrispLogo",
+      "de": "CrispLib Pico 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico-i2c-peripherals/logo.uf2",
+      "intro": "crisplib-pico-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib Pico 5 V I²C expansion, LCD, clock, DAC and EEPROM · Cowgol",
+      "de": "CrispLib Pico 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico-i2c-peripherals/cowgol.uf2",
+      "intro": "crisplib-pico-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-i2c-peripherals-pascal",
+    "title": {
+      "en": "CrispLib Pico 5 V I²C expansion, LCD, clock, DAC and EEPROM · ACK Pascal",
+      "de": "CrispLib Pico 5-V-I²C-Erweiterung, LCD, Uhr, DAC und EEPROM · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-i2c-peripherals/circuit.json",
+      "rom": "crisplib-pico-i2c-peripherals/pascal.uf2",
+      "intro": "crisplib-pico-i2c-peripherals/intro.md",
+      "introDE": "crisplib-pico-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib Pico SPI matrix and ADC with I²C light, angle and OLED · ACK EM BASIC",
+      "de": "CrispLib Pico SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-spi-sensors/circuit.json",
+      "rom": "crisplib-pico-spi-sensors/ack-basic.uf2",
+      "intro": "crisplib-pico-spi-sensors/intro.md",
+      "introDE": "crisplib-pico-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib Pico SPI matrix and ADC with I²C light, angle and OLED · CrispBASIC",
+      "de": "CrispLib Pico SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-spi-sensors/circuit.json",
+      "rom": "crisplib-pico-spi-sensors/crispbasic.uf2",
+      "intro": "crisplib-pico-spi-sensors/intro.md",
+      "introDE": "crisplib-pico-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib Pico SPI matrix and ADC with I²C light, angle and OLED · CrispLogo",
+      "de": "CrispLib Pico SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-spi-sensors/circuit.json",
+      "rom": "crisplib-pico-spi-sensors/logo.uf2",
+      "intro": "crisplib-pico-spi-sensors/intro.md",
+      "introDE": "crisplib-pico-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib Pico SPI matrix and ADC with I²C light, angle and OLED · Cowgol",
+      "de": "CrispLib Pico SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-spi-sensors/circuit.json",
+      "rom": "crisplib-pico-spi-sensors/cowgol.uf2",
+      "intro": "crisplib-pico-spi-sensors/intro.md",
+      "introDE": "crisplib-pico-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-spi-sensors-pascal",
+    "title": {
+      "en": "CrispLib Pico SPI matrix and ADC with I²C light, angle and OLED · ACK Pascal",
+      "de": "CrispLib Pico SPI-Matrix und ADC mit I²C-Licht, Winkel und OLED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-spi-sensors/circuit.json",
+      "rom": "crisplib-pico-spi-sensors/pascal.uf2",
+      "intro": "crisplib-pico-spi-sensors/intro.md",
+      "introDE": "crisplib-pico-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-sensor-snapshots-ack-basic",
+    "title": {
+      "en": "CrispLib Pico I²C color, current, motion, light and air-quality snapshots · ACK EM BASIC",
+      "de": "CrispLib Pico I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico-sensor-snapshots/ack-basic.uf2",
+      "intro": "crisplib-pico-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-sensor-snapshots-crispbasic",
+    "title": {
+      "en": "CrispLib Pico I²C color, current, motion, light and air-quality snapshots · CrispBASIC",
+      "de": "CrispLib Pico I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico-sensor-snapshots/crispbasic.uf2",
+      "intro": "crisplib-pico-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-sensor-snapshots-logo",
+    "title": {
+      "en": "CrispLib Pico I²C color, current, motion, light and air-quality snapshots · CrispLogo",
+      "de": "CrispLib Pico I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico-sensor-snapshots/logo.uf2",
+      "intro": "crisplib-pico-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-sensor-snapshots-cowgol",
+    "title": {
+      "en": "CrispLib Pico I²C color, current, motion, light and air-quality snapshots · Cowgol",
+      "de": "CrispLib Pico I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico-sensor-snapshots/cowgol.uf2",
+      "intro": "crisplib-pico-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-sensor-snapshots-pascal",
+    "title": {
+      "en": "CrispLib Pico I²C color, current, motion, light and air-quality snapshots · ACK Pascal",
+      "de": "CrispLib Pico I²C-Messungen für Farbe, Strom, Bewegung, Licht und Luftqualität · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-sensor-snapshots/circuit.json",
+      "rom": "crisplib-pico-sensor-snapshots/pascal.uf2",
+      "intro": "crisplib-pico-sensor-snapshots/intro.md",
+      "introDE": "crisplib-pico-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
   }
 ]

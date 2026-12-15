@@ -30,6 +30,7 @@ const preset = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const avr = profile === 'uno' || profile === 'nano';
 const z80 = profile === 'z80';
 const pico2 = profile === 'pico2';
+const pico = profile === 'pico';
 const microbit = profile === 'microbit-v2';
 const stm32g0 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || stm32g0;
@@ -37,8 +38,8 @@ const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
 const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
 const gallery = option === '--gallery';
 const viaGallery = Boolean(preset) && gallery;
-assert.ok(path && (!profile || preset || avr || z80 || stm32 || microbit || pico2) && (!option || (gallery && (preset || avr))),
-    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030 | FIRMWARE.hex microbit-v2 | FIRMWARE.elf pico2');
+assert.ok(path && (!profile || preset || avr || z80 || stm32 || microbit || pico || pico2) && (!option || (gallery && (preset || avr))),
+    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 [pico] | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030 | FIRMWARE.hex microbit-v2 | FIRMWARE.elf pico2');
 const firmware = await readFile(path);
 let image;
 if (z80 || stm32) {
@@ -56,7 +57,7 @@ if (z80 || stm32) {
     image = uf2.image;
 }
 const platform = preset ? 'via' : avr ? 'atmega328p' : 'pico';
-const nativeFixture = pico2 ? 'pico2' : microbit ? 'microbit-v2' : stm32 ? stm32Fixture : z80 ? 'z80' : viaGallery ? 'via' : null;
+const nativeFixture = pico ? 'pico' : pico2 ? 'pico2' : microbit ? 'microbit-v2' : stm32 ? stm32Fixture : z80 ? 'z80' : viaGallery ? 'via' : null;
 const fixturePath = avr && gallery ? `native-examples/crisplib-avr-spi-sensors/${profile}.json` :
     nativeFixture ? `native-examples/crisplib-${nativeFixture}-spi-sensors/circuit.json` :
         `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
@@ -170,8 +171,10 @@ async function replay(disconnectMiso = false, hold, release = false) {
     if (hold) board.setControl('hold', 1);
     function sampleI2c(time) {
         const scl = board.readPin(pins.scl), sda = board.readPin(pins.sda);
-        if (i2c.at(-1)?.scl !== scl || i2c.at(-1)?.sda !== sda)
-            i2c.push({scl, sda, time});
+        const last = i2c.at(-1);
+        // Attaching the RP2040 pads settles their initial states at time zero.
+        if (pico && last?.time === 0 && time === 0) i2c[0] = {scl, sda, time};
+        else if (last?.scl !== scl || last?.sda !== sda) i2c.push({scl, sda, time});
     }
     sampleI2c(0);
     const setBoardPin = board.setPin.bind(board);
@@ -308,16 +311,17 @@ async function replay(disconnectMiso = false, hold, release = false) {
         }
     }
     if (config) assert.equal(adapter.machine.chips.via1.ddrb, 0x0f);
-    if (config || avr || z80 || microbit || pico2) {
+    if (config || avr || z80 || microbit || pico || pico2) {
         assert.equal(board.readPin(pins.sda), 1);
         assert.equal(board.readPin(pins.scl), 1);
         assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > adcHigh);
     }
-    if ((avr || z80 || stm32 || microbit || pico2) && !release) {
+    if ((avr || z80 || stm32 || microbit || pico || pico2) && !release) {
         let lastEdge;
         for (const edge of i2c) {
             if (edge.scl === lastEdge?.scl) continue;
-            if (lastEdge) assert.ok(edge.time - lastEdge.time >= (lastEdge.scl ? 4 : 4.7));
+            if (lastEdge)
+                assert.ok(edge.time - lastEdge.time >= (lastEdge.scl ? 4 : 4.7), JSON.stringify([lastEdge, edge]));
             lastEdge = edge;
         }
     }

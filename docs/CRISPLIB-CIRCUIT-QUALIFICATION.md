@@ -3209,3 +3209,28 @@ and ran on their original circuits.
 
 [Wiring, language sources, and commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-i2c-workbenches.md) ·
 [Simulator results and ROM hashes](https://github.com/CrispStrobe/CrispLib/blob/main/reports/w65c22-i2c-workbench-qualification.md)
+
+## Combined I²C and SPI workbenches on RP2040 Pico
+
+The shared **CrispLib I²C peripherals**, **CrispLib SPI and I²C
+peripherals**, and **CrispLib I²C sensor snapshots** cards offer **Pico**
+in all five languages. The Pico pick loads an RP2040 UF2 and its wired
+schematic in rp2040js. The same cards offer **Pico 2** with an ARM ELF
+in LabWired.
+
+The 5 V I²C schematic connects the devices to GP5 and GP4 through a
+bidirectional level shifter. The mixed SPI/I²C schematic uses a separate
+5 V branch and a 74HCT245 for the MAX7219. The shared snapshot source uses
+named functions on both boards. A level shifter supplies the bare SGP30
+with 1.8 V I²C signals, while the other sensors share the 3.3 V bus.
+
+The export SDK files match CrispLib `118f07308bc12a5acb484e8f804c2acb729b29c0`.
+
+Chromium checked the selected schematic and firmware for all 30
+Pico and Pico 2 board-and-language choices. The report lists the wired
+cases and edited firmware export results.
+
+[5 V I²C guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md) ·
+[SPI and I²C guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md) ·
+[Sensor snapshot guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#use-the-examples) ·
+[Simulator qualification and image hashes](https://github.com/CrispStrobe/CrispLib/blob/main/reports/pico-i2c-workbench-qualification.md)

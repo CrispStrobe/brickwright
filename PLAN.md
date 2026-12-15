@@ -580,11 +580,12 @@ needs a compatible wiring, pin budget, and firmware image.
   five ROMs and their picker routes. Export, build, and reimport an edited
   CrispBASIC project from each of the three workbenches.
   [65C02 workbench results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-i²c-and-spi-workbenches-on-65c02)
-- [ ] Add the three combined workbenches to RP2040 Pico. Use the Pico
-  firmware build and simulator, with the established Pico 2 circuits as
-  references for addresses and signal levels. Verify the five native
-  languages per card, power-up output and fault cases, picker launches,
-  schematic previews, and edited CrispBASIC builds.
+- [x] Add the three combined workbenches to RP2040 Pico. Keep the 5 V
+  device bench behind a level shifter. Qualify all five native languages
+  per card, power-up output and fault cases, picker launches, schematic
+  previews, and edited CrispBASIC builds. The Pico and Pico 2 snapshot
+  lessons use named sensor calls and a separate 1.8 V SGP30 branch.
+  [Pico workbench results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-i²c-and-spi-workbenches-on-rp2040-pico)
 - [ ] Fit the three combined workbenches to STC89C52RC where possible.
   Keep flash within 8 KiB and measure the stack and data requirements.
   Preserve the 3.3 V and 1.8 V sensor branches and the bus clock limits.

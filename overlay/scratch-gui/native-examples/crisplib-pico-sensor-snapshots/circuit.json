@@ -1,0 +1,566 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 480,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 635,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "color",
+      "kind": "tcs34725",
+      "x": 480,
+      "y": 200,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "int",
+        "led"
+      ],
+      "params": {
+        "clear": 50000,
+        "red": 256,
+        "green": 30219,
+        "blue": 65535
+      }
+    },
+    {
+      "id": "current",
+      "kind": "ina219",
+      "x": 635,
+      "y": 200,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "vin_p",
+        "vin_n"
+      ],
+      "params": {
+        "current_mA": -125,
+        "shuntOhms": 0.1,
+        "busVoltage": 4.8
+      }
+    },
+    {
+      "id": "motion",
+      "kind": "mpu6050",
+      "x": 790,
+      "y": 200,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "ad0",
+        "int"
+      ],
+      "params": {
+        "ax": 0.25,
+        "ay": -0.5,
+        "az": 1,
+        "temperature": 23.47,
+        "gx": -20,
+        "gy": 50,
+        "gz": 0
+      }
+    },
+    {
+      "id": "light",
+      "kind": "veml7700",
+      "x": 480,
+      "y": 360,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {
+        "lux": 2304,
+        "white": 1474.56
+      }
+    },
+    {
+      "id": "gas",
+      "kind": "sgp30",
+      "x": 635,
+      "y": 360,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {
+        "rawH2": 9728,
+        "rawEthanol": 6656
+      }
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 160,
+      "y": 180,
+      "terminals": [
+        "3v3",
+        "gnd_1",
+        "gp4",
+        "gp5"
+      ],
+      "params": {}
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 805,
+      "y": 360,
+      "params": {}
+    },
+    {
+      "id": "supply",
+      "kind": "battery",
+      "x": 975,
+      "y": 360,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 1.8
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "mcu-p0-pullScl-b",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "mcu-p1-pullSda-b",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "GND-gnd-mcu-gnd_l",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      },
+      "color": "black"
+    },
+    {
+      "id": "VCC-vcc-mcu-3v_l",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      },
+      "color": "red"
+    },
+    {
+      "id": "VCC-vcc-color-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-color-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "mcu-p0-color-scl",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "mcu-p1-color-sda",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "VCC-vcc-current-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-current-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "mcu-p0-current-scl",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "mcu-p1-current-sda",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "VCC-vcc-motion-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-motion-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "mcu-p0-motion-scl",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "mcu-p1-motion-sda",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "VCC-vcc-light-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-light-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "mcu-p0-light-scl",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "mcu-p1-light-sda",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "GND-gnd-motion-ad0",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "ad0"
+      },
+      "color": "black"
+    },
+    {
+      "id": "VCC-vcc-level-hv",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "GND-gnd-level-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-level-lv",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "supply-neg-GND-gnd",
+      "from": {
+        "part": "supply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-gas-vcc",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-gas-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.6-level-hv1",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv1"
+      }
+    },
+    {
+      "id": "level-lv1-gas-scl",
+      "from": {
+        "part": "level",
+        "terminal": "lv1"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "MCU-P1.7-level-hv2",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv2"
+      }
+    },
+    {
+      "id": "level-lv2-gas-sda",
+      "from": {
+        "part": "level",
+        "terminal": "lv2"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "sda"
+      }
+    }
+  ]
+}

@@ -136,7 +136,10 @@
         "sda",
         "scl"
       ],
-      "params": {}
+      "params": {
+        "rawH2": 9728,
+        "rawEthanol": 6656
+      }
     },
     {
       "id": "pico",
@@ -151,6 +154,26 @@
       ],
       "params": {
         "variant": "pico2"
+      }
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 805,
+      "y": 360,
+      "params": {}
+    },
+    {
+      "id": "supply",
+      "kind": "battery",
+      "x": 975,
+      "y": 360,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 1.8
       }
     }
   ],
@@ -420,54 +443,6 @@
       "color": "green"
     },
     {
-      "id": "VCC-vcc-gas-vcc",
-      "from": {
-        "part": "VCC",
-        "terminal": "vcc"
-      },
-      "to": {
-        "part": "gas",
-        "terminal": "vcc"
-      },
-      "color": "red"
-    },
-    {
-      "id": "GND-gnd-gas-gnd",
-      "from": {
-        "part": "GND",
-        "terminal": "gnd"
-      },
-      "to": {
-        "part": "gas",
-        "terminal": "gnd"
-      },
-      "color": "black"
-    },
-    {
-      "id": "mcu-p0-gas-scl",
-      "from": {
-        "part": "pico",
-        "terminal": "gp5"
-      },
-      "to": {
-        "part": "gas",
-        "terminal": "scl"
-      },
-      "color": "blue"
-    },
-    {
-      "id": "mcu-p1-gas-sda",
-      "from": {
-        "part": "pico",
-        "terminal": "gp4"
-      },
-      "to": {
-        "part": "gas",
-        "terminal": "sda"
-      },
-      "color": "green"
-    },
-    {
       "id": "GND-gnd-motion-ad0",
       "from": {
         "part": "GND",
@@ -478,6 +453,116 @@
         "terminal": "ad0"
       },
       "color": "black"
+    },
+    {
+      "id": "VCC-vcc-level-hv",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "GND-gnd-level-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-level-lv",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "supply-neg-GND-gnd",
+      "from": {
+        "part": "supply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "supply-pos-gas-vcc",
+      "from": {
+        "part": "supply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-gas-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.6-level-hv1",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv1"
+      }
+    },
+    {
+      "id": "level-lv1-gas-scl",
+      "from": {
+        "part": "level",
+        "terminal": "lv1"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "scl"
+      }
+    },
+    {
+      "id": "MCU-P1.7-level-hv2",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv2"
+      }
+    },
+    {
+      "id": "level-lv2-gas-sda",
+      "from": {
+        "part": "level",
+        "terminal": "lv2"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "sda"
+      }
     }
   ]
 }

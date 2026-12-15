@@ -161,7 +161,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
             .map(scenario => `microbit-v2-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico'}]),
         ['l293d', 'gpio-motor', 'lcd20', 'gpio-peripherals', 'oled-text', 'sh1106-text', 'bmp280', 'servo',
-            'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+            'i2c-peripherals', 'spi-sensors', 'sensor-snapshots', 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
             '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad', 'shift-registers',
