@@ -706,18 +706,22 @@ function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayo
     const ref = React.useRef(null);
     const gesture = React.useRef(null);
 
-    // Content scaling: a face renders at its own natural size, so resizing the
-    // box did nothing to the content. Measure the natural (unscaled) size —
-    // inline-block content sizes to itself, not the parent, and CSS transforms
-    // don't affect offsetWidth — then scale the face to fill layout.w/h.
+    // Measure the unscaled card again when the Controller becomes visible or
+    // its chrome changes. A hidden dock has no measurable layout.
     const contentRef = React.useRef(null);
     const [natural, setNatural] = React.useState(null);
     React.useLayoutEffect(() => {
         const el = contentRef.current;
-        if (!el) return;
-        const w = el.offsetWidth, h = el.offsetHeight;
-        setNatural(prev => (prev && prev.w === w && prev.h === h) ? prev : { w, h });
-    }, [widget.type, widget.config]);
+        if (machine) return;
+        const measure = () => {
+            const w = el.offsetWidth, h = el.offsetHeight;
+            if (w && h) setNatural(prev => prev?.w === w && prev?.h === h ? prev : {w, h});
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [machine]);
     const sx = (!machine && L.w && natural && natural.w) ? L.w / natural.w : 1;
     const sy = (!machine && L.h && natural && natural.h) ? L.h / natural.h : 1;
 
@@ -823,7 +827,7 @@ function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayo
             <div
                 ref={contentRef}
                 style={{
-                    display: 'inline-block', width: machine ? '100%' : undefined, height: machine ? '100%' : undefined,
+                    display: 'inline-block', width: machine ? '100%' : 'max-content', height: machine ? '100%' : undefined,
                     transformOrigin: 'top left',
                     transform: (sx !== 1 || sy !== 1) ? ('scale(' + sx + ', ' + sy + ')') : undefined,
                 }}
