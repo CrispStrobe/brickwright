@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import * as galleryApi from '../overlay/scratch-gui/src/lib/code-example-electron.js';
+import * as codeExampleApi from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import * as wasmApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
 import * as cpcWorkApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-work.js';
 import * as dialogApi from '../overlay/scratch-gui/src/lib/native-dialog.js';
@@ -15,6 +16,7 @@ import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-langu
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import * as diagnosticApi from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 import * as problemsApi from '../overlay/scratch-gui/src/lib/code-problems.js';
+import * as wasmBuildApi from '../overlay/scratch-gui/src/lib/crispbasic-wasm-build.js';
 import * as compilerApi from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
@@ -146,6 +148,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     }}};
     const namespaces = new Map([
         ['/test-gui/lib/code-example-electron.js', galleryApi],
+        ['/test-gui/lib/code-example-library.js', codeExampleApi],
         ['/test-gui/lib/bw-basic/electron-wasm.js', wasmApi],
         ['/test-gui/lib/bw-basic/electron-cpc-work.js', cpcWorkApi],
         ['/test-gui/lib/native-dialog.js', dialogApi],
@@ -153,6 +156,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
         ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
         ['/test-gui/lib/code-problems.js', problemsApi],
+        ['/test-gui/lib/crispbasic-wasm-build.js', wasmBuildApi],
         ['/test-gui/lib/code-source-document.js', documentApi],
         ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
         ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
@@ -192,6 +196,15 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     return new Editor({source: 'PRINT "before"\n'});
 }
 
+test('the browser shell uses the Code target resolver when selecting gallery programs', () => {
+    const {codeExampleLibrary} = shell().state;
+    const pico = {language: 'basic', machine: 'pico', profile: 'pico-bbcbasic'};
+    assert.equal(codeExampleLibrary.codeExampleAcceptsTarget(pico, 'pico'), true);
+    assert.equal(codeExampleLibrary.codeExampleAcceptsTarget(pico, 'stage'), false);
+    assert.equal(codeExampleLibrary.resolveCodeExampleTarget(pico, 'pico'), 'pico');
+    assert.equal(codeExampleLibrary.codeExampleBasicProfile(pico), 'pico-bbcbasic');
+});
+
 test('the browser shell follows the production IDE highlight and invalidates it on edits', () => {
     const editor = shell();
     editor.setHighlightedLine(2);
@@ -200,7 +213,7 @@ test('the browser shell follows the production IDE highlight and invalidates it 
     assert.equal(editor.highlightedLine, null);
 });
 
-function initialRenderBindings (editor, source = generated) {
+function initialRenderBindings (editor, source = generated, routeLookup = profileApi.codeLanguageRoutes) {
     const start = source.indexOf('    render() {');
     const body = start + '    render() {'.length;
     const end = source.indexOf('        return <main>', body);
@@ -211,10 +224,98 @@ function initialRenderBindings (editor, source = generated) {
         'the extracted output must still read the actual VDU visibility binding');
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
-    return new Function('retroCodeTarget', 'crispBasicSourceTargets', 'isRetroProfile', source.slice(body, end) +
-        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu, cpcFrame, inlineCpu};')
-        .call(editor, profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets, retroApi.isRetroProfile);
+    const names = ['retroCodeTarget', 'crispBasicSourceTargets', 'isRetroProfile', 'codeLanguageRoutes',
+        'CRISPBASIC_SDL_ARCADE_ROUTE', 'PYBADGE_BASIC_PROFILE', 'PYBADGE_BASIC_RUN_ACTION', 'PYBADGE_TFT_RUN_ACTION'];
+    const values = [profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets, retroApi.isRetroProfile,
+        routeLookup, profileApi.CRISPBASIC_SDL_ARCADE_ROUTE, pybadgeApi.PYBADGE_BASIC_PROFILE,
+        pybadgeApi.PYBADGE_BASIC_RUN_ACTION, pybadgeApi.PYBADGE_TFT_RUN_ACTION];
+    return new Function(...names, source.slice(body, end) +
+        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu, cpcFrame, inlineCpu,' +
+        ' sdlRoutes, sdlArcadeRoute, sdlActionAvailable, pybadgeSerialRoute, pybadgeTftRoute};').call(editor, ...values);
 }
+
+test('the standalone render defines the SDL and PyBadge route bindings used by its BASIC controls', () => {
+    const editor = shell();
+    const routes = initialRenderBindings(editor);
+    assert.deepEqual(routes.sdlRoutes, []);
+    assert.equal(routes.sdlArcadeRoute, undefined);
+    assert.equal(routes.sdlActionAvailable(profileApi.CRISPBASIC_SDL_ARCADE_ROUTE.id), false);
+    assert.equal(routes.pybadgeSerialRoute, undefined);
+    assert.equal(routes.pybadgeTftRoute, undefined);
+    const start = '        const profileEnvironment = this.codeProfileEnvironment();';
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(start, '')),
+        /CrispBASIC editor harness boundary changed: const profileEnvironment/);
+    for (const name of ['sdlArcadeRoute', 'sdlActionAvailable', 'pybadgeSerialRoute']) {
+        const broken = generated.replace(new RegExp(`        const ${name} = .*;\\n`), '');
+        assert.notEqual(broken, generated, `missing mutation for ${name}`);
+        assert.throws(() => initialRenderBindings(shell(broken), broken),
+            error => error instanceof ReferenceError && error.message === `${name} is not defined`);
+    }
+});
+
+test('BBC and PicoBB render without exposing SDL or PyBadge actions', () => {
+    const editor = shell();
+    for (const [basicProfile, libraryTarget] of [['bbc', null], ['pico-bbcbasic', 'pico']]) {
+        Object.assign(editor.state, {basicProfile, libraryTarget});
+        const routes = initialRenderBindings(editor);
+        assert.deepEqual(routes.sdlRoutes, [], basicProfile);
+        assert.equal(routes.sdlArcadeRoute, undefined, basicProfile);
+        assert.equal(routes.sdlActionAvailable(profileApi.CRISPBASIC_SDL_ARCADE_ROUTE.id), false, basicProfile);
+        assert.equal(routes.pybadgeSerialRoute, undefined, basicProfile);
+        assert.equal(routes.pybadgeTftRoute, undefined, basicProfile);
+    }
+});
+
+test('the SDL Stage render follows isolated host capability when selecting Arcade controls', () => {
+    const editor = shell();
+    editor.state.basicProfile = 'crispbasic-sdl';
+    for (const isolatedSdl of [false, true]) {
+        editor.codeProfileEnvironment = () => ({remoteToolchains: false, remoteImages: false, isolatedSdl});
+        const routes = initialRenderBindings(editor);
+        assert.equal(routes.sdlActionAvailable('bw-basic-run-sdl-arcade'), isolatedSdl);
+        assert.equal(routes.sdlActionAvailable('unknown-sdl-action'), false);
+        assert.equal(routes.pybadgeSerialRoute, undefined);
+        assert.equal(routes.pybadgeTftRoute, undefined);
+        if (isolatedSdl) {
+            assert.equal(routes.sdlArcadeRoute.runAction, 'bw-basic-run-sdl-arcade');
+            assert.equal(routes.sdlArcadeRoute.editorProfile, 'crispbasic-sdl');
+        } else assert.equal(routes.sdlArcadeRoute, undefined);
+    }
+});
+
+test('the PyBadge render selects only available actions for the current editor profile', () => {
+    const editor = shell();
+    Object.assign(editor.state, {basicProfile: pybadgeApi.PYBADGE_BASIC_PROFILE, libraryTarget: 'pybadge'});
+    const environment = {remoteToolchains: true, remoteImages: true};
+    editor.codeProfileEnvironment = () => environment;
+    for (const available of [false, true]) {
+        // The build service is outside this render test. Use its declared route
+        // records while varying availability; execute the actual editor filter.
+        const lookup = (language, device, suppliedEnvironment) => {
+            assert.equal(language, 'basic');
+            assert.equal(device, 'pybadge');
+            assert.equal(suppliedEnvironment, environment);
+            return [
+                {...profileApi.pybadgeBasicSimulatorProfile, available: true, editorProfile: 'another-profile'},
+                {...profileApi.pybadgeBasicSimulatorProfile, available},
+                {...profileApi.pybadgeTftSimulatorProfile, available}
+            ];
+        };
+        const routes = initialRenderBindings(editor, generated, lookup);
+        assert.deepEqual(routes.sdlRoutes, []);
+        assert.equal(routes.sdlArcadeRoute, undefined);
+        assert.equal(routes.sdlActionAvailable('bw-basic-run-sdl-arcade'), false);
+        if (available) {
+            assert.equal(routes.pybadgeSerialRoute.runAction, 'bw-basic-run-pybadge');
+            assert.equal(routes.pybadgeTftRoute.runAction, 'bw-basic-run-pybadge-tft');
+            assert.equal(routes.pybadgeSerialRoute.editorProfile, 'source:pybadge');
+            assert.equal(routes.pybadgeTftRoute.editorProfile, 'source:pybadge');
+        } else {
+            assert.equal(routes.pybadgeSerialRoute, undefined);
+            assert.equal(routes.pybadgeTftRoute, undefined);
+        }
+    }
+});
 
 test('the BASIC-only render keeps terminal, input and diagnostics outside the Arduboy notice', () => {
     const output = generated.slice(generated.indexOf('        return <main>'));

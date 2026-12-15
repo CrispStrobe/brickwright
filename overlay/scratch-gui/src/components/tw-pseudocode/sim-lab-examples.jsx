@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026 Brickwright contributors
 import PropTypes from 'prop-types';
-import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {MODEL_LESSONS} from '../../lib/bw-sim/model/example-catalog.js';
 import {EXPERIMENTAL_MODEL_DETAILS} from '../../lib/bw-sim/model/experimental-models.js';
 import {EXAMPLE_TOPICS, filterModelExamples, visibleExampleModels} from '../../lib/bw-sim/model/example-browser.js';
@@ -82,7 +82,10 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
             cancelOpening();
         };
     }, []);
-    useEffect(() => {
+    // A layout effect, not a passive one: React flushes a pending passive effect when the next input
+    // event arrives, and the render it causes puts the old value back into the search field before
+    // onChange is considered, so text typed while the gallery opens would be lost.
+    useLayoutEffect(() => {
         if (hidden) return;
         const version = ++artworkVersion.current;
         let active = true;

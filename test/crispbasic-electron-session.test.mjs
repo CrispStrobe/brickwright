@@ -6,6 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import test from 'node:test';
 import {cpcCapacityTape} from './helpers/electron-capacity.mjs';
+import {biorhythmsInputPixels} from './helpers/electron-wave-frame.mjs';
 import {createCrispBasicPackage} from '../scripts/package-crispbasic.mjs';
 import {activities, program, trialDeck} from '../scripts/probe-electron-6502-sessions.mjs';
 import {ports} from '../scripts/probe-electron-basic-ii.mjs';
@@ -468,7 +469,7 @@ async function waveRun (start, language, kind) {
             }
             if (trace.length === 2) stats.firstPlotCycles = cycles - clock;
             if (input === 'J') stats.widePlotCycles = cycles - clock;
-            trace.push([type, hash(delta), hash(session.render().data)]);
+            trace.push([type, hash(delta), hash(biorhythmsInputPixels(session.render(), type))]);
             clock = cycles;
             previous = output;
         }

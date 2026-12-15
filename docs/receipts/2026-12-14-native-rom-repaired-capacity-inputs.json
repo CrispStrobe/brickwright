@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-14",
+  "node": "v24.24.0",
+  "reference": "ff123355407f79a91f808e31222dcca5d51ea87f",
+  "runtimeSha256": "31160f93e4d4bb5a4a0ea4fbfa362cec5e6a8069da1d963048b43d1a2217f107",
+  "osSha256": "b63f851d79498f598999d923b7c9f62e2525c34f0b9cd2d4b328b89d622dcda4",
+  "basicSha256": "45bd55dc0f6f0f8f1fe9e2481de7def206565eec8f600ba3068b849ca4132079",
+  "supplier": {
+    "repository": "CrispStrobe/bw-board",
+    "commit": "c584734bbe72fc962e8a089b7de97614262afad9",
+    "verifiedBlobs": {
+      "src/nmos6502.js": "69b7509c6a8f76d39dea2651417248db0b2444bb",
+      "src/w65c02.js": "0da494fce5ea5d8e7e4be42418e4e6e78fe0629b"
+    }
+  },
+  "invocation": {
+    "environment": {
+      "ELKJS": "<pinned-reference>",
+      "ELECTRON_ROMS": "<pinned-reference>"
+    },
+    "argv": [
+      "node",
+      "--test",
+      "--test-concurrency=1",
+      "--test-reporter=tap",
+      "--test-reporter-destination=<evidence>/repaired-capacity.tap",
+      "--test-reporter=./scripts/lib/test-census-reporter.mjs",
+      "--test-reporter-destination=<evidence>/repaired-capacity.census.json",
+      "test/electron-learner-capacity.test.mjs",
+      "test/electron-project-budget.test.mjs",
+      "test/electron-projects.test.mjs"
+    ]
+  },
+  "sourceFilesSha256": {
+    "scripts/lib/electron-project-budget.mjs": "0f116f6bd03a8087eb4686981721a9533c78e7bea9233a19d9fa42111b03861d",
+    "scripts/probe-electron-projects.mjs": "aa326cccaa41817f49947e05b96d9fa425988cecd1f57c76e3fe4d467bc575e0",
+    "scripts/probe-electron-memory.mjs": "87693dc720442be9ed647de04b2bd2bb1c752990f518d78a3555e4343a34a197",
+    "test/electron-learner-capacity.test.mjs": "d761117d87aaa9599d0d819ae9e0a3aede385038a63a0bd7e49fb64307e5b126",
+    "test/electron-project-budget.test.mjs": "9247232134a44ae1163690a6517dd617407b1c7d889d3fff4916756bd02ec901",
+    "test/electron-projects.test.mjs": "0664316cafa78fe725beffb843b752c1d7ba65a4308c8f3932b90b513c1eaeb5",
+    "test/helpers/electron-capacity.mjs": "9535b354c5e701a8036ca7574da7d4a72f43424c23504e433ba2e866a9c1884d",
+    "test/helpers/electron-capacity-edits.mjs": "256894a7e16dee423fd3f110c78589664db19f93912f7de9d02c125791436dc7",
+    "test/source-suite.json": "49cbe5f61c9b7a9d4c3b6e84599b45a5bf6adb832cbcb326c221074a916091fe"
+  },
+  "sourceBase": "c83564784b567a859cb72704413057282cd91962"
+}

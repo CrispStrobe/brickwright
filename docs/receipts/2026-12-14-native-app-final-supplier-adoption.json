@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-14",
+  "observedLocalHead": "8345a198ecec7fc1d8b7f71bd101107bb8779636",
+  "integratedMain": "2ea81312a4e2ac552e1b91086018a8b6c71216b4",
+  "host": "Linux x86-64 qualification host",
+  "suppliers": {
+    "bw-board": {
+      "commit": "af38f0f266724f9b13e557e9f12afa7bafdeb387",
+      "integrationPR": "https://github.com/CrispStrobe/bw-board/pull/883",
+      "scope": "unchanged combination of the native/Pico2 supplier with the two current-main GPIO coupling fixes and four rejection regressions"
+    },
+    "bw-circuit-ui": {
+      "commit": "ac8a1d98774287d2abf284420059e7f02f4a38cf",
+      "integrationPR": "https://github.com/CrispStrobe/bw-circuit-ui/pull/239",
+      "scope": "qualified keypad ribbon/header carrier combined with the original Pico2 language-picker change"
+    }
+  },
+  "preparation": {
+    "repository": "CrispStrobe/bw-board",
+    "sha": "af38f0f266724f9b13e557e9f12afa7bafdeb387",
+    "tree": "0d93ccac60a86d1f42d33cb7bb0d4c4faed77317",
+    "files": 13949,
+    "archiveBytes": 74518388,
+    "archiveSha256": "539c7e07063ee0da5f19a855d227ff27acf0e1e89aef1a364797af72840305a0",
+    "archiveGzipVerified": true,
+    "archiveFilesComparedToImmutableGitExport": true,
+    "restoredOriginalPackageManifest": true,
+    "everyPayloadFileMatchesImmutableGitBlob": true,
+    "producer": "npm bundled libnpmpack with offline/ignoreScripts; normal package listing pass omitted during preparation only",
+    "canonicalInstalledVerifier": "unchanged; preparation is not its success verdict"
+  },
+  "installedVerification": [
+    {
+      "installedRoot": "node_modules",
+      "name": "bw-board",
+      "sha": "af38f0f266724f9b13e557e9f12afa7bafdeb387",
+      "files": 13949,
+      "verified": "npm-libnpmpack-inventory-and-immutable-git-blobs",
+      "completeFileNameSetMatchesPreparedNpmPayload": true,
+      "everyFileMatchesImmutableGitBlob": true,
+      "sourceSymlinksOrSpecialFiles": false,
+      "dependenciesVerified": false
+    },
+    {
+      "installedRoot": "packages/scratch-gui/node_modules",
+      "name": "bw-board",
+      "sha": "af38f0f266724f9b13e557e9f12afa7bafdeb387",
+      "files": 13949,
+      "verified": "npm-libnpmpack-inventory-and-immutable-git-blobs",
+      "completeFileNameSetMatchesPreparedNpmPayload": true,
+      "everyFileMatchesImmutableGitBlob": true,
+      "sourceSymlinksOrSpecialFiles": false,
+      "dependenciesVerified": false
+    },
+    {
+      "installedRoot": "node_modules",
+      "name": "bw-circuit-ui",
+      "sha": "ac8a1d98774287d2abf284420059e7f02f4a38cf",
+      "files": 1538,
+      "verified": "pinned-git-npm-pack-bytes",
+      "dependenciesVerified": false
+    },
+    {
+      "installedRoot": "packages/scratch-gui/node_modules",
+      "name": "bw-circuit-ui",
+      "sha": "ac8a1d98774287d2abf284420059e7f02f4a38cf",
+      "files": 1538,
+      "verified": "pinned-git-npm-pack-bytes",
+      "dependenciesVerified": false
+    }
+  ],
+  "singleEngineResolution": [
+    {
+      "installedRoot": "node_modules",
+      "verified": "single-engine-resolution",
+      "engineManifest": "node_modules/bw-board/package.json"
+    },
+    {
+      "installedRoot": "packages/scratch-gui/node_modules",
+      "verified": "single-engine-resolution",
+      "engineManifest": "packages/scratch-gui/node_modules/bw-board/package.json"
+    }
+  ],
+  "packageManifests": {
+    "bw-board": {
+      "sha256": "ff91e0e077c6e39cea49f5c1f07219637fee72f206a670649178a6a09d5e3e8c",
+      "gitBlob": "d68f8e2855c784f53a4e9319805027bf80c9ebd4"
+    },
+    "bw-circuit-ui": {
+      "sha256": "049efa386081a077c9ecf6d7cd94f62960305a93d65208ee338625ee8c8959b9",
+      "gitBlob": "5e7350ec27d713999faa0cf483e91f02bb88b329"
+    }
+  },
+  "lockValidation": {
+    "root": "npm install --package-lock-only --offline --ignore-scripts --no-audit --no-fund",
+    "gui": "npm install --package-lock-only --offline --ignore-scripts --legacy-peer-deps --no-audit --no-fund",
+    "rootExitCode": 0,
+    "guiExitCode": 0,
+    "dependencyGraphsChanged": false
+  },
+  "limits": [
+    "Board local verification uses the exact npm bundled libnpmpack inventory and independent Git-blob comparison in both installed roots. It is not reported as an invocation of verifyInstalledPackage.",
+    "Circuit UI was checked with the unmodified verifyInstalledPackage in each installed root; its installed files remain unchanged.",
+    "The unchanged hosted pin-packages.mjs --verify-installed checks for both suppliers and both installed roots remain mandatory before downstream merge.",
+    "Package content checks do not qualify arbitrary transitive dependency contents."
+  ],
+  "canonicalHostedCommand": "node scripts/pin-packages.mjs --verify-installed --source bw-board=<trusted-board-git-store> --source bw-circuit-ui=<trusted-circuit-ui-git-store> --installed-root node_modules --installed-root packages/scratch-gui/node_modules"
+}

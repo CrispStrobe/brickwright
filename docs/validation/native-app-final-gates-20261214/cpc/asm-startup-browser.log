@@ -1,0 +1,13 @@
+✔ unguarded ASM selection loses the open language menu when the real machine switch settles (10430.961387ms)
+ℹ Before settlement: {"device":"","menuVisible":true,"languages":["pseudocode","python","javascript"],"diagnostics":[{"id":4,"time":"2026-12-14T07:42:26.635Z","level":"info","area":"code","event":"machine selection requested","fields":{"from":"scratch-stage","machine":"eater6502","language":"pseudocode"}},{"id":5,"time":"2026-12-14T07:42:26.675Z","level":"info","area":"code","event":"machine switch started","fields":{"from":"scratch-stage","to":"eater6502","language":"pseudocode"}}]}
+ℹ After settlement: {"device":"eater6502","menuVisible":false,"languages":["pseudocode","c","basic"],"diagnostics":[{"id":4,"time":"2026-12-14T07:42:26.635Z","level":"info","area":"code","event":"machine selection requested","fields":{"from":"scratch-stage","machine":"eater6502","language":"pseudocode"}},{"id":5,"time":"2026-12-14T07:42:26.675Z","level":"info","area":"code","event":"machine switch started","fields":{"from":"scratch-stage","to":"eater6502","language":"pseudocode"}},{"id":10,"time":"2026-12-14T07:42:28.872Z","level":"info","area":"code","event":"machine switch settled","fields":{"operation":5,"outcome":"applied"}}]}
+✔ awaiting the applied machine switch preserves eater6502 and reaches the real ASM editor (3309.753495ms)
+ℹ Guarded selection: {"device":"eater6502","menuVisible":false,"languages":["pseudocode","c","asm"],"diagnostics":[{"id":4,"time":"2026-12-14T07:42:33.198Z","level":"info","area":"code","event":"machine selection requested","fields":{"from":"scratch-stage","machine":"eater6502","language":"pseudocode"}},{"id":5,"time":"2026-12-14T07:42:33.234Z","level":"info","area":"code","event":"machine switch started","fields":{"from":"scratch-stage","to":"eater6502","language":"pseudocode"}},{"id":10,"time":"2026-12-14T07:42:33.859Z","level":"info","area":"code","event":"machine switch settled","fields":{"operation":5,"outcome":"applied"}}]}
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14027.058303

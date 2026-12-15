@@ -1,0 +1,68 @@
+TAP version 13
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://overlay/scratch-gui/src/lib/code-example-crisplib-board.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: crisplib-74hc165-bench.json retains accepted physical seats and original nets across save/reopen
+ok 1 - crisplib-74hc165-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 39.457411
+  type: 'test'
+  ...
+# Subtest: crisplib-74hc595-bench.json retains accepted physical seats and original nets across save/reopen
+ok 2 - crisplib-74hc595-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 21.903969
+  type: 'test'
+  ...
+# Subtest: crisplib-seven-segment-bench.json retains accepted physical seats and original nets across save/reopen
+ok 3 - crisplib-seven-segment-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 9.827596
+  type: 'test'
+  ...
+# Subtest: crisplib-tmp36-bench.json retains accepted physical seats and original nets across save/reopen
+ok 4 - crisplib-tmp36-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 2.235759
+  type: 'test'
+  ...
+# Subtest: crisplib-keypad-4x4-bench.json retains accepted physical seats and original nets across save/reopen
+ok 5 - crisplib-keypad-4x4-bench.json retains accepted physical seats and original nets across save/reopen
+  ---
+  duration_ms: 2.762809
+  type: 'test'
+  ...
+# Subtest: the membrane keypad requires its explicit carrier and cannot hide a new row short
+ok 6 - the membrane keypad requires its explicit carrier and cannot hide a new row short
+  ---
+  duration_ms: 16.842469
+  type: 'test'
+  ...
+# Subtest: every CrispLib bench is a seated breadboard build
+ok 7 - every CrispLib bench is a seated breadboard build
+  ---
+  duration_ms: 121.77741
+  type: 'test'
+  ...
+# Subtest: seated Uno benches still reseat onto every supported machine
+ok 8 - seated Uno benches still reseat onto every supported machine
+  ---
+  duration_ms: 451.881163
+  type: 'test'
+  ...
+# Subtest: the CrispLib machine benches in the native gallery seat every peripheral
+ok 9 - the CrispLib machine benches in the native gallery seat every peripheral
+  ---
+  duration_ms: 108.594839
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1138.789878

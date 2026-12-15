@@ -1,0 +1,50 @@
+{
+  "schema": "bw.native-app-current-pin-alignment-hashes.v1",
+  "stage": "after",
+  "candidateBase": "a1f30e5bdb36e76adb1956acbdb2bc9096fe888b",
+  "files": {
+    "test/pin-move-chain.test.mjs": {
+      "bytes": 152622,
+      "sha256": "2db3ff5d995c698df8e841ff4c37636bd7c358d5f1e24eaefda3a7e74d84ce99",
+      "gitBlob": "47362f7daa87654be7a15a7f56c3ddcf0bd4cf5b",
+      "normalizedLivePinSha256": "93d3750ae3fab930ff591b83f2eedf559adb86178db7bf6207e81f4239a64198"
+    },
+    ".github/workflows/i80386-freedos-circuits-direct-actual.yml": {
+      "bytes": 9902,
+      "sha256": "4adea568d089b40cadb3e9768f92e2e56c17f98b1daa82f11d7663aeab40255b",
+      "gitBlob": "5363cbc8d773e76d29a5f677e7adcd48e7301133",
+      "normalizedLivePinSha256": "12f865d26b434f37bcdc6b83ae0a54e39807682fa205115114308f19ab7b70b3"
+    },
+    "test/i80386-freedos-circuits-source.test.mjs": {
+      "bytes": 16362,
+      "sha256": "715d7707306dafb6a47f1234a6d9b3a6c139cda664f44f3702dc16b2c033ec76",
+      "gitBlob": "0dc2a94980d3eda0a1dcdf74c0972923ac60063f",
+      "normalizedLivePinSha256": "e35c13c46a741ec43321f79ee3465327a18da1dc8999f1c76cf186b7561ac1c9"
+    },
+    "docs/receipts/frozen-control-pin-admissions.json": {
+      "bytes": 1469,
+      "sha256": "2e54cb8e61bdef219c88cdd06ba9428d9a21ea4c29de62bb39baeb0a062914a5",
+      "gitBlob": "6ebe40457be0f781e7857ae744ddb67de4e6ee7a"
+    },
+    "scripts/qualify-robot-model-webkit.mjs": {
+      "bytes": 24307,
+      "sha256": "6d0094f930c067b6cd49eea368592db5bbe750ecd78f79590252ae20f43ba381",
+      "gitBlob": "28638b4a53cb2943a120e12fd5620ba0753baeec"
+    },
+    "scripts/read-i80386-hdd-gui-originals.py": {
+      "bytes": 468793,
+      "sha256": "d5c7c652549a2bdb1b603f401f8d4af83ee60a8c1e88c76e2cf5812f74aac011",
+      "gitBlob": "e1bc5d14e653d86855bee239eff2af3edf4436b8"
+    },
+    "scripts/run-i80386-hdd-gui-actual.py": {
+      "bytes": 352633,
+      "sha256": "48f4a46bad836b352181f5c200e4fd65970e5cd54463aa33a56f1d194d32e0c3",
+      "gitBlob": "90d1b8680eacea9a631e62635c028f516796e9d8"
+    },
+    "test/i80386-hdd-gui-actual.test.mjs": {
+      "bytes": 657893,
+      "sha256": "c97b58af3d2a093844c72ccadbc9fda416cfc826e9d8920ce3cfc98ebf73181c",
+      "gitBlob": "c7215782cc6ef2afde84c0d54e3171b9aff9872e"
+    }
+  }
+}

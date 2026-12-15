@@ -30,6 +30,7 @@
       "test/bw-sim-gpu-frame-queue.test.mjs",
       "test/bw-sim-instancing.test.mjs",
       "test/bw-sim-instructions.test.mjs",
+      "test/bw-sim-measurements.test.mjs",
       "test/bw-sim-model-bounds.test.mjs",
       "test/bw-sim-motor-phase.test.mjs",
       "test/bw-sim-orbital-loom.test.mjs",

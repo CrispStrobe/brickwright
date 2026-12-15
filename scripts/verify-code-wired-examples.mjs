@@ -65,7 +65,19 @@ try {
         await example.click();
 
         const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
-        await editor.getByText(source).first().waitFor();
+        try {
+            await editor.getByText(source).first().waitFor();
+        } catch (error) {
+            const state = await page.evaluate(() => ({
+                machine: document.querySelector('[data-testid="bw-device-select"]')?.value,
+                source: document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.textContent,
+                status: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus,
+                picker: document.querySelector('[data-testid="bw-code-examples-picker"]')?.textContent,
+                dialogs: [...document.querySelectorAll('[role="dialog"], dialog[open]')].map(node => node.textContent),
+                editorError: document.querySelector('[data-pseudocode-importer-load-error]')?.textContent
+            }));
+            throw new Error(`${machine} example did not reach Code: ${JSON.stringify({state, errors})}`, {cause: error});
+        }
         // The example sets its title after compiling the wired source. The
         // editor text and Circuit Designer can both appear before that step.
         await page.waitForFunction(expected =>

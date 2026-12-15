@@ -136,6 +136,8 @@ on:
       - 'docs/app-store-metadata.md'
       - 'docs/ARCADE-888-OPEN-FAILURES.md'
       - 'docs/ARCADE-CLASS-LINEAGE.md'
+      - 'docs/ARCADE-LINUX-AOT-PROBE.md'
+      - 'docs/CRISPLIB-CIRCUIT-QUALIFICATION.md'
       - 'docs/ACK-EXECUTION-QUALIFICATION.md'
       - 'docs/README.md'
       - 'docs/MACHINE-ROUTE-QUALIFICATION.md'

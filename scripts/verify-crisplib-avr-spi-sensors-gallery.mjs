@@ -21,6 +21,7 @@ async function checkSensorConsole(page) {
     else await expanded.click();
     const controller = page.locator('[data-bw-stage-dock="controller"]');
     await controller.getByTestId('bw-serial-console').filter({hasText: /SENSOR[ -]OK/})
+        // gate-shapes-allow (EVENT-AS-STATE): the newly loaded runner owns this persistent serial receipt; the board-state checks follow.
         .first().waitFor({state: 'visible', timeout: 180_000});
     await page.waitForFunction(() => {
         const board = window.__board;

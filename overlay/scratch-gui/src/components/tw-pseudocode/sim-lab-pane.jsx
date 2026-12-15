@@ -435,7 +435,7 @@ class SimLabPane extends React.Component {
             mode: 'simulate', placing: null, selection: [], editorTick: 0, mat: null,
             buildStatus: {kind: 'idle'}, gizmoMode: 'move', grid: 10, recent: [], thumbTick: 0,
             showPorts: true, showMotion: false, blockers: [], portPicker: null, instructions: null, coarse: false,
-            controlsOpen: false, brickControlsOpen: false, connectionControlsOpen: false, manualOverride: false, programLoading: false, runNeedsProgram: false,
+            controlsOpen: false, brickControlsOpen: false, connectionControlsOpen: false, manualOverride: false, programLoading: false, modelOpening: null, runNeedsProgram: false,
             connection: {bricks: [], routes: [], hubId: null, route: 'bluetooth', status: 'idle', message: ''},
             mixerOpen: (() => { try { return localStorage.getItem(MIXER_OPEN_KEY) === '1'; } catch { return false; } })(), mixer: {session: null, power: {}},
             // Simulate: sensor rays, the Readings panel, slow motion, and the replay position (null: live)
@@ -1919,6 +1919,22 @@ class SimLabPane extends React.Component {
         });
     }
 
+    /**
+     * The dropdown opens a model with its program. The current robot stays usable until both files are
+     * here, but Run waits: it would start the robot the user has just replaced, and lose that start.
+     */
+    async openSelectedModel (key) {
+        const request = new AbortController();
+        this.setState({modelOpening: request});
+        try {
+            return await this.openShipped(key, {includeProgram: true, updateTitle: true, request});
+        } finally {
+            if (!this.disposed) {
+                this.setState(state => (state.modelOpening === request ? {modelOpening: null} : null));
+            }
+        }
+    }
+
     openExamples () {
         if (this.state.status === 'running') this.pause();
         this.setState(({examplesLesson}) => ({examplesOpen: true, examplesLesson: false, menu: null,
@@ -3136,7 +3152,8 @@ class SimLabPane extends React.Component {
     /** Toolbar Run can prepare the bundled example in an empty workspace. */
     async runFromToolbar ({loadExample = false} = {}) {
         const {session, shippedRequest} = this;
-        if (this.disposed || !session || this.state.programLoading || this.toolbarStarting?.session === session) return;
+        if (this.disposed || !session || this.state.programLoading || this.state.modelOpening ||
+            this.toolbarStarting?.session === session) return;
         const previous = this.toolbarStarting;
         const {vm} = this.props;
         const runtime = vm?.runtime;
@@ -4309,7 +4326,7 @@ class SimLabPane extends React.Component {
             run: running ?
                 {id: 'pause', label: A.pause, icon: 'pause', words: narrow ? null : A.pause, style: s.stop, run: () => this.pause(), pri: 1, pin: true} :
                 {id: 'run', label: A.run, icon: 'run', words: narrow ? null : A.run, style: s.primary, pri: 1, pin: true,
-                    disabled: !this.session || busy || this.state.status === 'stopping', run: () => this.runFromToolbar()},
+                    disabled: !this.session || busy || Boolean(this.state.modelOpening) || this.state.status === 'stopping', run: () => this.runFromToolbar()},
             reset: {id: 'reset', label: A.reset, disabled: !this.session || busy, run: () => this.reset(), pri: 1, pin: true},
             'mode-move': {id: 'mode-move', label: A['mode-move'], pressed: this.state.gizmoMode === 'move', run: () => view?.setMode('move'), pri: 1, pin: true},
             'mode-rotate': {id: 'mode-rotate', label: A['mode-rotate'], pressed: this.state.gizmoMode === 'rotate', run: () => view?.setMode('rotate'), pri: 1, pin: true},
@@ -4631,7 +4648,7 @@ class SimLabPane extends React.Component {
                 {this.renderLessonToggle()}
                 <label style={labelled} title={T.model}>{icon('build')}
                     <select data-testid="bw-sim-lab-model" disabled={busy || !this.lib} value={shipped || ''} aria-label={T.model} style={field}
-                        onChange={e => e.target.value && this.openShipped(e.target.value, {includeProgram: true, updateTitle: true})}>
+                        onChange={e => e.target.value && this.openSelectedModel(e.target.value)}>
                         {this.lib && this.lib.MODELS.map(m => <option key={modelKey(m)} value={modelKey(m)} disabled={m.blocked}>{m.title[this.locale] || m.title.en}{m.experimental ? (this.locale === 'de' ? ' (experimentell)' : ' (experimental)') : ''}</option>)}
                         {modelFile && !shipped && <option value="">{modelFile}</option>}
                     </select>

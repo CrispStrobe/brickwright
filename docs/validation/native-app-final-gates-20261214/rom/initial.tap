@@ -1,0 +1,2364 @@
+TAP version 13
+# (node:23) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-basic/electron-machine.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Electron reset fetches OS vectors, protects both ROMs and obeys ULA paging
+ok 1 - Electron reset fetches OS vectors, protects both ROMs and obeys ULA paging
+  ---
+  duration_ms: 1.69558
+  type: 'test'
+  ...
+# Subtest: Clock and display events latch while masked and IRQ enters and leaves the real CPU stack
+ok 2 - Clock and display events latch while masked and IRQ enters and leaves the real CPU stack
+  ---
+  duration_ms: 1.207588
+  type: 'test'
+  ...
+# Subtest: Screen decodes interleaved colour planes, downward bytes, origin wrap and text gaps
+ok 3 - Screen decodes interleaved colour planes, downward bytes, origin wrap and text gaps
+  ---
+  duration_ms: 7.732747
+  type: 'test'
+  ...
+# Subtest: Electron OS and BASIC II boot, draw in every mode and advance TIME without keyboard input
+ok 4 - Electron OS and BASIC II boot, draw in every mode and advance TIME without keyboard input
+  ---
+  duration_ms: 193.59248
+  type: 'test'
+  ...
+# (node:24) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-basic/uef.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Input samples skip direct mode, partial lines and blocked GET requests
+ok 5 - Input samples skip direct mode, partial lines and blocked GET requests
+  ---
+  duration_ms: 3.806214
+  type: 'test'
+  ...
+# Subtest: The NMOS drive loads 37 pinned programs in order on regular and 6502 tours
+ok 6 - The NMOS drive loads 37 pinned programs in order on regular and 6502 tours
+  ---
+  duration_ms: 1439.170559
+  type: 'test'
+  ...
+# Subtest: The NMOS drive preserves all seven project formats across languages and both DODGEMS editions
+ok 7 - The NMOS drive preserves all seven project formats across languages and both DODGEMS editions
+  ---
+  duration_ms: 1542.529113
+  type: 'test'
+  ...
+# Subtest: Integrated Electron with local OS and BASIC II ROMs
+    # Subtest: Play keyboard from its packaged source
+    ok 1 - Play keyboard from its packaged source
+      ---
+      duration_ms: 1978.212306
+      type: 'test'
+      ...
+    # Subtest: Play de-keyboard from its packaged source
+    ok 2 - Play de-keyboard from its packaged source
+      ---
+      duration_ms: 2014.154325
+      type: 'test'
+      ...
+    # Subtest: Play sketch from its packaged source
+    ok 3 - Play sketch from its packaged source
+      ---
+      duration_ms: 681.450227
+      type: 'test'
+      ...
+    # Subtest: Play de-sketch from its packaged source
+    ok 4 - Play de-sketch from its packaged source
+      ---
+      duration_ms: 647.115687
+      type: 'test'
+      ...
+    # Subtest: Play piano from its packaged source
+    ok 5 - Play piano from its packaged source
+      ---
+      duration_ms: 1070.453334
+      type: 'test'
+      ...
+    # Subtest: Play de-piano from its packaged source
+    ok 6 - Play de-piano from its packaged source
+      ---
+      duration_ms: 677.489423
+      type: 'test'
+      ...
+    # Subtest: Play dodgems from its packaged source
+    ok 7 - Play dodgems from its packaged source
+      ---
+      duration_ms: 1101.037469
+      type: 'test'
+      ...
+    # Subtest: Play de-dodgems from its packaged source
+    ok 8 - Play de-dodgems from its packaged source
+      ---
+      duration_ms: 1225.167224
+      type: 'test'
+      ...
+    # Subtest: Play biorhythms from its packaged source
+    ok 9 - Play biorhythms from its packaged source
+      ---
+      duration_ms: 586.704852
+      type: 'test'
+      ...
+    # Subtest: Play de-biorhythms from its packaged source
+    ok 10 - Play de-biorhythms from its packaged source
+      ---
+      duration_ms: 737.144187
+      type: 'test'
+      ...
+    # Subtest: Play clock from its packaged source
+    ok 11 - Play clock from its packaged source
+      ---
+      duration_ms: 183.144277
+      type: 'test'
+      ...
+    # Subtest: Play de-clock from its packaged source
+    ok 12 - Play de-clock from its packaged source
+      ---
+      duration_ms: 165.428455
+      type: 'test'
+      ...
+    # Subtest: Play gomoku from its packaged source
+    ok 13 - Play gomoku from its packaged source
+      ---
+      duration_ms: 286.819085
+      type: 'test'
+      ...
+    # Subtest: Play de-gomoku from its packaged source
+    ok 14 - Play de-gomoku from its packaged source
+      ---
+      duration_ms: 289.96113
+      type: 'test'
+      ...
+    # Subtest: Play message from its packaged source
+    ok 15 - Play message from its packaged source
+      ---
+      duration_ms: 338.050991
+      type: 'test'
+      ...
+    # Subtest: Play de-message from its packaged source
+    ok 16 - Play de-message from its packaged source
+      ---
+      duration_ms: 340.346089
+      type: 'test'
+      ...
+    # Subtest: Play patterns from its packaged source
+    ok 17 - Play patterns from its packaged source
+      ---
+      duration_ms: 183.459598
+      type: 'test'
+      ...
+    # Subtest: Play de-patterns from its packaged source
+    ok 18 - Play de-patterns from its packaged source
+      ---
+      duration_ms: 186.964097
+      type: 'test'
+      ...
+    # Subtest: Play marslander from its packaged source
+    ok 19 - Play marslander from its packaged source
+      ---
+      duration_ms: 996.723242
+      type: 'test'
+      ...
+    # Subtest: Play de-marslander from its packaged source
+    ok 20 - Play de-marslander from its packaged source
+      ---
+      duration_ms: 544.411381
+      type: 'test'
+      ...
+    # Subtest: Play bugzap from its packaged source
+    ok 21 - Play bugzap from its packaged source
+      ---
+      duration_ms: 806.815773
+      type: 'test'
+      ...
+    # Subtest: Play de-bugzap from its packaged source
+    ok 22 - Play de-bugzap from its packaged source
+      ---
+      duration_ms: 1128.27154
+      type: 'test'
+      ...
+    # Subtest: Play island from its packaged source
+    ok 23 - Play island from its packaged source
+      ---
+      duration_ms: 847.464088
+      type: 'test'
+      ...
+    # Subtest: Play de-island from its packaged source
+    ok 24 - Play de-island from its packaged source
+      ---
+      duration_ms: 1914.56241
+      type: 'test'
+      ...
+    # Subtest: Play planets from its packaged source
+    ok 25 - Play planets from its packaged source
+      ---
+      duration_ms: 770.762576
+      type: 'test'
+      ...
+    # Subtest: Play de-planets from its packaged source
+    ok 26 - Play de-planets from its packaged source
+      ---
+      duration_ms: 583.870399
+      type: 'test'
+      ...
+    # Subtest: Play bye from its packaged source
+    ok 27 - Play bye from its packaged source
+      ---
+      duration_ms: 249.554256
+      type: 'test'
+      ...
+    # Subtest: Play de-bye from its packaged source
+    ok 28 - Play de-bye from its packaged source
+      ---
+      duration_ms: 83.679982
+      type: 'test'
+      ...
+    # Subtest: Play greeter from its packaged source
+    ok 29 - Play greeter from its packaged source
+      ---
+      duration_ms: 742.794086
+      type: 'test'
+      ...
+    # Subtest: Play de-greeter from its packaged source
+    ok 30 - Play de-greeter from its packaged source
+      ---
+      duration_ms: 857.125989
+      type: 'test'
+      ...
+    # Subtest: Play rivergame from its packaged source
+    ok 31 - Play rivergame from its packaged source
+      ---
+      duration_ms: 1068.168861
+      type: 'test'
+      ...
+    # Subtest: Play de-rivergame from its packaged source
+    ok 32 - Play de-rivergame from its packaged source
+      ---
+      duration_ms: 1057.495279
+      type: 'test'
+      ...
+    # Subtest: Play turtle from its packaged source
+    ok 33 - Play turtle from its packaged source
+      ---
+      duration_ms: 618.274328
+      type: 'test'
+      ...
+    # Subtest: Play de-turtle from its packaged source
+    ok 34 - Play de-turtle from its packaged source
+      ---
+      duration_ms: 442.195881
+      type: 'test'
+      ...
+    # Subtest: Play solver from its packaged source
+    ok 35 - Play solver from its packaged source
+      ---
+      duration_ms: 937.71352
+      type: 'test'
+      ...
+    # Subtest: Play de-solver from its packaged source
+    ok 36 - Play de-solver from its packaged source
+      ---
+      duration_ms: 1238.703384
+      type: 'test'
+      ...
+    # Subtest: 37-file tour in en
+    ok 37 - 37-file tour in en
+      ---
+      duration_ms: 12964.527734
+      type: 'test'
+      ...
+    # Subtest: 37-file tour6502 in en
+    ok 38 - 37-file tour6502 in en
+      ---
+      duration_ms: 11679.097351
+      type: 'test'
+      ...
+    # Subtest: 37-file tour in de
+    ok 39 - 37-file tour in de
+      ---
+      duration_ms: 12530.437106
+      type: 'test'
+      ...
+    # Subtest: 37-file tour6502 in de
+    ok 40 - 37-file tour6502 in de
+      ---
+      duration_ms: 10888.817266
+      type: 'test'
+      ...
+    # Subtest: Language switch and CHAIN return to an edited INTRO
+    ok 41 - Language switch and CHAIN return to an edited INTRO
+      ---
+      duration_ms: 627.089906
+      type: 'test'
+      ...
+    # Subtest: Visit boots directly and passes the language and visit count to INTRO
+    ok 42 - Visit boots directly and passes the language and visit count to INTRO
+      ---
+      duration_ms: 289.129755
+      type: 'test'
+      ...
+    # Subtest: Edited INPUT LINE waits for Return and supports correction
+    ok 43 - Edited INPUT LINE waits for Return and supports correction
+      ---
+      duration_ms: 15.341932
+      type: 'test'
+      ...
+    # Subtest: Unknown CHAIN, repeated automatic loads and absent data fail explicitly
+    ok 44 - Unknown CHAIN, repeated automatic loads and absent data fail explicitly
+      ---
+      duration_ms: 219.238936
+      type: 'test'
+      ...
+    # Subtest: piano save on EN → open and save on DE → open and save on EN
+    ok 45 - piano save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 3046.068708
+      type: 'test'
+      ...
+    # Subtest: sketch save on EN → open and save on DE → open and save on EN
+    ok 46 - sketch save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 3943.317749
+      type: 'test'
+      ...
+    # Subtest: solver save on EN → open and save on DE → open and save on EN
+    ok 47 - solver save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 5100.913638
+      type: 'test'
+      ...
+    # Subtest: patterns save on EN → open and save on DE → open and save on EN
+    ok 48 - patterns save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 573.625835
+      type: 'test'
+      ...
+    # Subtest: turtle save on EN → open and save on DE → open and save on EN
+    ok 49 - turtle save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 1699.284639
+      type: 'test'
+      ...
+    # Subtest: keyboard save on EN → open and save on DE → open and save on EN
+    ok 50 - keyboard save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 8315.226419
+      type: 'test'
+      ...
+    # Subtest: dodgems save on EN → open and save on DE → open and save on EN
+    ok 51 - dodgems save on EN → open and save on DE → open and save on EN
+      ---
+      duration_ms: 1172.459704
+      type: 'test'
+      ...
+    1..51
+ok 8 - Integrated Electron with local OS and BASIC II ROMs
+  ---
+  duration_ms: 101491.743599
+  type: 'test'
+  ...
+# Subtest: Integrated Electron runs the opt-in 6502 gallery rows
+    # Subtest: en biorhythms standalone and return to INTRO
+    ok 1 - en biorhythms standalone and return to INTRO
+      ---
+      duration_ms: 1104.761472
+      type: 'test'
+      ...
+    # Subtest: en marslander standalone and return to INTRO
+    ok 2 - en marslander standalone and return to INTRO
+      ---
+      duration_ms: 732.833182
+      type: 'test'
+      ...
+    # Subtest: en dodgems standalone and return to INTRO
+    ok 3 - en dodgems standalone and return to INTRO
+      ---
+      duration_ms: 2118.175457
+      type: 'test'
+      ...
+    # Subtest: de biorhythms standalone and return to INTRO
+    ok 4 - de biorhythms standalone and return to INTRO
+      ---
+      duration_ms: 1020.002991
+      type: 'test'
+      ...
+    # Subtest: de marslander standalone and return to INTRO
+    ok 5 - de marslander standalone and return to INTRO
+      ---
+      duration_ms: 954.412704
+      type: 'test'
+      ...
+    # Subtest: de dodgems standalone and return to INTRO
+    ok 6 - de dodgems standalone and return to INTRO
+      ---
+      duration_ms: 2232.372189
+      type: 'test'
+      ...
+    # Subtest: Edited 6502 INTRO retains the accelerated roster after changing language
+    ok 7 - Edited 6502 INTRO retains the accelerated roster after changing language
+      ---
+      duration_ms: 628.951454
+      type: 'test'
+      ...
+    # Subtest: Board nine BEST survives accelerated DE → accelerated EN → gallery DE
+    ok 8 - Board nine BEST survives accelerated DE → accelerated EN → gallery DE
+      ---
+      duration_ms: 49700.402063
+      type: 'test'
+      ...
+    1..8
+ok 9 - Integrated Electron runs the opt-in 6502 gallery rows
+  ---
+  duration_ms: 59410.190765
+  type: 'test'
+  ...
+# Subtest: Packaged BIORHYTHMS preserves calendar limits and improves plot cycles and workspace
+    # Subtest: en standalone
+    not ok 1 - en standalone
+      ---
+      duration_ms: 17046.968284
+      type: 'test'
+      location: '<repo>/test/crispbasic-electron-session.test.mjs:491:25'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        ... Skipped lines
+        
+          [
+            [
+              'line',
+              '8d7ac1e5065893483938e8810ff345e8108323175e67125d3e2ae7e99abe2d8c',
+              '30a0c8011bf700d09b3c3c0329a8447e406206aa359bb868274de4a791dccc83'
+        ...
+              'f32991c697015a069e75efb61b3e89467207cfdc450cda4699bb1ef7cb475baa',
+        +     '1026952ae92942684019b8671ac7b97fee4d3f13703ff871739c177ab593c836'
+        -     'f97ddb2c91b1c688216ddbbe927704fbd2fe97cd0bc463e38b3614b03f57dad8'
+            ],
+            [
+              'inkey',
+              '2f75d9d5fccaa2cbf91050362ee68ad2d95e93910eadd429f73e4dbf39f65306',
+              '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        ...
+              'f6db0dab0b4655472b7df123013cfe4ab0babbf417fd98ab595772812ba6264b',
+        +     '367320d6a645d60d64a2e9fef471a49274d66e0933ba04bfcd31bd664a333241'
+        -     '3e76bd34bb93bbb1007b2f1559af8cd77481de770fc435819d218099c487b9f2'
+            ],
+            [
+              'line',
+              '030eab274eac2f98d9df3954cc693fea639ea20fdfba73c4b0dcf52ef131491d',
+        +     'c2c2a8ed829aa0cd727130e3a485c04de370e66aa669cd4ad12744771f838555'
+        -     'bc9f8dac92f57e369b503e0cc35c0892efe130280b7910bbf9c4cf0eaf84759f'
+            ],
+            [
+              'inkey',
+              '28544ed707c17acc956990fd37b372bd0a013826d5eb20fa9909a5ca3e0450dd',
+              'e9bf8bcdc5ef63eee4794f3e079cbc046be7161da179a436b174b2316e41c6b4'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          0: 'line'
+          1: '8d7ac1e5065893483938e8810ff345e8108323175e67125d3e2ae7e99abe2d8c'
+          2: '30a0c8011bf700d09b3c3c0329a8447e406206aa359bb868274de4a791dccc83'
+        1:
+          0: 'line'
+          1: 'ee39eac9547aa4421cec4da6bfefabbbda505c0046be9270cbaa33dbc58525d3'
+          2: '67b1edf8dda30063b3a65fe3ec79d4671a128fb47d10aaf2253f4a8ac9a1a80e'
+        2:
+          0: 'inkey'
+          1: '9845dd118d0c5425aecb1e6d4865cecee5bacceba7e3af3a450baca6d0abeed2'
+          2: '1ba13f55723635ac51cb60784c56caa1b82c1829ae2cd1bfe078e77f16c194dd'
+        3:
+          0: 'inkey'
+          1: 'a20881c5a017e4f8fc48402f99c93eb2395a078f87e5eebda173e2f81f5ae58c'
+          2: '9071ec7eeae8f977c5baeb714f2e68cf05ee49e3cc4e9d7dfc5b570579de77fa'
+        4:
+          0: 'inkey'
+          1: 'd2f7375e6623e4be555c68eab80795e64ea890b0018f97b01800e90b3ca9064c'
+          2: '1ba13f55723635ac51cb60784c56caa1b82c1829ae2cd1bfe078e77f16c194dd'
+        5:
+          0: 'inkey'
+          1: 'd9642465f5caacf50185c9cba708192235a3b9608ee46a22cd4f2052c33552b8'
+          2: '377079c37815c27587b1fb6d44872336aab23875d8358e566e677e87ac157453'
+        6:
+          0: 'inkey'
+          1: '4bbc91f27b73ea1dd990bc1f14bf8c488aa637f6e521ca0f67b3533a6320f6ee'
+          2: 'bd2413129191d766229a31090ed52701495aa6d6a44ca3b82960bbdaa327275f'
+        7:
+          0: 'inkey'
+          1: 'e12f243b20e2efe54949f7d699a9826080da74b43e3de37f8185c8d380711406'
+          2: '40b543fc3ce002b00c38b67a9d66b6dfbcd5a157a08ec778e546bfdfa6d36059'
+        8:
+          0: 'inkey'
+          1: '85e0d56a1a4297d6d1acdc189b15364b3370cf964e02f92885d4b0f104f559b2'
+          2: '2ad45add73f0640c234de145c4118b8b6a82be041592f999a83d4ef4c03835b7'
+        9:
+          0: 'inkey'
+          1: '0603bf2ca262b76dc82d24cc63ae9a235e93b8c8362354ba828aa86ae647bdae'
+          2: '2f135c514ea2bf8ef679e55bbf8e154647b70ec71b165f9c778a3e3838642c88'
+        10:
+          0: 'inkey'
+          1: '4df140306d58d9891d2c086ce51a97f9a5e9d0377c2c0365a9d7380de5748216'
+          2: 'b2f96aef790a502f1490e8aaf5430e07412130268fe63a32392b658251d4e34d'
+        11:
+          0: 'inkey'
+          1: '33d7b5290b6cd2fa64e1bcc616f479ff7abff35b11984a0d63139c993d4bb8d4'
+          2: '4a1a5251e17341629e18d304eb7ee63b6d60c7194d0dd8ef6ddbbf61499e1d15'
+        12:
+          0: 'inkey'
+          1: '65da325466cc0a91c1cd8ead8093a5cd4f6898f6f29e0409b923f8b470b0916d'
+          2: 'eae4be2cafdcb52e424ba407380dd778dfca757d70c872f8b835acc8e59c5c5b'
+        13:
+          0: 'inkey'
+          1: '085b333bf0ea9d839b1e66cb078c8815ef245fd2483d4988cce62aaf3b3065bf'
+          2: 'f45e30d8285604806fca55c1fee43c8e0e40e29f4c047f315b695bd7dd92540a'
+        14:
+          0: 'line'
+          1: 'ba3f9920f5382b93652231abb76392bba7e11cb3b19948412d3aed7858659575'
+          2: '88ddeed834092de1e88b798a6ae07c23143497432f3c95b0bbc53d937e3f67d5'
+        15:
+          0: 'line'
+          1: 'f32991c697015a069e75efb61b3e89467207cfdc450cda4699bb1ef7cb475baa'
+          2: 'f97ddb2c91b1c688216ddbbe927704fbd2fe97cd0bc463e38b3614b03f57dad8'
+        16:
+          0: 'inkey'
+          1: '2f75d9d5fccaa2cbf91050362ee68ad2d95e93910eadd429f73e4dbf39f65306'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        17:
+          0: 'inkey'
+          1: '7ad551f8e3b696b019b4549a0e99162a58a949988500379f8ecb4e8de4a20852'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        18:
+          0: 'inkey'
+          1: 'be031ebc71e0c4e53ece6e955fe12658ac0cd04a8a884b0d9e05afc61ff9fa80'
+          2: '722dbf56e534240b35605709b756cbdff4dc72b2b1ffa2603ac5b1e595d2846c'
+        19:
+          0: 'inkey'
+          1: '7ad551f8e3b696b019b4549a0e99162a58a949988500379f8ecb4e8de4a20852'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        20:
+          0: 'inkey'
+          1: '26279ab95201fabfa4e169f3cb8f7f22cf41a635e5330ab2101bae2302d4382a'
+          2: 'fb43cd52e9c4f9b78c7328932f37db74dd41ebf0a1709138f95b1529a2137b33'
+        21:
+          0: 'line'
+          1: 'f6db0dab0b4655472b7df123013cfe4ab0babbf417fd98ab595772812ba6264b'
+          2: '3e76bd34bb93bbb1007b2f1559af8cd77481de770fc435819d218099c487b9f2'
+        22:
+          0: 'line'
+          1: '030eab274eac2f98d9df3954cc693fea639ea20fdfba73c4b0dcf52ef131491d'
+          2: 'bc9f8dac92f57e369b503e0cc35c0892efe130280b7910bbf9c4cf0eaf84759f'
+        23:
+          0: 'inkey'
+          1: '28544ed707c17acc956990fd37b372bd0a013826d5eb20fa9909a5ca3e0450dd'
+          2: 'e9bf8bcdc5ef63eee4794f3e079cbc046be7161da179a436b174b2316e41c6b4'
+        24:
+          0: 'inkey'
+          1: '620a9603c5e0a81df4595cad2ba3fcfe15b9d1f18e339d436e2a5ee6c1a81493'
+          2: 'e9bf8bcdc5ef63eee4794f3e079cbc046be7161da179a436b174b2316e41c6b4'
+        25:
+          0: 'inkey'
+          1: '53adc8286e183ad8cd9e720678e751f08649818494cfe051630133862b9b36ec'
+          2: 'c6933d5dfb43636b71f058465c7fa0c66136d09351d600a135fa128c5cc9c217'
+      actual:
+        0:
+          0: 'line'
+          1: '8d7ac1e5065893483938e8810ff345e8108323175e67125d3e2ae7e99abe2d8c'
+          2: '30a0c8011bf700d09b3c3c0329a8447e406206aa359bb868274de4a791dccc83'
+        1:
+          0: 'line'
+          1: 'ee39eac9547aa4421cec4da6bfefabbbda505c0046be9270cbaa33dbc58525d3'
+          2: '67b1edf8dda30063b3a65fe3ec79d4671a128fb47d10aaf2253f4a8ac9a1a80e'
+        2:
+          0: 'inkey'
+          1: '9845dd118d0c5425aecb1e6d4865cecee5bacceba7e3af3a450baca6d0abeed2'
+          2: '1ba13f55723635ac51cb60784c56caa1b82c1829ae2cd1bfe078e77f16c194dd'
+        3:
+          0: 'inkey'
+          1: 'a20881c5a017e4f8fc48402f99c93eb2395a078f87e5eebda173e2f81f5ae58c'
+          2: '9071ec7eeae8f977c5baeb714f2e68cf05ee49e3cc4e9d7dfc5b570579de77fa'
+        4:
+          0: 'inkey'
+          1: 'd2f7375e6623e4be555c68eab80795e64ea890b0018f97b01800e90b3ca9064c'
+          2: '1ba13f55723635ac51cb60784c56caa1b82c1829ae2cd1bfe078e77f16c194dd'
+        5:
+          0: 'inkey'
+          1: 'd9642465f5caacf50185c9cba708192235a3b9608ee46a22cd4f2052c33552b8'
+          2: '377079c37815c27587b1fb6d44872336aab23875d8358e566e677e87ac157453'
+        6:
+          0: 'inkey'
+          1: '4bbc91f27b73ea1dd990bc1f14bf8c488aa637f6e521ca0f67b3533a6320f6ee'
+          2: 'bd2413129191d766229a31090ed52701495aa6d6a44ca3b82960bbdaa327275f'
+        7:
+          0: 'inkey'
+          1: 'e12f243b20e2efe54949f7d699a9826080da74b43e3de37f8185c8d380711406'
+          2: '40b543fc3ce002b00c38b67a9d66b6dfbcd5a157a08ec778e546bfdfa6d36059'
+        8:
+          0: 'inkey'
+          1: '85e0d56a1a4297d6d1acdc189b15364b3370cf964e02f92885d4b0f104f559b2'
+          2: '2ad45add73f0640c234de145c4118b8b6a82be041592f999a83d4ef4c03835b7'
+        9:
+          0: 'inkey'
+          1: '0603bf2ca262b76dc82d24cc63ae9a235e93b8c8362354ba828aa86ae647bdae'
+          2: '2f135c514ea2bf8ef679e55bbf8e154647b70ec71b165f9c778a3e3838642c88'
+        10:
+          0: 'inkey'
+          1: '4df140306d58d9891d2c086ce51a97f9a5e9d0377c2c0365a9d7380de5748216'
+          2: 'b2f96aef790a502f1490e8aaf5430e07412130268fe63a32392b658251d4e34d'
+        11:
+          0: 'inkey'
+          1: '33d7b5290b6cd2fa64e1bcc616f479ff7abff35b11984a0d63139c993d4bb8d4'
+          2: '4a1a5251e17341629e18d304eb7ee63b6d60c7194d0dd8ef6ddbbf61499e1d15'
+        12:
+          0: 'inkey'
+          1: '65da325466cc0a91c1cd8ead8093a5cd4f6898f6f29e0409b923f8b470b0916d'
+          2: 'eae4be2cafdcb52e424ba407380dd778dfca757d70c872f8b835acc8e59c5c5b'
+        13:
+          0: 'inkey'
+          1: '085b333bf0ea9d839b1e66cb078c8815ef245fd2483d4988cce62aaf3b3065bf'
+          2: 'f45e30d8285604806fca55c1fee43c8e0e40e29f4c047f315b695bd7dd92540a'
+        14:
+          0: 'line'
+          1: 'ba3f9920f5382b93652231abb76392bba7e11cb3b19948412d3aed7858659575'
+          2: '88ddeed834092de1e88b798a6ae07c23143497432f3c95b0bbc53d937e3f67d5'
+        15:
+          0: 'line'
+          1: 'f32991c697015a069e75efb61b3e89467207cfdc450cda4699bb1ef7cb475baa'
+          2: '1026952ae92942684019b8671ac7b97fee4d3f13703ff871739c177ab593c836'
+        16:
+          0: 'inkey'
+          1: '2f75d9d5fccaa2cbf91050362ee68ad2d95e93910eadd429f73e4dbf39f65306'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        17:
+          0: 'inkey'
+          1: '7ad551f8e3b696b019b4549a0e99162a58a949988500379f8ecb4e8de4a20852'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        18:
+          0: 'inkey'
+          1: 'be031ebc71e0c4e53ece6e955fe12658ac0cd04a8a884b0d9e05afc61ff9fa80'
+          2: '722dbf56e534240b35605709b756cbdff4dc72b2b1ffa2603ac5b1e595d2846c'
+        19:
+          0: 'inkey'
+          1: '7ad551f8e3b696b019b4549a0e99162a58a949988500379f8ecb4e8de4a20852'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        20:
+          0: 'inkey'
+          1: '26279ab95201fabfa4e169f3cb8f7f22cf41a635e5330ab2101bae2302d4382a'
+          2: 'fb43cd52e9c4f9b78c7328932f37db74dd41ebf0a1709138f95b1529a2137b33'
+        21:
+          0: 'line'
+          1: 'f6db0dab0b4655472b7df123013cfe4ab0babbf417fd98ab595772812ba6264b'
+          2: '367320d6a645d60d64a2e9fef471a49274d66e0933ba04bfcd31bd664a333241'
+        22:
+          0: 'line'
+          1: '030eab274eac2f98d9df3954cc693fea639ea20fdfba73c4b0dcf52ef131491d'
+          2: 'c2c2a8ed829aa0cd727130e3a485c04de370e66aa669cd4ad12744771f838555'
+        23:
+          0: 'inkey'
+          1: '28544ed707c17acc956990fd37b372bd0a013826d5eb20fa9909a5ca3e0450dd'
+          2: 'e9bf8bcdc5ef63eee4794f3e079cbc046be7161da179a436b174b2316e41c6b4'
+        24:
+          0: 'inkey'
+          1: '620a9603c5e0a81df4595cad2ba3fcfe15b9d1f18e339d436e2a5ee6c1a81493'
+          2: 'e9bf8bcdc5ef63eee4794f3e079cbc046be7161da179a436b174b2316e41c6b4'
+        25:
+          0: 'inkey'
+          1: '53adc8286e183ad8cd9e720678e751f08649818494cfe051630133862b9b36ec'
+          2: 'c6933d5dfb43636b71f058465c7fa0c66136d09351d600a135fa128c5cc9c217'
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (file://<repo>/test/crispbasic-electron-session.test.mjs:495:28)
+        async Test.run (node:internal/test_runner/test:1439:7)
+        async TestContext.<anonymous> (file://<repo>/test/crispbasic-electron-session.test.mjs:491:17)
+        async Test.run (node:internal/test_runner/test:1439:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+      ...
+    # {"basic":{"freeAtKey":486,"firstPlotCycles":12364030,"widePlotCycles":15726203},"trial":{"freeAtKey":631,"firstPlotCycles":9341043,"widePlotCycles":9998063}}
+    # Subtest: en visit
+    not ok 2 - en visit
+      ---
+      duration_ms: 18879.454157
+      type: 'test'
+      location: '<repo>/test/crispbasic-electron-session.test.mjs:491:25'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        ... Skipped lines
+        
+          [
+            [
+              'line',
+              '8d7ac1e5065893483938e8810ff345e8108323175e67125d3e2ae7e99abe2d8c',
+        +     '84ed68d910faaab60a9ec3df739035239a5fc638be2685309bd435e22feb4ea2'
+        -     '30a0c8011bf700d09b3c3c0329a8447e406206aa359bb868274de4a791dccc83'
+            ],
+            [
+              'line',
+              'ee39eac9547aa4421cec4da6bfefabbbda505c0046be9270cbaa33dbc58525d3',
+        +     '67b1edf8dda30063b3a65fe3ec79d4671a128fb47d10aaf2253f4a8ac9a1a80e'
+        -     '1252b1ba8cf77d309eec40f99f23201cfd1943499310a53b9cab71f67ebb2ce8'
+            ],
+            [
+              'inkey',
+              '9845dd118d0c5425aecb1e6d4865cecee5bacceba7e3af3a450baca6d0abeed2',
+              '1ba13f55723635ac51cb60784c56caa1b82c1829ae2cd1bfe078e77f16c194dd'
+        ...
+              'f6db0dab0b4655472b7df123013cfe4ab0babbf417fd98ab595772812ba6264b',
+        +     '3e76bd34bb93bbb1007b2f1559af8cd77481de770fc435819d218099c487b9f2'
+        -     '367320d6a645d60d64a2e9fef471a49274d66e0933ba04bfcd31bd664a333241'
+            ],
+            [
+              'line',
+              '030eab274eac2f98d9df3954cc693fea639ea20fdfba73c4b0dcf52ef131491d',
+              'c2c2a8ed829aa0cd727130e3a485c04de370e66aa669cd4ad12744771f838555'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          0: 'line'
+          1: '8d7ac1e5065893483938e8810ff345e8108323175e67125d3e2ae7e99abe2d8c'
+          2: '30a0c8011bf700d09b3c3c0329a8447e406206aa359bb868274de4a791dccc83'
+        1:
+          0: 'line'
+          1: 'ee39eac9547aa4421cec4da6bfefabbbda505c0046be9270cbaa33dbc58525d3'
+          2: '1252b1ba8cf77d309eec40f99f23201cfd1943499310a53b9cab71f67ebb2ce8'
+        2:
+          0: 'inkey'
+          1: '9845dd118d0c5425aecb1e6d4865cecee5bacceba7e3af3a450baca6d0abeed2'
+          2: '1ba13f55723635ac51cb60784c56caa1b82c1829ae2cd1bfe078e77f16c194dd'
+        3:
+          0: 'inkey'
+          1: 'a20881c5a017e4f8fc48402f99c93eb2395a078f87e5eebda173e2f81f5ae58c'
+          2: '9071ec7eeae8f977c5baeb714f2e68cf05ee49e3cc4e9d7dfc5b570579de77fa'
+        4:
+          0: 'inkey'
+          1: 'd2f7375e6623e4be555c68eab80795e64ea890b0018f97b01800e90b3ca9064c'
+          2: '1ba13f55723635ac51cb60784c56caa1b82c1829ae2cd1bfe078e77f16c194dd'
+        5:
+          0: 'inkey'
+          1: 'd9642465f5caacf50185c9cba708192235a3b9608ee46a22cd4f2052c33552b8'
+          2: '377079c37815c27587b1fb6d44872336aab23875d8358e566e677e87ac157453'
+        6:
+          0: 'inkey'
+          1: '4bbc91f27b73ea1dd990bc1f14bf8c488aa637f6e521ca0f67b3533a6320f6ee'
+          2: 'bd2413129191d766229a31090ed52701495aa6d6a44ca3b82960bbdaa327275f'
+        7:
+          0: 'inkey'
+          1: 'e12f243b20e2efe54949f7d699a9826080da74b43e3de37f8185c8d380711406'
+          2: '40b543fc3ce002b00c38b67a9d66b6dfbcd5a157a08ec778e546bfdfa6d36059'
+        8:
+          0: 'inkey'
+          1: '85e0d56a1a4297d6d1acdc189b15364b3370cf964e02f92885d4b0f104f559b2'
+          2: '2ad45add73f0640c234de145c4118b8b6a82be041592f999a83d4ef4c03835b7'
+        9:
+          0: 'inkey'
+          1: '0603bf2ca262b76dc82d24cc63ae9a235e93b8c8362354ba828aa86ae647bdae'
+          2: '2f135c514ea2bf8ef679e55bbf8e154647b70ec71b165f9c778a3e3838642c88'
+        10:
+          0: 'inkey'
+          1: '4df140306d58d9891d2c086ce51a97f9a5e9d0377c2c0365a9d7380de5748216'
+          2: 'b2f96aef790a502f1490e8aaf5430e07412130268fe63a32392b658251d4e34d'
+        11:
+          0: 'inkey'
+          1: '33d7b5290b6cd2fa64e1bcc616f479ff7abff35b11984a0d63139c993d4bb8d4'
+          2: '4a1a5251e17341629e18d304eb7ee63b6d60c7194d0dd8ef6ddbbf61499e1d15'
+        12:
+          0: 'inkey'
+          1: '65da325466cc0a91c1cd8ead8093a5cd4f6898f6f29e0409b923f8b470b0916d'
+          2: 'eae4be2cafdcb52e424ba407380dd778dfca757d70c872f8b835acc8e59c5c5b'
+        13:
+          0: 'inkey'
+          1: '085b333bf0ea9d839b1e66cb078c8815ef245fd2483d4988cce62aaf3b3065bf'
+          2: 'f45e30d8285604806fca55c1fee43c8e0e40e29f4c047f315b695bd7dd92540a'
+        14:
+          0: 'line'
+          1: 'ba3f9920f5382b93652231abb76392bba7e11cb3b19948412d3aed7858659575'
+          2: '88ddeed834092de1e88b798a6ae07c23143497432f3c95b0bbc53d937e3f67d5'
+        15:
+          0: 'line'
+          1: 'f32991c697015a069e75efb61b3e89467207cfdc450cda4699bb1ef7cb475baa'
+          2: 'f97ddb2c91b1c688216ddbbe927704fbd2fe97cd0bc463e38b3614b03f57dad8'
+        16:
+          0: 'inkey'
+          1: '2f75d9d5fccaa2cbf91050362ee68ad2d95e93910eadd429f73e4dbf39f65306'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        17:
+          0: 'inkey'
+          1: '7ad551f8e3b696b019b4549a0e99162a58a949988500379f8ecb4e8de4a20852'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        18:
+          0: 'inkey'
+          1: 'be031ebc71e0c4e53ece6e955fe12658ac0cd04a8a884b0d9e05afc61ff9fa80'
+          2: '722dbf56e534240b35605709b756cbdff4dc72b2b1ffa2603ac5b1e595d2846c'
+        19:
+          0: 'inkey'
+          1: '7ad551f8e3b696b019b4549a0e99162a58a949988500379f8ecb4e8de4a20852'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        20:
+          0: 'inkey'
+          1: '26279ab95201fabfa4e169f3cb8f7f22cf41a635e5330ab2101bae2302d4382a'
+          2: 'fb43cd52e9c4f9b78c7328932f37db74dd41ebf0a1709138f95b1529a2137b33'
+        21:
+          0: 'line'
+          1: 'f6db0dab0b4655472b7df123013cfe4ab0babbf417fd98ab595772812ba6264b'
+          2: '367320d6a645d60d64a2e9fef471a49274d66e0933ba04bfcd31bd664a333241'
+        22:
+          0: 'line'
+          1: '030eab274eac2f98d9df3954cc693fea639ea20fdfba73c4b0dcf52ef131491d'
+          2: 'c2c2a8ed829aa0cd727130e3a485c04de370e66aa669cd4ad12744771f838555'
+        23:
+          0: 'inkey'
+          1: '28544ed707c17acc956990fd37b372bd0a013826d5eb20fa9909a5ca3e0450dd'
+          2: 'e9bf8bcdc5ef63eee4794f3e079cbc046be7161da179a436b174b2316e41c6b4'
+        24:
+          0: 'inkey'
+          1: '620a9603c5e0a81df4595cad2ba3fcfe15b9d1f18e339d436e2a5ee6c1a81493'
+          2: 'e9bf8bcdc5ef63eee4794f3e079cbc046be7161da179a436b174b2316e41c6b4'
+        25:
+          0: 'inkey'
+          1: '53adc8286e183ad8cd9e720678e751f08649818494cfe051630133862b9b36ec'
+          2: 'c6933d5dfb43636b71f058465c7fa0c66136d09351d600a135fa128c5cc9c217'
+      actual:
+        0:
+          0: 'line'
+          1: '8d7ac1e5065893483938e8810ff345e8108323175e67125d3e2ae7e99abe2d8c'
+          2: '84ed68d910faaab60a9ec3df739035239a5fc638be2685309bd435e22feb4ea2'
+        1:
+          0: 'line'
+          1: 'ee39eac9547aa4421cec4da6bfefabbbda505c0046be9270cbaa33dbc58525d3'
+          2: '67b1edf8dda30063b3a65fe3ec79d4671a128fb47d10aaf2253f4a8ac9a1a80e'
+        2:
+          0: 'inkey'
+          1: '9845dd118d0c5425aecb1e6d4865cecee5bacceba7e3af3a450baca6d0abeed2'
+          2: '1ba13f55723635ac51cb60784c56caa1b82c1829ae2cd1bfe078e77f16c194dd'
+        3:
+          0: 'inkey'
+          1: 'a20881c5a017e4f8fc48402f99c93eb2395a078f87e5eebda173e2f81f5ae58c'
+          2: '9071ec7eeae8f977c5baeb714f2e68cf05ee49e3cc4e9d7dfc5b570579de77fa'
+        4:
+          0: 'inkey'
+          1: 'd2f7375e6623e4be555c68eab80795e64ea890b0018f97b01800e90b3ca9064c'
+          2: '1ba13f55723635ac51cb60784c56caa1b82c1829ae2cd1bfe078e77f16c194dd'
+        5:
+          0: 'inkey'
+          1: 'd9642465f5caacf50185c9cba708192235a3b9608ee46a22cd4f2052c33552b8'
+          2: '377079c37815c27587b1fb6d44872336aab23875d8358e566e677e87ac157453'
+        6:
+          0: 'inkey'
+          1: '4bbc91f27b73ea1dd990bc1f14bf8c488aa637f6e521ca0f67b3533a6320f6ee'
+          2: 'bd2413129191d766229a31090ed52701495aa6d6a44ca3b82960bbdaa327275f'
+        7:
+          0: 'inkey'
+          1: 'e12f243b20e2efe54949f7d699a9826080da74b43e3de37f8185c8d380711406'
+          2: '40b543fc3ce002b00c38b67a9d66b6dfbcd5a157a08ec778e546bfdfa6d36059'
+        8:
+          0: 'inkey'
+          1: '85e0d56a1a4297d6d1acdc189b15364b3370cf964e02f92885d4b0f104f559b2'
+          2: '2ad45add73f0640c234de145c4118b8b6a82be041592f999a83d4ef4c03835b7'
+        9:
+          0: 'inkey'
+          1: '0603bf2ca262b76dc82d24cc63ae9a235e93b8c8362354ba828aa86ae647bdae'
+          2: '2f135c514ea2bf8ef679e55bbf8e154647b70ec71b165f9c778a3e3838642c88'
+        10:
+          0: 'inkey'
+          1: '4df140306d58d9891d2c086ce51a97f9a5e9d0377c2c0365a9d7380de5748216'
+          2: 'b2f96aef790a502f1490e8aaf5430e07412130268fe63a32392b658251d4e34d'
+        11:
+          0: 'inkey'
+          1: '33d7b5290b6cd2fa64e1bcc616f479ff7abff35b11984a0d63139c993d4bb8d4'
+          2: '4a1a5251e17341629e18d304eb7ee63b6d60c7194d0dd8ef6ddbbf61499e1d15'
+        12:
+          0: 'inkey'
+          1: '65da325466cc0a91c1cd8ead8093a5cd4f6898f6f29e0409b923f8b470b0916d'
+          2: 'eae4be2cafdcb52e424ba407380dd778dfca757d70c872f8b835acc8e59c5c5b'
+        13:
+          0: 'inkey'
+          1: '085b333bf0ea9d839b1e66cb078c8815ef245fd2483d4988cce62aaf3b3065bf'
+          2: 'f45e30d8285604806fca55c1fee43c8e0e40e29f4c047f315b695bd7dd92540a'
+        14:
+          0: 'line'
+          1: 'ba3f9920f5382b93652231abb76392bba7e11cb3b19948412d3aed7858659575'
+          2: '88ddeed834092de1e88b798a6ae07c23143497432f3c95b0bbc53d937e3f67d5'
+        15:
+          0: 'line'
+          1: 'f32991c697015a069e75efb61b3e89467207cfdc450cda4699bb1ef7cb475baa'
+          2: 'f97ddb2c91b1c688216ddbbe927704fbd2fe97cd0bc463e38b3614b03f57dad8'
+        16:
+          0: 'inkey'
+          1: '2f75d9d5fccaa2cbf91050362ee68ad2d95e93910eadd429f73e4dbf39f65306'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        17:
+          0: 'inkey'
+          1: '7ad551f8e3b696b019b4549a0e99162a58a949988500379f8ecb4e8de4a20852'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        18:
+          0: 'inkey'
+          1: 'be031ebc71e0c4e53ece6e955fe12658ac0cd04a8a884b0d9e05afc61ff9fa80'
+          2: '722dbf56e534240b35605709b756cbdff4dc72b2b1ffa2603ac5b1e595d2846c'
+        19:
+          0: 'inkey'
+          1: '7ad551f8e3b696b019b4549a0e99162a58a949988500379f8ecb4e8de4a20852'
+          2: '2bfaed7c4f54f622c500a1b4c93146c6f31ffc125b9535a413ac25b2a8d08d38'
+        20:
+          0: 'inkey'
+          1: '26279ab95201fabfa4e169f3cb8f7f22cf41a635e5330ab2101bae2302d4382a'
+          2: 'fb43cd52e9c4f9b78c7328932f37db74dd41ebf0a1709138f95b1529a2137b33'
+        21:
+          0: 'line'
+          1: 'f6db0dab0b4655472b7df123013cfe4ab0babbf417fd98ab595772812ba6264b'
+          2: '3e76bd34bb93bbb1007b2f1559af8cd77481de770fc435819d218099c487b9f2'
+        22:
+          0: 'line'
+          1: '030eab274eac2f98d9df3954cc693fea639ea20fdfba73c4b0dcf52ef131491d'
+          2: 'c2c2a8ed829aa0cd727130e3a485c04de370e66aa669cd4ad12744771f838555'
+        23:
+          0: 'inkey'
+          1: '28544ed707c17acc956990fd37b372bd0a013826d5eb20fa9909a5ca3e0450dd'
+          2: 'e9bf8bcdc5ef63eee4794f3e079cbc046be7161da179a436b174b2316e41c6b4'
+        24:
+          0: 'inkey'
+          1: '620a9603c5e0a81df4595cad2ba3fcfe15b9d1f18e339d436e2a5ee6c1a81493'
+          2: 'e9bf8bcdc5ef63eee4794f3e079cbc046be7161da179a436b174b2316e41c6b4'
+        25:
+          0: 'inkey'
+          1: '53adc8286e183ad8cd9e720678e751f08649818494cfe051630133862b9b36ec'
+          2: 'c6933d5dfb43636b71f058465c7fa0c66136d09351d600a135fa128c5cc9c217'
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (file://<repo>/test/crispbasic-electron-session.test.mjs:495:28)
+        async Test.run (node:internal/test_runner/test:1439:7)
+        async TestContext.<anonymous> (file://<repo>/test/crispbasic-electron-session.test.mjs:491:17)
+        async Test.run (node:internal/test_runner/test:1439:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+      ...
+    # {"basic":{"freeAtKey":421,"firstPlotCycles":12364817,"widePlotCycles":15740191},"trial":{"freeAtKey":566,"firstPlotCycles":9336636,"widePlotCycles":9993481}}
+    # Subtest: de standalone
+    not ok 3 - de standalone
+      ---
+      duration_ms: 17521.942275
+      type: 'test'
+      location: '<repo>/test/crispbasic-electron-session.test.mjs:491:25'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        ... Skipped lines
+        
+          [
+            [
+              'line',
+              'dd3b1172442374485506550f0696de2d057501b5b1b56e0d4484459584fba489',
+        +     'f72ad9233f874a81702df412da609648f00eb295f882bc484ead2ee1437d0e1d'
+        -     '5e134ee1a00d1780b03fac57f4b610d0e7b5918ade9d41522a6000f94e4e4d16'
+            ],
+            [
+              'line',
+              '7c57817f371271aa940c2a7f8b1eb4b8404b3595e896ded8a827b1214fb3ff3d',
+              '6d7d269674a490855a5f1a23049b88b6938b15d9567469f748df58995ce21915'
+        ...
+              '8916b4627f2e8f4b0f2b29014b31606a5b9391959078afd594657eae126c03ff',
+        +     'eaa7b629a46a0036373b726b963a0ac7815dd0bba0d8846237c6333499922570'
+        -     '96a73abe005160016b7ba954c0130910c5a161c983522318a0729a368d6ab183'
+            ],
+            [
+              'line',
+              'e4aaf81037474a875b787e6c5b48f9226743be1ee8718ddf3b7048cd60d69242',
+        +     'c3742ecb42b97da1f86c8a443616a9d24e4458b76ba587dcfd3593db1a3ced98'
+        -     '60e57bee7dd8c5adcb386264e4c48d72e8f3f4918b6e341e3bc3e29beb466bac'
+            ],
+            [
+              'inkey',
+              '51c864b8f290a75f660f62d2dd2420591156f4d10fdda0fff8aacf38e1714d0c',
+              '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          0: 'line'
+          1: 'dd3b1172442374485506550f0696de2d057501b5b1b56e0d4484459584fba489'
+          2: '5e134ee1a00d1780b03fac57f4b610d0e7b5918ade9d41522a6000f94e4e4d16'
+        1:
+          0: 'line'
+          1: '7c57817f371271aa940c2a7f8b1eb4b8404b3595e896ded8a827b1214fb3ff3d'
+          2: '6d7d269674a490855a5f1a23049b88b6938b15d9567469f748df58995ce21915'
+        2:
+          0: 'inkey'
+          1: '306d821db273288b0a60109b4cba2fb5323d8f67e9c6d59e21c1687222ec55ec'
+          2: '30f7bfe892403c90222a92f9066886aee6b6bbb630b5d0b8feb0907c62487e3b'
+        3:
+          0: 'inkey'
+          1: '3cb8d192e4fb0b861c9709de791ad9208ba0d7be3e74cf7522208883a0884877'
+          2: '8b95f5a14d05e5c42ee32511cca06382857d61d8274b18995556ffdd0f3f3be1'
+        4:
+          0: 'inkey'
+          1: 'bdaf9967671c5292a45054a9cff580d478e809c3d6d063e2bd886b6f28a86e52'
+          2: '30f7bfe892403c90222a92f9066886aee6b6bbb630b5d0b8feb0907c62487e3b'
+        5:
+          0: 'inkey'
+          1: '4a8f6cb6521ea825adc91fbaea737c943fe02e0a20fd65264a8ee01060f4f96b'
+          2: 'ab52f83dec24dc0dd8cfa9f7c34789aa67f302ca7245108bf474d2cbea4c7c45'
+        6:
+          0: 'inkey'
+          1: 'f1decf748cb52efebcda357fb9e7bfd44e706c90d4fecc400f62cff89cd2894c'
+          2: 'a02a36177ebd3591e2e3a216201ac8d8323f38d5e461cd7cbd8b1e2b7d6e68b2'
+        7:
+          0: 'inkey'
+          1: '4607a87a17a61d5895961bedb8733b32a05b76a3ddda3c634aa6455427460517'
+          2: 'aa98e76bf9f3e97c695b88c1764ad4e7d41ee0e99ba461994bf4d05b6f44a19e'
+        8:
+          0: 'inkey'
+          1: '61c0e1aa0bf88821b7f2c4fca686e945d26357b89d2d24b28ae643a23b3da504'
+          2: '70559a5f26e142d4b87af49f8009d50587fa731356864c2cd43d6bae2b168118'
+        9:
+          0: 'inkey'
+          1: 'd6d1fd8ea3c9293d0e465abbce1a4eea0464477ca4fb0c5f7bc2d76d85d75038'
+          2: 'd0fa0b52f52e2c2c21ba99ee1dc2529ddcd576854852eb52125ad1a342963360'
+        10:
+          0: 'inkey'
+          1: '9dc25d2d781b51d4105501833ecd199661eb8e5df6901c67ff43bf081170e28d'
+          2: '09327e14bc50b6d3bfb6833759ff54335a4f132aa647c6f73b1b661aa0e205df'
+        11:
+          0: 'inkey'
+          1: '87fbd65b9614d0ebf952d72d4aee0bce6ff67a4267641dd294ad09c7664886f3'
+          2: '957a019b40bdc6882fc036d8a86305330b8983905a7cac4a4f14a65f30626b92'
+        12:
+          0: 'inkey'
+          1: 'baead2b90ee483480a3a224b25c6ec1dcc8664e6c95e2f860ee6ef99c5be871f'
+          2: '268e92c6201bac58dfd139b285bd0bd3aecc3a7421d0eaf6a11a3e2ce029598a'
+        13:
+          0: 'inkey'
+          1: 'a06dfebbf032c229e4da2daedd13674046026464523bc3276deb1f52a8bbf777'
+          2: 'bf90aa1a51b72c308aee2f1f7c36aeec9d5ae14c9cd5618baa70279891582801'
+        14:
+          0: 'line'
+          1: '8916b4627f2e8f4b0f2b29014b31606a5b9391959078afd594657eae126c03ff'
+          2: '96a73abe005160016b7ba954c0130910c5a161c983522318a0729a368d6ab183'
+        15:
+          0: 'line'
+          1: 'e4aaf81037474a875b787e6c5b48f9226743be1ee8718ddf3b7048cd60d69242'
+          2: '60e57bee7dd8c5adcb386264e4c48d72e8f3f4918b6e341e3bc3e29beb466bac'
+        16:
+          0: 'inkey'
+          1: '51c864b8f290a75f660f62d2dd2420591156f4d10fdda0fff8aacf38e1714d0c'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        17:
+          0: 'inkey'
+          1: '26c90e0583e1bf6a6603b0c9e9da24e6e53ab2fdf6b0e74e9fd74f7c32a2ca32'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        18:
+          0: 'inkey'
+          1: 'b7bcb01042f6d412e4856beced1f39d28b352038ef16931125990d02b03370c4'
+          2: '6632930ea30c329770a2c50fb378eab91ea7bb9268e2cd3904649aba035fd6c6'
+        19:
+          0: 'inkey'
+          1: '26c90e0583e1bf6a6603b0c9e9da24e6e53ab2fdf6b0e74e9fd74f7c32a2ca32'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        20:
+          0: 'inkey'
+          1: '2160995fbdd98808707a216d2ce95fd027eaba4775c478402907d66f65d44b30'
+          2: '45bef33248563a569696a46d0b11044b1cec3e2beb6bfa71f4f5fca19f140399'
+        21:
+          0: 'line'
+          1: '1e2dc0223b2622eb79909f84861ba4aecf02f361964f98996853480823f719f7'
+          2: '8329f5ac8f97aa741df24897c02a3379409018f279715c0e520d7f61e2059a05'
+        22:
+          0: 'line'
+          1: 'cf8b9a65b58a2c706c6f63ff5270ede57d335736ae01222a3e74ba251113adb2'
+          2: '358ccbe28983171e91e23e3d995334a4ce12b6afba54bae390f6fe4de3ddac52'
+        23:
+          0: 'inkey'
+          1: '9e3a02c67d5a3dde11d3910cb39ee90ee583c13bda704c8c9e0568764991b70e'
+          2: '0fba50f97a83988ca95d364f0fd629002452998f3be5aa665d53c38458c538dc'
+        24:
+          0: 'inkey'
+          1: 'f441e69c4e920f007b0f8af616a346d77e745c1790a4dc2b391ad053494a7671'
+          2: '0fba50f97a83988ca95d364f0fd629002452998f3be5aa665d53c38458c538dc'
+        25:
+          0: 'inkey'
+          1: '2a8eb113f83ec4a338504e8c6c3b3bb34be865dfee7c0f5f9c6a3f45c0d82e0a'
+          2: '35f2e4788633c293efe1f850e0eb7c0d2fad04bd59aca7bca9a216e0b7800d88'
+      actual:
+        0:
+          0: 'line'
+          1: 'dd3b1172442374485506550f0696de2d057501b5b1b56e0d4484459584fba489'
+          2: 'f72ad9233f874a81702df412da609648f00eb295f882bc484ead2ee1437d0e1d'
+        1:
+          0: 'line'
+          1: '7c57817f371271aa940c2a7f8b1eb4b8404b3595e896ded8a827b1214fb3ff3d'
+          2: '6d7d269674a490855a5f1a23049b88b6938b15d9567469f748df58995ce21915'
+        2:
+          0: 'inkey'
+          1: '306d821db273288b0a60109b4cba2fb5323d8f67e9c6d59e21c1687222ec55ec'
+          2: '30f7bfe892403c90222a92f9066886aee6b6bbb630b5d0b8feb0907c62487e3b'
+        3:
+          0: 'inkey'
+          1: '3cb8d192e4fb0b861c9709de791ad9208ba0d7be3e74cf7522208883a0884877'
+          2: '8b95f5a14d05e5c42ee32511cca06382857d61d8274b18995556ffdd0f3f3be1'
+        4:
+          0: 'inkey'
+          1: 'bdaf9967671c5292a45054a9cff580d478e809c3d6d063e2bd886b6f28a86e52'
+          2: '30f7bfe892403c90222a92f9066886aee6b6bbb630b5d0b8feb0907c62487e3b'
+        5:
+          0: 'inkey'
+          1: '4a8f6cb6521ea825adc91fbaea737c943fe02e0a20fd65264a8ee01060f4f96b'
+          2: 'ab52f83dec24dc0dd8cfa9f7c34789aa67f302ca7245108bf474d2cbea4c7c45'
+        6:
+          0: 'inkey'
+          1: 'f1decf748cb52efebcda357fb9e7bfd44e706c90d4fecc400f62cff89cd2894c'
+          2: 'a02a36177ebd3591e2e3a216201ac8d8323f38d5e461cd7cbd8b1e2b7d6e68b2'
+        7:
+          0: 'inkey'
+          1: '4607a87a17a61d5895961bedb8733b32a05b76a3ddda3c634aa6455427460517'
+          2: 'aa98e76bf9f3e97c695b88c1764ad4e7d41ee0e99ba461994bf4d05b6f44a19e'
+        8:
+          0: 'inkey'
+          1: '61c0e1aa0bf88821b7f2c4fca686e945d26357b89d2d24b28ae643a23b3da504'
+          2: '70559a5f26e142d4b87af49f8009d50587fa731356864c2cd43d6bae2b168118'
+        9:
+          0: 'inkey'
+          1: 'd6d1fd8ea3c9293d0e465abbce1a4eea0464477ca4fb0c5f7bc2d76d85d75038'
+          2: 'd0fa0b52f52e2c2c21ba99ee1dc2529ddcd576854852eb52125ad1a342963360'
+        10:
+          0: 'inkey'
+          1: '9dc25d2d781b51d4105501833ecd199661eb8e5df6901c67ff43bf081170e28d'
+          2: '09327e14bc50b6d3bfb6833759ff54335a4f132aa647c6f73b1b661aa0e205df'
+        11:
+          0: 'inkey'
+          1: '87fbd65b9614d0ebf952d72d4aee0bce6ff67a4267641dd294ad09c7664886f3'
+          2: '957a019b40bdc6882fc036d8a86305330b8983905a7cac4a4f14a65f30626b92'
+        12:
+          0: 'inkey'
+          1: 'baead2b90ee483480a3a224b25c6ec1dcc8664e6c95e2f860ee6ef99c5be871f'
+          2: '268e92c6201bac58dfd139b285bd0bd3aecc3a7421d0eaf6a11a3e2ce029598a'
+        13:
+          0: 'inkey'
+          1: 'a06dfebbf032c229e4da2daedd13674046026464523bc3276deb1f52a8bbf777'
+          2: 'bf90aa1a51b72c308aee2f1f7c36aeec9d5ae14c9cd5618baa70279891582801'
+        14:
+          0: 'line'
+          1: '8916b4627f2e8f4b0f2b29014b31606a5b9391959078afd594657eae126c03ff'
+          2: 'eaa7b629a46a0036373b726b963a0ac7815dd0bba0d8846237c6333499922570'
+        15:
+          0: 'line'
+          1: 'e4aaf81037474a875b787e6c5b48f9226743be1ee8718ddf3b7048cd60d69242'
+          2: 'c3742ecb42b97da1f86c8a443616a9d24e4458b76ba587dcfd3593db1a3ced98'
+        16:
+          0: 'inkey'
+          1: '51c864b8f290a75f660f62d2dd2420591156f4d10fdda0fff8aacf38e1714d0c'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        17:
+          0: 'inkey'
+          1: '26c90e0583e1bf6a6603b0c9e9da24e6e53ab2fdf6b0e74e9fd74f7c32a2ca32'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        18:
+          0: 'inkey'
+          1: 'b7bcb01042f6d412e4856beced1f39d28b352038ef16931125990d02b03370c4'
+          2: '6632930ea30c329770a2c50fb378eab91ea7bb9268e2cd3904649aba035fd6c6'
+        19:
+          0: 'inkey'
+          1: '26c90e0583e1bf6a6603b0c9e9da24e6e53ab2fdf6b0e74e9fd74f7c32a2ca32'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        20:
+          0: 'inkey'
+          1: '2160995fbdd98808707a216d2ce95fd027eaba4775c478402907d66f65d44b30'
+          2: '45bef33248563a569696a46d0b11044b1cec3e2beb6bfa71f4f5fca19f140399'
+        21:
+          0: 'line'
+          1: '1e2dc0223b2622eb79909f84861ba4aecf02f361964f98996853480823f719f7'
+          2: '8329f5ac8f97aa741df24897c02a3379409018f279715c0e520d7f61e2059a05'
+        22:
+          0: 'line'
+          1: 'cf8b9a65b58a2c706c6f63ff5270ede57d335736ae01222a3e74ba251113adb2'
+          2: '358ccbe28983171e91e23e3d995334a4ce12b6afba54bae390f6fe4de3ddac52'
+        23:
+          0: 'inkey'
+          1: '9e3a02c67d5a3dde11d3910cb39ee90ee583c13bda704c8c9e0568764991b70e'
+          2: '0fba50f97a83988ca95d364f0fd629002452998f3be5aa665d53c38458c538dc'
+        24:
+          0: 'inkey'
+          1: 'f441e69c4e920f007b0f8af616a346d77e745c1790a4dc2b391ad053494a7671'
+          2: '0fba50f97a83988ca95d364f0fd629002452998f3be5aa665d53c38458c538dc'
+        25:
+          0: 'inkey'
+          1: '2a8eb113f83ec4a338504e8c6c3b3bb34be865dfee7c0f5f9c6a3f45c0d82e0a'
+          2: '35f2e4788633c293efe1f850e0eb7c0d2fad04bd59aca7bca9a216e0b7800d88'
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (file://<repo>/test/crispbasic-electron-session.test.mjs:495:28)
+        async Test.run (node:internal/test_runner/test:1439:7)
+        async TestContext.<anonymous> (file://<repo>/test/crispbasic-electron-session.test.mjs:491:17)
+        async Test.run (node:internal/test_runner/test:1439:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+      ...
+    # {"basic":{"freeAtKey":419,"firstPlotCycles":12345210,"widePlotCycles":15702721},"trial":{"freeAtKey":564,"firstPlotCycles":9321000,"widePlotCycles":9977561}}
+    # Subtest: de visit
+    not ok 4 - de visit
+      ---
+      duration_ms: 19044.655618
+      type: 'test'
+      location: '<repo>/test/crispbasic-electron-session.test.mjs:491:25'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        ... Skipped lines
+        
+          [
+            [
+              'line',
+              'dd3b1172442374485506550f0696de2d057501b5b1b56e0d4484459584fba489',
+              '5e134ee1a00d1780b03fac57f4b610d0e7b5918ade9d41522a6000f94e4e4d16'
+        ...
+              '1e2dc0223b2622eb79909f84861ba4aecf02f361964f98996853480823f719f7',
+        +     '103d89e8d4da6c67994498e2c4768167900e1b6643cfbb17b1a4c510108fe91a'
+        -     '8329f5ac8f97aa741df24897c02a3379409018f279715c0e520d7f61e2059a05'
+            ],
+            [
+              'line',
+              'cf8b9a65b58a2c706c6f63ff5270ede57d335736ae01222a3e74ba251113adb2',
+        +     '358ccbe28983171e91e23e3d995334a4ce12b6afba54bae390f6fe4de3ddac52'
+        -     '130eca201dd053856e7365dfbe0d9e0d618bf0ee8857c1e1c77b50fb647fbc95'
+            ],
+            [
+              'inkey',
+              '9e3a02c67d5a3dde11d3910cb39ee90ee583c13bda704c8c9e0568764991b70e',
+              '0fba50f97a83988ca95d364f0fd629002452998f3be5aa665d53c38458c538dc'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          0: 'line'
+          1: 'dd3b1172442374485506550f0696de2d057501b5b1b56e0d4484459584fba489'
+          2: '5e134ee1a00d1780b03fac57f4b610d0e7b5918ade9d41522a6000f94e4e4d16'
+        1:
+          0: 'line'
+          1: '7c57817f371271aa940c2a7f8b1eb4b8404b3595e896ded8a827b1214fb3ff3d'
+          2: 'd96d8675e59e41424d3364f09e594c0dfac63e73da656592e400fe38e09ae4e3'
+        2:
+          0: 'inkey'
+          1: '306d821db273288b0a60109b4cba2fb5323d8f67e9c6d59e21c1687222ec55ec'
+          2: '30f7bfe892403c90222a92f9066886aee6b6bbb630b5d0b8feb0907c62487e3b'
+        3:
+          0: 'inkey'
+          1: '3cb8d192e4fb0b861c9709de791ad9208ba0d7be3e74cf7522208883a0884877'
+          2: '8b95f5a14d05e5c42ee32511cca06382857d61d8274b18995556ffdd0f3f3be1'
+        4:
+          0: 'inkey'
+          1: 'bdaf9967671c5292a45054a9cff580d478e809c3d6d063e2bd886b6f28a86e52'
+          2: '30f7bfe892403c90222a92f9066886aee6b6bbb630b5d0b8feb0907c62487e3b'
+        5:
+          0: 'inkey'
+          1: '4a8f6cb6521ea825adc91fbaea737c943fe02e0a20fd65264a8ee01060f4f96b'
+          2: 'ab52f83dec24dc0dd8cfa9f7c34789aa67f302ca7245108bf474d2cbea4c7c45'
+        6:
+          0: 'inkey'
+          1: 'f1decf748cb52efebcda357fb9e7bfd44e706c90d4fecc400f62cff89cd2894c'
+          2: 'a02a36177ebd3591e2e3a216201ac8d8323f38d5e461cd7cbd8b1e2b7d6e68b2'
+        7:
+          0: 'inkey'
+          1: '4607a87a17a61d5895961bedb8733b32a05b76a3ddda3c634aa6455427460517'
+          2: 'aa98e76bf9f3e97c695b88c1764ad4e7d41ee0e99ba461994bf4d05b6f44a19e'
+        8:
+          0: 'inkey'
+          1: '61c0e1aa0bf88821b7f2c4fca686e945d26357b89d2d24b28ae643a23b3da504'
+          2: '70559a5f26e142d4b87af49f8009d50587fa731356864c2cd43d6bae2b168118'
+        9:
+          0: 'inkey'
+          1: 'd6d1fd8ea3c9293d0e465abbce1a4eea0464477ca4fb0c5f7bc2d76d85d75038'
+          2: 'd0fa0b52f52e2c2c21ba99ee1dc2529ddcd576854852eb52125ad1a342963360'
+        10:
+          0: 'inkey'
+          1: '9dc25d2d781b51d4105501833ecd199661eb8e5df6901c67ff43bf081170e28d'
+          2: '09327e14bc50b6d3bfb6833759ff54335a4f132aa647c6f73b1b661aa0e205df'
+        11:
+          0: 'inkey'
+          1: '87fbd65b9614d0ebf952d72d4aee0bce6ff67a4267641dd294ad09c7664886f3'
+          2: '957a019b40bdc6882fc036d8a86305330b8983905a7cac4a4f14a65f30626b92'
+        12:
+          0: 'inkey'
+          1: 'baead2b90ee483480a3a224b25c6ec1dcc8664e6c95e2f860ee6ef99c5be871f'
+          2: '268e92c6201bac58dfd139b285bd0bd3aecc3a7421d0eaf6a11a3e2ce029598a'
+        13:
+          0: 'inkey'
+          1: 'a06dfebbf032c229e4da2daedd13674046026464523bc3276deb1f52a8bbf777'
+          2: 'bf90aa1a51b72c308aee2f1f7c36aeec9d5ae14c9cd5618baa70279891582801'
+        14:
+          0: 'line'
+          1: '8916b4627f2e8f4b0f2b29014b31606a5b9391959078afd594657eae126c03ff'
+          2: 'eaa7b629a46a0036373b726b963a0ac7815dd0bba0d8846237c6333499922570'
+        15:
+          0: 'line'
+          1: 'e4aaf81037474a875b787e6c5b48f9226743be1ee8718ddf3b7048cd60d69242'
+          2: 'c3742ecb42b97da1f86c8a443616a9d24e4458b76ba587dcfd3593db1a3ced98'
+        16:
+          0: 'inkey'
+          1: '51c864b8f290a75f660f62d2dd2420591156f4d10fdda0fff8aacf38e1714d0c'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        17:
+          0: 'inkey'
+          1: '26c90e0583e1bf6a6603b0c9e9da24e6e53ab2fdf6b0e74e9fd74f7c32a2ca32'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        18:
+          0: 'inkey'
+          1: 'b7bcb01042f6d412e4856beced1f39d28b352038ef16931125990d02b03370c4'
+          2: '6632930ea30c329770a2c50fb378eab91ea7bb9268e2cd3904649aba035fd6c6'
+        19:
+          0: 'inkey'
+          1: '26c90e0583e1bf6a6603b0c9e9da24e6e53ab2fdf6b0e74e9fd74f7c32a2ca32'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        20:
+          0: 'inkey'
+          1: '2160995fbdd98808707a216d2ce95fd027eaba4775c478402907d66f65d44b30'
+          2: '45bef33248563a569696a46d0b11044b1cec3e2beb6bfa71f4f5fca19f140399'
+        21:
+          0: 'line'
+          1: '1e2dc0223b2622eb79909f84861ba4aecf02f361964f98996853480823f719f7'
+          2: '8329f5ac8f97aa741df24897c02a3379409018f279715c0e520d7f61e2059a05'
+        22:
+          0: 'line'
+          1: 'cf8b9a65b58a2c706c6f63ff5270ede57d335736ae01222a3e74ba251113adb2'
+          2: '130eca201dd053856e7365dfbe0d9e0d618bf0ee8857c1e1c77b50fb647fbc95'
+        23:
+          0: 'inkey'
+          1: '9e3a02c67d5a3dde11d3910cb39ee90ee583c13bda704c8c9e0568764991b70e'
+          2: '0fba50f97a83988ca95d364f0fd629002452998f3be5aa665d53c38458c538dc'
+        24:
+          0: 'inkey'
+          1: 'f441e69c4e920f007b0f8af616a346d77e745c1790a4dc2b391ad053494a7671'
+          2: '0fba50f97a83988ca95d364f0fd629002452998f3be5aa665d53c38458c538dc'
+        25:
+          0: 'inkey'
+          1: '2a8eb113f83ec4a338504e8c6c3b3bb34be865dfee7c0f5f9c6a3f45c0d82e0a'
+          2: '35f2e4788633c293efe1f850e0eb7c0d2fad04bd59aca7bca9a216e0b7800d88'
+      actual:
+        0:
+          0: 'line'
+          1: 'dd3b1172442374485506550f0696de2d057501b5b1b56e0d4484459584fba489'
+          2: '5e134ee1a00d1780b03fac57f4b610d0e7b5918ade9d41522a6000f94e4e4d16'
+        1:
+          0: 'line'
+          1: '7c57817f371271aa940c2a7f8b1eb4b8404b3595e896ded8a827b1214fb3ff3d'
+          2: 'd96d8675e59e41424d3364f09e594c0dfac63e73da656592e400fe38e09ae4e3'
+        2:
+          0: 'inkey'
+          1: '306d821db273288b0a60109b4cba2fb5323d8f67e9c6d59e21c1687222ec55ec'
+          2: '30f7bfe892403c90222a92f9066886aee6b6bbb630b5d0b8feb0907c62487e3b'
+        3:
+          0: 'inkey'
+          1: '3cb8d192e4fb0b861c9709de791ad9208ba0d7be3e74cf7522208883a0884877'
+          2: '8b95f5a14d05e5c42ee32511cca06382857d61d8274b18995556ffdd0f3f3be1'
+        4:
+          0: 'inkey'
+          1: 'bdaf9967671c5292a45054a9cff580d478e809c3d6d063e2bd886b6f28a86e52'
+          2: '30f7bfe892403c90222a92f9066886aee6b6bbb630b5d0b8feb0907c62487e3b'
+        5:
+          0: 'inkey'
+          1: '4a8f6cb6521ea825adc91fbaea737c943fe02e0a20fd65264a8ee01060f4f96b'
+          2: 'ab52f83dec24dc0dd8cfa9f7c34789aa67f302ca7245108bf474d2cbea4c7c45'
+        6:
+          0: 'inkey'
+          1: 'f1decf748cb52efebcda357fb9e7bfd44e706c90d4fecc400f62cff89cd2894c'
+          2: 'a02a36177ebd3591e2e3a216201ac8d8323f38d5e461cd7cbd8b1e2b7d6e68b2'
+        7:
+          0: 'inkey'
+          1: '4607a87a17a61d5895961bedb8733b32a05b76a3ddda3c634aa6455427460517'
+          2: 'aa98e76bf9f3e97c695b88c1764ad4e7d41ee0e99ba461994bf4d05b6f44a19e'
+        8:
+          0: 'inkey'
+          1: '61c0e1aa0bf88821b7f2c4fca686e945d26357b89d2d24b28ae643a23b3da504'
+          2: '70559a5f26e142d4b87af49f8009d50587fa731356864c2cd43d6bae2b168118'
+        9:
+          0: 'inkey'
+          1: 'd6d1fd8ea3c9293d0e465abbce1a4eea0464477ca4fb0c5f7bc2d76d85d75038'
+          2: 'd0fa0b52f52e2c2c21ba99ee1dc2529ddcd576854852eb52125ad1a342963360'
+        10:
+          0: 'inkey'
+          1: '9dc25d2d781b51d4105501833ecd199661eb8e5df6901c67ff43bf081170e28d'
+          2: '09327e14bc50b6d3bfb6833759ff54335a4f132aa647c6f73b1b661aa0e205df'
+        11:
+          0: 'inkey'
+          1: '87fbd65b9614d0ebf952d72d4aee0bce6ff67a4267641dd294ad09c7664886f3'
+          2: '957a019b40bdc6882fc036d8a86305330b8983905a7cac4a4f14a65f30626b92'
+        12:
+          0: 'inkey'
+          1: 'baead2b90ee483480a3a224b25c6ec1dcc8664e6c95e2f860ee6ef99c5be871f'
+          2: '268e92c6201bac58dfd139b285bd0bd3aecc3a7421d0eaf6a11a3e2ce029598a'
+        13:
+          0: 'inkey'
+          1: 'a06dfebbf032c229e4da2daedd13674046026464523bc3276deb1f52a8bbf777'
+          2: 'bf90aa1a51b72c308aee2f1f7c36aeec9d5ae14c9cd5618baa70279891582801'
+        14:
+          0: 'line'
+          1: '8916b4627f2e8f4b0f2b29014b31606a5b9391959078afd594657eae126c03ff'
+          2: 'eaa7b629a46a0036373b726b963a0ac7815dd0bba0d8846237c6333499922570'
+        15:
+          0: 'line'
+          1: 'e4aaf81037474a875b787e6c5b48f9226743be1ee8718ddf3b7048cd60d69242'
+          2: 'c3742ecb42b97da1f86c8a443616a9d24e4458b76ba587dcfd3593db1a3ced98'
+        16:
+          0: 'inkey'
+          1: '51c864b8f290a75f660f62d2dd2420591156f4d10fdda0fff8aacf38e1714d0c'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        17:
+          0: 'inkey'
+          1: '26c90e0583e1bf6a6603b0c9e9da24e6e53ab2fdf6b0e74e9fd74f7c32a2ca32'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        18:
+          0: 'inkey'
+          1: 'b7bcb01042f6d412e4856beced1f39d28b352038ef16931125990d02b03370c4'
+          2: '6632930ea30c329770a2c50fb378eab91ea7bb9268e2cd3904649aba035fd6c6'
+        19:
+          0: 'inkey'
+          1: '26c90e0583e1bf6a6603b0c9e9da24e6e53ab2fdf6b0e74e9fd74f7c32a2ca32'
+          2: '89d3a08d15161aa8a0923168edc1b30e217d9492d5464ecbd1f425ca1866f67b'
+        20:
+          0: 'inkey'
+          1: '2160995fbdd98808707a216d2ce95fd027eaba4775c478402907d66f65d44b30'
+          2: '45bef33248563a569696a46d0b11044b1cec3e2beb6bfa71f4f5fca19f140399'
+        21:
+          0: 'line'
+          1: '1e2dc0223b2622eb79909f84861ba4aecf02f361964f98996853480823f719f7'
+          2: '103d89e8d4da6c67994498e2c4768167900e1b6643cfbb17b1a4c510108fe91a'
+        22:
+          0: 'line'
+          1: 'cf8b9a65b58a2c706c6f63ff5270ede57d335736ae01222a3e74ba251113adb2'
+          2: '358ccbe28983171e91e23e3d995334a4ce12b6afba54bae390f6fe4de3ddac52'
+        23:
+          0: 'inkey'
+          1: '9e3a02c67d5a3dde11d3910cb39ee90ee583c13bda704c8c9e0568764991b70e'
+          2: '0fba50f97a83988ca95d364f0fd629002452998f3be5aa665d53c38458c538dc'
+        24:
+          0: 'inkey'
+          1: 'f441e69c4e920f007b0f8af616a346d77e745c1790a4dc2b391ad053494a7671'
+          2: '0fba50f97a83988ca95d364f0fd629002452998f3be5aa665d53c38458c538dc'
+        25:
+          0: 'inkey'
+          1: '2a8eb113f83ec4a338504e8c6c3b3bb34be865dfee7c0f5f9c6a3f45c0d82e0a'
+          2: '35f2e4788633c293efe1f850e0eb7c0d2fad04bd59aca7bca9a216e0b7800d88'
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (file://<repo>/test/crispbasic-electron-session.test.mjs:495:28)
+        async Test.run (node:internal/test_runner/test:1439:7)
+        async TestContext.<anonymous> (file://<repo>/test/crispbasic-electron-session.test.mjs:491:17)
+        async Test.run (node:internal/test_runner/test:1439:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+      ...
+    # {"basic":{"freeAtKey":354,"firstPlotCycles":12351501,"widePlotCycles":15728307},"trial":{"freeAtKey":499,"firstPlotCycles":9320005,"widePlotCycles":9976753}}
+    1..4
+not ok 10 - Packaged BIORHYTHMS preserves calendar limits and improves plot cycles and workspace
+  ---
+  duration_ms: 73090.894597
+  type: 'test'
+  location: '<repo>/test/crispbasic-electron-session.test.mjs:486:1'
+  failureType: 'subtestsFailed'
+  error: '4 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# (node:51) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-basic/uef.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: en trial deck changes only three visitors and saves all INTRO registers
+ok 11 - en trial deck changes only three visitors and saves all INTRO registers
+  ---
+  duration_ms: 5.332463
+  type: 'test'
+  ...
+# Subtest: en biorhythms longer visit matches BASIC displays, output and sound
+ok 12 - en biorhythms longer visit matches BASIC displays, output and sound
+  ---
+  duration_ms: 34757.729886
+  type: 'test'
+  ...
+# {"control":[7247,444],"trial":[6995,589]}
+# Subtest: en marslander longer visit matches BASIC displays, output and sound
+ok 13 - en marslander longer visit matches BASIC displays, output and sound
+  ---
+  duration_ms: 47693.220889
+  type: 'test'
+  ...
+# {"control":[15774,579],"trial":[15853,507]}
+# Subtest: en dodgems longer visit matches BASIC displays, output and sound
+ok 14 - en dodgems longer visit matches BASIC displays, output and sound
+  ---
+  duration_ms: 15971.945743
+  type: 'test'
+  ...
+# {"control":[13449,1937],"trial":[13692,1436]}
+# Subtest: en uninterrupted flight keeps the lab and all three deliveries in the log
+ok 15 - en uninterrupted flight keeps the lab and all three deliveries in the log
+  ---
+  duration_ms: 35202.970622
+  type: 'test'
+  ...
+# {"name":"marslander","keys":28,"minimumFreeAtKey":372,"awards":[3192,2838,753],"totals":[3192,6030,6783]}
+# Subtest: en trial tour plays all 37 files and returns 18/18
+ok 16 - en trial tour plays all 37 files and returns 18/18
+  ---
+  duration_ms: 83287.817436
+  type: 'test'
+  ...
+# [{"file":"visit/BIORHYTHMS","bytes":6995,"keys":1,"minimumFreeAtKey":810},{"file":"visit/MARSLANDER","bytes":15853,"keys":7,"minimumFreeAtKey":789},{"file":"visit/DODGEMS","bytes":13692,"keys":8,"minimumFreeAtKey":1619}]
+# Subtest: en DODGEMS project tape matches the ROM tokenizer and loads through the ROM
+ok 17 - en DODGEMS project tape matches the ROM tokenizer and loads through the ROM
+  ---
+  duration_ms: 5186.1165
+  type: 'test'
+  ...
+# {"bytes":14163,"minimum":1257}
+# Subtest: de trial deck changes only three visitors and saves all INTRO registers
+ok 18 - de trial deck changes only three visitors and saves all INTRO registers
+  ---
+  duration_ms: 4.990497
+  type: 'test'
+  ...
+# Subtest: de biorhythms longer visit matches BASIC displays, output and sound
+ok 19 - de biorhythms longer visit matches BASIC displays, output and sound
+  ---
+  duration_ms: 36418.376423
+  type: 'test'
+  ...
+# {"control":[7282,389],"trial":[7030,534]}
+# Subtest: de marslander longer visit matches BASIC displays, output and sound
+ok 20 - de marslander longer visit matches BASIC displays, output and sound
+  ---
+  duration_ms: 49572.132348
+  type: 'test'
+  ...
+# {"control":[15836,525],"trial":[15915,453]}
+# Subtest: de dodgems longer visit matches BASIC displays, output and sound
+ok 21 - de dodgems longer visit matches BASIC displays, output and sound
+  ---
+  duration_ms: 10917.904606
+  type: 'test'
+  ...
+# {"control":[13514,1877],"trial":[13757,1376]}
+# Subtest: de uninterrupted flight keeps the lab and all three deliveries in the log
+ok 22 - de uninterrupted flight keeps the lab and all three deliveries in the log
+  ---
+  duration_ms: 34640.404323
+  type: 'test'
+  ...
+# {"name":"de-marslander","keys":28,"minimumFreeAtKey":321,"awards":[3192,2838,753],"totals":[3192,6030,6783]}
+# Subtest: de trial tour plays all 37 files and returns 18/18
+ok 23 - de trial tour plays all 37 files and returns 18/18
+  ---
+  duration_ms: 77917.308034
+  type: 'test'
+  ...
+# [{"file":"visit/de-BIORHYTHMS","bytes":7030,"keys":1,"minimumFreeAtKey":781},{"file":"visit/de-MARSLANDER","bytes":15915,"keys":7,"minimumFreeAtKey":735},{"file":"visit/de-DODGEMS","bytes":13757,"keys":8,"minimumFreeAtKey":1552}]
+# Subtest: de DODGEMS project tape matches the ROM tokenizer and loads through the ROM
+ok 24 - de DODGEMS project tape matches the ROM tokenizer and loads through the ROM
+  ---
+  duration_ms: 4929.707256
+  type: 'test'
+  ...
+# {"bytes":14231,"minimum":1187}
+# Subtest: DODGEMS high scores survive lab, rewind, course change and mixed English/German cassette exchange
+ok 25 - DODGEMS high scores survive lab, rewind, course change and mixed English/German cassette exchange
+  ---
+  duration_ms: 10047.495697
+  type: 'test'
+  ...
+# {"control":832,"trialExchange":[920,1080,1150,1005,1150]}
+# Subtest: Open the lab after eight complete boards, then save the ring record in German and load it in English
+ok 26 - Open the lab after eight complete boards, then save the ring record in German and load it in English
+  ---
+  duration_ms: 67059.1287
+  type: 'test'
+  ...
+# {"save":847,"load":1150}
+# (node:63) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Package pins every BASIC II listing and each gallery variant exports its own cassette
+ok 27 - Package pins every BASIC II listing and each gallery variant exports its own cassette
+  ---
+  duration_ms: 861.19009
+  type: 'test'
+  ...
+# Subtest: The 6502 rows reproduce the trial media and retain edited INTRO on all 18 returns
+ok 28 - The 6502 rows reproduce the trial media and retain edited INTRO on all 18 returns
+  ---
+  duration_ms: 430.606388
+  type: 'test'
+  ...
+# Subtest: The accelerated tour rejects a corrupted visitor without falling back to BASIC
+ok 29 - The accelerated tour rejects a corrupted visitor without falling back to BASIC
+  ---
+  duration_ms: 17.368355
+  type: 'test'
+  ...
+# Subtest: Cassette instructions follow the UI locale and distinguish visit, tour and project
+ok 30 - Cassette instructions follow the UI locale and distinguish visit, tour and project
+  ---
+  duration_ms: 0.581361
+  type: 'test'
+  ...
+# Subtest: Only the selected text loads, with independent checks for companions and restored selections
+ok 31 - Only the selected text loads, with independent checks for companions and restored selections
+  ---
+  duration_ms: 10.195963
+  type: 'test'
+  ...
+# Subtest: Edited programs use BASIC II line, target, string, DATA, assignment and size rules
+ok 32 - Edited programs use BASIC II line, target, string, DATA, assignment and size rules
+  ---
+  duration_ms: 1.148691
+  type: 'test'
+  ...
+# Subtest: External Electron ROM loads the edited PIANO UEF and displays its new tempo
+ok 33 - External Electron ROM loads the edited PIANO UEF and displays its new tempo
+  ---
+  duration_ms: 2689.864792
+  type: 'test'
+  ...
+# Subtest: External Electron ROM matches all gallery program bytes and replays four browser-generated tours
+ok 34 - External Electron ROM matches all gallery program bytes and replays four browser-generated tours
+  ---
+  duration_ms: 341905.028672
+  type: 'test'
+  ...
+# (node:75) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Both INTRO listings offer only complete pairs, with stable menu numbers and unique MOS file names
+ok 35 - Both INTRO listings offer only complete pairs, with stable menu numbers and unique MOS file names
+  ---
+  duration_ms: 54.518236
+  type: 'test'
+  ...
+# Subtest: Tour leaders and blocks survive the join, with a single UEF header and a fresh INTRO after each activity
+ok 36 - Tour leaders and blocks survive the join, with a single UEF header and a fresh INTRO after each activity
+  ---
+  duration_ms: 5.792787
+  type: 'test'
+  ...
+# Subtest: Swap UEFs, revisit CLOCK in German and retain the time, visit count and selection across CHAIN
+ok 37 - Swap UEFs, revisit CLOCK in German and retain the time, visit count and selection across CHAIN
+  ---
+  duration_ms: 17116.275711
+  type: 'test'
+  ...
+# (node:87) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BASIC II keeps a packed drawing history, colour pages and 40-column text pages
+ok 38 - BASIC II keeps a packed drawing history, colour pages and 40-column text pages
+  ---
+  duration_ms: 302.296451
+  type: 'test'
+  ...
+# Subtest: SKETCH mirrors triangle buckets, clips the exterior, and distinguishes a row from a flood
+ok 39 - SKETCH mirrors triangle buckets, clips the exterior, and distinguishes a row from a flood
+  ---
+  duration_ms: 7326.93734
+  type: 'test'
+  ...
+# Subtest: TURTLE keeps page histories separate and restores a whole command on syntax or recipe failure
+ok 40 - TURTLE keeps page histories separate and restores a whole command on syntax or recipe failure
+  ---
+  duration_ms: 4938.420394
+  type: 'test'
+  ...
+# (node:99) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GOMOKU reference includes four edges, a fork and a dense board
+ok 41 - GOMOKU reference includes four edges, a fork and a dense board
+  ---
+  duration_ms: 9.300687
+  type: 'test'
+  ...
+# Subtest: ROM-assembled GOMOKU visits and ranks the same cells in the same order
+ok 42 - ROM-assembled GOMOKU visits and ranks the same cells in the same order
+  ---
+  duration_ms: 7163.146079
+  type: 'test'
+  ...
+# Subtest: GOMOKU wins at the top edge, undoes the win and solves the fork against a reply
+ok 43 - GOMOKU wins at the top edge, undoes the win and solves the fork against a reply
+  ---
+  duration_ms: 13567.351486
+  type: 'test'
+  ...
+# (node:111) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii-tokenize.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Standalone and visitor MARSLANDER retain the combined flight workspace in both languages
+ok 44 - Standalone and visitor MARSLANDER retain the combined flight workspace in both languages
+  ---
+  duration_ms: 274.232427
+  type: 'test'
+  ...
+# Subtest: Hunt checks a visible new target and rejects skipping a missed target on Space
+ok 45 - Hunt checks a visible new target and rejects skipping a missed target on Space
+  ---
+  duration_ms: 2.257514
+  type: 'test'
+  ...
+# Subtest: Each campaign board has thirteen valid ring decisions
+ok 46 - Each campaign board has thirteen valid ring decisions
+  ---
+  duration_ms: 0.47246
+  type: 'test'
+  ...
+# Subtest: A replay checks the actual pixel file even if the reported digest is unchanged
+ok 47 - A replay checks the actual pixel file even if the reported digest is unchanged
+  ---
+  duration_ms: 21.740679
+  type: 'test'
+  ...
+# Subtest: SKETCH replay distinguishes a single row from the same sample count on two rows
+ok 48 - SKETCH replay distinguishes a single row from the same sample count on two rows
+  ---
+  duration_ms: 23.417302
+  type: 'test'
+  ...
+# Subtest: The bundled English event logs match their pinned reports and aligned controls
+ok 49 - The bundled English event logs match their pinned reports and aligned controls
+  ---
+  duration_ms: 10.28856
+  type: 'test'
+  ...
+# Subtest: The 33 original workflows align with 15 later checkpoints across 11 activities
+ok 50 - The 33 original workflows align with 15 later checkpoints across 11 activities
+  ---
+  duration_ms: 14.236067
+  type: 'test'
+  ...
+# Subtest: BASIC II keyboard follows the complete bilingual comparison route
+ok 51 - BASIC II keyboard follows the complete bilingual comparison route
+  ---
+  duration_ms: 4918.143795
+  type: 'test'
+  ...
+# {"name":"keyboard","keys":13,"minimumFreeAtKey":1126,"first":"P","miss":"W","second":"G","review":[3,2]}
+# {"name":"de-keyboard","keys":13,"minimumFreeAtKey":1097,"first":"P","miss":"W","second":"G","review":[3,2]}
+# Subtest: BASIC II dodgems follows the complete bilingual comparison route
+ok 52 - BASIC II dodgems follows the complete bilingual comparison route
+  ---
+  duration_ms: 121921.21254
+  type: 'test'
+  ...
+# {"name":"dodgems","keys":314,"minimumFreeAtKey":2153,"board":9,"scores":[140,280,420,560,700,840,980,1120]}
+# {"name":"de-dodgems","keys":314,"minimumFreeAtKey":2092,"board":9,"scores":[140,280,420,560,700,840,980,1120]}
+# Subtest: BASIC II marslander follows the complete bilingual comparison route
+ok 53 - BASIC II marslander follows the complete bilingual comparison route
+  ---
+  duration_ms: 92441.160228
+  type: 'test'
+  ...
+# {"name":"marslander","keys":28,"minimumFreeAtKey":572,"awards":[3192,2838,753],"totals":[3192,6030,6783]}
+# {"name":"de-marslander","keys":28,"minimumFreeAtKey":521,"awards":[3192,2838,753],"totals":[3192,6030,6783]}
+# (node:123) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BASIC II can reuse LOCAL slots without shadowing a global or altering text
+ok 54 - BASIC II can reuse LOCAL slots without shadowing a global or altering text
+  ---
+  duration_ms: 3.914862
+  type: 'test'
+  ...
+# Subtest: BASIC II trainer uses the full score card and advertises the physical menu shortcut
+ok 55 - BASIC II trainer uses the full score card and advertises the physical menu shortcut
+  ---
+  duration_ms: 393.015253
+  type: 'test'
+  ...
+# Subtest: KEYBOARD scores an editable Q, a miss, a clean retry and finger course progression
+ok 56 - KEYBOARD scores an editable Q, a miss, a clean retry and finger course progression
+  ---
+  duration_ms: 6560.65216
+  type: 'test'
+  ...
+# Subtest: DODGEMS compares all three rivals, rehearses a trace and computes exact road distances
+ok 57 - DODGEMS compares all three rivals, rehearses a trace and computes exact road distances
+  ---
+  duration_ms: 5443.291225
+  type: 'test'
+  ...
+# Subtest: BUGZAP forecast and cached flight match every terminal tick, position, score and outcome
+ok 58 - BUGZAP forecast and cached flight match every terminal tick, position, score and outcome
+  ---
+  duration_ms: 6483.654826
+  type: 'test'
+  ...
+# (node:135) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-basic/uef.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: piano at capacity · live Z80 → German compact Wasm → fresh learner
+ok 59 - piano at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 1284.078004
+  type: 'test'
+  ...
+# Subtest: piano at capacity · English and German BASIC II ROM resave the entire file
+ok 60 - piano at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 4774.759676
+  type: 'test'
+  ...
+# Subtest: sketch at capacity · live Z80 → German compact Wasm → fresh learner
+ok 61 - sketch at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 15494.345047
+  type: 'test'
+  ...
+# Subtest: sketch at capacity · English and German BASIC II ROM resave the entire file
+not ok 62 - sketch at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 8490.61094
+  type: 'test'
+  location: '<repo>/test/electron-learner-capacity.test.mjs:22:5'
+  failureType: 'testCodeFailure'
+  error: 'No prompt after RUN \x03è\x01\x19\x050\x03ø\x01\x19\x05 \x03ø\x01\x19\x05 \x03è\x01\x12\x00\x01\x19\x04@\x03È\x01\x19\x05P\x03Ø\x01\x19\x04À\x01È\x01\x19\x05°\x01Ø\x01\x19\x04@\x03ø\x01\x19\x05P\x03è\x01\x19\x04À\x01ø\x01\x19\x05°\x01è\x01\x12\x00\x02\x19\x04`\x03È\x01\x19\x05p\x03Ø\x01\x12\x00\x03\x19\x04\x80\x03È\x01\x19\x05\x90\x03È\x01\x19\x05\x90\x03Ø\x01\x19\x05\x80\x03Ø\x01\x19\x05\x80\x03È\x01'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    runPrompts (file://<repo>/scripts/probe-electron-memory.mjs:158:19)
+    async projectRun (file://<repo>/scripts/probe-electron-projects.mjs:51:5)
+    async TestContext.<anonymous> (file://<repo>/test/electron-learner-capacity.test.mjs:30:28)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: solver at capacity · live Z80 → German compact Wasm → fresh learner
+ok 63 - solver at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 7866.932929
+  type: 'test'
+  ...
+# Subtest: solver at capacity · English and German BASIC II ROM resave the entire file
+ok 64 - solver at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 6425.383866
+  type: 'test'
+  ...
+# Subtest: patterns at capacity · live Z80 → German compact Wasm → fresh learner
+ok 65 - patterns at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 1152.034064
+  type: 'test'
+  ...
+# Subtest: patterns at capacity · English and German BASIC II ROM resave the entire file
+ok 66 - patterns at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 2002.822693
+  type: 'test'
+  ...
+# Subtest: turtle at capacity · live Z80 → German compact Wasm → fresh learner
+ok 67 - turtle at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 3395.776147
+  type: 'test'
+  ...
+# Subtest: turtle at capacity · English and German BASIC II ROM resave the entire file
+ok 68 - turtle at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 18899.4362
+  type: 'test'
+  ...
+# Subtest: keyboard at capacity · live Z80 → German compact Wasm → fresh learner
+ok 69 - keyboard at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 2727.370085
+  type: 'test'
+  ...
+# Subtest: keyboard at capacity · English and German BASIC II ROM resave the entire file
+ok 70 - keyboard at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 9444.881702
+  type: 'test'
+  ...
+# Subtest: dodgems at capacity · live Z80 → German compact Wasm → fresh learner
+ok 71 - dodgems at capacity · live Z80 → German compact Wasm → fresh learner
+  ---
+  duration_ms: 3098.221722
+  type: 'test'
+  ...
+# Subtest: dodgems at capacity · English and German BASIC II ROM resave the entire file
+ok 72 - dodgems at capacity · English and German BASIC II ROM resave the entire file
+  ---
+  duration_ms: 2046.318867
+  type: 'test'
+  ...
+# Subtest: KEYBOARD rolls 730 days forward once, resumes on the same day and transfers the latest 28 on tape
+ok 73 - KEYBOARD rolls 730 days forward once, resumes on the same day and transfers the latest 28 on tape
+  ---
+  duration_ms: 3497.796776
+  type: 'test'
+  ...
+# Subtest: A bad last field on a full tape fails before replacing any learner work
+ok 74 - A bad last field on a full tape fails before replacing any learner work
+  ---
+  duration_ms: 159.074986
+  type: 'test'
+  ...
+# (node:147) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Electron memory probe inventories the same storage in both ASCII editions
+ok 75 - Electron memory probe inventories the same storage in both ASCII editions
+  ---
+  duration_ms: 96.619037
+  type: 'test'
+  ...
+# Subtest: literal extents are inclusive, string contents are excluded and dimensions must be constant
+ok 76 - literal extents are inclusive, string contents are excluded and dimensions must be constant
+  ---
+  duration_ms: 1.384249
+  type: 'test'
+  ...
+# Subtest: thirty-six numbered BASIC II editions track the current slim sources in both languages
+ok 77 - thirty-six numbered BASIC II editions track the current slim sources in both languages
+  ---
+  duration_ms: 766.933319
+  type: 'test'
+  ...
+# Subtest: MODE 4 MARSLANDER DATA interleaves every original terrain coordinate
+ok 78 - MODE 4 MARSLANDER DATA interleaves every original terrain coordinate
+  ---
+  duration_ms: 126.038465
+  type: 'test'
+  ...
+# Subtest: BASIC II resolves nested branches and leaves learner text alone
+ok 79 - BASIC II resolves nested branches and leaves learner text alone
+  ---
+  duration_ms: 0.713696
+  type: 'test'
+  ...
+# Subtest: BASIC II lowers compound assignments, simple swaps and lines without modifying text
+ok 80 - BASIC II lowers compound assignments, simple swaps and lines without modifying text
+  ---
+  duration_ms: 0.223591
+  type: 'test'
+  ...
+# Subtest: input validators cannot leave loop entries on the BASIC II control stack
+ok 81 - input validators cannot leave loop entries on the BASIC II control stack
+  ---
+  duration_ms: 220.912198
+  type: 'test'
+  ...
+# Subtest: BASIC II tolerates repeated blank responses and malformed dates inside a calling loop
+ok 82 - BASIC II tolerates repeated blank responses and malformed dates inside a calling loop
+  ---
+  duration_ms: 11681.184184
+  type: 'test'
+  ...
+# Subtest: UEF includes a carrier, a dummy byte, block numbers, final flag and both CRCs
+ok 83 - UEF includes a carrier, a dummy byte, block numbers, final flag and both CRCs
+  ---
+  duration_ms: 1.48648
+  type: 'test'
+  ...
+# Subtest: MODE 4 packing keeps literal text, conditional scope and numbered branch destinations
+ok 84 - MODE 4 packing keeps literal text, conditional scope and numbered branch destinations
+  ---
+  duration_ms: 0.445329
+  type: 'test'
+  ...
+# Subtest: BASIC II greeter handles deep paths in both languages
+ok 85 - BASIC II greeter handles deep paths in both languages
+  ---
+  duration_ms: 4703.052679
+  type: 'test'
+  ...
+# Subtest: BASIC II rivergame handles deep paths in both languages
+ok 86 - BASIC II rivergame handles deep paths in both languages
+  ---
+  duration_ms: 7085.234395
+  type: 'test'
+  ...
+# Subtest: BASIC II bugzap handles deep paths in both languages
+ok 87 - BASIC II bugzap handles deep paths in both languages
+  ---
+  duration_ms: 8511.950176
+  type: 'test'
+  ...
+# Subtest: BASIC II marslander handles deep paths in both languages
+ok 88 - BASIC II marslander handles deep paths in both languages
+  ---
+  duration_ms: 59637.966093
+  type: 'test'
+  ...
+# (node:159) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii-tokenize.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Four optional 6502 trials keep all localized strings, jump destinations and gallery originals
+ok 89 - Four optional 6502 trials keep all localized strings, jump destinations and gallery originals
+  ---
+  duration_ms: 29.389014
+  type: 'test'
+  ...
+# Subtest: Revisit the clearance and comparison assumptions if terrain, feet or traffic code changes
+ok 90 - Revisit the clearance and comparison assumptions if terrain, feet or traffic code changes
+  ---
+  duration_ms: 7.824433
+  type: 'test'
+  ...
+# Subtest: dodgems optional routines and UEF replay reproduce ROM output, video and results
+ok 91 - dodgems optional routines and UEF replay reproduce ROM output, video and results
+  ---
+  duration_ms: 21345.861844
+  type: 'test'
+  ...
+# Subtest: de-dodgems optional routines and UEF replay reproduce ROM output, video and results
+ok 92 - de-dodgems optional routines and UEF replay reproduce ROM output, video and results
+  ---
+  duration_ms: 20294.13034
+  type: 'test'
+  ...
+# Subtest: marslander optional routines and UEF replay reproduce ROM output, video and results
+ok 93 - marslander optional routines and UEF replay reproduce ROM output, video and results
+  ---
+  duration_ms: 44856.544037
+  type: 'test'
+  ...
+# Subtest: de-marslander optional routines and UEF replay reproduce ROM output, video and results
+ok 94 - de-marslander optional routines and UEF replay reproduce ROM output, video and results
+  ---
+  duration_ms: 40234.597278
+  type: 'test'
+  ...
+# Subtest: BASIC II 6502 clearance rejects negative, mixed and boundary coordinates and disables the pad on survey maps
+ok 95 - BASIC II 6502 clearance rejects negative, mixed and boundary coordinates and disables the pad on survey maps
+  ---
+  duration_ms: 976.589884
+  type: 'test'
+  ...
+# Subtest: German flight lab, three deliveries, survey redraw and flight log fit in one ROM session
+ok 96 - German flight lab, three deliveries, survey redraw and flight log fit in one ROM session
+  ---
+  duration_ms: 25112.875696
+  type: 'test'
+  ...
+# (node:171) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Both BASIC II editions use the same integer wave and sphere lookups
+ok 97 - Both BASIC II editions use the same integer wave and sphere lookups
+  ---
+  duration_ms: 138.928972
+  type: 'test'
+  ...
+# Subtest: PLANETS clears the occluded surface and preserves pixels outside every disc
+ok 98 - PLANETS clears the occluded surface and preserves pixels outside every disc
+  ---
+  duration_ms: 1875.111496
+  type: 'test'
+  ...
+# Subtest: ISLAND emits MODE 5 wave vertices within one pixel of a sine, including short waves and zero height
+ok 99 - ISLAND emits MODE 5 wave vertices within one pixel of a sine, including short waves and zero height
+  ---
+  duration_ms: 1634.416127
+  type: 'test'
+  ...
+# Subtest: MARSLANDER completes the first delivery in 45 redraw batches with the expected score
+ok 100 - MARSLANDER completes the first delivery in 45 redraw batches with the expected score
+  ---
+  duration_ms: 20108.793764
+  type: 'test'
+  ...
+# (node:183) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Fourteen project editions have legal BASIC II branches and leave tour source untouched
+ok 101 - Fourteen project editions have legal BASIC II branches and leave tour source untouched
+  ---
+  duration_ms: 35.358803
+  type: 'test'
+  ...
+# Subtest: piano exchanges files both ways and rejects corrupt data without replacing work
+ok 102 - piano exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 11652.08473
+  type: 'test'
+  ...
+# Subtest: sketch exchanges files both ways and rejects corrupt data without replacing work
+ok 103 - sketch exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 11006.988356
+  type: 'test'
+  ...
+# Subtest: solver exchanges files both ways and rejects corrupt data without replacing work
+ok 104 - solver exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 14353.621591
+  type: 'test'
+  ...
+# Subtest: patterns exchanges files both ways and rejects corrupt data without replacing work
+ok 105 - patterns exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 6058.033928
+  type: 'test'
+  ...
+# Subtest: turtle exchanges files both ways and rejects corrupt data without replacing work
+ok 106 - turtle exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 7833.389526
+  type: 'test'
+  ...
+# Subtest: keyboard exchanges files both ways and rejects corrupt data without replacing work
+ok 107 - keyboard exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 25657.116862
+  type: 'test'
+  ...
+# Subtest: dodgems exchanges files both ways and rejects corrupt data without replacing work
+ok 108 - dodgems exchanges files both ways and rejects corrupt data without replacing work
+  ---
+  duration_ms: 7254.795955
+  type: 'test'
+  ...
+# Subtest: The project SOLVER parses 120 characters, then runs all 24 rules
+ok 109 - The project SOLVER parses 120 characters, then runs all 24 rules
+  ---
+  duration_ms: 4465.936706
+  type: 'test'
+  ...
+# Subtest: Maximum sizes round-trip with 96 score positions and 512 marks
+ok 110 - Maximum sizes round-trip with 96 score positions and 512 marks
+  ---
+  duration_ms: 15302.695266
+  type: 'test'
+  ...
+# Subtest: TURTLE project keeps a user-defined square and handles its full two-page capacity
+ok 111 - TURTLE project keeps a user-defined square and handles its full two-page capacity
+  ---
+  duration_ms: 9161.135197
+  type: 'test'
+  ...
+# Subtest: KEYBOARD refuses an out-of-order practice history before it reaches the coach
+ok 112 - KEYBOARD refuses an out-of-order practice history before it reaches the coach
+  ---
+  duration_ms: 10274.75645
+  type: 'test'
+  ...
+# (node:195) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SOLVER retains 11 map choices, traversable endpoints and stable shortest routes
+ok 113 - SOLVER retains 11 map choices, traversable endpoints and stable shortest routes
+  ---
+  duration_ms: 103.03196
+  type: 'test'
+  ...
+# Subtest: ROM search, 24 robot rules on every map, command validation, undo and no route
+ok 114 - ROM search, 24 robot rules on every map, command validation, undo and no route
+  ---
+  duration_ms: 16229.711404
+  type: 'test'
+  ...
+# (node:207) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-basic/z80-work.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UEF writer retains the pre-migration CLI bytes and all project tapes have a mapping
+ok 115 - UEF writer retains the pre-migration CLI bytes and all project tapes have a mapping
+  ---
+  duration_ms: 10.204295
+  type: 'test'
+  ...
+# Subtest: piano shared learner → UEF → German learner in a different browser
+ok 116 - piano shared learner → UEF → German learner in a different browser
+  ---
+  duration_ms: 59.699507
+  type: 'test'
+  ...
+# Subtest: piano shared learner → German BASIC II ROM → separate learner
+ok 117 - piano shared learner → German BASIC II ROM → separate learner
+  ---
+  duration_ms: 2312.749193
+  type: 'test'
+  ...
+# Subtest: sketch shared learner → UEF → German learner in a different browser
+ok 118 - sketch shared learner → UEF → German learner in a different browser
+  ---
+  duration_ms: 77.648441
+  type: 'test'
+  ...
+# Subtest: sketch shared learner → German BASIC II ROM → separate learner
+ok 119 - sketch shared learner → German BASIC II ROM → separate learner
+  ---
+  duration_ms: 2210.511192
+  type: 'test'
+  ...
+# Subtest: solver shared learner → UEF → German learner in a different browser
+ok 120 - solver shared learner → UEF → German learner in a different browser
+  ---
+  duration_ms: 98.127035
+  type: 'test'
+  ...
+# Subtest: solver shared learner → German BASIC II ROM → separate learner
+ok 121 - solver shared learner → German BASIC II ROM → separate learner
+  ---
+  duration_ms: 3416.429242
+  type: 'test'
+  ...
+# Subtest: patterns shared learner → UEF → German learner in a different browser
+ok 122 - patterns shared learner → UEF → German learner in a different browser
+  ---
+  duration_ms: 24.07624
+  type: 'test'
+  ...
+# Subtest: patterns shared learner → German BASIC II ROM → separate learner
+ok 123 - patterns shared learner → German BASIC II ROM → separate learner
+  ---
+  duration_ms: 904.951189
+  type: 'test'
+  ...
+# Subtest: turtle shared learner → UEF → German learner in a different browser
+ok 124 - turtle shared learner → UEF → German learner in a different browser
+  ---
+  duration_ms: 52.889521
+  type: 'test'
+  ...
+# Subtest: turtle shared learner → German BASIC II ROM → separate learner
+ok 125 - turtle shared learner → German BASIC II ROM → separate learner
+  ---
+  duration_ms: 1221.514518
+  type: 'test'
+  ...
+# Subtest: keyboard shared learner → UEF → German learner in a different browser
+ok 126 - keyboard shared learner → UEF → German learner in a different browser
+  ---
+  duration_ms: 55.148163
+  type: 'test'
+  ...
+# Subtest: keyboard shared learner → German BASIC II ROM → separate learner
+ok 127 - keyboard shared learner → German BASIC II ROM → separate learner
+  ---
+  duration_ms: 4710.105186
+  type: 'test'
+  ...
+# Subtest: dodgems shared learner → UEF → German learner in a different browser
+ok 128 - dodgems shared learner → UEF → German learner in a different browser
+  ---
+  duration_ms: 48.849121
+  type: 'test'
+  ...
+# Subtest: dodgems shared learner → German BASIC II ROM → separate learner
+ok 129 - dodgems shared learner → German BASIC II ROM → separate learner
+  ---
+  duration_ms: 1086.791285
+  type: 'test'
+  ...
+# Subtest: Edit a composition on the Electron and continue the returned score in the learner book
+ok 130 - Edit a composition on the Electron and continue the returned score in the learner book
+  ---
+  duration_ms: 2622.771696
+  type: 'test'
+  ...
+# Subtest: The last wide key at octave seven stores the high C sharp, and invalid pitches are rejected
+ok 131 - The last wide key at octave seven stores the high C sharp, and invalid pitches are rejected
+  ---
+  duration_ms: 18.957656
+  type: 'test'
+  ...
+# Subtest: Refuse invalid tapes before any learner write, including CRC, size, type and payload failures
+ok 132 - Refuse invalid tapes before any learner write, including CRC, size, type and payload failures
+  ---
+  duration_ms: 82.902197
+  type: 'test'
+  ...
+# Subtest: Import respects scope, replacement confirmation and edits made in another tab after preview
+ok 133 - Import respects scope, replacement confirmation and edits made in another tab after preview
+  ---
+  duration_ms: 40.871158
+  type: 'test'
+  ...
+# Subtest: Both maze sizes preserve the edited cells and endpoints, without stale robot history
+ok 134 - Both maze sizes preserve the edited cells and endpoints, without stale robot history
+  ---
+  duration_ms: 86.908429
+  type: 'test'
+  ...
+# Subtest: Sketch keeps committed marks, quantizes coordinates and maps a fitting palette exactly
+ok 135 - Sketch keeps committed marks, quantizes coordinates and maps a fitting palette exactly
+  ---
+  duration_ms: 35.722905
+  type: 'test'
+  ...
+# Subtest: Turtle refuses invalid stamp strides and exercises the shared stroke ceiling without clipping
+ok 136 - Turtle refuses invalid stamp strides and exercises the shared stroke ceiling without clipping
+  ---
+  duration_ms: 44.550989
+  type: 'test'
+  ...
+# Subtest: Keyboard keeps scores and daily summaries, excludes older calendar rows and resets only the tape clock
+ok 137 - Keyboard keeps scores and daily summaries, excludes older calendar rows and resets only the tape clock
+  ---
+  duration_ms: 53.652762
+  type: 'test'
+  ...
+# Subtest: Pattern and personal best files reject bad recipes, invalid counters and out-of-range flags
+ok 138 - Pattern and personal best files reject bad recipes, invalid counters and out-of-range flags
+  ---
+  duration_ms: 40.946651
+  type: 'test'
+  ...
+# Subtest: Edit a second wall in German BASIC II and reopen the maze in English Wasm
+ok 139 - Edit a second wall in German BASIC II and reopen the maze in English Wasm
+  ---
+  duration_ms: 1938.646931
+  type: 'test'
+  ...
+# (node:219) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <repo>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Standalone 6502 benchmark encodes all 84 original heights and preserves the shared gallery listings
+ok 140 - Standalone 6502 benchmark encodes all 84 original heights and preserves the shared gallery listings
+  ---
+  duration_ms: 5.473683
+  type: 'test'
+  ...
+# Subtest: biorhythms 6502 and tape replay match the full VDU stream at three zoom levels and both date limits
+ok 141 - biorhythms 6502 and tape replay match the full VDU stream at three zoom levels and both date limits
+  ---
+  duration_ms: 38453.893934
+  type: 'test'
+  ...
+# Subtest: de-biorhythms 6502 and tape replay match the full VDU stream at three zoom levels and both date limits
+ok 142 - de-biorhythms 6502 and tape replay match the full VDU stream at three zoom levels and both date limits
+  ---
+  duration_ms: 25772.672667
+  type: 'test'
+  ...
+# Subtest: 6502 assembly leaves room for repeated blank and malformed date responses
+ok 143 - 6502 assembly leaves room for repeated blank and malformed date responses
+  ---
+  duration_ms: 13071.57436
+  type: 'test'
+  ...
+1..143
+# tests 206
+# suites 0
+# pass 200
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1029617.322501

@@ -1,0 +1,21 @@
+{
+ "files": {
+  "test/electron-cpc.test.mjs": {
+   "tests": 0,
+   "passed": 0,
+   "failed": 0,
+   "stdoutBytes": 1859,
+   "skipped": [],
+   "todo": []
+  },
+  "/tmp/bw-cpc-negative-fwntaoh5/test/electron-cpc.test.mjs": {
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  }
+ },
+ "events": 1
+}

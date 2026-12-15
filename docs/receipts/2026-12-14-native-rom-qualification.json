@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-14",
+  "host": "Linux x86-64 qualification host",
+  "node": "v24.24.0",
+  "sourceBase": "c83564784b567a859cb72704413057282cd91962",
+  "observedWorkingTreeHeadAtEvidenceCollection": "b448aecf57d38ddfcb808a299ca2f391ab1ef1b7",
+  "note": "Actual local executions with full test files and zero skips. The first run failed; repaired files were rerun in full. Final 216/216 is the composed most-recent per-file census, not a single combined green run or hosted CI verdict. Paths in published logs are normalized to <repo>.",
+  "reference": {
+    "repository": "https://github.com/dmcoles/elkjs.git",
+    "commit": "ff123355407f79a91f808e31222dcca5d51ea87f",
+    "orderedRuntimeFiles": [
+      "elkjs.js",
+      "processor.js",
+      "display.js",
+      "tape.js",
+      "keyboard.js",
+      "sheila.js",
+      "memory.js",
+      "sound.js",
+      "js-unzip.js",
+      "uef_file.js"
+    ],
+    "concatenatedRuntimeSha256": "31160f93e4d4bb5a4a0ea4fbfa362cec5e6a8069da1d963048b43d1a2217f107",
+    "osRomSha256": "b63f851d79498f598999d923b7c9f62e2525c34f0b9cd2d4b328b89d622dcda4",
+    "basicRomSha256": "45bd55dc0f6f0f8f1fe9e2481de7def206565eec8f600ba3068b849ca4132079",
+    "externalReferenceOnly": true
+  },
+  "supplier": {
+    "repository": "CrispStrobe/bw-board",
+    "commit": "c584734bbe72fc962e8a089b7de97614262afad9",
+    "verifiedBlobs": {
+      "src/nmos6502.js": "69b7509c6a8f76d39dea2651417248db0b2444bb",
+      "src/w65c02.js": "0da494fce5ea5d8e7e4be42418e4e6e78fe0629b"
+    }
+  },
+  "compilerLock": {
+    "repository": "https://github.com/CrispStrobe/crispbasic.git",
+    "commit": "a0bc96da41df4d617cfd82eeaec6bb41b1680a47",
+    "sha256": "33eef8db0b11c127ae1620839613ae605f22e718ca8c60c8042cca8fa60f6397"
+  },
+  "runs": [
+    {
+      "id": "initial",
+      "exitCode": 1,
+      "tests": 206,
+      "passed": 200,
+      "failed": 6,
+      "skipped": 0,
+      "todo": 0,
+      "stdoutBytes": 0,
+      "durationMs": 1029617.322501,
+      "tap": "docs/validation/native-app-final-gates-20261214/rom/initial.tap",
+      "census": "docs/validation/native-app-final-gates-20261214/rom/initial.census.json",
+      "inputs": "docs/receipts/2026-12-14-native-rom-initial-inputs.json",
+      "observedTapSha256": "f5bef532305025bcb3023af61154bccc266a4c8c64dc54a6a5ef91b750eff94b",
+      "publishedTapSha256": "df103f23616d6dc0a748b2596a64dc6babf7bc7df4017d7c5cb04bb6f7d6d0a1"
+    },
+    {
+      "id": "repaired-session",
+      "exitCode": 0,
+      "tests": 75,
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "stdoutBytes": 0,
+      "durationMs": 240110.425672,
+      "tap": "docs/validation/native-app-final-gates-20261214/rom/repaired-session.tap",
+      "census": "docs/validation/native-app-final-gates-20261214/rom/repaired-session.census.json",
+      "inputs": "docs/receipts/2026-12-14-native-rom-repaired-session-inputs.json",
+      "observedTapSha256": "b7e05d701f0276520419d565f82eb8c2d20148a83c1966a243ea6cacbec8a5d2",
+      "publishedTapSha256": "6081d45c458abd61635fefd4ddbac195b77f562fc20729d7ff608b6a0ff3f38a"
+    },
+    {
+      "id": "repaired-capacity",
+      "exitCode": 0,
+      "tests": 32,
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "stdoutBytes": 0,
+      "durationMs": 207329.735947,
+      "tap": "docs/validation/native-app-final-gates-20261214/rom/repaired-capacity.tap",
+      "census": "docs/validation/native-app-final-gates-20261214/rom/repaired-capacity.census.json",
+      "inputs": "docs/receipts/2026-12-14-native-rom-repaired-capacity-inputs.json",
+      "observedTapSha256": "e6447c84769808c43e85ec8d40124b1fb42a09eb7ad8899658314571242dc3c8",
+      "publishedTapSha256": "75739f6055eb3e27d986dce558fa013ca1cba93dcb86954ae367d584d1e815f2"
+    }
+  ],
+  "final": {
+    "files": 19,
+    "tests": 216,
+    "passed": 216,
+    "failed": 0,
+    "skipped": 0,
+    "todo": 0,
+    "stdoutBytes": 0,
+    "originalSuiteFiles": 17,
+    "originalSuiteTestsWithNewNonterminationControl": 207,
+    "newPureHarnessFiles": 2,
+    "newPureHarnessTests": 9
+  },
+  "artifactsSha256": {
+    "docs/validation/native-app-final-gates-20261214/rom/biorhythms-pixel-differences.json": "7b82dc73e167a0089e28e6c3e1f02c92b038578261d1bb0c6639645d7bae1b80",
+    "docs/validation/native-app-final-gates-20261214/rom/initial.census.json": "ddf898ca911f68cf392701c46c9bfe6b795db5e4107d4ea6232da9b2a086d64f",
+    "docs/receipts/2026-12-14-native-rom-initial-inputs.json": "133f850f0e6456d62c0f8c71a744b9975a2c4d494bee474f8dd229c112ad02b7",
+    "docs/validation/native-app-final-gates-20261214/rom/initial.tap": "df103f23616d6dc0a748b2596a64dc6babf7bc7df4017d7c5cb04bb6f7d6d0a1",
+    "docs/validation/native-app-final-gates-20261214/rom/negative-controls.json": "a216f1f4195691a749113e4b6e21e47eb0b889121f683ad5ea49cca7328af942",
+    "docs/validation/native-app-final-gates-20261214/rom/qualified-files.json": "9cf882a1a376089c8e69f186b0384f0a8fc3583633a27880c99b2e8b87efb895",
+    "docs/validation/native-app-final-gates-20261214/rom/repaired-capacity.census.json": "5b8c205e0a18f03cd29fc822f0dede8b6e56869bb41a4876c12bf91bc64b237c",
+    "docs/receipts/2026-12-14-native-rom-repaired-capacity-inputs.json": "327518f64055b2121fda5d737ce6f5e0cc1c0409df0cab57b127f3403acc7bc8",
+    "docs/validation/native-app-final-gates-20261214/rom/repaired-capacity.tap": "75739f6055eb3e27d986dce558fa013ca1cba93dcb86954ae367d584d1e815f2",
+    "docs/validation/native-app-final-gates-20261214/rom/repaired-session.census.json": "78647ab0d33ac5bdfe79fe2755cd9338158a9538368d88c1867f001a13209dbd",
+    "docs/receipts/2026-12-14-native-rom-repaired-session-inputs.json": "a9bb97e32b9a0a1840d65fb87e7083229d60cdf8c6d415ca4a89122912f1132e",
+    "docs/validation/native-app-final-gates-20261214/rom/repaired-session.tap": "6081d45c458abd61635fefd4ddbac195b77f562fc20729d7ff608b6a0ff3f38a",
+    "docs/validation/native-app-final-gates-20261214/rom/sketch-capacity-measurement.json": "b95eaf24e7fa9d9673679d99aecba32cfa6e8f07a4ff60fe1735cb2d56d870bb",
+    "docs/validation/native-app-final-gates-20261214/rom/source-hashes.json": "388fd88664a63e9e2bf6c7d2e18356e487319d97b7532ddeafbcfb86433a38ef",
+    "docs/validation/native-app-final-gates-20261214/rom/README.md": "1ed6d8be2e327ca5a21e3bdc13eb93ba4aee156be9f6934e6898f49c49ada39c"
+  },
+  "nodeExecutableSha256": "564f3d4289b0ce68b048c6ec3555e7b37154ff4419409c7f1319ab211609d9cd",
+  "testCensusReporterSha256": "b2a6737c63ac84d8cd74fdbe3aac3a7cd6f3708a8baacef79cf2a2982317b6ce"
+}

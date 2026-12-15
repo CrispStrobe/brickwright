@@ -1,0 +1,101 @@
+{
+ "files": {
+  "test/bundled-extensions-match-upstream.test.mjs": {
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/bw-board-census.test.mjs": {
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/bw-matrix-doc.test.mjs": {
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/circuit-preset-roms-resolve.test.mjs": {
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/controller-integration.test.mjs": {
+   "tests": 13,
+   "passed": 13,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/crisplib-circuit-package.test.mjs": {
+   "tests": 2,
+   "passed": 0,
+   "failed": 2,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/i8086-bios-provenance.test.mjs": {
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/i8086-bios-source-provenance.test.mjs": {
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/i8086-capability-report.test.mjs": {
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/overlay-packages-pairs.test.mjs": {
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/static-provenance.test.mjs": {
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  },
+  "test/vendor-bundles-targeted.test.mjs": {
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [],
+   "todo": []
+  }
+ },
+ "events": 70
+}

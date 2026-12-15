@@ -334,7 +334,10 @@ export const Popup = ({id, open, onToggle, onClose, button, children, align = 'l
                         onClose();
                     }
                 }}
-                style={{position: 'fixed', ...position, zIndex: 3000, visibility: position ? undefined : 'hidden',
+                // Unplaced for the first commit only. Transparent, not visibility: hidden: a hidden panel
+                // cannot take focus, and openers focus a field or button inside it in that commit.
+                style={{position: 'fixed', ...(position || {left: 8, top: 8}), zIndex: 3000,
+                    opacity: position ? undefined : 0, pointerEvents: position ? undefined : 'none',
                     overflowY: 'auto', display: open ? 'flex' : 'none', flexDirection: 'column', alignItems: 'stretch',
                     gap: 2, padding: 6, fontSize: 12, background: '#fff', border: '1px solid #94a3b8', borderRadius: 8,
                     boxShadow: '0 6px 18px rgba(15, 23, 42, 0.25)', boxSizing: 'border-box'}}>

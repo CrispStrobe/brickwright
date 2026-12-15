@@ -450,6 +450,70 @@ function setIsolation (t, isolated) {
     });
 }
 
+// Render the parent's actual JSX with its own compiler import. The source-method
+// fixture joins importer/actions imports, which can hide a missing render binding.
+function importerPanel (compiler) {
+    const source = readFileSync(new URL(
+        '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const ast = gui('@babel/parser').parse(source, {sourceType: 'module', plugins: ['jsx']});
+    const imports = ast.program.body.filter(node => node.type === 'ImportDeclaration' &&
+        node.source.value === '../../lib/crispbasic-wasm-build.js');
+    const panels = [];
+    gui('@babel/traverse').default(ast, {JSXElement (path) {
+        if (path.node.openingElement.name.name === 'Basic6502Debugger') panels.push(path.node);
+    }});
+    assert.equal(imports.length, 1, 'one compiler import in the rendered importer module');
+    assert.equal(panels.length, 1, 'one inline CPU panel in the importer render');
+    const excerpt = `${source.slice(imports[0].start, imports[0].end)}
+        export default function (inlineCpu, standaloneProfile, academyReadOnly) {
+            return ${source.slice(panels[0].start, panels[0].end)};
+        }`;
+    const code = gui('@babel/core').transformSync(excerpt, {
+        filename: 'pseudocode-importer-panel.jsx', babelrc: false, configFile: false,
+        presets: [gui.resolve('@babel/preset-react')],
+        plugins: [gui.resolve('@babel/plugin-transform-modules-commonjs')]
+    }).code;
+    const module = {exports: {}};
+    new Function('require', 'module', 'exports', 'React', 'Basic6502Debugger', code)(
+        name => {
+            assert.equal(name, '../../lib/crispbasic-wasm-build.js');
+            return compiler;
+        }, module, module.exports, React, Panel);
+    const editor = {state: {}, props: {locale: 'en'}, activeCode: () => 'END', ideEditorIdentity: () => 'electron'};
+    return () => module.exports.default.call(editor,
+        {machine: 'electron', label: 'Acorn Electron'}, {id: 'electron6502'}, false);
+}
+
+test('the Electron importer render binds compiler availability in offline and configured builds', async t => {
+    setIsolation(t, true);
+    const previousEndpoint = process.env.BW_CRISPBASIC_WASM_ENDPOINT;
+    const previousPolicy = process.env.BW_REMOTE_TOOLCHAINS_POLICY;
+    t.after(() => {
+        if (previousEndpoint === undefined) delete process.env.BW_CRISPBASIC_WASM_ENDPOINT;
+        else process.env.BW_CRISPBASIC_WASM_ENDPOINT = previousEndpoint;
+        if (previousPolicy === undefined) delete process.env.BW_REMOTE_TOOLCHAINS_POLICY;
+        else process.env.BW_REMOTE_TOOLCHAINS_POLICY = previousPolicy;
+    });
+    process.env.BW_REMOTE_TOOLCHAINS_POLICY = 'allow';
+    for (const available of [false, true]) {
+        if (available) process.env.BW_CRISPBASIC_WASM_ENDPOINT = 'http://127.0.0.1:18087/compile';
+        else delete process.env.BW_CRISPBASIC_WASM_ENDPOINT;
+        const compiler = await import('../overlay/scratch-gui/src/lib/crispbasic-wasm-build.js?importer-render=' + available);
+        const ImporterPanel = importerPanel(compiler);
+        let view;
+        try {
+            act(() => { view = create(React.createElement(ImporterPanel)); });
+            const backend = view.root.findByProps({'data-testid': 'bw-6502-backend'});
+            assert.equal(backend.props.value, 'source');
+            assert.deepEqual(backend.findAllByType('option').map(option => [option.props.value, option.props.disabled]), [
+                ['source', false], ['wasm32-wasi', !available], ['wasm32-brickwright', !available]
+            ]);
+        } finally {
+            if (view) act(() => view.unmount());
+        }
+    }
+});
+
 test('Electron starts offline and explains disabled compiler choices without changing other CPU panels', t => {
     setIsolation(t, false);
     const {requests, find, update, click} = mount(t);

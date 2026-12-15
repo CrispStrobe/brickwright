@@ -1,0 +1,92 @@
+TAP version 13
+# (node:11) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/agent/brickwright-work-17864bbddc93/overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/agent/brickwright-work-17864bbddc93/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the CPC set contains 38 ASCII programs without private CP/M calls or unavailable SOUND OFF and VDU 5
+ok 1 - the CPC set contains 38 ASCII programs without private CP/M calls or unavailable SOUND OFF and VDU 5
+  ---
+  duration_ms: 22957.045627
+  type: 'test'
+  ...
+# Subtest: banked editions preserve both turtle pages, 512 marks, queue bounds and guarded SOLVER writes
+ok 2 - banked editions preserve both turtle pages, 512 marks, queue bounds and guarded SOLVER writes
+  ---
+  duration_ms: 0.651655
+  type: 'test'
+  ...
+# Subtest: CPC 6128 bank 4 preserves signed values at both ends across a partial clear
+ok 3 - CPC 6128 bank 4 preserves signed values at both ends across a partial clear
+  ---
+  duration_ms: 515.800316
+  type: 'test'
+  ...
+# Subtest: CPC matrix arrows select PIANO, Q returns to the marked menu, L changes language and preserves the visit
+ok 4 - CPC matrix arrows select PIANO, Q returns to the marked menu, L changes language and preserves the visit
+  ---
+  duration_ms: 7615.66687
+  type: 'test'
+  ...
+# Subtest: editor disk scopes CHAIN, rejects bad records and refuses changed companions
+ok 5 - editor disk scopes CHAIN, rejects bad records and refuses changed companions
+  ---
+  duration_ms: 455.972989
+  type: 'test'
+  ...
+# Subtest: en CPC guided cassette and book tours, all 18 visits
+ok 6 - en CPC guided cassette and book tours, all 18 visits
+  ---
+  duration_ms: 107130.843964
+  type: 'test'
+  ...
+# en keyboard answered and returned {"frames":1723,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.0379}
+# en sketch answered and returned {"frames":2292,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.0379}
+# en piano answered and returned {"frames":2952,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en dodgems answered and returned {"frames":5165,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en biorhythms answered and returned {"frames":6232,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en clock answered and returned {"frames":7003,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en gomoku answered and returned {"frames":8095,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en message answered and returned {"frames":8618,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en patterns answered and returned {"frames":9724,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en marslander answered and returned {"frames":12108,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en bugzap answered and returned {"frames":14629,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en island answered and returned {"frames":19695,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en planets answered and returned {"frames":24540,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en bye answered and returned {"frames":25094,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en greeter answered and returned {"frames":25939,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en rivergame answered and returned {"frames":27296,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en turtle answered and returned {"frames":29961,"minGap":1796,"peakHeapEnd":41782,"audioSpan":0.1481}
+# en solver answered and returned {"frames":35798,"minGap":1451,"peakHeapEnd":42177,"audioSpan":0.1481}
+# Subtest: de CPC guided cassette and book tours, all 18 visits
+ok 7 - de CPC guided cassette and book tours, all 18 visits
+  ---
+  duration_ms: 108116.284737
+  type: 'test'
+  ...
+# de keyboard answered and returned {"frames":1728,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.0334}
+# de sketch answered and returned {"frames":2297,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.0334}
+# de piano answered and returned {"frames":2961,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de dodgems answered and returned {"frames":5180,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de biorhythms answered and returned {"frames":6247,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de clock answered and returned {"frames":7018,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de gomoku answered and returned {"frames":8110,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de message answered and returned {"frames":8637,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de patterns answered and returned {"frames":9743,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de marslander answered and returned {"frames":12129,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de bugzap answered and returned {"frames":14648,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de island answered and returned {"frames":19714,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de planets answered and returned {"frames":24562,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de bye answered and returned {"frames":25114,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de greeter answered and returned {"frames":25962,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de rivergame answered and returned {"frames":27321,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de turtle answered and returned {"frames":29987,"minGap":1652,"peakHeapEnd":41894,"audioSpan":0.1481}
+# de solver answered and returned {"frames":35819,"minGap":1376,"peakHeapEnd":42268,"audioSpan":0.1481}
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 247278.834855
