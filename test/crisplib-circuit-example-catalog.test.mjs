@@ -389,9 +389,14 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         }
     }
     const gpioMotor = cardsById.get('crisplib-gpio-motor');
+    assert.deepEqual(new Set(gpioMotor.targets), new Set([
+        'arduino-uno', 'arduino-nano', 'pico', 'pico2', 'microbit', 'stm32f030', 'stm32g030',
+        'stc89c52rc', 'eater6502', 'z80'
+    ]));
     for (const [device, board, filename] of [
         ['arduino-uno', 'avr', 'uno.json'], ['arduino-nano', 'avr', 'nano.json'],
-        ['eater6502', 'via', 'circuit.json']
+        ['eater6502', 'via', 'circuit.json'], ['microbit', 'microbit-v2', 'circuit.json'],
+        ['stc89c52rc', 'stc89', 'circuit.json'], ['z80', 'z80', 'circuit.json']
     ]) {
         for (const variant of gpioMotor.variants) {
             const route = resolveCrispLibGalleryChoice(gpioMotor, {device, variant: variant.id});

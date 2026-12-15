@@ -153,7 +153,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
                 .map(scenario => `avr-${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
-        ['gpio-peripherals', 'keypad', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+        ['gpio-motor', 'gpio-peripherals', 'keypad', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
                 '74hc595', '74hc165', 'seven-segment', 'tmp36', 'shift-registers',
@@ -185,12 +185,12 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
                 .map(scenario => `${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),
-        ['button-led', 'l293d', 'shift-registers', 'gpio-peripherals', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad', 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+        ['button-led', 'l293d', 'gpio-motor', 'shift-registers', 'gpio-peripherals', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad', 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo', 'lcd20', 'oled-text', 'sh1106-text']
             .map(scenario => `stc89-${scenario}`));
     assert.deepEqual(options([{kind: 'z80'}]),
-        ['gpio-peripherals', 'keypad', 'servo', 'bmp280', 'lcd20', 'oled-text', 'sh1106-text',
+        ['gpio-motor', 'gpio-peripherals', 'keypad', 'servo', 'bmp280', 'lcd20', 'oled-text', 'sh1106-text',
             'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'shift-registers', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led', 'l293d'].map(scenario => `z80-${scenario}`));

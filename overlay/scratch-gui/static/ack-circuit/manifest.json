@@ -14,8 +14,8 @@
     },
     {
       "path": "basic-firmware.json",
-      "bytes": 424912,
-      "sha256": "fe9e2dbfa8defeffbc7536883e910c1055a5e66feb4ac3f46a0559eec32ae59d"
+      "bytes": 427833,
+      "sha256": "c72d459968dd326795befcb4faaba6152063d10450befeb86b534cc3b9a349ba"
     },
     {
       "path": "compiler-runtime.mjs",
@@ -104,8 +104,8 @@
     },
     {
       "path": "provider.json",
-      "bytes": 113887,
-      "sha256": "e699aec8f198a743c89e81525cb9937755a82f485191c67698622a78d82b323c"
+      "bytes": 113929,
+      "sha256": "e657f8df1e90b989f5d395fa24d60d4549812fe294cdb7ae32e2e1b1ea7c1569"
     },
     {
       "path": "stage-em-circuit.mjs",

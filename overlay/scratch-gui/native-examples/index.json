@@ -30631,5 +30631,270 @@
       "introDE": "crisplib-avr-gpio-motor/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-motor-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 GPIO and motor timing · ACK EM BASIC",
+      "de": "CrispLib STC89 GPIO und Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-motor/circuit.json",
+      "rom": "crisplib-stc89-gpio-motor/ack-basic.ihx",
+      "intro": "crisplib-stc89-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-motor-cowgol",
+    "title": {
+      "en": "CrispLib STC89 GPIO and motor timing · Cowgol",
+      "de": "CrispLib STC89 GPIO und Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-motor/circuit.json",
+      "rom": "crisplib-stc89-gpio-motor/cowgol.ihx",
+      "intro": "crisplib-stc89-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-motor-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 GPIO and motor timing · CrispBASIC",
+      "de": "CrispLib STC89 GPIO und Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-motor/circuit.json",
+      "rom": "crisplib-stc89-gpio-motor/crispbasic.ihx",
+      "intro": "crisplib-stc89-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-motor-logo",
+    "title": {
+      "en": "CrispLib STC89 GPIO and motor timing · CrispLogo",
+      "de": "CrispLib STC89 GPIO und Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-motor/circuit.json",
+      "rom": "crisplib-stc89-gpio-motor/logo.ihx",
+      "intro": "crisplib-stc89-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-gpio-motor-pascal",
+    "title": {
+      "en": "CrispLib STC89 GPIO and motor timing · ACK Pascal",
+      "de": "CrispLib STC89 GPIO und Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-gpio-motor/circuit.json",
+      "rom": "crisplib-stc89-gpio-motor/pascal.ihx",
+      "intro": "crisplib-stc89-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-motor-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 GPIO and motor timing · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 GPIO und Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-motor/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-motor-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 GPIO and motor timing · CrispBASIC",
+      "de": "CrispLib micro:bit V2 GPIO und Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-motor/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-motor-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 GPIO and motor timing · CrispLogo",
+      "de": "CrispLib micro:bit V2 GPIO und Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-motor/logo.hex",
+      "intro": "crisplib-microbit-v2-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-motor-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 GPIO and motor timing · Cowgol",
+      "de": "CrispLib micro:bit V2 GPIO und Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-motor/cowgol.hex",
+      "intro": "crisplib-microbit-v2-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-gpio-motor-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 GPIO and motor timing · ACK Pascal",
+      "de": "CrispLib micro:bit V2 GPIO und Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "rom": "crisplib-microbit-v2-gpio-motor/pascal.hex",
+      "intro": "crisplib-microbit-v2-gpio-motor/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-motor-ack-basic",
+    "title": {
+      "en": "CrispLib Z80 GPIO and motor timing · ACK EM BASIC",
+      "de": "CrispLib Z80 GPIO und Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-motor/circuit.json",
+      "rom": "crisplib-z80-gpio-motor/ack-basic.com",
+      "intro": "crisplib-z80-gpio-motor/intro.md",
+      "introDE": "crisplib-z80-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-motor-crispbasic",
+    "title": {
+      "en": "CrispLib Z80 GPIO and motor timing · CrispBASIC",
+      "de": "CrispLib Z80 GPIO und Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-motor/circuit.json",
+      "rom": "crisplib-z80-gpio-motor/crispbasic.com",
+      "intro": "crisplib-z80-gpio-motor/intro.md",
+      "introDE": "crisplib-z80-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-motor-logo",
+    "title": {
+      "en": "CrispLib Z80 GPIO and motor timing · CrispLogo",
+      "de": "CrispLib Z80 GPIO und Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-motor/circuit.json",
+      "rom": "crisplib-z80-gpio-motor/logo.com",
+      "intro": "crisplib-z80-gpio-motor/intro.md",
+      "introDE": "crisplib-z80-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-motor-cowgol",
+    "title": {
+      "en": "CrispLib Z80 GPIO and motor timing · Cowgol",
+      "de": "CrispLib Z80 GPIO und Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-motor/circuit.json",
+      "rom": "crisplib-z80-gpio-motor/cowgol.com",
+      "intro": "crisplib-z80-gpio-motor/intro.md",
+      "introDE": "crisplib-z80-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-gpio-motor-pascal",
+    "title": {
+      "en": "CrispLib Z80 GPIO and motor timing · ACK Pascal",
+      "de": "CrispLib Z80 GPIO und Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio-motor/circuit.json",
+      "rom": "crisplib-z80-gpio-motor/pascal.com",
+      "intro": "crisplib-z80-gpio-motor/intro.md",
+      "introDE": "crisplib-z80-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

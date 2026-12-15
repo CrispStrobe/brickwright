@@ -567,13 +567,11 @@ needs a compatible wiring, pin budget, and firmware image.
   workbench. All 15 new board and language routes have a wired replay,
   including held-button, PWM-timer and motor-timer tests.
   [GPIO and motor results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#gpio-and-motor-timing-on-uno-nano-and-65c02)
-- [ ] Extend the combined GPIO and motor workbench to micro:bit V2,
-  STC89C52RC and Z80/CP/M. Review timer and pin sharing for LED PWM
-  and motor enable on each board.
-  A route is complete when all five languages open its schematic and
-  verify button input, LED current and PWM, both motor directions,
-  brake, and coast in one wired simulator run. Keep the existing
-  standalone cards for single-device lessons.
+- [x] Extend the combined GPIO and motor workbench to micro:bit V2,
+  STC89C52RC and Z80/CP/M. The shared card now has all ten board
+  choices in five languages. The 15 added routes passed normal and
+  held-button wired replays, with three edited CrispBASIC ZIPs.
+  [GPIO and motor results for the three boards](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#gpio-and-motor-timing-across-ten-board-choices)
 - [ ] Extend the combined I²C peripherals, I²C sensor snapshots, and
   mixed SPI/I²C workbenches. Verify address and voltage compatibility,
   bus recovery, and each display or sensor result. Add a chip and

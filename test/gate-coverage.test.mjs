@@ -111,6 +111,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-circuit.mjs': "manual/local: CrispLib Circuit integration probe. Requires the packaged CrispLib circuit assets. `node scripts/verify-crisplib-circuit.mjs`.",
     'verify-crisplib-spi-sensors-firmware.mjs': "manual/local: CrispLib SPI sensor firmware against the simulated parts. Requires a locally built firmware image. `node scripts/verify-crisplib-spi-sensors-firmware.mjs`.",
     'verify-crisplib-bmp-servo-firmware.mjs': "manual/local: CrispLib BMP sensor and servo firmware on the simulated Pico. Requires a locally built UF2. `node scripts/verify-crisplib-bmp-servo-firmware.mjs FIRMWARE.uf2`.",
+    'verify-crisplib-gpio-motor-wired.mjs': 'manual/local: wired micro:bit V2, STC89 and Z80 GPIO and motor replays with a supplied native image. See docs/CRISPLIB-CIRCUIT-QUALIFICATION.md.',
     'verify-crisplib-gpio-motor-firmware.mjs': "manual/local: CrispLib GPIO motor firmware on the simulated Pico. Requires a locally built UF2. `node scripts/verify-crisplib-gpio-motor-firmware.mjs FIRMWARE.uf2`.",
     'verify-crisplib-i2c-firmware.mjs': "manual/local: CrispLib I2C firmware scenarios on the simulated Pico. Requires a locally built UF2. `node scripts/verify-crisplib-i2c-firmware.mjs FIRMWARE.uf2 [SCENARIO ...]`.",
     'verify-crisplib-sensor-firmware.mjs': "manual/local: CrispLib sensor firmware on the simulated Pico. Requires a locally built UF2. `node scripts/verify-crisplib-sensor-firmware.mjs FIRMWARE.uf2`.",

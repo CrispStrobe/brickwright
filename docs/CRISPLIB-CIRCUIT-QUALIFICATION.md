@@ -3171,3 +3171,20 @@ opened the intended firmware and schematic in Chromium. Three
 edited CrispBASIC ZIPs rebuilt and replayed after firmware import.
 [Wiring and programs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/gpio-motor-workbench.md) ·
 [Firmware hashes and results](https://github.com/CrispStrobe/CrispLib/blob/main/reports/gpio-motor-workbench-qualification.md)
+
+### GPIO and motor timing across ten board choices
+
+Micro:bit V2, STC89C52RC and Z80/CP/M now run the combined Circuit
+lesson in all five languages. Each new route passed a normal replay
+and a held-button replay. The checks covered LED current and pulse
+width, both motor directions, brake, coast, idle enable, and enable
+during direction changes. An edited CrispBASIC project rebuilt and
+replayed on each of the three boards.
+
+The STC89 fixture inverts P1.6 so the high reset state holds the
+bridge disabled. The compact program uses three 25% duty pulses.
+The Cowgol image occupies 8,161 bytes of flash. The Z80 port shares
+the output latch while preserving each device's bits. All 50 choices
+opened the intended circuit and image in Chromium.
+[Wiring and language sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/gpio-motor-workbench.md) ·
+[Firmware hashes and simulator results](https://github.com/CrispStrobe/CrispLib/blob/main/reports/gpio-motor-ten-boards-qualification.md)

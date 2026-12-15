@@ -1,0 +1,411 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "params": {},
+      "terminals": [
+        "vcc"
+      ],
+      "x": 80,
+      "y": 75
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "params": {},
+      "terminals": [
+        "gnd"
+      ],
+      "x": 80,
+      "y": 350
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "params": {
+        "device": "stc89c52rc"
+      },
+      "terminals": [
+        "P1.4",
+        "P1.5",
+        "P1.6",
+        "P1.0",
+        "P1.7"
+      ],
+      "x": 250,
+      "y": 180
+    },
+    {
+      "id": "bridge",
+      "kind": "h_bridge",
+      "params": {},
+      "terminals": [
+        "vcc",
+        "gnd",
+        "en1",
+        "in1",
+        "in2",
+        "out1",
+        "out2",
+        "en2",
+        "in3",
+        "in4",
+        "out3",
+        "out4"
+      ],
+      "x": 480,
+      "y": 180
+    },
+    {
+      "id": "motor",
+      "kind": "dc_motor",
+      "params": {
+        "J": 1e-05,
+        "friction": 0.0002
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 700,
+      "y": 180
+    },
+    {
+      "id": "button",
+      "kind": "button",
+      "params": {
+        "bounceMs": 12,
+        "bounces": 4,
+        "bounceSeed": 123
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 490,
+      "y": 590
+    },
+    {
+      "id": "pullup",
+      "kind": "resistor",
+      "params": {
+        "ohms": 10000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 340,
+      "y": 360
+    },
+    {
+      "id": "invert",
+      "kind": "74hc04",
+      "x": 450,
+      "y": 425,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "1a",
+        "1y",
+        "2a",
+        "3a",
+        "4a",
+        "5a",
+        "6a"
+      ],
+      "params": {}
+    },
+    {
+      "id": "ledR",
+      "kind": "resistor",
+      "x": 610,
+      "y": 325,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led",
+      "kind": "led",
+      "x": 725,
+      "y": 375,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "green",
+        "vForward": 2.1
+      }
+    },
+    {
+      "id": "enablePull",
+      "kind": "resistor",
+      "x": 160,
+      "y": 110,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "from": "VCC",
+      "fromTerminal": "vcc",
+      "to": "bridge",
+      "toTerminal": "vcc"
+    },
+    {
+      "from": "GND",
+      "fromTerminal": "gnd",
+      "to": "bridge",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "GND",
+      "fromTerminal": "gnd",
+      "to": "bridge",
+      "toTerminal": "en2"
+    },
+    {
+      "from": "GND",
+      "fromTerminal": "gnd",
+      "to": "bridge",
+      "toTerminal": "in3"
+    },
+    {
+      "from": "GND",
+      "fromTerminal": "gnd",
+      "to": "bridge",
+      "toTerminal": "in4"
+    },
+    {
+      "from": "invert",
+      "fromTerminal": "2y",
+      "to": "bridge",
+      "toTerminal": "en1"
+    },
+    {
+      "from": "MCU",
+      "fromTerminal": "P1.4",
+      "to": "bridge",
+      "toTerminal": "in1"
+    },
+    {
+      "from": "MCU",
+      "fromTerminal": "P1.5",
+      "to": "bridge",
+      "toTerminal": "in2"
+    },
+    {
+      "from": "bridge",
+      "fromTerminal": "out1",
+      "to": "motor",
+      "toTerminal": "a"
+    },
+    {
+      "from": "bridge",
+      "fromTerminal": "out2",
+      "to": "motor",
+      "toTerminal": "b"
+    },
+    {
+      "id": "VCC-vcc-pullup-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullup",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "pullup-b-MCU-P1.0",
+      "from": {
+        "part": "pullup",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "MCU",
+        "terminal": "P1.0"
+      }
+    },
+    {
+      "id": "MCU-0-button-a",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.0"
+      },
+      "to": {
+        "part": "button",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "button-b-GND-gnd",
+      "from": {
+        "part": "button",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "VCC-vcc-invert-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "MCU-P1.7-invert-1a",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "1a"
+      }
+    },
+    {
+      "id": "VCC-vcc-ledR-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "ledR",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "ledR-b-led-anode",
+      "from": {
+        "part": "ledR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "led-cathode-invert-1y",
+      "from": {
+        "part": "led",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "1y"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-3a",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "3a"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-4a",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "4a"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-5a",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "5a"
+      }
+    },
+    {
+      "id": "GND-gnd-invert-6a",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "6a"
+      }
+    },
+    {
+      "id": "MCU-P1.6-invert-2a",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "2a"
+      }
+    },
+    {
+      "id": "VCC-vcc-enablePull-a",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "enablePull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "enablePull-b-invert-2a",
+      "from": {
+        "part": "enablePull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "invert",
+        "terminal": "2a"
+      }
+    }
+  ]
+}

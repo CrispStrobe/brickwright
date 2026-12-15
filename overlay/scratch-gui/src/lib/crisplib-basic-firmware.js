@@ -156,6 +156,7 @@ const extendedBasicGpioLessons = [
 const basicGpioBench = lesson => lesson === 'button-led' ? 'gpio' : lesson;
 
 const microbitProfiles = [
+    {scenario: 'gpio-motor', ...profileLabels('micro:bit V2', 'gpio-motor')},
     ...['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => ({
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario))
@@ -165,7 +166,8 @@ const microbitProfiles = [
     }))
 ].map(({scenario, ...labels}) => ({
     id: `microbit-v2-${scenario}`, group: 'microbit-v2', ...labels,
-    fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
+    fixture: `crisplib-microbit-v2-${scenario}/circuit.json`,
+    args: ['build', scenario === 'gpio-motor' ? 'gpio-motor-workbench' : scenario], extension: 'hex'
 }));
 
 const stm32Profiles = [
@@ -224,6 +226,7 @@ const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Na
 const stc89Profiles = [
     ['button-led', 'Button and LED', 'Taster und LED', 'gpio-motor'],
     ['l293d', 'L293D motor', 'L293D-Motor', 'gpio-motor'],
+    ['gpio-motor', 'GPIO, button, LED PWM and motor', 'GPIO, Taster, LED-PWM und Motor', 'gpio-motor-workbench'],
     ['shift-registers', 'Shift registers and seven-segment digit', 'Schieberegister und Siebensegmentanzeige'],
     ['gpio-peripherals', 'Shift registers, seven-segment digit and TMP36', 'Schieberegister, Siebensegmentanzeige und TMP36'],
     ...standaloneBasicGpioLessons,
@@ -246,7 +249,7 @@ const stc89Profiles = [
 const retroDisplays = ['lcd20', 'oled-text', 'sh1106-text'];
 
 const z80Profiles = [
-    ...['gpio-peripherals', 'keypad', 'servo', 'bmp280', ...retroDisplays].map(scenario => ({
+    ...['gpio-motor', 'gpio-peripherals', 'keypad', 'servo', 'bmp280', ...retroDisplays].map(scenario => ({
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario))
     })),

@@ -16256,6 +16256,111 @@
       "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
       "artwork": "a3ba34d38a2329ce2495c59197d40d83e2b7875740499feb5d3b1dc0cd4ab344.svg",
       "bytes": 68638
+    },
+    "crisplib-microbit-v2-gpio-motor-ack-basic": {
+      "source": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "input": "20c4fbb047710cccdd6fc2c139d90ceb2d95fa3cf169e5fff33fb2375e5372a0",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "8a2deaf5dbcf9985eb185de6a4e8528dc8d36e22c8f4a16fd340069c3f5c542c.svg",
+      "bytes": 12226
+    },
+    "crisplib-microbit-v2-gpio-motor-cowgol": {
+      "source": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "input": "20c4fbb047710cccdd6fc2c139d90ceb2d95fa3cf169e5fff33fb2375e5372a0",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "8a2deaf5dbcf9985eb185de6a4e8528dc8d36e22c8f4a16fd340069c3f5c542c.svg",
+      "bytes": 12226
+    },
+    "crisplib-microbit-v2-gpio-motor-crispbasic": {
+      "source": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "input": "20c4fbb047710cccdd6fc2c139d90ceb2d95fa3cf169e5fff33fb2375e5372a0",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "8a2deaf5dbcf9985eb185de6a4e8528dc8d36e22c8f4a16fd340069c3f5c542c.svg",
+      "bytes": 12226
+    },
+    "crisplib-microbit-v2-gpio-motor-logo": {
+      "source": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "input": "20c4fbb047710cccdd6fc2c139d90ceb2d95fa3cf169e5fff33fb2375e5372a0",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "8a2deaf5dbcf9985eb185de6a4e8528dc8d36e22c8f4a16fd340069c3f5c542c.svg",
+      "bytes": 12226
+    },
+    "crisplib-microbit-v2-gpio-motor-pascal": {
+      "source": "crisplib-microbit-v2-gpio-motor/circuit.json",
+      "input": "20c4fbb047710cccdd6fc2c139d90ceb2d95fa3cf169e5fff33fb2375e5372a0",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "8a2deaf5dbcf9985eb185de6a4e8528dc8d36e22c8f4a16fd340069c3f5c542c.svg",
+      "bytes": 12226
+    },
+    "crisplib-stc89-gpio-motor-ack-basic": {
+      "source": "crisplib-stc89-gpio-motor/circuit.json",
+      "input": "20b3ca9ab74ff645f619f437340f690224e96c50124025f41b41ea106f83e55e",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5bd5eecaadab71b1b5bc66c260b3c1dc8321fb8db1c23ea01db11deea5005dd7.svg",
+      "bytes": 14946
+    },
+    "crisplib-stc89-gpio-motor-cowgol": {
+      "source": "crisplib-stc89-gpio-motor/circuit.json",
+      "input": "20b3ca9ab74ff645f619f437340f690224e96c50124025f41b41ea106f83e55e",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5bd5eecaadab71b1b5bc66c260b3c1dc8321fb8db1c23ea01db11deea5005dd7.svg",
+      "bytes": 14946
+    },
+    "crisplib-stc89-gpio-motor-crispbasic": {
+      "source": "crisplib-stc89-gpio-motor/circuit.json",
+      "input": "20b3ca9ab74ff645f619f437340f690224e96c50124025f41b41ea106f83e55e",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5bd5eecaadab71b1b5bc66c260b3c1dc8321fb8db1c23ea01db11deea5005dd7.svg",
+      "bytes": 14946
+    },
+    "crisplib-stc89-gpio-motor-logo": {
+      "source": "crisplib-stc89-gpio-motor/circuit.json",
+      "input": "20b3ca9ab74ff645f619f437340f690224e96c50124025f41b41ea106f83e55e",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5bd5eecaadab71b1b5bc66c260b3c1dc8321fb8db1c23ea01db11deea5005dd7.svg",
+      "bytes": 14946
+    },
+    "crisplib-stc89-gpio-motor-pascal": {
+      "source": "crisplib-stc89-gpio-motor/circuit.json",
+      "input": "20b3ca9ab74ff645f619f437340f690224e96c50124025f41b41ea106f83e55e",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5bd5eecaadab71b1b5bc66c260b3c1dc8321fb8db1c23ea01db11deea5005dd7.svg",
+      "bytes": 14946
+    },
+    "crisplib-z80-gpio-motor-ack-basic": {
+      "source": "crisplib-z80-gpio-motor/circuit.json",
+      "input": "e9e8914ec8e54de7e64b15be1e67b6b73a0705dd5c27bbb22905afcb2d4c5db6",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "22fb0d23666925f6e29859dd19eaf6604aa757f46357c7ae58a30602626225b5.svg",
+      "bytes": 82430
+    },
+    "crisplib-z80-gpio-motor-cowgol": {
+      "source": "crisplib-z80-gpio-motor/circuit.json",
+      "input": "e9e8914ec8e54de7e64b15be1e67b6b73a0705dd5c27bbb22905afcb2d4c5db6",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "22fb0d23666925f6e29859dd19eaf6604aa757f46357c7ae58a30602626225b5.svg",
+      "bytes": 82430
+    },
+    "crisplib-z80-gpio-motor-crispbasic": {
+      "source": "crisplib-z80-gpio-motor/circuit.json",
+      "input": "e9e8914ec8e54de7e64b15be1e67b6b73a0705dd5c27bbb22905afcb2d4c5db6",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "22fb0d23666925f6e29859dd19eaf6604aa757f46357c7ae58a30602626225b5.svg",
+      "bytes": 82430
+    },
+    "crisplib-z80-gpio-motor-logo": {
+      "source": "crisplib-z80-gpio-motor/circuit.json",
+      "input": "e9e8914ec8e54de7e64b15be1e67b6b73a0705dd5c27bbb22905afcb2d4c5db6",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "22fb0d23666925f6e29859dd19eaf6604aa757f46357c7ae58a30602626225b5.svg",
+      "bytes": 82430
+    },
+    "crisplib-z80-gpio-motor-pascal": {
+      "source": "crisplib-z80-gpio-motor/circuit.json",
+      "input": "e9e8914ec8e54de7e64b15be1e67b6b73a0705dd5c27bbb22905afcb2d4c5db6",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "22fb0d23666925f6e29859dd19eaf6604aa757f46357c7ae58a30602626225b5.svg",
+      "bytes": 82430
     }
   }
 }
