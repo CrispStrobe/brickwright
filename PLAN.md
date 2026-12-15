@@ -511,9 +511,12 @@ the ten current board profiles. Apply the same picker and schematic
 checks to the continuous button and combined lessons. Each combination
 needs a compatible wiring, pin budget, and firmware image.
 
-- [ ] Extend the continuous button and LED, currently on micro:bit V2
-  and STC89. Verify repeatable press and release transitions, actual LED
-  current, and released outputs when simulation stops.
+- [x] Extend the continuous button and LED to all ten board choices.
+  Verified 200 wired cases across the eight new boards and five
+  languages, all 50 chip and language picker choices, and eight
+  edited CrispBASIC export round trips. The replay measured LED current
+  and verified power-off while the LED was lit.
+  [Continuous button results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#continuous-button-and-led-across-ten-board-choices)
 - [ ] Extend the combined GPIO and motor, shift-registers, and digital
   and analog workbenches. Verify their individual signals and output
   states in one running program. Keep each existing standalone card

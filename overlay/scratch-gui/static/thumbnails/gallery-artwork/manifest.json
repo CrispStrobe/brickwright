@@ -15626,6 +15626,251 @@
       "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
       "artwork": "a487b1996a3a91f0669a4670e03875b0449eb808db85d2ca9a8132113a445047.svg",
       "bytes": 78672
+    },
+    "crisplib-avr-button-led-ack-basic": {
+      "source": "crisplib-avr-gpio/uno.json",
+      "input": "43d4a54268c54b99bb794e4f6426844a01f7aed3ef7734a3f3b393e0eac0478d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "cb21e9b7528fc187c5a03cadce8fc2df741c1caae50ff6ca5a0a3e44f8300aa8.svg",
+      "bytes": 5515
+    },
+    "crisplib-avr-button-led-ack-pascal": {
+      "source": "crisplib-avr-gpio/uno.json",
+      "input": "43d4a54268c54b99bb794e4f6426844a01f7aed3ef7734a3f3b393e0eac0478d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "cb21e9b7528fc187c5a03cadce8fc2df741c1caae50ff6ca5a0a3e44f8300aa8.svg",
+      "bytes": 5515
+    },
+    "crisplib-avr-button-led-cowgol": {
+      "source": "crisplib-avr-gpio/uno.json",
+      "input": "43d4a54268c54b99bb794e4f6426844a01f7aed3ef7734a3f3b393e0eac0478d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "cb21e9b7528fc187c5a03cadce8fc2df741c1caae50ff6ca5a0a3e44f8300aa8.svg",
+      "bytes": 5515
+    },
+    "crisplib-avr-button-led-crispbasic": {
+      "source": "crisplib-avr-gpio/uno.json",
+      "input": "43d4a54268c54b99bb794e4f6426844a01f7aed3ef7734a3f3b393e0eac0478d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "cb21e9b7528fc187c5a03cadce8fc2df741c1caae50ff6ca5a0a3e44f8300aa8.svg",
+      "bytes": 5515
+    },
+    "crisplib-avr-button-led-logo": {
+      "source": "crisplib-avr-gpio/uno.json",
+      "input": "43d4a54268c54b99bb794e4f6426844a01f7aed3ef7734a3f3b393e0eac0478d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "cb21e9b7528fc187c5a03cadce8fc2df741c1caae50ff6ca5a0a3e44f8300aa8.svg",
+      "bytes": 5515
+    },
+    "crisplib-pico-button-led-ack-basic": {
+      "source": "crisplib-pico-gpio/circuit.json",
+      "input": "0baa2c8c84454994bface7ca20a3b577ffe1949393f1a761698c06424785a7fc",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-pico-button-led-cowgol": {
+      "source": "crisplib-pico-gpio/circuit.json",
+      "input": "0baa2c8c84454994bface7ca20a3b577ffe1949393f1a761698c06424785a7fc",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-pico-button-led-crispbasic": {
+      "source": "crisplib-pico-gpio/circuit.json",
+      "input": "0baa2c8c84454994bface7ca20a3b577ffe1949393f1a761698c06424785a7fc",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-pico-button-led-logo": {
+      "source": "crisplib-pico-gpio/circuit.json",
+      "input": "0baa2c8c84454994bface7ca20a3b577ffe1949393f1a761698c06424785a7fc",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-pico-button-led-pascal": {
+      "source": "crisplib-pico-gpio/circuit.json",
+      "input": "0baa2c8c84454994bface7ca20a3b577ffe1949393f1a761698c06424785a7fc",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-pico2-button-led-ack-basic": {
+      "source": "crisplib-pico2-gpio/circuit.json",
+      "input": "7d27bdca0602bd84e0ae3e60e3fc8396574cbea5d4a9e34380ccdc8bd89b28a1",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-pico2-button-led-cowgol": {
+      "source": "crisplib-pico2-gpio/circuit.json",
+      "input": "7d27bdca0602bd84e0ae3e60e3fc8396574cbea5d4a9e34380ccdc8bd89b28a1",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-pico2-button-led-crispbasic": {
+      "source": "crisplib-pico2-gpio/circuit.json",
+      "input": "7d27bdca0602bd84e0ae3e60e3fc8396574cbea5d4a9e34380ccdc8bd89b28a1",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-pico2-button-led-logo": {
+      "source": "crisplib-pico2-gpio/circuit.json",
+      "input": "7d27bdca0602bd84e0ae3e60e3fc8396574cbea5d4a9e34380ccdc8bd89b28a1",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-pico2-button-led-pascal": {
+      "source": "crisplib-pico2-gpio/circuit.json",
+      "input": "7d27bdca0602bd84e0ae3e60e3fc8396574cbea5d4a9e34380ccdc8bd89b28a1",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "3b5da5d4fc6bdffdb87b968cfbd34ee88d9084dd51b4800cdf25adac5631989d.svg",
+      "bytes": 5522
+    },
+    "crisplib-stm32-button-led-ack-basic": {
+      "source": "crisplib-stm32-gpio/circuit.json",
+      "input": "d44d3cae491ad1b0cee858f9a3bb60c3195dd04074a5b20e7fd2c6c6f102a8e4",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "365236b960a0441a39274ec05294147895a7000499cf7575505a6ec5458dbbbb.svg",
+      "bytes": 5890
+    },
+    "crisplib-stm32-button-led-cowgol": {
+      "source": "crisplib-stm32-gpio/circuit.json",
+      "input": "d44d3cae491ad1b0cee858f9a3bb60c3195dd04074a5b20e7fd2c6c6f102a8e4",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "365236b960a0441a39274ec05294147895a7000499cf7575505a6ec5458dbbbb.svg",
+      "bytes": 5890
+    },
+    "crisplib-stm32-button-led-crispbasic": {
+      "source": "crisplib-stm32-gpio/circuit.json",
+      "input": "d44d3cae491ad1b0cee858f9a3bb60c3195dd04074a5b20e7fd2c6c6f102a8e4",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "365236b960a0441a39274ec05294147895a7000499cf7575505a6ec5458dbbbb.svg",
+      "bytes": 5890
+    },
+    "crisplib-stm32-button-led-logo": {
+      "source": "crisplib-stm32-gpio/circuit.json",
+      "input": "d44d3cae491ad1b0cee858f9a3bb60c3195dd04074a5b20e7fd2c6c6f102a8e4",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "365236b960a0441a39274ec05294147895a7000499cf7575505a6ec5458dbbbb.svg",
+      "bytes": 5890
+    },
+    "crisplib-stm32-button-led-pascal": {
+      "source": "crisplib-stm32-gpio/circuit.json",
+      "input": "d44d3cae491ad1b0cee858f9a3bb60c3195dd04074a5b20e7fd2c6c6f102a8e4",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "365236b960a0441a39274ec05294147895a7000499cf7575505a6ec5458dbbbb.svg",
+      "bytes": 5890
+    },
+    "crisplib-stm32g030-button-led-ack-basic": {
+      "source": "crisplib-stm32g030-gpio/circuit.json",
+      "input": "91b34c30ad75a423952b09c9a6eb93fa67f658d31ab77eb5e42a9ad1b00143ac",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "764f7a59ef52a3ba77a95d25d22f3eba739875f47e6e2010a939ba3a71355d3c.svg",
+      "bytes": 5888
+    },
+    "crisplib-stm32g030-button-led-cowgol": {
+      "source": "crisplib-stm32g030-gpio/circuit.json",
+      "input": "91b34c30ad75a423952b09c9a6eb93fa67f658d31ab77eb5e42a9ad1b00143ac",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "764f7a59ef52a3ba77a95d25d22f3eba739875f47e6e2010a939ba3a71355d3c.svg",
+      "bytes": 5888
+    },
+    "crisplib-stm32g030-button-led-crispbasic": {
+      "source": "crisplib-stm32g030-gpio/circuit.json",
+      "input": "91b34c30ad75a423952b09c9a6eb93fa67f658d31ab77eb5e42a9ad1b00143ac",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "764f7a59ef52a3ba77a95d25d22f3eba739875f47e6e2010a939ba3a71355d3c.svg",
+      "bytes": 5888
+    },
+    "crisplib-stm32g030-button-led-logo": {
+      "source": "crisplib-stm32g030-gpio/circuit.json",
+      "input": "91b34c30ad75a423952b09c9a6eb93fa67f658d31ab77eb5e42a9ad1b00143ac",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "764f7a59ef52a3ba77a95d25d22f3eba739875f47e6e2010a939ba3a71355d3c.svg",
+      "bytes": 5888
+    },
+    "crisplib-stm32g030-button-led-pascal": {
+      "source": "crisplib-stm32g030-gpio/circuit.json",
+      "input": "91b34c30ad75a423952b09c9a6eb93fa67f658d31ab77eb5e42a9ad1b00143ac",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "764f7a59ef52a3ba77a95d25d22f3eba739875f47e6e2010a939ba3a71355d3c.svg",
+      "bytes": 5888
+    },
+    "crisplib-via-button-led-ack-basic": {
+      "source": "crisplib-via-gpio/circuit.json",
+      "input": "c8e8026e112f7da1745153b01ba36cca8f8a5643d693c6b34a4b65694fb00c40",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "c34a13377ec7da08f0c874d3ade47101d17361341da3c5c41c9c50318f090b33.svg",
+      "bytes": 61078
+    },
+    "crisplib-via-button-led-cowgol": {
+      "source": "crisplib-via-gpio/circuit.json",
+      "input": "c8e8026e112f7da1745153b01ba36cca8f8a5643d693c6b34a4b65694fb00c40",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "c34a13377ec7da08f0c874d3ade47101d17361341da3c5c41c9c50318f090b33.svg",
+      "bytes": 61078
+    },
+    "crisplib-via-button-led-crispbasic": {
+      "source": "crisplib-via-gpio/circuit.json",
+      "input": "c8e8026e112f7da1745153b01ba36cca8f8a5643d693c6b34a4b65694fb00c40",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "c34a13377ec7da08f0c874d3ade47101d17361341da3c5c41c9c50318f090b33.svg",
+      "bytes": 61078
+    },
+    "crisplib-via-button-led-logo": {
+      "source": "crisplib-via-gpio/circuit.json",
+      "input": "c8e8026e112f7da1745153b01ba36cca8f8a5643d693c6b34a4b65694fb00c40",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "c34a13377ec7da08f0c874d3ade47101d17361341da3c5c41c9c50318f090b33.svg",
+      "bytes": 61078
+    },
+    "crisplib-via-button-led-pascal": {
+      "source": "crisplib-via-gpio/circuit.json",
+      "input": "c8e8026e112f7da1745153b01ba36cca8f8a5643d693c6b34a4b65694fb00c40",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "c34a13377ec7da08f0c874d3ade47101d17361341da3c5c41c9c50318f090b33.svg",
+      "bytes": 61078
+    },
+    "crisplib-z80-button-led-ack-basic": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "eeddff0dd0324d3ed6d66ac124d00dd69290e7267f3b34863d5f55efb209c0e3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
+    },
+    "crisplib-z80-button-led-cowgol": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "eeddff0dd0324d3ed6d66ac124d00dd69290e7267f3b34863d5f55efb209c0e3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
+    },
+    "crisplib-z80-button-led-crispbasic": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "eeddff0dd0324d3ed6d66ac124d00dd69290e7267f3b34863d5f55efb209c0e3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
+    },
+    "crisplib-z80-button-led-logo": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "eeddff0dd0324d3ed6d66ac124d00dd69290e7267f3b34863d5f55efb209c0e3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
+    },
+    "crisplib-z80-button-led-pascal": {
+      "source": "crisplib-z80-gpio/circuit.json",
+      "input": "eeddff0dd0324d3ed6d66ac124d00dd69290e7267f3b34863d5f55efb209c0e3",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "a38b9d0e148a597495ce69ffcd1ae0db51ac89c7077a27e3ed17ccb9f9d7f0b2.svg",
+      "bytes": 74863
     }
   }
 }

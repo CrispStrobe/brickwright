@@ -147,6 +147,11 @@ const standaloneBasicGpioLessons = [
     ['pwm-stop', 'LED PWM stop', 'LED-PWM-Stopp']
 ];
 
+const extendedBasicGpioLessons = [
+    ...standaloneBasicGpioLessons, ['button-led', 'Continuous button and LED', 'Taster und LED im Dauerbetrieb']
+];
+const basicGpioBench = lesson => lesson === 'button-led' ? 'gpio' : lesson;
+
 const microbitProfiles = [
     ...['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => ({
         scenario,
@@ -168,12 +173,12 @@ const stm32Profiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels(name) : profileLabels(name, scenario))
     })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'), ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors.filter(([scenario]) => scenario !== 'tcs34725'), ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
         scenario, label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
     id: `${board}-${scenario}`, ...labels, group: 'stm32f030',
-    fixture: `crisplib-${fixture}-${scenario}/circuit.json`,
+    fixture: `crisplib-${fixture}-${basicGpioBench(scenario)}/circuit.json`,
     args: [scenario, 'build', board], extension: 'bin'
 })));
 
@@ -183,11 +188,11 @@ const picoDeviceProfiles = [
 ].flatMap(([board, name, extension]) => [
     ...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices,
     ...standaloneGpioDevices,
-    ...standaloneBasicGpioLessons
+    ...extendedBasicGpioLessons
 ].map(([scenario, label, labelDe]) => ({
     id: `${board}-${scenario}`, group: 'rp2040',
     label: `${name} · ${label}`, labelDe: `${name} · ${labelDe}`,
-    fixture: `crisplib-${board}-${scenario}/circuit.json`, args: [scenario, 'build', board], extension
+    fixture: `crisplib-${board}-${basicGpioBench(scenario)}/circuit.json`, args: [scenario, 'build', board], extension
 })));
 
 
@@ -204,13 +209,13 @@ const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Na
             scenario,
             ...profileLabels(name, scenario, nameDe)
         })),
-        ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneGpioDevices, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => ({
+        ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneGpioDevices, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
             scenario,
             label: `${name} · ${label}`, labelDe: `${nameDe ?? name} · ${labelDe}`
         }))
     ].map(({scenario, ...labels}) => ({
         id: `avr-${board}-${scenario}`, group: 'atmega328p', ...labels,
-        fixture: `crisplib-avr-${scenario}/${board}.json`, args: ['build', scenario], extension: 'hex'
+        fixture: `crisplib-avr-${basicGpioBench(scenario)}/${board}.json`, args: ['build', scenario], extension: 'hex'
     })));
 
 const stc89Profiles = [
@@ -241,24 +246,24 @@ const z80Profiles = [
         scenario,
         ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario))
     })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => ({
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
         scenario, label: `Z80/CP/M · ${label}`, labelDe: `Z80/CP/M · ${labelDe}`
     }))
 ].map(({scenario, ...labels}) => ({
     id: `z80-${scenario}`, group: 'z80-latch', builder: 'z80-circuit', ...labels,
-    fixture: `crisplib-z80-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'com'
+    fixture: `crisplib-z80-${basicGpioBench(scenario)}/circuit.json`, args: [scenario, 'build'], extension: 'com'
 }));
 
 const viaProfiles = [
     ['servo', profileLabels('65C02 with W65C22', 'servo', '65C02 mit W65C22')],
     ['gpio-peripherals', shiftAdcLabels('65C02 with W65C22')],
     ['keypad', profileLabels('65C02 with W65C22', 'keypad', '65C02 mit W65C22')],
-    ...[...standaloneShiftAdcDevices, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => [
+    ...[...standaloneShiftAdcDevices, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => [
         scenario, {label: `65C02 with W65C22 · ${label}`, labelDe: `65C02 mit W65C22 · ${labelDe}`}
     ])
 ].map(([scenario, labels]) => ({
     id: `via-${scenario}`, group: 'w65c22', builder: 'w65c22-gpio-peripherals', ...labels,
-    fixture: `crisplib-via-${scenario}/circuit.json`, args: ['build', scenario], extension: 'rom'
+    fixture: `crisplib-via-${basicGpioBench(scenario)}/circuit.json`, args: ['build', scenario], extension: 'rom'
 }));
 
 export const crispBasicFirmwareProfiles = Object.freeze([

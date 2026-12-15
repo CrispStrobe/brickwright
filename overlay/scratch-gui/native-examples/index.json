@@ -28945,5 +28945,652 @@
       "intro": "crisplib-z80-bmp280/intro.md",
       "introDE": "crisplib-z80-bmp280/intro.de.md"
     }
+  },
+  {
+    "id": "crisplib-avr-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispBASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-button-led/crispbasic.hex",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-button-led-logo",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispLogo",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-button-led/logo.hex",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-button-led-cowgol",
+    "title": {
+      "en": "CrispLib Continuous button and LED · Cowgol",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-button-led/cowgol.hex",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK EM BASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-button-led/ack-basic.hex",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-button-led-ack-pascal",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK Pascal",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio/uno.json",
+      "arduino-nano": "crisplib-avr-gpio/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio/uno.json",
+      "rom": "crisplib-avr-button-led/ack-pascal.hex",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK EM BASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-button-led/ack-basic.uf2",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispBASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-button-led/crispbasic.uf2",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-button-led-logo",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispLogo",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-button-led/logo.uf2",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-button-led-cowgol",
+    "title": {
+      "en": "CrispLib Continuous button and LED · Cowgol",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-button-led/cowgol.uf2",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-button-led-pascal",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK Pascal",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-gpio/circuit.json",
+      "rom": "crisplib-pico-button-led/pascal.uf2",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico2-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK EM BASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-button-led/ack-basic.elf",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispBASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-button-led/crispbasic.elf",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-button-led-logo",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispLogo",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-button-led/logo.elf",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-button-led-cowgol",
+    "title": {
+      "en": "CrispLib Continuous button and LED · Cowgol",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-button-led/cowgol.elf",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-button-led-pascal",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK Pascal",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "pico2",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico2-gpio/circuit.json",
+      "rom": "crisplib-pico2-button-led/pascal.elf",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-stm32-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK EM BASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-button-led/ack-basic.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispBASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-button-led/crispbasic.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-button-led-logo",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispLogo",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-button-led/logo.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-button-led-cowgol",
+    "title": {
+      "en": "CrispLib Continuous button and LED · Cowgol",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-button-led/cowgol.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-button-led-pascal",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK Pascal",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio/circuit.json",
+      "rom": "crisplib-stm32-button-led/pascal.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK EM BASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-button-led/ack-basic.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispBASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-button-led/crispbasic.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-button-led-logo",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispLogo",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-button-led/logo.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-button-led-cowgol",
+    "title": {
+      "en": "CrispLib Continuous button and LED · Cowgol",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-button-led/cowgol.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-button-led-pascal",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK Pascal",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio/circuit.json",
+      "rom": "crisplib-stm32g030-button-led/pascal.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK EM BASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-button-led/ack-basic.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispBASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-button-led/crispbasic.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-button-led-logo",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispLogo",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-button-led/logo.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-button-led-cowgol",
+    "title": {
+      "en": "CrispLib Continuous button and LED · Cowgol",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-button-led/cowgol.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-button-led-pascal",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK Pascal",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio/circuit.json",
+      "rom": "crisplib-via-button-led/pascal.bin",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-z80-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK EM BASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-button-led/ack-basic.com",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispBASIC",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-button-led/crispbasic.com",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-button-led-logo",
+    "title": {
+      "en": "CrispLib Continuous button and LED · CrispLogo",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-button-led/logo.com",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-button-led-cowgol",
+    "title": {
+      "en": "CrispLib Continuous button and LED · Cowgol",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-button-led/cowgol.com",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-button-led-pascal",
+    "title": {
+      "en": "CrispLib Continuous button and LED · ACK Pascal",
+      "de": "CrispLib Taster und LED im Dauerbetrieb · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-gpio/circuit.json",
+      "rom": "crisplib-z80-button-led/pascal.com",
+      "intro": "crisplib-continuous-button/intro.md",
+      "introDE": "crisplib-continuous-button/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

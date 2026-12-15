@@ -378,10 +378,24 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         }
     }
     const continuousButton = cardsById.get('crisplib-button-led');
+    const continuousBenches = {
+        'arduino-uno': 'crisplib-avr-gpio/uno.json',
+        'arduino-nano': 'crisplib-avr-gpio/nano.json',
+        pico: 'crisplib-pico-gpio/circuit.json',
+        pico2: 'crisplib-pico2-gpio/circuit.json',
+        stm32f030: 'crisplib-stm32-gpio/circuit.json',
+        stm32g030: 'crisplib-stm32g030-gpio/circuit.json',
+        eater6502: 'crisplib-via-gpio/circuit.json',
+        z80: 'crisplib-z80-gpio/circuit.json',
+        microbit: 'crisplib-microbit-v2-button-led/circuit.json',
+        stc89c52rc: 'crisplib-stc89-button-led/circuit.json'
+    };
+    assert.deepEqual(new Set(continuousButton.targets), new Set(Object.keys(continuousBenches)));
     for (const variant of continuousButton.variants) {
-        for (const [device, family] of [['microbit', 'microbit-v2'], ['stc89c52rc', 'stc89']]) {
+        for (const [device, fixture] of Object.entries(continuousBenches)) {
             const route = resolveCrispLibGalleryChoice(continuousButton, {device, variant: variant.id});
-            assert.equal(route.example.files.circuit, `crisplib-${family}-button-led/circuit.json`);
+            assert.equal(resolveExampleBench(route.example, device, route.example.authored).path, fixture);
+            assert.match(route.example.files.rom, /-button-led\//);
         }
     }
     for (const family of ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop']) {

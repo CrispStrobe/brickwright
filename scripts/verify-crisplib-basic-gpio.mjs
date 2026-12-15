@@ -18,16 +18,19 @@ const z80 = platform === 'z80';
 const stc = platform === 'stc89';
 const stm32 = ['stm32f030', 'stm32g030'].includes(platform);
 const lessons = ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop'];
+const continuous = profile === 'button-led' && !stc && !microbit;
+if (!stc && !microbit) lessons.push('button-led');
 assert.ok(path && (avr || via || z80 || stc || microbit || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
     'Usage: node scripts/verify-crisplib-basic-gpio.mjs BOARD LESSON FIRMWARE [CASE ...]');
-const button = profile === 'gpio-input' || profile === 'gpio';
+const button = profile === 'gpio-input' || profile === 'gpio' || continuous;
 const hasLed = profile !== 'gpio-input';
-const cases = ['cold-boot-1', 'cold-boot-2', ...(button ? ['open-button'] : ['open-led'])];
+const cases = ['cold-boot-1', 'cold-boot-2', ...(button ? ['open-button'] : ['open-led']),
+    ...(continuous ? ['open-led', 'power-off-pressed'] : [])];
 assert.ok(requested.every(name => cases.includes(name)), 'Unknown replay case');
 const family = avr ? 'avr' : via ? 'via' : platform === 'stm32f030' ? 'stm32' : platform;
 const circuit = avr ? platform + '.json' : 'circuit.json';
 const fixture = JSON.parse(await readFile(new URL('../overlay/scratch-gui/native-examples/crisplib-' +
-    family + '-' + profile + '/' + circuit, import.meta.url), 'utf8'));
+    family + '-' + (continuous ? 'gpio' : profile) + '/' + circuit, import.meta.url), 'utf8'));
 const firmware = await readFile(path, avr || stc ? 'utf8' : undefined);
 let replay;
 if (avr) replay = avrWiredReplayFactory(firmware);
@@ -48,6 +51,10 @@ async function run(scenario) {
     const data = structuredClone(fixture);
     const openButton = scenario === 'open-button';
     const openLed = scenario === 'open-led';
+    const powerOffPressed = scenario === 'power-off-pressed';
+    const wantedCycles = 3;
+    const interactions = [];
+    let presses = 0;
     if (openButton) data.wires = data.wires.filter(wire => wire.id !== controller + '-' + input.split('.').at(-1).toLowerCase() + '-button-a');
     if (openLed) data.wires = data.wires.filter(wire => wire.id !== 'ledR-b-led-anode');
     const events = {}, edges = [];
@@ -58,22 +65,27 @@ async function run(scenario) {
         traceTimer,
         postCompleteMs: stc && (profile === 'pwm-stop' || profile === 'gpio-output') ? 30 : 0,
         requireInitialization: !z80,
-        complete: openButton ? /^PRESS\r?\n/m : /^GPIO[ -](?:OK|ERROR)\r?\n/m,
-        deadlineMs: via || stc ? (openButton ? 250 : 1000) : (openButton ? 90 : 500),
+        complete: openButton ? /^PRESS\r?\n/m : powerOffPressed ? /^RELEASE\r?\n/m :
+            continuous ? /^(?:PRESS\r?\nPRESSED\r?\nRELEASE\r?\nRELEASED\r?\n){3}PRESS\r?\n/m :
+                /^GPIO[ -](?:OK|ERROR)\r?\n/m,
+        deadlineMs: continuous && !openButton ? (via || z80 ? 2000 : 1000) :
+            via || stc ? (openButton ? 250 : 1000) : (openButton ? 90 : 500),
         wiredPins: [input, outputPin],
         outputs: [input, outputPin],
         inputs: [input, outputPin],
-        runToDeadline: openButton,
+        runToDeadline: openButton || powerOffPressed,
         onSerialLine(board, line) {
             if (line === 'exit 0' || line === '\x04') return;
             events[line] = timeMs(board);
+            if (continuous) interactions.push({line, time: events[line]});
             if (line === 'PRESS') {
+                if (continuous && ++presses > wantedCycles) return;
                 assert.equal(board.readPin(input), 1, 'The released input needs a pull-up');
                 board.setControl('button', 1);
             }
             if (line === 'RELEASE') {
                 if (!hasLed) assert.equal(board.readPin(input), 0, 'The closed switch pulls the input to ground');
-                board.setControl('button', 0);
+                if (!powerOffPressed) board.setControl('button', 0);
             }
         },
         observe: board => name => {
@@ -101,6 +113,25 @@ async function run(scenario) {
         assert.deepEqual(edges, []);
         assert.equal(board.readPin(input), 1);
         return {output, edges, events};
+    }
+    if (continuous) {
+        if (powerOffPressed) {
+            assert.deepEqual(lines, ['PRESS', 'PRESSED', 'RELEASE'], output);
+            assert.deepEqual(edges.map(edge => edge.level), [1]);
+            assert.ok(-board.branchCurrent('led', 'anode') > 0.0005);
+            board.setPower(false);
+            assert.ok(Math.abs(board.branchCurrent('led', 'anode')) < 0.00001);
+            return {output, edges, poweredOff: true};
+        }
+        const eventsPerCycle = ['PRESS', 'PRESSED', 'RELEASE', 'RELEASED'];
+        assert.deepEqual(lines, [...Array.from({length: wantedCycles}, () => eventsPerCycle).flat(), 'PRESS'], output);
+        assert.deepEqual(edges.map(edge => edge.level), Array.from({length: wantedCycles}, () => [1, 0]).flat());
+        for (let cycle = 0; cycle < wantedCycles; cycle++) {
+            const [press, pressed, release, released] = interactions.slice(cycle * 4, cycle * 4 + 4);
+            assert.ok(pressed.time - press.time >= 7.9);
+            assert.ok(released.time - release.time >= 7.9);
+        }
+        return {output, edges, interactions};
     }
     assert.match(output, /^GPIO[ -]OK\r?\n/m);
     const levels = edges.map(({level}) => level);

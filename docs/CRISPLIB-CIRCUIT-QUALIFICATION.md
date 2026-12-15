@@ -2072,6 +2072,34 @@ selected the STC89 fixtures from the shared device cards.
 
 [Named display APIs, wiring, sources, and platform limits](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md#hd44780-ssd1306-and-sh1106-on-stc89c52rc)
 
+### Continuous button and LED across ten board choices
+
+The shared card adds Uno R3, classic Nano, Pico, Pico 2, STM32F030,
+STM32G030, 65C02 with W65C22, and Z80/CP/M. It uses the same wiring
+as the standalone debounced GPIO card on each added board. The new
+programs repeat the qualified press and release cycle. The 65C02
+ACK images use the G-Pascal preset.
+
+Forty board and language combinations ran five times each. Two cold
+boots exercised three complete press and release cycles and waited for
+a fourth press. Separate cases disconnected the button, disconnected the
+LED, and switched the circuit board off while the LED was lit. The
+replay checks branch current along with the GPIO edges. A disconnected
+LED draws no current, and switching off extinguishes a lit LED.
+
+Chromium opened all 50 chip and language choices, including the existing
+micro:bit and STC89 variants. Eight edited CrispBASIC projects were
+exported, rebuilt, and imported. Each changed the delay between press
+samples from 4 ms to 6 ms and completed three wired cycles.
+
+```sh
+node scripts/verify-crisplib-basic-gpio.mjs z80 button-led /path/to/firmware.com
+node scripts/verify-crisplib-basic-gpio.mjs eater button-led /path/to/firmware.rom
+node scripts/verify-crisplib-basic-gpio.mjs pico2 button-led /path/to/firmware.elf
+```
+
+[Pin maps, sources, build commands, and compiler requirement](https://github.com/CrispStrobe/CrispLib/blob/main/docs/continuous-button-led.md)
+
 ### BMP280 on 65C02 and Z80/CP/M
 
 The standalone BMP280 card offers all ten board choices in ACK EM BASIC,

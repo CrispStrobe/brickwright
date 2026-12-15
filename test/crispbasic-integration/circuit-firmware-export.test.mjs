@@ -143,7 +143,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
             ['l293d', 'gpio-peripherals', ...displaySensorServo, 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
                 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
                 'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
-                '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop']
+                '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led']
                 .map(scenario => `avr-${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
@@ -159,7 +159,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
             '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad',
-            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop'].map(scenario => `pico-${scenario}`));
+            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led'].map(scenario => `pico-${scenario}`));
     assert.deepEqual(options([{kind: 'pi_pico', params: {variant: 'pico2'}}]),
         [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 'l293d',
             'i2c-peripherals', 'spi-sensors', 'sensor-snapshots', 'pcf8574', 'mcp4725',
@@ -167,7 +167,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
             '74hc595', '74hc165', 'seven-segment', 'tmp36', 'keypad',
-            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop'].map(scenario => 'pico2-' + scenario));
+            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led'].map(scenario => 'pico2-' + scenario));
     for (const board of ['stm32f030', 'stm32g030']) {
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
             ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280', 'servo',
@@ -175,7 +175,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
                 'ina219', 'mpu6050', 'veml7700', 'sgp30',
                 'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306',
                 '74hc595', '74hc165', 'seven-segment', 'tmp36',
-                'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop']
+                'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led']
                 .map(scenario => `${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),
@@ -187,10 +187,10 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
         ['gpio-peripherals', 'keypad', 'servo', 'bmp280', 'lcd20', 'oled-text', 'sh1106-text',
             'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
             'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
-            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'l293d'].map(scenario => `z80-${scenario}`));
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', '74hc595', '74hc165', 'seven-segment', 'tmp36', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led', 'l293d'].map(scenario => `z80-${scenario}`));
     assert.deepEqual(options([{kind: 'w65c02'}]),
         ['servo', 'gpio-peripherals', 'keypad', '74hc595', '74hc165', 'seven-segment', 'tmp36',
-            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop',
+            'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop', 'button-led',
             'bmp280', 'lcd20', 'oled-text', 'sh1106-text', 'pcf8574', 'mcp4725',
             'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'l293d'].map(scenario => `via-${scenario}`));
