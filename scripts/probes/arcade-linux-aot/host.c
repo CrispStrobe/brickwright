@@ -2641,25 +2641,41 @@ static const unsigned char splash_frame_pixels[] = {
 };
 static const struct arcade_image splash_frame = {3, 3, splash_frame_pixels};
 
+enum { MAX_DIALOG_TITLE = 160, MAX_DIALOG_TEXT = 2048, MAX_FINISH_TEXT = 120 };
+enum { MAX_DIALOG_DEPTH = 8, MAX_DIALOG_WAITERS = 16 };
+
 struct arcade_dialog {
     const struct arcade_image *frame, *cursor;
-    const char16_t *text, *subtitle;
+    char16_t text[MAX_DIALOG_TEXT + 1], subtitle[MAX_DIALOG_TITLE + 1];
     void (*resume)(void);
+    struct arcade_fiber *fiber;
     enum arcade_dialog_layout layout;
-    bool splash, active;
-    unsigned page, cursor_tick, ink;
+    bool splash, active, tile_wait;
+    unsigned page, cursor_tick, ink, drawn_page, drawn_cursor_tick;
     bool advance_latched, back_latched;
-    uint64_t opened_at, splash_updated_at, poll_origin, resume_at;
+    uint64_t opened_at, splash_updated_at, poll_origin;
     unsigned splash_hold_ms;
     int splash_offset;
 };
 
-static struct arcade_dialog dialog;
+struct arcade_dialog_waiter {
+    void (*resume)(void);
+    struct arcade_fiber *fiber;
+    uint64_t due;
+    bool tile_wait;
+};
+
+static struct arcade_dialog dialog, dialog_parents[MAX_DIALOG_DEPTH - 1];
+static struct arcade_dialog_waiter dialog_waiters[MAX_DIALOG_WAITERS];
+static unsigned dialog_parent_count, dialog_waiter_count;
 static uint64_t last_dialog_poll;
 static const struct arcade_image *dialog_frame, *dialog_cursor;
 static unsigned dialog_ink = 15;
-enum { MAX_DIALOG_TITLE = 160, MAX_DIALOG_TEXT = 2048, MAX_FINISH_TEXT = 120 };
-static char16_t dialog_text_buffer[MAX_DIALOG_TEXT + 1], dialog_subtitle_buffer[MAX_DIALOG_TITLE + 1];
+
+static bool dialog_busy(void) {
+    return dialog.active || dialog_waiter_count;
+}
+
 static char16_t finish_messages[2][MAX_FINISH_TEXT + 1];
 static bool finish_message_set[2];
 static bool show_finish, finish_win;
@@ -2777,29 +2793,36 @@ void game_set_dialog_art(bool frame, const struct arcade_image *image) {
 static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arcade_dialog_layout layout,
     bool splash, void (*resume)(void)) {
     if (hud.game_over) return;
-    game_particle_control(ARCADE_PARTICLES_CLEAR);
-    game_particle_control(ARCADE_PARTICLES_DISABLE);
-    struct arcade_dialog_buffer title = {dialog_text_buffer, 0, splash ? MAX_DIALOG_TITLE + 1 : MAX_DIALOG_TEXT + 1};
-    game_dialog_append_text(&title, text, __FILE__, __LINE__);
-    if (subtitle) {
-        struct arcade_dialog_buffer sub = {dialog_subtitle_buffer, 0, MAX_DIALOG_TITLE + 1};
-        game_dialog_append_text(&sub, subtitle, __FILE__, __LINE__);
+    if (dialog.active) {
+        if (dialog_parent_count == MAX_DIALOG_DEPTH - 1) {
+            SDL_SetError("Arcade reached its limit of nested dialogs");
+            fail("Open Arcade dialog");
+        }
+        dialog_parents[dialog_parent_count++] = dialog;
+    } else {
+        game_particle_control(ARCADE_PARTICLES_CLEAR);
+        game_particle_control(ARCADE_PARTICLES_DISABLE);
     }
     dialog = (struct arcade_dialog){
         .frame = splash ? &splash_frame : dialog_frame ? dialog_frame : &default_dialog_frame,
         .cursor = dialog_cursor ? dialog_cursor : &default_dialog_cursor,
-        .text = dialog_text_buffer, .subtitle = subtitle ? dialog_subtitle_buffer : NULL,
         .resume = resume, .layout = layout, .splash = splash,
         .active = true, .ink = splash ? 1u : dialog_ink, .opened_at = clock_millis,
         .advance_latched = true, .back_latched = true,
-        .poll_origin = last_dialog_poll && clock_millis - last_dialog_poll < CONDITION_POLL_MS ?
+        .poll_origin = !dialog_parent_count && last_dialog_poll && clock_millis - last_dialog_poll < CONDITION_POLL_MS ?
             last_dialog_poll : clock_millis,
         .splash_updated_at = clock_millis, .splash_hold_ms = 2000
     };
+    struct arcade_dialog_buffer title = {dialog.text, 0, splash ? MAX_DIALOG_TITLE + 1 : MAX_DIALOG_TEXT + 1};
+    game_dialog_append_text(&title, text, __FILE__, __LINE__);
+    if (subtitle) {
+        struct arcade_dialog_buffer sub = {dialog.subtitle, 0, MAX_DIALOG_TITLE + 1};
+        game_dialog_append_text(&sub, subtitle, __FILE__, __LINE__);
+    }
 }
 
 void game_hold_tile_dialog(void) {
-    if (dialog.active) tile_frame_suspended = true;
+    if (dialog.active) dialog.tile_wait = tile_frame_suspended = true;
 }
 
 void game_continue_after_tile_move(void (*resume)(void)) {
@@ -2816,14 +2839,14 @@ void game_dialog_text(const char16_t *text, enum arcade_dialog_layout layout, vo
     open_dialog(text, NULL, layout, false, resume);
 }
 
-static SDL_Rect dialog_bounds(void) {
+static SDL_Rect dialog_bounds(const struct arcade_dialog *overlay) {
     const int short_side = WIDTH / 3 + 5;
     const int short_height = HEIGHT / 3 + 5;
-    if (dialog.splash) {
-        const int height = dialog.subtitle && *dialog.subtitle ? 42 : 35;
+    if (overlay->splash) {
+        const int height = *overlay->subtitle ? 42 : 35;
         return (SDL_Rect){0, (HEIGHT - height) / 2, WIDTH, height};
     }
-    switch (dialog.layout) {
+    switch (overlay->layout) {
         case ARCADE_DIALOG_BOTTOM: return (SDL_Rect){2, HEIGHT - short_height, WIDTH - 4, short_height};
         case ARCADE_DIALOG_TOP: return (SDL_Rect){2, 0, WIDTH - 4, short_height};
         case ARCADE_DIALOG_LEFT: return (SDL_Rect){0, 0, short_side, HEIGHT};
@@ -2842,9 +2865,9 @@ struct dialog_area {
     int unit, left, top, width, height;
 };
 
-static struct dialog_area dialog_text_area(void) {
-    const SDL_Rect bounds = dialog_bounds();
-    const int unit = dialog.frame->width / 3;
+static struct dialog_area dialog_text_area(const struct arcade_dialog *overlay) {
+    const SDL_Rect bounds = dialog_bounds(overlay);
+    const int unit = overlay->frame->width / 3;
     const int left = (bounds.w % unit) / 2, top = (bounds.h % unit) / 2;
     return (struct dialog_area){bounds, unit, left, top,
         bounds.w - 2 * (left + unit) - 2, bounds.h - 2 * (top + unit) - 1};
@@ -2906,14 +2929,14 @@ static struct dialog_line dialog_line(const char16_t *start, size_t length) {
     return (struct dialog_line){start, length};
 }
 
-static unsigned dialog_page(struct dialog_area area, unsigned wanted, struct dialog_line lines[DIALOG_LINES], bool *next) {
-    const struct dialog_font font = dialog_font_for(dialog.text);
+static unsigned dialog_page(const struct arcade_dialog *overlay, struct dialog_area area, unsigned wanted, struct dialog_line lines[DIALOG_LINES], bool *next) {
+    const struct dialog_font font = dialog_font_for(overlay->text);
     const int row_height = font.height + 1;
     const int columns = area.width / font.width;
-    const int cursor_columns = (columns * font.width - dialog.cursor->width) / font.width;
+    const int cursor_columns = (columns * font.width - overlay->cursor->width) / font.width;
     const int rows = area.height / row_height;
-    const int cursor_rows = (dialog.cursor->height + row_height - 1) / row_height;
-    const char16_t *start = dialog.text, *last_break = start;
+    const int cursor_rows = (overlay->cursor->height + row_height - 1) / row_height;
+    const char16_t *start = overlay->text, *last_break = start;
     unsigned page = 0, count = 0;
     *next = false;
     if (rows < 1 || cursor_columns < 1) return 0;
@@ -2990,11 +3013,11 @@ static int splash_text_x(int width, int text_width, int inset, int offset) {
     return inset - (offset < limit ? offset : limit);
 }
 
-static void draw_splash_text(unsigned char *pixels, SDL_Rect bounds, int inset) {
-    const size_t title_length = dialog_length(dialog.text);
-    const size_t subtitle_length = dialog.subtitle ? dialog_length(dialog.subtitle) : 0;
-    const struct dialog_font title_font = dialog_font_for(dialog.text);
-    const struct dialog_font subtitle_font = dialog_font_for(dialog.subtitle);
+static void draw_splash_text(struct arcade_dialog *overlay, unsigned char *pixels, SDL_Rect bounds, int inset, bool advance) {
+    const size_t title_length = dialog_length(overlay->text);
+    const size_t subtitle_length = dialog_length(overlay->subtitle);
+    const struct dialog_font title_font = dialog_font_for(overlay->text);
+    const struct dialog_font subtitle_font = dialog_font_for(overlay->subtitle);
     const struct dialog_font font = title_font.width >= subtitle_font.width ? title_font : subtitle_font;
     const int title_width = (int)title_length * font.width;
     const int subtitle_width = (int)subtitle_length * font.width;
@@ -3002,33 +3025,33 @@ static void draw_splash_text(unsigned char *pixels, SDL_Rect bounds, int inset) 
     const int measured_title = (int)title_length * title_font.width;
     const int longest = measured_title > subtitle_width ? measured_title : subtitle_width;
     const int scroll_limit = longest - bounds.w + 2 * inset;
-    const uint64_t elapsed = clock_millis - dialog.splash_updated_at;
-    dialog.splash_updated_at = clock_millis;
-    if (scroll_limit > 0) {
-        if (dialog.splash_hold_ms) {
-            if (elapsed < dialog.splash_hold_ms) dialog.splash_hold_ms -= (unsigned)elapsed;
+    const uint64_t elapsed = clock_millis - overlay->splash_updated_at;
+    if (advance) overlay->splash_updated_at = clock_millis;
+    if (advance && scroll_limit > 0) {
+        if (overlay->splash_hold_ms) {
+            if (elapsed < overlay->splash_hold_ms) overlay->splash_hold_ms -= (unsigned)elapsed;
             else {
-                dialog.splash_hold_ms = dialog.splash_offset ? 2000 : 0;
-                dialog.splash_offset = 0;
+                overlay->splash_hold_ms = overlay->splash_offset ? 2000 : 0;
+                overlay->splash_offset = 0;
             }
-        } else if (++dialog.splash_offset == scroll_limit) {
-            dialog.splash_hold_ms = 2000;
+        } else if (++overlay->splash_offset == scroll_limit) {
+            overlay->splash_hold_ms = 2000;
         }
     }
 
     const int title_x = measured_title >= bounds.w - 2 * inset ?
-        inset - dialog.splash_offset : bounds.w / 2 - title_width / 2;
-    dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.text, title_length},
-        title_x, 10, dialog.ink, inset, font);
+        inset - overlay->splash_offset : bounds.w / 2 - title_width / 2;
+    dialog_glyphs(pixels, bounds, (struct dialog_line){overlay->text, title_length},
+        title_x, 10, overlay->ink, inset, font);
     if (subtitle_length) {
-        const int subtitle_x = splash_text_x(bounds.w, subtitle_width, inset, dialog.splash_offset);
-        dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.subtitle, subtitle_length},
-            subtitle_x, 10 + font.height + 2, dialog.ink, inset, font);
+        const int subtitle_x = splash_text_x(bounds.w, subtitle_width, inset, overlay->splash_offset);
+        dialog_glyphs(pixels, bounds, (struct dialog_line){overlay->subtitle, subtitle_length},
+            subtitle_x, 10 + font.height + 2, overlay->ink, inset, font);
     }
 }
 
-static void draw_dialog(SDL_Renderer *renderer, unsigned page) {
-    const struct dialog_area area = dialog_text_area();
+static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, unsigned page, bool advance) {
+    const struct dialog_area area = dialog_text_area(overlay);
     const SDL_Rect bounds = area.bounds;
     const int unit = area.unit, columns = bounds.w / unit, rows = bounds.h / unit;
     unsigned char pixels[WIDTH * HEIGHT] = {0};
@@ -3039,28 +3062,40 @@ static void draw_dialog(SDL_Renderer *renderer, unsigned page) {
             const int tile_x = col < unit ? 0 : col >= (columns - 1) * unit ? 2 : 1;
             const int art_x = tile_x * unit + col % unit;
             pixels[(row + area.top) * bounds.w + col + area.left] =
-                dialog.frame->pixels[art_y * dialog.frame->width + art_x];
+                overlay->frame->pixels[art_y * overlay->frame->width + art_x];
         }
     }
-    if (dialog.splash) {
-        draw_splash_text(pixels, bounds, unit);
+    if (overlay->splash) {
+        draw_splash_text(overlay, pixels, bounds, unit, advance);
     } else {
         struct dialog_line lines[DIALOG_LINES];
         bool next;
-        const unsigned count = dialog_page(area, page, lines, &next);
-        const struct dialog_font font = dialog_font_for(dialog.text);
+        const unsigned count = dialog_page(overlay, area, page, lines, &next);
+        const struct dialog_font font = dialog_font_for(overlay->text);
         const int row_height = font.height + 1;
         const int x = 1 + area.left + unit + area.width % font.width / 2;
         const int y = 1 + bounds.h / 2 - (int)(count * row_height) / 2;
         for (unsigned row = 0; row < count; row++) {
-            dialog_glyphs(pixels, bounds, lines[row], x, y + (int)row * row_height, dialog.ink, 0, font);
+            dialog_glyphs(pixels, bounds, lines[row], x, y + (int)row * row_height, overlay->ink, 0, font);
         }
     }
-    const int cursor_x = area.left + area.width + unit + (dialog.cursor_tick > 20) - dialog.cursor->width;
-    const int cursor_y = area.top + unit + area.height - dialog.cursor->height;
-    dialog_pixels(dialog.cursor, pixels, bounds, cursor_x, cursor_y, true);
-    dialog.cursor_tick = (dialog.cursor_tick + 1) % 40;
+    if (advance) {
+        overlay->drawn_page = page;
+        overlay->drawn_cursor_tick = overlay->cursor_tick;
+        overlay->cursor_tick = (overlay->cursor_tick + 1) % 40;
+    }
+    const int cursor_x = area.left + area.width + unit + (overlay->drawn_cursor_tick > 20) - overlay->cursor->width;
+    const int cursor_y = area.top + unit + area.height - overlay->cursor->height;
+    dialog_pixels(overlay->cursor, pixels, bounds, cursor_x, cursor_y, true);
     draw_image(renderer, bounds.w, bounds.h, pixels, bounds.x, bounds.y, true);
+}
+
+static void draw_dialog_stack(SDL_Renderer *renderer, unsigned page) {
+    for (unsigned index = 0; index < dialog_parent_count; index++) {
+        struct arcade_dialog *parent = &dialog_parents[index];
+        draw_dialog(renderer, parent, parent->drawn_page, false);
+    }
+    draw_dialog(renderer, &dialog, page, true);
 }
 
 static void draw_finish(SDL_Renderer *renderer) {
@@ -3257,7 +3292,7 @@ struct arcade_fiber {
 static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
 static bool frame_callbacks_pending, frame_music_ready;
 static uint64_t fiber_order;
-static struct arcade_fiber *tile_motion_fiber, *dialog_fiber;
+static struct arcade_fiber *tile_motion_fiber;
 
 static struct arcade_fiber *reserve_fiber(void) {
     for (unsigned index = 0; index < MAX_FIBERS; index++) {
@@ -3281,12 +3316,7 @@ void game_play_score_fiber(const struct arcade_score *score, bool shared, int vo
     play_score(score, false, shared, volume, (struct arcade_music_waiter){.fiber = fiber, .under_dialog = under_dialog});
 }
 
-static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog) {
-    if (physics.active || (dialog.resume && !under_dialog)) {
-        if (fiber == &frame_script) frame_music_ready = true;
-        else schedule_fiber(fiber, clock_millis, false);
-        return;
-    }
+static void run_resumed_fiber(struct arcade_fiber *fiber) {
     fiber->run(fiber);
     if (fiber == &frame_script && !frame_script.run && dialog.active) {
         // A later pop can restart the already-finished parent worker directly.
@@ -3294,6 +3324,15 @@ static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog) {
         physics.restored = false;
         finish_frame_state(physics.delta);
     }
+}
+
+static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog) {
+    if (physics.active || (dialog_busy() && !under_dialog)) {
+        if (fiber == &frame_script) frame_music_ready = true;
+        else schedule_fiber(fiber, clock_millis, false);
+        return;
+    }
+    run_resumed_fiber(fiber);
 }
 
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void)) {
@@ -3354,12 +3393,8 @@ static void resume_modal_fiber(struct arcade_fiber **pending) {
 bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step) {
     if (!dialog.active) return false;
     fiber->step = step;
-    dialog_fiber = fiber;
+    dialog.fiber = fiber;
     return true;
-}
-
-void game_fiber_dialog_ready(void) {
-    resume_modal_fiber(&dialog_fiber);
 }
 
 void game_fiber_pause(struct arcade_fiber *fiber, int32_t millis, unsigned step) {
@@ -3490,15 +3525,24 @@ static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta
     if (fiber_order) tick_fibers(millis, true);
 }
 
-static void update(SDL_Renderer *renderer, uint64_t millis) {
-    tick_music(millis);
-    if (!dialog.active && dialog.resume && !hud.game_over && millis >= dialog.resume_at) {
-        void (*resume)(void) = dialog.resume;
-        last_dialog_poll = dialog.resume_at;
-        dialog.resume = NULL;
-        const bool resumed_tile = tile_frame_suspended;
-        resume();
-        if (resumed_tile && !dialog.active) {
+static void resume_dialog_waiters(uint64_t millis) {
+    while (!hud.game_over) {
+        unsigned index = dialog_waiter_count;
+        for (unsigned candidate = 0; candidate < dialog_waiter_count; candidate++) {
+            if (dialog_waiters[candidate].due <= millis &&
+                    (index == dialog_waiter_count || dialog_waiters[candidate].due < dialog_waiters[index].due)) {
+                index = candidate;
+            }
+        }
+        if (index == dialog_waiter_count) return;
+        const struct arcade_dialog_waiter waiter = dialog_waiters[index];
+        dialog_waiter_count--;
+        memmove(&dialog_waiters[index], &dialog_waiters[index + 1],
+            (dialog_waiter_count - index) * sizeof(*dialog_waiters));
+        last_dialog_poll = waiter.due;
+        if (waiter.fiber) run_resumed_fiber(waiter.fiber);
+        else if (waiter.resume) waiter.resume();
+        if (waiter.tile_wait && !dialog.active) {
             tile_frame_suspended = false;
             if (!hud.game_over) {
                 run_tile_handlers(pending_tile_handlers.handlers, pending_tile_handlers.slot,
@@ -3513,22 +3557,27 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
             }
         }
     }
-    if (frame_music_ready && !dialog.resume && !physics.active && !hud.game_over) {
+}
+
+static void update(SDL_Renderer *renderer, uint64_t millis) {
+    tick_music(millis);
+    resume_dialog_waiters(millis);
+    if (frame_music_ready && !dialog_busy() && !physics.active && !hud.game_over) {
         frame_music_ready = false;
         frame_script.run(&frame_script);
     }
     // Timed resumes can affect the next draw. During a frame's music wait,
     // independent scripts still run while the frame retains its state.
     if (!dialog.active && !tile_frame_suspended && !physics.active && fiber_order &&
-            (!frame_callbacks_pending || (frame_script.run && !dialog.resume))) tick_fibers(millis, false);
+            (!frame_callbacks_pending || (frame_script.run && !dialog_busy()))) tick_fibers(millis, false);
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
-        const unsigned page = dialog.page;
+        const unsigned page = dialog.page, parent_count = dialog_parent_count;
         update_dialog_input();
         frame_millis = millis;
         if (dialog.active) {
             draw(renderer);
-            draw_dialog(renderer, page);
+            draw_dialog_stack(renderer, parent_count == dialog_parent_count ? page : dialog.page);
             return;
         }
         // The restored scene renders immediately with zero scene-time delta.
@@ -3538,7 +3587,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         if (show_finish) draw_finish(renderer);
         return;
     }
-    if (tile_frame_suspended || (frame_callbacks_pending && dialog.resume)) {
+    if (tile_frame_suspended || (frame_callbacks_pending && dialog_busy())) {
         frame_millis = millis;
         draw(renderer);
         return;
@@ -3580,7 +3629,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     const uint64_t delta = physics.delta;
     if (tile_frame_suspended) {
         draw(renderer);
-        draw_dialog(renderer, dialog.page);
+        draw_dialog_stack(renderer, dialog.page);
         return;
     }
     // Probe inputs can advance the frame without advancing physics time.
@@ -3597,7 +3646,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         frame_callbacks_pending = true;
         if (dialog.active) {
             draw(renderer);
-            draw_dialog(renderer, dialog.page);
+            draw_dialog_stack(renderer, dialog.page);
         } else if (fiber_order) tick_fibers(millis, true);
         return;
     }
@@ -3645,22 +3694,34 @@ static void update_dialog_input(void) {
         bool next = false;
         if (!dialog.splash) {
             struct dialog_line lines[DIALOG_LINES];
-            dialog_page(dialog_text_area(), dialog.page, lines, &next);
+            dialog_page(&dialog, dialog_text_area(&dialog), dialog.page, lines, &next);
         }
         if (next) dialog.page++;
         else {
-            const uint64_t elapsed = clock_millis - dialog.opened_at;
-            // The parent scene returns now. The waiting script resumes at the next poll.
             const uint64_t poll_elapsed = clock_millis - dialog.poll_origin;
-            dialog.resume_at = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS;
-            if (frame_callbacks_pending || (tile_frame_suspended && physics.active)) {
-                physics.restored = true;
-                physics.restored_at = clock_millis;
+            if (dialog_waiter_count == MAX_DIALOG_WAITERS) {
+                SDL_SetError("Arcade reached its limit of waiting dialog callbacks");
+                fail("Close Arcade dialog");
             }
-            // Arcade countdowns use scene time, which stops underneath a dialog.
-            if (hud.timer_active) hud.deadline += (int64_t)elapsed;
-            dialog.active = false;
-            game_particle_control(ARCADE_PARTICLES_ENABLE);
+            dialog_waiters[dialog_waiter_count++] = (struct arcade_dialog_waiter){
+                .resume = dialog.resume, .fiber = dialog.fiber, .tile_wait = dialog.tile_wait,
+                .due = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS
+            };
+            if (dialog_parent_count) {
+                dialog = dialog_parents[--dialog_parent_count];
+                dialog.splash_updated_at = clock_millis;
+                // The restored dialog sees the same held buttons on its first update.
+                update_dialog_input();
+            } else {
+                if (frame_callbacks_pending || (tile_frame_suspended && physics.active)) {
+                    physics.restored = true;
+                    physics.restored_at = clock_millis;
+                }
+                // Only the outer dialog owns the countdown and particle suspension.
+                if (hud.timer_active) hud.deadline += (int64_t)(clock_millis - dialog.opened_at);
+                dialog.active = false;
+                game_particle_control(ARCADE_PARTICLES_ENABLE);
+            }
             return;
         }
     }
@@ -3673,7 +3734,7 @@ static void update_dialog_input(void) {
 static void set_button(unsigned index, bool *held, bool down) {
     const bool was_pressed = raw_button_pressed(index);
     held[index] = down;
-    if (was_pressed == raw_button_pressed(index) || hud.game_over || dialog.resume) return;
+    if (was_pressed == raw_button_pressed(index) || hud.game_over || dialog_busy()) return;
     // The pinned event bus dispatches a wildcard value before a specific button value.
     if (down) {
         arcade_any_button();
@@ -3821,7 +3882,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
             music_peak, (unsigned long long)music_pcm_frames, music_pcm_hash, music_volume);
     }
     if (dialog.active) {
-        const SDL_Rect bounds = dialog_bounds();
+        const SDL_Rect bounds = dialog_bounds(&dialog);
         printf(",\"dialog\":\"%s\",\"page\":%u,\"dialogBounds\":{\"x\":%d,\"y\":%d,\"width\":%d,\"height\":%d}",
             dialog.splash ? "splash" : "text", dialog.page, bounds.x, bounds.y, bounds.w, bounds.h);
     }

@@ -38,4 +38,15 @@ const controllerSource = setup.replace('controller.B.onEvent(ControllerButtonEve
     done = true
 })`) + `game.onUpdate(function () { if (done) marker.y = 40 })`;
 const controller = await replay('controller-music-under-dialog', controllerSource, 28, edges, samples);
-await writeFile(join(output, 'receipt.json'), JSON.stringify({worker, frame, controller}, null, 2) + '\n');
+const nested = code => code.replace('    marker.x += distance\n    done = true',
+    '    marker.x += distance\n    game.showLongText("Music finished", DialogLayout.Bottom)\n    marker.x += distance\n    done = true');
+const sharedPress = nested(background).replace('game.splash("Continue")', 'game.showLongText("Outer prompt", DialogLayout.Top)');
+const shared = await replay('nested-dialog-shared-press', sharedPress, 32,
+    {...edges, 20: '+a', 21: '-a'}, [0, 7, 9, 15, 17, 19, 23, 24, 29, 31]);
+const separateEdges = {...edges, 20: '+down', 21: '-down', 26: '+a', 27: '-a'};
+const nestedFrame = await replay('frame-music-opens-dialog', nested(source), 32, separateEdges,
+    [0, 7, 9, 15, 17, 19, 23, 24, 29, 31]);
+const twoFibers = nested(background).replace('    game.splash("Continue")', '    pause(20)\n    game.splash("Continue")');
+const nestedWorker = await replay('nested-dialog-independent-fibers', twoFibers, 32, separateEdges,
+    [0, 9, 11, 15, 17, 19, 23, 24, 29, 31]);
+await writeFile(join(output, 'receipt.json'), JSON.stringify({worker, frame, controller, shared, nestedFrame, nestedWorker}, null, 2) + '\n');

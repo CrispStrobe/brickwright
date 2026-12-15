@@ -450,7 +450,7 @@ test('Arcade sends explicit tile moves through the controller fiber with scoped 
     const result = lowerArcadeProbe(moving, 'button-tile-dialog.ts');
     assert.match(result, /struct arcade_b_fiber_locals/);
     assert.match(result, /game_move\(0, locals->value_\d+, 0\);[\s\S]*?game_fiber_wait_for_tile\(fiber, 1\)/);
-    assert.match(result, /game_dialog_splash\(u"Continue", NULL, game_fiber_dialog_ready\);[\s\S]*?game_fiber_wait_for_dialog\(fiber, 2\)/);
+    assert.match(result, /game_dialog_splash\(u"Continue", NULL, NULL\);[\s\S]*?game_fiber_wait_for_dialog\(fiber, 2\)/);
     assert.match(result, /game_fiber_wait_for_tile\(fiber, 3\)/);
     const withoutDialogs = moving.replace('game.splash("Open the gate")', 'points += 1')
         .replace('game.splash("Continue")', 'marker.x += 1');
@@ -1326,13 +1326,13 @@ game.onUpdateInterval(20, function () {
 `;
     const c = lowerArcadeProbe(source, 'frame-music.ts');
     assert.match(c, /struct arcade_frame_locals/);
-    assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+    assert.match(c, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.match(c, /game_fiber_wait_for_dialog\(fiber, 2\)/);
     assert.match(c, /arcade_resume_2:;[\s\S]*?locals->value_\d+/);
     assert.match(c, /game_start_frame_script\(arcade_frame_step, &locals\)/);
 });
 
-test('Arcade resumes plain sprite effects under a dialog and defers scene-changing effects', () => {
+test('Arcade resumes plain sprite effects under a dialog and can open a nested dialog', () => {
     const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
 control.runInParallel(function () {
     music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
@@ -1341,6 +1341,8 @@ control.runInParallel(function () {
 `;
     assert.match(lowerArcadeProbe(source), /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.match(lowerArcadeProbe(source.replace('marker.x += 3', 'game.splash("Next")')),
+        /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
+    assert.match(lowerArcadeProbe(source.replace('marker.x += 3', 'scene.setBackgroundColor(5)')),
         /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
     assert.match(lowerArcadeProbe(source.replace('control.runInParallel', 'tiles.setTilemap(null)\ncontrol.runInParallel')),
         /game_play_score_fiber\([^;]+, fiber, 1, false\)/);

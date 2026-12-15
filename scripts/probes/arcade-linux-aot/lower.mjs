@@ -1978,7 +1978,7 @@ arcade_resume_${step}:;`);
                     return located(statement, waitCheckpoint('', fiber, 'game_fiber_wait_until', [predicate, timeout]));
                 }
                 if (fiber && isDialog(operation)) {
-                    const open = dialogCall(operation, 'game_fiber_dialog_ready', scope);
+                    const open = dialogCall(operation, 'NULL', scope);
                     return located(statement, waitCheckpoint(open, fiber, 'game_fiber_wait_for_dialog'));
                 }
                 if (fiber && blocksOnMusic(operation)) {
@@ -2044,14 +2044,15 @@ arcade_resume_${step}:;`);
         ['tiles.setCurrentTilemap', 'tiles.setTilemap'].includes(name(node.expression)));
 
     // A PXT dialog substitutes the current scene while keeping the parent
-    // visible. Restrict early resumes to effects that do not use scene state.
+    // visible. A resume here can use another dialog or effects that
+    // do not depend on the scene that was pushed.
     function canResumeMusicUnderDialog (blocks) {
         if (authoredFinish || changesTilemap || wallHits.length || tileOverlaps.length || overlaps.length ||
             spriteEvents.length || statusEvents.length || infoEvents.length) return false;
         return blocks.every(block => !containsOperation(block, node => {
             if (ts.isCallExpression(node)) {
                 const api = name(node.expression);
-                return !blocksOnMusic(node) && !['music.tonePlayable', 'music.melodyPlayable',
+                return !isDialog(node) && !blocksOnMusic(node) && !['music.tonePlayable', 'music.melodyPlayable',
                     'music.createSong', 'music.createSoundEffect'].includes(api);
             }
             if (!ts.isBinaryExpression(node) || !ASSIGN_MODE.has(node.operatorToken.kind) ||

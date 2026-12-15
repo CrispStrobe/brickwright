@@ -267,7 +267,6 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
 void *game_fiber_locals(const struct arcade_fiber *fiber);
 unsigned game_fiber_step(const struct arcade_fiber *fiber);
 bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step);
-void game_fiber_dialog_ready(void);
 bool game_fiber_wait_for_tile(struct arcade_fiber *fiber, unsigned step);
 bool game_fiber_wait_until(struct arcade_fiber *fiber, bool (*condition)(const struct arcade_fiber *),
     int32_t timeout, unsigned step);

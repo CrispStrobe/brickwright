@@ -161,12 +161,27 @@ The headless replay is
 before music completion, while the parent changes under the dialog,
 and after dismissal.
 
+## Nested dialogs from music continuations
+
+A music continuation can open a second dialog while a separate prompt
+owns the screen. Each dialog retains its text, page, input latch and
+waiting script. The newer prompt receives input. When it closes, the
+restored prompt sees the held buttons on its first update, as in PXT.
+A Down press can close a long-text child without advancing a splash
+parent. With two long-text prompts, the same held A press can reach both.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-music-dialog-overlap.mjs
+<new-output-directory>`. It checks layering, prompt restoration,
+shared and separate dismissals, and independent frame and background
+continuations.
+
 ## Remaining work
 
-- Qualify nested dialogs and scene-changing operations when music
-  resumes under an independent modal. Such resumable scripts currently
-  wait for dismissal. Startup continuations have separate ownership
-  and still need qualification in this scenario.
+- Qualify other scene-changing operations when music resumes under an
+  independent modal. Scripts that depend on the pushed scene still
+  defer those effects. Startup music still needs qualification in this
+  scenario.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.
