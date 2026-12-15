@@ -13,13 +13,14 @@ setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
 export async function microbitWiredReplayFactory(firmware) {
     const attach = await labwiredReplayFactory(firmware, 'microbit_v2', {firmwareAddress: 0, clockHz: 64_000_000});
-    return async function replayWired(data, {complete, configure, observe, deadlineMs = 500}) {
+    return async function replayWired(data, {complete, configure, observe, deadlineMs = 500, onSerialLine, runToDeadline = false}) {
         const {board, netlistError} = Circuit.fromJSON(data);
         assert.equal(netlistError, null);
         board.setPower(true);
         configure?.(board);
         const onPin = observe?.(board);
         let output = '';
+        let lineStart = 0;
         const adapter = await attach(board, {
             advanceTo: time => board.advanceTo(time),
             dueDeviceDeadline: time => board.dueDeviceDeadline(time),
@@ -28,9 +29,15 @@ export async function microbitWiredReplayFactory(firmware) {
                 board.setPin(name, mode, high);
                 onPin?.(name, mode, high);
             }
-        }, byte => {output += String.fromCharCode(byte);});
+        }, byte => {
+            output += String.fromCharCode(byte);
+            if (onSerialLine && byte === 10) {
+                onSerialLine(board, output.slice(lineStart).trim());
+                lineStart = output.length;
+            }
+        });
         try {
-            for (let ms = 0; ms < deadlineMs && !complete.test(output); ms += 2) {
+            for (let ms = 0; ms < deadlineMs && (runToDeadline || !complete.test(output)); ms += 2) {
                 const halted = adapter.advanceNs(2_000_000);
                 if (halted && !complete.test(output)) assert.fail(halted);
             }

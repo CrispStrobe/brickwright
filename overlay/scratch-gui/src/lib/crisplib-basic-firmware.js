@@ -139,19 +139,6 @@ const standaloneGpioDevices = [
     ['keypad', '4×4 keypad', '4×4-Tastenfeld']
 ];
 
-const microbitProfiles = [
-    ...['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => ({
-        scenario,
-        ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario))
-    })),
-    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices].map(([scenario, label, labelDe]) => ({
-        scenario, label: `micro:bit V2 · ${label}`, labelDe: `micro:bit V2 · ${labelDe}`
-    }))
-].map(({scenario, ...labels}) => ({
-    id: `microbit-v2-${scenario}`, group: 'microbit-v2', ...labels,
-    fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
-}));
-
 const standaloneBasicGpioLessons = [
     ['gpio-input', 'Raw button input', 'Tastereingang'],
     ['gpio-output', 'Digital LED output', 'Digitaler LED-Ausgang'],
@@ -159,6 +146,19 @@ const standaloneBasicGpioLessons = [
     ['pwm', 'LED PWM', 'LED-PWM'],
     ['pwm-stop', 'LED PWM stop', 'LED-PWM-Stopp']
 ];
+
+const microbitProfiles = [
+    ...['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => ({
+        scenario,
+        ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('micro:bit V2') : profileLabels('micro:bit V2', scenario))
+    })),
+    ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneShiftAdcDevices, ...standaloneBasicGpioLessons].map(([scenario, label, labelDe]) => ({
+        scenario, label: `micro:bit V2 · ${label}`, labelDe: `micro:bit V2 · ${labelDe}`
+    }))
+].map(({scenario, ...labels}) => ({
+    id: `microbit-v2-${scenario}`, group: 'microbit-v2', ...labels,
+    fixture: `crisplib-microbit-v2-${scenario}/circuit.json`, args: ['build', scenario], extension: 'hex'
+}));
 
 const stm32Profiles = [
     ['stm32f030', 'STM32F030', 'stm32'],

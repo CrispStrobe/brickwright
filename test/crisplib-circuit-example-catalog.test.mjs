@@ -163,9 +163,9 @@ test('the micro:bit V2 gallery packages five native images on each wired breakou
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     for (const part of ['button-led', 'l293d', 'sensor-snapshots', 'i2c-peripherals', 'spi-sensors', 'keypad', 'gpio-peripherals',
-        '74hc595', '74hc165', 'seven-segment', 'tmp36']) {
+        '74hc595', '74hc165', 'seven-segment', 'tmp36', 'gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop']) {
         const prefix = `crisplib-microbit-v2-${part}`;
-        const entries = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const entries = index.filter(row => row.files?.circuit === `${prefix}/circuit.json`);
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         assert.equal(entries.length, languages.size);
         for (const row of entries) {
@@ -377,10 +377,24 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.ok(variant.nativeByDevice.pico.files.rom.endsWith('.uf2'));
         }
     }
+    const continuousButton = cardsById.get('crisplib-button-led');
+    for (const variant of continuousButton.variants) {
+        const route = resolveCrispLibGalleryChoice(continuousButton, {device: 'microbit', variant: variant.id});
+        assert.equal(route.example.files.circuit, 'crisplib-microbit-v2-button-led/circuit.json');
+    }
+    const gpioCard = cardsById.get('crisplib-gpio');
+    for (const variant of gpioCard.variants) {
+        const route = resolveCrispLibGalleryChoice(gpioCard, {device: 'stc89c52rc', variant: variant.id});
+        assert.equal(route.example.files.circuit, 'crisplib-stc89-button-led/circuit.json');
+    }
     for (const family of ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop']) {
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
+            const microbit = resolveCrispLibGalleryChoice(card, {device: 'microbit', variant: variant.id});
+            assert.equal(microbit.example, variant.nativeByDevice.microbit);
+            assert.equal(microbit.example.files.circuit, `crisplib-microbit-v2-${family}/circuit.json`);
+            assert.ok(microbit.example.files.rom.endsWith('.hex'));
             for (const [board, bench] of [['arduino-uno', 'uno'], ['arduino-nano', 'nano']]) {
                 const route = resolveCrispLibGalleryChoice(card, {device: board, variant: variant.id});
                 assert.equal(route.example, variant.nativeByDevice[board]);

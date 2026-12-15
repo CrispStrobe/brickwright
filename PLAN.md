@@ -470,11 +470,11 @@ Extend board coverage in batches that can be replayed independently.
   measure GPIO state and LED current. Rebuild and replay an edited CrispBASIC
   ZIP for each board and lesson.
   [Uno and Nano results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-uno-r3-and-classic-nano)
-- [ ] Qualify micro:bit V2 for all five lessons. Use the existing LabWired
-  breakout fixture and clock. Verify active-low input, simulated bounce and
-  live release, visible LED current, PWM duty and period, and a low output
-  after the last pulse. Add the supported choices to the shared cards and
-  record the five-language and edited ZIP results.
+- [x] Qualify micro:bit V2 for all five lessons with the LabWired breakout
+  fixture. Check active-low input, simulated bounce and live release, LED
+  current, PWM duty and period, and a low output after the last pulse.
+  Verified 25 new picker routes, 75 wired runs, and five edited ZIPs.
+  [Micro:bit V2 results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-microbit-v2)
 - [ ] Qualify the same lessons on the Z80, 65C02, and STC89 benches. Map each
   target's available I/O and timing source in the board guide. Use the same
   observable checks and add chip choices as their five firmware routes pass.

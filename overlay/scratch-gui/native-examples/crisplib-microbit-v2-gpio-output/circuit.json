@@ -1,0 +1,128 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 80,
+      "y": 65,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 80,
+      "y": 360,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "mcu",
+      "kind": "microbit_breakout",
+      "x": 235,
+      "y": 195,
+      "terminals": [
+        "p0",
+        "p1",
+        "p2",
+        "p8",
+        "p12",
+        "p16",
+        "3v_l",
+        "gnd_l",
+        "3v_r",
+        "gnd_r"
+      ],
+      "params": {}
+    },
+    {
+      "id": "ledR",
+      "kind": "resistor",
+      "x": 465,
+      "y": 120,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 330
+      }
+    },
+    {
+      "id": "led",
+      "kind": "led",
+      "x": 590,
+      "y": 120,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "green",
+        "vf": 2.1
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-mcu-3v_l",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "3v_l"
+      }
+    },
+    {
+      "id": "GND-gnd-mcu-gnd_l",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "gnd_l"
+      }
+    },
+    {
+      "id": "mcu-p16-ledR-a",
+      "from": {
+        "part": "mcu",
+        "terminal": "p16"
+      },
+      "to": {
+        "part": "ledR",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "ledR-b-led-anode",
+      "from": {
+        "part": "ledR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "led-cathode-GND-gnd",
+      "from": {
+        "part": "led",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    }
+  ]
+}

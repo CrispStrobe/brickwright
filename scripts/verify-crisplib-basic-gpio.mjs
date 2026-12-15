@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {microbitWiredReplayFactory} from './lib/crisplib-microbit-wired-replay.mjs';
 import {avrWiredReplayFactory} from './lib/crisplib-avr-wired-replay.mjs';
 import {stm32WiredReplayFactory} from './lib/crisplib-stm32-wired-replay.mjs';
 import {picoWiredReplayFactory} from './lib/crisplib-pico-wired-replay.mjs';
 
 const [platform, profile, path, ...requested] = process.argv.slice(2);
 const avr = ['uno', 'nano'].includes(platform);
+const microbit = platform === 'microbit-v2';
 const stm32 = ['stm32f030', 'stm32g030'].includes(platform);
 const lessons = ['gpio-input', 'gpio-output', 'gpio', 'pwm', 'pwm-stop'];
-assert.ok(path && (avr || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
+assert.ok(path && (avr || microbit || stm32 || ['pico', 'pico2'].includes(platform)) && lessons.includes(profile),
     'Usage: node scripts/verify-crisplib-basic-gpio.mjs BOARD LESSON FIRMWARE [CASE ...]');
 const button = profile === 'gpio-input' || profile === 'gpio';
 const hasLed = profile !== 'gpio-input';
@@ -23,11 +25,12 @@ const fixture = JSON.parse(await readFile(new URL('../overlay/scratch-gui/native
 const firmware = await readFile(path, avr ? 'utf8' : undefined);
 let replay;
 if (avr) replay = avrWiredReplayFactory(firmware);
+else if (microbit) replay = await microbitWiredReplayFactory(firmware);
 else if (stm32) replay = stm32WiredReplayFactory(platform, firmware);
 else replay = await picoWiredReplayFactory(firmware, platform);
-const input = avr ? 'D2' : stm32 ? 'PA2' : 'GP2';
-const outputPin = avr ? 'D7' : stm32 ? 'PA7' : 'GP13';
-const controller = avr ? 'avr' : stm32 ? 'stm32' : 'pico';
+const input = avr ? 'D2' : microbit ? 'P0' : stm32 ? 'PA2' : 'GP2';
+const outputPin = avr ? 'D7' : microbit ? 'P16' : stm32 ? 'PA7' : 'GP13';
+const controller = avr ? 'avr' : microbit ? 'mcu' : stm32 ? 'stm32' : 'pico';
 
 async function run(scenario) {
     const data = structuredClone(fixture);

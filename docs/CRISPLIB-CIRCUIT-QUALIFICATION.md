@@ -2260,6 +2260,36 @@ done
 
 [Wiring, named device APIs, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c-sensor-cards.md)
 
+### Standalone basic GPIO and LED PWM on micro:bit V2
+
+The five shared cards offer **micro:bit** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. They load a micro:bit V2 breakout
+schematic and the language's nRF52833 Intel HEX image. The continuous
+button and LED example has its own card and retains its existing firmware.
+
+The 75 LabWired runs cover two cold boots and one open-wire check per
+lesson and language. The button fixture drives P0 active-low and applies
+12 ms of simulated contact bounce in the debounced lesson. The LED
+fixture measures current during P16 drive. PWM checks the configured
+80 ms period, the 20 ms and 60 ms pulses in the duty-cycle lesson, and
+three 40 ms pulses followed by a low output in the Stop lesson. The measured
+high pulse widths were all within 0.001 ms of their requested values.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in gpio-input gpio-output gpio pwm pwm-stop; do
+  for lang in ack-basic crispbasic logo cowgol pascal; do
+    node scripts/verify-crisplib-basic-gpio.mjs microbit-v2 "$device" \
+      "$examples/crisplib-microbit-v2-$device/$lang.hex"
+  done
+done
+```
+
+Chromium checked 25 new picker routes and the five existing micro:bit V2
+continuous-button routes. Five edited CrispBASIC ZIPs were rebuilt,
+imported, and replayed on their saved circuits.
+[Device APIs, wiring and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-basic-gpio-cards.md)
+
 ### Standalone basic GPIO and LED PWM on Uno R3 and classic Nano
 
 Raw button input, digital LED, debounced button and LED, LED PWM, and

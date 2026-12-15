@@ -7,6 +7,7 @@ const languages = {basic: 'CrispBASIC', 'ack-basic': 'ACK EM BASIC', logo: 'Cris
     cowgol: 'Cowgol', pascal: 'ACK Pascal'};
 const aliases = {crispbasic: 'basic', 'ack-pascal': 'pascal'};
 const nativeTitles = {
+    'button-led': ['Continuous button and LED', 'Taster und LED im Dauerbetrieb'],
     'gpio-peripherals': ['Shift registers, display, and analog input', 'Schieberegister, Anzeige und Analogeingang'],
     'gpio-motor': ['GPIO and motor timing', 'GPIO und Motorsteuerung'],
     'i2c-peripherals': ['I²C peripherals', 'I²C-Peripherie'],
@@ -38,7 +39,8 @@ export function crispLibExampleGallery (examples, editable) {
         const match = nativeId.exec(example.id);
         if (!match || !example.files?.rom || !example.targets?.length) continue;
         const [, family, suffix] = match;
-        const key = nativeToEditable[family] || family;
+        const isContinuousMicrobit = family === 'button-led' && example.firmwareChip === 'nrf52833';
+        const key = isContinuousMicrobit ? family : nativeToEditable[family] || family;
         const language = aliases[suffix] || suffix;
         if (!nativeFamilies.has(key)) nativeFamilies.set(key, {first: example, byDevice: new Map()});
         const {byDevice} = nativeFamilies.get(key);
