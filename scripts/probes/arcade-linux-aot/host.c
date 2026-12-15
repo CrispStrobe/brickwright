@@ -3215,7 +3215,8 @@ struct arcade_fiber {
     struct arcade_button_queue queue;
     bool repeat, after_frame, controller;
 };
-static struct arcade_fiber fibers[MAX_FIBERS];
+static struct arcade_fiber fibers[MAX_FIBERS], frame_script;
+static bool frame_callbacks_pending;
 static uint64_t fiber_order;
 static struct arcade_fiber *tile_motion_fiber, *dialog_fiber;
 
@@ -3233,6 +3234,12 @@ static void schedule_fiber(struct arcade_fiber *fiber, uint64_t due, bool after_
     fiber->due = due;
     fiber->after_frame = after_frame;
     fiber->order = ++fiber_order;
+}
+
+void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals) {
+    if (hud.game_over) return;
+    frame_script = (struct arcade_fiber){.run = run, .locals = locals};
+    run(&frame_script);
 }
 
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate) {
@@ -3300,6 +3307,10 @@ static void release_fiber(struct arcade_fiber *fiber) {
 }
 
 void game_fiber_complete(struct arcade_fiber *fiber) {
+    if (fiber == &frame_script) {
+        frame_script = (struct arcade_fiber){0};
+        return;
+    }
     if (hud.game_over || (!fiber->repeat && (!fiber->controller || !game_button_event_continue(&fiber->queue)))) {
         release_fiber(fiber);
         return;
@@ -3362,6 +3373,36 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
     }
 }
 
+static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta) {
+    if (physics.restored) {
+        // The restored EventContext polls until the old worker has left
+        // its frame callbacks before starting a fresh frame worker.
+        const uint64_t elapsed = millis - physics.restored_at;
+        physics.restart_at = millis + CONDITION_POLL_MS - elapsed % CONDITION_POLL_MS;
+        physics.restored = false;
+    }
+    if (hud.game_over) {
+        draw(renderer);
+        if (show_finish) draw_finish(renderer);
+        return;
+    }
+    update_camera();
+    camera.rendered_x = camera.draw_x;
+    camera.rendered_y = camera.draw_y;
+    expire_sprites(delta);
+    destroy_offscreen_sprites();
+    update_status_bars();
+    update_effects();
+    draw(renderer);
+    // PXT queues overlap effects after the frame. The next draw presents them.
+    if (!hud.game_over) dispatch_overlaps();
+    if (hud.game_over && show_finish) {
+        draw(renderer);
+        draw_finish(renderer);
+    }
+    if (fiber_order) tick_fibers(millis, true);
+}
+
 static void update(SDL_Renderer *renderer, uint64_t millis) {
     tick_music(millis);
     if (!dialog.active && dialog.resume && !hud.game_over && millis >= dialog.resume_at) {
@@ -3382,7 +3423,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     }
     // Timed resumes can affect the next draw. Background starts and repeat
     // dispatches run after the scene has presented its current frame.
-    if (!dialog.active && !tile_frame_suspended && !physics.active && fiber_order) tick_fibers(millis, false);
+    if (!dialog.active && !tile_frame_suspended && !physics.active && !frame_callbacks_pending && fiber_order) tick_fibers(millis, false);
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
         const unsigned page = dialog.page;
@@ -3400,9 +3441,15 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         if (show_finish) draw_finish(renderer);
         return;
     }
-    if (tile_frame_suspended) {
+    if (tile_frame_suspended || (frame_callbacks_pending && dialog.resume)) {
         frame_millis = millis;
         draw(renderer);
+        return;
+    }
+    if (frame_callbacks_pending) {
+        frame_callbacks_pending = false;
+        frame_millis = millis;
+        finish_frame(renderer, millis, physics.delta);
         return;
     }
     if (!physics.active && physics.restart_at) {
@@ -3435,13 +3482,6 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         draw_dialog(renderer, dialog.page);
         return;
     }
-    if (physics.restored) {
-        // The restored EventContext polls until the old worker has left
-        // its frame callbacks before starting a fresh frame worker.
-        const uint64_t elapsed = millis - physics.restored_at;
-        physics.restart_at = millis + CONDITION_POLL_MS - elapsed % CONDITION_POLL_MS;
-        physics.restored = false;
-    }
     // Probe inputs can advance the frame without advancing physics time.
     if (!overlap_grid.count && overlap_count) {
         for (unsigned index = 0; index < draw_count; index++) {
@@ -3452,26 +3492,13 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     }
     update_animations(delta);
     arcade_tick(scene_millis);
-    if (hud.game_over) {
+    if (dialog.active) {
+        frame_callbacks_pending = true;
         draw(renderer);
-        if (show_finish) draw_finish(renderer);
+        draw_dialog(renderer, dialog.page);
         return;
     }
-    update_camera();
-    camera.rendered_x = camera.draw_x;
-    camera.rendered_y = camera.draw_y;
-    expire_sprites(delta);
-    destroy_offscreen_sprites();
-    update_status_bars();
-    update_effects();
-    draw(renderer);
-    // PXT queues overlap effects after the frame. The next draw presents them.
-    if (!hud.game_over) dispatch_overlaps();
-    if (hud.game_over && show_finish) {
-        draw(renderer);
-        draw_finish(renderer);
-    }
-    if (fiber_order) tick_fibers(millis, true);
+    finish_frame(renderer, millis, delta);
 }
 
 static const struct controller_button {
@@ -3523,7 +3550,7 @@ static void update_dialog_input(void) {
             // The parent scene returns now. The waiting script resumes at the next poll.
             const uint64_t poll_elapsed = clock_millis - dialog.poll_origin;
             dialog.resume_at = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS;
-            if (tile_frame_suspended && physics.active) {
+            if (frame_callbacks_pending || (tile_frame_suspended && physics.active)) {
                 physics.restored = true;
                 physics.restored_at = clock_millis;
             }

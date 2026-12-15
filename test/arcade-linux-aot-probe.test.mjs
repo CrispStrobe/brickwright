@@ -981,7 +981,7 @@ for (const [source, expected] of [
     ['game.splash("🌕")', /characters from the pinned Arcade fonts/],
     ['game.showLongText("Text", 2)', /DialogLayout member/],
     ['game.setDialogFrame(img`12`)', /square dialog frame/],
-    ['game.onUpdate(() => { game.splash("Wait") })', /outside the value subset/],
+    ['game.onUpdate(() => { game.showLongText("Wait", 2) })', /DialogLayout member/],
     ['controller.A.onEvent(ControllerButtonEvent.Pressed, () => { let x = 1; game.splash("Wait") })', /locals after a blocking dialog/],
     ['game.over(false, effects.melt)', /Expected an Arcade call with 1 argument/]
 ]) {
@@ -1171,6 +1171,22 @@ test('Arcade lowers cooperative loop waits and per-invocation locals into a resu
 test('Arcade guards frame callbacks from cooperative suspension at the authored line', () => {
     assert.throws(() => lowerArcadeProbe('game.onUpdate(() => { pause(20) })', 'fiber.ts'),
         /fiber\.ts:1:23 Pause is supported in startup, controller and background scripts/);
+});
+
+test('Arcade resumes authored frame effects in order after tile or direct dialogs', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-frame-dialog-game.ts', import.meta.url), 'utf8');
+    const moving = source.replace('    marker.y = 29 + points', `    const distance = 3
+    hero.x += distance
+    game.splash("Frame paused")
+    marker.y = 29 + points + distance`);
+    const result = lowerArcadeProbe(moving, 'frame-dialog.ts');
+    assert.match(result, /struct arcade_frame_locals/);
+    assert.match(result, /game_fiber_wait_for_tile\(fiber, 1\)/);
+    assert.match(result, /game_fiber_wait_for_dialog\(fiber, 2\)/);
+    assert.match(result, /game_fiber_wait_for_tile\(fiber, 3\)/);
+    assert.match(result, /game_start_frame_script\(arcade_frame_step, &locals\)/);
+    assert.throws(() => lowerArcadeProbe(moving.replace('game.splash("Frame paused")', 'pause(20)'), 'frame-dialog.ts'),
+        /Pause is supported in startup, controller and background scripts/);
 });
 
 test('Arcade lowers spatial expressions while retaining checked integer bindings', () => {

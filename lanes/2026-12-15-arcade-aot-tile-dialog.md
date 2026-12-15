@@ -56,11 +56,25 @@ The headless replay is
 `node scripts/probes/arcade-linux-aot/verify-callback-tile-dialogs.mjs
 <new-output-directory>`.
 
+## Frame callbacks
+
+A move from `game.onUpdate` or `game.onUpdateInterval` can now
+suspend the current frame when a tile dialog opens. The frame retains
+its callback position and local values. After dismissal it finishes
+the callback, runs the remaining frame callbacks in order and presents
+the frame before starting the restored scene's next zero-delta frame.
+An explicit dialog in either frame callback follows the same sequence.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-frame-tile-dialogs.mjs
+<new-output-directory>`. It compares the tile-triggered update,
+tile-triggered interval and direct-dialog cases with pinned PXT.
+
 ## Remaining work
 
-- Extend caller suspension to synchronous frame callbacks, startup and
-  calls through authored procedures. Also cover controller handlers that
-  combine a tile-triggering move with blocking music.
+- Extend caller suspension to startup and moves through authored
+  procedures. Also cover controller handlers that combine a
+  tile-triggering move with blocking music.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

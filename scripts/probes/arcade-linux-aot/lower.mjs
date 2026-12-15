@@ -1857,7 +1857,7 @@ if (game_has_ended()) goto arcade_script_end;`;
                 return located(statement, `${fiber ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
             }
             if (isLoop(statement)) return loopStatement(statement, scope, callback, fiber);
-            if (ts.isReturnStatement(statement) && fiber && !statement.expression) return located(statement, 'goto arcade_script_end;');
+            if (ts.isReturnStatement(statement) && fiber && !fiber.frame && !statement.expression) return located(statement, 'goto arcade_script_end;');
             if (ts.isBreakStatement(statement) || ts.isContinueStatement(statement)) {
                 if (!inLoop || statement.label) refuse(statement, 'Use an unlabelled break or continue inside an Arcade loop.');
                 return located(statement, ts.isBreakStatement(statement) ? 'break;' : 'continue;');
@@ -1894,7 +1894,7 @@ if (game_has_ended()) goto arcade_script_end;`;
             }
             if (ts.isCallExpression(operation)) {
                 if (isPause(operation)) {
-                    if (!fiber) refuse(operation, 'Pause is supported in startup, controller and background scripts.');
+                    if (!fiber || fiber.frame) refuse(operation, 'Pause is supported in startup, controller and background scripts.');
                     const step = ++fiber.steps;
                     return located(statement, `game_fiber_pause(fiber, ${pauseMillis(operation, scope)}, ${step}); goto arcade_fiber_return;
 arcade_resume_${step}:;`);
@@ -1959,25 +1959,29 @@ arcade_resume_${step}:;`);
     });
     const tileDialogs = tileOverlaps.some(({callback}) => callback.body.statements.some(statement =>
         ts.isExpressionStatement(statement) && isDialog(statement.expression)));
+    const frameCanSuspend = [...intervals, ...updates].some(({block}) =>
+        containsOperation(block, node => isDialog(node) || (tileDialogs && isExplicitMove(node))));
+    const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true} : null;
+    const frameEffects = block => statements(block, new Map(globals), true, false, false, frameFiber);
     const ticks = intervals.flatMap(({period, block, ready}, index) => {
         const deadline = 'next_interval_' + index;
         return [`static uint64_t ${deadline};`, `if (${ready ? ready + ' && ' : ''}millis >= ${deadline}) ${body([
             `${deadline} = millis + ${period};`,
-            ...statements(block, new Map(globals), true)
+            ...frameEffects(block)
         ])}`];
     });
     const updateCalls = updates.map(({block, ready}) =>
-        (ready ? `if (${ready}) ` : '') + body(statements(block, new Map(globals), true)));
-    const frame = dispatch([...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls]);
-    const lowerFiber = (block, symbol, allowTone) => {
-        const fiber = {fields: [], steps: 0};
-        const effects = statements(block, new Map(globals), true, allowTone, false, fiber);
+        (ready ? `if (${ready}) ` : '') + body(frameEffects(block)));
+    const frame = [...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls];
+
+    const fiberStep = (fiber, symbol, effects, setup = []) => {
         const locals = `${symbol}_locals`;
         const steps = Array.from({length: fiber.steps}, (_, index) =>
             `case ${index + 1}: goto arcade_resume_${index + 1};`);
         return [
             ...(fiber.fields.length ? [`struct ${locals} ${body(fiber.fields)};`] : []),
             `static void ${symbol}_step(struct arcade_fiber *fiber) ${body([
+                ...setup,
                 ...(fiber.fields.length ? [`struct ${locals} *locals = game_fiber_locals(fiber);`] : []),
                 'if (arcade_script_depth++ == 0) arcade_loop_budget = ARCADE_LOOP_LIMIT;',
                 ...(steps.length ? [`switch (game_fiber_step(fiber)) ${body([...steps, 'default: break;'])}`] : []),
@@ -1986,9 +1990,31 @@ arcade_resume_${step}:;`);
                 'arcade_script_depth--;',
                 'game_fiber_complete(fiber);',
                 ...(steps.length ? ['return;', 'arcade_fiber_return:;', 'arcade_script_depth--;'] : [])
-            ])}`,
+            ])}`
+        ];
+    };
+    const generatedFrame = () => {
+        if (!frameFiber) return [`void arcade_tick(uint64_t millis) ${body(dispatch(frame))}`];
+        const withLocals = frameFiber.fields.length > 0;
+        return [
+            ...fiberStep(frameFiber, 'arcade_frame', frame, ['const uint64_t millis = game_runtime_ms();']),
+            `void arcade_tick(uint64_t millis) ${body([
+                '(void)millis;',
+                ...(withLocals ? [
+                    'static struct arcade_frame_locals locals;',
+                    'locals = (struct arcade_frame_locals){0};'
+                ] : []),
+                `game_start_frame_script(arcade_frame_step, ${withLocals ? '&locals' : 'NULL'});`
+            ])}`
+        ];
+    };
+    const lowerFiber = (block, symbol, allowTone) => {
+        const fiber = {fields: [], steps: 0};
+        const effects = statements(block, new Map(globals), true, allowTone, false, fiber);
+        return [
+            ...fiberStep(fiber, symbol, effects),
             `static void ${symbol}_start(bool repeat, bool immediate) ${body([
-                `game_start_fiber(${symbol}_step, ${fiber.fields.length ? 'sizeof(struct ' + locals + ')' : 0}, repeat, immediate);`
+                `game_start_fiber(${symbol}_step, ${fiber.fields.length ? 'sizeof(struct ' + symbol + '_locals)' : 0}, repeat, immediate);`
             ])}`
         ];
     };
@@ -2155,7 +2181,7 @@ arcade_resume_${step}:;`);
     return ['#include "host.h"\n#include "values.h"', ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...music.declarations, ...registrationFlags,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
-        `void arcade_tick(uint64_t millis) ${body(frame)}`,
+        ...generatedFrame(),
         ...controllerHandlers
     ].join('\n\n') + '\n';
 }
