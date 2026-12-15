@@ -3,6 +3,7 @@
 #include "values.h"
 
 #include <SDL.h>
+#include <float.h>
 #include <inttypes.h>
 #include <math.h>
 #include <stdbool.h>
@@ -2519,7 +2520,10 @@ static struct arcade_dialog dialog;
 static uint64_t last_dialog_poll;
 static const struct arcade_image *dialog_frame, *dialog_cursor;
 static unsigned dialog_ink = 15;
-static const char16_t *finish_messages[2];
+enum { MAX_DIALOG_TITLE = 160, MAX_DIALOG_TEXT = 2048, MAX_FINISH_TEXT = 120 };
+static char16_t dialog_text_buffer[MAX_DIALOG_TEXT + 1], dialog_subtitle_buffer[MAX_DIALOG_TITLE + 1];
+static char16_t finish_messages[2][MAX_FINISH_TEXT + 1];
+static bool finish_message_set[2];
 static bool show_finish, finish_win;
 
 static void end_arcade_run(void);
@@ -2535,8 +2539,92 @@ void game_finish(bool win) {
     end_arcade_run();
 }
 
+void game_dialog_append_text(struct arcade_dialog_buffer *buffer, const char16_t *value, const char *source, int line) {
+    while (*value) {
+        if (buffer->length + 1 >= buffer->capacity) {
+            fprintf(stderr, "%s:%d: Arcade dialog text exceeds %zu characters.\n", source, line, buffer->capacity - 1);
+            exit(EXIT_FAILURE);
+        }
+        buffer->data[buffer->length++] = *value++;
+    }
+    buffer->data[buffer->length] = 0;
+}
+
+static int dialog_decimal_digits(double value, char digits[DBL_DECIMAL_DIG + 2], int *exponent) {
+    char scientific[48];
+    int count = 0;
+    for (int precision = 1; precision <= DBL_DECIMAL_DIG; precision++) {
+        snprintf(scientific, sizeof(scientific), "%.*e", precision - 1, value);
+        const char *power = strchr(scientific, 'e');
+        *exponent = atoi(power + 1);
+        count = 0;
+        uint64_t significand = 0;
+        for (const char *p = scientific; p < power; p++) {
+            if (*p == '.') continue;
+            digits[count++] = *p;
+            significand = significand * 10 + (unsigned)(*p - '0');
+        }
+        const double rounded = strtod(scientific, NULL);
+        if (rounded == value) break;
+
+        // A double at a power-of-two boundary has unequal rounding intervals.
+        // The adjacent decimal on the wider side can round-trip at this precision.
+        const uint64_t adjacent = rounded < value ? significand + 1 : significand - 1;
+        snprintf(scientific, sizeof(scientific), "%" PRIu64 "e%d", adjacent, *exponent - precision + 1);
+        if (strtod(scientific, NULL) == value) {
+            count = snprintf(digits, DBL_DECIMAL_DIG + 2, "%" PRIu64, adjacent);
+            *exponent += count - precision;
+            while (count > 1 && digits[count - 1] == '0') count--;
+            break;
+        }
+    }
+    return count;
+}
+
+void game_dialog_append_number(struct arcade_dialog_buffer *buffer, double value, const char *source, int line) {
+    if (!isfinite(value) || value == 0) {
+        const char16_t *label = isnan(value) ? u"NaN" : value == 0 ? u"0" : value < 0 ? u"-Infinity" : u"Infinity";
+        game_dialog_append_text(buffer, label, source, line);
+        return;
+    }
+
+    // Find the shortest decimal that parses back to the same value.
+    int exponent;
+    char digits[DBL_DECIMAL_DIG + 2];
+    const int count = dialog_decimal_digits(fabs(value), digits, &exponent);
+
+    // MakeCode follows JavaScript's fixed/scientific notation thresholds.
+    char16_t text[48];
+    int length = 0;
+    if (value < 0) text[length++] = '-';
+    if (exponent < -6 || exponent >= 21) {
+        text[length++] = digits[0];
+        if (count > 1) text[length++] = '.';
+        for (int index = 1; index < count; index++) text[length++] = digits[index];
+        text[length++] = 'e';
+        char suffix[16];
+        snprintf(suffix, sizeof(suffix), "%+d", exponent);
+        for (const char *p = suffix; *p; p++) text[length++] = (unsigned char)*p;
+    } else {
+        const int point = exponent + 1;
+        if (point <= 0) {
+            text[length++] = '0';
+            text[length++] = '.';
+        }
+        const int end = count > point ? count : point;
+        for (int index = point < 0 ? point : 0; index < end; index++) {
+            if (index == point && point > 0) text[length++] = '.';
+            text[length++] = index < 0 || index >= count ? '0' : digits[index];
+        }
+    }
+    text[length] = 0;
+    game_dialog_append_text(buffer, text, source, line);
+}
+
 void game_set_finish_message(bool win, const char16_t *message) {
-    finish_messages[win] = message;
+    struct arcade_dialog_buffer text = {finish_messages[win], 0, MAX_FINISH_TEXT + 1};
+    game_dialog_append_text(&text, message, __FILE__, __LINE__);
+    finish_message_set[win] = true;
 }
 
 void game_set_dialog_text_color(int32_t ink) {
@@ -2553,10 +2641,17 @@ static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arc
     if (hud.game_over) return;
     game_particle_control(ARCADE_PARTICLES_CLEAR);
     game_particle_control(ARCADE_PARTICLES_DISABLE);
+    struct arcade_dialog_buffer title = {dialog_text_buffer, 0, splash ? MAX_DIALOG_TITLE + 1 : MAX_DIALOG_TEXT + 1};
+    game_dialog_append_text(&title, text, __FILE__, __LINE__);
+    if (subtitle) {
+        struct arcade_dialog_buffer sub = {dialog_subtitle_buffer, 0, MAX_DIALOG_TITLE + 1};
+        game_dialog_append_text(&sub, subtitle, __FILE__, __LINE__);
+    }
     dialog = (struct arcade_dialog){
         .frame = splash ? &splash_frame : dialog_frame ? dialog_frame : &default_dialog_frame,
         .cursor = dialog_cursor ? dialog_cursor : &default_dialog_cursor,
-        .text = text, .subtitle = subtitle, .resume = resume, .layout = layout, .splash = splash,
+        .text = dialog_text_buffer, .subtitle = subtitle ? dialog_subtitle_buffer : NULL,
+        .resume = resume, .layout = layout, .splash = splash,
         .active = true, .ink = splash ? 1u : dialog_ink, .opened_at = clock_millis,
         .advance_latched = true, .back_latched = true,
         .poll_origin = last_dialog_poll && clock_millis - last_dialog_poll < CONDITION_POLL_MS ?
@@ -2776,7 +2871,7 @@ static void draw_dialog(SDL_Renderer *renderer, unsigned page) {
 
 static void draw_finish(SDL_Renderer *renderer) {
     const char16_t *message = finish_messages[finish_win];
-    if (!message) message = finish_win ? u"You win!" : u"Game over";
+    if (!finish_message_set[finish_win]) message = finish_win ? u"You win!" : u"Game over";
     const int length = (int)dialog_length(message);
     const int columns = (WIDTH - 10) / HUD_CHARACTER_WIDTH - 2;
     const int lines = (length + columns - 1) / columns;

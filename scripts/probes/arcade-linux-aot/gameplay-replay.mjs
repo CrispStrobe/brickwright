@@ -77,5 +77,5 @@ export async function createGameplayReplay (script) {
         console.log(`${name} matched ${frames.length} RGB frames`);
         return {name, sourceSha256: sha256(source), frames};
     }
-    return {output, replay, replayTimeline};
+    return {output, replay, replayTimeline, host};
 }

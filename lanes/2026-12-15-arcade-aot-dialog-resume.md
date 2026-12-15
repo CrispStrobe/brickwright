@@ -59,6 +59,6 @@ The Cycle 112 report and comparison are
   the font input, establish its license and retain notices in the Linux
   package. Match dialog wrapping, 12-pixel glyphs and full RGB for the
   existing Japanese, Chinese and Korean corpus cases.
-- Qualify runtime dialogue arguments with the Simple Interest archive.
-  Verify numeric formatting, including fractional results, before
-  widening the existing integer expression subset.
+- [Runtime dialog values](2026-12-15-arcade-aot-dialog-values.md) qualify
+  the Simple Interest archive and scope fractional formatting to dialog
+  expressions.

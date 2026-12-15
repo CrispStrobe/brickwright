@@ -129,13 +129,12 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const startupWaits = [];
     const startupPredicates = [];
     const dialogLayouts = ['Bottom', 'Left', 'Right', 'Top', 'Center', 'Full'];
-    const dialogText = (node, multiline = true, limit = 2048) => {
-        if (!ts.isStringLiteralLike(node) || node.text.length > limit ||
-            !/^[\x20-\x7e\u00a0-\u017f\n]*$/.test(node.text) || (!multiline && node.text.includes('\n'))) {
+    const dialogLiteral = (node, text, multiline, limit) => {
+        if (text.length > limit || !/^[\x20-\x7e\u00a0-\u017f\n]*$/.test(text) || (!multiline && text.includes('\n'))) {
             refuse(node, 'Use a bounded literal with ASCII or Latin dialog text.');
         }
         // C11 UTF-16 literals give the renderer one code unit per supported glyph.
-        return 'u' + JSON.stringify(node.text).replaceAll('?', '\\?').replace(/[\u00a0-\u017f]/g,
+        return 'u' + JSON.stringify(text).replaceAll('?', '\\?').replace(/[\u00a0-\u017f]/g,
             glyph => '\\u' + glyph.charCodeAt(0).toString(16).padStart(4, '0'));
     };
     const handlers = new Map();
@@ -1042,7 +1041,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         }
         if (api === 'game.setGameOverMessage') {
             const [win, message] = call(form, 2);
-            return `game_set_finish_message(${booleanCondition(win, scope)}, ${dialogText(message, false, 120)});`;
+            const condition = booleanCondition(win, scope);
+            const text = dialogArgument(message, scope, 'message', false, 120);
+            if (!text.setup) return `game_set_finish_message(${condition}, ${text.code});`;
+            return `{ const bool dialog_win = ${condition}; ${text.setup} game_set_finish_message(dialog_win, ${text.code}); }`;
         }
         if (api === 'game.setDialogTextColor') {
             const [ink] = call(form, 1);
@@ -1526,7 +1528,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
 
     function suspensionCall (form, resume, scope) {
         if (isPause(form)) return `game_pause_then(${pauseMillis(form, scope)}, ${resume});`;
-        return isDialog(form) ? dialogCall(form, resume) : music.emit(form, resume);
+        return isDialog(form) ? dialogCall(form, resume, scope) : music.emit(form, resume);
     }
 
     function isPause (node) {
@@ -1573,18 +1575,73 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         return ts.isCallExpression(node) && ['game.splash', 'game.showLongText'].includes(name(node.expression));
     }
 
-    function dialogCall (form, resume) {
+    function isDialogConcatenation (node) {
+        return ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken &&
+            (isDialogString(node.left) || isDialogString(node.right));
+    }
+
+    function isDialogString (node) {
+        if (ts.isParenthesizedExpression(node)) return isDialogString(node.expression);
+        return ts.isStringLiteralLike(node) || ts.isTemplateExpression(node) || isDialogConcatenation(node);
+    }
+
+    function dialogArgument (node, scope, label, multiline, limit, optional = false) {
+        if (ts.isStringLiteralLike(node)) return {code: dialogLiteral(node, node.text, multiline, limit)};
+        const data = `dialog_${label}`, buffer = data + '_buffer';
+        const setup = [`char16_t ${data}[${limit + 1}] = {0};`,
+            `struct arcade_dialog_buffer ${buffer} = {${data}, 0, ${limit + 1}};`];
+        const appendText = code => setup.push(`game_dialog_append_text(&${buffer}, ${code}, __FILE__, __LINE__);`);
+        const appendLiteral = (literal, text) => appendText(dialogLiteral(literal, text, multiline, limit));
+        let code = data;
+        function append (part, testPresence = false) {
+            if (ts.isParenthesizedExpression(part)) return append(part.expression, testPresence);
+            if (ts.isStringLiteralLike(part)) return appendLiteral(part, part.text);
+            if (ts.isTemplateExpression(part)) {
+                appendLiteral(part.head, part.head.text);
+                for (const span of part.templateSpans) {
+                    append(span.expression);
+                    appendLiteral(span.literal, span.literal.text);
+                }
+                return;
+            }
+            if (isDialogConcatenation(part)) {
+                append(part.left);
+                append(part.right);
+                return;
+            }
+            const value = coordinateOperand(part, scope) ?
+                {type: 'real', code: coordinateExpression(part, scope)} : values.expression(part, scope);
+            if (!['boolean', 'number', 'real'].includes(value.type)) {
+                refuse(part, 'Use text, numbers or booleans in an Arcade dialog.');
+            }
+            let scalar = value.code;
+            const boolean = value.type === 'boolean';
+            if (testPresence) {
+                scalar = data + '_value';
+                setup.push(`const ${boolean ? 'bool' : 'double'} ${scalar} = ${value.code};`);
+                code = boolean ? `(${scalar} ? ${data} : NULL)` : `(${scalar} != 0 && !isnan(${scalar}) ? ${data} : NULL)`;
+            }
+            if (boolean) appendText(`((${scalar}) ? u"true" : u"false")`);
+            else setup.push(`game_dialog_append_number(&${buffer}, ${scalar}, __FILE__, __LINE__);`);
+        }
+        append(node, optional);
+        return {code, setup: setup.join(' ')};
+    }
+
+    function dialogCall (form, resume, scope) {
         const splash = name(form.expression) === 'game.splash';
         const [first, second] = call(form, splash && form.arguments.length === 1 ? 1 : 2);
-        const text = dialogText(first, !splash, splash ? 160 : 2048);
+        const text = dialogArgument(first, scope, 'title', !splash, splash ? 160 : 2048);
         let option;
-        if (splash) option = second ? dialogText(second, false, 160) : 'NULL';
+        if (splash) option = second ? dialogArgument(second, scope, 'subtitle', false, 160, true) : {code: 'NULL'};
         else {
             const layout = dialogLayouts.find(value => name(second) === 'DialogLayout.' + value);
             if (!layout) refuse(second, 'Use an Arcade DialogLayout member.');
-            option = 'ARCADE_DIALOG_' + layout.toUpperCase();
+            option = {code: 'ARCADE_DIALOG_' + layout.toUpperCase()};
         }
-        return `game_dialog_${splash ? 'splash' : 'text'}(${text}, ${option}, ${resume});`;
+        const callDialog = `game_dialog_${splash ? 'splash' : 'text'}(${text.code}, ${option.code}, ${resume});`;
+        const setup = [text.setup, option.setup].filter(Boolean).join(' ');
+        return setup ? `{ ${setup} ${callDialog} }` : callDialog;
     }
 
     function syncCallback (node, parameterCount = 0) {
@@ -1866,7 +1923,7 @@ arcade_resume_${step}:;`);
         for (let index = segments.length - 1; index >= 0; index--) {
             const {current: preceding, resume, statement} = segments[index];
             code.push('static ' + functionCode(segments[index - 1]?.resume || entry, dispatch([
-                ...effects(preceding, false), located(statement, suspensionCall(statement.expression, resume))
+                ...effects(preceding, false), located(statement, suspensionCall(statement.expression, resume, globals))
             ])));
         }
         code.push(functionCode(symbol, [...active, `if (game_button_event_enter(&${queue})) ${entry}();`]));

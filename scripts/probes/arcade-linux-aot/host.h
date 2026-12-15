@@ -221,6 +221,12 @@ bool game_info_has(enum arcade_info_field field);
 bool game_has_ended(void);
 void game_finish(bool win);
 void game_set_finish_message(bool win, const char16_t *message);
+struct arcade_dialog_buffer {
+    char16_t *data;
+    size_t length, capacity;
+};
+void game_dialog_append_text(struct arcade_dialog_buffer *buffer, const char16_t *value, const char *source, int line);
+void game_dialog_append_number(struct arcade_dialog_buffer *buffer, double value, const char *source, int line);
 void game_set_dialog_text_color(int32_t ink);
 void game_set_dialog_art(bool frame, const struct arcade_image *image);
 void game_dialog_splash(const char16_t *title, const char16_t *subtitle, void (*resume)(void));

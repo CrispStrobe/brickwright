@@ -898,6 +898,21 @@ game.onUpdate(() => { scene.setBackgroundColor(7) })
     assert.match(generated, /if \(arcade_registration_1\) \{/);
 });
 
+test('Arcade builds captions in authored evaluation order and supports runtime subtitles', () => {
+    const source = [
+        'let total = 250',
+        'let visible = false',
+        'game.splash("Sum " + (total / 8) + " then " + randint(1, 9), visible)',
+        'game.showLongText(`Value: ${total}`, DialogLayout.Full)'
+    ].join('\n');
+    const generated = lowerArcadeProbe(source, 'dialog-values.ts');
+    assert.match(generated, /game_dialog_append_text\(&dialog_title_buffer, u"Sum "/);
+    const firstNumber = generated.indexOf('game_dialog_append_number(&dialog_title_buffer,');
+    assert.ok(firstNumber >= 0 && generated.indexOf('game_randint(1, 9)') > firstNumber);
+    assert.match(generated, /dialog_subtitle_value \? dialog_subtitle : NULL/);
+    assert.match(generated, /game_dialog_append_text\(&dialog_title_buffer, u"Value: "/);
+});
+
 test('Arcade game over terminates callbacks and propagates through authored procedures', () => {
     const source = [
         'function finish() { game.gameOver(true) }',
