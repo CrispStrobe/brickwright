@@ -2,7 +2,7 @@ name: 386 GUI HDD and forward-debug acceptance
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
   workflow_dispatch:
     inputs:
       pull_request:
@@ -51,11 +51,7 @@ jobs:
   # The finite v6 metadata event is consumed. Its standalone reader and
   # historical protocol remain; the execution gate is retired.
   finite-inventory-six:
-    if: >-
-      ${{ false && github.event_name == 'pull_request' && github.event.action == 'labeled' &&
-          github.event.label.name == 'x86-hdd-gui-finite-inventory-v6' && github.actor == 'CrispStrobe' &&
-          github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}
+    if: "${{ (false && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-finite-inventory-v6' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -109,11 +105,7 @@ jobs:
 
   # Fresh CUI 408 installed inventory route; source and event gate are separate.
   finite-inventory-seven:
-    if: >-
-      ${{ false && github.event_name == 'pull_request' && github.event.action == 'labeled' &&
-          github.event.label.name == 'x86-hdd-gui-finite-inventory-v7' && github.actor == 'CrispStrobe' &&
-          github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}
+    if: "${{ (false && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-finite-inventory-v7' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -166,11 +158,7 @@ jobs:
 
 
   finite-inventory-eight:
-    if: >-
-      ${{ false && github.event_name == 'pull_request' && github.event.action == 'labeled' &&
-          github.event.label.name == 'x86-hdd-gui-finite-inventory-v8' && github.actor == 'CrispStrobe' &&
-          github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}
+    if: "${{ (false && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-finite-inventory-v8' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -226,11 +214,7 @@ jobs:
 
 
   finite-inventory-nine:
-    if: >-
-      ${{ false && github.event_name == 'pull_request' && github.event.action == 'labeled' &&
-          github.event.label.name == 'x86-hdd-gui-finite-inventory-v9' && github.actor == 'CrispStrobe' &&
-          github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}
+    if: "${{ (false && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-finite-inventory-v9' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -286,7 +270,7 @@ jobs:
 
 
   controls:
-    if: github.event_name == 'pull_request' && github.event.action != 'labeled'
+    if: "${{ (github.event_name == 'pull_request' && github.event.action != 'labeled') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -305,10 +289,7 @@ jobs:
   # These two literal guards require a later reviewed activation commit. Variables
   # transport independently frozen Git blobs/digests; they never approve them.
   inventory:
-    if: >-
-      ${{ true && github.event_name == 'pull_request' && github.event.action == 'labeled' &&
-          github.event.label.name == 'x86-hdd-gui-inventory' && github.actor == 'CrispStrobe' &&
-          github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: "${{ (true && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-inventory' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository) && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -363,11 +344,7 @@ jobs:
   # Consumed finite v4 observation; preserve its original and reader without
   # admitting a second execution. No font selection/browser/guest runs.
   finite-inventory-v4:
-    if: >-
-      ${{ false && github.event_name == 'pull_request' && github.event.action == 'labeled' &&
-          github.event.label.name == 'x86-hdd-gui-finite-inventory-v4' && github.actor == 'CrispStrobe' &&
-          github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}
+    if: "${{ (false && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-finite-inventory-v4' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -420,11 +397,7 @@ jobs:
   # This finite v5 route was consumed by its one-shot failed observation.
   # Retain its original protocol and artifact history with execution retired.
   finite-inventory-five:
-    if: >-
-      ${{ false && github.event_name == 'pull_request' && github.event.action == 'labeled' &&
-          github.event.label.name == 'x86-hdd-gui-finite-inventory-v5' && github.actor == 'CrispStrobe' &&
-          github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}
+    if: "${{ (false && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-finite-inventory-v5' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -478,11 +451,7 @@ jobs:
   # reviewed Build, request and one-shot event remain required before scenarios.
   # Chromium/Board scenarios use no QEMU adapter.
   actual:
-    if: >-
-      ${{ false && github.event_name == 'pull_request' &&
-          github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-actual-v6' &&
-          github.actor == 'CrispStrobe' && github.run_attempt == 1 &&
-          github.event.pull_request.head.repo.full_name == github.repository }}
+    if: "${{ (false && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-actual-v6' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository) && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     # Setup consumes this same job budget. The31min step ceiling is not a
     # sufficiency claim; later resource review must admit measured setup margin.
@@ -608,11 +577,7 @@ jobs:
           retention-days: 14
 
   actual-v7:
-    if: >-
-      ${{ false && github.event_name == 'pull_request' &&
-          github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-actual-v7' &&
-          github.actor == 'CrispStrobe' && github.run_attempt == 1 &&
-          github.event.pull_request.head.repo.full_name == github.repository }}
+    if: "${{ (false && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-actual-v7' && github.actor == 'CrispStrobe' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository) && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     # Setup consumes this same job budget. The31min step ceiling is not a
     # sufficiency claim; later resource review must admit measured setup margin.
@@ -738,14 +703,7 @@ jobs:
           retention-days: 14
 
   actual-v8:
-    if: >-
-      ${{ false && github.event_name == 'workflow_dispatch' && github.actor == 'CrispStrobe' &&
-          github.repository_id == '1291854269' && github.run_attempt == 1 &&
-          github.ref_type == 'tag' && github.event.inputs.pull_request != '' &&
-          github.event.inputs.request_sha256 != '' &&
-          github.event.inputs.source_head == github.sha &&
-          github.ref == format('refs/tags/{0}', github.event.inputs.tag_name) &&
-          startsWith(github.event.inputs.tag_name, 'bw-gui-hdd-actual-v8-') }}
+    if: "${{ (false && github.event_name == 'workflow_dispatch' && github.actor == 'CrispStrobe' && github.repository_id == '1291854269' && github.run_attempt == 1 && github.ref_type == 'tag' && github.event.inputs.pull_request != '' && github.event.inputs.request_sha256 != '' && github.event.inputs.source_head == github.sha && github.ref == format('refs/tags/{0}', github.event.inputs.tag_name) && startsWith(github.event.inputs.tag_name, 'bw-gui-hdd-actual-v8-')) && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     # Setup consumes this same job budget. The31min step ceiling is not a
     # sufficiency claim; later resource review must admit measured setup margin.
@@ -896,14 +854,7 @@ jobs:
   # Distinct same-job prelude, external admission and actual execution.
   # Source guards and this gate still require separate one-shot admission.
   actual-v9:
-    if: >-
-      ${{ true && github.event_name == 'workflow_dispatch' && github.actor == 'CrispStrobe' &&
-          github.repository_id == '1291854269' && github.run_attempt == 1 &&
-          github.event.inputs.protocol == 'actual-v9' && github.ref_type == 'branch' &&
-          github.event.inputs.pull_request != '' && github.event.inputs.prelude_sha256 != '' &&
-          github.event.inputs.request_sha256 == '' && github.event.inputs.tag_name == '' &&
-          github.event.inputs.source_head == github.sha &&
-          github.event.inputs.source_ref == github.ref && startsWith(github.ref, 'refs/heads/lane/') }}
+    if: "${{ (true && github.event_name == 'workflow_dispatch' && github.actor == 'CrispStrobe' && github.repository_id == '1291854269' && github.run_attempt == 1 && github.event.inputs.protocol == 'actual-v9' && github.ref_type == 'branch' && github.event.inputs.pull_request != '' && github.event.inputs.prelude_sha256 != '' && github.event.inputs.request_sha256 == '' && github.event.inputs.tag_name == '' && github.event.inputs.source_head == github.sha && github.event.inputs.source_ref == github.ref && startsWith(github.ref, 'refs/heads/lane/')) && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -1101,12 +1052,7 @@ jobs:
   # Observation delivery only. Source and job guards need separate activation.
   # Variables transport a separately reviewed immutable request, never approval.
   font-bridge:
-    if: >-
-      ${{ true && github.event_name == 'pull_request' && github.event.action == 'labeled' &&
-          github.event.label.name == 'x86-hdd-gui-font-bridge' && github.actor == 'CrispStrobe' &&
-          github.repository_id == '1291854269' && github.run_attempt == 1 &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}
+    if: "${{ (true && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-font-bridge' && github.actor == 'CrispStrobe' && github.repository_id == '1291854269' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     # Separate diagnostic backstop; setup sufficiency has not been observed.
     timeout-minutes: 16
@@ -1187,12 +1133,7 @@ jobs:
   # Observation delivery only. Source and job guards need separate activation.
   # Variables transport a separately reviewed immutable request, never approval.
   font-discovery:
-    if: >-
-      ${{ true && github.event_name == 'pull_request' && github.event.action == 'labeled' &&
-          github.event.label.name == 'x86-hdd-gui-font-discovery' && github.actor == 'CrispStrobe' &&
-          github.repository_id == '1291854269' && github.run_attempt == 1 &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main' }}
+    if: "${{ (true && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'x86-hdd-gui-font-discovery' && github.actor == 'CrispStrobe' && github.repository_id == '1291854269' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && github.event.pull_request.base.ref == 'main') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     # Separate diagnostic backstop; setup sufficiency has not been observed.
     timeout-minutes: 16
