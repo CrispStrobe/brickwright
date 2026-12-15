@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {arcadeValues, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
@@ -7,6 +9,70 @@ import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-til
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
 const ts = requireGui('typescript');
+
+const dialogFontPath = '../../../overlay/scratch-vm/src/extensions/crispstrobe/arcade/speech-fonts.json';
+const dialogFontSHA = '37b0229f75cbbe613390f03a6213790a62a2fe3825e93d675af725b9974575cb';
+const legacyDialogGlyph = code => (code >= 32 && code <= 126) || (code >= 0xa0 && code <= 0x17f);
+
+function pinnedText (path, sha) {
+    const bytes = readFileSync(new URL(path, import.meta.url));
+    if (createHash('sha256').update(bytes).digest('hex') !== sha) {
+        throw new Error('Pinned Arcade dialog font input has changed: ' + path);
+    }
+    return bytes.toString('utf8');
+}
+
+let dialogFonts;
+function dialogFontGlyphs () {
+    if (!dialogFonts) {
+        const fonts = JSON.parse(pinnedText(dialogFontPath, dialogFontSHA));
+        dialogFonts = new Map([8, 12].map(height => {
+            const {data, charWidth} = fonts['font' + height];
+            const bytes = Buffer.from(data, 'base64');
+            const byteHeight = Math.ceil(height / 8);
+            const stride = 2 + charWidth * byteHeight;
+            const glyphs = new Map();
+            for (let offset = 0; offset < bytes.length; offset += stride) {
+                const code = bytes.readUInt16LE(offset);
+                const columns = Array.from({length: charWidth}, (_column, index) => {
+                    const address = offset + 2 + index * byteHeight;
+                    return byteHeight === 1 ? bytes[address] : bytes.readUInt16LE(address);
+                });
+                glyphs.set(code, columns);
+            }
+            return [height, glyphs];
+        }));
+    }
+    return dialogFonts;
+}
+
+function emitDialogGlyphs (codes) {
+    if (![...codes].some(code => !legacyDialogGlyph(code))) return null;
+    const fonts = dialogFontGlyphs();
+    const wide = [...codes].some(code => code > 0x2000);
+    // Runtime substitutions can add digits, signs and English primitive names.
+    if (wide) for (let code = 32; code <= 126; code++) codes.add(code);
+    const entries = [];
+    for (const height of wide ? [8, 12] : [8]) {
+        const glyphs = fonts.get(height);
+        for (const code of [...codes].sort((a, b) => a - b)) {
+            if (height === 8 && legacyDialogGlyph(code)) continue;
+            const columns = glyphs.get(code);
+            if (columns) entries.push(`    {${height * 65536 + code}, {${columns.join(', ')}}}`);
+        }
+    }
+    const notices = [pinnedText('../../../overlay/scratch-gui/static/licenses/pxt-common-packages.MIT.txt',
+        'a77a6a5073e272043c1242fca5c5a6dbf04a7629f50c2055ac26f57693a6a41e')];
+    if (wide) notices.push(pinnedText('../../../overlay/scratch-gui/static/licenses/pxt-speech-font12.OFL.txt',
+        'a6382124148b41b6fdc552e0a030f785d2227c50f74ed7fd6485bf5100d6e3d8'));
+    const license = notices.join('\n').split('\n').map(line => '// ' + line).join('\n');
+    return `// MakeCode dialog glyph subset from speech-fonts.json
+// Source SHA-256 ${dialogFontSHA}
+${license}
+static const struct arcade_dialog_glyph arcade_dialog_glyphs[] = {
+${entries.join(',\n')}
+};`;
+}
 
 const PAUSE_CALLS = new Set(['pause', 'basic.pause', 'loops.pause']);
 const FOREVER_CALLS = new Set(['forever', 'basic.forever', 'game.forever']);
@@ -129,12 +195,22 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const startupWaits = [];
     const startupPredicates = [];
     const dialogLayouts = ['Bottom', 'Left', 'Right', 'Top', 'Center', 'Full'];
+    const dialogCodes = new Set();
     const dialogLiteral = (node, text, multiline, limit) => {
-        if (text.length > limit || !/^[\x20-\x7e\u00a0-\u017f\n]*$/.test(text) || (!multiline && text.includes('\n'))) {
-            refuse(node, 'Use a bounded literal with ASCII or Latin dialog text.');
+        if (text.length > limit || !/^[\x20-\x7e\u00a0-\ud7ff\ue000-\ufffd\n]*$/.test(text) ||
+            (!multiline && text.includes('\n'))) {
+            refuse(node, 'Use bounded dialog text with characters from the pinned Arcade fonts.');
+        }
+        for (const char of text) {
+            if (char === '\n') continue;
+            const code = char.charCodeAt(0);
+            if (!legacyDialogGlyph(code) && ![...dialogFontGlyphs().values()].some(font => font.has(code))) {
+                refuse(node, `Arcade dialog character “${char}” is outside the pinned fonts.`);
+            }
+            dialogCodes.add(code);
         }
         // C11 UTF-16 literals give the renderer one code unit per supported glyph.
-        return 'u' + JSON.stringify(text).replaceAll('?', '\\?').replace(/[\u00a0-\u017f]/g,
+        return 'u' + JSON.stringify(text).replaceAll('?', '\\?').replace(/[\u00a0-\ufffd]/g,
             glyph => '\\u' + glyph.charCodeAt(0).toString(16).padStart(4, '0'));
     };
     const handlers = new Map();
@@ -1997,8 +2073,11 @@ arcade_resume_${step}:;`);
             ...start.slice(next, startupWaits[index + 1]?.next)
         ])));
     startup.reverse();
-    startup.push(functionCode('arcade_start', dispatch(start.slice(0, startupWaits[0]?.next))));
-    return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
+    const glyphs = emitDialogGlyphs(dialogCodes);
+    const registerGlyphs = glyphs ?
+        ['game_set_dialog_glyphs(arcade_dialog_glyphs, sizeof(arcade_dialog_glyphs) / sizeof(*arcade_dialog_glyphs));'] : [];
+    startup.push(functionCode('arcade_start', dispatch([...registerGlyphs, ...start.slice(0, startupWaits[0]?.next)])));
+    return ['#include "host.h"\n#include "values.h"', ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...music.declarations, ...registrationFlags,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         `void arcade_tick(uint64_t millis) ${body(frame)}`,

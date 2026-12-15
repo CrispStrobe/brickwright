@@ -913,6 +913,17 @@ test('Arcade builds captions in authored evaluation order and supports runtime s
     assert.match(generated, /game_dialog_append_text\(&dialog_title_buffer, u"Value: "/);
 });
 
+test('Arcade embeds pinned dialog glyph subsets and font notices only when used', () => {
+    const wide = lowerArcadeProbe('game.splash("Start", "開始")', 'wide-dialog.ts');
+    assert.match(wide, /game_set_dialog_glyphs\(arcade_dialog_glyphs,/);
+    assert.match(wide, /Source SHA-256 37b0229f75cbbe613390f03a6213790a62a2fe3825e93d675af725b9974575cb/);
+    assert.match(wide, /SIL OPEN FONT LICENSE Version 1\.1/);
+    const narrow = lowerArcadeProbe('game.splash("π")');
+    assert.match(narrow, /game_set_dialog_glyphs\(arcade_dialog_glyphs,/);
+    assert.doesNotMatch(narrow, /SIL OPEN FONT LICENSE/);
+    assert.doesNotMatch(lowerArcadeProbe('game.splash("Ready")'), /game_set_dialog_glyphs/);
+});
+
 test('Arcade game over terminates callbacks and propagates through authored procedures', () => {
     const source = [
         'function finish() { game.gameOver(true) }',
@@ -928,7 +939,7 @@ test('Arcade game over terminates callbacks and propagates through authored proc
 });
 
 for (const [source, expected] of [
-    ['game.splash("π")', /ASCII or Latin/],
+    ['game.splash("🌕")', /characters from the pinned Arcade fonts/],
     ['game.showLongText("Text", 2)', /DialogLayout member/],
     ['game.setDialogFrame(img`12`)', /square dialog frame/],
     ['game.onUpdate(() => { game.splash("Wait") })', /outside the value subset/],

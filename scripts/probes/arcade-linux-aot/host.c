@@ -2710,11 +2710,44 @@ static size_t dialog_length(const char16_t *text) {
     return (size_t)(end - text);
 }
 
-enum { DIALOG_LINE_HEIGHT = HUD_CHARACTER_HEIGHT + 1, DIALOG_LINES = HEIGHT / DIALOG_LINE_HEIGHT + 1 };
+enum { DIALOG_LINES = HEIGHT / (HUD_CHARACTER_HEIGHT + 1) + 1 };
+
+struct dialog_font {
+    int width, height;
+};
+
+static const struct dialog_font narrow_dialog_font = {HUD_CHARACTER_WIDTH, HUD_CHARACTER_HEIGHT};
+static const struct arcade_dialog_glyph *dialog_glyph_table;
+static size_t dialog_glyph_count;
+
+void game_set_dialog_glyphs(const struct arcade_dialog_glyph *glyphs, size_t count) {
+    dialog_glyph_table = glyphs;
+    dialog_glyph_count = count;
+}
+
+static struct dialog_font dialog_font_for(const char16_t *text) {
+    if (text) for (; *text; text++) {
+        if (*text > 0x2000) return (struct dialog_font){12, 12};
+    }
+    return narrow_dialog_font;
+}
+
+static const uint16_t *find_dialog_glyph(char16_t glyph, int height) {
+    const uint32_t key = (uint32_t)height * 65536 + glyph;
+    size_t first = 0, end = dialog_glyph_count;
+    while (first < end) {
+        const size_t middle = first + (end - first) / 2;
+        if (dialog_glyph_table[middle].key < key) first = middle + 1;
+        else end = middle;
+    }
+    return first < dialog_glyph_count && dialog_glyph_table[first].key == key ?
+        dialog_glyph_table[first].columns : NULL;
+}
 
 static bool is_dialog_break(char16_t unit) {
     return unit <= 32 || (unit >= 58 && unit <= 64) ||
-        (unit >= 91 && unit <= 96) || (unit >= 123 && unit <= 126);
+        (unit >= 91 && unit <= 96) || (unit >= 123 && unit <= 126) ||
+        (unit >= 0x4e00 && unit <= 0x9fa5) || unit == 0x3002 || unit == 0xff0c;
 }
 
 static struct dialog_line dialog_line(const char16_t *start, size_t length) {
@@ -2726,10 +2759,12 @@ static struct dialog_line dialog_line(const char16_t *start, size_t length) {
 }
 
 static unsigned dialog_page(struct dialog_area area, unsigned wanted, struct dialog_line lines[DIALOG_LINES], bool *next) {
-    const int columns = area.width / HUD_CHARACTER_WIDTH;
-    const int cursor_columns = (columns * HUD_CHARACTER_WIDTH - dialog.cursor->width) / HUD_CHARACTER_WIDTH;
-    const int rows = area.height / DIALOG_LINE_HEIGHT;
-    const int cursor_rows = (dialog.cursor->height + DIALOG_LINE_HEIGHT - 1) / DIALOG_LINE_HEIGHT;
+    const struct dialog_font font = dialog_font_for(dialog.text);
+    const int row_height = font.height + 1;
+    const int columns = area.width / font.width;
+    const int cursor_columns = (columns * font.width - dialog.cursor->width) / font.width;
+    const int rows = area.height / row_height;
+    const int cursor_rows = (dialog.cursor->height + row_height - 1) / row_height;
     const char16_t *start = dialog.text, *last_break = start;
     unsigned page = 0, count = 0;
     *next = false;
@@ -2779,17 +2814,21 @@ static void dialog_pixels(const struct arcade_image *art, unsigned char *pixels,
 }
 
 static void dialog_glyphs(unsigned char *pixels, SDL_Rect bounds, struct dialog_line line,
-    int x, int y, unsigned ink, int inset) {
-    for (size_t index = 0; index < line.length; index++, x += HUD_CHARACTER_WIDTH) {
+    int x, int y, unsigned ink, int inset, struct dialog_font font) {
+    for (size_t index = 0; index < line.length; index++, x += font.width) {
         const char16_t glyph = line.text[index];
-        const unsigned char *columns;
-        if (glyph >= ' ' && glyph <= '~') columns = arcade_font8[glyph - ' '];
-        else if (glyph >= 0x00a0 && glyph <= 0x017f) columns = arcade_latin_font8[glyph - 0x00a0];
-        else continue;
-        for (int col = 0; col < HUD_CHARACTER_WIDTH; col++) {
+        const unsigned char *narrow = NULL;
+        if (font.height == HUD_CHARACTER_HEIGHT) {
+            if (glyph >= ' ' && glyph <= '~') narrow = arcade_font8[glyph - ' '];
+            else if (glyph >= 0x00a0 && glyph <= 0x017f) narrow = arcade_latin_font8[glyph - 0x00a0];
+        }
+        const uint16_t *columns = narrow ? NULL : find_dialog_glyph(glyph, font.height);
+        if (!narrow && !columns) continue;
+        for (int col = 0; col < font.width; col++) {
             if (x + col < inset || x + col >= bounds.w - inset) continue;
-            for (int row = 0; row < HUD_CHARACTER_HEIGHT && row + y < bounds.h; row++) {
-                if (y + row >= 0 && (columns[col] & (1u << row))) {
+            const unsigned bits = narrow ? narrow[col] : columns[col];
+            for (int row = 0; row < font.height && row + y < bounds.h; row++) {
+                if (y + row >= 0 && (bits & (1u << row))) {
                     pixels[(y + row) * bounds.w + x + col] = ink;
                 }
             }
@@ -2806,9 +2845,14 @@ static int splash_text_x(int width, int text_width, int inset, int offset) {
 static void draw_splash_text(unsigned char *pixels, SDL_Rect bounds, int inset) {
     const size_t title_length = dialog_length(dialog.text);
     const size_t subtitle_length = dialog.subtitle ? dialog_length(dialog.subtitle) : 0;
-    const int title_width = (int)title_length * HUD_CHARACTER_WIDTH;
-    const int subtitle_width = (int)subtitle_length * HUD_CHARACTER_WIDTH;
-    const int longest = title_width > subtitle_width ? title_width : subtitle_width;
+    const struct dialog_font title_font = dialog_font_for(dialog.text);
+    const struct dialog_font subtitle_font = dialog_font_for(dialog.subtitle);
+    const struct dialog_font font = title_font.width >= subtitle_font.width ? title_font : subtitle_font;
+    const int title_width = (int)title_length * font.width;
+    const int subtitle_width = (int)subtitle_length * font.width;
+    // The SDK measures the title before the subtitle can select a wider font.
+    const int measured_title = (int)title_length * title_font.width;
+    const int longest = measured_title > subtitle_width ? measured_title : subtitle_width;
     const int scroll_limit = longest - bounds.w + 2 * inset;
     const uint64_t elapsed = clock_millis - dialog.splash_updated_at;
     dialog.splash_updated_at = clock_millis;
@@ -2824,14 +2868,14 @@ static void draw_splash_text(unsigned char *pixels, SDL_Rect bounds, int inset) 
         }
     }
 
-    const int title_x = title_width >= bounds.w - 2 * inset ?
-        inset - dialog.splash_offset : splash_text_x(bounds.w, title_width, inset, 0);
+    const int title_x = measured_title >= bounds.w - 2 * inset ?
+        inset - dialog.splash_offset : bounds.w / 2 - title_width / 2;
     dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.text, title_length},
-        title_x, 10, dialog.ink, inset);
+        title_x, 10, dialog.ink, inset, font);
     if (subtitle_length) {
         const int subtitle_x = splash_text_x(bounds.w, subtitle_width, inset, dialog.splash_offset);
         dialog_glyphs(pixels, bounds, (struct dialog_line){dialog.subtitle, subtitle_length},
-            subtitle_x, 10 + HUD_CHARACTER_HEIGHT + 2, dialog.ink, inset);
+            subtitle_x, 10 + font.height + 2, dialog.ink, inset, font);
     }
 }
 
@@ -2856,10 +2900,12 @@ static void draw_dialog(SDL_Renderer *renderer, unsigned page) {
         struct dialog_line lines[DIALOG_LINES];
         bool next;
         const unsigned count = dialog_page(area, page, lines, &next);
-        const int x = 1 + area.left + unit + area.width % HUD_CHARACTER_WIDTH / 2;
-        const int y = 1 + bounds.h / 2 - (int)(count * DIALOG_LINE_HEIGHT) / 2;
+        const struct dialog_font font = dialog_font_for(dialog.text);
+        const int row_height = font.height + 1;
+        const int x = 1 + area.left + unit + area.width % font.width / 2;
+        const int y = 1 + bounds.h / 2 - (int)(count * row_height) / 2;
         for (unsigned row = 0; row < count; row++) {
-            dialog_glyphs(pixels, bounds, lines[row], x, y + (int)row * DIALOG_LINE_HEIGHT, dialog.ink, 0);
+            dialog_glyphs(pixels, bounds, lines[row], x, y + (int)row * row_height, dialog.ink, 0, font);
         }
     }
     const int cursor_x = area.left + area.width + unit + (dialog.cursor_tick > 20) - dialog.cursor->width;
@@ -2873,9 +2919,12 @@ static void draw_finish(SDL_Renderer *renderer) {
     const char16_t *message = finish_messages[finish_win];
     if (!finish_message_set[finish_win]) message = finish_win ? u"You win!" : u"Game over";
     const int length = (int)dialog_length(message);
-    const int columns = (WIDTH - 10) / HUD_CHARACTER_WIDTH - 2;
+    const struct dialog_font font = dialog_font_for(message);
+    const int row_height = font.height + 1;
+    const int columns = (WIDTH - 10) / font.width - 2;
     const int lines = (length + columns - 1) / columns;
-    const int height = 14 + (lines + (hud.score_set ? 1 : 0)) * DIALOG_LINE_HEIGHT;
+    const int content_height = 14 + lines * row_height + (hud.score_set ? HUD_CHARACTER_HEIGHT + 1 : 0);
+    const int height = content_height > HEIGHT ? HEIGHT : content_height;
     const SDL_Rect panel = {5, (HEIGHT - height) / 2, WIDTH - 10, height};
     unsigned char pixels[WIDTH * HEIGHT];
     memset(pixels, 15, (size_t)panel.w * panel.h);
@@ -2883,7 +2932,7 @@ static void draw_finish(SDL_Renderer *renderer) {
         const int remaining = length - row * columns;
         const int chars = remaining < columns ? remaining : columns;
         dialog_glyphs(pixels, panel, (struct dialog_line){message + row * columns, (size_t)chars},
-            (panel.w - chars * HUD_CHARACTER_WIDTH) / 2, 7 + row * DIALOG_LINE_HEIGHT, 1, 0);
+            (panel.w - chars * font.width) / 2, 7 + row * row_height, 1, 0, font);
     }
     if (hud.score_set) {
         char score[32];
@@ -2891,7 +2940,7 @@ static void draw_finish(SDL_Renderer *renderer) {
         char16_t glyphs[sizeof(score)];
         for (int index = 0; index < count; index++) glyphs[index] = (unsigned char)score[index];
         dialog_glyphs(pixels, panel, (struct dialog_line){glyphs, (size_t)count},
-            (panel.w - count * HUD_CHARACTER_WIDTH) / 2, 7 + lines * DIALOG_LINE_HEIGHT, 1, 0);
+            (panel.w - count * HUD_CHARACTER_WIDTH) / 2, 7 + lines * row_height, 1, 0, narrow_dialog_font);
     }
     draw_image(renderer, panel.w, panel.h, pixels, panel.x, panel.y, true);
 }

@@ -57,6 +57,8 @@ Extract this archive, then open a terminal in arcade-app and run:
 Left, Right and Space send the admitted controller events. Escape closes the
 window. The program executes native compiled code; running it needs neither
 Brickwright, Node.js, TypeScript, Python nor a compiler.
+If the program uses extra MakeCode dialog glyphs, generated/game.c includes
+their font notices and records the source digest.
 
 This package targets Linux x86-64 and uses system-provided SDL2, glibc and their
 libraries. It does not bundle them. Install the SDL2 runtime supplied by your

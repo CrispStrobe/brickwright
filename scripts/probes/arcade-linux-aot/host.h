@@ -227,6 +227,11 @@ struct arcade_dialog_buffer {
 };
 void game_dialog_append_text(struct arcade_dialog_buffer *buffer, const char16_t *value, const char *source, int line);
 void game_dialog_append_number(struct arcade_dialog_buffer *buffer, double value, const char *source, int line);
+struct arcade_dialog_glyph {
+    uint32_t key;
+    uint16_t columns[12];
+};
+void game_set_dialog_glyphs(const struct arcade_dialog_glyph *glyphs, size_t count);
 void game_set_dialog_text_color(int32_t ink);
 void game_set_dialog_art(bool frame, const struct arcade_image *image);
 void game_dialog_splash(const char16_t *title, const char16_t *subtitle, void (*resume)(void));

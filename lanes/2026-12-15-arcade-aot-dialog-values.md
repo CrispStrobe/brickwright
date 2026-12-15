@@ -21,9 +21,10 @@
 ## Support boundary
 
 The text operations are scoped to splash, long text and custom game-over
-messages. Dialog literals still use the ASCII and Latin glyph coverage
-of the native renderer. String-valued globals and string parameters
-remain outside this Linux Arcade route.
+messages. The [dialog glyph follow-up](2026-12-15-arcade-aot-dialog-glyphs.md)
+extends this increment's Latin glyph coverage using the pinned fonts.
+String-valued globals and string parameters remain outside this Linux
+Arcade route.
 
 ## Verification
 
