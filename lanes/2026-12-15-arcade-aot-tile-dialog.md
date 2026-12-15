@@ -116,10 +116,27 @@ The headless replay is
 consecutive dialogs in a branch and conditional waits that resolve
 through input, timeout and an already-true predicate.
 
+## Blocking music in resumable scripts
+
+Blocking score playback can suspend a startup block, background script
+or controller callback. The native mixer keeps the waiting invocation
+with its voice, so simultaneous scores resume their own callers and
+keep the callers' locals. Stopping playback silences the mixer
+immediately. A stopped melody waits through its queued notes, and
+a tone's caller keeps its original duration. A controller callback can wait for a tile dialog
+and then wait for a score before continuing.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-resumable-music.mjs
+<new-output-directory>`. It covers a startup loop, independent
+background waits, a tile-dialog-and-music sequence and two music waits
+interrupted by one stop.
+
 ## Remaining work
 
-- Qualify blocking music inside resumable paths, including startup
-  blocks and controller handlers with tile-triggering moves.
+- Qualify blocking music from frame callbacks with the pinned frame
+  scheduler. Verify scene and playback timing when audio completes
+  under a separate modal.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

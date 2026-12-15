@@ -1076,7 +1076,7 @@ test('Arcade decodes a declared song asset and lowers stop and volume operations
     const source = 'music.play(music.createSong(assets.song`Pause`), music.PlaybackMode.LoopingInBackground)\n' +
         'controller.B.onEvent(ControllerButtonEvent.Pressed, () => { music.setVolume(0); music.stopAllSounds() })';
     const c = lowerArcadeProbe(source, 'music.ts', files);
-    assert.match(c, /struct arcade_score arcade_score_0 = \{96000, 0, 0, NULL\}/);
+    assert.match(c, /struct arcade_score arcade_score_0 = \{96000, 0, 0, NULL, 0, NULL\}/);
     assert.match(c, /game_play_score\(&arcade_score_0, true, false, 255, NULL\)/);
     assert.match(c, /game_after_frame_then\(arcade_resume_start_0\)/);
     assert.match(c, /void arcade_resume_start_0\(void\) \{[\s\S]*?game_play_score[\s\S]*?arcade_registration_0 = true/);
@@ -1089,7 +1089,7 @@ for (const [source, message] of [
     ['music.play(music.stringPlayable("C X", 120), music.PlaybackMode.InBackground)', /melody-editor notes/],
     ['music.play(music.createSong(hex`00780004080101`), music.PlaybackMode.InBackground)', /Truncated Arcade song track/],
     ['music.play(music.tonePlayable(440, 20), 2)', /PlaybackMode member/],
-    ['game.onUpdate(() => { music.playMelody("C D", 120) })', /blocking Arcade music at startup or directly in a button handler/]
+    ['game.onUpdate(() => { music.playMelody("C D", 120) })', /blocking Arcade music in startup, controller or background scripts/]
 ]) {
     test('Arcade reports unsupported music at the authored call', () => {
         assert.throws(() => lowerArcadeProbe(source, 'music-boundary.ts'), error =>
@@ -1289,10 +1289,40 @@ test('Arcade queues controller events for handlers that suspend on music or dial
         })
     `;
     const c = lowerArcadeProbe(source, 'queued.ts');
-    for (const button of ['a', 'b']) {
-        assert.ok(c.includes(`game_button_event_enter(&arcade_${button}_queue)`));
-        assert.ok(c.includes(`game_button_event_continue(&arcade_${button}_queue)`));
+    assert.match(c, /arcade_a_fiber_start\(false, true\)/);
+    assert.match(c, /game_play_score_fiber\(&arcade_score_\d+, false, 255, fiber, 1\)/);
+    assert.ok(c.includes('game_button_event_enter(&arcade_b_queue)'));
+    assert.ok(c.includes('game_button_event_continue(&arcade_b_queue)'));
+});
+
+test('Arcade retains startup and background locals across blocking music', () => {
+    const source = `for (let index = 0; index < 2; index++) {
+    let distance = 10 + index
+    music.playMelody("C D", 120)
+    pause(distance)
+}
+control.runInParallel(function () {
+    let duration = 10
+    music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+    pause(duration)
+})
+`;
+    const c = lowerArcadeProbe(source, 'resumable-music.ts');
+    for (const script of ['arcade_startup_script_0', 'arcade_background_0']) {
+        assert.match(c, new RegExp('struct ' + script + '_locals'));
     }
+    assert.equal(c.match(/game_play_score_fiber\([^;]+, fiber, 1\)/g)?.length, 2);
+    assert.equal(c.match(/game_fiber_pause\(fiber, locals->value_\d+, 2\)/g)?.length, 2);
+});
+
+test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {
+    const source = `
+        music.play(music.melodyPlayable(music.jumpUp), music.PlaybackMode.UntilDone)
+        music.play(music.tonePlayable(880, 320), music.PlaybackMode.UntilDone)
+    `;
+    const c = lowerArcadeProbe(source, 'music-stop.ts');
+    assert.match(c, /arcade_score_0_stops\[\] = \{\s*\{7200, 12000\}/);
+    assert.match(c, /arcade_score_\d+_stops\[\] = \{\s*\{15360, 15360\}/);
 });
 
 test('Arcade tile loops scope local sprites and persist selections when a callback pauses', () => {

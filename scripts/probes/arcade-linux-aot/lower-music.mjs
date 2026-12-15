@@ -96,7 +96,8 @@ function formatEditorMelody (text, tempo, reject) {
 
 function melodyScore (text, reject) {
     const synth = sampler(reject);
-    let elapsed = 0, octave = 4, beat = 4, tempo = 120, wave = 1;
+    const stopPoints = [];
+    let elapsed = 0, poll = 0, octave = 4, beat = 4, tempo = 120, wave = 1;
     let env = {attack: 0, decay: 0, sustain: 1, release: 0, amplitude: 1};
     for (const word of text.trim().split(/\s+/)) {
         const shape = /^~(\d+)$/.exec(word);
@@ -135,8 +136,15 @@ function melodyScore (text, reject) {
                 [hz + (endHz - hz) * t / total, envelopeAt(env, t, gate)]);
         }
         elapsed += gate;
+        // The pinned MelodyPlayer queues ahead. A stop during its sleep
+        // still waits for the notes it had queued before the next scan.
+        if (elapsed - poll > 200) {
+            poll = elapsed - 100;
+            stopPoints.push([poll * 48, elapsed * 48]);
+        }
     }
-    return synth.finish(elapsed);
+    stopPoints.push([elapsed * 48, elapsed * 48]);
+    return {...synth.finish(elapsed), stopPoints};
 }
 
 function songScore (hex, reject) {
@@ -241,7 +249,8 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
             return {volume: 255, score: () => {
                 const synth = sampler(reject);
                 synth.note(0, duration, 3, [0, duration], () => [hz, 1]);
-                return synth.finish(duration);
+                const end = duration * 48;
+                return {...synth.finish(duration), stopPoints: [[end, end]]};
             }};
         }
         if (api === 'music.createSong') {
@@ -312,22 +321,29 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
         const [volume] = call(form, form.arguments.length ? 1 : 0);
         return {...preset(form, direct[1]), mode, volume: volume ? integer(volume, 0, 255) : 255};
     }
-    function emit (form, resume) {
+    function emit (form, resume, fiberStep) {
         const recipe = playback(form);
         if (!recipe) return null;
-        if (recipe.mode === 'once' && !resume) refuse(form, 'Use blocking Arcade music at startup or directly in a button handler.');
+        if (recipe.mode === 'once' && !resume && !fiberStep) {
+            refuse(form, 'Use blocking Arcade music in startup, controller or background scripts.');
+        }
         let symbol = recipe.preset && presetSymbols.get(recipe.preset);
         if (!symbol) {
-            const {spans, duration, end} = recipe.score();
+            const {spans, duration, end, stopPoints} = recipe.score();
             if (recipe.mode === 'loop' && end > duration * 8) refuse(form, 'The Arcade loop release overlaps too many repetitions.');
             symbol = 'arcade_score_' + declarations.length;
             if (spans.length) {
                 const rows = spans.map(span => '    {' + span.map(value => Number(value.toFixed(7))).join(', ') + '}');
                 declarations.push(`static const struct arcade_audio_span ${symbol}_spans[] = {\n${rows.join(',\n')}\n};`);
             }
-            declarations.push(`static const struct arcade_score ${symbol} = {${duration}, ${end}, ${spans.length}, ${spans.length ? symbol + '_spans' : 'NULL'}};`);
+            if (stopPoints?.length) {
+                const rows = stopPoints.map(([poll, queued]) => `    {${poll}, ${queued}}`).join(',\n');
+                declarations.push(`static const struct arcade_music_stop_point ${symbol}_stops[] = {\n${rows}\n};`);
+            }
+            declarations.push(`static const struct arcade_score ${symbol} = {${duration}, ${end}, ${spans.length}, ${spans.length ? symbol + '_spans' : 'NULL'}, ${stopPoints?.length || 0}, ${stopPoints?.length ? symbol + '_stops' : 'NULL'}};`);
             if (recipe.preset) presetSymbols.set(recipe.preset, symbol);
         }
+        if (fiberStep) return `game_play_score_fiber(&${symbol}, ${Boolean(recipe.preset)}, ${recipe.volume ?? '-1'}, fiber, ${fiberStep});`;
         return `game_play_score(&${symbol}, ${recipe.mode === 'loop'}, ${Boolean(recipe.preset)}, ${recipe.volume ?? '-1'}, ${resume || 'NULL'});`;
     }
     function preparesBackgroundSong (form) {

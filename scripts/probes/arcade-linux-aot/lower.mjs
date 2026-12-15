@@ -302,7 +302,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         return procedure && containsOperation(procedure, isExplicitMove);
     };
     const usesStartupControl = statement => isLoop(statement) || ts.isIfStatement(statement);
-    const startupWait = node => isPause(node) || isPauseUntil(node) || isDialog(node);
+    const blocksOnMusic = node => ts.isCallExpression(node) && music.waits(node);
+    const startupWait = node => isPause(node) || isPauseUntil(node) || isDialog(node) || blocksOnMusic(node);
     const startupMaySuspend = file.statements.some(statement => {
         if (usesStartupControl(statement)) {
             return containsOperation(statement, node => startupWait(node) ||
@@ -311,7 +312,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         if (!ts.isExpressionStatement(statement)) return false;
         const form = statement.expression;
         return (afterTileRegistration(statement) && startupMotion(form)) || (ts.isCallExpression(form) &&
-            (music.waits(form) || music.preparesBackgroundSong(form) || startupWait(form)));
+            (music.preparesBackgroundSong(form) || startupWait(form)));
     });
     const startupScript = statement => {
         const index = startupWaits.length;
@@ -1980,7 +1981,12 @@ arcade_resume_${step}:;`);
                     const open = dialogCall(operation, 'game_fiber_dialog_ready', scope);
                     return located(statement, waitCheckpoint(open, fiber, 'game_fiber_wait_for_dialog'));
                 }
-                if (fiber && music.waits(operation)) refuse(operation, 'Use nonblocking audio in cooperative Arcade callbacks.');
+                if (fiber && blocksOnMusic(operation)) {
+                    if (fiber.frame) refuse(operation, 'Play blocking Arcade music outside frame callbacks.');
+                    const step = ++fiber.steps;
+                    return located(statement, `${music.emit(operation, null, step)} goto arcade_fiber_return;
+arcade_resume_${step}:;`);
+                }
                 const visual = visualCall(operation, scope);
                 if (visual) return located(statement, explicitMove(operation, visual, fiber));
                 const api = name(operation.expression);
@@ -2106,9 +2112,7 @@ arcade_resume_${step}:;`);
         const handler = handlers.get(event);
         if (!handler) return [functionCode(symbol, [])];
         const explicitMotion = tileDialogs && containsOperation(handler.block, maySuspendOnMotion);
-        const blocking = explicitMotion && containsOperation(handler.block, node =>
-            ts.isCallExpression(node) && music.waits(node));
-        if (containsPause(handler.block) || (explicitMotion && !blocking)) {
+        if (containsPause(handler.block) || explicitMotion || containsOperation(handler.block, blocksOnMusic)) {
             const internal = symbol + '_fiber';
             return [...lowerFiber(handler.block, internal, true), functionCode(symbol, [
                 'if (game_has_ended()) return;',
@@ -2121,7 +2125,7 @@ arcade_resume_${step}:;`);
         for (const statement of handler.block.statements) {
             if (ts.isExpressionStatement(statement) && ts.isCallExpression(statement.expression) && suspends(statement.expression)) {
                 if (current.some(ts.isVariableStatement)) {
-                    refuse(statement, 'Declare button callback locals after a blocking dialog or sound, or use global state.');
+                    refuse(statement, 'Declare button callback locals after a blocking dialog, or use global state.');
                 }
                 const resume = symbol + '_resume_' + segments.length;
                 segments.push({current, resume, statement});

@@ -1743,16 +1743,23 @@ static void resume_physics(void) {
 
 enum { MUSIC_VOICES = 8, MUSIC_WAITERS = 32, MUSIC_BLOCK = AUDIO_RATE * FRAME_PERIOD_MS / 1000 };
 
+struct arcade_music_waiter {
+    void (*resume)(void);
+    struct arcade_fiber *fiber;
+    uint64_t due;
+};
+
 struct arcade_music_voice {
     const struct arcade_score *score;
     uint64_t start;
-    void (*resume)(void);
+    struct arcade_music_waiter waiter;
     bool loop;
     double gain;
 };
 
 static struct arcade_music_voice music_voices[MUSIC_VOICES];
-static void (*music_ready[MUSIC_WAITERS])(void);
+static struct arcade_music_waiter music_ready[MUSIC_WAITERS];
+static void resume_music_fiber(struct arcade_fiber *fiber);
 static unsigned music_ready_count, music_starts, music_completions, music_stops;
 static int32_t music_volume = 128;
 static bool music_used;
@@ -1771,24 +1778,35 @@ void game_set_music_volume(int32_t value) {
     if (!music_volume && audio) SDL_ClearQueuedAudio(audio);
 }
 
-static void wake_music_waiter(struct arcade_music_voice *voice) {
-    if (!voice->resume) return;
+static void wake_music_waiter(struct arcade_music_voice *voice, bool stopped) {
+    if (!voice->waiter.resume && !voice->waiter.fiber) return;
     if (music_ready_count == MUSIC_WAITERS) {
         SDL_SetError("Arcade reached its limit of suspended music callbacks");
         fail("Resume Arcade music");
     }
-    music_ready[music_ready_count++] = voice->resume;
-    voice->resume = NULL;
+    if (stopped) {
+        const uint64_t now = clock_millis * (AUDIO_RATE / 1000);
+        const uint64_t elapsed = now - voice->start;
+        for (unsigned index = 0; index < voice->score->stop_count; index++) {
+            const struct arcade_music_stop_point *point = &voice->score->stop_points[index];
+            if (point->poll < elapsed) continue;
+            voice->waiter.due = voice->start + point->queued;
+            break;
+        }
+    }
+    music_ready[music_ready_count++] = voice->waiter;
+    voice->waiter = (struct arcade_music_waiter){0};
 }
 
-void game_play_score(const struct arcade_score *score, bool loop, bool shared, int volume, void (*resume)(void)) {
+static void play_score(const struct arcade_score *score, bool loop, bool shared, int volume,
+        struct arcade_music_waiter waiter) {
     if (hud.game_over) return;
     music_used = true;
     struct arcade_music_voice *slot = NULL;
     for (unsigned index = 0; index < MUSIC_VOICES; index++) {
         struct arcade_music_voice *voice = &music_voices[index];
         if (shared && voice->score == score) {
-            wake_music_waiter(voice);
+            wake_music_waiter(voice, true);
             slot = voice;
             break;
         }
@@ -1802,14 +1820,18 @@ void game_play_score(const struct arcade_score *score, bool loop, bool shared, i
     // requested volume on top of the global mixer level.
     const double level = music_volume / 255.0;
     *slot = (struct arcade_music_voice){score, clock_millis * (AUDIO_RATE / 1000),
-        resume, loop, level * (volume < 0 ? level : volume / 255.0)};
+        waiter, loop, level * (volume < 0 ? level : volume / 255.0)};
     music_starts++;
+}
+
+void game_play_score(const struct arcade_score *score, bool loop, bool shared, int volume, void (*resume)(void)) {
+    play_score(score, loop, shared, volume, (struct arcade_music_waiter){.resume = resume});
 }
 
 void game_stop_music(void) {
     music_used = true;
     for (unsigned index = 0; index < MUSIC_VOICES; index++) {
-        wake_music_waiter(&music_voices[index]);
+        wake_music_waiter(&music_voices[index], true);
         music_voices[index].score = NULL;
     }
     music_legacy_tone.length = 0;
@@ -1823,17 +1845,25 @@ static void tick_music(uint64_t millis) {
     for (unsigned index = 0; index < MUSIC_VOICES; index++) {
         struct arcade_music_voice *voice = &music_voices[index];
         if (!voice->score || voice->loop || now < voice->start + voice->score->duration) continue;
-        if (voice->resume) wake_music_waiter(voice);
+        wake_music_waiter(voice, false);
         if (now >= voice->start + voice->score->end) {
             music_completions++;
             voice->score = NULL;
         }
     }
-    const unsigned ready_count = music_ready_count;
-    void (*ready[MUSIC_WAITERS])(void);
-    memcpy(ready, music_ready, ready_count * sizeof(*ready));
+    const unsigned pending = music_ready_count;
+    unsigned ready_count = 0;
+    struct arcade_music_waiter ready[MUSIC_WAITERS];
     music_ready_count = 0;
-    for (unsigned index = 0; index < ready_count && !hud.game_over; index++) ready[index]();
+    for (unsigned index = 0; index < pending; index++) {
+        const struct arcade_music_waiter waiter = music_ready[index];
+        if (waiter.due <= now) ready[ready_count++] = waiter;
+        else music_ready[music_ready_count++] = waiter;
+    }
+    for (unsigned index = 0; index < ready_count && !hud.game_over; index++) {
+        if (ready[index].fiber) resume_music_fiber(ready[index].fiber);
+        else ready[index].resume();
+    }
 }
 
 static double music_wave(unsigned wave, double turns, uint64_t sample) {
@@ -3241,6 +3271,17 @@ static void schedule_fiber(struct arcade_fiber *fiber, uint64_t due, bool after_
     fiber->due = due;
     fiber->after_frame = after_frame;
     fiber->order = ++fiber_order;
+}
+
+void game_play_score_fiber(const struct arcade_score *score, bool shared, int volume,
+        struct arcade_fiber *fiber, unsigned step) {
+    fiber->step = step;
+    play_score(score, false, shared, volume, (struct arcade_music_waiter){.fiber = fiber});
+}
+
+static void resume_music_fiber(struct arcade_fiber *fiber) {
+    if (dialog.resume || physics.active || frame_callbacks_pending) schedule_fiber(fiber, clock_millis, false);
+    else fiber->run(fiber);
 }
 
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void)) {
