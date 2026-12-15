@@ -101,11 +101,25 @@ The startup replay covers a loop containing a conditional move, a
 procedure called directly during startup and a procedure called from a
 startup branch followed by a top-level pause.
 
+## Explicit waits in startup blocks
+
+Startup loops and branches can call `pause`, `pauseUntil`,
+`game.splash` and `game.showLongText` in place. A wait resumes at its
+authored statement with the block's local values intact. Conditional
+predicates can read startup locals and use the same test and timeout
+schedule as top-level `pauseUntil`. Earlier registrations can supply
+input while a startup condition is waiting.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-startup-nested-waits.mjs
+<new-output-directory>`. It covers a timed wait in a loop, two
+consecutive dialogs in a branch and conditional waits that resolve
+through input, timeout and an already-true predicate.
+
 ## Remaining work
 
-- Qualify controller handlers that combine a tile-triggering move with
-  blocking music. Explicit pauses and dialogs in startup blocks still
-  use the existing top-level-only contract.
+- Qualify blocking music inside resumable paths, including startup
+  blocks and controller handlers with tile-triggering moves.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

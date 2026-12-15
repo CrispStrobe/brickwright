@@ -3214,7 +3214,7 @@ bool game_button_event_continue(struct arcade_button_queue *queue) {
 struct arcade_fiber {
     void (*run)(struct arcade_fiber *);
     void (*continuation)(void);
-    bool (*condition)(void);
+    bool (*condition)(const struct arcade_fiber *);
     void *locals;
     size_t local_size;
     uint64_t due, order, timeout;
@@ -3352,8 +3352,18 @@ void game_after_frame_then(void (*resume)(void)) {
     schedule_fiber(fiber, clock_millis, true);
 }
 
-void game_wait_until(bool (*condition)(void), int32_t timeout, void (*resume)(void)) {
-    if (condition()) {
+bool game_fiber_wait_until(struct arcade_fiber *fiber, bool (*condition)(const struct arcade_fiber *),
+        int32_t timeout, unsigned step) {
+    if (condition(fiber)) return false;
+    fiber->condition = condition;
+    fiber->timeout = timeout > 0 ? clock_millis + (uint64_t)timeout : 0;
+    fiber->step = step;
+    schedule_fiber(fiber, clock_millis, true);
+    return true;
+}
+
+void game_wait_until(bool (*condition)(const struct arcade_fiber *), int32_t timeout, void (*resume)(void)) {
+    if (condition(NULL)) {
         resume();
         return;
     }
@@ -3367,8 +3377,8 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
     const uint64_t ready_through = fiber_order;
     while (!hud.game_over && !dialog.active) {
         struct arcade_fiber *next = NULL;
-        for (unsigned index = 0; index < MAX_FIBERS; index++) {
-            struct arcade_fiber *fiber = &fibers[index];
+        for (unsigned index = 0; index <= MAX_FIBERS; index++) {
+            struct arcade_fiber *fiber = index == MAX_FIBERS ? &startup_script : &fibers[index];
             // Sequencer promises queued by startup continuations can settle in the same scene frame.
             const bool ready = fiber->order <= ready_through || (after_frame && fiber->continuation && !fiber->condition);
             if (fiber->after_frame == after_frame && fiber->order && ready && fiber->due <= millis &&
@@ -3378,11 +3388,12 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
         }
         if (!next) return;
         next->order = 0;
-        if (next->condition && !next->condition() && (!next->timeout || millis <= next->timeout)) {
+        if (next->condition && !next->condition(next) && (!next->timeout || millis <= next->timeout)) {
             const uint64_t until_poll = CONDITION_POLL_MS - (millis - next->due) % CONDITION_POLL_MS;
             schedule_fiber(next, millis + until_poll, false);
             continue;
         }
+        next->condition = NULL;
         if (next->run) next->run(next);
         else {
             void (*resume)(void) = next->continuation;

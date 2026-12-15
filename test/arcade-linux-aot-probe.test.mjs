@@ -1239,6 +1239,25 @@ function advance(amount: number) { value += amount }
     assert.equal(result.match(/game_start_startup_script\(/g)?.length, 2);
 });
 
+test('Arcade startup waits preserve the authored loop and predicate locals', () => {
+    const source = `for (let index = 0; index < 2; index++) {
+    let distance = 10 + index
+    if (index === 0) {
+        pause(distance)
+        pauseUntil(() => distance > 10, 90)
+        game.splash("Step " + distance)
+    }
+}
+`;
+    const c = lowerArcadeProbe(source, 'nested-startup-waits.ts');
+    assert.match(c, /game_fiber_pause\(fiber, locals->value_\d+, 1\)/);
+    assert.match(c, /static bool arcade_startup_script_0_condition_2\(const struct arcade_fiber \*fiber\)[\s\S]*?return .*locals->value_\d+/);
+    assert.match(c, /game_fiber_wait_until\(fiber, arcade_startup_script_0_condition_2, 90, 2\)/);
+    assert.match(c, /game_fiber_wait_for_dialog\(fiber, 3\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('distance > 10', 'Math.percentChance(50)'), 'nested-startup-waits.ts'),
+        /Keep Arcade pauseUntil predicates free of random draws/);
+});
+
 test('Arcade lowers spatial expressions while retaining checked integer bindings', () => {
     const source = `
         const actor = sprites.create(img\`2 2 2\`, SpriteKind.Player)
@@ -1333,7 +1352,7 @@ pauseUntil(function () { return ready || controller.anyButton.isPressed() }, lim
 controller.B.onEvent(ControllerButtonEvent.Pressed, () => { scene.setBackgroundColor(7) })
 `;
     const c = lowerArcadeProbe(source, 'startup-condition.ts');
-    assert.match(c, /static bool arcade_resume_start_0_condition\(void\) \{ return .*game_any_button_pressed\(\).*;/);
+    assert.match(c, /static bool arcade_resume_start_0_condition\(const struct arcade_fiber \*fiber\) \{ \(void\)fiber; return .*game_any_button_pressed\(\).*;/);
     assert.match(c, /game_wait_until\(arcade_resume_start_0_condition, value_\d+, arcade_resume_start_0\)/);
     assert.match(c, /void arcade_resume_start_0\(void\) \{[\s\S]*?arcade_registration_1 = true/);
     assert.throws(() => lowerArcadeProbe(source.replace('ready || controller.anyButton.isPressed()', 'randint(0, 1) === 1')),

@@ -302,12 +302,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         return procedure && containsOperation(procedure, isExplicitMove);
     };
     const usesStartupControl = statement => isLoop(statement) || ts.isIfStatement(statement);
+    const startupWait = node => isPause(node) || isPauseUntil(node) || isDialog(node);
     const startupMaySuspend = file.statements.some(statement => {
-        if (afterTileRegistration(statement) && usesStartupControl(statement)) return containsOperation(statement, startupMotion);
+        if (usesStartupControl(statement)) {
+            return containsOperation(statement, node => startupWait(node) ||
+                (afterTileRegistration(statement) && startupMotion(node)));
+        }
         if (!ts.isExpressionStatement(statement)) return false;
         const form = statement.expression;
         return (afterTileRegistration(statement) && startupMotion(form)) || (ts.isCallExpression(form) &&
-            (music.waits(form) || music.preparesBackgroundSong(form) || isPause(form) || isPauseUntil(form) || isDialog(form)));
+            (music.waits(form) || music.preparesBackgroundSong(form) || startupWait(form)));
     });
     const startupScript = statement => {
         const index = startupWaits.length;
@@ -1472,7 +1476,8 @@ game_continue_after_tile_move(${resume});`));
         }
         if (usesStartupControl(statement)) {
             const canMove = afterTileRegistration(statement);
-            if (containsOperation(statement, node => startupProcedure(node) || (canMove && isExplicitMove(node)))) {
+            if (containsOperation(statement, node => startupWait(node) || startupProcedure(node) ||
+                (canMove && isExplicitMove(node)))) {
                 startupScript(statement);
             } else start.push(...statements({statements: [statement]}, new Map(globals)));
             continue;
@@ -1660,7 +1665,7 @@ game_continue_after_tile_move(${resume});`));
         return ts.isCallExpression(form) && name(form.expression) === 'pauseUntil';
     }
 
-    function startupConditionWait (form, resume, scope) {
+    function conditionWait (form, scope) {
         if (form.arguments.length < 1 || form.arguments.length > 2) {
             refuse(form, 'Use an Arcade pauseUntil predicate and optional timeout.');
         }
@@ -1678,9 +1683,14 @@ game_continue_after_tile_move(${resume});`));
             condition = statement.expression;
         }
         if (drawsRandom(condition)) refuse(condition, 'Keep Arcade pauseUntil predicates free of random draws.');
+        return [booleanCondition(condition, scope), timeout ? integerExpression(timeout, scope) : 0];
+    }
+
+    function startupConditionWait (form, resume, scope) {
+        const [condition, timeout] = conditionWait(form, scope);
         const predicate = resume + '_condition';
-        startupPredicates.push(`static bool ${predicate}(void) { return ${booleanCondition(condition, scope)}; }`);
-        return `game_wait_until(${predicate}, ${timeout ? integerExpression(timeout, scope) : 0}, ${resume});`;
+        startupPredicates.push(`static bool ${predicate}(const struct arcade_fiber *fiber) { (void)fiber; return ${condition}; }`);
+        return `game_wait_until(${predicate}, ${timeout}, ${resume});`;
     }
 
     function pauseMillis (form, scope) {
@@ -1862,17 +1872,16 @@ ${located(statement.expression, `while (${test});`)}`);
         value.symbol = 'locals->' + value.symbol;
     }
 
-    function modalCheckpoint (code, fiber, waitFunction) {
+    function waitCheckpoint (code, fiber, waitFunction, args = []) {
         const step = ++fiber.steps;
-        return `${code}
-if (${waitFunction}(fiber, ${step})) goto arcade_fiber_return;
+        return `${code ? code + '\n' : ''}if (${waitFunction}(fiber, ${[...args, step].join(', ')})) goto arcade_fiber_return;
 arcade_resume_${step}:;
 if (game_has_ended()) goto arcade_script_end;`;
     }
 
     function explicitMove (operation, code, fiber) {
         return fiber && tileDialogs && isExplicitMove(operation) ?
-            modalCheckpoint(code, fiber, 'game_fiber_wait_for_tile') : code;
+            waitCheckpoint(code, fiber, 'game_fiber_wait_for_tile') : code;
     }
 
     let procedureCallCount = 0;
@@ -1956,16 +1965,20 @@ if (game_has_ended()) goto arcade_script_end;`;
             }
             if (ts.isCallExpression(operation)) {
                 if (isPause(operation)) {
-                    if (fiber?.startup) refuse(operation, 'Use a top-level pause during Arcade startup.');
                     if (!fiber || fiber.frame) refuse(operation, 'Pause is supported in startup, controller and background scripts.');
                     const step = ++fiber.steps;
                     return located(statement, `game_fiber_pause(fiber, ${pauseMillis(operation, scope)}, ${step}); goto arcade_fiber_return;
 arcade_resume_${step}:;`);
                 }
+                if (fiber?.startup && isPauseUntil(operation)) {
+                    const [condition, timeout] = conditionWait(operation, scope);
+                    const predicate = `${fiber.symbol}_condition_${fiber.steps + 1}`;
+                    fiber.predicates.push({predicate, condition});
+                    return located(statement, waitCheckpoint('', fiber, 'game_fiber_wait_until', [predicate, timeout]));
+                }
                 if (fiber && isDialog(operation)) {
-                    if (fiber.startup) refuse(operation, 'Use a top-level dialog during Arcade startup.');
                     const open = dialogCall(operation, 'game_fiber_dialog_ready', scope);
-                    return located(statement, modalCheckpoint(open, fiber, 'game_fiber_wait_for_dialog'));
+                    return located(statement, waitCheckpoint(open, fiber, 'game_fiber_wait_for_dialog'));
                 }
                 if (fiber && music.waits(operation)) refuse(operation, 'Use nonblocking audio in cooperative Arcade callbacks.');
                 const visual = visualCall(operation, scope);
@@ -2043,6 +2056,12 @@ arcade_resume_${step}:;`);
             `case ${index + 1}: goto arcade_resume_${index + 1};`);
         return [
             ...(fiber.fields.length ? [`struct ${locals} ${body(fiber.fields)};`] : []),
+            ...(fiber.predicates || []).map(({predicate, condition}) =>
+                `static bool ${predicate}(const struct arcade_fiber *fiber) ${body([
+                    ...(condition.includes('locals->') ?
+                        [`const struct ${locals} *locals = game_fiber_locals(fiber);`] : ['(void)fiber;']),
+                    `return ${condition};`
+                ])}`),
             `static void ${symbol}_step(struct arcade_fiber *fiber) ${body([
                 ...setup,
                 ...(fiber.fields.length ? [`struct ${locals} *locals = game_fiber_locals(fiber);`] : []),
@@ -2238,7 +2257,7 @@ arcade_resume_${step}:;`);
         ]))];
         if (script) {
             const {symbol, statement, scope} = script;
-            const fiber = {fields: [], steps: 0, startup: true};
+            const fiber = {fields: [], steps: 0, startup: true, symbol, predicates: []};
             const effects = statements({statements: [statement]}, scope, true, false, false, fiber);
             const locals = `${symbol}_locals`;
             code.push(...fiberStep(fiber, symbol, effects), 'static ' + functionCode(symbol + '_start', [
