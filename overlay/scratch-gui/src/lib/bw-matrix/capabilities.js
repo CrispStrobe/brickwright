@@ -1093,7 +1093,8 @@ const labelOf = function (id) {
 /**
  * How an oracle named in `needs` stands in bw-board's census at the pinned sha
  * (T6/T8): 'standing' — bw-board's CI runs it on every push; 'recorded' —
- * present where the census was read, measured once; 'absent' — not even that;
+ * not run by CI, but the input ships in the pinned bw-board tree (the census is a
+ * clean read); 'absent' — an optional input outside that tree, never counted;
  * 'reachability' — a service row, never probed; 'unknown' — no census row (the
  * conformance gate refuses that in CI, so a user should never see it).
  * @param {string} id census row id
