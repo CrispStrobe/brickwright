@@ -90,18 +90,20 @@ static struct {
         unsigned char count, slots[MAX_SPRITES];
     } buckets[MAX_OVERLAP_BUCKETS];
 } overlap_grid;
-static int background = 15;
-static struct {
-    int width, height;
-    const unsigned char *pixels;
-} backdrop;
-static struct arcade_layer {
+struct arcade_layer {
     int width, height;
     const unsigned char *pixels;
     int32_t distance;
     enum arcade_alignment alignment;
-} layers[MAX_LAYERS];
-static unsigned layer_count;
+};
+
+struct arcade_scene_background {
+    int color;
+    struct arcade_image backdrop;
+    struct arcade_layer layers[MAX_LAYERS];
+    unsigned layer_count;
+};
+static struct arcade_scene_background root_background = {.color = 15};
 static struct {
     int64_t x, y, draw_x, draw_y, rendered_x, rendered_y;
     int64_t followed_x, followed_y;
@@ -154,30 +156,8 @@ static void fail(const char *action) {
     exit(EXIT_FAILURE);
 }
 
-void game_background(int color) {
-    background = color;
-}
-
-int32_t game_background_color(void) {
-    return background;
-}
-
-void game_set_background_number(int32_t value, const char *source, int line) {
-    if (value < 0 || value > 15) {
-        fprintf(stderr, "%s:%d: Arcade background color must be between 0 and 15.\n", source, line);
-        exit(EXIT_FAILURE);
-    }
-    game_background(value);
-}
-
 int32_t game_screen_dimension(bool horizontal) {
     return horizontal ? WIDTH : HEIGHT;
-}
-
-void game_backdrop(int width, int height, const unsigned char *pixels) {
-    backdrop.width = width;
-    backdrop.height = height;
-    backdrop.pixels = pixels;
 }
 
 void game_z(unsigned slot, int32_t z) {
@@ -501,20 +481,6 @@ void game_place_on_tile(unsigned slot, struct arcade_tile_location location) {
 void game_camera_follow(int slot) {
     camera.follow = slot;
     update_camera();
-}
-
-void game_parallax(int width, int height, const unsigned char *pixels, int32_t distance,
-        enum arcade_alignment alignment) {
-    if (layer_count == MAX_LAYERS) {
-        SDL_SetError("Arcade parallax layer limit exceeded");
-        fail("Add Arcade background layer");
-    }
-    unsigned index = layer_count++;
-    while (index > 0 && layers[index - 1].distance < distance) {
-        layers[index] = layers[index - 1];
-        index--;
-    }
-    layers[index] = (struct arcade_layer){width, height, pixels, distance, alignment};
 }
 
 void game_register_sprite_event(int32_t kind, bool created, void (*callback)(unsigned)) {
@@ -2645,6 +2611,7 @@ enum { MAX_DIALOG_TITLE = 160, MAX_DIALOG_TEXT = 2048, MAX_FINISH_TEXT = 120 };
 enum { MAX_DIALOG_DEPTH = 8, MAX_DIALOG_WAITERS = 16 };
 
 struct arcade_dialog {
+    struct arcade_scene_background background;
     const struct arcade_image *frame, *cursor;
     char16_t text[MAX_DIALOG_TEXT + 1], subtitle[MAX_DIALOG_TITLE + 1];
     void (*resume)(void);
@@ -2674,6 +2641,45 @@ static unsigned dialog_ink = 15;
 
 static bool dialog_busy(void) {
     return dialog.active || dialog_waiter_count;
+}
+
+static struct arcade_scene_background *current_background(void) {
+    return dialog.active ? &dialog.background : &root_background;
+}
+
+void game_background(int color) {
+    current_background()->color = color;
+}
+
+int32_t game_background_color(void) {
+    return current_background()->color;
+}
+
+void game_set_background_number(int32_t value, const char *source, int line) {
+    if (value < 0 || value > 15) {
+        fprintf(stderr, "%s:%d: Arcade background color must be between 0 and 15.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    game_background(value);
+}
+
+void game_backdrop(int width, int height, const unsigned char *pixels) {
+    current_background()->backdrop = (struct arcade_image){width, height, pixels};
+}
+
+void game_parallax(int width, int height, const unsigned char *pixels, int32_t distance,
+        enum arcade_alignment alignment) {
+    struct arcade_scene_background *background = current_background();
+    if (background->layer_count == MAX_LAYERS) {
+        SDL_SetError("Arcade parallax layer limit exceeded");
+        fail("Add Arcade background layer");
+    }
+    unsigned index = background->layer_count++;
+    while (index > 0 && background->layers[index - 1].distance < distance) {
+        background->layers[index] = background->layers[index - 1];
+        index--;
+    }
+    background->layers[index] = (struct arcade_layer){width, height, pixels, distance, alignment};
 }
 
 static char16_t finish_messages[2][MAX_FINISH_TEXT + 1];
@@ -3161,10 +3167,15 @@ static void draw_hud(SDL_Renderer *renderer) {
 #include "status-bar-host.inc"
 
 static void draw(SDL_Renderer *renderer) {
-    color(renderer, (unsigned)background);
+    // Dialog scenes are see-through. They own their background values,
+    // but presentation keeps the original scene visible underneath.
+    color(renderer, (unsigned)root_background.color);
     if (SDL_RenderClear(renderer) < 0) fail("Clear Arcade screen");
-    if (backdrop.pixels) draw_image(renderer, backdrop.width, backdrop.height, backdrop.pixels, 0, 0, true);
-    for (unsigned index = 0; index < layer_count; index++) draw_parallax(renderer, &layers[index]);
+    const struct arcade_image *backdrop = &root_background.backdrop;
+    if (backdrop->pixels) draw_image(renderer, backdrop->width, backdrop->height, backdrop->pixels, 0, 0, true);
+    for (unsigned index = 0; index < root_background.layer_count; index++) {
+        draw_parallax(renderer, &root_background.layers[index]);
+    }
 
     // Keep creation order intact for contact checks. Sort the visible subset by depth.
     struct render_entry {unsigned slot; int32_t z; uint64_t generation; bool effect;};

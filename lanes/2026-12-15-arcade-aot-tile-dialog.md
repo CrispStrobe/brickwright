@@ -192,11 +192,27 @@ nested dialog and a startup loop that completes beneath a separate
 prompt. A native trace also checks the dismissal boundary for deferred
 scene-dependent effects.
 
+## Backgrounds and dialog styles during music resumes
+
+A see-through dialog has its own background color, image and layers.
+Its background values can change while its parent stays visible.
+Nested dialogs start with their own background values, and dismissal
+restores the parent dialog's values or the original scene's background.
+
+MakeCode keeps dialog frame, cursor and ink defaults globally. Changing
+those defaults under an existing prompt affects later dialogs while the
+open prompt keeps its own artwork.
+
+The headless replay is
+`node scripts/probes/arcade-linux-aot/verify-modal-backgrounds.mjs
+<new-output-directory>`. It checks nested background reads, root
+background preservation, dialog styling and a startup layer attached
+to a temporary scene.
+
 ## Remaining work
 
-- Qualify other scene-changing operations when music resumes under an
-  independent modal. Scripts that depend on the pushed scene still
-  defer those effects.
+- Qualify camera changes, sprite creation and other scene-owned effects
+  when a continuation runs under an independent modal.
 - Support local variables across yields and nested dialogs inside the
   tile handler itself when the lowerer can represent its whole suspended
   frame.

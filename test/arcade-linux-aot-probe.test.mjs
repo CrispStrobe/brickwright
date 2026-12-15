@@ -1342,7 +1342,7 @@ control.runInParallel(function () {
     assert.match(lowerArcadeProbe(source), /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.match(lowerArcadeProbe(source.replace('marker.x += 3', 'game.splash("Next")')),
         /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
-    assert.match(lowerArcadeProbe(source.replace('marker.x += 3', 'scene.setBackgroundColor(5)')),
+    assert.match(lowerArcadeProbe(source.replace('marker.x += 3', 'scene.centerCameraAt(80, 60)')),
         /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
     assert.match(lowerArcadeProbe(source.replace('control.runInParallel', 'tiles.setTilemap(null)\ncontrol.runInParallel')),
         /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
@@ -1357,9 +1357,25 @@ game.showLongText("Ready", DialogLayout.Bottom)
     const safe = lowerArcadeProbe(source, 'startup-overlap.ts');
     assert.match(safe, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.match(safe, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, true\)/);
-    const guarded = lowerArcadeProbe(source.replace('marker.x += 3', 'scene.setBackgroundColor(7)'), 'startup-overlap.ts');
+    const guarded = lowerArcadeProbe(source.replace('marker.x += 3', 'scene.centerCameraAt(80, 60)'), 'startup-overlap.ts');
     assert.match(guarded, /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     assert.match(guarded, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, false\)/);
+});
+
+test('Arcade admits the modal scene background and dialog styling APIs after music', () => {
+    const source = `music.play(music.tonePlayable(440, 100), music.PlaybackMode.UntilDone)
+scene.setBackgroundColor(scene.backgroundColor() + 1)
+scene.setBackgroundImage(img\`44\`)
+scene.addBackgroundLayer(img\`55\`, 10, BackgroundAlignment.Center)
+game.setDialogTextColor(8)
+game.showLongText("Styled", DialogLayout.Bottom)
+`;
+    const c = lowerArcadeProbe(source, 'modal-background.ts');
+    assert.match(c, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, true\)/);
+    assert.match(c, /game_set_background_number\([^;]*game_background_color\(\)/);
+    assert.match(c, /game_backdrop\(2, 1,/);
+    assert.match(c, /game_parallax\(2, 1,/);
+    assert.match(c, /game_set_dialog_text_color\(8\)/);
 });
 
 test('Arcade emits cancellation checkpoints for queued notes and timed tones', () => {

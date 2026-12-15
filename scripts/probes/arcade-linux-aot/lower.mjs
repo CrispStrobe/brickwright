@@ -2043,17 +2043,21 @@ arcade_resume_${step}:;`);
     const changesTilemap = containsOperation(file, node => ts.isCallExpression(node) &&
         ['tiles.setCurrentTilemap', 'tiles.setTilemap'].includes(name(node.expression)));
 
+    const modalCompatibleCalls = new Set([
+        'music.tonePlayable', 'music.melodyPlayable', 'music.createSong', 'music.createSoundEffect',
+        'scene.backgroundColor', 'scene.setBackgroundColor', 'scene.setBackgroundImage', 'scene.addBackgroundLayer',
+        'game.setDialogTextColor', 'game.setDialogFrame', 'game.setDialogCursor'
+    ]);
+
     // A PXT dialog substitutes the current scene while keeping the parent
-    // visible. A resume here can use another dialog or effects that
-    // do not depend on the scene that was pushed.
+    // visible. Only allow effects whose dialog-scene ownership is modeled.
     function canResumeMusicUnderDialog (blocks) {
         if (authoredFinish || changesTilemap || wallHits.length || tileOverlaps.length || overlaps.length ||
             spriteEvents.length || statusEvents.length || infoEvents.length) return false;
         return blocks.every(block => !containsOperation(block, node => {
             if (ts.isCallExpression(node)) {
                 const api = name(node.expression);
-                return !isDialog(node) && !blocksOnMusic(node) && !['music.tonePlayable', 'music.melodyPlayable',
-                    'music.createSong', 'music.createSoundEffect'].includes(api);
+                return !isDialog(node) && !blocksOnMusic(node) && !modalCompatibleCalls.has(api);
             }
             if (!ts.isBinaryExpression(node) || !ASSIGN_MODE.has(node.operatorToken.kind) ||
                 !ts.isPropertyAccessExpression(node.left)) return false;
