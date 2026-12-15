@@ -4,11 +4,13 @@ import {readFile} from 'node:fs/promises';
 import {createRequire, registerHooks} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
+import pins from '../vendor-pins.json' with {type: 'json'};
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 import {defaultImageFetcher} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {lessonMachines} from '../overlay/scratch-gui/src/lib/bw-machines/lessons.js';
 import {libraryMedia, openLibraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+import {reportMachineRoutes} from './lib/machine-route-report.mjs';
 
 const gui = new URL('../overlay/scratch-gui/', import.meta.url);
 const roms = new URL('static/roms/', gui);
@@ -94,42 +96,34 @@ export async function withMachine (config, exercise, launch = opts => runMachine
     }
 }
 
-export async function runCases (script, cases, requested = process.argv.slice(2)) {
-    if (requested.some(id => !Object.hasOwn(cases, id))) {
-        console.error(`Usage: node ${script} [${Object.keys(cases).join(' | ')}] …`);
-        process.exitCode = 2;
-    } else {
-        const require = createRequire(import.meta.url);
-        // Match webpack's ESM entry for the offscreen Pico terminal parser.
-        const terminalHook = registerHooks({resolve (specifier, context, next) {
-            if (specifier !== '@xterm/xterm') return next(specifier, context);
-            const manifestPath = require.resolve('@xterm/xterm/package.json');
-            const {module} = require(manifestPath);
-            return next(new URL(module, pathToFileURL(manifestPath)).href, context);
-        }});
-        globalThis.window = debugWindow;
-        globalThis.document = {baseURI: gui.href};
-        globalThis.fetch = fetchGuiRom;
-        globalThis.requestAnimationFrame = callback => setTimeout(() => callback(performance.now()), 4);
-        globalThis.cancelAnimationFrame = clearTimeout;
-        try {
-            for (const id of requested.length ? [...new Set(requested)] : Object.keys(cases)) {
-                try {
-                    console.log(`Starting ${id}`);
-                    const result = await cases[id]();
-                    console.log(`PASS ${id}: ${result}`);
-                } catch (error) {
-                    process.exitCode = 1;
-                    console.error(`FAIL ${id}: ${error.stack || error}`);
-                }
-            }
-        } finally {
-            terminalHook.deregister();
-            globalThis.fetch = fetchNetwork;
-            delete globalThis.window;
-            delete globalThis.document;
-            delete globalThis.requestAnimationFrame;
-            delete globalThis.cancelAnimationFrame;
-        }
+async function runWithMachineCliGlobals (run) {
+    const require = createRequire(import.meta.url);
+    // Match webpack's ESM entry for the offscreen Pico terminal parser.
+    const terminalHook = registerHooks({resolve (specifier, context, next) {
+        if (specifier !== '@xterm/xterm') return next(specifier, context);
+        const manifestPath = require.resolve('@xterm/xterm/package.json');
+        const {module} = require(manifestPath);
+        return next(new URL(module, pathToFileURL(manifestPath)).href, context);
+    }});
+    globalThis.window = debugWindow;
+    globalThis.document = {baseURI: gui.href};
+    globalThis.fetch = fetchGuiRom;
+    globalThis.requestAnimationFrame = callback => setTimeout(() => callback(performance.now()), 4);
+    globalThis.cancelAnimationFrame = clearTimeout;
+    try {
+        await run();
+    } finally {
+        terminalHook.deregister();
+        globalThis.fetch = fetchNetwork;
+        delete globalThis.window;
+        delete globalThis.document;
+        delete globalThis.requestAnimationFrame;
+        delete globalThis.cancelAnimationFrame;
     }
+}
+
+export async function runCases (script, cases, argv = process.argv.slice(2)) {
+    process.exitCode = await reportMachineRoutes(new Map(Object.entries(cases)), {
+        script, argv, boardPin: pins['bw-board'], execute: runWithMachineCliGlobals
+    });
 }

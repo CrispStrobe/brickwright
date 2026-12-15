@@ -36,6 +36,27 @@ async function checkBbcBasic (video) {
         'the serial lesson listed BBC BASIC once, evaluated an expression and returned to CP/M';
 }
 
+async function checkSteamboat (variant) {
+    const config = await catalogConfig(`steamboat-willie-${variant}`);
+    const frames = new Set();
+    await withMachine(config, async ({runner, request, wait}) => {
+        assert.equal(request.slotId, 'rom');
+        assert.ok(request.sdImage?.length > 512, 'the ROM launch must receive the companion SD image');
+        assert.ok(request.widgets.some(item => item.source === 'video' && item.name === '100 × 64'));
+        assert.equal(request.machineConfig6502.chips.find(chip => chip.kind === 'framebuffer')?.nmi, true);
+        await wait(() => {
+            const frame = runner.video();
+            if (!frame?.signal || frame.width !== 100 || frame.height !== 64) return false;
+            // Ignore the solid startup screen and observe more than one distinct rendered image.
+            const pixels = frame.rgba;
+            if (!pixels.some((level, index) => index % 4 === 0 && level !== pixels[0])) return false;
+            frames.add(digest(frame));
+            return frames.size >= 3;
+        }, 'three distinct, non-uniform 100 × 64 movie frames');
+    });
+    return 'the catalog ROM and SD image produced three distinct frames for the Controller video widget';
+}
+
 const cases = {
     'cpm-workbench': async () => {
         await withMachine(await catalogConfig('cpm-workbench'), async ({request, wait, command, output}) => {
@@ -97,6 +118,8 @@ const cases = {
         });
         return 'all seven programmed 6502 video modes rendered after input';
     },
+    '6502-steamboat-original': () => checkSteamboat('original'),
+    '6502-steamboat-extra-bw': () => checkSteamboat('extra-bw'),
     '6502-msbasic': async () => {
         await withMachine(lesson('lesson-msbasic-6502'), async ({runner, wait, output}) => {
             await wait(() => /MICROSOFT BASIC V1\.1/.test(output()) && /OK\s*$/.test(output()),
