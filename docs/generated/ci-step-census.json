@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T23:12:52.178Z",
+  "generatedAt": "2026-12-15T17:12:12.621Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -3180,6 +3180,8 @@
     "samd-native-game-qualification.yml",
     "service-worker-browser.yml",
     "spike-linux-package.yml",
+    "spike-runtime-build.yml",
+    "spike-runtime-release.yml",
     "target-performance.yml",
     "tauri.yml",
     "testflight-release-audit.yml",
@@ -12036,12 +12038,66 @@
       },
       "sourceSha": "308a01b11",
       "sourceBranch": "feat/native-app-contracts"
+    },
+    "spike-runtime-build.yml": {
+      "runs": 0,
+      "stepsInFile": [
+        "Read and validate the SPIKE runtime pins",
+        "The macOS build workflow pin matches spike-runtime-pins.json",
+        "Read and validate the SPIKE runtime pins",
+        "Check out own firmware",
+        "Check out the bundled SPIKE Runtime (platforms, state service)",
+        "Build own NuttX simulation firmware",
+        "Stage the own NuttX package (compiled models)",
+        "Read and validate the SPIKE runtime pins",
+        "Check out exact Runtime",
+        "Pin the reviewed support libraries",
+        "Verify exact source pins",
+        "Build the portable .NET Renode",
+        "Assemble the SPIKE Linux layout"
+      ],
+      "inFileInNoRun": [
+        "Read and validate the SPIKE runtime pins",
+        "The macOS build workflow pin matches spike-runtime-pins.json",
+        "Read and validate the SPIKE runtime pins",
+        "Check out own firmware",
+        "Check out the bundled SPIKE Runtime (platforms, state service)",
+        "Build own NuttX simulation firmware",
+        "Stage the own NuttX package (compiled models)",
+        "Read and validate the SPIKE runtime pins",
+        "Check out exact Runtime",
+        "Pin the reviewed support libraries",
+        "Verify exact source pins",
+        "Build the portable .NET Renode",
+        "Assemble the SPIKE Linux layout"
+      ],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "working-tree"
+    },
+    "spike-runtime-release.yml": {
+      "runs": 0,
+      "stepsInFile": [
+        "Compute the content key",
+        "Look for a complete release of this key",
+        "Assemble the assets, manifest and SHA256SUMS",
+        "Publish the pre-release"
+      ],
+      "inFileInNoRun": [
+        "Compute the content key",
+        "Look for a complete release of this key",
+        "Assemble the assets, manifest and SHA256SUMS",
+        "Publish the pre-release"
+      ],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "working-tree"
     }
   },
   "lastRefresh": {
-    "workflow": "arcade-linux-package.yml",
-    "at": "2026-12-13T23:12:52.178Z",
-    "sourceSha": "308a01b11"
+    "workflow": "spike-runtime-release.yml",
+    "at": "2026-12-15T17:12:12.621Z",
+    "sourceSha": "working-tree"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {
