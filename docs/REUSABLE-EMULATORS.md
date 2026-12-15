@@ -134,6 +134,13 @@ target receipt. Linux, Windows, the external package API and the Brickwright
 consumer are still open.
 [Portable 6502 fixture and build commands](https://github.com/CrispStrobe/bw-board/blob/532bccec7fd715b97c95a75d6403e14459b1e148/docs/PORTABLE-6502-PROBE.md)
 
+The Z80 CPU fixture produced identical traces on Node, Deno and Bun.
+Relocated Deno and Bun executables matched the same result on macOS arm64.
+Bun also ran the W65C02 and NMOS 6502 fixture in source and standalone form.
+This adds a JavaScriptCore compatibility check for EMBED-7. Sustained
+benchmarks and the Z80 machine profiles remain open.
+[Z80 and Bun qualification](https://github.com/CrispStrobe/bw-board/blob/c6fbdbcd58f808856cdd67e406191ffe0fcf5aad/docs/PORTABLE-Z80-PROBE.md)
+
 The initial FreeDOS byte-immediate comparison matched all four guest results.
 Its two timing pairs disagreed on whether the candidate saved CPU under a
 changing host load. Use the same probe for the quiet-host follow-up.
