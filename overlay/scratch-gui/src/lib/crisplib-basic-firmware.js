@@ -236,7 +236,7 @@ export const crispBasicFirmwareProfiles = Object.freeze([
         ...retroDisplays.map(scenario => ({
             scenario, ...profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22')
         })),
-        ...[...standaloneI2cDevices, ...standaloneI2cSensors].map(([scenario, label, labelDe]) => ({
+        ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices].map(([scenario, label, labelDe]) => ({
             scenario, label: `65C02 with W65C22 · ${label}`, labelDe: `65C02 mit W65C22 · ${labelDe}`
         }))
     ].map(({scenario, ...labels}) => ({

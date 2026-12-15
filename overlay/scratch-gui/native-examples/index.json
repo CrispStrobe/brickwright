@@ -20548,5 +20548,440 @@
     },
     "kind": "circuit",
     "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-max7219-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MAX7219 LED matrix \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 MAX7219 LED-Matrix \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-max7219/circuit.json",
+      "rom": "crisplib-via-max7219/ack-basic.bin",
+      "intro": "crisplib-via-max7219/intro.md",
+      "introDE": "crisplib-via-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-max7219-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MAX7219 LED matrix \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 MAX7219 LED-Matrix \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-max7219/circuit.json",
+      "rom": "crisplib-via-max7219/crispbasic.bin",
+      "intro": "crisplib-via-max7219/intro.md",
+      "introDE": "crisplib-via-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-max7219-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MAX7219 LED matrix \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 MAX7219 LED-Matrix \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-max7219/circuit.json",
+      "rom": "crisplib-via-max7219/logo.bin",
+      "intro": "crisplib-via-max7219/intro.md",
+      "introDE": "crisplib-via-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-max7219-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MAX7219 LED matrix \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 MAX7219 LED-Matrix \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-max7219/circuit.json",
+      "rom": "crisplib-via-max7219/cowgol.bin",
+      "intro": "crisplib-via-max7219/intro.md",
+      "introDE": "crisplib-via-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-max7219-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MAX7219 LED matrix \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 MAX7219 LED-Matrix \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-max7219/circuit.json",
+      "rom": "crisplib-via-max7219/pascal.bin",
+      "intro": "crisplib-via-max7219/intro.md",
+      "introDE": "crisplib-via-max7219/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-mcp3008-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008/ack-basic.bin",
+      "intro": "crisplib-via-mcp3008/intro.md",
+      "introDE": "crisplib-via-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-mcp3008-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008/crispbasic.bin",
+      "intro": "crisplib-via-mcp3008/intro.md",
+      "introDE": "crisplib-via-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-mcp3008-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008/logo.bin",
+      "intro": "crisplib-via-mcp3008/intro.md",
+      "introDE": "crisplib-via-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-mcp3008-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008/cowgol.bin",
+      "intro": "crisplib-via-mcp3008/intro.md",
+      "introDE": "crisplib-via-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-mcp3008-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008/pascal.bin",
+      "intro": "crisplib-via-mcp3008/intro.md",
+      "introDE": "crisplib-via-mcp3008/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-bh1750-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750/ack-basic.bin",
+      "intro": "crisplib-via-bh1750/intro.md",
+      "introDE": "crisplib-via-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-bh1750-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750/crispbasic.bin",
+      "intro": "crisplib-via-bh1750/intro.md",
+      "introDE": "crisplib-via-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-bh1750-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750/logo.bin",
+      "intro": "crisplib-via-bh1750/intro.md",
+      "introDE": "crisplib-via-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-bh1750-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750/cowgol.bin",
+      "intro": "crisplib-via-bh1750/intro.md",
+      "introDE": "crisplib-via-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-bh1750-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750/pascal.bin",
+      "intro": "crisplib-via-bh1750/intro.md",
+      "introDE": "crisplib-via-bh1750/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-as5600-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600/ack-basic.bin",
+      "intro": "crisplib-via-as5600/intro.md",
+      "introDE": "crisplib-via-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-as5600-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600/crispbasic.bin",
+      "intro": "crisplib-via-as5600/intro.md",
+      "introDE": "crisplib-via-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-as5600-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600/logo.bin",
+      "intro": "crisplib-via-as5600/intro.md",
+      "introDE": "crisplib-via-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-as5600-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600/cowgol.bin",
+      "intro": "crisplib-via-as5600/intro.md",
+      "introDE": "crisplib-via-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-as5600-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600/pascal.bin",
+      "intro": "crisplib-via-as5600/intro.md",
+      "introDE": "crisplib-via-as5600/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-ssd1306-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display \u00b7 ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige \u00b7 ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306/ack-basic.bin",
+      "intro": "crisplib-via-ssd1306/intro.md",
+      "introDE": "crisplib-via-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-ssd1306-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display \u00b7 CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige \u00b7 CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306/crispbasic.bin",
+      "intro": "crisplib-via-ssd1306/intro.md",
+      "introDE": "crisplib-via-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-ssd1306-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display \u00b7 CrispLogo",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige \u00b7 CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306/logo.bin",
+      "intro": "crisplib-via-ssd1306/intro.md",
+      "introDE": "crisplib-via-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-ssd1306-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display \u00b7 Cowgol",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige \u00b7 Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306/cowgol.bin",
+      "intro": "crisplib-via-ssd1306/intro.md",
+      "introDE": "crisplib-via-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-ssd1306-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display \u00b7 ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige \u00b7 ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306/pascal.bin",
+      "intro": "crisplib-via-ssd1306/intro.md",
+      "introDE": "crisplib-via-ssd1306/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   }
 ]

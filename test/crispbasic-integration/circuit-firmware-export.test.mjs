@@ -38,6 +38,9 @@ test('each CrispLib firmware export preserves BASIC and includes its matching bo
         const command = await get('build.sh');
         const builder = command.match(/sh (tools\/build-[^ ]+\.sh) /)?.[1];
         assert.ok(builder && await get(builder), `${profile.id} build script`);
+        if (profile.builder === 'w65c22-i2c' && ['max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].includes(profile.args[1])) {
+            assert.ok(await get('c/ports/w65c22/spi-transfer.S'), `${profile.id} SPI transfer assembly`);
+        }
         assert.ok(await get('c/core/circuit_api.c'));
         assert.ok(await get('include/crisp/circuit_api.h'));
         const bindings = JSON.parse(await get('bindings/circuit/basic-native.json'));
@@ -179,7 +182,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     assert.deepEqual(options([{kind: 'w65c02'}]),
         ['gpio-peripherals', 'keypad', 'lcd20', 'oled-text', 'sh1106-text', 'pcf8574', 'mcp4725',
             'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
-            'l293d'].map(scenario => `via-${scenario}`));
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'l293d'].map(scenario => `via-${scenario}`));
     assert.deepEqual(options([{kind: 'arduino_uno'}, {kind: 'arduino_uno'}]), []);
     assert.deepEqual(options([{kind: 'resistor'}]), []);
     assert.equal(crispBasicFirmwareProfilesForCircuit(undefined), crispBasicFirmwareProfiles);

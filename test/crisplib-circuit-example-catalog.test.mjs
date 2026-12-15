@@ -73,8 +73,8 @@ test('the Circuit gallery serves five native ROMs and artwork for each wired W65
     for (const prefix of ['crisplib-via-spi-sensors', 'crisplib-via-l293d',
         'crisplib-via-gpio-peripherals', 'crisplib-via-keypad', 'crisplib-via-lcd20',
         'crisplib-via-oled-text', 'crisplib-via-sh1106-text',
-        ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30']
-            .map(part => `crisplib-via-${part}`)]) {
+        ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].map(part => `crisplib-via-${part}`)]) {
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         assert.equal(rows.length, languages.size);
@@ -447,7 +447,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         }
     }
     for (const family of ['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02',
-        'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30']) {
+        'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+        'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
         const card = cardsById.get('crisplib-' + family);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {

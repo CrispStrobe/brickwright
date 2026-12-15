@@ -2661,3 +2661,31 @@ done
 ```
 
 [Sensor APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-i2c-sensor-cards.md)
+
+### Individual SPI and I²C devices on 65C02 / W65C22
+
+MAX7219, MCP3008, BH1750, AS5600, and SSD1306 page mode each have a
+dedicated schematic and a 32 KiB ROM in all five languages. The 6502
+Breadboard chooser uses Eater for CrispBASIC, CrispLogo, and Cowgol, and
+G-Pascal for ACK EM BASIC and ACK Pascal. The MAX7219 uses 5 V through a
+74HCT245. The MCP3008 and the I²C devices use the 3.3 V VIA domain.
+
+The 25 routes pass 105 wired simulator runs. Each route repeats a cold
+boot. The matrix stays in shutdown with LOAD disconnected. The ADC
+fails its value check with MISO disconnected. The I²C routes test an
+address NACK and each held line. All five edited CrispBASIC projects
+were rebuilt from ZIP, imported, and replayed.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for device in max7219 mcp3008 bh1750 as5600 ssd1306; do
+  for language in crispbasic logo cowgol; do
+    node scripts/verify-crisplib-via-spi-devices.mjs eater "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+  for language in ack-basic pascal; do
+    node scripts/verify-crisplib-via-spi-devices.mjs gpascal "$device" "$examples/crisplib-via-$device/$language.bin"
+  done
+done
+```
+
+[Device APIs, wiring, and firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-spi-device-cards.md)

@@ -15,11 +15,38 @@ const pins = viaI2cPins;
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
-export function viaI2cReplayFactory(machine, rom) {
+export function viaWiredReplayFactory(machine, rom) {
     const config = {eater: EATER6502, gpascal: GPASCAL}[machine];
     assert.ok(config, 'Unknown 65C02 machine preset');
     assert.equal(rom.length, 32768);
-    return function replayWired(fixture, {complete, configure, held}) {
+    return function replayWired(data, {complete, configure, observe, outputs, inputs}) {
+        const {board, netlistError} = Circuit.fromJSON(data);
+        assert.equal(netlistError, null);
+        const adapter = createM6502Adapter({config, rom});
+        let output = '';
+        board.setPower(true);
+        configure?.(board);
+        const onPin = observe?.(board);
+        adapter.onSerial(byte => {output += String.fromCharCode(byte);});
+        adapter.attachBoard({
+            advanceTo: time => board.advanceTo(time),
+            dueDeviceDeadline: time => board.dueDeviceDeadline(time),
+            readPin: name => inputs.includes(name) ? board.readPin(name) : 1,
+            setPin(name, mode, high) {
+                if (!outputs.includes(name)) return;
+                board.setPin(name, mode, high);
+                onPin?.(name, mode, high);
+            }
+        });
+        for (let ms = 0; ms < 5000 && !complete.test(output) && !output.includes('\x04'); ms += 5)
+            adapter.advanceNs(5_000_000);
+        return {board, output, ddrb: adapter.machine.chips.via1.ddrb};
+    };
+}
+
+export function viaI2cReplayFactory(machine, rom) {
+    const replayWired = viaWiredReplayFactory(machine, rom);
+    return function replayI2c(fixture, {complete, configure, held}) {
         const data = structuredClone(fixture);
         if (held) {
             data.parts.push({id: 'hold', kind: 'switch', x: 200, y: 120, params: {}});
@@ -29,36 +56,28 @@ export function viaI2cReplayFactory(machine, rom) {
                 {id: 'hold-low', from: {part: 'gnd1', terminal: 'gnd'}, to: {part: 'hold', terminal: 'b'}}
             );
         }
-        const {board, netlistError} = Circuit.fromJSON(data);
-        assert.equal(netlistError, null);
-        const adapter = createM6502Adapter({config, rom});
         const trace = [];
-        let output = '';
-        board.setPower(true);
-        if (held) board.setControl('hold', 1);
-        configure?.(board);
-        function sample() {
-            const [scl, sda] = pins.map(pin => board.readPin(pin));
-            const last = trace.at(-1);
-            if (!last || scl !== last.scl || sda !== last.sda)
-                trace.push({scl, sda, time: Number(board.getTime()) / 1000});
-        }
-        sample();
-        adapter.onSerial(byte => {output += String.fromCharCode(byte);});
-        adapter.attachBoard({
-            advanceTo: time => board.advanceTo(time),
-            dueDeviceDeadline: time => board.dueDeviceDeadline(time),
-            readPin: name => pins.includes(name) ? board.readPin(name) : 1,
-            setPin(name, mode, high) {
-                if (!pins.includes(name)) return;
-                assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C line high');
-                board.setPin(name, mode, high);
+        const {board, output, ddrb} = replayWired(data, {
+            complete, outputs: pins, inputs: pins,
+            configure(board) {
+                if (held) board.setControl('hold', 1);
+                configure?.(board);
+            },
+            observe(board) {
+                function sample() {
+                    const [scl, sda] = pins.map(pin => board.readPin(pin));
+                    const last = trace.at(-1);
+                    if (!last || scl !== last.scl || sda !== last.sda)
+                        trace.push({scl, sda, time: Number(board.getTime()) / 1000});
+                }
                 sample();
+                return (name, mode, high) => {
+                    assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C line high');
+                    sample();
+                };
             }
         });
-        for (let ms = 0; ms < 5000 && !complete.test(output) && !output.includes('\x04'); ms += 5)
-            adapter.advanceNs(5_000_000);
-        assert.equal(adapter.machine.chips.via1.ddrb & 0xc0, 0, 'VIA left an I²C line driven');
+        assert.equal(ddrb & 0xc0, 0, 'VIA left an I²C line driven');
         return {board, output, frames: clockFrames(trace, true), trace};
     };
 }

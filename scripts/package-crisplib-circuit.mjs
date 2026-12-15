@@ -94,7 +94,7 @@ if (sdkPath) {
     }).map(async ([port, [toolPaths, ...examples]]) => [port, await readFiles([
         ...toolPaths.map(name => `tools/${name}`), ...examples.map(name => `examples/circuit/${name}`),
         ...await sourcesIn(`c/ports/${port}`),
-        ...(port === 'w65c22' ? ['c/ports/w65c22/i2c-transfer.S'] : []),
+        ...(port === 'w65c22' ? ['c/ports/w65c22/i2c-transfer.S', 'c/ports/w65c22/spi-transfer.S'] : []),
         ...(port === 'stc89' ? ['c/ports/stc89/i2c-transfer.S', 'c/ports/stc89/spi-transfer.S', 'c/ports/stc89/servo-transfer.S'] : [])
     ])])));
     const outputs = new Map([
