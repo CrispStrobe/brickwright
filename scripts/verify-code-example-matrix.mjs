@@ -1300,10 +1300,19 @@ async function runCase (page, row, example, previousText) {
     const mediaGate = [...errorText, ...pageErrors, status || ''].find(text =>
         /import .*\bROM\b|your ROMs|owner.*ROM|supply .*ROM|ROM (image )?(is )?(missing|required)|Load \S+\.dsk .*before running/i.test(text)) ||
         (await page.getByTestId('bw-cpc-rom-dialog').isVisible().catch(() => false) ? 'CPC ROM dialog asks for the owner\'s ROMs' : null);
+    // Toolchain packs (CrispLLVM) are installed with the learner's consent in
+    // Settings → Toolchains, so a fresh profile has none: unavailable, not a pass.
+    // scripts/verify-llvm-*.mjs install the pinned packs and qualify these routes.
+    const packGate = [...errorText, ...pageErrors, status || ''].find(text =>
+        /pack is not installed|CrispLLVM pack is not installed/i.test(text));
     if (mediaGate && !result.signals.fresh.length) {
         result.status = 'unavailable';
         result.reason = 'unavailable';
         result.detail = `needs owner-supplied media: ${mediaGate.slice(0, 160)}`;
+    } else if (packGate && !result.signals.fresh.length) {
+        result.status = 'unavailable';
+        result.reason = 'unavailable';
+        result.detail = `needs a toolchain pack installed in Settings → Toolchains: ${packGate.slice(0, 160)}`;
     } else if (runClicked && wanted && !wanted.includes(runClicked.fields.action) && !(row.language === 'pseudocode' && runClicked.fields.action === 'stage')) {
         result.reason = 'wrong-route';
         result.detail = `Run used ${runClicked.fields.action}, expected ${wanted.join('|')}`;
