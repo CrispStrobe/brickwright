@@ -31,7 +31,7 @@
   },
   {
     "id": "gui.gui.robotLabTab",
-    "description": "Brickwright Robot Lab (3D LEGO model and physics) tab",
+    "description": "Brickwright Robot Lab (3D brick model and physics) tab",
     "defaultMessage": "Robots"
   }
 ]

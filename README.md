@@ -108,20 +108,21 @@ See [third-party notices](THIRD-PARTY-NOTICES.md) and
 [distribution and attribution](docs/DISTRIBUTION.md) for component licenses,
 optional downloads, and trademarks.
 
-## Affiliation and trademarks
+## Trademarks
 
 Brickwright is an independent project. **Not affiliated with or endorsed
-by Scratch, MIT, LEGO, STC, Arduino, or Raspberry Pi, nor by the makers of the
+by Scratch, MIT, the LEGO Group, STC, Arduino, or Raspberry Pi, nor by the makers of the
 circuit file formats the Circuit tab imports and exports (KiCad, EasyEDA, EAGLE,
 LTspice). All trademarks belong to their owners.** It is likewise not authorized
 or sponsored by any company whose products, hardware, file formats or trademarks
 it names for compatibility.
 
-In particular, **LEGO®, SPIKE™ and MINDSTORMS® are trademarks of the LEGO
-Group**, which does not sponsor, authorize or endorse this project; the virtual
-SPIKE hub is an independent reimplementation and bundles no LEGO firmware (the
-LEGO MINDSTORMS MicroPython firmware that real-hardware USB use requires is
-supplied by the user). Scratch is a trademark of the Scratch Foundation / MIT;
+In particular, **LEGO®, MINDSTORMS, SPIKE, WeDo, BOOST, Powered Up and Technic
+are trademarks of the LEGO Group, which does not sponsor, authorize or endorse
+this project.** Brickwright uses these names only to identify the LEGO
+products it supports. The virtual SPIKE hub is an independent reimplementation
+and bundles no LEGO firmware (the LEGO MINDSTORMS MicroPython firmware that
+real-hardware USB use requires is supplied by the user). Scratch is a trademark of the Scratch Foundation / MIT;
 micro:bit is a trademark of the Micro:bit Educational Foundation; MakeCode is a
 Microsoft project; and Arduino, Raspberry Pi, STC, Adafruit, Arduboy, and the
 circuit file formats the Circuit tab reads and writes (KiCad, EasyEDA, EAGLE,

@@ -38,7 +38,9 @@ export const INSTRUCTIONS_TEXT = {
         derived: 'Steps worked out from how the parts connect',
         canvasLabel: 'Step {n} of {total}: the new parts are outlined in orange',
         lengthLabel: 'length {n}',
-        documentTitle: '{name}: building instructions'
+        documentTitle: '{name}: building instructions',
+        trademarks: 'LEGO® and Technic are trademarks of the LEGO Group, which does not sponsor, authorize or ' +
+            'endorse this project. These instructions are not an official LEGO publication.'
     },
     de: {
         title: 'Bauanleitung',
@@ -71,6 +73,8 @@ export const INSTRUCTIONS_TEXT = {
         derived: 'Schritte, ausgerechnet aus den Verbindungen der Teile',
         canvasLabel: 'Schritt {n} von {total}: die neuen Teile sind orange umrandet',
         lengthLabel: 'Länge {n}',
-        documentTitle: '{name}: Bauanleitung'
+        documentTitle: '{name}: Bauanleitung',
+        trademarks: 'LEGO® und Technic sind Marken der LEGO Gruppe, die dieses Projekt weder sponsert noch ' +
+            'autorisiert oder unterstützt. Diese Anleitung ist keine offizielle LEGO-Veröffentlichung.'
     }
 };

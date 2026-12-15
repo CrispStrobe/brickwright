@@ -55,7 +55,8 @@ export const instructionsPrintHtml = ({lang, title, text, steps, bom}) => {
     const count = bom.reduce((n, row) => n + row.count, 0);
     const list = `<section class="page bom" data-bom="1"><header><span class="num">${escapeHtml(text.partsList)}</span>` +
         `<span class="note">${escapeHtml(fill(text.total, {n: count}))}</span></header>` +
-        `<div class="grid">${bom.map(row => partCell(row, {withName: true})).join('')}</div></section>`;
+        `<div class="grid">${bom.map(row => partCell(row, {withName: true})).join('')}</div>` +
+        (text.trademarks ? `<p class="trademarks">${escapeHtml(text.trademarks)}</p>` : '') + '</section>';
     return `<!doctype html><html lang="${escapeHtml(lang)}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
 @page { size: A4 landscape; margin: 12mm; }
@@ -82,5 +83,6 @@ header { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; m
 .bom .part { flex-direction: row; gap: 8px; align-items: center; justify-content: flex-start; }
 .name { font-size: 12px; overflow-wrap: anywhere; }
 .callout .name { max-width: 96px; text-align: center; }
+.trademarks { margin-top: 16px; font-size: 10px; color: #475569; }
 </style></head><body>${pages.join('')}${list}</body></html>`;
 };

@@ -21,7 +21,7 @@
        the in-page request; macOS still shows the system TCC prompt gated by these
        strings, so both must be present or the app is killed on first access. -->
   <key>NSCameraUsageDescription</key>
-  <string>Brickwright uses the camera for Video Sensing, photo projects such as LEGO scanners, and photographing costumes.</string>
+  <string>Brickwright uses the camera for Video Sensing, photo projects such as brick-built scanners, and photographing costumes.</string>
   <!-- Local compiler services may be configured on this machine. -->
   <key>NSAppTransportSecurity</key>
   <dict>

@@ -159,7 +159,7 @@ const ABOUT_GROUPS = [
                 url: 'https://github.com/jverne/nqc/tree/21c24ec1e520c736ce78e33e4c0dafca887fc2b7',
                 license: 'MPL-2.0',
                 licenseUrl: 'static/licenses/nqc.MPL-2.0.txt',
-                role: 'Bundled WebAssembly compiler for LEGO Mindstorms RCX bytecode'
+                role: 'Bundled WebAssembly compiler for LEGO MINDSTORMS RCX bytecode'
             }
         ]
     },

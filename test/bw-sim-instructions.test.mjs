@@ -511,6 +511,7 @@ test('rubber band print pages include the fitting note and all 144 Resonance pie
                 attach: [], subassembly: null, belts: Boolean(s.belts?.length)})), bom: partsList(model, CATALOG).map(cell)});
         assert.equal((html.match(/class="page step"/g) || []).length, 5);
         assert.ok(html.includes(INSTRUCTIONS_TEXT[lang].belts));
+        assert.ok(html.includes(INSTRUCTIONS_TEXT[lang].trademarks), 'the printed parts list carries the trademark notice');
         assert.ok(html.includes(INSTRUCTIONS_TEXT[lang].total.replace('{n}', '144')));
         assert.ok(html.includes(lang === 'en' ? 'Round rubber band 33 mm' : 'Rundgummiband 33 mm'));
         const last = html.slice(html.indexOf('class="page step" data-step="5"'), html.indexOf('class="page bom"'));

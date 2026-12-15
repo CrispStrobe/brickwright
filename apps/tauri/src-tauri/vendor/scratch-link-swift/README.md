@@ -5,7 +5,7 @@ Brickwright can offer it as a connection path on iOS and macOS beside its own.
 
 ## Why it is here
 
-The LEGO extensions offer several connection paths on purpose: if one transport
+The hub extensions (for LEGO hubs) offer several connection paths on purpose: if one transport
 fails on some platform, the hardware is still reachable by another. This adds
 the path that is not our reading of the protocol but the reference itself —
 where our Rust server and this disagree, this one is right by definition.

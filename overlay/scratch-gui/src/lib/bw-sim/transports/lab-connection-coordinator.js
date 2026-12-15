@@ -112,7 +112,7 @@ export const createLabConnectionCoordinator = ({getVM, stopClock, stopProgram,
         else ids = ['legopoweredup', 'legoboostunified'];
         const id = ids.find(candidate => typeof vm?.runtime?._primitives?.[`${candidate}_${
             candidate === 'scratchtoev3' ? 'testConnection' : candidate === 'spikeprime' ? 'connectHubAt' : 'connect'}`] === 'function');
-        if (!id) throw new Error('Load a program using the matching LEGO extension before connecting.');
+        if (!id) throw new Error('Load a program using the matching hub extension before connecting.');
         return {vm, id};
     };
     const owns = ticket => !disposed && ticket?.active && request === ticket && revision === ticket.revision;
