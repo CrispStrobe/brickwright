@@ -76,6 +76,7 @@ const preserveProofAssetInfo = ({filename}) =>
         filename.replace(/\\/g, '/') === 'static/labwired/labwired_wasm.js' ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic/') ||
         filename.replace(/\\/g, '/').startsWith('static/portable-cpu/') ||
+        filename.replace(/\\/g, '/').startsWith('static/portable-pc/') ||
         filename.replace(/\\/g, '/').startsWith('static/cpcbasic/') ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic-compiler/') ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic-sdl/') ||
@@ -543,7 +544,7 @@ const buildConfig = baseConfig.clone()
                     '**/gallery-artwork/manifest.json',
                     '**/pascal-p5/**', // the complete package is emitted below its content ID
                     '**/cowgol-cpm/**', // exclude stale copies of the retired CP/M payload
-                    '**/portable-cpu-*/**', // exclude temporary CPU package staging
+                    '**/portable-cpu-*/**', '**/portable-pc-*/**', // exclude temporary player package staging
                     ...(process.env.BW_ENABLE_CAD === '1' ? [] : ['**/cad-sdk/**'])
                 ]},
                 info: preserveProofAssetInfo

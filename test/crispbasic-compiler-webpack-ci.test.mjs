@@ -5,8 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';
 import {listTests} from '../scripts/list-tests.mjs';
+import {workflowBeforeDraftGuard} from './helpers/reviewed-draft-guard.mjs';
 
-const workflow = readFileSync(new URL('../.github/workflows/crispbasic.yml', import.meta.url), 'utf8');
+// Only the reviewed draft-PR skip (6b54697e45) is inverted; every other job
+// condition, including any other `if:` on the owning job, is still judged.
+const workflow = workflowBeforeDraftGuard('crispbasic',
+    readFileSync(new URL('../.github/workflows/crispbasic.yml', import.meta.url), 'utf8'));
 const file = 'test/crispbasic-webpack/emitted-assets.test.mjs';
 const oldFile = 'test/crispbasic-compiler-emitted-assets.test.mjs';
 const guardFile = 'test/crispbasic-compiler-webpack-ci.test.mjs';

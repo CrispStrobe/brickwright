@@ -14,7 +14,6 @@ on:
       - 'apps/tauri/src-tauri/Cargo.lock'
       - 'apps/tauri/src-tauri/**/Cargo.toml'
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/rust-notices.yml'
       - 'THIRD-PARTY-NOTICES.md'
@@ -24,6 +23,7 @@ on:
       - 'package.json'
       - 'apps/tauri/src-tauri/Cargo.lock'
       - 'apps/tauri/src-tauri/**/Cargo.toml'
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read

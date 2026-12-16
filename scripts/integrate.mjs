@@ -17,7 +17,7 @@ import { cpSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } fr
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {AVR8JS_SPEC} from './lib/avr8js-spec.mjs';
-import {packagePortableCpu} from './package-portable-cpu.mjs';
+import {packagePortablePlayers} from './package-portable-players.mjs';
 
 const ROOT = process.cwd();
 const GUI = path.join(ROOT, 'packages', 'scratch-gui');
@@ -37,7 +37,7 @@ if (existsSync(path.join(ROOT,'overlay/scratch-gui/static/cad-sdk'))) rmSync(pat
 cpSync(path.join(ROOT, 'overlay', 'scratch-gui'), GUI, { recursive: true });
 console.log('  overlaid scratch-gui delta (Code tab, SoundFX, de-brand, webpack, extension picker)');
 
-await packagePortableCpu(path.join(GUI, 'static', 'portable-cpu'));
+await packagePortablePlayers(path.join(GUI, 'static'));
 
 // The independent C99 compiler is a small, immutable source payload. Unlike the
 // interpreter WASM, its locked compiler sources can be fetched separately.
