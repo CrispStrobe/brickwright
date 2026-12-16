@@ -48,7 +48,14 @@ const allowedCardiac = site => site.file === '.github/workflows/cardiac-lab.yml'
 const allowedLlvmConsumer = site => site.file === '.github/workflows/llvm-consumer.yml'
     && site.repository === 'CrispStrobe/bw-board'
     && site.ref === '${{ steps.vendor_pins.outputs.bw-board }}';
-const allowed = site => allowedCardiac(site) || allowedGlobal(site) || allowedFlasher(site) || allowedProbe(site) || allowedCP1(site) || allowedKIM1(site) || allowedLlvmConsumer(site);
+// The SPIKE runtime build reads its sources from spike-runtime-pins.json through the
+// key CLI, which refuses anything but full SHAs (test/spike-runtime-release.test.mjs).
+const spikeRuntimeSources = new Map([['CrispStrobe/brickwright-spike-prime-fw', 'firmware'],
+    ['CrispStrobe/renode-spike-prime', 'runtime'], ['renode/renode-resources', 'resources']]);
+const allowedSpikeRuntime = site => site.file === '.github/workflows/spike-runtime-build.yml'
+    && spikeRuntimeSources.has(site.repository)
+    && site.ref === `\${{ steps.spike_pins.outputs.${spikeRuntimeSources.get(site.repository)} }}`;
+const allowed = site => allowedSpikeRuntime(site) || allowedCardiac(site) || allowedGlobal(site) || allowedFlasher(site) || allowedProbe(site) || allowedCP1(site) || allowedKIM1(site) || allowedLlvmConsumer(site);
 
 function assertFlasherValidation(body, name) {
     assert.match(body, /id: stc_flasher_pin\n\s+if:[^\n]+\n\s+run: \|\n\s+node -e .*stc-compiler-flasher.*\/\^\[0-9a-f\]\{40\}\$\//, name);
@@ -96,6 +103,13 @@ test('every external workflow checkout has a full pin or validated vendor-pin ou
         assert.deepEqual(sites.filter(site => site.file === file && allowedKIM1(site)).map(site => site.repository).sort(),
             suppliers.map(name => `CrispStrobe/${name}`));
     }
+    const spike = workflows.get('.github/workflows/spike-runtime-build.yml');
+    for (const job of spike.split(/\n  (?=[a-z][\w-]*:\n)/).filter(body => /repository: /.test(body))) {
+        assert.match(job, /id: spike_pins\n\s+run: node scripts\/spike-runtime-key\.mjs/);
+        assert.ok(job.indexOf('id: spike_pins') < job.indexOf('repository: '), 'pins are validated before any checkout');
+    }
+    assert.deepEqual(sites.filter(allowedSpikeRuntime).map(site => site.repository).sort(),
+        ['CrispStrobe/brickwright-spike-prime-fw', 'CrispStrobe/renode-spike-prime', 'CrispStrobe/renode-spike-prime', 'renode/renode-resources']);
     t.diagnostic(`Audited ${sites.length} external checkout sites across ${workflows.size} workflows`);
 });
 

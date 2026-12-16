@@ -237,6 +237,56 @@ motion, short clicks, and button release when focus left the player. A guest
 that has yet to enable the mouse can still receive keyboard input.
 [PS/2 player usage and tests](https://github.com/CrispStrobe/bw-board/blob/d49ad607ba27fb2fad9a2c45331bc66ed321f960/packages/pc-emulator/README.md#browser-player)
 
+Version 0.5 adds ATA hard disk export to the player, Worker API and CLI.
+The Worker reuses the stopped and idle snapshot checks. The browser test
+verified that an active transfer produces no download and that a completed
+guest write is present in the exported image. CLI output requires a new file.
+[ATA disk export usage](https://github.com/CrispStrobe/bw-board/blob/7ef13daeb27a461a9b26c5ea412e8cce26872699/docs/PORTABLE-386-PC-RUNNER.md)
+
+Version 0.6 accepts an explicit heads-by-sectors layout for raw ATA disks
+and derives cylinders from the image size. In VGA mode the BIOS receives
+that geometry. Custom-layout downloads record the layout in the filename.
+Bochs BIOS booted and read sectors with 8x32 and 16x63 layouts and booted
+the exported 8x32 image again.
+[ATA layout usage and BIOS fixture](https://github.com/CrispStrobe/bw-board/blob/2391dc3ad7b1ae54cdf2f07af4a150627939bafa/docs/PORTABLE-386-PC-RUNNER.md#bios-layout-check)
+
+Version 0.7 adds **Run demo** in the standalone player and `--demo` in
+the CLI. Both boot an original AT/CGA ROM without local media. The guest
+renders a keyboard scan-code display and echoes COM1 input. The browser
+probe verified that reset boots the same demo again.
+[Built-in 386 demo usage](https://github.com/CrispStrobe/bw-board/blob/91e14dcd4540795bdb6e56eec8e56e31430584a8/packages/pc-emulator/README.md#browser-player)
+
+Version 0.8 adds a boot-order selector for the VGA profile and the CLI's
+`--boot-order` flag. Real Bochs BIOS runs covered both orders with both
+drives mounted, plus fallback from an absent floppy or unbootable hard
+disk. The browser probe verified the guest saw the selected order after
+boot and reset.
+[Boot priority usage and BIOS checks](https://github.com/CrispStrobe/bw-board/blob/cb7880e356059e9b02afe01946f5e435b1e2bebf/docs/PORTABLE-386-PC-RUNNER.md#boot-priority-check)
+
+Version 0.9 adds `bw-pc-serve` to the standalone npm package. It serves
+the player at a loopback URL and chooses a free port by default. Offline
+installation and windowless WebKit checks exercised the installed launcher.
+All 96 browser assets retained their existing Brickwright pin digests.
+[Standalone launcher usage](https://github.com/CrispStrobe/bw-board/blob/51176ae4581cee8c1e9ff453206070ba5af4b81f/packages/pc-emulator/README.md#browser-player)
+
+Version 0.10 adds **Type into guest** under the screen in the standalone
+player and Brickwright's Machines dialog. It sends printable ASCII as US
+keyboard scan codes, with optional Enter and on-screen navigation keys.
+The installed browser test verified the bytes received by the guest.
+[Guest keyboard usage](https://github.com/CrispStrobe/bw-board/blob/f739d8993ff0d85ea7ec0973705c971bd401ea68/packages/pc-emulator/README.md#browser-player)
+
+Version 0.11 adds **Change floppy** to the standalone player and the
+player in Brickwright's Machines dialog. Use **Save floppy** first to
+keep guest writes, then choose a new image and select **Mount in A:**.
+The guest continues from its current state and sees the drive's disk-change
+signal. The player refuses a swap while the floppy controller is busy.
+[Live floppy usage](https://github.com/CrispStrobe/bw-board/blob/49cceadfb5cf9268e62c126000195cc35cfdc7ab/packages/pc-emulator/README.md#browser-player)
+
+Version 0.12 adds **Eject floppy** under **Change floppy**. An idle floppy
+can be removed without rebooting, and the guest sees an empty drive.
+Reset cancels unfinished floppy I/O and keeps the current media.
+[Floppy eject and reset usage](https://github.com/CrispStrobe/bw-board/blob/b40a384387bca8a984d7028c953c13befc0907c4/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
