@@ -242,6 +242,8 @@ call `await display.write(bytes)` directly.
 | `write(ArrayBuffer or typed-array view)` | Copies the exact supplied byte range before yielding; ordered writes never reinterpret NUL, high bytes, CR/LF or partial VDU commands |
 | `request(operation, args, {signal})` | Executes a typed operation after preceding writes and queries; resolves to an array of signed 32-bit results. The browser remains asynchronous while the compiled worker waits |
 | `graphicsRevision` / `supportsOperation(op)` | Identify the SDL pack's operation revision and supported requests; unavailable operations fail before mailbox access |
+| `workspace` | Optional snapshot of relative file names and `Uint8Array` contents. SDL mounts it under `/workspace` and starts there. It can supply tokenized BASIC files for `CHAIN` and `RUN name$` on a revision-11 pack |
+| `commandLine` | Sets the renderer's BASIC `@cmd$`. Pass an empty string for a blank editor or a workspace file name to open it. The stream still loads its VDU bootstrap. The default is `/program.bas`. |
 | Request queue | Defaults to 64 outstanding requests; configurable with `maxQueuedRequests` from 1 through 1,024. Fixed argument arrays have exact arity; WIDTH takes at most 65,536 raw bytes, copied on admission |
 | Backpressure | The SDL ring holds 64 KiB. Each worker output message is at most 64 KiB and waits for the asynchronous consumer; the browser main thread does not block |
 | JavaScript queue | Defaults to 1 MiB, configurable through `maxQueuedBytes` up to 16 MiB. Pending VDU output and WIDTH payloads share this bound. A full queue rejects new work; await accepted writes and queries before submitting more |
@@ -250,6 +252,11 @@ call `await display.write(bytes)` directly.
 | `signal` | An AbortSignal can cancel startup or an active display; the application worker has its own signal, deadline and cancellation API |
 | `capture: true` | Retains a byte-exact decoder tee, limited to 16 MiB. Capture is off by default, so this display-side capture limit does not constrain ordinary streams |
 | Application output limit | The compiled host retains its separate `maxOutputBytes` limit; streaming does not disable that resource contract |
+
+After an accepted browser `CHAIN`, call `close()` as usual once the
+compiled producer exits. The child starts on the same display at EOF.
+Its VDU bytes are included in the display capture.
+[Browser CHAIN contract](docs/compiled-graphics-abi.md#chain-through-the-sdl-web-renderer-revision-11-operation-66)
 
 Call `createSDLStream` directly from the application's Start button or another
 user gesture to enable sound. It reserves SDL's audio context before loading

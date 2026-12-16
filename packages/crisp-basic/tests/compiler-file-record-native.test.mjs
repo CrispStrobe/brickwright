@@ -103,6 +103,56 @@ END
         await generated(binary, paths.reference));
 });
 
+test('native read/write updates exchange mixed byte and record files in both directions', async t => {
+    const writer = `f%=OPENOUT("test.dat")
+BPUT#f%,255
+PRINT#f%,"one",123
+BPUT#f%,0
+PRINT#f%,"two"
+CLOSE#f%
+END
+`;
+    const {paths, bytes} = await compare(t, writer);
+    assert.equal(bytes.toString('hex'), 'ff6f6e650d00000076860074776f0d');
+
+    const updater = `f%=OPENUP("test.dat")
+head%=BGET#f%
+INPUT#f%,a$,n%
+marker%=BGET#f%
+INPUT#f%,b$
+PRINT head%;":";a$;":";n%;":";marker%;":";b$;":";PTR#f%;":";EXT#f%
+PTR#f%=0
+BPUT#f%,42
+PTR#f%=EXT#f%
+BPUT#f%,128
+PRINT#f%,"added"
+CLOSE#f%
+END
+`;
+    const updateBinary = await build(paths.root, updater, 'updater');
+    const referenceUpdate = await interpreted(updater, paths.compiled);
+    sameSuccessfulOutput(referenceUpdate, await generated(updateBinary, paths.reference));
+    assert.equal(Buffer.from(referenceUpdate.output).toString().trim(), '255:one:123:0:two:15:15');
+    for (const dir of [paths.reference, paths.compiled]) {
+        const updated = await readFile(join(dir, 'test.dat'));
+        assert.equal(updated.toString('hex'), '2a6f6e650d00000076860074776f0d8061646465640d');
+    }
+
+    const reader = `f%=OPENIN("test.dat")
+head%=BGET#f%
+PTR#f%=15
+tail%=BGET#f%
+INPUT#f%,text$
+PRINT head%;":";tail%;":";text$;":";PTR#f%;":";EOF#f%
+CLOSE#f%
+END
+`;
+    const readBinary = await build(paths.root, reader, 'mixed-reader');
+    const referenceRead = await interpreted(reader, paths.reference);
+    sameSuccessfulOutput(referenceRead, await generated(readBinary, paths.compiled));
+    assert.equal(Buffer.from(referenceRead.output).toString().trim(), '42:128:added:22:-1');
+});
+
 for (const numericProfile of ['native-bbcsdl', 'binary64']) {
     test(`native numeric file records cover rounding and exponent boundaries (${numericProfile})`, async t => {
         const values = [

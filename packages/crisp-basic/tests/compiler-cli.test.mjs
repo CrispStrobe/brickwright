@@ -243,6 +243,45 @@ test('binary interpreter input is refused before compiler outputs are written', 
     assert.deepEqual(await readFile(join(dir, 'program.bas')), binary);
 });
 
+test('compiler CLI accepts framed BBC files on both WASM routes', async t => {
+    const dir = await workspace(t);
+    const binary = Buffer.from([6, 10, 0, 0xF1, 49, 13, 0, 255, 255]);
+    await writeFile(join(dir, 'program.bbc'), binary);
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const result = run(['program.bbc', '--target', target, '--emit-c', '--json'], dir);
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        assert.equal(JSON.parse(result.stdout).metadata.target, target);
+        assert.match(await readFile(join(dir, 'program.c'), 'utf8'), /cb_program\(/);
+    }
+    assert.deepEqual(await readFile(join(dir, 'program.bbc')), binary);
+});
+
+test('CLI validates an explicit WASM memory size before creating output', async t => {
+    const dir = await workspace(t);
+    for (const [options, message] of [
+        [['--target', 'native', '--wasm-memory', '67108864'], /requires building a standalone WASM executable/],
+        [['--target', 'wasm32-wasi', '--emit-c', '--wasm-memory', '67108864'], /requires building a standalone WASM executable/],
+        [['--target', 'wasm32-brickwright', '--wasm-memory', '67108865'], /must be 256 KiB\.\.2 GiB in 64 KiB pages/]
+    ]) {
+        const result = run(['program.bas', '--json', ...options], dir);
+        assert.equal(result.status, 1, result.stderr || result.stdout);
+        assert.match(JSON.parse(result.stdout).error.message, message);
+    }
+    assert.deepEqual(await readdir(dir), ['program.bas']);
+});
+
+test('CLI readable menus require the locked SDLIDE input and a WASM file host', async t => {
+    const dir = await workspace(t);
+    const compile = (...options) => run(['program.bas', '--readable-menus', '--emit-c', '--json', ...options], dir);
+    const missingHost = compile('--target', 'wasm32-wasi');
+    assert.equal(missingHost.status, 1, missingHost.stderr || missingHost.stdout);
+    assert.match(JSON.parse(missingHost.stdout).error.message, /requires a WASM target, --allow-file-io and --library-dir/);
+    const otherSource = compile('--target', 'wasm32-wasi', '--allow-file-io', '--library-dir', dir);
+    assert.equal(otherSource.status, 1, otherSource.stderr || otherSource.stdout);
+    assert.match(JSON.parse(otherSource.stdout).error.message, /requires the locked SDLIDE\.bbc file/);
+    assert.deepEqual(await readdir(dir), ['program.bas']);
+});
+
 test('no-space numbered E-prefixed variables compile with BBCSDL line semantics', async t => {
     const dir = await workspace(t, '10E1=7\n20PRINT ;E1\n30END\n');
     const result = run(['program.bas', '--json'], dir);

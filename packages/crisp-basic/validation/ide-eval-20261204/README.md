@@ -35,10 +35,11 @@ text, so those forms are refused (see below). They are not implemented.
 
 ### Routes
 
-EVAL compiles only for the native target, in both numeric profiles
-(`native-bbcsdl` and `binary64`). Every other target refuses it at compile time with
-`unsupported-eval`, because the evaluator needs the program's variables by
-name and the host's `@` values.
+EVAL compiles for the native target in both numeric profiles (`native-bbcsdl`
+and `binary64`), and for `wasm32-wasi` and `wasm32-brickwright` with the
+browser graphics host. The two WASM targets resolve `@lib$`, `@dir$`,
+`@usr$`, `@tmp$`, `@cmd$` and `@platform%` through host operation 41.
+[Browser parity evidence](../ide-rest-20261204/README.md#wasm-directory-sort-and-eval)
 
 When a program uses EVAL, the compiler emits:
 
@@ -132,7 +133,7 @@ status 1. The reasons are:
 | `a%!4` | infix indirection on a variable is outside the EVAL subset |
 | `^x` | address-of is outside the EVAL subset |
 | Other `@` variables (`@vdu%`, `@hwnd%`, …) | this system variable is outside the EVAL subset |
-| `@` names under `binary64` | @ system variables in EVAL text have no binary64 reference (the WASM reference has none; error 255 there) |
+| `@` names under the native `binary64` profile | @ system variables in EVAL text have no binary64 reference (error 255 in the console reference) |
 | Text whose tokenised form is longer than the text, e.g. `G.1` | the tokenised text is longer than the text (the reference tokenises in place) |
 | Tokenising or evaluating past the CR into the accumulator's old bytes | tokenising this text reads past its end … / the expression runs past the end of its text |
 | `\` continuation, a NUL after a name, fast-variable bytes, line numbers beyond 64 bits, more than 256 nested `(` | each has its own reason |
@@ -155,6 +156,14 @@ them. Every other accumulator read keeps the existing refusal: "the
 interpreter's string accumulator has no compiled contents". This includes a
 read in a later statement, a read after a string-producing EVAL, or a read
 after an error.
+
+On both WASM targets, `!332` reads the logical accumulator address and
+literal `]332` packs that address and the adjacent line-buffer address.
+The guarded `$` read uses the compiler's tokenised snapshot.
+`LOCAL $$address` at the accumulator base scopes that snapshot to the
+routine and restores it on normal return. Ordinary accumulator writes
+remain outside the compiled memory profile.
+[Browser evidence](../ide-memory-20261204/README.md#wasm-eval-accumulator)
 
 ### Display variables (op 22, sub-operations 3 and 4)
 

@@ -33,7 +33,7 @@ async function compilerLock(lockPath) {
         throw new Error('The C99 compiler lock must include the compiler entrypoint and license.');
     }
     for (const name of names) {
-        if (name !== 'LICENSE' && name !== 'src/source.mjs' && !compilerFile.test(name) && !assemblerInputs.has(name)) {
+        if (name !== 'LICENSE' && name !== 'src/source.mjs' && name !== 'src/graphics-protocol.mjs' && !compilerFile.test(name) && !assemblerInputs.has(name)) {
             throw new Error(`The C99 compiler lock contains an unsupported asset path: ${name}.`);
         }
         const entry = lock.files[name];

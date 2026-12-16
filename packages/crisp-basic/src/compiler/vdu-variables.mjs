@@ -13,6 +13,8 @@
 // although hr%% is at offset 0. @size{} is sizex/sizey at vduvar+208 and
 // @char{} is charx/chary at vduvar+216, both with the {x%,y%} format (ptfmt).
 
+import {GRAPHICS_OPERATIONS} from '../graphics-protocol.mjs';
+
 const point = Object.freeze([['x%', 0], ['y%', 4]]);
 const bytes4 = Object.freeze([['a&', 0], ['b&', 1], ['c&', 2], ['d&', 3]]);
 const scalar = (name, offset) => Object.freeze({name, offset});
@@ -69,6 +71,115 @@ export function resolveVduMember(structure, path) {
     }
     return {error: `${structure}{} member path is incomplete`};
 }
+
+/** Save a browser renderer field in the ordinary BASIC scope chain. */
+export function webVduLocalRuntime(saveAndClear) {
+    return String.raw`
+static void cb_local_web_vdu(cb_scope_record **scope, int32_t field) {
+    int32_t previous${saveAndClear ? '' : ', reset[2] = {field, 0}'};
+    cb_scope_record *record;
+    cb_platform_graphics_request(${saveAndClear ? 77 : 64}, &field, 1, &previous, 1);
+    record = cb_allocate(sizeof *record);
+    record->array = 8;
+    record->address = NULL;
+    record->saved.web_vdu[0] = field;
+    record->saved.web_vdu[1] = previous;
+    record->next = *scope;
+    *scope = record;${saveAndClear ? '' : '\n    cb_platform_graphics_request(65, reset, 2, NULL, 0);'}
+}
+`;
+}
+
+export const webVduMetricScopeRuntime = String.raw`
+static void cb_local_web_metric(cb_scope_record **scope, int32_t field) {
+    const int32_t args[2] = {field, 0};
+    cb_scope_record *record = cb_allocate(sizeof *record);
+    record->array = 10;
+    record->address = NULL;
+    record->saved.web_vdu[0] = field;
+    record->saved.web_vdu[1] = 0;
+    record->next = *scope;
+    *scope = record;
+    cb_platform_graphics_request(${GRAPHICS_OPERATIONS.VDU_METRIC_SCOPE}, args, 2, &record->saved.web_vdu[1], 1);
+    if (!record->saved.web_vdu[1])
+        cb_basic_error(0, cb_string_value((const unsigned char *)"No room", 7));
+}
+static void cb_finish_web_metric(cb_scope_record *record, int restore) {
+    const int32_t ticket = record->saved.web_vdu[1];
+    const int32_t args[2] = {record->saved.web_vdu[0], restore ? ticket : -ticket};
+    free(record);
+    if (!ticket) return;
+    int32_t done = 0;
+    cb_platform_graphics_request(${GRAPHICS_OPERATIONS.VDU_METRIC_SCOPE}, args, 2, &done, 1);
+    if (!done) cb_basic_error(8, cb_string_value((const unsigned char *)"Address out of range", 20));
+}
+`;
+
+export const webVduSnapshotRuntime = String.raw`
+static cb_struct *cb_web_vdu_template(void) {
+    static cb_struct *format;
+    if (!format) {
+        format = cb_struct_new(0);
+        format->web_vdu_format = 1;
+    }
+    return format;
+}
+static int32_t cb_web_vdu_snapshot_request(int32_t action, int32_t ticket) {
+    const int32_t args[2] = {action, ticket};
+    int32_t result = 0;
+    cb_platform_graphics_request(${GRAPHICS_OPERATIONS.VDU_SNAPSHOT}, args, 2, &result, 1);
+    return result;
+}
+static void cb_release_web_vdu_snapshot(int32_t ticket) {
+    const int32_t args[2] = {2, ticket};
+    int32_t result;
+    (void)cb_platform_graphics_call(${GRAPHICS_OPERATIONS.VDU_SNAPSHOT}, args, 2, &result, 1);
+}
+static void cb_capture_web_vdu_snapshot(cb_struct *s) {
+    if (!s || !s->web_vdu_format) cb_fail("VDU snapshots need a DIM prototype of @vdu{}");
+    const int32_t ticket = cb_web_vdu_snapshot_request(0, 0), previous = s->web_vdu_ticket;
+    if (!ticket) cb_basic_error(0, cb_string_value((const unsigned char *)"No room", 7));
+    s->web_vdu_ticket = ticket;
+    if (previous) cb_release_web_vdu_snapshot(previous);
+}
+static void cb_restore_web_vdu_snapshot(const cb_struct *s) {
+    if (!s || !s->web_vdu_format) cb_fail("VDU snapshots need a DIM prototype of @vdu{}");
+    if (!s->web_vdu_ticket || !cb_web_vdu_snapshot_request(1, s->web_vdu_ticket))
+        cb_basic_error(56, cb_string_value((const unsigned char *)"Bad use of structure", 20));
+}
+`;
+
+export const webVduRegionRuntime = String.raw`
+static void cb_web_copy_vdu_region(cb_struct *s, int32_t region, int writing) {
+    const size_t count = region == 0 ? 16 : 4;
+    if (!s || s->count != 1 || s->fields[0].kind != 1 || s->fields[0].array.kind != 1 ||
+        s->fields[0].array.dimensions != 1 || s->fields[0].array.count != count)
+        cb_basic_error(6, cb_string_value((const unsigned char *)"Type mismatch", 13));
+    cb_array *array = cb_struct_field_array(s, s->fields[0].name);
+    if (writing) {
+        int32_t payload[17], result = 0;
+        unsigned char *bytes = (unsigned char *)payload;
+        bytes[0] = (unsigned char)region;
+        for (size_t i = 0; i < count; ++i) {
+            const int32_t word = cb_as_int32(cb_get(&array->items[i]));
+            memcpy(bytes + 1 + 4 * i, &word, 4);
+        }
+        cb_platform_graphics_request(${GRAPHICS_OPERATIONS.VDU_REGION_SET}, payload, (int32_t)(1 + 4 * count), &result, 1);
+        if (result) return;
+    } else {
+        int32_t words[16];
+        for (size_t i = 0; i < count; i += 4) {
+            const int32_t args[2] = {region, (int32_t)(i / 4)};
+            cb_platform_graphics_request(${GRAPHICS_OPERATIONS.VDU_REGION_GET}, args, 2, words + i, 4);
+        }
+        if (region == 0 || (words[2] > 0 && words[3] > 0)) {
+            for (size_t i = 0; i < count; ++i) cb_set(&array->items[i], cb_integer_value(words[i]));
+            return;
+        }
+    }
+    cb_basic_error(8, cb_string_value((const unsigned char *)"Address out of range", 20));
+}
+`;
 
 /** C: the templates `DIM s{} = @vdu{}` clones (with @vdu{}'s explicit
  * member offsets), and loads/stores of a whole system structure. Requires

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "target": "wasm32-brickwright",
-  "commit": "a0bc96da41df4d617cfd82eeaec6bb41b1680a47",
+  "commit": "73240a9488f759f2489c3e99c6f2b21321e36940",
   "emscripten": "3.1.64",
   "emscriptenCommit": "a1fe3902bf73a3802eae0357d273d0e37ea79898",
   "editions": [
@@ -11,12 +11,12 @@
       "source": "intro-en.bas",
       "sourceBytes": 15692,
       "sourceSha256": "2473eece5fc6c34ac2ce22ef3ae6590ac68d91bc6804b432b36fcabd1d65d9e3",
-      "cSha256": "a164946fc154d957a9e364f8724f6be08b71253f9ff1ab7aca7f6ca694682232",
+      "cSha256": "23534e619012d08e9855d62eb744894704a7afc94ff92ef6b031d1cced2272fe",
       "module": "intro-en.wasm.bin",
       "bytes": 313386,
       "sha256": "37f8aa637ac1cc5e9498dcb9ec5e64b1b5c01b92f52f8401f81d0051bea31d3b",
-      "gzipBytes": 110458,
-      "gzipSha256": "7902a9c87b1c0e616e8062195cad6972494441b100c357efd850f6e6985789ce"
+      "gzipBytes": 109495,
+      "gzipSha256": "8e7995251966f8459ebe139ca9b1a539a6d585772b17c00ab8b063c537ddb281"
     },
     {
       "id": "intro",
@@ -24,12 +24,12 @@
       "source": "intro-de.bas",
       "sourceBytes": 15694,
       "sourceSha256": "89079878abc187cf4b427784639ad115d45add18340a33c779d1d4305a96122e",
-      "cSha256": "e4e4647304d4601f44c14569d5de022e094e825cab85e317c3058ad9e94e03dd",
+      "cSha256": "86c89c567378094810dcd159e1ed6401d347fd500902a8c2ffa9586c2941ad8b",
       "module": "intro-de.wasm.bin",
       "bytes": 313749,
       "sha256": "8faefd8773fab7c8508286f53821b7c6c266a6c68d4c0ac2134e41aafc6db555",
-      "gzipBytes": 110728,
-      "gzipSha256": "c50ec98960be31028e6c126317ed065ab96d654f81463a3915a3aa5b00b66030"
+      "gzipBytes": 109701,
+      "gzipSha256": "2a1ac431f149cfe93d8aa89cdb278f678661a3235a16ba84101f61b4137d07c1"
     },
     {
       "id": "keyboard",
@@ -37,12 +37,12 @@
       "source": "keyboard-en.bas",
       "sourceBytes": 22169,
       "sourceSha256": "aee72206313ea761ecf897ae6c1d0d3ef0aeb0f722a2be4a2c1fc1394b83aa56",
-      "cSha256": "cf8fc53c425189f1fd00b6a2af2747e58af7296da0ec4d342151036c26a04423",
+      "cSha256": "7f543d3baafaf1a3a20b122165c91b655d7e55b3a63482c40766aaedd99172ab",
       "module": "keyboard-en.wasm.bin",
       "bytes": 469073,
       "sha256": "1191db99be0a9a84264bd81e0cd42d057e8f18910b94afaba436a5f0ecf7057a",
-      "gzipBytes": 162047,
-      "gzipSha256": "b4d9463fb913209eac74781b3a8e3a1e61b27145e02be128a21388b23d52e24b"
+      "gzipBytes": 161132,
+      "gzipSha256": "9f73d3e877475f6a30b50ac2000d9a610e4360ee203f04ba7f5f2cc302d03121"
     },
     {
       "id": "keyboard",
@@ -50,12 +50,12 @@
       "source": "keyboard-de.bas",
       "sourceBytes": 22284,
       "sourceSha256": "3dc71fc44cfb406235d4bb502d3c00f49b5d9a515ea45bb2bbe19f921c34e2cc",
-      "cSha256": "19d2b03678539ed09a736979037404f20c3fabbb20f8ddd9f1ea18aa8adfec8e",
+      "cSha256": "b2c1e27fd40454c3ab633f2ffd14103a7e566d7c535f7cbe7aef7d4035738452",
       "module": "keyboard-de.wasm.bin",
       "bytes": 468780,
       "sha256": "86bd785e7e93209456b20801ea7a6f30f3fddeadb9f4550c72dfbf4651c995fe",
-      "gzipBytes": 161749,
-      "gzipSha256": "9655481137dda455580429961ac8f1ed997db22f1f5db6fe444a209c5abc70db"
+      "gzipBytes": 160849,
+      "gzipSha256": "1a0898998bcf0040711abb7eaae50819fae7ba1425ce407e3dcf5d6f57a2d825"
     },
     {
       "id": "sketch",
@@ -63,12 +63,12 @@
       "source": "sketch-en.bas",
       "sourceBytes": 9976,
       "sourceSha256": "43232dbf65a574a7a1ab68ce6dd14a03772ced9efb02258ad48a68023f579ee8",
-      "cSha256": "5faf7ab8a01bc6b5316bd3b92cb17917385168a483779159c2d77440bd1cce33",
+      "cSha256": "f3677d326284f1290235b6c2f8dc856310eea93aee1eec250d009ffbb7496606",
       "module": "sketch-en.wasm.bin",
       "bytes": 282988,
       "sha256": "9339a407a9e96452fdf72948f17a066f38bea07b84d6aeeffd2fa09496cc9db8",
-      "gzipBytes": 98412,
-      "gzipSha256": "9c92cfe8014d62d85eb063f97299dd3520ffb99599be6a6b9c3537a75a5c9557"
+      "gzipBytes": 97631,
+      "gzipSha256": "9931cfb9816ad737b91ad3c09edaa997caa4004e2fb0bc36dd2b58d57bb070f9"
     },
     {
       "id": "sketch",
@@ -76,12 +76,12 @@
       "source": "sketch-de.bas",
       "sourceBytes": 9980,
       "sourceSha256": "77569899a7ddecd99f4e2021442036b7089e0f3947dc6dfa99b2d05f59112692",
-      "cSha256": "5414eb7e4178fe05cd035d3ee975b374be880aa2078af6e5b1e8262cca5b56f1",
+      "cSha256": "ba6bd2ebd3a0ca2227dac0c4d24be084983d72466677e6f05fc123da18706bed",
       "module": "sketch-de.wasm.bin",
       "bytes": 282949,
       "sha256": "da0e93e1aa7a95dbf30d3024feb23ab6e3a82f24873ef75cf12e5a8fdadb3dac",
-      "gzipBytes": 98401,
-      "gzipSha256": "08161cc154d4b1b00e1e27abb9951aa56e052f2434855a603bb6bdf78ea7419f"
+      "gzipBytes": 97614,
+      "gzipSha256": "2f57309108119c397b1c6b93cbdc6ade212f3ad96a1e405cbd2f7c87f971dc62"
     },
     {
       "id": "piano",
@@ -89,12 +89,12 @@
       "source": "piano-en.bas",
       "sourceBytes": 12266,
       "sourceSha256": "5255ab823767c52394150bc3179b92e9a18bb7aa1c0300d25e924a006c704764",
-      "cSha256": "9fd93a4a8361221525fb190dfc4b3d602284d21fbb92453c060108054defe8d8",
+      "cSha256": "c2ca5388641f78cca2145f4419fd8ac8a667f16946e469f5f79699f72d8debcc",
       "module": "piano-en.wasm.bin",
       "bytes": 276891,
       "sha256": "0b749969b0f4114c9fe0d096e35583892bf322a866aa393646980f6fd6494f2f",
-      "gzipBytes": 103400,
-      "gzipSha256": "963438711010cc289bff331475f79623f28a84748d873693ab871e1279e7588a"
+      "gzipBytes": 102488,
+      "gzipSha256": "ee7153cb34426e1a6536b94e609ff4f3940b353e3baa7b8bef2e79c64fb01cf3"
     },
     {
       "id": "piano",
@@ -102,12 +102,12 @@
       "source": "piano-de.bas",
       "sourceBytes": 12306,
       "sourceSha256": "094f44f0f88dfe01e0a408541958c3d5d7a08853ba21833e2f6851500bc2aeed",
-      "cSha256": "3cf2838f41c09dd7d1d58b22ccf93962001b99537b0d2938d8fd44aec4781188",
+      "cSha256": "fdc3d96d79d0f1c0c917470092a39ec59d38b2a2b4645d6c947a541fc1c5c6a0",
       "module": "piano-de.wasm.bin",
       "bytes": 277151,
       "sha256": "fcc3332bba55fd8779b5b21dcd6fde7a8ce5b879d1d19993da4b2510e98eb306",
-      "gzipBytes": 103486,
-      "gzipSha256": "0d98a92243e38d1b53c493eca87f8454b132f209528c47a8e9f1fa6a027c8556"
+      "gzipBytes": 102580,
+      "gzipSha256": "8c6dc83036d3369157153bae830d1b5ecdd9a5f39e28ca33342ac93dbe1bffff"
     },
     {
       "id": "dodgems",
@@ -115,12 +115,12 @@
       "source": "dodgems-en.bas",
       "sourceBytes": 17140,
       "sourceSha256": "f49c52f3c05d2233fbb72f51c8b57c66d7594bf5af5da5f672b0539adb6720f3",
-      "cSha256": "2ad2f91b8e1e415afbf63bad5e07067cf2f8b17855009aa585361eab3d10797c",
+      "cSha256": "e7e3850059ff729363e971d8fe5c6c4cfbf445fc7b9290cb939e45dd5b72ab9d",
       "module": "dodgems-en.wasm.bin",
       "bytes": 413327,
       "sha256": "ffc9a0479740502d242e3220403c74f0055b7d9ef5ee831de5cbbbbfdf70f6eb",
-      "gzipBytes": 144736,
-      "gzipSha256": "25c194a3d444240e7bd6d227ad0f48c409a3c9531f5945ec8bc781d120ffa613"
+      "gzipBytes": 143176,
+      "gzipSha256": "748fbed853e2436326d48e0c33fe0e4fbfe3ac503eda37628d8425d5900cd784"
     },
     {
       "id": "dodgems",
@@ -128,12 +128,12 @@
       "source": "dodgems-de.bas",
       "sourceBytes": 17198,
       "sourceSha256": "4c36a8baf443c5c3d8415bba220492993f44e76de6ec5ab6e09074b35657afe9",
-      "cSha256": "0511b3d263a584e84de7fe11659a4872fb39e3e7b0cb310328b058c5609da502",
+      "cSha256": "c71efe1b9d2f645c2c53a58318a72f4f35a1dbf579e6d3da4965b739ea78db97",
       "module": "dodgems-de.wasm.bin",
       "bytes": 413544,
       "sha256": "1a9b5ca1ae74ce60b2a94c883446ea809d180e0424d47a7b70527a8234ddc0a5",
-      "gzipBytes": 144884,
-      "gzipSha256": "f57ec579c31ca43cf33f3f8d1c9b790d948d541efdee361e2474c7bf48efd7a2"
+      "gzipBytes": 143333,
+      "gzipSha256": "fc6ccf8fb5b7953d3e6304134631f9604deabc29ef689b3b81b6e78bb42d3d22"
     },
     {
       "id": "biorhythms",
@@ -145,8 +145,8 @@
       "module": "biorhythms-en.wasm.bin",
       "bytes": 192744,
       "sha256": "b2ad681e433c42dac36cbda89458ef95f23c22745365266427620dd21062877b",
-      "gzipBytes": 78664,
-      "gzipSha256": "d8ac904094f172512c9cc9da037db8b295857d54ec84150a74e8e5b81b7a1290"
+      "gzipBytes": 77921,
+      "gzipSha256": "d7db5b693e6a1294e4715b6e4042f64f3da8f851e1d047a046579c660cc9aa27"
     },
     {
       "id": "biorhythms",
@@ -158,8 +158,8 @@
       "module": "biorhythms-de.wasm.bin",
       "bytes": 192629,
       "sha256": "f3fd1403cea7769297721fd070796a333fb661f69eb4f172c43cc3504821865c",
-      "gzipBytes": 78632,
-      "gzipSha256": "edecba8f3364eae947e58f70b6e67af401fa40354b9405e71eafbf18b9e252cb"
+      "gzipBytes": 77873,
+      "gzipSha256": "a6deb65ebd95882a1e81e64fc6b0e7f5a199fab3fc446cc6fa60005eaece2547"
     },
     {
       "id": "clock",
@@ -167,12 +167,12 @@
       "source": "clock-en.bas",
       "sourceBytes": 6813,
       "sourceSha256": "962dc8dab091c05acb6106102c8656151ee8e9f26878bc3508a2fd91398d1adf",
-      "cSha256": "a3dd7a0d46b08fdf69993e660fbdc7fd3c7d135c432f96732588b8eedc8b7ab5",
+      "cSha256": "726333b0cea224468518430f8291e02797a500f245edf858698fddee20eae28a",
       "module": "clock-en.wasm.bin",
       "bytes": 187551,
       "sha256": "088bde8f0ab2f3beff9d31cfed75dfa76f1f01fd0128958f14db8fb975716013",
-      "gzipBytes": 77217,
-      "gzipSha256": "8a91647001fac65517c45591ef7bdc24547771b3e2ad86d32691d8e0fbdbb781"
+      "gzipBytes": 76498,
+      "gzipSha256": "09f723c75124ecd7e50ab42ff5787167d1ff34c1a11e400dcf83119968c7cf05"
     },
     {
       "id": "clock",
@@ -180,12 +180,12 @@
       "source": "clock-de.bas",
       "sourceBytes": 6854,
       "sourceSha256": "21ac131227de9db6748fde654d76619de4db4b3967dda4b433c14899d3f50612",
-      "cSha256": "3a16baf7fd875523bb578abe6da18af328a9c718062a451a321cceda374d60bf",
+      "cSha256": "6f744246d300ee88263f36ba4510565eedc350f9f29a571617037cb32325e3c0",
       "module": "clock-de.wasm.bin",
       "bytes": 187714,
       "sha256": "4443f28290521b6d6b69e5e67cbc565bc7e5ca3b7656150c7e44e80a86f0e526",
-      "gzipBytes": 77377,
-      "gzipSha256": "3fe23670392a09c43d3c844b5cca99a064b1a392a0481485ab23bbe98c9e4b82"
+      "gzipBytes": 76638,
+      "gzipSha256": "cf7151b067a40c1338e6b0c8cc8edec4d719f0515880149fe06cbe7632be9a79"
     },
     {
       "id": "gomoku",
@@ -193,12 +193,12 @@
       "source": "gomoku-en.bas",
       "sourceBytes": 12626,
       "sourceSha256": "5549ed60a0ca31305b489a7fe73a6179f72ef2a5ea6a3a6a20265efa81e76d14",
-      "cSha256": "c95dcfbc81b93ce838125286a88b4ea8321ba742b093ba9178eefbf59786ddc0",
+      "cSha256": "1c98af9dcd9fa722d9c265d383467ad34dfb718aa199760d68cbca3b881b6c38",
       "module": "gomoku-en.wasm.bin",
       "bytes": 313914,
       "sha256": "30786b205a921650346debaa40c9840df1457364f3e40e50d7abdecf90996008",
-      "gzipBytes": 113453,
-      "gzipSha256": "4852fbad3518fe8d31bbeab824bd11cdee5ecd3340084948014d2c5a4629c294"
+      "gzipBytes": 112623,
+      "gzipSha256": "6f2ba72c71a683e0b555ab8d7ece308733f25add4ee6b4ad116c7435c13562a1"
     },
     {
       "id": "gomoku",
@@ -206,12 +206,12 @@
       "source": "gomoku-de.bas",
       "sourceBytes": 12634,
       "sourceSha256": "58c050ec72852e22721fc657ddf8a18876eebfd7e49c1ce8c370a9b50bc2ecec",
-      "cSha256": "6e0d0ecf0667944b7d29a495b7d7519d68061637395e2b3bfbbcfbd74544227e",
+      "cSha256": "e9ff845c520512b8fd386c34338b2a17b3299f0ff9f8936766ddf07fbaae2db6",
       "module": "gomoku-de.wasm.bin",
       "bytes": 314003,
       "sha256": "5ef5844cb447aa39928e5ca93be63d01955710e55d4f97db9339db3875ec50ff",
-      "gzipBytes": 113504,
-      "gzipSha256": "626d409718343ac1003e32f8fbd591aa9e5b6736e16feabf4fb27d562e4e9c43"
+      "gzipBytes": 112700,
+      "gzipSha256": "4690f198bd78a3ce7894217e012c9084bb5d146a7be7c7959e375364abc4e721"
     },
     {
       "id": "message",
@@ -219,12 +219,12 @@
       "source": "message-en.bas",
       "sourceBytes": 4039,
       "sourceSha256": "9a95105fb6f68b1d0e33e7e4bd12b7212842383fb6122b115e232eae9a9799e5",
-      "cSha256": "36c619eae6e8eab9406c521d0bd8bdf4563d626e79cfc021b7428e17227ca014",
+      "cSha256": "118cdc9f3bdbaf98e46458d998d83515d638e4a79747e7f478352441b847959f",
       "module": "message-en.wasm.bin",
       "bytes": 123388,
       "sha256": "d8fdb9311a89b7c463de7322efcd03b6d952dbb44f1f153e3cd8f3883d572e22",
-      "gzipBytes": 53537,
-      "gzipSha256": "688b47adaa29927e0c069a021b624c5a72cb29c2c93feb618c62d19de14d9993"
+      "gzipBytes": 53120,
+      "gzipSha256": "19b58efc282b11ffb41bb24a23954010e18f89d91da518b8a826d98e2dc8d2ae"
     },
     {
       "id": "message",
@@ -232,12 +232,12 @@
       "source": "message-de.bas",
       "sourceBytes": 4083,
       "sourceSha256": "ec55e51755737d5c63913538aa3d465820fd3b1d6a003ce19c1f759bb23b8902",
-      "cSha256": "044260412322b178a2602d662d132b026e86df96db92bd03304b27f994a9fcff",
+      "cSha256": "80c6ebde1175004b659c136142f90d48f3d79f2bc3f63028dae49d2ed447934d",
       "module": "message-de.wasm.bin",
       "bytes": 123370,
       "sha256": "872a2161e553404af81ce73d7745800ac932904ad5a67fbea24c69c638e508a2",
-      "gzipBytes": 53570,
-      "gzipSha256": "85572a2e847fd64ef2ff4bd71784b071c1a638dc5cad9da8f521b2d504bc9adc"
+      "gzipBytes": 53137,
+      "gzipSha256": "9dd0a42f9c4fd66f273a4b9c528d6edb6df7c88d604c597db4be2057180e56c1"
     },
     {
       "id": "patterns",
@@ -245,12 +245,12 @@
       "source": "patterns-en.bas",
       "sourceBytes": 9653,
       "sourceSha256": "25b98e73faeb35cb0a2043043c9d952cbf40332e4916d73ad87337572768bfa5",
-      "cSha256": "125ec1bf1a30f0ce4183990b0d89224f58b3c76762aae5d2d8119aba46c8e201",
+      "cSha256": "130413ce8a6164b61740af75a6356b76ed81e8a65c8dcfc6e6a5acbfa466644a",
       "module": "patterns-en.wasm.bin",
       "bytes": 252144,
       "sha256": "70e3149fd6494c9867f9e5e617c34c840e93215502876a3154cc1256f72ec8d4",
-      "gzipBytes": 94129,
-      "gzipSha256": "a3d4ab3963d5c63bc69f3718027988741b5d34e4f4db790c75252bce015b1d85"
+      "gzipBytes": 93053,
+      "gzipSha256": "58a8ba6f3969289ced5643d5d8115ae980e9dc03472fed901915d3943e8f32bb"
     },
     {
       "id": "patterns",
@@ -258,12 +258,12 @@
       "source": "patterns-de.bas",
       "sourceBytes": 9691,
       "sourceSha256": "121a9c995ba0721ffba639036801a43051dcc49f0838de2899a56a00f018d6f1",
-      "cSha256": "284036f49db8a6d2e508830ac27eab517578e22b441ad97ef3159502d1f548f5",
+      "cSha256": "55da1e72c1ede229bd942ef4ab635f2e86031f10dadfc520909aeba334136610",
       "module": "patterns-de.wasm.bin",
       "bytes": 252266,
       "sha256": "b9f73a03c24dd5acddcb7082028e6bbf0c7dcdfe563bc198a671366da35c45cc",
-      "gzipBytes": 94201,
-      "gzipSha256": "68c68b4e7bc8cfdb1fb6b34aa1f24e2ad35899a5c191f4590cafdb6d2b1b0ae5"
+      "gzipBytes": 93112,
+      "gzipSha256": "d67f29ff4799b5782813243c1850dde95fd519653702d667d946bf0a556f282b"
     },
     {
       "id": "marslander",
@@ -271,12 +271,12 @@
       "source": "marslander-en.bas",
       "sourceBytes": 17274,
       "sourceSha256": "cc07daf417fed017c3d8173fc361837631a4a73b20856935044cf0b46e6139ad",
-      "cSha256": "311ed46f36c5835451d4483f8f544c515085bd180d4d501e898742419220c747",
+      "cSha256": "39ae182f308152543c5c7a83b5c8af88da4bc86b649d42e6a6a01baa41e631b7",
       "module": "marslander-en.wasm.bin",
       "bytes": 446508,
       "sha256": "f3698c9748385870f6580628b81645eceedc71ba7c69581631e7d7436f2820f0",
-      "gzipBytes": 148906,
-      "gzipSha256": "1bafce234456ce4477fe2abae1fa013cf6bd0ad66887e7ed0b7ce1e9e5af4a32"
+      "gzipBytes": 147650,
+      "gzipSha256": "23f4c6aae02e36c5f600de15b1667126694aa3ba7a1bfdb86beda422526e90fd"
     },
     {
       "id": "marslander",
@@ -284,12 +284,12 @@
       "source": "marslander-de.bas",
       "sourceBytes": 17333,
       "sourceSha256": "f4d9aa79b03b07dbd82c1e3a6b60b47ec1c384ffa89042d1e5c416649033a7d9",
-      "cSha256": "d022bf703eada136c336b97b8ba2a9ff1ae4421b4168e859587a7c42d609f172",
+      "cSha256": "d79777f165b8668ad082951b42fb7d955dc9c2ee847cad1e8a0da518e372a759",
       "module": "marslander-de.wasm.bin",
       "bytes": 446333,
       "sha256": "b5d1b5a063bfecaba61d098a178e4767de81c94d38ae213b81a0190116c4d851",
-      "gzipBytes": 148854,
-      "gzipSha256": "6e3f0b1d309d5356387f388febb1f4776afd95b135e6949e0f6444dd3549615e"
+      "gzipBytes": 147602,
+      "gzipSha256": "b587b8999fc8aaa403715e9006117461acb5b29b9ca19b78f3f641ea4baa63b0"
     },
     {
       "id": "bugzap",
@@ -297,12 +297,12 @@
       "source": "bugzap-en.bas",
       "sourceBytes": 16627,
       "sourceSha256": "7499a88d240811397d539862dc3bcc24c004585e3d5915369550b127551b88af",
-      "cSha256": "2200af58ea7afac83786dfe16b142ce4bff54df284910ec65aae7fdd1b777ee7",
+      "cSha256": "06c85200565144180e34460303f07b623fd60dd9a04c33d0275d8b805e98ecb6",
       "module": "bugzap-en.wasm.bin",
       "bytes": 386035,
       "sha256": "91b9e342cadcd0362cbeebbe8069c6e5a83957fdbe97c5d7fdc6a874cab379d0",
-      "gzipBytes": 129242,
-      "gzipSha256": "e10c7695fc6b7540a86684a023c102393171469e5720bc708ffe550ec135dbfd"
+      "gzipBytes": 128414,
+      "gzipSha256": "e6d21a429128ee746525d335dae1765858605808ae546a9b681bc05d8f04bcc0"
     },
     {
       "id": "bugzap",
@@ -310,12 +310,12 @@
       "source": "bugzap-de.bas",
       "sourceBytes": 16703,
       "sourceSha256": "fbed50b29e3a35b7a2d0fe8138b07134e87a07d9a367d389bccacd3251199ecd",
-      "cSha256": "c45b8aaad8f45e5315aeee5745a9a3d8ba9200d9d85527064b1132fbcd7f3e73",
+      "cSha256": "a1f6aaea7772c3cf9c50858cbd3c366ea68d9c2cd1ee9d04ceb1d216d2e53ac4",
       "module": "bugzap-de.wasm.bin",
       "bytes": 385896,
       "sha256": "40d4b18f06708969495632452f8d0b7cf2c4a7e67196cdd1fa45bab724f7da27",
-      "gzipBytes": 129204,
-      "gzipSha256": "cac7bb81511e88708f8b61809a231a5b6ef9896eecff365d7e22200eeecebb60"
+      "gzipBytes": 128368,
+      "gzipSha256": "78e3989199bb88cbd15b006ffcba6da8dbeb93d1044f2d1325639c4277340d74"
     },
     {
       "id": "island",
@@ -327,8 +327,8 @@
       "module": "island-en.wasm.bin",
       "bytes": 313408,
       "sha256": "a6f5df8c8d5ecf0c6f9872ea750b9792412ee06e3c838d4b9f08b14e6022873c",
-      "gzipBytes": 112364,
-      "gzipSha256": "ae6356d3d759fc1c32a4441370f68c75484abf2e975655e09d4394823cc261e2"
+      "gzipBytes": 111537,
+      "gzipSha256": "6ccd98645b8424ba76cbe308ffdcd278a1b5a1476ac77a3bce1a2265161dc3a6"
     },
     {
       "id": "island",
@@ -340,8 +340,8 @@
       "module": "island-de.wasm.bin",
       "bytes": 313395,
       "sha256": "9635fb7eee9f56a13a35cb271cf8eb62fffffc8839a367faab0a0aef02ea1c0b",
-      "gzipBytes": 112354,
-      "gzipSha256": "f29b03552fb346b31441bfca998ec0156046b1e1b6e224fb8a07db0441087bbb"
+      "gzipBytes": 111527,
+      "gzipSha256": "3945021b21c2bf7dcd749387d4a4bd4a50a25b4bc1bcec5f3ae8290ebccb628f"
     },
     {
       "id": "planets",
@@ -353,8 +353,8 @@
       "module": "planets-en.wasm.bin",
       "bytes": 238503,
       "sha256": "b7ccdada7cddbc7c8c9756d24bf3ad0a7973e1ab01a2ac4d93e14739de5f4459",
-      "gzipBytes": 89613,
-      "gzipSha256": "8bf8efd56a8be1710b86df3cbad5741b5b62da24988cc414658987875741d37d"
+      "gzipBytes": 88566,
+      "gzipSha256": "22cff4372e7b13beba56f1b0d0616c27df45846e1e14af99fbf37a7629f08804"
     },
     {
       "id": "planets",
@@ -366,8 +366,8 @@
       "module": "planets-de.wasm.bin",
       "bytes": 238666,
       "sha256": "1a1967986c0d3bbb9eced55fca873d01e072c59f7b81f9034893066a9c95cba1",
-      "gzipBytes": 89694,
-      "gzipSha256": "cf942ca5a354973a035b3002bc04d0343b2e9d61817435ca478b71b70b235fc7"
+      "gzipBytes": 88633,
+      "gzipSha256": "c211b3c424117fd9d166dad6dc1bfa4e6ee2f1309284775465b746a5b4370522"
     },
     {
       "id": "bye",
@@ -375,12 +375,12 @@
       "source": "bye-en.bas",
       "sourceBytes": 4360,
       "sourceSha256": "ec92384f98e92013d76d7f8b06a5cfb410facaba1d1499dfed5c823ad40087d4",
-      "cSha256": "49173d52f48e785f1bc0bc98aac093e2c9bd1477ec85a8c62734e929f09ccd95",
+      "cSha256": "cd3c7d9f977a3983cd40db22468ef9afcd50fae242c4dd30de2fda0ae8a6d940",
       "module": "bye-en.wasm.bin",
       "bytes": 136898,
       "sha256": "6fb9a307839cf556016e85a270107897d73217b58481d11f2328cfa2cecd55a9",
-      "gzipBytes": 57954,
-      "gzipSha256": "6d6d8697ac46d10beb3589ccdc04a624352c74b4f4925012e2107940d14672a2"
+      "gzipBytes": 57450,
+      "gzipSha256": "bd75bcfb278a399156d4268438cbea8edb31f75cd31dbb97566ddb64094c8380"
     },
     {
       "id": "bye",
@@ -388,12 +388,12 @@
       "source": "bye-de.bas",
       "sourceBytes": 4391,
       "sourceSha256": "1e141943c9e02dbe08e73837475067d49980da799c6f2e655af2148fc2b4cab0",
-      "cSha256": "30fe7f1a8e3c1eb89fe639c70196ae440d138b5acd959f9e0f6e826a93e6edae",
+      "cSha256": "3356836015375221b35f3410f21f3e34fca30b438f2fb80ab2ca2fc1cfaea458",
       "module": "bye-de.wasm.bin",
       "bytes": 136867,
       "sha256": "65e680570cb3b1806986f618ff4919d03d15dc6470fde2260513ebbd8060bbf4",
-      "gzipBytes": 57919,
-      "gzipSha256": "579ac4d18df8134ee10d1080eda798bd22796d4425d965c5d90de10b1a898af9"
+      "gzipBytes": 57414,
+      "gzipSha256": "60dbb09b0f5b81a762871d748c4ed15be6922759f45f879dba633df40fed166d"
     },
     {
       "id": "greeter",
@@ -401,12 +401,12 @@
       "source": "greeter-en.bas",
       "sourceBytes": 16566,
       "sourceSha256": "e778dafae2e1240ebe7e5dd150564085917d2d263cd27b106d43eba2f3aab0c2",
-      "cSha256": "1fbbd0095bfc8ef2b1dc25749b373422e2e0a42494ef579026fb597d4b14dd2b",
+      "cSha256": "db1c12059a35735d9ea34c9e262b77cf4d2be0a7fd442aa8d65061b3248ee46b",
       "module": "greeter-en.wasm.bin",
       "bytes": 374875,
       "sha256": "aad029c73d857206673972137d751fbaf26bce0127a54a5a92f3c4e9ac505a69",
-      "gzipBytes": 128637,
-      "gzipSha256": "0bc6aa2fb9ea8c458a9633c6f88f519a7620f93ef37267308bed98a798ba1928"
+      "gzipBytes": 127873,
+      "gzipSha256": "39f2b9b1d550502c674867157ce912882530d163aa72a60b4594a25dec3b8387"
     },
     {
       "id": "greeter",
@@ -414,12 +414,12 @@
       "source": "greeter-de.bas",
       "sourceBytes": 16720,
       "sourceSha256": "258c443099d6d66e98f76397c1fd0d98755c7fde4b06eb27a61c3e77c84ef885",
-      "cSha256": "76d09ece70ceeb93669c7d3004bca16c9321f46c891e1cc94086cf10a8466367",
+      "cSha256": "72b8eb363dba299d3d7616fcf800f2a86e7c4b8ceb213331500f5ed780e1b155",
       "module": "greeter-de.wasm.bin",
       "bytes": 374997,
       "sha256": "73c403c2b30c5fba42729892df36bb5affe19cac73568ed9117b4da1ecb0012e",
-      "gzipBytes": 128795,
-      "gzipSha256": "b5f94e463b2a0e104a10d642815b01171e8b26b058d3df27a34f65206e54d214"
+      "gzipBytes": 127990,
+      "gzipSha256": "6bf74f371a29c20cfec339c188e556b8807c009e60b84f7d32fd0afa537148f8"
     },
     {
       "id": "rivergame",
@@ -427,12 +427,12 @@
       "source": "rivergame-en.bas",
       "sourceBytes": 16540,
       "sourceSha256": "793f29967949a0a61be577c33e25f2ce41d97047d60a499923bda59a68205be1",
-      "cSha256": "2332c6ff4d00b04cab9a5f9fa44ce5f08304de33a25bbde8304299d26bfb5504",
+      "cSha256": "22ebb22d75f75dc301852a691986030bd401e53b267e914a65fe5b1bcb03c1ed",
       "module": "rivergame-en.wasm.bin",
       "bytes": 367886,
       "sha256": "d2ff810cd3b781b41326374e42a68f9920d1760390d900a9656b869ea53bf7fa",
-      "gzipBytes": 126674,
-      "gzipSha256": "41beebfb63083ebea2c7519e520ab8b822bd0949369109b76c40e9dd4d17a39c"
+      "gzipBytes": 125648,
+      "gzipSha256": "7c8811b2e45a4dd4341909ffa4e281afb757d4db7c0ad37a95b73ca8d18ff0cf"
     },
     {
       "id": "rivergame",
@@ -440,12 +440,12 @@
       "source": "rivergame-de.bas",
       "sourceBytes": 16644,
       "sourceSha256": "1a0d2b8cf6b0821592cc187706238048fbc84f84aef734c03f275c1094f88fd8",
-      "cSha256": "eb94b03cda263c36013bb03fab7f5f4a584eda9923c2fe6fa1665237eab300b7",
+      "cSha256": "83a09e901174b4bce6d843ef7c9b8510e1e8fcd7de0b1a9eea63b359b06b5401",
       "module": "rivergame-de.wasm.bin",
       "bytes": 368123,
       "sha256": "a72e0afc83a991bfbd50ad0c18aef8236106b857252fbb1213a10525f652e257",
-      "gzipBytes": 126844,
-      "gzipSha256": "ee01e015687a81f2527c7e7bf0747d4fe5d1a3f1da323fdb021ac8f98b630bb5"
+      "gzipBytes": 125814,
+      "gzipSha256": "e1d618d9e1b4b685af81c7be0d13da446476ffde86d7d0663798597e744c9de0"
     },
     {
       "id": "turtle",
@@ -453,12 +453,12 @@
       "source": "turtle-en.bas",
       "sourceBytes": 17690,
       "sourceSha256": "ea97f2ad41c74ec0ec451acc20f9caaa681cb0271c3d76c05d49d50735fa67d3",
-      "cSha256": "26815fc111f7be7c3c72e1655d2f68489f650bd46b1e4e537d255368d92a02f3",
+      "cSha256": "c75112fc647b3f847f7d037b394f91a43ebe6dc6e91b4890913c077629609872",
       "module": "turtle-en.wasm.bin",
       "bytes": 419728,
       "sha256": "82ed4db681fbeb0c319a15319bdce409db8684d66401ea1ab7a8c49471e9e259",
-      "gzipBytes": 149031,
-      "gzipSha256": "b1aff22188dff30608ae0dcaac1a85db19384193e7e2b9853e163991811c8762"
+      "gzipBytes": 147515,
+      "gzipSha256": "d0f5e93598891d69b392185f4abbb34e2cf512c26d5e64d4e46b9fac54807ebb"
     },
     {
       "id": "turtle",
@@ -466,12 +466,12 @@
       "source": "turtle-de.bas",
       "sourceBytes": 17785,
       "sourceSha256": "3b2cc422e15a35cf65b5df4d5c13c09b8955163f5c037bc4add5bf848d9a853e",
-      "cSha256": "4686250fff170e1e9b90c51b449c6d676d84f76693721da468780d02277eb027",
+      "cSha256": "cffa5fef1be8c53b4a0be55fc957304bd79b7806ce1d0a44ad3deb2cca8f8361",
       "module": "turtle-de.wasm.bin",
       "bytes": 419554,
       "sha256": "eba9c9165c92e61e0640cf6cf601b35e67bd0cb25eafabdc4e982b31ae004abc",
-      "gzipBytes": 149006,
-      "gzipSha256": "b78cc1412d6e25933d1b1278fde926dd251c1a09fb6b9d2702dc440592c28ae4"
+      "gzipBytes": 147484,
+      "gzipSha256": "93ac5bcc151a95c348c37a240e455080ab9941597766290292a8a86bf5299db5"
     },
     {
       "id": "solver",
@@ -479,12 +479,12 @@
       "source": "solver-en.bas",
       "sourceBytes": 22629,
       "sourceSha256": "4abe1e0c2253b29fd552bffc83641771663c8ae6780aec3a0d7821379317b214",
-      "cSha256": "a6103cac0207b448580e08d49d60914bc2e08bf40af28b6485e84ee99d52b250",
+      "cSha256": "8fc9eb241a1c8e3ada719cef95ab8f958380dbcd0b058dff27a3d95529beba47",
       "module": "solver-en.wasm.bin",
       "bytes": 489273,
       "sha256": "54703b40f36b0ade32c0541e12e6383d119fed34a2ee34d7878e795d08412f2c",
-      "gzipBytes": 171026,
-      "gzipSha256": "e0d6ba624e25c8bcfe3a93859542d87e4132f33f54d9d5248df396d1b74625d2"
+      "gzipBytes": 169261,
+      "gzipSha256": "5cdb6f1f4e49180bd319dc1b1ed85de7087b1c76b688b795e3b6b7f09508516f"
     },
     {
       "id": "solver",
@@ -492,12 +492,12 @@
       "source": "solver-de.bas",
       "sourceBytes": 22727,
       "sourceSha256": "c81a1c5b12bcf2f8111b0b93e36c7719774b53db2779bc1bc671a173f1b5c01c",
-      "cSha256": "88450173f418325b134492b99640398324a4dab221aba256622ca60935cc6ccc",
+      "cSha256": "99d53c50640ae76d0fda3e036d2257a0dbdbed960aeee6381e70c2ef88afad01",
       "module": "solver-de.wasm.bin",
       "bytes": 489156,
       "sha256": "000264866acdf0df95278063f74123db57c69e60854b4176de33fec2e9c9b1eb",
-      "gzipBytes": 171011,
-      "gzipSha256": "1fe0420d6ec1eb07564079a0ee47d8057ca467f524f104935c261b1eb0a2af86"
+      "gzipBytes": 169234,
+      "gzipSha256": "8bee564d187cfb2f3ff6969721ee2f0440a6dd85c2e661acd50765d8ce0070b3"
     }
   ]
 }

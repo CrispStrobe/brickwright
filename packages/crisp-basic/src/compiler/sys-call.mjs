@@ -122,6 +122,27 @@ export function sysProvider(name) {
     return typeof name === 'string' && Object.hasOwn(SYS_PROVIDERS, name) ? SYS_PROVIDERS[name] : null;
 }
 
+// Literal SYS lookups for these names return zero in the pinned SDL web
+// interpreter. Linking SDL functionality into the web host does not make
+// it discoverable by the interpreter's SYS resolver.
+const wasmMissingSymbols = new Set([
+    'SDL_IsChromebook', 'SDL_AndroidGetActivity', 'SDL_AndroidGetJNIEnv',
+    'SDL_MaximizeWindow', 'SDL_PushEvent',
+    'TTF_RenderUTF8_Blended', 'TTF_RenderUTF8_Shaded', 'TTF_SetFontDirection',
+    'TTF_SetFontScriptName', 'TTF_SizeUTF8',
+    'CloseClipboard', 'DeleteObject', 'EmptyClipboard', 'GetClipboardData',
+    'GetForegroundWindow', 'GetPaletteEntries', 'GetProcAddress', 'GlobalAlloc',
+    'GlobalLock', 'GlobalUnlock', 'IsClipboardFormatAvailable', 'IsZoomed',
+    'LoadLibraryA', 'MultiByteToWideChar', 'OpenClipboard', 'QueryPerformanceCounter',
+    'SelectObject', 'SendMessage', 'SetClipboardData', 'SetPaletteEntries',
+    'SetStretchBltMode', 'SetWindowText', 'ShellExecute', 'ShellExecuteA',
+    'ShowWindow', 'WideCharToMultiByte', 'WinExec', 'system'
+]);
+
+export function wasmMissingSysSymbol(name) {
+    return wasmMissingSymbols.has(name);
+}
+
 // Operation 22 payload: one sub-operation byte, then its fields. All
 // integers are little-endian. Replies carry two signed 32-bit words: the
 // low and high halves of a 64-bit value.

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "target": "em22",
+  "sdk": {
+    "sourceCommit": "98cd52d4f2369283197c98147d3ec0ccfbc4e793",
+    "sha256": "ca2abb7c8ed49fdba17812a5826603410d3506024df7208deedbe0302d89ec17"
+  },
+  "provider": {
+    "manifestSha256": "63ff6985fd0cb580fce09ee4d5e2f130497148cc260da9f2ddb66d3f9d4419bd",
+    "files": 21
+  },
+  "build": {
+    "source": "examples/compiler/targets/compact.bas",
+    "artifacts": [
+      {
+        "path": "/work/program.em",
+        "format": "em22-load",
+        "bytes": 2237,
+        "sha256": "30f3578aee7d805b4239deda6bac6b086f5a08d070fa37fb0484be5398060fa6",
+        "emModel": "em22",
+        "emVersion": 3,
+        "wordBytes": 2,
+        "pointerBytes": 2,
+        "flags": 1,
+        "textBytes": 1702,
+        "dataBytes": 362,
+        "dataDescriptors": 18,
+        "procedures": 29,
+        "entryProcedure": 0,
+        "sourceLines": 0
+      },
+      {
+        "path": "/work/program.e",
+        "format": "em-text",
+        "bytes": 10264,
+        "sha256": "91956b6d9f3c7456f957a61580227171fd2caaba32e9f0d4d4c34b29fbcf9f32",
+        "emModel": "em22"
+      }
+    ]
+  },
+  "run": {
+    "status": 0,
+    "stdout": "CrispBASIC target qualification\r\n        55\r\n        -3\r\n        -2\r\n",
+    "stdoutSha256": "ed7fbc4cb7e263f7f977f87465e455b69d56b0923d82b363a1756b5721ed6835",
+    "stderr": ""
+  }
+}

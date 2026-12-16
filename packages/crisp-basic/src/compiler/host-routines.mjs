@@ -27,6 +27,87 @@
 // other address is refused at run time, because the reference would
 // execute whatever bytes it names.
 
+const callParameters = String.raw`/* One getvar() parameter of CALL: a scalar or an array element. */
+typedef struct { cb_var *scalar; cb_array *array; size_t index; int type; } cb_call_parameter;
+static int cb_call_type(int kind) {
+    switch (kind) { case 5: return 1; case 1: return 4; case 2: return 136; case 3: return 8; case 4: return 40; default: return 10; }
+}
+`;
+
+const shellSort = boundsFailure => String.raw`static void cb_shellsort(int dir, int32_t ecx, const cb_call_parameter *p, size_t count) {
+    uint32_t gap = 0xFFFFFFFFu, edx, esi, edi;
+    size_t k;
+    if (ecx <= 0) return;
+    /* The reference walks C% elements from each parameter's address. */
+    for (k = 0; k < count; k++) {
+        size_t available = p[k].array ? p[k].array->count - p[k].index : 1;
+        if ((uint32_t)ecx > available)
+            ${boundsFailure};
+    }
+    do gap >>= 1; while (gap >= (uint32_t)ecx);
+    do {
+        edx = 0; esi = 0; edi = esi + gap;
+        do {
+            int result = 0;
+            for (k = 0; k < count; k++) {
+                result = cb_sort_compare(&p[k], esi, edi);
+                if (result) break;
+            }
+            if (dir ? result > 0 : result < 0) {
+                for (k = 0; k < count; k++) cb_swap(cb_call_element(&p[k], esi), cb_call_element(&p[k], edi));
+                if (esi >= gap) { edi = esi; esi -= gap; continue; }
+            }
+            edx += 1; esi = edx; edi = esi + gap;
+        } while (edi < (uint32_t)ecx);
+        gap >>= 1;
+    } while (gap);
+}
+`;
+
+export function wasmSortRuntime(descriptors) {
+    const sourceLength = descriptors ? 'source_length' : 'source->length';
+    const destinationLength = descriptors ? 'destination_length' : 'destination->length';
+    return String.raw`
+/* WASM CALL admits only the two compiled sort handles. */
+static const unsigned char cb_fn_entries[2] = {0};
+static int64_t cb_fn_entry(cb_value index) {
+    int32_t n = cb_as_int32(index);
+    cb_release(index);
+    if (n < 0 || n > 21) cb_fail("array subscript out of range");
+    if (n != 14 && n != 15) cb_fail("@fn%() outside the WASM sort entries");
+    return (int64_t)(intptr_t)&cb_fn_entries[n - 14];
+}
+${callParameters}static cb_var *cb_call_element(const cb_call_parameter *p, size_t i) {
+    return p->array ? &p->array->items[p->index + i] : p->scalar;
+}
+static int cb_sort_compare(const cb_call_parameter *p, size_t si, size_t di) {
+    const cb_value s = cb_call_element(p, si)->value, d = cb_call_element(p, di)->value;
+    if (p->type == 136) {
+        const cb_string *source = s.text, *destination = d.text;${descriptors ? `
+        const size_t source_length = cb_wasm_descriptor_visible_length(cb_call_element(p, si));
+        const size_t destination_length = cb_wasm_descriptor_visible_length(cb_call_element(p, di));` : ''}
+        size_t length = ${sourceLength} < ${destinationLength} ? ${sourceLength} : ${destinationLength}, i;
+        for (i = 0; i < length; i++) {
+            /* The pinned WASM interpreter sorts strings by signed char. */
+            const int sc = (int8_t)source->data[i], dc = (int8_t)destination->data[i];
+            if (sc != dc) return (dc > sc) - (dc < sc);
+        }
+        return (${destinationLength} > ${sourceLength}) - (${destinationLength} < ${sourceLength});
+    }
+    return cb_compare(d, s);
+}
+${shellSort('cb_fail("CALL sort count extends beyond a parameter")')}static void cb_call(cb_value target, const cb_call_parameter *p, size_t count, int32_t c) {
+    size_t i;
+    int descending = target.integer && target.whole == (int64_t)(intptr_t)&cb_fn_entries[1];
+    if (!descending && (!target.integer || target.whole != (int64_t)(intptr_t)&cb_fn_entries[0]))
+        cb_fail("CALL on WASM requires a compiled sort entry from @fn%()");
+    for (i = 0; i < count; i++)
+        if (p[i].scalar && !p[i].scalar->defined) cb_fail("no such variable");
+    cb_shellsort(descending, c, p, count);
+}
+`;
+}
+
 export const hostRoutineRuntime = String.raw`
 /* ---- @fn%(), CALL and the inline assembler (host-routines.mjs) ---- */
 static const unsigned char cb_fn_entries[22] = {0};
@@ -37,12 +118,7 @@ static int64_t cb_fn_entry(cb_value index) {
     if (n < 0 || n > 21) cb_raw_error(15, "Bad subscript");
     return (int64_t)(intptr_t)&cb_fn_entries[n];
 }
-/* One getvar() parameter of CALL: a scalar or an array element. */
-typedef struct { cb_var *scalar; cb_array *array; size_t index; int type; } cb_call_parameter;
-static int cb_call_type(int kind) {
-    switch (kind) { case 5: return 1; case 1: return 4; case 2: return 136; case 3: return 8; case 4: return 40; default: return 10; }
-}
-static cb_var *cb_call_element(const cb_call_parameter *p, size_t i) {
+${callParameters}static cb_var *cb_call_element(const cb_call_parameter *p, size_t i) {
     cb_var *v = p->array ? &p->array->items[p->index + i] : p->scalar;
     if (cb_raw_pending) cb_raw_pending_var(v, 0);
     return v;
@@ -95,35 +171,7 @@ static int cb_sort_compare(const cb_call_parameter *p, size_t si, size_t di) {
         }
     }
 }
-static void cb_shellsort(int dir, int32_t ecx, const cb_call_parameter *p, size_t count) {
-    uint32_t gap = 0xFFFFFFFFu, edx, esi, edi;
-    size_t k;
-    if (ecx <= 0) return;
-    /* The reference walks C% elements from each parameter's address. */
-    for (k = 0; k < count; k++) {
-        size_t available = p[k].array ? p[k].array->count - p[k].index : 1;
-        if ((uint32_t)ecx > available)
-            cb_raw_refuse("CALL of the sort routine with C% beyond the end of a parameter reads and writes past it", (uint64_t)(uint32_t)ecx);
-    }
-    do gap >>= 1; while (gap >= (uint32_t)ecx);
-    do {
-        edx = 0; esi = 0; edi = esi + gap;
-        do {
-            int result = 0;
-            for (k = 0; k < count; k++) {
-                result = cb_sort_compare(&p[k], esi, edi);
-                if (result) break;
-            }
-            if (dir ? result > 0 : result < 0) {
-                for (k = 0; k < count; k++) cb_swap(cb_call_element(&p[k], esi), cb_call_element(&p[k], edi));
-                if (esi >= gap) { edi = esi; esi -= gap; continue; }
-            }
-            edx += 1; esi = edx; edi = esi + gap;
-        } while (edi < (uint32_t)ecx);
-        gap >>= 1;
-    } while (gap);
-}
-static void cb_call(cb_value target, const cb_call_parameter *p, size_t count, int32_t c) {
+${shellSort('cb_raw_refuse("CALL of the sort routine with C% beyond the end of a parameter reads and writes past it", (uint64_t)(uint32_t)ecx)')}static void cb_call(cb_value target, const cb_call_parameter *p, size_t count, int32_t c) {
     uint64_t n;
     if (target.string) { cb_release(target); cb_raw_refuse("CALL with a string loads and runs a file", 0); }
     n = target.integer ? (uint64_t)target.whole : (uint64_t)(int64_t)target.number;

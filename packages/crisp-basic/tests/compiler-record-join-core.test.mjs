@@ -171,15 +171,18 @@ for (const event of ['TIME', 'MOVE', 'MOUSE', 'SYS']) {
     });
 }
 
-// TouchIDE 2404-2405: a SYS call joined before TO. Without the native SDL
-// provider (revision 5) every route refuses it by its route's reason.
-test('a continued SYS ... TO refuses without the native SDL provider on every route', () => {
+// TouchIDE 2404-2405: a SYS call joined before TO. WASM accepts a single
+// argument for an SDL heap handle, so it rejects the comma after env%%.
+// Routes with no provider reject SYS itself.
+test('a continued multi-argument SYS ... TO requires the native SDL provider', () => {
     const code = source('SYS `GetMethodID`, env%%, clazz%%, "getExternalFilesDirs", ' + slash,
         slash + '                  "(Ljava/lang/String;)[Ljava/io/File;" TO GetExternalFilesDirs%%', 'END');
     for (const options of routes) {
+        const wasm = graphicsRoutes.has(options.target);
         assert.throws(() => compileSource(code, options),
             error => error instanceof CompileError && error.code === 'unsupported-sys-call' &&
-                error.line === 1 && error.column === 1);
+                error.line === 1 && error.column === (wasm ? 25 : 1) &&
+                (!wasm || /unexpected argument to WASM SYS by address/.test(error.message)));
     }
     // With it, `GetMethodID` is a variable (a backtick is a name character):
     // a call by address, which the renderer admits only for its own results.

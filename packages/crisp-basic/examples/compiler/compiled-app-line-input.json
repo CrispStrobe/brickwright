@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "org.crispbasic.examples.lineinput",
+  "name": "Compiled SDL input form",
+  "entry": "compiled-app-line-input.bas",
+  "profile": "bbc-aot-v1",
+  "target": "linux-x64",
+  "numericProfile": "binary64",
+  "encoding": "latin1",
+  "capabilities": ["bbc.vdu", "bbc.keyboard"],
+  "resources": [],
+  "build": {"optimization": "2"}
+}
