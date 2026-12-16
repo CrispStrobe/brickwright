@@ -714,6 +714,21 @@ node scripts/probes/arcade-linux-aot/verify-spawn-and-maps.mjs /tmp/arcade-spawn
 node scripts/probes/arcade-linux-aot/verify-tile-transitions.mjs /tmp/arcade-tile-transitions
 ```
 
+### Cycle 112 after the sprite capacity increase
+
+Linux Arcade now reaches **302 headless smoke passes (25.2%)** across the
+1,199 archived projects. All 301 previous passes kept their sampled RGB
+hashes. The new pass, `ItIsIEli/i-can-jump`, also compiled with pinned
+MakeCode. An extended jump-and-move replay reached 96 sprites in both
+engines and matched all 25 sampled RGB frames and sprite positions.
+All 205 unit tests passed.
+
+The other verdicts are 461 lowering refusals, 266 project refusals, 167
+empty programs and three runtime failures. The full audit, sprite-slot
+stress tests, memory measurements and replays are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-sprite-capacity-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Animated speech.** Use the pinned `RenderTextAnimation` state
