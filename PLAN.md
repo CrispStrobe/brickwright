@@ -148,8 +148,10 @@ Rules for this file (read before editing):
   *Evidence:* [CrispBASIC firmware releases and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#crispbasic-rebuilds-for-pico-pico-2-and-microbit-v2).
 - [x] Rebuild the remaining 99 Pico, Pico 2, and micro:bit V2 CrispBASIC device images. Replay the standalone devices, the remaining Stop cards, and the shared PCF8574 recovery circuits.
   *Evidence:* [Complete CrispBASIC build records for the three boards](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crispbasic-device-rebuilds-for-pico-and-microbit).
-- Rebuild the 92 STM32F030 and STM32G030 CrispBASIC gallery images with the installed compiler.
-  *Done when:* GPIO, motor, display, sensor and Stop firmware has per-image build provenance and passes the matching wired simulator checks on both STM32 profiles.
+- [x] Rebuild the 92 STM32F030 and STM32G030 CrispBASIC gallery images with the installed compiler. Replay GPIO, motor, display, sensor and Stop firmware, including the two shared I²C recovery circuits.
+  *Evidence:* [STM32 build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crispbasic-device-rebuilds-for-stm32).
+- Rebuild the 92 CrispBASIC gallery images for Z80/CP/M and W65C22 on 65C02 with the installed compiler.
+  *Done when:* each image has a compiler revision and hash, the package preserves the per-example load address or ROM map, and matching wired device, Stop, and recovery replays pass.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.

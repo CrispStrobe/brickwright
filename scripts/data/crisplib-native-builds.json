@@ -406,6 +406,136 @@
       "crisplib-pico2-veml7700/crispbasic.elf": "97cdde135726ed75e4e8acef90d388390ec2bb5ed18471c794033ab54318b82b"
     }
   },
+  "crispbasic-73240a9-stm32f030": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "0a010337f1a0cd005a36df581a4a229c6f8a68cd"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/crispbasic",
+      "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+    },
+    "target": "stm32f030",
+    "recipes": [
+      "CrispLib/tools/build-stm32f030-circuit.sh"
+    ],
+    "supportTools": {
+      "arm-none-eabi-gcc": "13.2.1"
+    },
+    "images": {
+      "crisplib-stm32-74hc165/crispbasic.bin": "05ae9e8429ead269469f9cc9d75a9f7cff9812c15ff905bd07e56609f41070b2",
+      "crisplib-stm32-74hc595/crispbasic.bin": "aac626a5e7cdab495acc06e10e32fb6562c9275b15ac205f40c4aff67831bc24",
+      "crisplib-stm32-as5600-stop/crispbasic.bin": "4cae7337008bbc9777f1afd364a8e6d782ff017d73dbeb6287e7a3478f95dc90",
+      "crisplib-stm32-as5600/crispbasic.bin": "35aa83c4ce7d11a981fab4df440900a13f52c3da7e7ef38f97716d426fcc10cd",
+      "crisplib-stm32-at24c02/crispbasic.bin": "c4780db6d55e0e0e307f07fea88e6679d4bfffdb60352c7665b7562036de25f7",
+      "crisplib-stm32-bh1750-stop/crispbasic.bin": "5f9f10047822a9d396919ce868fc50c58ab8ef974c2be249fc43ded65636bf3e",
+      "crisplib-stm32-bh1750/crispbasic.bin": "a62213e1d11e186bc3ef778de43ef43c572f81ec0b352d6fb5c600e9730c685e",
+      "crisplib-stm32-bmp280-stop/crispbasic.bin": "a32c65059a5870723f00e0751f3277ae3486eecafd8bf1834887332669569283",
+      "crisplib-stm32-bmp280/crispbasic.bin": "aa29bcf6b50220d12d7f066a225e98c33b508ec7a9c59f8108675dd6f67e0c07",
+      "crisplib-stm32-button-led/crispbasic.bin": "d8645da85b8945e90a4b813c06d67d0f353f8ee67b8c5292c52df90a7fc54052",
+      "crisplib-stm32-ds3231-stop/crispbasic.bin": "cc742e2ed1a7107dd96d64755b270667dada42fa69aa48a01ce292a36d30b1f4",
+      "crisplib-stm32-ds3231/crispbasic.bin": "64824c3bf6c5f3ab7062c76c7aec054e310dbfec82d2b3d177d2e92e8f93b317",
+      "crisplib-stm32-gpio-input/crispbasic.bin": "6640f3effa842ca3167a48eafcf9a71367627999c0f92c1136343c44dc9d32d0",
+      "crisplib-stm32-gpio-motor/crispbasic.bin": "a7cc978df2cc217a040356d9910f16ee01ed5c001ed3f01e661d90038c1fbf76",
+      "crisplib-stm32-gpio-output/crispbasic.bin": "088c54bb97bf3d42f9acaec63d39112edd65a9cbc18161047cf47a7141f1591c",
+      "crisplib-stm32-gpio-peripherals/crispbasic.bin": "43d7621848616aa30ce45373e41c8da9d17b8baa1166eff328bdf09fc86d97b6",
+      "crisplib-stm32-gpio/crispbasic.bin": "744c81d60dbf5e1bcf502b697da33d70d8ec795b0f84052c1758b439998baf00",
+      "crisplib-stm32-hd44780/crispbasic.bin": "9e4e80420f702990335819be3d48fbf7fbf8f80ac51047bd4379d41688a9767e",
+      "crisplib-stm32-i2c-peripherals/crispbasic.bin": "dbc73afb7ce96e1e4f780c4d9a1ca88fd3960bf69fca8e06eee52e748ed21c6f",
+      "crisplib-stm32-ina219/crispbasic.bin": "7d3f332e5eadddeee9316e5777abdbbef46e6c904380f37d9b90145066c9a245",
+      "crisplib-stm32-keypad/crispbasic.bin": "6d23c33dfd9b76d4b92adb7daff0d76f447cc10a9d304296ee92f05bbb89d7d0",
+      "crisplib-stm32-l293d/crispbasic.bin": "b47da3ec019b228fa850bf82257795cd44ad6e3778545b11716db5a3bb9d7523",
+      "crisplib-stm32-lcd20/crispbasic.bin": "68b944b6362db2b6a39609751d23450d72203523aa1ebe85956229ff87194f57",
+      "crisplib-stm32-max7219/crispbasic.bin": "adee03d5c627916bbaf6922f883589acb8ba9d7580eb9bb925c1b7faf244651a",
+      "crisplib-stm32-mcp3008-stop/crispbasic.bin": "73a30c6dcffaf713b7d2d40db09b846739385ab74d4d3801da96533dc07a702d",
+      "crisplib-stm32-mcp3008/crispbasic.bin": "4aad9c9bd3bbc55cb8876be846744680a33250f47cbeffa6515e4aff255259aa",
+      "crisplib-stm32-mcp4725/crispbasic.bin": "d8fc5b7a57c46b59e6bc85c1c9856039822586c1088b8a1136d8d88d30c9e42d",
+      "crisplib-stm32-mpu6050/crispbasic.bin": "a88c41a02ec237ec3f5c92575e855c95774cfd42057518546837d9eb72be17dc",
+      "crisplib-stm32-oled-text/crispbasic.bin": "fd7502225ceb587ac6c4bc28dd6f6ef1584c344caf8c48f700678abe20076788",
+      "crisplib-stm32-pcf8574-stop/crispbasic.bin": "32911c3e6c6e29f12ee5def9186ceca77ccc3faaca3ff43007748833441609cf",
+      "crisplib-stm32-pcf8574/crispbasic.bin": "1c0e4fbdc5ea62dbb1e69f2edbfaa97cf2b15fb67a7f61e1d1458d3b8761ab05",
+      "crisplib-stm32-pwm-stop/crispbasic.bin": "5059a24d17c65dfe54ccf57e6012ae04db9a8e6488e777dee0a276248d52cf50",
+      "crisplib-stm32-pwm/crispbasic.bin": "bb84722d591b8d65f798adb4375c344cae30c9c767854399c51085ec45509893",
+      "crisplib-stm32-sensor-snapshots/crispbasic.bin": "a9853a14fd779add0e303b0103f73c12e01843bbfc72facdb53de2906c381853",
+      "crisplib-stm32-servo-stop/crispbasic.bin": "4e0c33e0238184204f4fa10a281c0094e7ee736e616eaad3467687312304411b",
+      "crisplib-stm32-servo/crispbasic.bin": "179c3225bb11ad61a74f3531cc11dde908dbc00924d2bd2ba86af82163027513",
+      "crisplib-stm32-seven-segment/crispbasic.bin": "69f7a7f8b40840c03c5bb6d10c4506cdc923d9292bfde6be44cb7c8ac78690f5",
+      "crisplib-stm32-sgp30/crispbasic.bin": "acba1020be4e0e9399233e7a1e41d24cab09c52b201d56fe63b6434c7d5a017c",
+      "crisplib-stm32-sh1106-text/crispbasic.bin": "0529da30f557dc013fe397b33a55dc79fbe256e444148f4a46a3a4ff329606d5",
+      "crisplib-stm32-shift-registers/crispbasic.bin": "eedbd1f3b55c78fbe0a432f5ef2096f4baccb5d73e6dd13ca1553f90c3b48f12",
+      "crisplib-stm32-spi-sensors/crispbasic.bin": "af0085bfc499094e0110bc307bd5ca3bb3ef6c303729728dcaf0976d925152c5",
+      "crisplib-stm32-ssd1306-stop/crispbasic.bin": "321e95d1d5a93488fc8ac362c23e0dfbb66511ccc8b94d40d44e023af55a9242",
+      "crisplib-stm32-ssd1306/crispbasic.bin": "d44bedf8fa6ba809dd2b3f20328c0274143c58bc44f1b31419596dc0c66bfb74",
+      "crisplib-stm32-tcs34725/crispbasic.bin": "59f2797a9a6846397b35e9c76c04f53b8e5f2e02051f984d5b8372e0edc80384",
+      "crisplib-stm32-tmp36/crispbasic.bin": "c249005d0e3b1bd063c8e9d1fd501e8e6d0db72165ea4571674391744082335c",
+      "crisplib-stm32-veml7700/crispbasic.bin": "cc19c4f4780ce9ef19c85819f2ea9a83254f25baa98f5477abcf3a5d6d3ebef5"
+    }
+  },
+  "crispbasic-73240a9-stm32g030": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "0a010337f1a0cd005a36df581a4a229c6f8a68cd"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/crispbasic",
+      "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+    },
+    "target": "stm32g030",
+    "recipes": [
+      "CrispLib/tools/build-stm32f030-circuit.sh"
+    ],
+    "supportTools": {
+      "arm-none-eabi-gcc": "13.2.1"
+    },
+    "images": {
+      "crisplib-stm32g030-74hc165/crispbasic.bin": "b1b34b2b3255f13d362729c1cae54ca0cf521d90ee3c9d75ed600e519e61c3fc",
+      "crisplib-stm32g030-74hc595/crispbasic.bin": "ee9ae6a2e58f00207b2a69083bcdea4703b4e9d2fbe2585884db7ada2585af70",
+      "crisplib-stm32g030-as5600-stop/crispbasic.bin": "08a1544b0f782af2872b688589b35921a6c480e404c6c7c376cce07387806a34",
+      "crisplib-stm32g030-as5600/crispbasic.bin": "4c892aec953e468ce8b50f9a5698855a50b595b1d612336dee8dac7f78a74377",
+      "crisplib-stm32g030-at24c02/crispbasic.bin": "a9da250a8f9e4850b992770b298b0cbff1cdbaa9ee7f1ad18268a15cfdbcca5c",
+      "crisplib-stm32g030-bh1750-stop/crispbasic.bin": "2467352115dd35315778345e113a95b5bb530de68b63174f21debdf76e2a358c",
+      "crisplib-stm32g030-bh1750/crispbasic.bin": "330f2519306e82f514aa6d0af802e7a005f2c8dd1a1df18005ed75487e411ab6",
+      "crisplib-stm32g030-bmp280-stop/crispbasic.bin": "4284042621514b3967d64c9581d64e34f33226e33a34e183fab3bfe5723b0230",
+      "crisplib-stm32g030-bmp280/crispbasic.bin": "f30c8ecb99d0f3f99af14a0c8528c0239d2a116ca8824debdcde1152fe59554d",
+      "crisplib-stm32g030-button-led/crispbasic.bin": "c68372f20ea136038c492262a8f1b6418bd40ef8eb2dde9eae28dda07778eed2",
+      "crisplib-stm32g030-ds3231-stop/crispbasic.bin": "c39db34302f32f86dd1aca652710253f9aa5a4bd1d9f067d8df9a31ad4ee3887",
+      "crisplib-stm32g030-ds3231/crispbasic.bin": "a94593bd4774cc105997a937f460a5e4c526f699cd4cccc56bc5b8ffdec80bf3",
+      "crisplib-stm32g030-gpio-input/crispbasic.bin": "fe31a0605038a218c09efa153d4f6a34bfcd26fae956994ae24d7a5c3bea80bd",
+      "crisplib-stm32g030-gpio-motor/crispbasic.bin": "ab6e06030521cb8b4c14acff8db13e52ea130d01f0c457b9ad5734ec062d8489",
+      "crisplib-stm32g030-gpio-output/crispbasic.bin": "841f0eb1aaaf2f41e13605c46aa6c687e251138dd802e78494a4a842a3763602",
+      "crisplib-stm32g030-gpio-peripherals/crispbasic.bin": "d21b91fab8a74f36102ecae8aaa8b3f22cf60db662fd9d40e7f7ae2dc8a90344",
+      "crisplib-stm32g030-gpio/crispbasic.bin": "0419124bad9e0f26131033d6dec49e95e703e77201f56de4b85bd19210059fd3",
+      "crisplib-stm32g030-hd44780/crispbasic.bin": "d6bab4c44bf664cdb493925b746b9f0a050f8b15b430d9a4e19ba0a01d064fdb",
+      "crisplib-stm32g030-i2c-peripherals/crispbasic.bin": "e8789ddcb5cfad243ffb6c737004402b1f823f96adcdd9a14e120ab00af9ee5c",
+      "crisplib-stm32g030-ina219/crispbasic.bin": "43fe179f6e2bcbeda4a7a797504873be5ec93004d7ca68dc055a68e0b715365c",
+      "crisplib-stm32g030-keypad/crispbasic.bin": "e02494b7129d9b919fe74260bf767d5af870a731fe0836d6b8f4c3ba79247300",
+      "crisplib-stm32g030-l293d/crispbasic.bin": "a6d3bacd0ad1486e2ca917258c0b7ada7811adacf1066a43592f696a5f4e0fe3",
+      "crisplib-stm32g030-lcd20/crispbasic.bin": "d4660e9b14ef1407395d01adb331df3acb9fddc3a34c018bf86fbdbd5133c4d3",
+      "crisplib-stm32g030-max7219/crispbasic.bin": "d69f651017293288d09f50f499e86d5cb63a211f5d8c6bd3af4c859f53d276d7",
+      "crisplib-stm32g030-mcp3008-stop/crispbasic.bin": "da9c3ce238e3bc4e30dfa57388758b1b912bdf10479568c1966470211d5ee6cf",
+      "crisplib-stm32g030-mcp3008/crispbasic.bin": "9d2fffa65dcba943e0fdc851fa645fd7dc3f10ab8d9ba7df60b97acdd0404a18",
+      "crisplib-stm32g030-mcp4725/crispbasic.bin": "d5ca3aa20fcd3b7bc4d09cdcf91234c2ccdd14fca48f53356cd1ece97377c0e4",
+      "crisplib-stm32g030-mpu6050/crispbasic.bin": "d155a43c2d8e028f9a911675a61a03b9ed3f8b8333bf256cb0da09e545685d6c",
+      "crisplib-stm32g030-oled-text/crispbasic.bin": "4e385e9700b26e1ba29258ff85254db51acf2e917b28739c4f3d12011e8bbbb4",
+      "crisplib-stm32g030-pcf8574-stop/crispbasic.bin": "6837b74f91d9ff6b1dcc93c6bd948d79b1cc820ec9f33f366330f830e3104b73",
+      "crisplib-stm32g030-pcf8574/crispbasic.bin": "891ec28d10ba6358203d0d9543c383743b430a68cbd4c48a95f5f62bc3e0642e",
+      "crisplib-stm32g030-pwm-stop/crispbasic.bin": "108c40c0323ec0331efe533a3f684c9f46c561cd127b3ebebfac82df02ff5fe7",
+      "crisplib-stm32g030-pwm/crispbasic.bin": "df8e58af9a40c6c5c2c9253c4d9e19683b852f4f0b853604b540cafee1dc0864",
+      "crisplib-stm32g030-sensor-snapshots/crispbasic.bin": "1dff5b4fa77a009ce780f97b0a3dca4ee930ea2b7ddb08d731efdb9ff469fb63",
+      "crisplib-stm32g030-servo-stop/crispbasic.bin": "5a38439ec6f7147ee99b8cf9ac3c9f5443632acde9cb6908146ec22c3f92a8ba",
+      "crisplib-stm32g030-servo/crispbasic.bin": "3c37d20820783f372cb06e64efbba2ec1519b44665425d8409b75bf979e88adb",
+      "crisplib-stm32g030-seven-segment/crispbasic.bin": "0015ec3b2de3a56bd70298a9be178be4337c538e7d478d764f5a40d7f0e8d389",
+      "crisplib-stm32g030-sgp30/crispbasic.bin": "15628ca99ae06f1f9a39dc74c219395697db5307b2f5c187a814430bc77a3b4d",
+      "crisplib-stm32g030-sh1106-text/crispbasic.bin": "8181c908ad49cbb550717d4bb4df5822678276e873cb50943476181015a51566",
+      "crisplib-stm32g030-shift-registers/crispbasic.bin": "d6cb279bbfc9d3055b93005bc31c7f49e658f9a6dfa1219e8060ce0c4f0239b3",
+      "crisplib-stm32g030-spi-sensors/crispbasic.bin": "9dee7a764e0e1ff8b73b049c91cec52757576af41750edee2505827aa7825b09",
+      "crisplib-stm32g030-ssd1306-stop/crispbasic.bin": "4b5adf1fb5152c58a1a4be2c724ac977437d4b0972348147a06a571cb275a30d",
+      "crisplib-stm32g030-ssd1306/crispbasic.bin": "7fbe8d78d155db98d79d74608fe789a7787089be05c621db94a36f0652ccb747",
+      "crisplib-stm32g030-tcs34725/crispbasic.bin": "e033cade9d7c171759025104066ccd05e635caccd8155abad4a3110f78a631b1",
+      "crisplib-stm32g030-tmp36/crispbasic.bin": "da0e27af43ccca525f94b3fd1b7c55b1c264a2450cb6d2d827c67569bee4d4c4",
+      "crisplib-stm32g030-veml7700/crispbasic.bin": "f55d483297b00be83f53890d203677ad4210e822d295176ec5280a63314d069e"
+    }
+  },
   "crisplogo-mcs51-2a9b9cc": {
     "sdk": {
       "repository": "https://github.com/CrispStrobe/CrispLib",

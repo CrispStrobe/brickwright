@@ -31,11 +31,18 @@ else replay = await picoWiredReplayFactory(firmware, platform);
 const controller = avr ? 'avr' : stm32 ? 'stm32' : microbit ? 'mcu' : 'pico';
 const ground = {part: 'GND', terminal: 'gnd'};
 const pinName = number => !avr ? 'GP' + number : number < 14 ? 'D' + number : 'A' + (number - 14);
-const rows = [2, 3, 4, 5].map(pinName);
-const columns = [14, 15, 16, 17].map(pinName);
 const [loadPin, clockPin, shiftInput, selectPin] = stm32 ? ['PA5', 'PA2', 'PA7', 'PA6'] :
     microbit ? ['P8', 'P13', 'P2', 'P16'] : [pinName(10), pinName(7), pinName(18), avr ? 'D9' : 'GP13'];
 const localPin = name => name.toUpperCase().split('.').at(-1);
+const keypadPins = prefix => Array.from({length: 4}, (_, index) => {
+    const terminal = prefix + index;
+    const matches = fixture.wires.map(({from, to}) => from.part === 'keypad' ? [from, to] : [to, from])
+        .filter(([key, pin]) => key.part === 'keypad' && key.terminal === terminal && pin.part === controller);
+    assert.equal(matches.length, 1, `Connect keypad ${terminal} to one ${platform} pin`);
+    return localPin(matches[0][1].terminal);
+});
+const rows = profile === 'keypad' ? keypadPins('r') : [];
+const columns = profile === 'keypad' ? keypadPins('c') : [];
 const [reference, warmCodes, coldCode] = avr ? [5, [153], 82] : [3.3, [232, 233], 124];
 
 async function run(scenario) {

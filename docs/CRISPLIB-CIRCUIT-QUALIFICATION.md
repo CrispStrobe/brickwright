@@ -3710,3 +3710,47 @@ node scripts/verify-crisplib-pico-spi-devices.mjs max7219 /tmp/pico2/crispbasic.
 node scripts/verify-crisplib-native-stop.mjs microbit bmp280 crispbasic /tmp/microbit/crispbasic/bmp280.hex
 node scripts/verify-crisplib-i2c-recovery.mjs microbit crispbasic /tmp/microbit/crispbasic/pcf8574.hex
 ```
+
+## Complete CrispBASIC device rebuilds for STM32
+
+Both STM32 targets use CrispLib `0a01033`, the installed CrispBASIC
+compiler `73240a9`, and ARM GCC 13.2.1. All 29 locked compiler files
+matched. The [build records](../scripts/data/crisplib-native-builds.json)
+associate each gallery binary with its SDK and compiler revisions,
+recipe, and SHA-256.
+
+| Board | Added image records | Gallery routes replayed | Flash payload sizes |
+| --- | ---: | ---: | ---: |
+| STM32F030F4 | 46 | 47 | 4,560–8,604 bytes |
+| STM32G030C6 | 46 | 47 | 4,556–8,600 bytes |
+
+Both sets passed the reset-vector and stack-pointer checks. The STM32F030
+binaries fit within 16 KiB flash and start with the stack at `0x20001000`.
+The STM32G030 binaries fit within 32 KiB flash and start with the stack
+at `0x20002000`. Sixty-eight images reproduced the existing bytes.
+Twenty-four changed and were replaced after replay.
+
+The wired replays used bw-board `fd54331` and bw-circuit-ui `dc30669`.
+They checked GPIO and button input, LED current and PWM, L293D motor
+phases, displays, keypad, shift registers, ADC, sensors, and native
+SPI and I²C transfers. The eight peripheral Stop cards on each board
+checked stopping during activity, releasing outputs, and restarting.
+Each target's PCF8574 image also ran its separate I²C recovery schematic,
+checking held SCL and SDA and transfers after each line was released.
+The keypad replay now reads the controller's row and column pins from
+the gallery schematic. The STM32 runs checked the PA0–PA7 wiring, row
+release, and held and released keys. Uno and Pico keypad smoke replays
+also passed after this change. The TCS34725 examples used the dedicated
+color quick-start replay and the bus fault cases for missing devices
+and held lines.
+
+The L293D firmware for both boards also passed the export and import
+round trip with the original CrispBASIC source, gallery schematic,
+and exact rebuilt flash bytes.
+
+```sh
+node scripts/verify-crisplib-gpio-devices.mjs stm32f030 keypad /tmp/stm32-f030/crispbasic.bin
+node scripts/verify-crisplib-stm32-spi-devices.mjs stm32g030 mcp3008 /tmp/stm32-g030/crispbasic.bin
+node scripts/verify-crisplib-native-stop.mjs stm32g030 servo crispbasic /tmp/stm32-servo/crispbasic.bin
+node scripts/verify-crisplib-i2c-recovery.mjs stm32f030 crispbasic /tmp/stm32-pcf8574/crispbasic.bin
+```
