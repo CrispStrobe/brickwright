@@ -26,12 +26,20 @@ def request(path, body=None):
         if status.split()[1:2] != [expected]:
             raise OSError("bridge request failed: %s" % status)
         if body is None:
+            length = -1
             while True:
                 header = stream.readline()
                 if header == b"\r\n":
-                    return stream.read(32)
+                    break
                 if not header:
                     raise OSError("bridge response ended before the body")
+                if header.lower().startswith(b"content-length:"):
+                    size = header.split(b":", 1)[1].strip()
+                    if size.isdigit():
+                        length = int(size)
+            if not 0 <= length <= 32:
+                raise OSError("invalid bridge response length")
+            return stream.read(length)
     finally:
         stream.close()
 
