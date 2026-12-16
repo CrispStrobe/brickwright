@@ -3033,7 +3033,7 @@ jobs:
             || { echo "::error::PrivacyInfo.xcprivacy missing from the app bundle root"; exit 1; }
           PLIST="$APP/Info.plist"
           for key in NSAppTransportSecurity UISupportedExternalAccessoryProtocols \
-                     NSBluetoothAlwaysUsageDescription NSCameraUsageDescription \
+                     NSBluetoothAlwaysUsageDescription NSLocalNetworkUsageDescription NSCameraUsageDescription \
                      NSMicrophoneUsageDescription; do
             /usr/libexec/PlistBuddy -c "Print :$key" "$PLIST" >/dev/null 2>&1 \
               || { echo "::error::$key missing from the built app's Info.plist"; exit 1; }

@@ -104,6 +104,8 @@ arduino-cli compile --fqbn esp32:esp32:esp32s3 \
   --build-property 'compiler.cpp.extra_flags=-DTECHNIC_SERVO_ROVER=1' firmware/technic-remote
 ```
 
+For an original ESP32 Dev Module, use `--fqbn esp32:esp32:esp32`.
+
 The rover uses the [Arduino-ESP32 LEDC API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/ledc.html)
 from Arduino core 3.x on the ESP32 and ESP32-S3. With wheels raised, trim each
 stop pulse using `TECHNIC_LEFT_NEUTRAL_US` and `TECHNIC_RIGHT_NEUTRAL_US`
@@ -124,14 +126,19 @@ and substitute the board’s USB serial port for `PORT`.
 
 1. Open a serial monitor at 115200 baud and reset the ESP32 to see its
    Wi-Fi network name and password.
-2. On the iPad, join the printed **Brickwright-Technic** network. Open
-   **http://192.168.4.1/** in Safari. The access point allows one Wi-Fi client.
-3. For the Mould King, power on the intended 4.0 box with other boxes off
+2. On the iPad, join the printed **Brickwright-Technic** network. The access
+   point allows one Wi-Fi client.
+3. Use the Technic Remote extension in Brickwright with the **ESP32** route,
+   or open **http://192.168.4.1/** in Safari. Allow **Local Network** access when
+   Brickwright asks, then retry the connection if the first attempt failed.
+   If you previously declined, enable Brickwright under **Settings →
+   Privacy & Security → Local Network**.
+4. For the Mould King, power on the intended 4.0 box with other boxes off
    and other controllers idle. Tap **Bind MK 4.0**. Bind sends a radio telegram without an
    acknowledgement. With the wheels off the ground, test the named output
    ports at low power and confirm that releasing the button stops the motor.
    The controller exposes A–D so the labels match the user's wiring.
-4. For the CaDA, verify each direction with the original handsets first. Then
+5. For the CaDA, verify each direction with the original handsets first. Then
    connect the isolated switches and test the five functions individually.
 
 ### CaDA handset connections
