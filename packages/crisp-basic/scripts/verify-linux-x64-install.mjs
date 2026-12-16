@@ -11,12 +11,15 @@ import {basename, delimiter, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 
-const options = {archive: {type: 'string'}, sha256: {type: 'string'}, output: {type: 'string'}};
+const options = {archive: {type: 'string'}, sha256: {type: 'string'}, output: {type: 'string'},
+    target: {type: 'string', default: 'linux-x64'}};
 const {values} = parseArgs({options});
 assert.ok(values.archive && /^[a-f0-9]{64}$/i.test(values.sha256 ?? '') && values.output,
-    'Usage: node verify-linux-x64-install.mjs --archive FILE --sha256 HEX --output RECEIPT.json');
+    'Usage: node verify-linux-x64-install.mjs [--target linux-x64|linux-arm64] --archive FILE --sha256 HEX --output RECEIPT.json');
+const target = values.target;
+assert.ok(['linux-x64', 'linux-arm64'].includes(target), 'SDK target must be linux-x64 or linux-arm64');
 assert.equal(process.platform, 'linux');
-assert.equal(process.arch, 'x64');
+assert.equal(`linux-${process.arch}`, target, `requires a ${target} verification host`);
 const archive = realpathSync(values.archive);
 const receipt = resolve(values.output);
 assert.notEqual(archive, receipt, 'The receipt must have its own path');
@@ -76,7 +79,7 @@ const compareVersions = (a, b) => a.localeCompare(b, 'en', {numeric: true});
 function inspectELF(path, readelf, cwd, env) {
     const text = run(readelf, ['-W', '-h', '-V', '-n', '-d', path], cwd, env).toString();
     assert.match(text, /Class:\s+ELF64/);
-    assert.match(text, /Machine:\s+Advanced Micro Devices X86-64/);
+    assert.match(text, target === 'linux-x64' ? /Machine:\s+Advanced Micro Devices X86-64/ : /Machine:\s+AArch64/);
     const needs = text.match(/(?:^|\n)Version needs section [^\n]*\n([\s\S]*?)(?:\n\n|$)/);
     const names = [...(needs?.[1] ?? '').matchAll(/Name: (GLIBC_[A-Za-z0-9_.]+)/g)].map(match => match[1]);
     const requiredGlibcVersions = [...new Set(names)].sort(compareVersions);
@@ -95,7 +98,7 @@ async function verify(temp) {
         HOME: join(temp, 'home'), TMPDIR: join(temp, 'tmp'), XDG_DATA_HOME: join(temp, 'data'), XDG_RUNTIME_DIR: join(temp, 'session')};
     const unpack = join(temp, 'unpack'), work = join(temp, 'user project'), install = join(temp, 'Relocated SDK München');
     for (const dir of [env.HOME, env.TMPDIR, env.XDG_DATA_HOME, env.XDG_RUNTIME_DIR, unpack, work]) mkdirSync(dir, {mode: 0o700});
-    const expectedRoot = 'crispbasic-linux-x64';
+    const expectedRoot = `crispbasic-${target}`;
     const listing = run(tools.tar, ['--quoting-style=literal', '-tf', archive], work, env).toString().trimEnd().split('\n');
     for (const name of listing) {
         const parts = name.replace(/\/$/, '').split('/');
@@ -108,7 +111,22 @@ async function verify(temp) {
     rmSync(unpack, {recursive: true});
     const verifiedFiles = verifyContents(install, tools.sha256sum, env);
     const sdk = JSON.parse(readFileSync(join(install, 'SDK.json'), 'utf8'));
-    assert.equal(sdk.target, 'linux-x64');
+    assert.equal(sdk.target, target);
+    const pack = `.build/sdl/native/${target}/runtime`;
+    assert.equal(sdk.runtimePack.directory, pack, 'SDK must declare its default runtime directory');
+    const runtimeFile = join(install, pack, 'runtime.json');
+    const runtimeSha256 = await digest(runtimeFile);
+    assert.equal(runtimeSha256, sdk.runtimePack.receiptSha256, 'SDK runtime receipt digest mismatch');
+    const runtime = JSON.parse(readFileSync(runtimeFile, 'utf8'));
+    assert.equal(runtime.target, target, 'Runtime target must match the SDK');
+    assert.equal(runtime.architecture, process.arch);
+    assert.equal(runtime.upstreamCommit, sdk.runtimePack.upstreamCommit);
+    const notices = runtime.files.filter(file => file.path.startsWith('notices/'));
+    assert.ok(notices.length && notices.every(file => file.bytes > 0), 'Runtime must include nonempty redistribution notices');
+    for (const {path, sha256} of notices) {
+        assert.ok(path.split('/').every(part => part && part !== '.' && part !== '..'), 'Invalid runtime notice path');
+        assert.equal(await digest(join(install, pack, path)), sha256, 'Runtime notice digest: ' + path);
+    }
     const ci = Object.fromEntries(['GITHUB_SHA', 'CANDIDATE_HEAD_SHA', 'CANDIDATE_BASE_SHA']
         .filter(key => process.env[key]).map(key => [key, process.env[key]]));
     if (ci.GITHUB_SHA) assert.equal(sdk.sourceCommit, ci.GITHUB_SHA, 'Archive must come from the tested checkout');
@@ -128,7 +146,7 @@ async function verify(temp) {
     const failure = JSON.parse(run(cli, compile(join(work, 'absent-cc')), work, env, {status: 1}));
     assert.equal(failure.error.code, 'toolchain-unavailable');
     assert.equal(await digest(app), compiledHash, 'A failed rebuild changed the previous executable');
-    run(cli, ['bundle', fresh, '--target', 'linux-x64', '-o', bundle], work, env);
+    run(cli, ['bundle', fresh, '--target', target, '-o', bundle], work, env);
     const sdlEnv = {...env, PATH: '', SDL_VIDEODRIVER: 'dummy', SDL_RENDER_DRIVER: 'software',
         SDL_AUDIODRIVER: 'dummy', CRISP_BASIC_VDU_STDOUT: '1', CRISP_BASIC_BATCH: '1'};
     const sample = join(install, 'examples/hello-sdl');
@@ -136,7 +154,6 @@ async function verify(temp) {
     assert.deepEqual(run(bundle, [], work, sdlEnv, {quiet: true}), editedOutput);
     assert.deepEqual(readdirSync(env.TMPDIR), [], 'Temporary compiler/bundle files remained after execution');
 
-    const pack = '.build/sdl/native/linux-x64/runtime';
     const runtimeElfs = filesBelow(join(install, pack)).filter(name =>
         ['launcher', 'bbcsdl'].includes(name) || /\.so(?:\.|$)/.test(name));
     const binaries = Object.fromEntries(runtimeElfs.map(name => [join(pack, name), join(install, pack, name)]));
@@ -160,6 +177,8 @@ async function verify(temp) {
         archive: {name: basename(archive), bytes: statSync(archive).size, sha256: archiveSha256,
             verifiedFiles, sumsSha256: await digest(join(install, 'SHA256SUMS'))},
         sdk: {sourceCommit: sdk.sourceCommit, sourceTree: sdk.sourceTree, version: sdk.version, sha256: await digest(join(install, 'SDK.json'))},
+        runtime: {receiptSha256: runtimeSha256, upstreamCommit: runtime.upstreamCommit, systemDependencies: runtime.systemDependencies,
+            notices: notices.map(({path, sha256}) => ({path, sha256}))},
         verifierSha256: await digest(fileURLToPath(import.meta.url)), tools: toolIdentities,
         installDirectory: basename(install), packageMaxGlibcSymbolVersion: packageFloor, elfs,
         samples: {packaged: {sourceSha256: await digest(join(install, 'examples/hello.bas')), stdout: helloOutput.toString(), stderr: '', exitCode: 0},
@@ -176,5 +195,5 @@ try {
         writeFileSync(pending, JSON.stringify(report, null, 2) + '\n', {flag: 'wx'});
         renameSync(pending, receipt);
     } finally { rmSync(pending, {force: true}); }
-    console.log('Linux x86-64 install verified: ' + receipt);
+    console.log(`${target} install verified: ${receipt}`);
 } finally { rmSync(temp, {recursive: true, force: true}); }

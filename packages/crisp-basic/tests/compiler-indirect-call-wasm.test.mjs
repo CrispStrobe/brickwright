@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// The WASM reference has no routine addresses: every form is error 255
-// there, and the compiled binary64 routes refuse the forms at compile time.
+// The lightweight interpreter still refuses routine addresses. Compiled
+// WASM supports checked handles without the native memory profile.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createWasmSession} from '../index.mjs';
@@ -14,7 +14,11 @@ for (const fixture of indirectWasmForms)
         const reference = await session.run(fixture.source, {filename: 'indirect.bas'});
         assert.equal(reference.status, 'completed', JSON.stringify(reference));
         assert.equal(reference.text, fixture.output);
-        for (const options of [{numericProfile: 'binary64'}, {target: 'wasm32-wasi'}])
-            assert.throws(() => compileSource(fixture.source, {filename: 'indirect.bas', ...options}), error =>
-                error instanceof CompileError && error.code === 'unsupported-memory-profile');
+        assert.throws(() => compileSource(fixture.source, {filename: 'indirect.bas', numericProfile: 'binary64'}), error =>
+            error instanceof CompileError && error.code === 'unsupported-memory-profile');
+        for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+            const {c} = compileSource(fixture.source, {filename: 'indirect.bas', target});
+            assert.match(c, /^#define CB_HAS_ROUTINES/m);
+            assert.doesNotMatch(c, /^#define CB_HAS_RAW_MEMORY/m);
+        }
     });

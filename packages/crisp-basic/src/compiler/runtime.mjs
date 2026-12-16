@@ -1,8 +1,40 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Independent C99 support routines for generated programs, never a BASIC VM.
-import {rawMemoryPrototypes} from './raw-memory.mjs';
+import {rawMemoryPrototypes, structureViewPrototypes} from './raw-memory.mjs';
 
-export default String.raw`
+export default function runtime(webVduLocals = false, wasmAccumulatorLocals = false, wasmArrayDescriptors = false,
+    wasmStringViews = false, nativeApp = false, wasmStringWrites = false, wasmWorkspaceCommands = false,
+    wasmStructureViews = false, webVduMetricScopes = false, webVduSnapshots = false, wasmArrayBindings = false) {
+const terminate = nativeApp ? 'cb_app_terminate' : 'exit';
+const restoreWebVdu = webVduLocals ? `
+        if(r->array==8){cb_platform_graphics_request(65,r->saved.web_vdu,2,NULL,0);free(r);continue;}` : '';
+const restoreAccumulator = wasmAccumulatorLocals ? `
+        if(r->array==9){cb_wasm_restore_accumulator(r->address);free(r);continue;}` : '';
+const discardAccumulator = wasmAccumulatorLocals ? `
+        if(record->array==9){free(record->address);free(record);continue;}` : '';
+const restoreWebMetric = webVduMetricScopes ? `
+        if(r->array==10){cb_finish_web_metric(r,1);continue;}` : '';
+const discardWebMetric = webVduMetricScopes ? `
+        if(record->array==10){cb_finish_web_metric(record,0);continue;}` : '';
+const descriptorDeclarations = wasmArrayDescriptors ? `
+static size_t cb_wasm_descriptor_overrides;
+static size_t cb_wasm_descriptor_visible_length(cb_var *variable);
+static cb_value cb_wasm_descriptor_read(cb_var *variable);
+static void cb_wasm_descriptor_reset(cb_var *variable);
+static void cb_wasm_descriptor_forget(cb_var *items);` : '';
+const descriptorRead = wasmArrayDescriptors ? `
+    if(variable->kind==2 && cb_wasm_descriptor_overrides)return cb_wasm_descriptor_read(variable);` : '';
+const descriptorReset = wasmArrayDescriptors ? `
+    if(variable->kind==2 && cb_wasm_descriptor_overrides)cb_wasm_descriptor_reset(variable);` : '';
+const bindingForget = wasmArrayBindings ? '\n        cb_wasm_array_forget(array->items);' : '';
+const descriptorForget = wasmArrayDescriptors ? '\n        cb_wasm_descriptor_forget(array->items);' : '';
+const descriptorLength = wasmArrayDescriptors ? 'visible' : 'text->length';
+const descriptorMeasure = wasmArrayDescriptors ? 'const size_t visible=cb_wasm_descriptor_visible_length(&array->items[i]);' : '';
+const resetStringView = pointer => wasmStringViews ? ` ${pointer}->logical_address=0;` : '';
+const stringViewField = wasmStringViews ? ' int64_t logical_address;' : '';
+const stringViewPrototype = wasmStringViews ? '\nstatic void cb_wasm_string_view_forget(cb_string *text);' : '';
+const releaseString = wasmStringViews ? '{ cb_wasm_string_view_forget(value.text); free(value.text); }' : 'free(value.text);';
+return String.raw`
 /* Original CrispBASIC compiled runtime, BSD-3-Clause. */
 #ifdef CB_REAL_BINARY64
 #define fabsl fabs
@@ -22,10 +54,10 @@ export default String.raw`
 #define log10l log10
 #define strtold strtod
 #endif
-typedef struct cb_string { size_t references, length; unsigned char data[]; } cb_string;
+typedef struct cb_string { size_t references, length;${stringViewField} unsigned char data[]; } cb_string;${stringViewPrototype}
 typedef struct { int string; long double number; cb_string *text; int integer; int64_t whole; } cb_value;
 typedef struct { int kind, defined; cb_value value; } cb_var;
-typedef struct { int kind; size_t dimensions, count; size_t *bounds; cb_var *items; } cb_array;
+typedef struct { int kind; size_t dimensions, count; size_t *bounds; cb_var *items; } cb_array;${descriptorDeclarations}${wasmArrayBindings ? '\nstatic void cb_wasm_array_forget(cb_var *items);' : ''}
 #ifdef CB_HAS_STRUCTS
 typedef struct cb_struct cb_struct;
 typedef struct { cb_struct *ptr; int local_null; } cb_struct_var;
@@ -34,13 +66,13 @@ typedef struct { cb_struct_array *ptr; int declared; } cb_struct_array_var;
 static void cb_struct_release(cb_struct *s);
 static cb_struct *cb_struct_retain(cb_struct *s);
 static void cb_struct_bind(cb_struct_var *slot, cb_struct *s);
-static void cb_struct_array_release(cb_struct_array *sa);
+${webVduSnapshots ? 'static void cb_release_web_vdu_snapshot(int32_t ticket);\n' : ''}static void cb_struct_array_release(cb_struct_array *sa);
 static cb_struct_array *cb_struct_array_retain(cb_struct_array *sa);
 static void cb_struct_array_bind(cb_struct_array_var *slot, cb_struct_array *sa);
 #endif
 typedef struct cb_scope_record {
     int array; void *address;
-    union { cb_var scalar; cb_array vector;
+    union { cb_var scalar; cb_array vector;${webVduLocals || webVduMetricScopes ? '\n        int32_t web_vdu[2];' : ''}
 #ifdef CB_HAS_STRUCTS
         cb_struct_var structure;
         cb_struct_array_var struct_array;
@@ -48,7 +80,8 @@ typedef struct cb_scope_record {
     } saved;
     struct cb_scope_record *next;
 } cb_scope_record;
-/* *LOWERCASE (liston bit 3): bbeval.c con() then also reads a lowercase e
+${webVduLocals || webVduMetricScopes ? `static void cb_platform_graphics_request(int32_t operation, const int32_t *args,
+    int32_t arg_count, int32_t *results, int32_t result_count);\n` : ''}${webVduMetricScopes ? 'static void cb_finish_web_metric(cb_scope_record *record, int restore);\n' : ''}${wasmAccumulatorLocals ? 'static void cb_wasm_restore_accumulator(void *saved);\n' : ''}/* *LOWERCASE (liston bit 3): bbeval.c con() then also reads a lowercase e
  * as the exponent (VAL, INPUT, READ, EVAL), and bbmain.c tokit()/lexan()
  * tokenise lowercase keywords in EVAL text. Constant 0 unless the program
  * can set it. */
@@ -57,7 +90,7 @@ static int cb_lowercase;
 #else
 #define cb_lowercase 0
 #endif
-${rawMemoryPrototypes}#ifdef CB_HAS_STRUCTS
+${rawMemoryPrototypes}${wasmStructureViews ? structureViewPrototypes : ''}#ifdef CB_HAS_STRUCTS
 static void cb_capture_struct(cb_scope_record **scope, cb_struct_var *slot);
 static void cb_capture_struct_array(cb_scope_record **scope, cb_struct_array_var *slot);
 #endif
@@ -96,12 +129,12 @@ static void cb_fail(const char *message) {
     cb_try_trap_fail(message);
 #endif
     fprintf(stderr, "BASIC line %lu: %s\n", cb_line, message);
-    exit(1);
+    ${terminate}(1);
 }
 #if defined(__AVR__) && !defined(CB_HAS_ERROR_TRAPPING)
 static void cb_fail_flash(PGM_P message) {
     fprintf_P(stderr, PSTR("BASIC line %lu: %S\n"), cb_line, message);
-    exit(1);
+    ${terminate}(1);
 }
 #endif
 static void *cb_allocate(size_t bytes) {
@@ -373,7 +406,7 @@ static cb_value cb_string_value(const unsigned char *bytes, size_t length) {
     cb_value v;
     if (length > SIZE_MAX - sizeof(cb_string) - 1) cb_fail_literal("string too long");
     v.string=1; v.number=0; v.integer=0;v.whole=0;v.text=cb_allocate(sizeof(cb_string)+length+1);
-    v.text->references=1; v.text->length=length;
+    v.text->references=1; v.text->length=length;${resetStringView('v.text')}
     if (length) memcpy(v.text->data,bytes,length);
     v.text->data[length]=0;
     return v;
@@ -381,9 +414,14 @@ static cb_value cb_string_value(const unsigned char *bytes, size_t length) {
 static cb_value cb_copy(cb_value value) {
     if(value.string && value.text) value.text->references++;
     return value;
-}
+}${wasmStringWrites ? `
+static cb_value cb_read_value(cb_value value) {
+    if(value.string && value.text->logical_address)
+        return cb_string_value(value.text->data, value.text->length);
+    return cb_copy(value);
+}` : ''}
 static void cb_release(cb_value value) {
-    if(value.string && value.text && --value.text->references==0) free(value.text);
+    if(value.string && value.text && --value.text->references==0) ${releaseString}
 }
 static long double cb_number(cb_value value) {
     if(value.string) cb_fail_literal("type mismatch: number required");
@@ -444,8 +482,8 @@ static cb_value cb_get(cb_var *variable) {
 #ifdef CB_HAS_RAW_MEMORY
     if(cb_raw_pending)cb_raw_pending_var(variable,0);
 #endif
-    if(!variable->defined)cb_fail_literal("no such variable");
-    return cb_copy(variable->value);
+    if(!variable->defined)cb_fail_literal("no such variable");${descriptorRead}
+    return ${wasmStringWrites ? 'cb_read_value' : 'cb_copy'}(variable->value);
 }
 static void cb_set(cb_var *variable, cb_value value) {
     if((variable->kind==2)!=value.string)cb_fail_literal("type mismatch in assignment");
@@ -481,7 +519,7 @@ static void cb_set(cb_var *variable, cb_value value) {
             value=(encoding>>32)==0?cb_integer_value(0):cb_number_value(stored);
         }
         /* Unsuffixed numeric storage retains exact integer expression values. */
-    }
+    }${descriptorReset}
     if(variable->defined)cb_release(variable->value);
     variable->value=value;variable->defined=1;
 }
@@ -563,14 +601,14 @@ static void cb_free_array(cb_array *array) {
 #ifdef CB_HAS_RAW_MEMORY
         /* Before the values go: an array image writes them to its bytes. */
         cb_raw_forget(array->items);
-#endif
+#endif${descriptorForget}${bindingForget}
         for(i=0;i<array->count;i++)if(array->items[i].defined)cb_release(array->items[i].value);
         free(array->items);free(array->bounds-1);
     }
 #else
 #ifdef CB_HAS_RAW_MEMORY
     cb_raw_forget(array->items);
-#endif
+#endif${descriptorForget}
     for(i=0;i<array->count;i++)if(array->items[i].defined)cb_release(array->items[i].value);
     free(array->items);free(array->bounds);
 #endif
@@ -832,7 +870,7 @@ static int cb_private_restore(cb_scope_record *record) {
 #endif
 #if defined(CB_RETURN_PARAMETERS) || defined(CB_HAS_ERROR_TRAPPING) || defined(CB_HAS_GOSUB)
 static void cb_restore_to(cb_scope_record **scope,cb_scope_record *end) {
-    while(*scope!=end){cb_scope_record *r=*scope;*scope=r->next;
+    while(*scope!=end){cb_scope_record *r=*scope;*scope=r->next;${restoreWebVdu}${restoreAccumulator}${restoreWebMetric}
         if(!r->address){free(r);continue;}
 #ifdef CB_HAS_RAW_MEMORY
         if(r->array==6){cb_raw_restore_record(r->address);free(r);continue;}
@@ -874,7 +912,7 @@ static void cb_preserve_return_array_target(cb_scope_record *scope,cb_array *tar
 /* Keep the established restore path unchanged for programs without RETURN
  * parameters, including firmware with a small remaining flash budget. */
 static void cb_restore(cb_scope_record **scope) {
-    while(*scope){cb_scope_record *r=*scope;*scope=r->next;
+    while(*scope){cb_scope_record *r=*scope;*scope=r->next;${restoreWebVdu}${restoreAccumulator}${restoreWebMetric}
 #ifdef CB_HAS_RAW_MEMORY
         if(r->array==6){cb_raw_restore_record(r->address);free(r);continue;}
         if(!r->array && cb_raw_pending)cb_raw_pending_var(r->address,1);
@@ -979,7 +1017,7 @@ static cb_value cb_binary(const char *operation,cb_value a,cb_value b) {
         if(length<a.text->length||length>SIZE_MAX-sizeof(cb_string)-1)cb_fail_literal("string too long");
         result=cb_string_value((const unsigned char *)"",0);
         free(result.text);result.text=cb_allocate(sizeof(cb_string)+length+1);
-        result.text->references=1;result.text->length=length;
+        result.text->references=1;result.text->length=length;${resetStringView('result.text')}
         memcpy(result.text->data,a.text->data,a.text->length);memcpy(result.text->data+a.text->length,b.text->data,b.text->length);result.text->data[length]=0;
         cb_release(a);cb_release(b);return result;
     }
@@ -1084,20 +1122,20 @@ static cb_value cb_array_sum(const cb_array *array,int lengths) {
          * overflow explicitly instead of reproducing undefined signed C
          * overflow or allocating with a wrapped concatenation length. */
         for(i=0;i<array->count;i++) {
-            text=cb_text(array->items[i].value);
-            if(text->length>INT32_MAX||length>(uint64_t)INT32_MAX-text->length)
+            ${descriptorMeasure || 'text=cb_text(array->items[i].value);'}
+            if(${descriptorLength}>INT32_MAX||length>(uint64_t)INT32_MAX-${descriptorLength})
                 cb_fail("array string reduction exceeds signed32 length");
-            length+=text->length;
+            length+=${descriptorLength};
         }
         if(lengths)return cb_integer_value((int64_t)length);
         if(length>SIZE_MAX-sizeof(cb_string)-1)cb_fail_literal("string too long");
         result.string=1;result.number=0;result.integer=0;result.whole=0;
         result.text=cb_allocate(sizeof(cb_string)+(size_t)length+1);
-        result.text->references=1;result.text->length=(size_t)length;
+        result.text->references=1;result.text->length=(size_t)length;${resetStringView('result.text')}
         for(i=0;i<array->count;i++) {
-            text=cb_text(array->items[i].value);
-            if(text->length)memcpy(result.text->data+offset,text->data,text->length);
-            offset+=text->length;
+            text=cb_text(array->items[i].value);${descriptorMeasure ? '\n            ' + descriptorMeasure : ''}
+            if(${descriptorLength})memcpy(result.text->data+offset,text->data,${descriptorLength});
+            offset+=${descriptorLength};
         }
         result.text->data[offset]=0;return result;
     }
@@ -1223,7 +1261,7 @@ struct cb_struct {
     const size_t *offsets;
     /* A struct view (raw-memory.mjs): its data is raw memory at data. */
     int bound;
-    int64_t data;
+    int64_t data;${webVduSnapshots ? '\n    int web_vdu_format;\n    int32_t web_vdu_ticket;' : ''}
 };
 struct cb_struct_array {
     size_t references;
@@ -1239,7 +1277,7 @@ static cb_struct *cb_struct_retain(cb_struct *s) {
 static void cb_struct_release(cb_struct *s) {
     size_t i;
     if (!s || --s->references) return;
-#ifdef CB_STRUCT_VIEWS
+${webVduSnapshots ? '    const int32_t vdu_ticket = s->web_vdu_ticket;\n' : ''}#ifdef CB_STRUCT_VIEWS
     if (s->bound) cb_view_forget(s);
 #endif
     for (i = 0; i < s->count; i++) {
@@ -1252,7 +1290,7 @@ static void cb_struct_release(cb_struct *s) {
         }
     }
     free(s->fields);
-    free(s);
+    free(s);${webVduSnapshots ? '\n    if (vdu_ticket) cb_release_web_vdu_snapshot(vdu_ticket);' : ''}
 }
 static void cb_struct_bind(cb_struct_var *slot, cb_struct *s) {
     cb_struct *retained = cb_struct_retain(s);
@@ -1287,7 +1325,7 @@ static cb_struct **cb_struct_resolve(cb_struct_var *slot, int prototype) {
          * allowing ON ERROR to turn it into an ordinary completed execution. */
         if (prototype) cb_fail("Bad DIM statement");
         fprintf(stderr, "BASIC line %lu: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n", cb_line);
-        exit(1);
+        ${terminate}(1);
     }
     return &slot->ptr;
 }
@@ -1307,7 +1345,7 @@ static cb_struct *cb_struct_new(size_t count) {
     s->count = count;
     s->offsets = NULL;
     s->bound = 0;
-    s->data = 0;
+    s->data = 0;${webVduSnapshots ? '\n    s->web_vdu_format = 0;\n    s->web_vdu_ticket = 0;' : ''}
     s->fields = count ? cb_allocate(count * sizeof(cb_struct_field)) : NULL;
     if (count) memset(s->fields, 0, count * sizeof(cb_struct_field));
     return s;
@@ -1337,7 +1375,7 @@ static cb_struct *cb_struct_clone_zero(const cb_struct *proto) {
     if (!proto) cb_fail("type mismatch: unknown structure prototype");
     copy = cb_struct_new(proto->count);
     copy->format_identity = proto->format_identity;
-    copy->offsets = proto->offsets;
+    copy->offsets = proto->offsets;${webVduSnapshots ? '\n    copy->web_vdu_format = proto->web_vdu_format;' : ''}
     for (i = 0; i < proto->count; i++) {
         const cb_struct_field *f = &proto->fields[i];
         if (f->kind == 0) {
@@ -1355,7 +1393,7 @@ static cb_struct *cb_struct_clone_zero(const cb_struct *proto) {
 }
 static int cb_struct_compatible(const cb_struct *a, const cb_struct *b) {
     size_t i, d;
-    if (!a || !b || a->count != b->count) return 0;
+    if (!a || !b || a->count != b->count) return 0;${webVduSnapshots ? '\n    if (a->web_vdu_format != b->web_vdu_format) return 0;' : ''}
     for (i = 0; i < a->count; i++) {
         const cb_struct_field *fa = &a->fields[i], *fb = &b->fields[i];
         if (fa->kind != fb->kind || strcmp(fa->name, fb->name)) return 0;
@@ -1405,7 +1443,7 @@ static void cb_struct_copy_values(cb_struct *dst, cb_struct *src) {
     size_t i, j;
     if (!dst || !src) cb_fail("Unknown structure");
     if (!cb_struct_compatible(dst, src)) cb_fail("type mismatch in structure copy");
-    if (dst == src) return;
+    if (dst == src) return;${webVduSnapshots ? '\n    if (dst->web_vdu_format) cb_fail("VDU snapshots are assigned through @vdu{}");' : ''}
 #ifdef CB_STRUCT_VIEWS
     cb_view_whole(src); cb_view_whole(dst);
 #endif
@@ -1579,7 +1617,8 @@ static cb_value cb_struct_array_query_bound(size_t dimensions, const size_t *bou
 }
 #endif
 /* Raw VDU/graphics output bypasses PRINT's count and logical line width. */
-static void cb_raw(unsigned char ch){cb_platform_putchar(ch);}
+${wasmWorkspaceCommands ? `static void cb_workspace_spool_byte(unsigned char ch);
+` : ''}static void cb_raw(unsigned char ch){${wasmWorkspaceCommands ? 'cb_workspace_spool_byte(ch);' : ''}cb_platform_putchar(ch);}
 static void cb_put(unsigned char ch) {
     cb_raw(ch);
     if(ch==13)cb_column=0;
@@ -1669,7 +1708,7 @@ static cb_value cb_formatted_number(cb_value value,int hex,uint32_t control) {
     if(length<sizeof local)return cb_string_value((const unsigned char *)local,length);
     result=cb_integer_value(0);result.string=1;
     result.text=cb_allocate(sizeof(cb_string)+length+1);
-    result.text->references=1;
+    result.text->references=1;${resetStringView('result.text')}
     result.text->length=cb_format_value((char *)result.text->data,length+1,value,hex,control);
     if(result.text->length>length)cb_fail("number format size changed");
     return result;
@@ -1734,7 +1773,7 @@ static cb_value cb_builtin(const char *name,int count,cb_value a,cb_value b,cb_v
             if((uint64_t)repeat>INT32_MAX/s->length||
                 (uint64_t)repeat>(SIZE_MAX-sizeof(cb_string)-1)/s->length)cb_fail_literal("string too long");
             length=(size_t)repeat*s->length;
-            result=cb_string_value((const unsigned char *)"",0);free(result.text);result.text=cb_allocate(sizeof(cb_string)+length+1);result.text->references=1;result.text->length=length;
+            result=cb_string_value((const unsigned char *)"",0);free(result.text);result.text=cb_allocate(sizeof(cb_string)+length+1);result.text->references=1;result.text->length=length;${resetStringView('result.text')}
             for(i=0;i<(size_t)repeat;i++)memcpy(result.text->data+i*s->length,s->data,s->length);result.text->data[length]=0;
         }
     }
@@ -1887,8 +1926,8 @@ static void cb_discard_scope_to(cb_scope_record **scope, cb_scope_record *end) {
      * qualify access to abandoned BBCSDL LOCAL allocations on its stack. */
     while (*scope != end) {
         cb_scope_record *record = *scope;
-        *scope = record->next;
-        if (!record->address || record->array == 7) { free(record); continue; }
+        *scope = record->next;${discardWebMetric}
+        if (!record->address || record->array == 7) { free(record); continue; }${discardAccumulator}
 #ifdef CB_PRIVATE_BINDINGS
         /* Discarding PRIVATE's save/exit control records neither saves its
          * current value nor clears its active flag. BBCSDL keeps that site
@@ -2085,8 +2124,8 @@ static void cb_raise_error(int32_t code, const unsigned char *msg, size_t len) {
             cb_err_report = NULL;
         }
         cb_err_report = malloc(sizeof(cb_string) + len + 1);
-        if (!cb_err_report) { fprintf(stderr, "BASIC line %lu: out of memory\n", cb_line); exit(1); }
-        cb_err_report->references = 1;
+        if (!cb_err_report) { fprintf(stderr, "BASIC line %lu: out of memory\n", cb_line); ${terminate}(1); }
+        cb_err_report->references = 1;${resetStringView('cb_err_report')}
         cb_err_report->length = len;
         if (len) memcpy(cb_err_report->data, msg, len);
         cb_err_report->data[len] = 0;
@@ -2134,7 +2173,7 @@ static void cb_err_restore(void) {
         cb_raise_error(255, message, sizeof message - 1);
 #endif
         fprintf(stderr, "BASIC line %lu: error %d: ON ERROR not LOCAL\n", cb_line, CB_FATAL_ERROR_CODE);
-        exit(1);
+        ${terminate}(1);
     }
     cb_err_top = old->prev;
     old->prev = NULL;
@@ -2257,7 +2296,7 @@ static uint64_t cb_library_base;
 #endif
 static cb_string *cb_library_copy(const cb_string *text) {
     cb_string *copy = cb_allocate(sizeof(cb_string) + text->length + 1);
-    copy->references = 1;
+    copy->references = 1;${resetStringView('copy')}
     copy->length = text->length;
     if (text->length) memcpy(copy->data, text->data, text->length);
     copy->data[text->length] = 0;
@@ -2269,7 +2308,7 @@ static void cb_library_install(int unit, cb_value value) {
     /* The chain record stores v.s.l + 5 in its length byte. */
     if (path->length > 250) {
         fprintf(stderr, "BASIC line %lu: unsupported-install: an INSTALL path longer than 250 bytes overflows the reference's library record\n", cb_line);
-        exit(1);
+        ${terminate}(1);
     }
 #ifdef CB_HAS_MEMORY_PROFILE
     if (!cb_library_base) cb_library_base = (uint64_t)cb_library_current_himem();
@@ -2306,7 +2345,7 @@ static void cb_library_require(int unit) {
     }
 #endif
     fprintf(stderr, "BASIC line %lu: error 29: No such FN/PROC\n", cb_line);
-    exit(1);
+    ${terminate}(1);
 }
 #ifdef CB_HAS_MEMORY_PROFILE
 /* THIMEML: HIMEM raised above libase discards every library. */
@@ -2443,12 +2482,12 @@ static void cb_basic_error(int32_t code,cb_value message){
     cb_string *s=cb_text(message);
     /* BBCSDL uses negative codes and 256 for normal process termination.
      * The message expression is still evaluated and type-checked first. */
-    if(code<0||code==256){unsigned int status=code<0?(unsigned int)((-(int64_t)code-1)&255):0;cb_release(message);exit((int)status);}
+    if(code<0||code==256){unsigned int status=code<0?(unsigned int)((-(int64_t)code-1)&255):0;cb_release(message);${terminate}((int)status);}
 #ifdef CB_HAS_ERROR_TRAPPING
     if(code>0&&cb_err_top&&!cb_err_top->disabled){
         cb_string *rep=malloc(sizeof(cb_string)+s->length+1);
-        if(!rep){fprintf(stderr,"BASIC line %lu: out of memory\n",cb_line);exit(1);}
-        rep->references=1;rep->length=s->length;
+        if(!rep){fprintf(stderr,"BASIC line %lu: out of memory\n",cb_line);${terminate}(1);}
+        rep->references=1;rep->length=s->length;${resetStringView('rep')}
         if(s->length)memcpy(rep->data,s->data,s->length);
         rep->data[s->length]=0;
         cb_release(message);
@@ -2457,7 +2496,7 @@ static void cb_basic_error(int32_t code,cb_value message){
         cb_raise_error(code,NULL,0);
     }
 #endif
-    fprintf(stderr,"BASIC line %lu: error %ld: ",cb_line,(long)(code?code:CB_FATAL_ERROR_CODE));fwrite(s->data,1,s->length,stderr);fputc('\n',stderr);exit(1);
+    fprintf(stderr,"BASIC line %lu: error %ld: ",cb_line,(long)(code?code:CB_FATAL_ERROR_CODE));fwrite(s->data,1,s->length,stderr);fputc('\n',stderr);${terminate}(1);
 }
 #ifdef CB_HAS_SYS
 /* SYS, graphics ABI revision 5, operation 22. The call executes in the
@@ -2482,7 +2521,7 @@ static int64_t cb_sys_request(size_t length) {
 static void cb_sys_refuse(const char *message) {
     fflush(stdout);
     fprintf(stderr, "BASIC line %lu: SYS refused: %s\n", cb_line, message);
-    exit(1);
+    ${terminate}(1);
 }
 static void cb_sys_error(int32_t code, const char *message) {
     cb_basic_error(code, cb_string_value((const unsigned char *)message, strlen(message)));
@@ -2571,15 +2610,16 @@ static void cb_quit(cb_value value){
     /* QUIT narrows to signed 32 bits before inverting the status into the
      * interpreter's error-control domain. Negative statuses are therefore
      * observable errors or control codes, not ordinary modulo-256 exits. */
-    if(status>=0)exit((int)((uint32_t)status&255u));
-    if(status==-257)exit(0);
+    if(status>=0)${terminate}((int)((uint32_t)status&255u));
+    if(status==-257)${terminate}(0);
     if(status < -257)cb_fail("QUIT statuses below -257 after signed-32 conversion are outside the compiled subset");
     code=(int32_t)(-(int64_t)status-1);
     fprintf(stderr,"BASIC line %lu: error %ld: %s\n",cb_line,
         (long)(code?code:CB_FATAL_ERROR_CODE),code?"QUIT requested an interpreter error":"No room");
-    exit(1);
+    ${terminate}(1);
 }
 `;
+}
 
 export const fileIORuntime = String.raw`
 /* Managed regular-file channels use an original explicit byte-window model.
@@ -2587,7 +2627,8 @@ export const fileIORuntime = String.raw`
  * must not publish that window merely because libc flushes open FILE streams.
  * No interpreter parser, file-control block or implementation is embedded. */
 #ifdef CB_WASM_FILE_IO
-/* Operations 0–6 are open, close, read, write, seek, tell and delete. */
+/* Operations 0–6 are open, close, read, write, seek, tell and delete.
+ * Open mode 3 iterates NUL-terminated directory names. Mode 4 appends. */
 __attribute__((import_module("crispbasic_file"), import_name("request")))
 extern int32_t cb_workspace_request(int32_t operation, int32_t handle, int32_t first, int32_t second);
 typedef int32_t cb_stream;

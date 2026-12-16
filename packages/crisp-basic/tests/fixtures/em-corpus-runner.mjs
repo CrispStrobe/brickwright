@@ -7,6 +7,7 @@ import {mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile} from 'node:fs/
 import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {compileFixture} from '../../scripts/audit-corpus.mjs';
 import {stageEm44Package, verifyEm44Package, stageEm22Package, verifyEm22Package} from '../../src/ack-em44-package.mjs';
 import {compileSource} from '../../src/compiler/index.mjs';
 import {buildCompactC, resolveCompactCompilerTarget} from '../../src/compiler-compact-targets.mjs';
@@ -122,7 +123,18 @@ export function registerEmCorpus(target) {
     const skip = !required && !hasModel && 'set ACK_EM_ROOT to an ACK build with ' + target + ' and em_int';
 
     test(label + ' repository admissions have fixed anchors and refusals have source positions', async () => {
-        await discoverEmCorpus(target);
+        const {refusals} = await discoverEmCorpus(target);
+        const filename = 'examples/compiler/interactive-function-key.bas';
+        const fixture = refusals.find(entry => entry.filename === filename);
+        assert.ok(fixture, 'compact EM cannot read the SDL renderer VDU status');
+        const {code, line, column, basicLine} = fixture.diagnostic;
+        assert.deepEqual({code, line, column, basicLine},
+            {code: 'unsupported-system-variable', line: 3, column: 11, basicLine: 3});
+        const source = await readFile(new URL('../../' + filename, import.meta.url), 'utf8');
+        assert.throws(() => compileFixture({...fixture, source: '\n' + source}, {target}), /changed refusal line/);
+        assert.throws(() => compileFixture({...fixture, source: source.replace('k%=@vdu%', 'k%= @vdu%')}, {target}),
+            /changed refusal column/);
+        assert.throws(() => compileFixture({...fixture, source: 'END\n'}, {target}), /refusal unexpectedly became accepted/);
     });
 
     test('live: ' + label + ' repository and boundary programs match fixed bytes and status', {skip}, async t => {

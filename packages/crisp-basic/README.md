@@ -55,6 +55,21 @@ node bin/crispbasic.mjs compile examples/structured.bas -o .build/structured
 See the [examples](examples), [workflow guide](docs/workflows.md),
 and [compiler target list](COMPILATION-TARGETS.md) for more routes.
 
+For the developing Brickwright-to-native-app route,
+[`crispbasic app check`](COMPILED-APPS.md) validates an explicit application
+profile, source capabilities and resource hashes. `app emit-c` produces C
+and an input receipt; [`--host direct-c-v1`](docs/compiled-app-host.md) adds
+a callable entry and a versioned C provider header. The
+[Linux SDL development host](docs/compiled-app-sdl.md) links native drawing
+and readback programs with editable line input, keyboard/mouse queries,
+cancellable waits and SOUND/ENVELOPE audio.
+Try the [paint example](examples/compiler/compiled-app-mouse.bas) or
+[editable form](examples/compiler/compiled-app-line-input.bas), or play the
+[soundboard](examples/compiler/compiled-app-sound.bas) on Linux x64
+with SDL2 and SDL2_ttf. Physical device qualification, reusable instances and
+distributable graphical packages remain in the
+[application roadmap](COMPILED-APP-ROADMAP.md).
+
 ## Electron-inspired starter programs
 
 The [starter collection](examples/electron-starter/README.md) covers all
@@ -90,6 +105,9 @@ Optional [CrispLib](https://github.com/CrispStrobe/CrispLib) providers add
 checksums, encoders, parsers and arithmetic routines. Use the separate
 CrispLib-enabled WASM release archive or link individual providers into a
 compiled BASIC program. [Provider setup](docs/workflows.md#use-crisplib-providers)
+For device firmware, the portable-integer compiler can link
+[named CrispLib Circuit calls](COMPILER.md#crisplib-circuit-firmware) to a
+matching board provider.
 
 ## Documentation and licensing
 

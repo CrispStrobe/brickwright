@@ -108,8 +108,15 @@ static void sendg (short ch)
             replace('SDL_SetWindowSize (hwndProg, wx, wy) ;',
                 'extern void crisp_sdl_set_mode_window_size(SDL_Window *, int, int);\n' +
                 '        crisp_sdl_set_mode_window_size(hwndProg, wx, wy);');
-            replace('static void plotns (', `/* SDL's arithmetic blend modes cannot implement bitwise GCOL. On macOS
- * glLogicOp can also resolve when SDL renders without an active GL context.
+        }
+        if (platform === 'darwin' || platform === 'linux') {
+            const softwareOnly = platform === 'linux' ? `
+    SDL_RendererInfo renderer;
+    if (SDL_GetRendererInfo(memhdc, &renderer) != 0 ||
+        !(renderer.flags & SDL_RENDERER_SOFTWARE)) return 0;
+` : '';
+            replace('static void plotns (', `/* SDL's arithmetic blend modes cannot implement bitwise GCOL. SDL can
+ * also render without an active GL context even when glLogicOp resolves.
  * Apply the exact operation to the existing pixels for filled rectangles,
  * used by SDLIDE for menu labels, selected rows and toolbar icons. */
 static int crisp_logic_rectangle (int rop, Uint32 colour, int x1, int y1, int x2, int y2)
@@ -118,7 +125,7 @@ static int crisp_logic_rectangle (int rop, Uint32 colour, int x1, int y1, int x2
     SDL_Texture *pixels;
     void *data;
     int right, bottom, pitch, result;
-
+${softwareOnly}
     if (rop == 5) return 1;
     SDL_RenderGetViewport(memhdc, &viewport);
     rect.x = SDL_max(0, SDL_min(x1, x2));

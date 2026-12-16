@@ -31,11 +31,20 @@ for (const fixture of restRuntimeRefusals)
         else assert.match(result.stderr.toString(), fixture.stderr);
     });
 
-test('ide rest / routes without memory profile 1 refuse @fn%, CALL and the assembler', () => {
+test('ide rest / native binary64 requires memory profile 1; WASM admits only its sort runtime', () => {
     for (const [source, line] of [['PRINT @fn%(14)\n', 1], ['DIM a%(2)\nCALL 0, a%(0)\n', 2], ['[OPT 0:nop:]\n', 1]])
-        for (const options of [{numericProfile: 'binary64'}, {target: 'wasm32-wasi'}])
-            assert.throws(() => compileSource(source, {filename: 'rest.bas', ...options}), error =>
-                error instanceof CompileError && error.code === 'unsupported-memory-profile' && error.line === line);
+        assert.throws(() => compileSource(source, {filename: 'rest.bas', numericProfile: 'binary64'}), error =>
+            error instanceof CompileError && error.code === 'unsupported-memory-profile' && error.line === line);
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {c, metadata} = compileSource('DIM a%(2)\nC%=3\nCALL @fn%(14), a%(0)\n', {target});
+        assert.match(c, /cb_shellsort\(descending, c, p, count\)/);
+        assert.match(c, /^#define CB_ARRAY_REFERENCES 1$/m);
+        assert.doesNotMatch(c, /cb_raw_current|cb_asm_opt/);
+        assert.equal(metadata.rawMemory, undefined);
+        assert.equal(metadata.graphicsHostABI, undefined);
+        assert.throws(() => compileSource('[OPT 0:nop:]\n', {target}), {code: 'unsupported-memory-profile'});
+        assert.throws(() => compileSource('DIM a%(2)\nCALL @fn%(14), a%()\n', {target}), {code: 'unsupported-call'});
+    }
 });
 
 test('ide rest / structure members given to RETURN compile on binary64 too (unbound structures)', () => {

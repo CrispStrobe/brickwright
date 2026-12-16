@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // File-format framing only: no BBCSDL tokens, parser, or executor. The compiler
-// CLI uses this module to refuse binary input without importing the interpreter.
+// CLI uses this module to distinguish text from binary input.
 
 /**
  * Test BBC BASIC (Z80/x86/SDL) record framing, not whether bytes are text.

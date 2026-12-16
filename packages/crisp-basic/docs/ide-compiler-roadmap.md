@@ -8,6 +8,13 @@ replace shared SC/EM/W64 tasks or add commitments to another repository.
 The [IDE build guide](ide-build-status.md) covers interpreter-backed packaging;
 this document scopes independent BASIC-to-C compilation of the original IDE.
 
+The [compiled application roadmap](../COMPILED-APP-ROADMAP.md) generalizes the
+IDE's in-process host work into an app SDK and packages for desktop, Android,
+iOS and the web. It replaces the fixed interpreted dispatcher for its AOT
+profile and gives ordinary applications their own acceptance fixtures.
+P20 retains unchanged-IDE compatibility; it is not a requirement that every
+mobile app or generic app exporter support the IDEs' native host calls.
+
 ## Starting point and acceptance rules
 
 The [source lock](../ide/upstream.lock.json) pins unchanged SDLIDE and TouchIDE
@@ -212,14 +219,497 @@ Acceptance:
 
 ## P20-C3 — Native ABI, SYS and host providers
 
-**Status: open; native SDL provider started.** Graphics ABI revision 5,
+**Status: native SDL provider working.** Graphics ABI revision 5,
 operation 22 executes `SYS` in the native SDL renderer process with a closed
 provider table covering every name in the two IDE bodies (see the
 [graphics ABI](compiled-graphics-abi.md) and
-[validation](../validation/ide-sys-20261204/README.md)). Integer, string
-and renderer-handle arguments are admitted; pointers into the compiled
-program, callbacks and renderer-memory reads are not. SDLIDE now stops at
-`@lib$` (52:17) and TouchIDE at `@platform%` (10:18), both W1a.
+[validation](../validation/ide-sys-20261204/README.md)). Both locked IDEs
+emit C on the native SDL route. The provider admits typed arguments and
+documented copies between the compiled program and renderer memory.
+
+Both WASM targets recognise 37 literal IDE symbols that are absent from
+the pinned SDL web interpreter, including `SDL_PushEvent`, the Android
+probes and Windows API names. Lookups return zero. Direct calls raise
+BASIC error 51 before evaluating arguments. Both WASM targets also read
+and write TouchIDE's `@ox%` and `@oy%` through the SDL web mailbox.
+The browser provider also handles TouchIDE's audio device close and clear.
+The mailbox reads and writes the renderer's pan and zoom slots. Revision
+10 adds the window flags and fullscreen calls and scalar VDU fields used
+by TouchIDE. A default browser audit reaches the file-open expression at
+115:6. With `npm run audit:ide -- --browser-file-io`, revision 11 gets past
+TouchIDE's `CHAIN` at 358:24 to the string-array address at 492:7.
+Revision 12 admits SDLIDE's window title, performance counter and render-scale
+hint. The WASM memory profile handles its string-accumulator lookup at
+152:45 and the guarded `EVAL` tokeniser read. Revision 13 adds palette words
+and the selected read-only VDU bytes. The WASM compiler saves and restores
+the timer routine's guarded snapshot through `LOCAL $$Accs%%`. Revision 14
+dispatches `SDL_CaptureMouse` to the browser backend with its reference result
+conventions. Revision 15 passes SDLIDE's window-handle comparison at 1288:53.
+The WASM memory profile now handles descriptor moves for line and range edits
+in both editors. Tokenized WASM input preserves TouchIDE's binary save template
+at 919:13. The compiler handles its private clipboard and the byte views
+used to read and renumber tokenized editor lines. SDLIDE's direct window
+flag query uses the existing mailbox. Its desktop printer command raises
+BASIC error 255 on WASM. Both routes handle the byte-array records in SDLIDE’s Undo routine
+and its popup array initializer. With browser file I/O enabled, unchanged
+TouchIDE emits C on both targets. Its trailing Android-only function
+reports BASIC error 51 if called. Both targets build unoptimized modules
+that display TouchIDE’s file list and run a seeded program in headless
+Chromium. The 20-column `*DIR` output goes to a temporary spool file the
+compiled editor can read back. The browser handoff test overwrites a
+tokenized file, deletes another file, and checks that SDL sees both
+changes at `CHAIN`. The unchanged TouchIDE UI also passed an edit, save and
+run smoke test in headless Chromium on both targets. The child program
+printed the updated text from the saved file.
+The compiler lowers SDLIDE’s two quoted BBC runtime launch forms to a
+typed Run request. In headless Chromium, both compiled launcher fixtures
+write a temporary tokenized program, run it in a separate SDL iframe,
+and still accept keyboard input in the original session. Help links use
+an optional URL provider. Revision 17 saves, clears and restores SDLIDE's
+toolbar colour word and graphics cursor state. Both targets match the
+pinned interpreter in headless Chromium on normal return and when an
+error discards the saved fields. Both WASM targets now compile Compare's
+indirect allocator calls and read the packed byte size of a structure
+format. Numeric views also let Compare rebind structure pointers while
+walking the list of allocated edits. Revision 18 lets `PROCputkey`
+read the SDL keyboard queue and enqueue a synthetic byte. Revision 19
+supports `LOCAL @char.x%, @char.y%` in the message-box routine.
+Revision 20 saves and restores its 80-byte VDU state. Renderer-owned
+font and clipping references stay inside SDL. Revision 21 copies the
+palette and clipping rectangle contents and supports detaching both
+VDU resources. Both WASM targets compile the linked dialog library's
+packed allocations and indirect callback calls. Revision 22 reads
+`@vdu%!0` and `@vdu%!4` for the dialog mouse handler, and browser array
+handles support list-box data, column widths and selection state.
+Revision 23 composes blend modes and measures text using the active
+TrueType font. Compiled word accesses through saved cursor references
+use the existing VDU field requests. Revision 24 renders UTF-8 glyph
+surfaces and supports texture creation, blending, clipped copies, and
+cleanup. The renderer keeps those objects behind session tickets. Both
+browser targets now emit C from the unchanged, pinned SDLIDE source.
+The remaining text work is font script and direction control for
+bidirectional shaping. The pinned browser interpreter's `SYS` lookup
+returns zero for the TrueType rendering and shaping calls.
+
+### Full browser builds
+
+The revision 24 headless suite verified surface conversion, full and
+cropped copies with pixel readback, and stale-ticket rejection on both
+WASM targets. The full SDLIDE emits about 11 MB of C per browser target.
+For large WASM frames with error checkpoints, the compiler groups
+ordinary statements and branch conditions into separate C functions.
+The original frame still owns all BASIC jump targets and error
+checkpoints. The native C audit is byte-identical for both IDEs.
+
+SDLIDE's full-size editor arrays exhaust the default 16 MiB WASM memory.
+Use 64 MiB of fixed memory and a longer toolchain timeout with Emscripten
+3.1.64 and the files from the [locked BBCSDL revision](../ide/upstream.lock.json).
+
+```sh
+node bin/crispbasic.mjs compile "$BBCSDL_CHECKOUT/examples/tools/SDLIDE.bbc" \
+  --target wasm32-wasi --allow-file-io --library-dir "$BBCSDL_CHECKOUT/lib" \
+  --wasm-memory 67108864 --timeout 520000 --output sdlide.wasm
+```
+
+On the Linux x64 build host the two optimized targets produced the same
+19,015,111-byte module. They took 303–309 seconds and peaked at about
+2.8 GiB of resident memory. A headless Chromium probe using 64 MiB
+reached the blank editor and ran a tokenized workspace program with F9.
+Pass `commandLine: ''` to `createSDLStream` to open a blank editor, or
+pass a tokenized filename from its workspace. Both TouchIDE targets passed the
+same headless edit, save, reopen, and Run replay. The child output contained
+the newly saved text.
+
+Add `--readable-menus` to the SDLIDE compile command to use the optional
+menu variant. Its active File menu labels draw in the foreground colour,
+and disabled items use a readable gray. It uses renderer `WIDTH` queries
+and redraws when the selection or viewport changes. The first File menu
+refresh took 4.3 seconds in the headless probe, with 221 graphics requests
+in the measured interval. The unchanged editor took 15.1 seconds and made
+1,186 requests. The variant probe used Emscripten `-O1` and 64 MiB of
+fixed memory. The unchanged probe used `-Os` and a diagnostic copy with
+its declared memory increased from 16 MiB to 64 MiB. The menu still takes
+seconds to appear. [Rendered File menu](../validation/ide-sys-20261204/sdlide-web-file-menu.png)
+
+A later headless comparison held the compiled editor fixed and changed only
+the renderer. The same 63 `WIDTH` calls took 3.8 seconds before the change
+and 1.9 seconds after it. The first File menu refresh took 4.3 seconds
+and 2.3 seconds respectively. The rendered menu region matched pixel for
+pixel. The renderer uses the same width calculation directly on the GUI
+thread when its event queue is empty. These figures are single-run
+measurements in headless Chromium on macOS arm64.
+
+Revision 26 introduced batched widths to the browser menu variant. It measures each
+row's label, shortcut and two mnemonic underline widths together, then
+reuses the underline measurements when the selection changes. Two paired
+headless Chromium runs on macOS arm64 used the same revision-26 renderer.
+The first File menu refresh went from 2.18–2.58 seconds with 63 individual
+width requests to 0.72–0.79 seconds with 22 batch requests. The menu region
+matched pixel for pixel in all four captures.
+
+The six top-level menus also retain each row's exact widths across opens
+with the bundled DejaVu Sans GUI face. SDLIDE matches the label, shortcut
+and underline text along with the active encoding and font height.
+A changed recent-file entry is measured again. Menus with a custom font,
+a fallback font or a popup still measure their rows when opened.
+The browser replay accepts `--menus` for the cached build and
+`--menus-baseline` for the earlier width-batched build. Both runs record
+click-to-menu-poll timings, width request counts and menu screenshot hashes.
+With the same revision-26 runtime in headless Chromium on macOS ARM64,
+reopening File took 872 ms before the cache and 522 ms with it. Run went from
+924 ms to 642 ms. Those reopens went from 22 and 12 width requests respectively
+to zero. After opening a file, the next File menu open measured one changed
+row. All six captured menu regions matched their baseline pixels. These are
+single-run timings on the same host. First opens still measure every row.
+
+The browser replay also records request counts and time by graphics operation.
+In a comparison with the same compiled SDLIDE, the renderer skipped the
+caret query when the display queue and the GUI event handler were idle.
+Width requests synchronize through the measurement itself. The 22 File
+menu width requests took 346 ms before the renderer change and 68 ms after.
+The 12 Run menu width requests took 182 ms and 16 ms. All six captured
+regions again matched their baseline pixels. Mouse and OS commands were
+among the largest costs on cached opens. Total menu timings varied between
+opens.
+
+The `--mouse` replay records 64 idle mouse queries across two pointer
+positions. In one headless Chromium comparison on macOS ARM64, median
+latency dropped from 16.56 ms to 1.33 ms and the 90th percentile dropped
+from 17.73 ms to 1.44 ms. Both renderers reported the same BASIC
+coordinates. SDLIDE samples the initial pointer before submitting the
+menu border, so the query can use the idle path when the queues are clear.
+With the same renderer pack, the six File and Run menu samples spent
+106–275 ms in mouse queries before moving the sample and 1–3 ms after.
+The open and dismissed menu regions matched pixel for pixel. Total menu
+times varied, with font, refresh and other display work still visible in
+the trace.
+
+The `--caret` replay measures idle `POS` and `VPOS` together and checks
+that each query observes earlier VDU cursor movement. The browser SDL
+renderer reads the caret on the GUI thread when the display and SDL event
+queues are idle. Pending events use the ordered caret query. In two paired
+headless Chromium runs on Linux, median time for the two idle queries
+fell from about 33 ms to 0.21–0.23 ms.
+
+The browser renderer also reads idle `POINT`, `TINT`, and screen
+`GET(x,y)` on the GUI thread. The `--readback` replay checks idle
+reads and draws followed by a read. It covers palette indices, RGB
+values, UTF-8 characters, and positions outside the viewport. In two
+paired headless Chromium runs on Linux, median time for the three idle
+reads fell from about 50 ms to 3.9–6.4 ms.
+
+The browser menu variant now requires revision 27. It uses
+[SDL backdrop textures](compiled-graphics-abi.md#sdl-backdrop-textures-revision-27-operation-92)
+to save and restore the editor behind an open menu. The renderer copies
+the rectangle within the GPU and retires the texture ticket when the
+menu closes. SDLIDE uses its bitmap commands if the rectangle cannot
+be captured. In headless Chromium on macOS ARM64, reopening File took 328 ms
+with the bitmap commands and 253 ms with the texture. Run took 333 ms and
+255 ms respectively. The same renderer pack drew both builds. All six
+menu captures matched after opening and after dismissal.
+
+The `--display-cli` replay measures font changes and refresh commands
+against the same compiled SDLIDE input and compares the presented pixels.
+In one headless Chromium comparison on macOS ARM64, median idle font
+switch time fell from 54.41 ms to 1.93 ms. `REFRESH OFF` went from 8.89 ms
+to 0.84 ms and `REFRESH ON` from 14.70 ms to 0.92 ms. Each median covers
+20 calls. A bare `REFRESH` waits for the frame. Both runs produced
+identical font widths and inherited font heights after mode changes.
+The File and Run menu images matched after opening and dismissal.
+Total menu timings varied with the queued display work.
+
+For an explicit `REFRESH`, the GUI wakes the worker when it completes
+the frame. The worker checks cancellation while waiting. The
+`--display-cli` replay includes timings for explicit refresh and checks
+the presented pixels with automatic refresh both off and on.
+
+The `--inkey` replay submits 20 rows of VDU text before each `INKEY(0)`.
+With the same compiled SDLIDE input and 12 samples per runtime pack,
+median key-poll latency fell from 93 ms to 28 ms and the 90th percentile
+from 130 ms to 38 ms. Nonblocking keyboard reads can complete while the
+renderer draws. The menu replay measures the explicit `REFRESH`
+acknowledgement after backdrop capture and records the first timed menu
+key poll separately.
+
+The SDL web renderer yields to the browser as soon as the SDL event queue
+is empty. It continues draining queued events and still acknowledges an
+explicit `REFRESH` after rendering its frame. The `--inkey` replay also
+records gaps between animation callbacks while the renderer processes VDU
+text, which exposes time spent occupying the browser's main thread. In one
+paired headless Chromium run on a busy Linux host, the 90th-percentile gap
+fell from 450 ms to 167 ms. Median `INKEY(0)` time while drawing fell
+from 274 ms to 88 ms. The same compiled SDLIDE program produced identical
+File and Run menus and identical toolbar highlights.
+
+The compiled SDL worker wakes when the browser publishes VDU bytes, a
+graphics request, or the end of the stream. While idle it still checks for
+physical Escape on a bounded wait. The `--inkey` replay records 64 idle
+keyboard polls as well as the polls that follow VDU output. In two paired
+headless Chromium runs on Linux, median idle `INKEY(0)` latency fell
+from about 1.2 ms to 0.07–0.11 ms with the same compiled SDLIDE program.
+
+When a VDU burst fills the SDL event queue, the GUI wakes the worker as
+soon as the queue drops below its limit. The `--burst` replay measures
+batches of 2,048 plots and checks the final pixel with an ordered `TINT`
+query. In two paired headless Chromium runs on Linux, median completion
+time was 71–87 ms with polling and about 66 ms with the wake-up.
+
+When a write fills the 64 KiB VDU byte buffer, browser writers can wait
+for space through shared memory. The worker checks for a waiting writer
+after each 1 KiB of output it consumes. Older runtime packs and browsers
+without asynchronous atomic waits use the timer fallback. The `--ring`
+replay submits 16,384 VDU plots in one write and checks the final pixel.
+In two paired headless Chromium runs on a loaded Linux host, median
+completion time fell from 765 to 711 ms and from 1,023 to 947 ms. The two
+runs recorded 155–170 full-buffer retries with notifications and 222–236
+with polling.
+
+When the worker frees space between a rejected write and the attempt to
+arm the space signal, the browser retries once in the same turn. It
+yields on repeated reports of available space without a successful
+write. The `--ring` replay counts how often space opens during this
+interval and how often the writer retries immediately.
+
+The browser stages each VDU block once when the runtime supports writing
+from an offset within the staging buffer. After a partial write, the
+producer resumes at the first unpublished byte. Older runtime packs use
+the original write entry point. The `--ring` replay records the number of
+staging calls alongside the blocked writes and timings. In two paired
+headless Chromium runs, staging calls fell from 371 and 450 to 20 in
+each run, which is two calls per draw. Median draw time went from
+588 to 496 ms in one pair and from 581 to 696 ms in the other.
+
+The compiled WASM worker transfers each owned output chunk to the
+browser. The browser keeps an independent snapshot when a display
+callback receives the chunk. In a headless Chromium probe with two
+chunks totaling 131,008 bytes, both buffers transferred and the
+browser's byte copies fell from four to two. The final output matched
+byte for byte after the callback modified and detached both buffers.
+
+Browser streams can also wait for lifecycle notifications. The renderer
+signals when it is ready, finishes, or exceeds the optional byte-capture
+limit. Startup keeps its deadline. Older packs and browsers without
+asynchronous atomic waits still use the timer. The `--lifecycle` replay
+counts status reads while idle and then checks that the stream drains
+and closes successfully. In headless Chromium, the older pack made 90
+status reads over 750 ms of idle time. The notification-enabled pack
+made zero, and both streams drained and closed with exit code zero.
+
+Explicit browser `REFRESH` also uses notifications without a periodic
+retry. The renderer wakes the waiting worker when it presents a frame
+or a mode change clears the pending refresh. Shutdown wakes a worker
+through the same signal. The transport fixture covers a frame
+acknowledgement after the worker parks and cancellation that arrives just
+before the wait.
+
+A full SDL event queue uses a separate notification counter for available
+space. The producer samples it before checking capacity, so a dequeue
+or shutdown during the check wakes it even if the queue size changes
+again. The transport fixture covers capacity and cancellation before
+and after the producer parks.
+
+Synchronous SDL commands retain the original semaphore for their
+acknowledgements. Posting the semaphore also notifies the waiting
+browser worker. Shutdown sends a separate notification even when an
+earlier event consumed its semaphore post. The transport fixture
+covers acknowledgement on each side of the wait and cancellation
+when the worker is already parked.
+
+Browser SDL workers also sleep while the application is in the
+background. The foreground event restores the render target and wakes
+the worker directly. The native foreground countdown depends on a timer
+that the browser build omits. The `--foreground` replay injects SDL
+lifecycle events and checks that pending graphics and presentation resume,
+then verifies disposal while a request is waiting in the background.
+
+With lifecycle notifications available, a browser VDU writer that has
+armed the full-buffer signal waits for space or shutdown. Earlier
+runtime packs retain the bounded wait. The `--write-wait` replay
+holds the renderer in the background with a full buffer and checks
+both foreground progress and cancellation. With the same WebAssembly
+pack in headless Chromium, the writer armed the space signal 19 times
+with the timer and once with notifications over a 300 ms pause. Both
+versions finished the 96 KiB write on foreground and released a second
+blocked write on shutdown.
+
+The renderer worker also sleeps without a timer when the VDU ring and
+request mailbox are empty. Writes, requests, stream close and disposal
+wake it through the transport signal. SDL wakes the same worker after
+publishing physical Escape or shutdown. The `--idle-escape` replay
+presses Escape on an idle canvas and checks the resulting stream error.
+The lifecycle replay also checks for a single completion publication
+while retaining the canvas.
+
+Browser `GET` and positive `INKEY` wait on the same worker
+signal. SDL notifies after publishing a key in its existing queue.
+Timed reads wait for the remaining centiseconds, and zero or negative
+`INKEY` calls use the original nonblocking reader directly. The
+`--key-wait` and `--source-key-wait` replays check blocking reads, timeout,
+and Escape during a pending read in compiled and interpreted BASIC.
+
+Positive browser `WAIT` sleeps for the remainder of its
+deadline and wakes for Escape or shutdown. An ordinary keyboard event
+stays queued for the next read, while the wait continues to its
+deadline. Zero and negative waits retain their yield behavior. The
+`--wait` and `--source-wait` replays exercise all three forms, queued
+input and Escape in compiled and interpreted BASIC respectively.
+
+A browser `SOUND` that fills its channel queue waits for playback to
+consume a note. The audio callback wakes the producer after publishing the
+read position. The `--source-sound` replay checks normal playback, Escape,
+and debugger Stop while a sustained note holds the queue full.
+
+Browser graphics requests wait directly for the renderer reply when
+the runtime also supports lifecycle notifications. An exit, capture
+overflow or cancellation wakes any pending request during shutdown.
+Older packs keep the bounded wait. The `--wait` replay records the
+number of mailbox status reads for each request. With the same
+WebAssembly pack in headless Chromium, a 350 ms wait took about
+351 ms and went from 21 status reads to two.
+
+The `--toolbar` replay measures the frame drawn on mouse hover over File
+and Run and after the pointer moves away. The toolbar redraw uses one
+viewport height for the bitmap and all its button overlays. Previously
+each overlay read the height again, waiting for queued graphics even
+though the viewport had stayed the same. In six paired headless Chromium
+samples on macOS ARM64 with the same renderer pack, each pointer move
+needed 12 fewer viewport reads and the median move-to-frame time fell
+from 1.13 seconds to 239 ms. All six toolbar regions matched pixel for
+pixel.
+
+SDLIDE needs a revision-25 renderer for its `!436` keyboard expansion
+check. In headless Chromium on macOS arm64, SDLIDE inserted a character,
+saved the tokenized file, and ran it with F9. A fresh editor opened the Load
+dialog with Ctrl+L, found the file in the list box output, and opened it by
+name. It then removed the character with Backspace, saved, and ran again.
+The replay checks the complete tokenized file and the child output after
+each save. It waits for the editor to return to its idle loop after each
+key, because SDLIDE flushes pending keys after cursor movement.
+
+Run the [headless replay](../validation/ide-e2e-20261204/sdlide-web-replay.mjs)
+with the compiled SDLIDE program, a matching SDL web runtime pack, and a
+checkout containing the locked BBCSDL revision.
+
+```sh
+node validation/ide-e2e-20261204/sdlide-web-replay.mjs \
+  sdlide.wasm "$CRISP_BASIC_SDL_WEB_PACK" "$BBCSDL_CHECKOUT"
+```
+
+Add `--startup-failure` to run with WebGL disabled and check that SDL
+returns the renderer initialization error to the page without opening
+a modal dialog.
+
+The pinned SDL interpreter and both compiled WASM targets agree on the
+94-byte dialog format and its allocation lifetime. A shorter view rebound
+through `PROC_setptr(RETURN d{}, p%%)` updates the same record as the
+full view. The compiled tests recover the address through `PAGE` and
+`!340`, share the updated title across bindings, and call both a stored
+routine slot and a definition value passed through a `RETURN` parameter.
+They also check that raising `HIMEM` discards handles to installed
+libraries and that a reinstalled library supplies fresh handles.
+
+#### Browser debugger and profiler
+
+In the original headless Chromium replay, SDLIDE's
+`Debug Program` launched the browser child with the locked `sdldebug.bbc`
+and `memusage.bbc` libraries. The child exited with BASIC error 51. The
+debugger calls `SYS "malloc"` and the browser runtime exports `SDL_malloc`.
+A diagnostic copy using `SDL_malloc` reached the next boundary and stopped
+with `Assembler code is not supported in WebAssembly`.
+
+The SDL web renderer now exposes portable controls for an opted-in interpreter
+child. Set `module.ENV.CRISP_BASIC_DEBUG = '1'` during `preRun`. The child pauses
+at the next statement after `TRACE STEP`. The host reads
+`_crisp_sdl_debug_state()` and `_crisp_sdl_debug_position()`. The state is 0 for
+disabled, 1 for running, 2 for paused, and 3 for finished. The position is a
+statement byte offset relative to `PAGE` while paused.
+
+`_crisp_sdl_debug_command(code, start, end)` accepts 1 for pause at the next
+statement, 2 for continue, 3 for single-step, 4 for stop, or 5 to run until
+the statement offset falls within the half-open `[start, end)` range. It
+returns 1 when it accepts the command and 0 otherwise.
+
+A paused browser debug child waits on the interpreter's wake signal.
+Debugger commands, physical Escape and shutdown wake that wait. The
+`--debug-escape` replay sends Escape to the paused child and checks its
+exit code and output.
+Stop also wakes a debug child waiting for the foreground. The
+`--debug-background-stop` replay checks that the interpreter finishes
+while the renderer is still backgrounded.
+Stop also releases an explicit refresh wait after SDL has accepted the
+frame request. The renderer can finish presenting the frame independently.
+
+An SDLIDE browser host can import `createSDLIDEWebDebugger` and
+`prepareSDLIDEDebugProgram` from `@crispstrobe/crispbasic/sdlide/web-debug`. Pass
+`bridge.editorOptions` from the created bridge into the compiled WASM editor
+session alongside its workspace. For each Run payload,
+`prepareSDLIDEDebugProgram` identifies the locked Debug Program prelude
+and returns replacement bytes and child environment settings.
+Use them to launch a fresh interpreter child, then
+pass its runtime to `bridge.connect(runtime)`. The returned disconnect
+function releases the connection early if needed. The host needs a web
+runtime pack with `interpreterDebug.version` 2.
+
+The bridge exchanges SDLIDE's `sdldebug.cmd` and `sdldebug.dat` records in
+shared memory. Those records stay outside the saved workspace. The child
+preserves the original program offsets and the prelude's Run to Cursor
+handoff. When the browser supports asynchronous atomic waits, a command
+write wakes the bridge. The 25 ms heartbeat publishes status and retries
+a command when the interpreter is ready to accept it.
+
+Runtime packs with `interpreterDebug.version` 3 publish a read-only variable
+snapshot at each pause. Pass `onVariables(snapshot)` to
+`createSDLIDEWebDebugger` to receive the snapshot, and `null` when execution
+resumes or the connection closes. A host can also call
+`readSDLIDEWebVariables(runtime)` directly while paused. The snapshot reports
+names and display strings for static and dynamic scalar variables. Array and
+structure entries show their names and kinds. The interpreter escapes control
+bytes in strings and preserves exact 64-bit integers as decimal text.
+Snapshots contain up to 256 rows in 16 KiB, with string previews of up to
+48 bytes.
+
+Runtime packs with `interpreterDebug.version` 4 support handing the initial
+Run to Cursor range to the child before it executes any user code. The host
+calls `bridge.reset()` when accepting the Run request, acknowledges the
+request, and waits for the editor to reach its next idle wait. It then
+calls `bridge.prepareDebugProgram(launch)` to read the queued target range
+and prepare the child. This covers the editor's command write after the
+Run request returns and removes the fixed prelude delay for this path.
+When the child connects, the bridge clears the range already passed in its
+environment. It forwards any newer command posted during startup when the
+interpreter is ready to accept it. The `--debug-startup-stop` replay posts
+Stop before connecting the bridge and checks that the paused child exits.
+
+Runtime packs with `interpreterProfile.version` 1 support SDLIDE's
+**Run → Profile Program** in the browser. The host can call
+`prepareSDLIDEProfileProgram` on the Run payload, then launch the
+interpreter with the returned program and environment. Pass
+`{profiling: true}` as the second argument to `bridge.connect` and supply
+`onProfile(report)` when creating the bridge. Browser workspaces can leave
+out the desktop `profiler.bbc` helper. A host reading the completed report
+directly can call `readSDLIDEWebProfile(runtime)`.
+
+The report lists each executed line's BASIC line number, physical row,
+statement count and elapsed milliseconds. Timing starts at each statement
+and includes its waits and scheduling time up to the next statement. Time
+beyond the first 4,096 lines or in another program loaded with `CHAIN` is
+reported separately. The headless replay's `--profile` mode selects Profile
+Program from the editor menu, checks the time attributed to a repeated
+`WAIT`, and verifies that `CHAIN` leaves the new program's time unattributed.
+
+On macOS arm64 in headless Chromium 151.0.7922.34, an A/B run with the
+same revision-17 renderer compared 360 sequential requests per route.
+The median idle event poll dropped from 4.57 ms with timed polling to
+1.27 ms with wakeups. Median `POS` dropped from 17.89 ms to 16.50 ms.
+`POS` still waits for the SDL display thread. These are mailbox request
+measurements, with full SDLIDE menu timing pending.
+[WASM lookup evidence](../validation/ide-sys-20261204/README.md#absent-ide-symbols-on-wasm)
+[Pan and zoom evidence](../validation/ide-sys-20261204/README.md#sdl-web-pan-and-zoom)
+[WASM memory evidence](../validation/ide-memory-20261204/README.md#wasm-memory-profile)
+[WASM string-array descriptor evidence](../validation/ide-memory-20261204/README.md#wasm-string-array-descriptors)
+[TouchIDE binary save evidence](../validation/ide-rest-20261204/README.md#wasm-binary-save-template)
+[SDLIDE startup evidence](../validation/ide-sys-20261204/README.md#sdlide-web-startup)
+[SDLIDE window comparison evidence](../validation/ide-sys-20261204/README.md#sdlide-web-window-identity)
 
 Build native calls on the qualified memory contract. Define
 argument/result types, calling conventions, integer/pointer conversions,
@@ -251,15 +741,20 @@ hash-locked BBCSDL libraries (ide/libraries.lock.json). Compiled INSTALL
 follows the reference: a path string loads once; the program's DEF wins, then
 the last library; error 29 is raised before INSTALL; a HIMEM raise discards
 the libraries; errors in library code have ERL 0 and the module name in
-REPORT$. Computed paths are refused. EVAL stays refused: all 8 uses need
-run-time parsing. No call into the six libraries is still undefined. SDLIDE
+REPORT$. Computed paths are refused. Run-time `EVAL` covers the documented
+expression subset, including named browser host values. SDLIDE
 native: 320 → 31 own + 116 linked diagnostics. TouchIDE: 39 → 20 + 13.
-TouchIDE's first refusal has moved past its INSTALL to 37:24. Still open:
+Both WASM routes compile the locked `FN_sortinit` through `@fn%(14/15)`.
+The paired type and name arrays match the browser interpreter in ascending
+and descending order. The same fixture exercises TouchIDE's `EVAL(file$)`
+assignment to a `RETURN` directory parameter.
+[Sort and lookup evidence](../validation/ide-rest-20261204/README.md#wasm-directory-sort-and-eval)
+
+Still open:
 - indirect `FN(ptr)`/`PROC(ptr)` with `^FN`/`^PROC` (42 of the 74 linked
   dlglib diagnostics);
 - callbacks passed to RETURN parameters;
-- script's SYS calls;
-- sortlib's `@fn%`, assembler and DATA.
+- script's SYS calls and the remaining browser launch contracts.
 Inventory actual INSTALL, library, callable-definition and
 dynamic-expression requirements in each IDE and its dependency closure.
 The [development resource manifest](../ide/resources.lock.json) is useful input;
@@ -287,9 +782,12 @@ commands and `OSCLI`, literal or computed, through one run-time dispatcher
 over the reference command table. Host commands run in the SDL host
 (operation 40). Filesystem commands run natively, through the `bbccli.c`
 port, or in the WASM host. `*HEX 64`, `*FLOAT` other than 40,
-`*LOWERCASE ON`, RUN/CHAIN and the process family are refused precisely.
-`GET$#` BY/TO follows the reference read loop. RUN and CHAIN stay open below.
-Specify RUN, CHAIN, OS commands and child-program behavior:
+`GET$#` BY/TO follows the reference read loop. Native CHAIN and RUN with a
+file name use operation 80. The browser uses operation 66 to stage a
+tokenized file on its SDL filesystem and launch it in the same display
+after the compiled producer exits. The browser still needs a way to
+pass files saved by the compiled IDE to the renderer.
+Specify the remaining OS commands and child-program behavior:
 arguments, working directory, byte paths, environment, status, cancellation
 and resource ownership. An explicitly declared external runtime may execute
 the user's edited BASIC program when that is the supported original workflow;

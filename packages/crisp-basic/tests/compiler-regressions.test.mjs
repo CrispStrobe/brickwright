@@ -275,14 +275,16 @@ const refusals = [
         line: 2,
         basicLine: 200
     })),
-    // Raw memory is admitted only in hosted memory profile 1.
+    // Native raw memory needs hosted profile 1. WASM now accepts literal
+    // byte reads through checked logical views, so keep that same source's
+    // refusal on a target without either memory profile.
     ...[
-        ['indirection', 'PRINT ?0'],
-        ['raw memory DIM', 'DIM memory% 16']
-    ].map(([name, statement]) => ({
+        ['indirection', 'PRINT ?0', 'freestanding'],
+        ['raw memory DIM', 'DIM memory% 16', 'wasm32-wasi']
+    ].map(([name, statement, target]) => ({
         name: `${name} outside hosted memory profile 1`,
         source: `10 REM regression\n200 ${statement}\n`,
-        options: {target: 'wasm32-wasi'},
+        options: {target},
         line: 2,
         basicLine: 200,
         message: /hosted memory profile 1/
@@ -305,6 +307,18 @@ for (const fixture of refusals) {
         );
     });
 }
+
+test('WASM literal byte indirection retains its checked logical memory boundary', () => {
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {c, metadata} = compileSource('10 REM regression\n200 PRINT ?0\n',
+            {filename: 'regression.bas', target});
+        assert.equal(metadata.memoryProfile, 2);
+        assert.equal(metadata.rawMemory, undefined);
+        assert.match(c, /cb_wasm_string_view_byte\(cb_wasm_address\(/);
+        assert.match(c, /const cb_wasm_string_view \*view = cb_wasm_string_view_lookup\(address\);\s+if \(!view \|\| !view->text \|\| address - view->address > \(int64_t\)view->text->length\)\s+cb_basic_error\(8,/);
+        assert.doesNotMatch(c, /#define CB_HAS_RAW_MEMORY|cb_raw_peek|mmap|VirtualAlloc/);
+    }
+});
 
 
 for (const statement of [

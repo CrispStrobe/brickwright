@@ -365,6 +365,116 @@ workflow's `linux-x64` and `linux-arm64` options test the relocated archive and 
 with SDL's dummy video driver. Its artifact retains the compiled binaries and
 verification receipts.
 
+## Local in-process builds on Linux
+
+Use the [staged Linux runtime](../../docs/ide-build-status.md#linux-x64-in-process-ide-preview)
+with the locked fonts and IDE resources. The following commands build and
+exercise both editors with SDL's dummy video driver. Pass the staged
+runtime directory in place of `STAGED_RUNTIME`.
+
+```sh
+node validation/ide-e2e-20261204/build-ide.mjs OUT --emit-only --readable-menus
+node validation/ide-e2e-20261204/build-in-process-ide.mjs OUT IN_PROCESS
+CRISPBASIC_IDE_EDIT=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  SDLIDE IN_PROCESS/SDLIDE STAGED_RUNTIME SDLIDE_RESULT
+CRISPBASIC_IDE_EDIT=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  touchide IN_PROCESS/touchide STAGED_RUNTIME TOUCHIDE_RESULT
+```
+
+This preview loads the editor library into the BBCSDL process. Use it with
+the trusted compiled assets produced by the build. The standard Linux
+package launches its editor with a separate renderer.
+
+Pass the in-process build directory to the Linux bundler to make a
+relocatable preview. After extracting the archive, run either launcher
+beside its `Resources` directory. The default workspaces are under
+`$XDG_DATA_HOME/CrispBASIC IDE In Process`, or under `~/.local/share`
+when `XDG_DATA_HOME` is absent. The preview seeds missing files and
+keeps existing edits and preferences.
+
+Either Linux SDLIDE package can open a document supplied on the command
+line. Relative paths resolve from the shell's working directory.
+
+```sh
+./'CrispBASIC SDLIDE' 'My Programs/hello.bbc'
+```
+
+```sh
+node validation/ide-e2e-20261204/bundle-linux.mjs IN_PROCESS STAGED_RUNTIME 'CrispBASIC IDEs In Process'
+tar -czf crispbasic-ides-in-process-linux-x64.tar.gz 'CrispBASIC IDEs In Process'
+CRISPBASIC_IDE_EDIT=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app 'CrispBASIC IDEs In Process/CrispBASIC SDLIDE' PACKAGE_SDLIDE_RESULT
+CRISPBASIC_IDE_EDIT=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app 'CrispBASIC IDEs In Process/CrispBASIC TouchIDE' PACKAGE_TOUCHIDE_RESULT
+```
+
+The recovery probe injects a failing child launch into a private copy of
+the package, then dismisses the alert, saves an edit and retries Run.
+
+```sh
+CRISPBASIC_IDE_RECOVERY=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app 'CrispBASIC IDEs In Process/CrispBASIC SDLIDE' PACKAGE_RECOVERY_RESULT
+```
+
+Run the debugger, File and Run menu colour, or TouchIDE file-management
+checks against the same archive. The colour check expects an editor
+built with `build-ide.mjs --readable-menus`.
+
+```sh
+CRISPBASIC_IDE_DEBUG=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app 'CrispBASIC IDEs In Process/CrispBASIC SDLIDE' PACKAGE_DEBUG_RESULT
+CRISPBASIC_IDE_UI=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --readable-menus --app 'CrispBASIC IDEs In Process/CrispBASIC SDLIDE' PACKAGE_UI_RESULT
+CRISPBASIC_IDE_FILES=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app 'CrispBASIC IDEs In Process/CrispBASIC TouchIDE' PACKAGE_FILES_RESULT
+```
+
+To exercise the Wayland driver without opening a desktop window, point
+`XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY` at a headless compositor and add
+`--wayland` to a packaged Linux probe. Use a 640 × 500 output for the
+child bitmap comparison when the compositor maximizes application
+windows.
+
+For window-system input, run Weston 13 with
+`--backend=x11 --renderer=pixman --shell=kiosk-shell.so` inside a private
+`xvfb-run -a` session. Use a fresh compositor for each editor. Start the
+packaged launcher with `SDL_VIDEODRIVER=wayland`, unset `DISPLAY` for the
+launcher, and set `CRISPBASIC_IDE_PREVIEW_HOME` to a disposable directory.
+Keep Xvfb's `DISPLAY` for `xdotool` and target the Weston output window.
+This sends input through Weston's seat and works without a desktop
+window. The fixture writes `chained.txt` and `chained.bmp` beside
+`hello.bbc` in the workspace.
+
+For the SDLIDE X11 timing probe, install Python Xlib and Pillow and start
+a fresh private display for each run. Give it a new result directory.
+
+```sh
+xvfb-run -a -s '-screen 0 1280x1024x24 -nolisten tcp' \
+  python3 validation/ide-e2e-20261204/verify-linux-menu.py \
+  'CrispBASIC IDEs In Process' /tmp/sdlide-run-click
+```
+
+Use `--input keyboard` to select Run Program with the menu mnemonic,
+`--expected-menu RESULT/run-menu.png` to require a matching crop, and
+`--wait-hint` to capture the Run hint before launching the program. The
+separate-renderer archive also supports `--reference` to launch its
+pinned SDLIDE source and `--trace` to record compiled renderer requests.
+The trace requires an archive built with the trace-enabled launcher.
+Every mode checks the 640 × 500 child bitmap and SDLIDE's exit status.
+
+When a packaged Linux editor exits and a probe fails, look in
+`NEW_RESULT_DIR/failure` for its exit status, output and any captured
+probe files. The verifier still removes its temporary workspace and
+returns a failing exit status. The Linux preview workflow attempts each
+selected replay even if an earlier replay fails.
+
+The **Compiled desktop IDE previews** workflow also accepts
+`linux_in_process=true` when dispatched for `linux-x64` or `linux-arm64`.
+The selected Linux job builds one archive, checks its checksum and runs
+the relocated SDLIDE recovery and TouchIDE edit probes before uploading
+it. The ARM64 job also runs the relocated SDLIDE debugger probe. The
+default workflow selection builds the separate-renderer preview.
+
 ## Finder previews on macOS
 
 Bundle the compiled editors and locked resources into two ad-hoc signed

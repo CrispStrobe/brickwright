@@ -29,6 +29,8 @@ Usage: crispbasic [options] program.bas
        crispbasic bundle program.bas [--target linux-x64|linux-arm64|linux-armv7|macos-arm64|web]
        crispbasic render capture.vdu [--target linux-x64|linux-arm64|linux-armv7|web]
        crispbasic compile program.bas [--target native|pico|arduino-uno] [--emit-c]
+       crispbasic app check descriptor.json [--json]
+       crispbasic app emit-c descriptor.json --output NEW_DIRECTORY [--json]
        crispbasic debug program.bas [--break LINE] [--commands LIST] [--json]
        crispbasic serve program.html [--port 8080]
        crispbasic --list-targets
@@ -76,6 +78,10 @@ const EXIT = {completed: 0, error: 1, 'host-error': 1, timeout: 124,
 
 async function main() {
     const args = process.argv.slice(2);
+    if (args[0] === 'app') {
+        const {runCompiledAppCli} = await import('../src/compiled-app-cli.mjs');
+        return runCompiledAppCli(args.slice(1), {writeOut, writeError});
+    }
     if (args[0] === 'serve') {
         const {runServeCli} = await import('../src/serve-bundle.mjs');
         return runServeCli(args.slice(1), {writeOut, onServer: server => {

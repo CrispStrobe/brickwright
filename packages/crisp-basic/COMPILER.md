@@ -2,9 +2,10 @@
 
 `crispbasic compile` translates a defined, structured BBC BASIC subset into a
 C translation unit and invokes a real C toolchain. Generated
-programs contain C statements, C functions, and a small support runtime. They do
-not contain the BBCSDL interpreter, tokenized BASIC, an evaluator, or a bytecode
-dispatch loop.
+programs contain C statements, C functions, and a small support runtime.
+Both WASM targets accept tokenized `.bbc` input through the CLI. Code
+generation uses the decoded listing. Programs that read their own definition
+records also carry the original bytes as read-only data.
 
 The established C99 profile is described below. Small systems also have an
 explicit checked-integer C89 profile. The [compilation target guide](COMPILATION-TARGETS.md)
@@ -1048,8 +1049,8 @@ integer-conversion rules feed this same signed-32 mapping.
 
 ### PAGE and HIMEM (hosted memory profile 1)
 
-`PAGE` and `HIMEM` reads and `HIMEM = expression` compile only for the
-native target with `native-bbcsdl` numbers. A program that uses them reserves
+On the native target with `native-bbcsdl` numbers, a program that uses
+`PAGE`, `HIMEM` or `HIMEM = expression` reserves
 an address range for itself without access rights. Its layout follows the
 pinned SDL interpreter: `PAGE` is the base plus `&31C00`, `HIMEM` starts at
 `PAGE + &2000000`, and the range is `&100000000` bytes on 64-bit hosts and
@@ -1066,12 +1067,96 @@ as a 32-bit offset from the base, as the interpreter's `heapptr` is.
 
 The compiled program's variables, arrays and strings live in host storage
 outside the range, so `END` equals `PAGE` and lowering `HIMEM` does not limit
-them. Two reference results therefore do not carry over: a request just
-above `PAGE` that would cut into the interpreter's own program and heap, and
-a later `DIM` that would exceed the lowered `HIMEM` (error 11, `DIM space`, in
-the reference). Both succeed in compiled code. `PAGE =`, `LOMEM`, `TOP`, `END` as a value, indirection and
-every other route refuse with `unsupported-memory-profile` or their earlier
-diagnostic. Evidence: [validation/ide-himem-20261204](validation/ide-himem-20261204/README.md).
+them. A request at or above `PAGE + 512` can therefore fit even when the
+interpreter's program and heap would occupy that space. The native raw-memory
+runtime adds allocations and indirection inside the reserved region.
+[Native PAGE and HIMEM evidence](validation/ide-himem-20261204/README.md)
+
+### WASM memory profile
+
+On `wasm32-wasi` and `wasm32-brickwright`, profile 2 gives the compiled
+program logical BASIC addresses. `PAGE` is `&31C00`, `HIMEM` starts at
+`PAGE + &2000000`, and `HIMEM =` aligns down to four bytes. Its range is
+`PAGE + 512` through `&3000000`. The generated program keeps its C heap,
+stack and arrays in its existing linear-memory budget.
+
+Unary `!` reads or writes `@%` and `A%` through `Z%` by their aligned word
+addresses. With the SDL web graphics host, `PTR(@dir$)` addresses a
+256-byte slot for unary `$`, while `^@dir$ + 4` addresses its length word.
+Writing bytes and updating the descriptor length are separate operations.
+The read-only `!332` slot yields the logical string accumulator address.
+Literal `]332` combines it with the adjacent logical line-buffer address.
+A guarded `IF EVAL(...) v$ = $(address)` can read the tokenised text from
+the accumulator after an evaluation that left it intact.
+`LOCAL $$address` inside a procedure or function can save that snapshot
+when the address is the logical accumulator base. A normal return restores
+the caller's snapshot, including after a timer interrupts a guarded read.
+
+`^lines$(index)` gives the logical address of an eight-byte string-array
+descriptor. Assign the payload word directly from another descriptor or
+clear it with zero. Read or write the length word at offset four. These
+assignments support the shifts used when the editors insert or delete lines.
+[String-array descriptor contract](validation/ide-memory-20261204/README.md#wasm-string-array-descriptors)
+
+For tokenized input, `PTR(PROCname)` can address a parameterless definition
+in the original program. Unary `$` reads its preserved bytes up to the
+next carriage return. TouchIDE uses this to write the records that seed a
+new binary file.
+[Binary save evidence](validation/ide-rest-20261204/README.md#wasm-binary-save-template)
+
+`PTR(string$)` addresses the currently stored string bytes on both WASM
+targets. Read one byte with `?` or a signed little-endian word with `!`.
+A view expires when the last compiled reference to that string is released.
+Word reads fill their high bytes with zeros when the read reaches the end
+of a string. Byte writes through `?` can change bytes within the current
+string length. A write to the end or beyond raises BASIC error 8. Ordinary
+string assignment keeps an independent value. TouchIDE and SDLIDE read
+line numbers from tokenized records this way, and TouchIDE uses byte writes
+to renumber a line.
+[WASM string byte view evidence](validation/ide-memory-20261204/README.md#wasm-string-byte-views)
+
+`$^byteArray&(index)` reads up to a carriage return or the end of the
+array. With managed file I/O, `INPUT#` can store a string and its trailing
+carriage return at this address. If the record and terminator would exceed
+the array, BASIC error 8 leaves the destination bytes intact. File commands
+that open or delete managed files accept both a relative name and its
+absolute `/workspace/` spelling.
+
+`SYS("SDL_malloc")` and `SYS("SDL_free")` return numeric handles on both
+WASM targets. `SYS handle, argument` calls the same program-owned heap as
+the named forms. Use `DIM(s{})` to obtain the packed byte size of a
+structure format. [WASM SDL allocation](validation/ide-memory-20261204/README.md#wasm-sdl-allocation)
+
+`s{}` and `PTR(s{})` yield a logical data address. `PTR(s{}) = address`
+rebinds a whole named structure to an in-bounds BASIC structure span, an
+SDL allocation, or zero. A null pointer retains the structure format.
+SDL allocations support numeric members.
+[WASM numeric structure views](validation/ide-memory-20261204/README.md#wasm-numeric-structure-views)
+
+`DIM p%% DIM(s{}) + 2` allocates a zeroed BASIC block for a packed
+structure. The padding is optional and must be an integer literal.
+BASIC-owned views support managed string members and share field values
+when rebound to the same block offsets. The block survives the procedure
+or function that allocated it. The literal read `!340` yields logical
+`PAGE`, which dialog code uses to reconstruct its record addresses.
+
+Compiled WASM supports `^FNname()`, `^PROCname`, indirect `FN(p)` and
+`PROC(p)`, and routine references passed to scalar `RETURN` parameters.
+A routine slot and its definition value are distinct handles. A
+definition value read from a `%%` variable or structure member uses
+`FN(^field%%)` or `PROC(^field%%)`. Indirect calls dispatch through the
+compiled routine table. Clearing an installed library by raising
+`HIMEM` invalidates its handles.
+
+On both WASM targets, `PTR(a())` identifies a live named array and
+`PTR(b()) = address` shares its element storage with an array of the
+same type. Passing a whole array to a scalar `RETURN` parameter lets
+a routine read and replace that binding. Zero clears a binding and
+one denotes an undimensioned `LOCAL` marker. Handles expire when the last
+binding releases their storage. These handles identify compiler-owned
+arrays, while `^a$(i%)` identifies an individual string descriptor.
+
+[WASM memory contract and evidence](validation/ide-memory-20261204/README.md#wasm-memory-profile)
 
 ## Refusals and current boundaries
 
@@ -1096,6 +1181,86 @@ The hosted compiler implements a subset of [run-time EVAL](validation/ide-eval-2
 [raw memory](validation/ide-memory-20261204/README.md), [SYS calls](validation/ide-sys-20261204/README.md),
 [OS commands](validation/ide-oscmd-20261204/README.md) and [CHAIN/RUN](validation/ide-chain-20261204/README.md).
 Each linked contract identifies the required target, options and supported operations.
+On both WASM targets, `EVAL` uses the browser graphics host for the
+supported `@` values. `CALL` can sort bounded slices of BASIC arrays
+through `@fn%(14)` and `@fn%(15)`, including the initializer from the
+locked `sortlib`. [Sort and lookup contract](validation/ide-rest-20261204/README.md#wasm-directory-sort-and-eval)
+Both WASM targets also support literal probes for 37 IDE symbols absent from
+the pinned SDL web interpreter. The lookup returns zero and a direct call
+raises error 51 before evaluating its arguments. [Supported names and behavior](validation/ide-sys-20261204/README.md#absent-ide-symbols-on-wasm)
+With an SDL web renderer at revision 7 or later, both WASM targets can read and
+assign the signed display offsets `@ox%` and `@oy%`. [Display origin](docs/compiled-graphics-abi.md#sdl-web-display-origin-revision-7-operations-5556)
+Revision 8 adds reads of the renderer's `@hwo%`, the literal
+`SYS "SDL_CloseAudioDevice", @hwo%, @memhdc%` close and
+`@hwo% = 0`. [Audio device](docs/compiled-graphics-abi.md#sdl-web-audio-device-revision-8-operations-5759)
+Revision 9 adds reads and assignments for `@panx%`, `@pany%` and
+`@zoom%`. [Pan and zoom](docs/compiled-graphics-abi.md#sdl-web-pan-and-zoom-revision-9-operations-6061)
+Revision 10 adds the window flags and fullscreen statements used by
+TouchIDE, plus selected VDU fields with assignment and `LOCAL`.
+[Window controls and VDU fields](docs/compiled-graphics-abi.md#sdl-web-window-controls-and-vdu-fields-revision-10-operations-6265)
+Revision 11 supports `CHAIN name$` and `RUN name$` on both WASM targets.
+The SDL renderer loads a tokenized BASIC file from its virtual filesystem.
+[Browser handoff contract](docs/compiled-graphics-abi.md#chain-through-the-sdl-web-renderer-revision-11-operation-66)
+Revision 12 adds SDLIDE's browser window title, 64-bit performance counter
+and render-scale quality hint. [SDLIDE startup calls](docs/compiled-graphics-abi.md#sdlide-web-startup-calls-revision-12-operations-6769)
+Revision 13 adds aligned palette words through `!@hpal%` and
+`@hpal%!offset`, plus selected read-only VDU bytes.
+[Palette and VDU status](docs/compiled-graphics-abi.md#sdl-web-palette-and-vdu-status-revision-13-operations-7072)
+Revision 14 calls the SDL web backend for `SDL_CaptureMouse`. The two
+clipboard status calls reproduce the pinned BBCSDL web results in compiled
+code. [Mouse capture and clipboard status](docs/compiled-graphics-abi.md#sdl-web-mouse-capture-and-clipboard-status)
+
+SDLIDE's synthetic key routine can read the SDL keyboard queue cursors and
+stage a byte through the logical keyboard buffer. Advancing the write
+cursor appends the byte to the renderer queue. [Synthetic keyboard input](docs/compiled-graphics-abi.md#synthetic-keyboard-input-revision-18-operations-7879)
+
+Revision 19 supports `LOCAL @char.x%` and `LOCAL @char.y%` for
+message boxes and nested routines. The renderer keeps the saved
+character dimensions until BASIC restores or discards the scope.
+[Character metric scopes](docs/compiled-graphics-abi.md#character-metric-scopes-revision-19-operation-81)
+
+Revision 20 supports `DIM saved{} = @vdu{}`, `saved{} = @vdu{}`
+and `@vdu{} = saved{}` on both WASM targets. A saved VDU record stays
+in the renderer, where it can retain the original TrueType font.
+[VDU snapshots](docs/compiled-graphics-abi.md#vdu-snapshots-revision-20-operation-82)
+
+Revision 21 adds the SDLIDE message box's fixed-size `SYS "SDL_memcpy"`
+transfers for the first 16 palette entries and the active clipping rectangle.
+Both WASM targets also support presence checks and zero assignments for
+`@vdu.hf%` and `@vdu.hr%`.
+[VDU regions](docs/compiled-graphics-abi.md#vdu-regions-revision-21-operations-8385)
+
+Revision 22 supports reading `@vdu%!0` and `@vdu%!4` for the
+graphics origin in the SDLIDE dialog mouse handler.
+[Window and VDU fields](docs/compiled-graphics-abi.md#sdl-web-window-controls-and-vdu-fields-revision-10-operations-6265)
+
+Revision 23 admits the six SDL blend arguments to
+`SYS "SDL_ComposeCustomBlendMode"` and the active-font form of
+`SYS "TTF_SizeUTF8", @vdu.hf%, text$, ^width%, ^height%`.
+The sizing form accepts `TO status%` and copies dimensions on success.
+The pinned browser interpreter's `SYS("TTF_SizeUTF8")` probe still
+returns zero. The compiled statement uses a dedicated renderer request.
+[SDL text preparation](docs/compiled-graphics-abi.md#sdl-text-preparation-revision-23-operations-8687)
+
+Revision 24 supports the named `TTF_RenderUTF8_Blended` and
+`TTF_RenderUTF8_Shaded` forms with the active font. The renderer returns
+a surface ticket. `SDL_CreateTextureFromSurface`, `SDL_QueryTexture`,
+`SDL_SetTextureBlendMode`, `SDL_RenderCopy`, `SDL_FreeSurface` and
+`SDL_DestroyTexture` use the corresponding renderer tickets and copy
+BASIC rectangle fields by value. These forms let unchanged SDLIDE
+emit C for both browser targets.
+[SDL text surfaces and textures](docs/compiled-graphics-abi.md#sdl-text-surfaces-and-textures-revision-24-operations-8889)
+
+Compiled code may save the four cursor references
+`^@vdu.l.x%`, `^@vdu.l.y%`, `^@vdu.c.x%` and `^@vdu.c.y%`
+in integer variables and access them through word indirection.
+Those references route through the VDU field mailbox. A
+read of `@vdu%?64` returns the graphics colour word's low byte.
+
+Revision 15 compares a numeric expression with `@hwnd%` using `=` or `<>`.
+The renderer returns a BASIC Boolean and keeps the address in its own memory.
+[Window identity comparison](docs/compiled-graphics-abi.md#sdl-web-window-identity-comparison)
+
 The native memory profile accepts inline `OPT` and `NOP` in a single
 physical record. For multi-record assembly, select `--assembler nmos6502`,
 `--assembler w65c02` or `--assembler z80` on either compiled WASM target.
