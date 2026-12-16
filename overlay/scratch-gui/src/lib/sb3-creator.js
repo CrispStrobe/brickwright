@@ -7222,13 +7222,27 @@ class SB3Creator {
             block[id].inputs.VALUE = val(match[1]);
             return ret(block);
         }
-        if ((match = /^connect\s+technic\s+(mk40|cada)\s+via\s+(circuit|esp32|ipad)\s*$/i.exec(line))) {
+        if ((match = /^connect\s+technic\s+(mk40|cada|servo360)\s+via\s+(circuit|esp32|ipad)\s*$/i.exec(line))) {
             const { id, block } = cmd('technic_connect');
             block[id].fields.PROFILE = [match[1].toLowerCase(), null];
             block[id].fields.ROUTE = [match[2].toLowerCase(), null];
             return ret(block);
         }
         if (/^stop\s+technic\s+motors\s*$/i.test(line)) return ret(cmd('technic_stop').block);
+        if ((match = matchTopLevel(line, /^spin\s+servo\s+(.+?)\s+at\s+(.+?)\s*%\s+for\s+(.+?)\s+seconds$/i))) {
+            const { id, block } = cmd('technic_spinservo');
+            block[id].inputs.SERVO = val(match[1]);
+            block[id].inputs.SPEED = val(match[2]);
+            block[id].inputs.SECONDS = val(match[3]);
+            return ret(block);
+        }
+        if ((match = matchTopLevel(line, /^drive\s+servo\s+robot\s+left\s+(.+?)\s*%\s+right\s+(.+?)\s*%\s+for\s+(.+?)\s+seconds$/i))) {
+            const { id, block } = cmd('technic_driverobot');
+            block[id].inputs.LEFT = val(match[1]);
+            block[id].inputs.RIGHT = val(match[2]);
+            block[id].inputs.SECONDS = val(match[3]);
+            return ret(block);
+        }
         if ((match = matchTopLevel(line, /^technic\s+outputs\s+(.+?)\s*,\s*(.+?)\s*,\s*(.+?)\s*,\s*(.+?)\s*,\s*(.+?)\s+for\s+(.+?)\s+seconds\s*$/i))) {
             const { id, block } = cmd('technic_drive');
             ['A', 'B', 'C', 'D', 'E', 'SECONDS'].forEach((field, index) => {
@@ -10386,6 +10400,8 @@ class SB3Creator {
             case 'rf24_motor': return line(`set rf24 receiver motor direction to ${v('VALUE')}`);
             case 'technic_connect': return line(`connect technic ${f('PROFILE')} via ${f('ROUTE')}`);
             case 'technic_stop': return line('stop technic motors');
+            case 'technic_spinservo': return line(`spin servo ${v('SERVO')} at ${v('SPEED')}% for ${v('SECONDS')} seconds`);
+            case 'technic_driverobot': return line(`drive servo robot left ${v('LEFT')}% right ${v('RIGHT')}% for ${v('SECONDS')} seconds`);
             case 'technic_testir': return line(`test technic infrared circuit for ${v('SECONDS')} seconds`);
             case 'technic_drive': return line(`technic outputs ${['A', 'B', 'C', 'D', 'E'].map(v).join(', ')} for ${v('SECONDS')} seconds`);
             case 'bwgpio_setpin': return line(`set pin ${f('PIN')} to ${v('VALUE')}`);

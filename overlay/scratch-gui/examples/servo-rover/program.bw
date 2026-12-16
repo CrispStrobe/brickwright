@@ -1,0 +1,8 @@
+SPRITE Rover:
+  WHEN flag clicked:
+    REPEAT 4:
+      drive servo robot left 40% right 40% for 1 seconds
+      wait 0.2 seconds
+      drive servo robot left 30% right -30% for 0.5 seconds
+      wait 0.2 seconds
+    stop technic motors

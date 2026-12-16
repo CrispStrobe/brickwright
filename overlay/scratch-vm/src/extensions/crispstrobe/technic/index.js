@@ -4,6 +4,8 @@ const Cast = require('../../../util/cast');
 
 const axes = ['A', 'B', 'C', 'D', 'E'];
 const neutral = 'HHHHH';
+const profileCounts = {mk40: 4, cada: 5, servo360: 2};
+const percent = value => Math.max(-100, Math.min(100, Cast.toNumber(value)));
 const pinsByBoard = {
     'esp32-s3': Array.from({length: 10}, (_, i) => `gpio${i + 4}`),
     esp32: [4, 5, 13, 14, 16, 17, 18, 19, 21, 22].map(pin => `gpio${pin}`),
@@ -44,12 +46,28 @@ class Technic {
                     }},
                 {opcode: 'testir', blockType: BlockType.COMMAND, text: 'test Technic infrared circuit for [SECONDS] seconds',
                     arguments: {SECONDS: {type: ArgumentType.NUMBER, defaultValue: 0.25}}},
+                {opcode: 'spinservo', blockType: BlockType.COMMAND, text: 'spin servo [SERVO] at [SPEED] % for [SECONDS] seconds',
+                    arguments: {
+                        SERVO: {type: ArgumentType.STRING, defaultValue: 'left-wheel'},
+                        SPEED: {type: ArgumentType.NUMBER, defaultValue: 40},
+                        SECONDS: {type: ArgumentType.NUMBER, defaultValue: 1}
+                    }},
+                {opcode: 'driverobot', blockType: BlockType.COMMAND, text: 'drive servo robot left [LEFT] % right [RIGHT] % for [SECONDS] seconds',
+                    arguments: {
+                        LEFT: {type: ArgumentType.NUMBER, defaultValue: 40},
+                        RIGHT: {type: ArgumentType.NUMBER, defaultValue: 40},
+                        SECONDS: {type: ArgumentType.NUMBER, defaultValue: 1}
+                    }},
                 {opcode: 'stop', blockType: BlockType.COMMAND, text: 'stop Technic motors'}
             ],
             menus: {
                 profiles: {
                     acceptReporters: false,
-                    items: [{text: 'Mould King 4.0', value: 'mk40'}, {text: 'CaDA handsets', value: 'cada'}]
+                    items: [
+                        {text: 'Mould King 4.0', value: 'mk40'},
+                        {text: 'CaDA handsets', value: 'cada'},
+                        {text: '360° servo rover', value: 'servo360'}
+                    ]
                 },
                 routes: {
                     acceptReporters: false,
@@ -64,11 +82,14 @@ class Technic {
     }
 
     async connect ({PROFILE, ROUTE}) {
-        if (!['mk40', 'cada'].includes(PROFILE) || !['circuit', 'esp32', 'ipad'].includes(ROUTE)) {
+        if (!Object.hasOwn(profileCounts, PROFILE) || !['circuit', 'esp32', 'ipad'].includes(ROUTE)) {
             throw new Error('Choose a Technic profile and connection.');
         }
         if (ROUTE === 'ipad' && PROFILE !== 'mk40') {
             throw new Error('The iPad Bluetooth route supports Mould King 4.0.');
+        }
+        if (PROFILE === 'servo360' && ROUTE !== 'esp32') {
+            throw new Error('Choose the ESP32 Wi-Fi bridge for a hardware servo rover. Use the rover blocks directly in Circuit.');
         }
         const stopping = this.stop();
         const generation = this.generation;
@@ -109,7 +130,7 @@ class Technic {
                 previous = command;
             };
         }
-        const connection = {send, count: PROFILE === 'mk40' ? 4 : 5};
+        const connection = {send, profile: PROFILE, count: profileCounts[PROFILE]};
         if (generation !== this.generation) return;
         await this.queue(connection, neutral.slice(0, connection.count));
         if (generation === this.generation) this.connection = connection;
@@ -187,9 +208,58 @@ class Technic {
         }
     }
 
+    spinservo (args) {
+        const id = Cast.toString(args.SERVO);
+        if (this.connection?.profile === 'servo360') {
+            if (id === 'left-wheel') return this.driverobot({LEFT: args.SPEED, RIGHT: 0, SECONDS: args.SECONDS});
+            if (id === 'right-wheel') return this.driverobot({LEFT: 0, RIGHT: args.SPEED, SECONDS: args.SECONDS});
+            throw new Error('Choose left-wheel or right-wheel for the hardware servo rover.');
+        }
+        // The right wheel is mounted opposite to the left on the rover.
+        return this.spinServos([[id, id === 'right-wheel' ? -percent(args.SPEED) : args.SPEED]], args.SECONDS);
+    }
+
+    driverobot (args) {
+        if (this.connection?.profile === 'servo360') {
+            return this.drive({A: Math.round(percent(args.LEFT) * 7 / 100),
+                B: Math.round(percent(args.RIGHT) * 7 / 100), SECONDS: args.SECONDS});
+        }
+        // The two wheels are mounted on opposite sides of the chassis.
+        return this.spinServos([['left-wheel', args.LEFT], ['right-wheel', -Cast.toNumber(args.RIGHT)]], args.SECONDS);
+    }
+
+    async spinServos (commands, seconds) {
+        const board = this.runtime.circuitBoard;
+        const servos = board?.getParts?.() || [];
+        if (!board?.setDeviceControl || !commands.every(([id]) => servos.some(part =>
+            part.id === id && part.kind === 'servo' && part.params?.mode === 'continuous'))) {
+            throw new Error('Connect a continuous-rotation servo on the circuit.');
+        }
+        const stopping = this.stop();
+        const generation = this.generation;
+        await stopping;
+        const duration = Math.max(0, Math.min(10, Cast.toNumber(seconds))) * 1000;
+        if (generation !== this.generation || !duration) return;
+
+        await new Promise(resolve => {
+            const finish = () => {
+                clearTimeout(timer);
+                this.stopServo = null;
+                for (const [id] of commands) board.setDeviceControl(id, 'speed', 0);
+                resolve();
+            };
+            const timer = setTimeout(finish, duration);
+            this.stopServo = finish;
+            for (const [id, speed] of commands) {
+                board.setDeviceControl(id, 'speed', percent(speed));
+            }
+        });
+    }
+
     async stop () {
         this.generation++;
         this.motion = null;
+        this.stopServo?.();
         const stopIr = this.stopIr;
         this.stopIr = null;
         if (stopIr) stopIr();

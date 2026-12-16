@@ -7,6 +7,11 @@ namespace technic {
 constexpr size_t axisCount = 5;
 constexpr uint32_t timeoutMs = 400;
 
+inline uint32_t servoDuty(int axis, int neutralUs) {
+    const int pulseUs = neutralUs + axis * 350 / 7;
+    return (static_cast<uint32_t>(pulseUs) * 16384UL + 10000UL) / 20000UL;
+}
+
 struct Command {
     int8_t axes[axisCount]{};
     uint32_t receivedAt = 0;

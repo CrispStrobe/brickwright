@@ -9,6 +9,12 @@ int main() {
     assert(!technic::decode("A PH", 4, 4, command));
     assert(!technic::decode("HHHHH", 5, 4, command));
     assert(technic::decode("HHHHO", 5, 5, command));
+    assert(technic::decode("KF", 2, 2, command));
+    assert(command.axes[0] == 3 && command.axes[1] == -2 && command.axes[2] == 0);
+    assert(technic::servoDuty(0, 1500) == 1229);
+    assert(technic::servoDuty(7, 1500) == 1516);
+    assert(technic::servoDuty(-7, 1500) == 942);
+    assert(technic::decode("HHHHO", 5, 5, command));
 
     technic::MotorState state;
     command.receivedAt = UINT32_MAX - 100;

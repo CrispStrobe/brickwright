@@ -6,6 +6,7 @@ pub async fn technic_bridge(profile: String, command: Option<String>) -> Result<
     let count = match profile.as_str() {
         "mk40" => 4,
         "cada" => 5,
+        "servo360" => 2,
         _ => return Err("Unknown Technic bridge profile.".into()),
     };
     let client = reqwest::Client::builder()
@@ -50,7 +51,7 @@ pub async fn technic_bridge(profile: String, command: Option<String>) -> Result<
     {
         return Err("The ESP32 bridge is running a different profile.".into());
     }
-    if profile == "cada" {
+    if profile != "mk40" {
         return Ok(());
     }
 

@@ -8,10 +8,17 @@
 #include "commands.h"
 #include "page.h"
 
-// The default build targets MK 4.0. Select the CaDA handset bridge at compile time.
+// The default build targets MK 4.0. Select a wired profile at compile time.
 #ifndef TECHNIC_CADA_CONTACTS
 #define TECHNIC_CADA_CONTACTS 0
 #endif
+#ifndef TECHNIC_SERVO_ROVER
+#define TECHNIC_SERVO_ROVER 0
+#endif
+#if TECHNIC_CADA_CONTACTS && TECHNIC_SERVO_ROVER
+#error Select one Technic output profile
+#endif
+#define TECHNIC_MK40 (!TECHNIC_CADA_CONTACTS && !TECHNIC_SERVO_ROVER)
 
 #if TECHNIC_CADA_CONTACTS
 // ESP32-S3 DevKitC-1 GPIO pairs, positive then negative. Each pin drives
@@ -20,11 +27,28 @@ constexpr uint8_t contacts[technic::axisCount][2] = {
     {4, 5}, {6, 7}, {8, 9}, {10, 11}, {12, 13}
 };
 constexpr size_t outputCount = technic::axisCount;
+constexpr char profile[] = "cada";
+#elif TECHNIC_SERVO_ROVER
+#ifndef TECHNIC_LEFT_NEUTRAL_US
+#define TECHNIC_LEFT_NEUTRAL_US 1500
+#endif
+#ifndef TECHNIC_RIGHT_NEUTRAL_US
+#define TECHNIC_RIGHT_NEUTRAL_US 1500
+#endif
+constexpr uint8_t leftServoPin = 18;
+constexpr uint8_t rightServoPin = 21;
+constexpr size_t outputCount = 2;
+constexpr char profile[] = "servo360";
+static_assert(TECHNIC_LEFT_NEUTRAL_US >= 1350 && TECHNIC_LEFT_NEUTRAL_US <= 1650,
+              "Left neutral must keep both pulse endpoints in range");
+static_assert(TECHNIC_RIGHT_NEUTRAL_US >= 1350 && TECHNIC_RIGHT_NEUTRAL_US <= 1650,
+              "Right neutral must keep both pulse endpoints in range");
 #else
 #include <NimBLEDevice.h>
 #include <MouldKingino.h>
 MouldKing40 mouldKing;
 constexpr size_t outputCount = 4;
+constexpr char profile[] = "mk40";
 #endif
 
 WebServer server(80);
@@ -41,6 +65,9 @@ void applyOutputs(const technic::Command &command) {
         if (value >= 0) digitalWrite(contacts[i][1], LOW);
         if (value != 0) digitalWrite(contacts[i][value < 0], HIGH);
     }
+#elif TECHNIC_SERVO_ROVER
+    ledcWrite(leftServoPin, technic::servoDuty(command.axes[0], TECHNIC_LEFT_NEUTRAL_US));
+    ledcWrite(rightServoPin, technic::servoDuty(-command.axes[1], TECHNIC_RIGHT_NEUTRAL_US));
 #else
     for (size_t i = 0; i < outputCount; ++i) {
         mouldKing.updateMotorOutput(i, command.axes[i] / 7.0f);
@@ -63,7 +90,7 @@ bool isControlRequest() {
 }
 
 void requestBind() {
-#if !TECHNIC_CADA_CONTACTS
+#if TECHNIC_MK40
     RadioState state = radioState.load();
     if (state == RadioState::idle || state == RadioState::ready) {
         radioState.compare_exchange_strong(state, RadioState::bindRequested);
@@ -131,7 +158,7 @@ void setupNetwork() {
     });
     server.on("/profile", HTTP_GET, [] {
         if (!isLocalRequest()) return;
-        server.send(200, "text/plain", TECHNIC_CADA_CONTACTS ? "cada" : "mk40");
+        server.send(200, "text/plain", profile);
     });
     server.on("/ready", HTTP_GET, [] {
         if (isLocalRequest()) {
@@ -140,17 +167,17 @@ void setupNetwork() {
     });
     server.on("/bind", HTTP_POST, [] {
         if (!isControlRequest()) return;
-#if TECHNIC_CADA_CONTACTS
-        server.send(404);
-#else
+#if TECHNIC_MK40
         requestBind();
         server.send(202);
+#else
+        server.send(404);
 #endif
     });
     server.on("/drive", HTTP_POST, [] {
         if (!isControlRequest()) return;
         if (radioState != RadioState::ready) {
-            server.send(409, "text/plain", "Bind the MK 4.0 box first");
+            server.send(409, "text/plain", "Technic outputs are not ready");
             return;
         }
 
@@ -181,6 +208,13 @@ void setup() {
         }
     }
     radioState = RadioState::ready;
+#elif TECHNIC_SERVO_ROVER
+    if (!ledcAttach(leftServoPin, 50, 14) || !ledcAttach(rightServoPin, 50, 14)) {
+        Serial.println("Could not start the servo PWM outputs");
+        return;
+    }
+    applyOutputs(motors.output());
+    radioState = RadioState::ready;
 #else
     NimBLEDevice::init("");
     NimBLEDevice::getAdvertising()->setConnectableMode(BLE_GAP_CONN_MODE_NON);
@@ -194,7 +228,7 @@ void loop() {
         delay(10);
         return;
     }
-#if !TECHNIC_CADA_CONTACTS
+#if TECHNIC_MK40
     RadioState pending = RadioState::bindRequested;
     if (radioState.compare_exchange_strong(pending, RadioState::binding)) {
         if (motors.update(nullptr, false, millis())) applyOutputs(motors.output());

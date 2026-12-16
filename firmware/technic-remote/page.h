@@ -167,6 +167,12 @@ const char controlPage[] PROGMEM = R"HTML(<!doctype html>
       count = axes.length;
       axes.forEach(addAxis);
       enable('Hold a button to operate the handset.');
+    } else if (profile === 'servo360') {
+      const wheels = ['Left wheel', 'Right wheel'].map(wheel => [wheel, 'Forward', 'Reverse']);
+      count = wheels.length;
+      wheels.forEach(addAxis);
+      document.querySelector('#power').hidden = false;
+      enable('Hold the wheel controls to drive the servo rover.');
     } else if (profile === 'mk40') {
       const axes = ['A', 'B', 'C', 'D'].map(port => ['Port ' + port, 'Forward', 'Reverse']);
       count = axes.length;

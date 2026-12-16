@@ -116,6 +116,45 @@ test('the IR test block round-trips and leaves its simulated emitter low', async
     }
 });
 
+test('continuous servo blocks round-trip and stop the mirrored rover wheels on every bench', async () => {
+    const creator = new SB3Creator();
+    const program = await readFile(example('servo-rover/program.bw'), 'utf8');
+    creator.parse(`${program}    spin servo "left-wheel" at 25% for 0.1 seconds\n`);
+    const rebuilt = new SB3Creator();
+    rebuilt.parse(creator.decompile());
+    assert.deepEqual(projectOpcodes(rebuilt).map(block => block.opcode), projectOpcodes(creator).map(block => block.opcode));
+    assert.ok(projectOpcodes(rebuilt).some(block => block.opcode === 'technic_driverobot'));
+    assert.ok(projectOpcodes(rebuilt).some(block => block.opcode === 'technic_spinservo'));
+
+    const {Circuit} = await loadCircuitModel(new URL('..', import.meta.url).pathname);
+    for (const device of ['pico', 'arduino-uno', 'esp32', 'esp32-s3']) {
+        const data = JSON.parse(await readFile(example(`servo-rover/circuit.${device}.json`), 'utf8'));
+        const circuit = Circuit.fromJSON(data);
+        assert.equal(circuit.netlistError || '', '', device);
+        circuit.setPower(true);
+        const board = circuit.board;
+        const runtime = Object.assign(new EventEmitter(), {circuitBoard: board});
+        const technic = new Technic(runtime);
+        const drive = technic.driverobot({LEFT: 40, RIGHT: 40, SECONDS: 1});
+        await new Promise(resolve => setImmediate(resolve));
+        const left = board.getDeviceState('left-wheel');
+        const right = board.getDeviceState('right-wheel');
+        assert.deepEqual([left.speed, right.speed], [40, -40], device);
+        circuit.advanceTo(board.timeNs + 500_000_000n);
+        assert.ok(left.actualAngle > 0 && right.actualAngle > 180, device);
+        runtime.emit('PROJECT_STOP_ALL');
+        await drive;
+        assert.deepEqual([left.speed, right.speed], [0, 0], device);
+
+        const single = technic.spinservo({SERVO: 'left-wheel', SPEED: -120, SECONDS: 1});
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual([left.speed, right.speed], [-100, 0], device);
+        await technic.stop();
+        await single;
+        assert.deepEqual([left.speed, right.speed], [0, 0], device);
+    }
+});
+
 test('ESP32 extension route binds and sends a neutral motor frame through the native command', async () => {
     const calls = [];
     const savedWindow = globalThis.window;
@@ -126,6 +165,31 @@ test('ESP32 extension route binds and sends a neutral motor frame through the na
         await ext.drive({A: 3, D: -1, E: 7, SECONDS: 0.02});
         assertRadioMotion(calls.map(call => call.command), [null, 'HHHH', 'HHHH']);
         assert.ok(calls.every(call => call.method === 'technic_bridge' && call.profile === 'mk40'));
+    } finally {
+        if (savedWindow === undefined) delete globalThis.window;
+        else globalThis.window = savedWindow;
+    }
+});
+
+test('servo rover Pseudocode can drive the two-channel ESP32 bridge and stop', async () => {
+    const creator = new SB3Creator();
+    creator.parse('SPRITE Rover:\n  WHEN flag clicked:\n    connect technic servo360 via esp32\n' +
+        '    drive servo robot left 40% right -30% for 0.02 seconds\n');
+    const [connect] = projectOpcodes(creator);
+    assert.deepEqual(connect.fields, {PROFILE: ['servo360', null], ROUTE: ['esp32', null]});
+
+    const calls = [];
+    const savedWindow = globalThis.window;
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, args) => calls.push({method, ...args})}}};
+    try {
+        const ext = new Technic(new EventEmitter());
+        await ext.connect({PROFILE: 'servo360', ROUTE: 'esp32'});
+        await ext.driverobot({LEFT: 40, RIGHT: -30, SECONDS: 0.02});
+        const commands = calls.map(call => call.command);
+        assert.deepEqual(commands.slice(0, 3), [null, 'HH', 'HH']);
+        assert.equal(commands.at(-1), 'HH');
+        assert.ok(commands.length > 4 && commands.slice(3, -1).every(command => command === 'KF'));
+        assert.ok(calls.every(call => call.method === 'technic_bridge' && call.profile === 'servo360'));
     } finally {
         if (savedWindow === undefined) delete globalThis.window;
         else globalThis.window = savedWindow;

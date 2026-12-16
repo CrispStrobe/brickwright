@@ -3,7 +3,8 @@
 The ESP32 serves a local remote-control page to iPad Safari. Build one profile
 per board. The Mould King profile sends radio commands to the original battery
 box. The CaDA profile drives isolated switches on the original handsets so the
-handsets still transmit using their original protocols.
+handsets still transmit using their original protocols. The 360° servo rover
+profile sends wired PWM pulses to two continuous-rotation servos.
 
 ## Stock electronics
 
@@ -93,6 +94,26 @@ arduino-cli compile --fqbn esp32:esp32:esp32s3 \
   --build-property 'compiler.cpp.extra_flags=-DTECHNIC_CADA_CONTACTS=1' firmware/technic-remote
 ```
 
+For two orange three-wire 360° servos, connect left signal to GPIO18 and
+right signal to GPIO21. Supply regulated 5 V to the servos and connect the
+ESP32 ground to the servo supply ground. Verify the plug pinout before
+powering the servos.
+
+```sh
+arduino-cli compile --fqbn esp32:esp32:esp32s3 \
+  --build-property 'compiler.cpp.extra_flags=-DTECHNIC_SERVO_ROVER=1' firmware/technic-remote
+```
+
+The rover uses the [Arduino-ESP32 LEDC API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/ledc.html)
+from Arduino core 3.x on the ESP32 and ESP32-S3. With wheels raised, trim each
+stop pulse using `TECHNIC_LEFT_NEUTRAL_US` and `TECHNIC_RIGHT_NEUTRAL_US`
+compiler flags. Both start at 1500 µs. A request timeout of 400 ms sends
+neutral to both servos. Connect in the Brickwright app with
+`connect technic servo360 via esp32`, or use the wheel buttons in Safari.
+The [desktop Python example](examples/servo-rover-wifi.py) drives the same
+rover over Wi-Fi while refreshing the motion command. The gallery includes a
+[Pseudocode program for the bridge](../../overlay/scratch-gui/examples/servo-rover/program-wifi.bw).
+
 To flash the ESP32, use the same compile command with `--upload --port PORT`
 and substitute the board’s USB serial port for `PORT`.
 
@@ -140,7 +161,8 @@ A client on the bridge Wi-Fi can send a full motor vector over HTTP. Include
 `/ready` for `yes` before sending commands. POST `/drive` with a
 `text/plain` body. Each axis is one ASCII character from `A` (−7)
 through `H` (0) to `O` (+7). MK uses four characters in A–D port order.
-CaDA uses five in the table order and interprets only the sign.
+CaDA uses five in the table order and interprets only the sign. The servo rover
+uses two characters in left/right order, with positive values driving forward.
 
 ```sh
 curl -X POST -H 'X-Brickwright-Control: 1' http://192.168.4.1/bind

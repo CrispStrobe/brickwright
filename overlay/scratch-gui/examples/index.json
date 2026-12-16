@@ -18104,5 +18104,39 @@
       "pico": "rf24-arduino-motor/network.bw",
       "esp32": "rf24-arduino-motor/network.bw"
     }
+  },
+  {
+    "id": "servo-rover",
+    "title": {
+      "en": "Continuous servo rover",
+      "de": "Rover mit Endlosservos"
+    },
+    "category": "motors",
+    "difficulty": 2,
+    "kind": "full",
+    "files": {
+      "program": "servo-rover/program.bw",
+      "circuit": "servo-rover/circuit.pico.json",
+      "intro": "servo-rover/intro.md",
+      "expected": "servo-rover/EXPECTED.md"
+    },
+    "authored": "pico",
+    "devices": [
+      "pico",
+      "arduino-uno",
+      "esp32",
+      "esp32-s3"
+    ],
+    "benches": {
+      "arduino-uno": "servo-rover/circuit.arduino-uno.json",
+      "esp32": "servo-rover/circuit.esp32.json",
+      "esp32-s3": "servo-rover/circuit.esp32-s3.json"
+    },
+    "programs": {
+      "pico": "servo-rover/program.bw",
+      "arduino-uno": "servo-rover/program.bw",
+      "esp32": "servo-rover/program.bw",
+      "esp32-s3": "servo-rover/program.bw"
+    }
   }
 ]
