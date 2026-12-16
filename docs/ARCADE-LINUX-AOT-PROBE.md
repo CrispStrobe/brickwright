@@ -376,22 +376,29 @@ registration order after the wait, including handlers above index 31.
 Use `verify-tile-handler-waits.mjs` to reproduce the suspended-handler
 replay at the limit.
 
-`issue4th/makecode-car-racer` and `issue4th/on-the-run` now get past
-repeated input, 48 and 21 overlap registrations respectively, and their
-WorldMap arrays. Nested procedures now preserve authored call order and
-may suspend on supported script paths. Tile-overlap callbacks can retune
-sprite velocities and controller movement speeds while the collision
-engine completes the current move. `makecode-car-racer` now reaches
-`tiles.placeOnRandomTile` in a tile-overlap handler.
-`on-the-run` reaches its indexed `tiles.loadMap` from a handler's
-procedure chain. Qualify old-map contact order, a portal move with a
-single destination, and the first frame on the new map against PXT.
-Include a destination that also triggers overlap and a suspended handler
-that changes maps. Admit the operations after the replays prove their
-effect on remaining contacts and the active sprite. Map connections
-and load/unload listeners also need their own replay. `tiles.loadMap(null)` produces a positioned
-diagnostic because the pinned simulator clears the active map while
-leaving its old render layer visible.
+Tile-overlap callbacks can retune sprite velocities, update controller
+movement speeds, move sprites with coordinate writes or `setPosition`,
+and use `tiles.placeOnTile` and `tiles.placeOnRandomTile` for portals.
+A short move can trigger another contact before returning. A longer move
+can defer the destination contact to a later frame. If an immediate
+destination callback waits, the initiating move and its caller resume
+after that callback finishes.
+
+A tile-overlap callback can switch maps with the core tilemap setter
+or the extension's indexed `tiles.loadMap`. The current cell keeps its
+preselected handlers. Subsequent contacts already located for the move
+read their tiles from the new map, including when a wait precedes the
+switch. The replays cover adjacent and distant portals, a waiting
+destination, and map switches before and after a wait.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-tile-transitions.mjs /tmp/arcade-tile-transitions
+```
+
+WorldMap connections and load/unload listeners still need dedicated
+qualification. `tiles.loadMap(null)` produces a positioned diagnostic
+because the pinned simulator clears the active map while leaving its old
+render layer visible.
 
 ### Cycle 112 after the particle batch
 

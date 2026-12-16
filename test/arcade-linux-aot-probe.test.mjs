@@ -563,8 +563,8 @@ test('Arcade tile overlap binds the watched image and callback location to nativ
     assert.match(result, /game_register_tile_overlap\(1000, &arcade_tile_\d+, arcade_tile_overlap_0\)/);
     assert.match(result, /arcade_tile_overlap_0\(unsigned tile_slot, int32_t tile_column, int32_t tile_row\)[\s\S]*?game_set_tile\(\(struct arcade_tile_location\)\{tile_column, tile_row, true\},/);
     assert.match(result, /ARCADE_GHOST_THROUGH_TILES/);
-    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'hero.x += 1'), 'tile-contact-game.ts'),
-        /tile-contact-game\.ts:\d+:\d+ Move sprites outside the synchronous tile overlap callback/);
+    assert.match(lowerArcadeProbe(source.replace('points += 1', 'hero.x += 1'), 'tile-contact-game.ts'),
+        /game_move\(0, 1, 0\)/);
     for (const destroy of ['sprites.destroy(player)', 'player.destroy()']) {
         assert.match(lowerArcadeProbe(source.replace('points += 1', destroy)), /game_destroy\(tile_slot\)/);
     }

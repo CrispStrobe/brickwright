@@ -1233,7 +1233,7 @@ game_continue_after_tile_move(${resume});`));
         }
         const edge = EDGES.get(target.member);
         if (target.member !== 'x' && target.member !== 'y' && !edge) return null;
-        if (contact) refuse(operation, `Move sprites outside the synchronous ${contact.kind} callback.`);
+        if (contact?.kind === 'wall') refuse(operation, 'Move sprites outside the synchronous wall callback.');
         if (operator !== ts.SyntaxKind.EqualsToken && operator !== ts.SyntaxKind.PlusEqualsToken &&
             operator !== ts.SyntaxKind.MinusEqualsToken) {
             refuse(operation, 'Use =, += or -= to change this Arcade sprite coordinate.');
@@ -1520,16 +1520,19 @@ game_continue_after_tile_move(${resume});`));
             return `game_set_dialog_art(${frame}, ${imageRowsReference(rows)});`;
         }
         if (api === 'tiles.setCurrentTilemap' || api === 'tiles.setTilemap') {
-            if (contact) refuse(form, `Switch the tilemap outside the synchronous ${contact.kind} callback.`);
+            if (contact?.kind === 'wall') refuse(form, 'Switch the tilemap outside the synchronous wall callback.');
             const [map] = call(form, 1);
-            if (map.kind === ts.SyntaxKind.NullKeyword) return 'game_set_tilemap(0);';
+            if (map.kind === ts.SyntaxKind.NullKeyword) {
+                if (contact) refuse(map, 'Clear the tilemap outside a tile-overlap callback.');
+                return 'game_set_tilemap(0);';
+            }
             const reference = ts.isIdentifier(map) ? tilemaps.get(map.text) : createTilemap(map, true);
             if (!reference) refuse(map, 'Expected a declared Arcade tilemap.');
             return activateTilemap(reference);
         }
         if (api === 'tiles.loadMap') {
             requireArcadeTilemaps(form);
-            if (contact) refuse(form, `Switch the tilemap outside the synchronous ${contact.kind} callback.`);
+            if (contact?.kind === 'wall') refuse(form, 'Switch the tilemap outside the synchronous wall callback.');
             const [map] = call(form, 1);
             const cleanup = `game_destroy_sprites(${coverSpriteKind});`;
             if (map.kind === ts.SyntaxKind.NullKeyword) refuse(map, 'Unloading a Tilemaps world can retain its rendered layer and is outside this profile.');
@@ -1549,15 +1552,17 @@ game_continue_after_tile_move(${resume});`));
             return `game_destroy_sprites(${integerExpression(kind, scope)});`;
         }
         if (api === 'tiles.placeOnRandomTile') {
-            if (contact) refuse(form, `Move sprites outside the synchronous ${contact.kind} callback.`);
+            if (contact?.kind === 'wall') refuse(form, 'Move sprites outside the synchronous wall callback.');
             const [sprite, image] = call(form, 2);
-            const slot = namedSprite(sprite, 'Expected a named Arcade sprite to place on a tile.', false, scope);
+            const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
+                namedSprite(sprite, 'Expected a named Arcade sprite or null to place on a tile.', true, scope);
             return `game_place_on_random_tile(${slot}, ${imageReference(image)});`;
         }
         if (api === 'tiles.placeOnTile') {
-            if (contact) refuse(form, `Move sprites outside the synchronous ${contact.kind} callback.`);
+            if (contact?.kind === 'wall') refuse(form, 'Move sprites outside the synchronous wall callback.');
             const [sprite, location] = call(form, 2);
-            const slot = namedSprite(sprite, 'Expected a named Arcade sprite to place on a tile.', false, scope);
+            const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
+                namedSprite(sprite, 'Expected a named Arcade sprite or null to place on a tile.', true, scope);
             return `game_place_on_tile(${slot}, ${tileLocation(location, scope)});`;
         }
         if (api === 'tiles.setTileAt' || api === 'tiles.setWallAt') {
@@ -1775,7 +1780,7 @@ game_continue_after_tile_move(${resume});`));
                 args => `game_velocity_precise(${target.slot}, ${args.join(', ')})`) + ';';
         }
         if (target?.member === 'setPosition') {
-            if (contact) refuse(form, `Move sprites outside the synchronous ${contact.kind} callback.`);
+            if (contact?.kind === 'wall') refuse(form, 'Move sprites outside the synchronous wall callback.');
             return coordinateCall(form, scope, args => `game_position(${target.slot}, ${args.join(', ')})`,
                 args => `game_position_precise(${target.slot}, ${args.join(', ')})`) + ';';
         }
@@ -2871,7 +2876,8 @@ arcade_resume_${step}:;`);
         const header = `static void ${symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row})`;
         const block = handler.callback.body;
         if (kind !== 'tile overlap' ||
-            !containsOperation(block, node => waitsInTileHandler(node) || nestedProcedureWait(node))) {
+            !containsOperation(block, node => waitsInTileHandler(node) || nestedProcedureWait(node) ||
+                (tileWaits && maySuspendOnMotion(node)))) {
             const effects = locationCallback(handler, kind, prefix, slot);
             return [header + ' ' + body(dispatch([
                 `(void)${slot};`, `(void)${column};`, `(void)${row};`, ...effects

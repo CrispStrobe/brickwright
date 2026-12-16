@@ -58,13 +58,14 @@ struct tile_contact { int32_t column, row; };
 struct tile_contact_chain {
     struct arcade_fiber *handler, *move_fiber;
     void (*startup_resume)(void);
-    bool suspended, in_use, waiting_for_dialog;
+    bool suspended, in_use, waiting_for_dialog, inside_callback;
+    struct tile_contact_chain *parent, *child;
     uint64_t handlers;
     struct arcade_sprite_ref sprite;
     struct tile_contact current, contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
-    const struct arcade_tilemap *map;
     unsigned next, count;
 };
+static struct tile_contact_chain *available_tile_chain(void);
 static struct tile_contact_chain root_tile_chain;
 static struct tile_contact_chain other_tile_chains[MAX_DIALOG_DEPTH + MAX_DIALOG_WAITERS];
 static struct tile_contact_chain *tile_chain = &root_tile_chain;
@@ -632,7 +633,7 @@ struct arcade_tile_location game_sprite_tile(unsigned slot) {
 }
 
 void game_place_on_tile(unsigned slot, struct arcade_tile_location location) {
-    if (!location.valid || !tilemap_generation) return;
+    if (slot >= MAX_SPRITES || !sprites[slot].alive || !location.valid || !tilemap_generation) return;
     const int64_t x = (int64_t)location.column * current_tile_size + current_tile_size / 2;
     const int64_t y = (int64_t)location.row * current_tile_size + current_tile_size / 2;
     if (x < -POSITION_LIMIT || x > POSITION_LIMIT || y < -POSITION_LIMIT || y > POSITION_LIMIT) {
@@ -1275,6 +1276,7 @@ struct arcade_tile_location game_random_tile(const struct arcade_image *image) {
 }
 
 void game_place_on_random_tile(unsigned slot, const struct arcade_image *image) {
+    if (slot >= MAX_SPRITES || !sprites[slot].alive) return;
     game_place_on_tile(slot, game_random_tile(image));
 }
 
@@ -1473,12 +1475,18 @@ void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
 static void run_tile_handlers(uint64_t handlers, unsigned slot, int32_t column, int32_t row) {
     const uint64_t previous_borrows = borrowed_overlap_slots;
     borrowed_overlap_slots |= UINT64_C(1) << slot;
+    tile_chain->inside_callback = true;
     for (unsigned index = 0; index < tile_overlap_count && !tile_chain->suspended; index++) {
         const uint64_t bit = UINT64_C(1) << index;
         if (!(handlers & bit)) continue;
         handlers &= ~bit;
         tile_overlap_handlers[index].callback(slot, column, row);
+        if (tile_chain->child && !tile_chain->suspended) {
+            SDL_SetError("Arcade tile callback has a suspended move without a continuation");
+            fail("Resume Arcade tile callback");
+        }
     }
+    tile_chain->inside_callback = false;
     borrowed_overlap_slots = previous_borrows;
     if (tile_chain->suspended) {
         tile_chain->handlers = handlers;
@@ -1487,7 +1495,10 @@ static void run_tile_handlers(uint64_t handlers, unsigned slot, int32_t column, 
     }
 }
 
-static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row, const struct arcade_image *tile) {
+static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row) {
+    if (!tilemap) return;
+    // PXT Location retains the TileMap object, whose data can change.
+    const struct arcade_image *tile = &tilemap->images[map_tile_index(tilemap, column, row)];
     uint64_t matches = 0;
     for (unsigned index = 0; index < tile_overlap_count; index++) {
         const struct tile_overlap_handler *handler = &tile_overlap_handlers[index];
@@ -1500,10 +1511,8 @@ static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row, c
 static void continue_tile_contacts(void) {
     while (tile_chain->next < tile_chain->count && !tile_chain->suspended && !hud.game_over) {
         if (!live_sprite_ref(tile_chain->sprite)) break;
-        const struct arcade_tilemap *map = tile_chain->map;
         const struct tile_contact contact = tile_chain->contacts[tile_chain->next++];
-        dispatch_tile_overlaps(tile_chain->sprite.slot, contact.column, contact.row,
-            &map->images[map_tile_index(map, contact.column, contact.row)]);
+        dispatch_tile_overlaps(tile_chain->sprite.slot, contact.column, contact.row);
     }
     if (!tile_chain->suspended) tile_chain->count = 0;
 }
@@ -1530,10 +1539,9 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
     }
     for (unsigned index = 0; index < count; index++) {
         const int32_t column = contacts[index].column, row = contacts[index].row;
-        dispatch_tile_overlaps(slot, column, row, &map->images[map_tile_index(map, column, row)]);
+        dispatch_tile_overlaps(slot, column, row);
         if (tile_chain->suspended) {
             tile_chain->sprite = game_capture_sprite(slot);
-            tile_chain->map = map;
             tile_chain->next = 0;
             tile_chain->count = count - index - 1;
             memcpy(tile_chain->contacts, contacts + index + 1,
@@ -1543,7 +1551,7 @@ static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map
     }
 }
 
-static struct motion_wall_response move_sprite(unsigned slot, int64_t x_fp, int64_t y_fp) {
+static struct motion_wall_response move_sprite_on_chain(unsigned slot, int64_t x_fp, int64_t y_fp) {
     const int64_t limit = SUBPIXELS * (int64_t)POSITION_LIMIT;
     if (x_fp < -limit || x_fp > limit || y_fp < -limit || y_fp > limit) {
         SDL_SetError("Arcade coordinate is outside the guarded fixed-point range");
@@ -1569,6 +1577,25 @@ static struct motion_wall_response move_sprite(unsigned slot, int64_t x_fp, int6
     }
     observe_tile_overlap(slot, map);
     return walls;
+}
+
+static struct motion_wall_response move_sprite(unsigned slot, int64_t x_fp, int64_t y_fp) {
+    if (!tile_chain->inside_callback) return move_sprite_on_chain(slot, x_fp, y_fp);
+    struct tile_contact_chain *parent = tile_chain;
+    if (parent->child) {
+        SDL_SetError("Arcade tile callback already has a suspended move");
+        fail("Move Arcade sprite");
+    }
+    struct tile_contact_chain *child = available_tile_chain();
+    tile_chain = child;
+    const struct motion_wall_response response = move_sprite_on_chain(slot, x_fp, y_fp);
+    child->in_use = false;
+    tile_chain = parent;
+    if (child->suspended) {
+        child->parent = parent;
+        parent->child = child;
+    }
+    return response;
 }
 
 static int32_t project_fixed(int64_t fixed, enum arcade_rounding rounding) {
@@ -4279,9 +4306,10 @@ static void schedule_fiber(struct arcade_fiber *fiber, uint64_t due, bool after_
 static void resume_tile_handler(struct arcade_fiber *fiber);
 
 static void suspend_tile_handler(struct arcade_fiber *fiber, bool for_dialog) {
-    if (!fiber->tile_chain) return;
-    fiber->tile_chain->suspended = true;
-    fiber->tile_chain->waiting_for_dialog = for_dialog;
+    for (struct tile_contact_chain *chain = fiber->tile_chain; chain; chain = chain->parent) {
+        chain->suspended = true;
+        chain->waiting_for_dialog = for_dialog;
+    }
 }
 
 void game_play_score_fiber(const struct arcade_score *score, bool shared, int volume,
@@ -4436,16 +4464,24 @@ unsigned game_fiber_step(const struct arcade_fiber *fiber) {
 }
 
 bool game_fiber_wait_for_tile(struct arcade_fiber *fiber, unsigned step) {
-    if (!tile_chain->suspended || tile_chain->move_fiber) return false;
+    // A tile handler waits for its nested move. The script that entered
+    // this contact still waits for the entire current chain.
+    struct tile_contact_chain *pending = tile_chain->handler == fiber && tile_chain->child ?
+        tile_chain->child : tile_chain;
+    if (!pending->suspended || pending->move_fiber) return false;
     fiber->step = step;
-    tile_chain->move_fiber = fiber;
+    pending->move_fiber = fiber;
+    if (pending != tile_chain) suspend_tile_handler(fiber, pending->waiting_for_dialog);
     return true;
 }
 
 static void resume_modal_fiber(struct arcade_fiber **pending) {
     struct arcade_fiber *fiber = *pending;
     *pending = NULL;
-    if (fiber && !hud.game_over) fiber->run(fiber);
+    if (fiber && !hud.game_over) {
+        if (fiber->tile_chain && fiber->tile_chain != tile_chain) resume_tile_handler(fiber);
+        else fiber->run(fiber);
+    }
 }
 
 bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step) {
@@ -4587,7 +4623,15 @@ static void resume_tile_handler(struct arcade_fiber *fiber) {
     struct tile_contact_chain *previous = tile_chain;
     tile_chain = fiber->tile_chain;
     tile_chain->in_use = true;
+    tile_chain->suspended = false;
+    tile_chain->waiting_for_dialog = false;
+    tile_chain->inside_callback = true;
     fiber->run(fiber);
+    if (tile_chain->child && !tile_chain->suspended) {
+        SDL_SetError("Arcade tile callback has a suspended move without a continuation");
+        fail("Resume Arcade tile callback");
+    }
+    tile_chain->inside_callback = false;
     if (!tile_chain->handler) {
         tile_chain->suspended = false;
         if (!hud.game_over && live_sprite_ref(tile_chain->sprite)) {
@@ -4595,7 +4639,12 @@ static void resume_tile_handler(struct arcade_fiber *fiber) {
             run_tile_handlers(tile_chain->handlers, tile_chain->sprite.slot, contact.column, contact.row);
             if (!tile_chain->suspended) continue_tile_contacts();
         }
-        if (!tile_chain->suspended) resume_modal_fiber(&tile_chain->move_fiber);
+        if (!tile_chain->suspended) {
+            // Clear the link before the waiting parent runs another move.
+            if (tile_chain->parent) tile_chain->parent->child = NULL;
+            tile_chain->parent = NULL;
+            resume_modal_fiber(&tile_chain->move_fiber);
+        }
         if (!tile_chain->suspended && tile_chain->startup_resume) {
             void (*continue_startup)(void) = tile_chain->startup_resume;
             tile_chain->startup_resume = NULL;
