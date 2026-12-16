@@ -2039,6 +2039,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     let releaseAvrFirmwarePins;
+    let restartAvrLesson = false;
 
     // ── AVR attach path ─────────────────────────────────────────────────
     // avr8js is pure JS — no WASM, no callback-pointer gymnastics. The
@@ -2065,9 +2066,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const clockHz = built.f_cpu || built.clockHz || 16_000_000;
 
         // Board — same one-board-one-truth rule as emu8051.
-        const wiredBoard = userFirmware?.wiredBoard;
+        const {wiredBoard, wiredCircuitCurrent, restartCircuitOnStart} = userFirmware ?? {};
         if (wiredBoard) {
-            const error = wiredCircuitError(wiredBoard, 'AVR', userFirmware.wiredCircuitCurrent);
+            const error = wiredCircuitError(wiredBoard, 'AVR', wiredCircuitCurrent);
             if (error) throw error;
             board = wiredBoard;
         } else {
@@ -2084,6 +2085,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // 2026-08-25). Cleared in stop(), announced so the epoch bumps.
         if (!publishRunBoard()) return null;
 
+        restartAvrLesson = Boolean(wiredBoard && restartCircuitOnStart);
+        if (restartAvrLesson) {
+            // An interrupted slave can hold SDA low after all MCU pins are
+            // released. Reconstruct the simulated devices for a fresh run.
+            board.reset();
+            if (runBoardUnavailable()) return null;
+            board.setNetlist(board.getParts(), board.getNets());
+            if (runBoardUnavailable()) return null;
+        }
+
         // The factory creates the adapter, attaches the board, parses the
         // Intel HEX into Uint16Array words, loads the program, and — if
         // symbols are present — creates the boundary-D debug target with
@@ -2094,13 +2105,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             chip: (built.device || stc.device)?.toLowerCase() === 'atmega168p' ? 'atmega168p' : undefined,
         });
 
-        if (wiredBoard && userFirmware.clearOnStop) {
+        if (wiredBoard) {
             // The AVR target resets its CPU on Stop, but its last output
             // levels stay on the shared circuit until the adapter attaches
             // again. Release those drives before handing the board back.
             const chip = avrAdapter.chip;
             releaseAvrFirmwarePins = () => {
-                if (userFirmware.wiredCircuitCurrent?.() === false) return;
+                if (wiredCircuitCurrent?.() === false) return;
                 for (const [name, pin] of Object.entries(chip.pins)) {
                     if (!pin.analogOnly && Object.hasOwn(chip.ports, pin.port)) {
                         wiredBoard.setPin(name, 'input', false);
@@ -5578,6 +5589,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 serialLines = [];
             }
             clearGlow();
+            if (restartAvrLesson && session) {
+                // Restart the AVR and its peripheral registers from a new
+                // adapter when Start is pressed again.
+                sourceDebug?.dispose();
+                sourceDebug = null;
+                session.destroy();
+                target?.destroy?.();
+                session = target = null;
+            }
             // The run board dies with the run — fall back to the designer's.
             releaseRunBoard();
             setStatus('idle');

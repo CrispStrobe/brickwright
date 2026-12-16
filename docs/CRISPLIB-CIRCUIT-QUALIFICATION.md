@@ -3281,3 +3281,28 @@ as well. The instruction-limit check verified that ACK EM BASIC
 stops at the instruction budget and releases the circuit.
 
 [Instructions, PCF8574 APIs, and CLI replay](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-bus-recovery.md)
+
+## Native peripheral Stop on Uno and Nano
+
+The eight **Stop** cards for PCF8574, DS3231, MCP3008, BH1750, AS5600,
+SSD1306, BMP280, and servo now offer native AVR firmware for Uno and
+classic Nano in all five CrispLib languages. They use the device
+schematics and their existing artwork. The firmware repeats the device
+exercise until the user clicks Stop or the program reports an error.
+
+The wired replay loads each gallery image in the debugger, observes
+repeat activity, and stops between CPU slices while SCL, the ADC chip
+select, or the servo signal is driven. All 80 board and language
+choices released the AVR outputs, stopped the firmware clock, and
+completed a device operation after restart. The ADC returned the
+expected divider code and the servo produced both pulse widths.
+The SSD1306 framebuffer kept its last byte until restart.
+
+The fresh start matters when Stop interrupts a slave's ACK or read
+cycle. Wired AVR Stop releases the processor pads. The next Start on
+these cards recreates the AVR I/O state and the simulated devices so
+an interrupted transfer cannot prevent the first new START.
+
+Chromium checked 80 native selections and also checked the five
+hosted Pico language choices on each of the eight shared cards.
+[Device APIs, build commands, and replay](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-peripheral-stop.md)

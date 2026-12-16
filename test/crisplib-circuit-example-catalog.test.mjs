@@ -103,7 +103,7 @@ test('the ATmega328P lessons offer the Uno and Nano circuits for the same HEX im
         ...['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo', '74hc595', '74hc165',
             'seven-segment', 'tmp36', 'keypad'].map(name => `crisplib-avr-${name}`)];
     for (const prefix of prefixes) {
-        const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const rows = index.filter(row => row.files.rom?.startsWith(`${prefix}/`));
         const languages = new Set(['crispbasic', 'logo', 'cowgol', 'ack-basic', 'ack-pascal']);
         assert.equal(rows.length, languages.size);
         for (const row of rows) {
@@ -388,6 +388,22 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             const schematic = artwork.circuits[route.example.id];
             assert.equal(schematic.source, route.example.files.circuit);
             assert.match(await readFile(new URL(schematic.artwork, artworkRoot), 'utf8'), /<svg/);
+        }
+    }
+    for (const part of ['pcf8574', 'ds3231', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo']) {
+        const card = cardsById.get(`crisplib-${part}-stop`);
+        assert.equal(card.variants.length, 5);
+        for (const variant of card.variants) {
+            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno']);
+            for (const [device, bench] of [['arduino-uno', 'uno'], ['arduino-nano', 'nano']]) {
+                const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
+                assert.equal(route.example.benches[device], `crisplib-avr-${part}/${bench}.json`);
+                assert.match(route.example.files.rom, new RegExp(`^crisplib-avr-${part}-stop/.*\\.hex$`));
+                assert.equal(route.example.restartCircuitOnStart, true);
+            }
+            const hosted = resolveCrispLibGalleryChoice(card, {device: 'pico', variant: variant.id});
+            assert.equal(hosted.example, card);
+            assert.ok(variant.codeExample.crispLibCircuitRepeat);
         }
     }
     const recovery = cardsById.get('crisplib-i2c-recovery');

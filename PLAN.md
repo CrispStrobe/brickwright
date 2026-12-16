@@ -596,9 +596,9 @@ needs a compatible wiring, pin budget, and firmware image.
 #### Qualify continuous peripherals and fault lessons across board choices
 
 The shared gallery has 39 cards with native firmware in five languages
-on all ten boards. The eight peripheral Stop cards, the existing
-missing-pull-up fault, and the ACK instruction limit use the hosted
-Circuit runtime.
+on all ten boards. The eight peripheral Stop cards also have native Uno
+and Nano routes. The missing-pull-up fault and ACK instruction limit
+use the hosted Circuit runtime.
 
 **Definition of done**
 
@@ -612,10 +612,16 @@ Circuit runtime.
   BH1750, AS5600, SSD1306, BMP280, and servo. Require observed pin
   activity before Stop and verify that the clock, power, and pins are
   released afterward.
-- [ ] Add native Stop routes where firmware can reproduce the stop
-  contract. Exercise a bus transaction or pulse in progress and
-  verify the released I²C or SPI lines, the final display state, or
-  the end of servo pulses as applicable.
+- [x] Add native Uno and Nano routes for all eight Stop cards in all
+  five languages. Replay an active bus or servo pulse, verify AVR pin
+  release and a frozen firmware clock, and start again from a fresh
+  simulated circuit. Check the OLED framebuffer before restart.
+  [AVR Stop qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-uno-and-nano)
+- [ ] Extend the native Stop routes to the remaining board families.
+  Require a matching firmware image and fixture in each offered language,
+  observable active signals before Stop, and a complete device operation
+  after restart. Qualify Pico and Pico 2, STM32F030 and STM32G030,
+  micro:bit V2, STC89C52RC, 65C02, and Z80/CP/M.
 
 [Recovery and Stop qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#i²c-fault-recovery-and-hosted-stop)
 

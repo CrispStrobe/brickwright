@@ -2968,6 +2968,7 @@ class CircuitTab extends React.Component {
                     directMedia = {format: 'firmware', kind: firmwareKind, keepCircuitView: true, startPaused,
                         ...((microbitImage || pico2Image) && {labwiredChip: ''}),
                         firmware: {name: romPath.split('/').pop(), device: firmwareDevice, bytes,
+                            ...(avrImage && ex.restartCircuitOnStart && {restartCircuitOnStart: true}),
                             ...(stc89Image && {fCpu: 22118400})}};
                 } else if (romPath && exampleMachine && !circuitFirmware && !prepareWiredSource) {
                     const rres = await fetch(`examples/${romPath}`, {signal: opts?.signal});
