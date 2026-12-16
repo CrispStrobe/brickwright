@@ -12058,60 +12058,6 @@
       "sourceSha": "308a01b11",
       "sourceBranch": "feat/native-app-contracts"
     },
-    "spike-runtime-build.yml": {
-      "runs": 0,
-      "stepsInFile": [
-        "Read and validate the SPIKE runtime pins",
-        "The macOS build workflow pin matches spike-runtime-pins.json",
-        "Read and validate the SPIKE runtime pins",
-        "Check out own firmware",
-        "Check out the bundled SPIKE Runtime (platforms, state service)",
-        "Build own NuttX simulation firmware",
-        "Stage the own NuttX package (compiled models)",
-        "Read and validate the SPIKE runtime pins",
-        "Check out exact Runtime",
-        "Pin the reviewed support libraries",
-        "Verify exact source pins",
-        "Build the portable .NET Renode",
-        "Assemble the SPIKE Linux layout"
-      ],
-      "inFileInNoRun": [
-        "Read and validate the SPIKE runtime pins",
-        "The macOS build workflow pin matches spike-runtime-pins.json",
-        "Read and validate the SPIKE runtime pins",
-        "Check out own firmware",
-        "Check out the bundled SPIKE Runtime (platforms, state service)",
-        "Build own NuttX simulation firmware",
-        "Stage the own NuttX package (compiled models)",
-        "Read and validate the SPIKE runtime pins",
-        "Check out exact Runtime",
-        "Pin the reviewed support libraries",
-        "Verify exact source pins",
-        "Build the portable .NET Renode",
-        "Assemble the SPIKE Linux layout"
-      ],
-      "steps": {},
-      "jobs": {},
-      "sourceSha": "working-tree"
-    },
-    "spike-runtime-release.yml": {
-      "runs": 0,
-      "stepsInFile": [
-        "Compute the content key",
-        "Look for a complete release of this key",
-        "Assemble the assets, manifest and SHA256SUMS",
-        "Publish the pre-release"
-      ],
-      "inFileInNoRun": [
-        "Compute the content key",
-        "Look for a complete release of this key",
-        "Assemble the assets, manifest and SHA256SUMS",
-        "Publish the pre-release"
-      ],
-      "steps": {},
-      "jobs": {},
-      "sourceSha": "working-tree"
-    },
     "native-linux-deployment.yml": {
       "runs": 3,
       "stepsInFile": [
@@ -12171,6 +12117,60 @@
         }
       },
       "sourceSha": "87cf51cbc"
+    },
+    "spike-runtime-build.yml": {
+      "runs": 0,
+      "stepsInFile": [
+        "Read and validate the SPIKE runtime pins",
+        "The macOS build workflow pin matches spike-runtime-pins.json",
+        "Read and validate the SPIKE runtime pins",
+        "Check out own firmware",
+        "Check out the bundled SPIKE Runtime (platforms, state service)",
+        "Build own NuttX simulation firmware",
+        "Stage the own NuttX package (compiled models)",
+        "Read and validate the SPIKE runtime pins",
+        "Check out exact Runtime",
+        "Pin the reviewed support libraries",
+        "Verify exact source pins",
+        "Build the portable .NET Renode",
+        "Assemble the SPIKE Linux layout"
+      ],
+      "inFileInNoRun": [
+        "Read and validate the SPIKE runtime pins",
+        "The macOS build workflow pin matches spike-runtime-pins.json",
+        "Read and validate the SPIKE runtime pins",
+        "Check out own firmware",
+        "Check out the bundled SPIKE Runtime (platforms, state service)",
+        "Build own NuttX simulation firmware",
+        "Stage the own NuttX package (compiled models)",
+        "Read and validate the SPIKE runtime pins",
+        "Check out exact Runtime",
+        "Pin the reviewed support libraries",
+        "Verify exact source pins",
+        "Build the portable .NET Renode",
+        "Assemble the SPIKE Linux layout"
+      ],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "working-tree"
+    },
+    "spike-runtime-release.yml": {
+      "runs": 0,
+      "stepsInFile": [
+        "Compute the content key",
+        "Look for a complete release of this key",
+        "Assemble the assets, manifest and SHA256SUMS",
+        "Publish the pre-release"
+      ],
+      "inFileInNoRun": [
+        "Compute the content key",
+        "Look for a complete release of this key",
+        "Assemble the assets, manifest and SHA256SUMS",
+        "Publish the pre-release"
+      ],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "working-tree"
     }
   },
   "lastRefresh": {
