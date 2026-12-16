@@ -401,7 +401,10 @@ works in a procedure called from the callback. The callback keeps its
 original sprite argument across a pause and across later handlers already
 selected for that contact. Procedures keep their declaration scope when
 inlined, including when a local tile variable has the same name as a
-callback parameter.
+callback parameter. The timed-destruction replay disables emission to
+isolate the lifetime of the old sprite. Active fire particles still
+differ in the collision-triggered case, although the sprites occupy
+the same positions and retire on the same sampled frame.
 
 WorldMap connections and load/unload listeners still need dedicated
 qualification. `tiles.loadMap(null)` produces a positioned diagnostic
@@ -632,15 +635,40 @@ The audited manifest, comparison and replay receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-tile-transition-qualification/`
 on the VPS.
 
-`issue4th/makecode-car-racer` now reaches destruction of a named sprite
-in its level-start procedure. `TOpGAmes-one/One_game` and
-`Leeme42/-coding-project-maze-chase` reach sprite binding replacement
-inside a collision callback. Qualify those operations together. Replay a
-callback that destroys a sprite and replaces its binding, with a second
-callback from the same contact and another following a pause. Compare
-sprite identity, destruction effects and dispatch order with pinned
-MakeCode. Recheck all three archived projects and record their first
-remaining blockers or runtime receipts.
+### Cycle 112 after sprite lifetime changes
+
+Linux Arcade now reaches **263 headless smoke passes (21.9%)** across the
+1,199 archived projects. All 261 prior passes kept their sampled RGB
+hashes. The two new passes, `stephanie733/PrincessRoad` and
+`TOpGAmes-one/One_game`, also compiled with pinned MakeCode. Thirteen
+replays matched 125 sampled RGB frames and their sprite positions,
+including immediate, paused and timed retirement cases. The remaining
+verdicts are 500 lowering refusals, 266 project refusals, 167 empty
+programs and the same three runtime failures.
+
+The full audit, comparison, and replay receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-tile-sprite-lifetime-qualification/`
+on the VPS. The active-fire pixel differences are in
+`effect-observation.json`.
+
+### Next Linux Arcade capabilities
+
+- **Sprite speech bubbles.** `issue4th/makecode-car-racer` reaches
+  `car.sayText(">:(", 2000, false)` after a portal move. Start with
+  nonanimated strings and the SDK's default foreground and background
+  colors. Trace text measurement, placement above the sprite, camera
+  transforms and draw order in the pinned renderer. Replay a moving
+  sprite, one near a viewport edge, replacement or clearing of the
+  bubble and expiration after the requested time. Compare full RGB
+  frames with pinned MakeCode and re-audit the archived game. Expand
+  animated and nonstring forms only after separate fixtures pass.
+- **Sprite following.** `Leeme42/-coding-project-maze-chase` reaches
+  `mySprite2.follow(mySprite, 75)` during a reset. Run the follower
+  update at the pinned SDK's frame priority. Store sprite generations
+  with the follower and target, and apply the SDK velocity clamp and
+  close-range snap. Replay changes in direction, cancellation with a
+  zero speed, and destruction or replacement of either sprite. Compare
+  frame positions and RGB hashes, then re-audit the archived game.
 
 ## Backend decision
 
