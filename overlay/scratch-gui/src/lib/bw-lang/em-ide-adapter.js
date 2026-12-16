@@ -69,6 +69,11 @@ export function createEmIdeAdapter ({session, source, route = null, target = 'ac
         target, route, source,
         controls: Object.freeze({pause: false, continue: true, stop: true}),
         read,
+        ...(session.inspectValues && {
+            async inspect () {
+                return {locals: await session.inspectValues(session.stop)};
+            }
+        }),
         setBreakpoints (lines) {
             const wanted = [...new Set((lines || []).filter(line => Number.isSafeInteger(line) && line > 0))];
             const result = session.setBreakpoints(known ?

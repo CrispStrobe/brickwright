@@ -76,7 +76,14 @@ export async function createAckEmDebugSession (artifact, {file, source, onChange
             const map = await makePascalDebugMap(request, artifact, {});
             const replay = await openPascalDebugReplay({runner, request, artifact, map, debugSymbols});
             run = ({lineStop}) => replay.run(lineStop);
-            values = {readLocal: replay.readLocal, readParameter: replay.readParameter};
+            values = {
+                readLocal: replay.readLocal,
+                readParameter: replay.readParameter,
+                scope (stop) {
+                    return debugSymbols.procedures.find(({startPC, endPC}) =>
+                        startPC <= stop.nextPC && stop.nextPC < endPC);
+                }
+            };
         }
         const session = createEmSourceSession({run, artifact, file, source, onChange, values,
             ...(isAuthored && {isAuthored})});
