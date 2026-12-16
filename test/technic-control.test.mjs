@@ -141,7 +141,7 @@ test('iPad Mould King Pseudocode round-trips and uses the native four-port adver
         assert.deepEqual(calls, []);
         await ext.connect({PROFILE: 'mk40', ROUTE: 'ipad'});
         await ext.drive({A: 3, D: -1, E: 7, SECONDS: 0.02});
-        assert.deepEqual(calls.map(call => call.command), [null, 'HHHH', 'HHHH', 'KHHG', 'HHHH']);
+        assert.deepEqual(calls.map(call => call.operation ?? call.command), ['bind', 'wait', 'HHHH', 'HHHH', 'KHHG', 'HHHH']);
         assert.ok(calls.every(call => call.method === 'technic_ipad' && !('profile' in call)));
     } finally {
         if (savedWindow === undefined) delete globalThis.window;
@@ -149,26 +149,60 @@ test('iPad Mould King Pseudocode round-trips and uses the native four-port adver
     }
 });
 
-test('Stop during an iPad bind discards the connection and any subsequent motion', async () => {
+test('Stop cancels iPad radio startup before waiting for a bind', async () => {
     const calls = [];
-    const runtime = new EventEmitter();
-    let releaseBind;
-    const pending = new Promise(resolve => { releaseBind = resolve; });
+    let releaseStart;
+    const starting = new Promise(resolve => { releaseStart = resolve; });
     const savedWindow = globalThis.window;
-    globalThis.window = {__TAURI__: {core: {invoke: async (method, args) => {
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, {operation}) => {
         assert.equal(method, 'technic_ipad');
-        calls.push(args.command);
-        await pending;
+        calls.push(operation);
+        if (operation === 'bind') await starting;
     }}}};
     try {
-        const ext = new Technic(runtime);
+        const ext = new Technic(new EventEmitter());
         const binding = ext.connect({PROFILE: 'mk40', ROUTE: 'ipad'});
         await new Promise(resolve => setImmediate(resolve));
-        runtime.emit('PROJECT_STOP_ALL');
-        releaseBind();
-        await binding;
+        const stopping = ext.stop();
+        assert.deepEqual(calls, ['bind']);
+        releaseStart();
+        await Promise.all([binding, stopping]);
         await assert.rejects(ext.drive({A: 7, SECONDS: 1}), /Connect Technic/);
-        assert.deepEqual(calls, [null]);
+        assert.deepEqual(calls, ['bind', 'cancel']);
+    } finally {
+        if (savedWindow === undefined) delete globalThis.window;
+        else globalThis.window = savedWindow;
+    }
+});
+
+test('Stop cancels an active iPad bind before allowing the next bind', async () => {
+    const calls = [];
+    let rejectWait;
+    let finishCancel;
+    const waiting = new Promise((resolve, reject) => { rejectWait = reject; });
+    const canceling = new Promise(resolve => { finishCancel = resolve; });
+    const savedWindow = globalThis.window;
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, {operation, command}) => {
+        assert.equal(method, 'technic_ipad');
+        calls.push(operation ?? command);
+        if (operation === 'wait' && calls.length === 2) await waiting;
+        if (operation === 'cancel') {
+            rejectWait(new Error('Bind canceled'));
+            await canceling;
+        }
+    }}}};
+    try {
+        const ext = new Technic(new EventEmitter());
+        const profile = {PROFILE: 'mk40', ROUTE: 'ipad'};
+        const binding = ext.connect(profile);
+        await new Promise(resolve => setImmediate(resolve));
+        const stopping = ext.stop();
+        const reconnecting = ext.connect(profile);
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(calls, ['bind', 'wait', 'cancel']);
+        finishCancel();
+        await Promise.all([binding, stopping, reconnecting]);
+        assert.deepEqual(calls, ['bind', 'wait', 'cancel', 'bind', 'wait', 'HHHH']);
     } finally {
         if (savedWindow === undefined) delete globalThis.window;
         else globalThis.window = savedWindow;

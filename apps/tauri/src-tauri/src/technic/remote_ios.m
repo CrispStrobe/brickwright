@@ -15,6 +15,13 @@ enum {
     BWTechnicReady = 1,
 };
 
+enum {
+    BWTechnicBeginBind,
+    BWTechnicBindStatus,
+    BWTechnicDrive,
+    BWTechnicCancelBind,
+};
+
 @interface BWTechnicRemote : UIViewController <CBPeripheralManagerDelegate>
 - (BOOL)beginManual;
 - (int32_t)programAction:(int32_t)action outputs:(const int8_t *)outputs;
@@ -31,6 +38,7 @@ enum {
     uint16_t _transmitter;
     BOOL _bound;
     BOOL _binding;
+    BOOL _programBindRequested;
     NSData *_requestedPacket;
     NSData *_startingPacket;
     NSUInteger _bindAttempt;
@@ -174,6 +182,7 @@ enum {
 }
 
 - (void)beginBind {
+    _programBindRequested = NO;
     [self stopAll];
     _bound = NO;
     _binding = YES;
@@ -187,7 +196,10 @@ enum {
 
 - (void)peripheralManagerDidStartAdvertising:(CBPeripheralManager *)peripheral
                                       error:(NSError *)error {
-    if (!_startingPacket) return;
+    if (!_startingPacket) {
+        if (!_requestedPacket && peripheral.state == CBManagerStatePoweredOn) [peripheral stopAdvertising];
+        return;
+    }
     BOOL superseded = ![_startingPacket isEqualToData:_requestedPacket];
     _startingPacket = nil;
     if (superseded) {
@@ -213,9 +225,16 @@ enum {
 
 - (void)peripheralManagerDidUpdateState:(CBPeripheralManager *)peripheral {
     if (peripheral.state == CBManagerStatePoweredOn) {
+        if (_programBindRequested) {
+            [self beginBind];
+            return;
+        }
         _status.text = @"Power on the MK 4.0 box and tap Bind.";
     } else {
+        BOOL waiting = _programBindRequested &&
+            (peripheral.state == CBManagerStateUnknown || peripheral.state == CBManagerStateResetting);
         [self resetRadio];
+        _programBindRequested = waiting;
         switch (peripheral.state) {
             case CBManagerStatePoweredOff: _status.text = @"Turn on Bluetooth to bind."; break;
             case CBManagerStateUnauthorized: _status.text = @"Allow Bluetooth access in Settings."; break;
@@ -274,12 +293,16 @@ enum {
     if (timer == _watchdog) [self expireProgram];
 }
 
+- (void)cancelProgramBinding {
+    _programBindRequested = NO;
+    _binding = NO;
+    if (_bound) [self expireProgram];
+    else [self resetRadio];
+}
+
 - (BOOL)beginManual {
     if (_manual) return NO;
-    if (_bound) [self stopAll];
-    else [self resetRadio];
-    _bound = NO;
-    _binding = NO;
+    [self cancelProgramBinding];
     _manual = YES;
     [self prepareRadio];
     [self peripheralManagerDidUpdateState:_radio];
@@ -287,25 +310,32 @@ enum {
 }
 
 - (int32_t)programAction:(int32_t)action outputs:(const int8_t *)outputs {
+    if (action == BWTechnicCancelBind) {
+        if (!_manual) [self cancelProgramBinding];
+        return BWTechnicReady;
+    }
     if (_manual) return BWTechnicManualActive;
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
         return BWTechnicForegroundRequired;
     }
     [self prepareRadio];
     CBManagerState state = _radio.state;
-    if (action == 0) {
-        if (state == CBManagerStateUnknown || state == CBManagerStateResetting) return BWTechnicPending;
+    if (action == BWTechnicBeginBind) {
+        if (state == CBManagerStateUnknown || state == CBManagerStateResetting) {
+            _programBindRequested = YES;
+            return BWTechnicReady;
+        }
         if (state != CBManagerStatePoweredOn) return BWTechnicBluetoothUnavailable;
         [self beginBind];
         return BWTechnicReady;
     }
-    if (action == 1) {
+    if (action == BWTechnicBindStatus) {
+        if (_programBindRequested || _binding) return BWTechnicPending;
         if (state != CBManagerStatePoweredOn) return BWTechnicBluetoothUnavailable;
-        if (_binding) return BWTechnicPending;
         return _bound ? BWTechnicReady : BWTechnicBindRequired;
     }
 
-    if (action != 2 || !outputs) return BWTechnicBindRequired;
+    if (action != BWTechnicDrive || !outputs) return BWTechnicBindRequired;
     const int8_t neutral[4] = {0};
     BOOL moving = memcmp(outputs, neutral, sizeof(neutral)) != 0;
     if (moving && state != CBManagerStatePoweredOn) return BWTechnicBluetoothUnavailable;
@@ -335,6 +365,7 @@ enum {
     [self cancelWatchdog];
     _bound = NO;
     _binding = NO;
+    _programBindRequested = NO;
     [_pressed removeAllObjects];
     memset(_outputs, 0, sizeof(_outputs));
     _requestedPacket = nil;
@@ -348,6 +379,7 @@ enum {
     [self stopAll];
     _bound = NO;
     _binding = NO;
+    _programBindRequested = NO;
     if (!wasBound) [self resetRadio];
     [self refreshControls];
     if (_radio.state == CBManagerStatePoweredOn) _status.text = @"Tap Bind to resume control.";
@@ -373,7 +405,7 @@ static BWTechnicRemote *sharedRemote(void) {
     return remote;
 }
 
-// Main-thread bridge: 0 starts binding, 1 polls it, 2 updates the four ports.
+// Main-thread bridge. Action values are shared with the Rust command.
 int32_t bw_technic_program(int32_t action, const int8_t *outputs) {
     return [sharedRemote() programAction:action outputs:outputs];
 }

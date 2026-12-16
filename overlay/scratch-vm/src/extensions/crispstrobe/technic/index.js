@@ -85,7 +85,8 @@ class Technic {
             send = ROUTE === 'ipad' ? command => invoke('technic_ipad', {command}) :
                 command => invoke('technic_bridge', {profile: PROFILE, command});
             const bind = this.requests.catch(() => {}).then(() => {
-                if (generation === this.generation) return send(null);
+                if (generation !== this.generation) return;
+                return ROUTE === 'ipad' ? this.bindIpad(invoke, generation) : send(null);
             });
             this.requests = bind;
             await bind;
@@ -112,6 +113,20 @@ class Technic {
         if (generation !== this.generation) return;
         await this.queue(connection, neutral.slice(0, connection.count));
         if (generation === this.generation) this.connection = connection;
+    }
+
+    async bindIpad (invoke, generation) {
+        const started = invoke('technic_ipad', {operation: 'bind'});
+        const cancel = () => started.then(() => invoke('technic_ipad', {operation: 'cancel'}), () => {});
+        this.cancelIpadBind = cancel;
+        try {
+            await started;
+            if (generation === this.generation) await invoke('technic_ipad', {operation: 'wait'});
+        } catch (error) {
+            if (generation === this.generation) throw error;
+        } finally {
+            if (this.cancelIpadBind === cancel) this.cancelIpadBind = null;
+        }
     }
 
     queue (connection, command, motion) {
@@ -178,6 +193,14 @@ class Technic {
         const stopIr = this.stopIr;
         this.stopIr = null;
         if (stopIr) stopIr();
+        const cancelBind = this.cancelIpadBind;
+        if (cancelBind) {
+            this.cancelIpadBind = null;
+            // Interrupt the active wait out of band and keep the next bind behind both requests.
+            const canceled = cancelBind();
+            this.requests = Promise.allSettled([this.requests, canceled]);
+            await canceled;
+        }
         const connection = this.connection;
         if (connection) await this.queue(connection, neutral.slice(0, connection.count));
     }

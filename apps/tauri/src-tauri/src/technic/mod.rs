@@ -38,46 +38,54 @@ fn program_result(status: i32) -> Result<bool, String> {
     }
 }
 
-#[tauri::command]
-pub async fn technic_ipad(app: tauri::AppHandle, command: Option<String>) -> Result<(), String> {
-    if let Some(command) = command {
-        const DRIVE: i32 = 2;
-        let values: [u8; 4] = command
-            .into_bytes()
-            .try_into()
-            .map_err(|_| "Mould King 4.0 uses four motor outputs.")?;
-        if !values.iter().all(|value| (b'A'..=b'O').contains(value)) {
-            return Err("Invalid Mould King 4.0 motor command.".into());
-        }
-        let outputs = values.map(|value| value as i8 - b'H' as i8);
-        let status = on_main(&app, move || unsafe {
-            bw_technic_program(DRIVE, outputs.as_ptr())
-        })
-        .await?;
-        return if program_result(status)? {
-            Ok(())
-        } else {
-            Err("The iPad Mould King radio is still binding.".into())
-        };
-    }
+const BEGIN_BIND: i32 = 0;
+const BIND_STATUS: i32 = 1;
+const DRIVE: i32 = 2;
+const CANCEL_BIND: i32 = 3;
 
-    // Wait for Core Bluetooth to become ready and then for the bind
-    // advertisement to finish. The main thread stays free for its callbacks.
-    const BEGIN_BIND: i32 = 0;
-    const BIND_STATUS: i32 = 1;
-    let mut action = BEGIN_BIND;
-    for _ in 0..50 {
-        let status = on_main(&app, move || unsafe {
-            bw_technic_program(action, std::ptr::null())
-        })
-        .await?;
-        if program_result(status)? {
-            if action == BIND_STATUS {
-                return Ok(());
+async fn program_phase(app: &tauri::AppHandle, action: i32) -> Result<bool, String> {
+    let status = on_main(app, move || unsafe {
+        bw_technic_program(action, std::ptr::null())
+    })
+    .await?;
+    program_result(status)
+}
+
+#[tauri::command]
+pub async fn technic_ipad(
+    app: tauri::AppHandle,
+    command: Option<String>,
+    operation: Option<String>,
+) -> Result<(), String> {
+    match (command, operation.as_deref()) {
+        (Some(command), None) => {
+            let values: [u8; 4] = command
+                .into_bytes()
+                .try_into()
+                .map_err(|_| "Mould King 4.0 uses four motor outputs.")?;
+            if !values.iter().all(|value| (b'A'..=b'O').contains(&value)) {
+                return Err("Invalid Mould King 4.0 motor command.".into());
             }
-            action = BIND_STATUS;
+            let outputs = values.map(|value| value as i8 - b'H' as i8);
+            let status = on_main(&app, move || unsafe {
+                bw_technic_program(DRIVE, outputs.as_ptr())
+            })
+            .await?;
+            program_result(status).map(|_| ())
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        (None, Some("bind")) => program_phase(&app, BEGIN_BIND).await.map(|_| ()),
+        (None, Some("cancel")) => program_phase(&app, CANCEL_BIND).await.map(|_| ()),
+        (None, Some("wait")) => {
+            // Poll readiness without restarting a bind after an explicit Stop.
+            for _ in 0..50 {
+                if program_phase(&app, BIND_STATUS).await? {
+                    return Ok(());
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            let _ = program_phase(&app, CANCEL_BIND).await;
+            Err("The iPad did not finish sending the Mould King bind signal.".into())
+        }
+        _ => Err("Invalid iPad Mould King operation.".into()),
     }
-    Err("The iPad did not finish sending the Mould King bind signal.".into())
 }

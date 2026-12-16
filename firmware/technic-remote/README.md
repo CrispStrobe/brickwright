@@ -49,7 +49,8 @@ after leaving the app or powering the box off.
 To use the iPad radio from Blocks or Code, close the Settings remote,
 load **Technic Remote**, and choose **iPad Bluetooth** with the
 **Mould King 4.0** profile. Keep the app in the foreground. The connect
-block sends the same bind signal as the Settings remote. Ports A–D
+block sends the same bind signal as the Settings remote. Press Stop to
+cancel an in-progress bind. Ports A–D
 follow the first four values, and the fifth value is unused for this box.
 
 ```text
