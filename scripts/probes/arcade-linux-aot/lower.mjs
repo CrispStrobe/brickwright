@@ -263,7 +263,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const namedAnimations = new Map();
     const emittedAnimations = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'TileDirection', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment', 'statusbars', 'StatusBarKind', 'StatusBarFlag', 'StatusBarSprite']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'TileDirection', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment', 'statusbars', 'StatusBarKind', 'StatusBarFlag', 'StatusBarSprite', 'mp', 'MultiplayerState']);
     const sequenceSlots = [];
     const randomness = new WeakMap();
     const drawsRandom = node => {
@@ -299,7 +299,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
             `game_player_show(${player}, ${field === 'showPlayer'}, ${visible});`;
     };
     const isFinishCall = node => ts.isCallExpression(node) &&
-        ['game.gameOver', 'game.over', 'game.gameOverPlayerWin'].includes(name(node.expression));
+        ['game.gameOver', 'game.over', 'game.gameOverPlayerWin', 'mp.gameOverPlayerWin'].includes(name(node.expression));
     const hasFinishCall = node => isFinishCall(node) ||
         Boolean(ts.forEachChild(node, child => hasFinishCall(child) || undefined));
     const authoredFinish = hasFinishCall(file);
@@ -515,6 +515,9 @@ game_continue_after_tile_move(${resume});`));
         return body([`static const unsigned char pixels[] = {${pixels}};`, operation + ';']);
     };
     const spriteKind = node => {
+        if (ts.isCallExpression(node) && name(node.expression) === 'mp.getPlayerProperty') {
+            return multiplayerProperty(node, globals);
+        }
         const kind = spriteKinds.get(name(node));
         if (kind === undefined) refuse(node, 'Expected a declared Arcade sprite kind.');
         return kind;
@@ -560,7 +563,67 @@ game_continue_after_tile_move(${resume});`));
     }
     classifySpriteWrites(file);
 
+    const isPlayerSelector = node => node && ts.isCallExpression(node) &&
+        ['mp.playerSelector', 'mp.getPlayerByNumber', 'mp.getPlayerByIndex'].includes(name(node.expression));
+    const isPlayerSpriteLookup = node => node && ts.isCallExpression(node) && name(node.expression) === 'mp.getPlayerSprite';
+    function selectedPlayer (node, scope) {
+        if (ts.isIdentifier(node) && scope.get(node.text)?.type === 'player') return scope.get(node.text).player;
+        if (isPlayerSelector(node)) {
+            const [number] = call(node, 1);
+            const selector = name(node.expression);
+            if (selector === 'mp.playerSelector') {
+                const index = ['One', 'Two', 'Three', 'Four'].findIndex(member => name(number) === 'mp.PlayerNumber.' + member);
+                if (index >= 0) return index + 1;
+            } else if (selector === 'mp.getPlayerByIndex') {
+                return integer(number, 0, 3) + 1;
+            }
+            return integer(number, 1, 4);
+        }
+        refuse(node, 'Select a local Arcade player by a fixed number or use the multiplayer callback player.');
+    }
+
+    function declarePlayer (statement, scope) {
+        const [declaration] = statement.declarationList.declarations;
+        if (statement.modifiers || !(statement.declarationList.flags & ts.NodeFlags.Const) ||
+            statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(declaration.name) ||
+            (declaration.type && name(declaration.type) !== 'mp.Player') ||
+            scope.has(declaration.name.text) || reserved.has(declaration.name.text)) {
+            refuse(statement, 'Declare one constant local Arcade player with a unique name.');
+        }
+        scope.set(declaration.name.text, {type: 'player', player: selectedPlayer(declaration.initializer, scope)});
+    }
+
+    function multiplayerProperty (form, scope) {
+        const [player, property] = call(form, 2);
+        const id = selectedPlayer(player, scope);
+        if (name(property) === 'mp.PlayerProperty.Index') return id - 1;
+        if (name(property) === 'mp.PlayerProperty.Number') return id;
+        refuse(property, 'Use the multiplayer player Index or Number property.');
+    }
+
+    function multiplayerButton (node) {
+        const match = /^mp\.MultiplayerButton\.(\w+)$/.exec(name(node));
+        const button = match && CONTROLLER_BUTTONS.get(match[1]);
+        if (!button) refuse(node, 'Use an Arcade multiplayer direction or A or B button.');
+        return button;
+    }
+
+    function multiplayerState (node) {
+        const match = /^MultiplayerState\.(score|life)$/.exec(name(node));
+        if (!match) refuse(node, 'Use the built-in multiplayer score or life state.');
+        return match[1];
+    }
+
+    function playerSprite (form, scope) {
+        const [player] = call(form, 1);
+        return `game_mp_player_sprite(${selectedPlayer(player, scope)})`;
+    }
+
     const namedSprite = (node, message, optional = false, scope = globals) => {
+        if (isPlayerSpriteLookup(node)) {
+            const ref = playerSprite(node, scope);
+            return optional ? `game_optional_sprite(${ref})` : `game_resolve_sprite(${ref}, __FILE__, __LINE__)`;
+        }
         const local = ts.isIdentifier(node) && scope.get(node.text);
         if (local?.ref) return optional ? `game_optional_sprite(${local.ref})` : local.symbol;
         const slot = ts.isIdentifier(node) ? (optional ? optionalSpriteSlot(node.text) : spriteSlot(node.text)) : undefined;
@@ -619,7 +682,8 @@ game_continue_after_tile_move(${resume});`));
     const declareSprite = (statement, key, initializer, mutable, managed) => {
         const actor = makeSpriteBinding(statement, key, mutable, managed);
         // Initializer arguments still resolve the previous values and bindings.
-        const create = initializer && createSprite(initializer, actor, globals);
+        const create = isPlayerSpriteLookup(initializer) ? `${actor.slot} = ${playerSprite(initializer, globals)};` :
+            initializer && createSprite(initializer, actor, globals);
         sprites.set(key, actor);
         if (create) start.push(located(statement, create));
     };
@@ -630,6 +694,9 @@ game_continue_after_tile_move(${resume});`));
         }
         if (actor.managed && operation.right.kind === ts.SyntaxKind.NullKeyword) {
             return `${actor.slot} = (struct arcade_sprite_ref){0};`;
+        }
+        if (actor.managed && isPlayerSpriteLookup(operation.right)) {
+            return `${actor.slot} = ${playerSprite(operation.right, scope)};`;
         }
         return createSprite(operation.right, actor, scope);
     };
@@ -665,6 +732,7 @@ game_continue_after_tile_move(${resume});`));
         return actor?.managed && !callbackSprites.has(key) ? `game_optional_sprite(${actor.slot})` : spriteSlot(key);
     };
     const managedSpriteRef = (node, scope) => {
+        if (isPlayerSpriteLookup(node)) return playerSprite(node, scope);
         if (node.kind === ts.SyntaxKind.NullKeyword) return '(struct arcade_sprite_ref){0}';
         const local = ts.isIdentifier(node) && scope.get(node.text);
         if (local?.ref) return local.ref;
@@ -685,6 +753,9 @@ game_continue_after_tile_move(${resume});`));
         const member = node.name.text;
         if (isStatusLookup(node.expression)) return {
             slot: `game_resolve_sprite(${statusLookup(node.expression, scope)}, __FILE__, __LINE__)`, member, status: true
+        };
+        if (isPlayerSpriteLookup(node.expression)) return {
+            slot: `game_resolve_sprite(${playerSprite(node.expression, scope)}, __FILE__, __LINE__)`, member, status: false
         };
         if (!ts.isIdentifier(node.expression)) return null;
         const key = node.expression.text;
@@ -832,6 +903,7 @@ game_continue_after_tile_move(${resume});`));
             ], ([a, b]) => `((${a}) ${comparison} (${b}))`)};
         }
         if (ts.isIdentifier(form)) {
+            if (scope.get(form.text)?.type === 'player') refuse(form, 'Use the player as a multiplayer API argument.');
             return form.text === contact?.name ? {type: TILE_LOCATION,
                 code: `(struct arcade_tile_location){${contact.prefix}_column, ${contact.prefix}_row, true}`} : null;
         }
@@ -903,6 +975,19 @@ game_continue_after_tile_move(${resume});`));
             call(form, 0);
             const [functionName, field, type] = infoValue;
             return {type, code: functionName + '(ARCADE_INFO_' + field + ')'};
+        }
+        if (api === 'mp.getPlayerProperty') return {type: 'number', code: String(multiplayerProperty(form, scope))};
+        if (api === 'mp.isConnected') {
+            const [player] = call(form, 1);
+            return {type: 'boolean', code: `game_player_connected(${selectedPlayer(player, scope)})`};
+        }
+        if (api === 'mp.isButtonPressed') {
+            const [player, button] = call(form, 2);
+            return {type: 'boolean', code: `game_player_button_pressed(${selectedPlayer(player, scope)}, ARCADE_BUTTON_${multiplayerButton(button).toUpperCase()})`};
+        }
+        if (api === 'mp.getPlayerState') {
+            const [player, state] = call(form, 2);
+            return {type: 'number', code: `game_player_${multiplayerState(state)}(${selectedPlayer(player, scope)})`};
         }
         const playerNumber = /^info\.player([1-4])\.id$/.exec(api);
         if (playerNumber) {
@@ -1111,6 +1196,7 @@ game_continue_after_tile_move(${resume});`));
         if (!ts.isNoSubstitutionTemplateLiteral(form.template)) refuse(form, 'Expected a literal Arcade project tilemap name.');
         const key = form.template.text.trim();
         const lookup = assetLookup(form);
+        if (lookup.unavailableTilemap(key)) refuse(form, `Arcade tilemap “${key}” has a nonfinite scale in its saved factory.`);
         const entry = lookup.tilemap(key);
         if (!entry) refuse(form, `Unknown Arcade project tilemap “${key}”.`);
         return lowerProjectTilemap(entry, form, mapDefinitions.length, lookup, refuse, fresh);
@@ -1268,9 +1354,10 @@ game_continue_after_tile_move(${resume});`));
         }
         const played = music.emit(form);
         if (played) return played;
-        if (api === 'game.gameOverPlayerWin') {
+        if (api === 'game.gameOverPlayerWin' || api === 'mp.gameOverPlayerWin') {
             const [player] = call(form, 1);
-            const number = ts.isNumericLiteral(player) ? integer(player, 1, 4) : integerExpression(player, scope);
+            const number = api === 'mp.gameOverPlayerWin' ? selectedPlayer(player, scope) :
+                ts.isNumericLiteral(player) ? integer(player, 1, 4) : integerExpression(player, scope);
             return `game_finish_player(${number}); goto arcade_script_end;`;
         }
         if (api === 'game.gameOver' || api === 'game.over') {
@@ -1403,6 +1490,35 @@ game_continue_after_tile_move(${resume});`));
                 const source = kind === 'image' ? ', __FILE__, __LINE__' : '';
                 return `game_stop_ref_${kind}_animation(${ref}${source});`;
             }).join(' ');
+        }
+        if (api === 'mp.setPlayerSprite') {
+            if (contact) refuse(form, 'Bind multiplayer sprites outside synchronous tile and wall callbacks.');
+            const [player, sprite] = call(form, 2);
+            const id = selectedPlayer(player, scope);
+            if (isSpriteInitializer(sprite)) {
+                if (callbackSprites.size && !inDeferredOverlap) refuse(sprite, 'Create Arcade sprites outside synchronous contact callbacks.');
+                const ref = 'arcade_player_binding_' + spriteLocalCount++;
+                return body([`struct arcade_sprite_ref ${ref};`, createSprite(sprite, {managed: true, slot: ref}, scope),
+                    `game_mp_bind_sprite(${id}, ${ref});`]);
+            }
+            const ref = managedSpriteRef(sprite, scope) ??
+                `game_capture_sprite(${namedSprite(sprite, 'Bind a named Arcade sprite to a player.', false, scope)})`;
+            return `game_mp_bind_sprite(${id}, ${ref});`;
+        }
+        if (api === 'mp.moveWithButtons') {
+            if (contact) refuse(form, 'Change multiplayer movement outside synchronous tile and wall callbacks.');
+            const [player, x, y] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
+            const id = selectedPlayer(player, scope);
+            return orderedIntegers([x, y], scope, args => `game_mp_move_with_buttons(${id}, ${args.join(', ')})`, [100, 100]) + ';';
+        }
+        if (api === 'mp.setPlayerState' || api === 'mp.changePlayerStateBy') {
+            const [player, state, value] = call(form, 3);
+            return `game_set_player_${multiplayerState(state)}(${selectedPlayer(player, scope)}, ${integerExpression(value, scope)}, ${api === 'mp.changePlayerStateBy'});`;
+        }
+        if (api === 'mp.setPlayerIndicatorsVisible') {
+            const [visible] = call(form, 1);
+            if (visible.kind !== ts.SyntaxKind.FalseKeyword) refuse(visible, 'The Linux Arcade runner supports hidden multiplayer indicators.');
+            return '(void)0;';
         }
         const controllerMove = /^controller(?:\.player([1-4]))?\.moveSprite$/.exec(api);
         if (controllerMove) {
@@ -1605,6 +1721,10 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isVariableStatement(statement)) {
             const [declaration] = statement.declarationList.declarations;
             const initializer = declaration.initializer;
+            if (isPlayerSelector(initializer)) {
+                declarePlayer(statement, globals);
+                continue;
+            }
             if (statement.declarationList.declarations.some(item => isImageInitializer(item.initializer))) {
                 declareImage(statement);
                 continue;
@@ -1635,7 +1755,8 @@ game_continue_after_tile_move(${resume});`));
                 reserved.add(mapName);
                 continue;
             }
-            const initializesSprite = isSpriteInitializer(initializer);
+            const playerLookup = isPlayerSpriteLookup(initializer);
+            const initializesSprite = playerLookup || isSpriteInitializer(initializer);
             const type = declaration.type && name(declaration.type);
             const nullSprite = ['Sprite', 'StatusBarSprite'].includes(type) && (!initializer || initializer.kind === ts.SyntaxKind.NullKeyword);
             if (!initializesSprite && !nullSprite) {
@@ -1651,7 +1772,7 @@ game_continue_after_tile_move(${resume});`));
             const sprite = declaration.name.text;
             if (reserved.has(sprite) || globals.has(sprite)) refuse(declaration, 'Declare a unique sprite name.');
             reserved.add(sprite);
-            const managed = managedSpriteNames.has(sprite) || (nullSprite && !startupSpriteWrites.has(sprite));
+            const managed = playerLookup || managedSpriteNames.has(sprite) || (nullSprite && !startupSpriteWrites.has(sprite));
             if (nullSprite && !managed) pendingSprites.add(sprite);
             else declareSprite(statement, sprite, nullSprite ? null : initializer, mutable, managed);
             continue;
@@ -1717,6 +1838,34 @@ game_continue_after_tile_move(${resume});`));
             const symbol = 'arcade_background_' + backgroundFibers.length;
             backgroundFibers.push({block: callback.body, symbol});
             start.push(located(statement, `${symbol}_start(${FOREVER_CALLS.has(api)}, false);`));
+        } else if (api === 'mp.onButtonEvent' || api === 'mp.onControllerEvent') {
+            const controllerEvent = api === 'mp.onControllerEvent';
+            const [first, second, third] = call(form, controllerEvent ? 2 : 3);
+            const handler = controllerEvent ? second : third;
+            let event;
+            if (controllerEvent) {
+                event = /^ControllerEvent\.(Connected|Disconnected)$/.exec(name(first))?.[1]?.toLowerCase();
+                if (!event) refuse(first, 'Use a Connected or Disconnected multiplayer controller event.');
+            } else {
+                const type = name(second);
+                if (!['ControllerButtonEvent.Pressed', 'ControllerButtonEvent.Released'].includes(type)) {
+                    refuse(second, 'Use a Pressed or Released multiplayer button event.');
+                }
+                event = multiplayerButton(first) + (type.endsWith('.Released') ? '_released' : '');
+            }
+            const arity = handler.parameters?.length ?? -1;
+            if (arity > 1 || !syncCallback(handler, arity) ||
+                handler.parameters.some(param => !ts.isIdentifier(param.name) || param.initializer ||
+                    param.dotDotDotToken || param.questionToken || (param.type && name(param.type) !== 'mp.Player'))) {
+                refuse(handler, 'Use a synchronous multiplayer callback with an optional player parameter.');
+            }
+            const parameter = handler.parameters[0]?.name;
+            const ready = registerDispatch(statement);
+            for (let player = 1; player <= 4; player++) {
+                const registration = !controllerEvent && player === 1 ? event : `player${player}_${event}`;
+                if (handlers.has(registration)) refuse(form, 'Register one callback per local player and controller event.');
+                handlers.set(registration, {block: handler.body, ready, player, parameter});
+            }
         } else if (api === 'sprites.onOverlap') {
             if (overlaps.length === 16) refuse(form, 'Use up to 16 sprite overlap registrations.');
             const [a, b, callback] = call(form, 3);
@@ -2113,7 +2262,12 @@ if (game_has_ended()) goto arcade_script_end;`;
         return reachable.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
                 const [bar] = statement.declarationList.declarations;
-                if (isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer) || isSpriteInitializer(bar.initializer)) {
+                if (isPlayerSelector(bar.initializer)) {
+                    declarePlayer(statement, scope);
+                    return '';
+                }
+                const playerLookup = isPlayerSpriteLookup(bar.initializer);
+                if (playerLookup || isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer) || isSpriteInitializer(bar.initializer)) {
                     const status = isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer);
                     if (statement.modifiers || statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(bar.name) ||
                         scope.has(bar.name.text) || reserved.has(bar.name.text) ||
@@ -2123,12 +2277,12 @@ if (game_has_ended()) goto arcade_script_end;`;
                     const storage = {symbol: (status ? 'arcade_local_status_' : 'arcade_local_sprite_') + spriteLocalCount++};
                     if (fiber) persistFiberValue(fiber, storage, 'struct arcade_sprite_ref');
                     const id = storage.symbol;
-                    const lookup = isStatusLookup(bar.initializer);
+                    const lookup = playerLookup || isStatusLookup(bar.initializer);
                     if (!lookup && callbackSprites.size && !inDeferredOverlap) {
                         refuse(statement, 'Create Arcade sprites outside lifecycle, tile and wall callbacks.');
                     }
                     const symbol = `game_resolve_sprite(${id}, __FILE__, __LINE__)`;
-                    const init = lookup ? `${id} = ${statusLookup(bar.initializer, scope)};` :
+                    const init = lookup ? `${id} = ${playerLookup ? playerSprite(bar.initializer, scope) : statusLookup(bar.initializer, scope)};` :
                         createSprite(bar.initializer, {managed: true, slot: id}, scope);
                     scope.set(bar.name.text, {name: bar.name.text, symbol, ref: id, type: status ? 'status' : 'sprite', mutable: false});
                     const declaration = fiber ? '' : lookup ? 'struct arcade_sprite_ref ' : `struct arcade_sprite_ref ${id}; `;
@@ -2245,7 +2399,8 @@ arcade_resume_${step}:;`);
     ];
     const functionCode = (name, lines, parameters = []) =>
         `void ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
-    const declared = [...globals.values()].map(value => `static ${values.cType(value.type)} ${value.symbol};`);
+    const declared = [...globals.values()].filter(value => value.type !== 'player')
+        .map(value => `static ${values.cType(value.type)} ${value.symbol};`);
     const procedures = [...functions.values()].map(procedure => {
         const effects = statements(procedure.definition.body, new Map(procedure.scope));
         return functionCode(procedure.symbol, [
@@ -2355,9 +2510,9 @@ arcade_resume_${step}:;`);
             ])}`
         ];
     };
-    const lowerFiber = (block, symbol, allowTone) => {
+    const lowerFiber = (block, symbol, allowTone, scope = globals) => {
         const fiber = {fields: [], steps: 0, musicUnderDialog: canResumeMusicUnderDialog([block])};
-        const effects = statements(block, new Map(globals), true, allowTone, false, fiber);
+        const effects = statements(block, new Map(scope), true, allowTone, false, fiber);
         return [
             ...fiberStep(fiber, symbol, effects),
             `static void ${symbol}_start(bool repeat, bool immediate) ${body([
@@ -2370,10 +2525,17 @@ arcade_resume_${step}:;`);
         const symbol = 'arcade_' + event;
         const handler = handlers.get(event);
         if (!handler) return [functionCode(symbol, [])];
+        const scope = new Map(globals);
+        if (handler.parameter) {
+            if (scope.has(handler.parameter.text) || reserved.has(handler.parameter.text)) {
+                refuse(handler.parameter, 'Choose a unique multiplayer callback player name.');
+            }
+            scope.set(handler.parameter.text, {type: 'player', player: handler.player});
+        }
         const explicitMotion = tileWaits && containsOperation(handler.block, maySuspendOnMotion);
         if (containsPause(handler.block) || explicitMotion || containsOperation(handler.block, blocksOnMusic)) {
             const internal = symbol + '_fiber';
-            return [...lowerFiber(handler.block, internal, true), functionCode(symbol, [
+            return [...lowerFiber(handler.block, internal, true, scope), functionCode(symbol, [
                 'if (game_has_ended()) return;',
                 ...(handler.ready ? [`if (!${handler.ready}) return;`] : []),
                 `${internal}_start(false, true);`
@@ -2391,7 +2553,7 @@ arcade_resume_${step}:;`);
                 current = [];
             } else current.push(statement);
         }
-        const effects = (list, allowTone) => statements({statements: list}, new Map(globals), true, allowTone);
+        const effects = (list, allowTone) => statements({statements: list}, new Map(scope), true, allowTone);
         const active = handler.ready ? [`if (!${handler.ready}) return;`] : [];
         if (!segments.length) return [functionCode(symbol, [...active, ...dispatch(effects(current, true))])];
         const entry = symbol + '_entry';
@@ -2407,7 +2569,7 @@ arcade_resume_${step}:;`);
         for (let index = segments.length - 1; index >= 0; index--) {
             const {current: preceding, resume, statement} = segments[index];
             code.push('static ' + functionCode(segments[index - 1]?.resume || entry, dispatch([
-                ...effects(preceding, false), located(statement, suspensionCall(statement.expression, resume, globals))
+                ...effects(preceding, false), located(statement, suspensionCall(statement.expression, resume, scope))
             ])));
         }
         code.push(functionCode(symbol, [...active, `if (game_button_event_enter(&${queue})) ${entry}();`]));

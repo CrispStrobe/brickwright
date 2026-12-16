@@ -279,24 +279,37 @@ behavior on an authored input schedule.
    coverage separately, with input scripts and receipts that another
    contributor can reproduce.
 
-#### First dependency batch
+#### Bundled multiplayer
 
-Start with the exact bundled `multiplayer: "*"` contract. Select
-archived projects whose only additional dependency blocker is
-`multiplayer`. Record which actually call `mp` and which carry the
-dependency without calling it. Reuse the runner's player IDs,
-controller events and score and life state. Implement the player selector
-and sprite binding used by `mp.setPlayerSprite`, `mp.getPlayerSprite`
-and `mp.moveWithButtons` first. Use sprite references that invalidate when
-their original sprite is destroyed. Then cover the player score, life and
-button calls observed in those same projects.
+The Linux probe admits the exact bundled dependency `multiplayer: "*"`.
+It supports fixed selectors for players 1–4, constant player bindings, and
+the player argument of local callbacks. Sprite bindings follow the
+generation of the assigned sprite. Movement speeds carry over when a
+player receives a replacement sprite. Supported operations also include
+player index and number, button and connection queries, pressed and
+released events, connection callbacks, score and life, and explicit
+player wins. The current subset leaves indicators hidden. Custom state,
+arbitrary player collections and numbers, repeated events, and online
+multiplayer remain outside the admitted subset.
 
-The batch qualifies when an archived project exercises those bindings
-and second-player controls in both PXT and Linux, ended games preserve
-the correct winner and score, and the comparison names every new run and
-changed blocker. Keep authored diagnostics for any multiplayer API that
-the runner still lacks. Treat games that declare several unimplemented
-extensions as separate follow-up cohorts.
+```sh
+node scripts/probes/arcade-linux-aot/verify-multiplayer.mjs /tmp/arcade-multiplayer
+```
+
+Set `BW_ARCADE_MULTIPLAYER_ARCHIVE_PROJECT` to the Cycle 112 file map
+`projects/b5fc8c9a63486b6cce3d5712/files.json` for the extra archived
+two-player replay. Both sides use the saved project. The schedule moves
+player two, releases the direction buttons, then presses A. It compares
+complete RGB frames and sprite positions in the pinned PXT simulator and
+the Linux ELF.
+
+The next dependency group starts with the pinned Arcade Text package.
+Inventory which archived games call text-sprite APIs, then use an archived
+game that creates a label, updates text or its colors at runtime, and
+lays it out alongside moving sprites. Qualify typography and alignment
+against PXT before admitting the version. Apply the same gate to Tilemaps
+with an archived game that loads a named map, changes a tile, and crosses
+the changed region.
 
 ### Cycle 112 after the particle batch
 

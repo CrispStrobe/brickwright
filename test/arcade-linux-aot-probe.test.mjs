@@ -88,6 +88,34 @@ scene.setBackgroundColor(x - side)`;
     assert.throws(() => lowerArcadeProbe(source.replace('9, 2, 1', 'true, 2, 1')), /Expected an Arcade number value/);
 });
 
+test('Arcade multiplayer keeps player identity across sprite bindings, button callbacks and HUD state', () => {
+    const source = `const second = mp.playerSelector(mp.PlayerNumber.Two)
+let actor = sprites.create(img\`2\`, SpriteKind.Player)
+let copy: Sprite = null
+mp.moveWithButtons(second, 50, 0)
+mp.setPlayerSprite(second, actor)
+mp.onButtonEvent(mp.MultiplayerButton.A, ControllerButtonEvent.Pressed, function (player) {
+    copy = mp.getPlayerSprite(player)
+    mp.changePlayerStateBy(player, MultiplayerState.score, mp.getPlayerProperty(player, mp.PlayerProperty.Index))
+})
+mp.onControllerEvent(ControllerEvent.Disconnected, function (player) {
+    mp.setPlayerSprite(player, null)
+})`;
+    const c = lowerArcadeProbe(source);
+    assert.doesNotMatch(c, /static undefined/);
+    assert.match(c, /game_mp_move_with_buttons\(2, 50, 0\)/);
+    assert.match(c, /game_mp_bind_sprite\(2, game_capture_sprite\(0\)\)/);
+    assert.match(c, /arcade_player2_a\(void\)[\s\S]*?game_mp_player_sprite\(2\)[\s\S]*?game_set_player_score\(2, 1, true\)/);
+    assert.match(c, /arcade_player4_disconnected\(void\)[\s\S]*?game_mp_bind_sprite\(4, \(struct arcade_sprite_ref\)\{0\}\)/);
+    assert.throws(() => lowerArcadeProbe(source + '\nmp.setPlayerIndicatorsVisible(true)'),
+        /supports hidden multiplayer indicators/);
+    assert.throws(() => lowerArcadeProbe(source.replace('mp.PlayerNumber.Two', '5')), /Integer must be between 1 and 4/);
+    assert.throws(() => lowerArcadeProbe(source.replace('ControllerButtonEvent.Pressed', 'ControllerButtonEvent.Repeated')),
+        /Use a Pressed or Released multiplayer button event/);
+    assert.throws(() => lowerArcadeProbe(source + '\ncontroller.A.onEvent(ControllerButtonEvent.Pressed, () => {})'),
+        /Add one synchronous Pressed callback/);
+});
+
 test('the Arcade probe refuses unsupported operations at the authored location', () => {
     assert.throws(() => lowerArcadeProbe(source.replace('cursor.x += 8', 'pause(100, 200)')),
         /game\.ts:12:5 Expected an Arcade call with 1 argument/);
@@ -754,7 +782,7 @@ test('Arcade project loader requires manifest-scoped local files', async t => {
     await assert.rejects(read(['main.ts', '../images.g.jres']), /Unsupported Linux Arcade project file/);
     await assert.rejects(read(['main.ts', 'main.ts']), /List main.ts and each project file exactly once/);
     await assert.rejects(read(['main.ts', 'absent.g.jres']), /ENOENT/);
-    await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example'}), /supports only the bundled device, animation and controller dependencies/);
+    await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example'}), /supports only the bundled device, animation, controller and multiplayer dependencies/);
     await writeFile(join(directory, 'images.g.jres'), 'bad json');
     await assert.rejects(read(['main.ts', 'images.g.jres']), /images\.g\.jres:/);
 });
@@ -824,6 +852,33 @@ test('Arcade project maps use the pinned gallery names and generate fresh inline
         const bytes = Buffer.from(Buffer.from(g.levelA.data, 'base64').toString('utf8'), 'hex');
         g.levelA.data = Buffer.from(bytes.subarray(0, -1).toString('hex')).toString('base64');
     })), /Project tilemap cells and wall mask must match the map dimensions/);
+});
+
+test('Arcade legacy empty tilemap factories cannot change a map the program selects', async () => {
+    const path = new URL('../scripts/probes/arcade-linux-aot/project-tilemaps/tilemap.g.jres', import.meta.url);
+    const gallery = JSON.parse(await readFile(path, 'utf8'));
+    const template = gallery.levelB;
+    gallery.unused = {...template, id: 'unused', displayName: 'Unused legacy map', tileset: [],
+        data: Buffer.from('00' + Buffer.from(template.data, 'base64').toString('utf8').slice(2)).toString('base64')};
+    const source = 'tiles.setCurrentTilemap(tilemap\`Annex\`)';
+    const config = {name: 'legacy-map', dependencies: {device: '*'}, files: ['main.ts', 'tilemap.g.jres']};
+    const input = {'main.ts': source, 'tilemap.g.jres': JSON.stringify(gallery), 'pxt.json': JSON.stringify(config)};
+    const {resolveProjectInputs} = await import('../scripts/lib/pxt-node.mjs');
+    const {generatedRootFiles} = await resolveProjectInputs('arcade', input);
+    const canonical = generatedRootFiles['tilemap.g.ts'];
+    const saved = canonical.replace('[], TileScale.Sixteen', '[], -Infinity');
+    assert.notEqual(saved, canonical);
+    const files = {...input, 'tilemap.g.ts': saved,
+        'pxt.json': JSON.stringify({...config, files: [...config.files, 'tilemap.g.ts']})};
+    const project = await readArcadeProbeProject('pxt.json', path => files[path]);
+    assert.match(lowerArcadeProbe(source, 'main.ts', project), /game_set_fresh_tilemap/);
+    for (const name of ['Unused legacy map', 'unused']) {
+        assert.throws(() => lowerArcadeProbe(source.replace('Annex', name), 'main.ts', project),
+            /nonfinite scale in its saved factory/);
+    }
+    const changed = saved.replace('[], -Infinity', '[], TileScale.Four');
+    await assert.rejects(readArcadeProbeProject('pxt.json', path => path === 'tilemap.g.ts' ? changed : files[path]),
+        /Generated companion differs from pinned MakeCode output/);
 });
 
 test('Arcade project animation aliases share frames with independent playback settings', async () => {

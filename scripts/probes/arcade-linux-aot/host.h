@@ -211,6 +211,9 @@ int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade
 void game_control_sprite(unsigned slot, int32_t x, int32_t y);
 void game_control_player_sprite(unsigned player, unsigned slot, int32_t x, int32_t y);
 void game_stop_player_control(unsigned player, unsigned slot);
+void game_mp_bind_sprite(unsigned player, struct arcade_sprite_ref sprite);
+struct arcade_sprite_ref game_mp_player_sprite(unsigned player);
+void game_mp_move_with_buttons(unsigned player, int32_t x, int32_t y);
 void game_stop_control(unsigned slot);
 void game_move(unsigned slot, int64_t dx, int64_t dy);
 enum { ARCADE_AUDIO_RATE = 48000 };

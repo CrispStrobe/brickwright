@@ -1781,6 +1781,35 @@ void game_stop_control(unsigned slot) {
     game_stop_player_control(1, slot);
 }
 
+static struct multiplayer_binding {
+    struct arcade_sprite_ref sprite;
+    int32_t x, y;
+    bool controls;
+} multiplayer_bindings[MAX_DIALOG_DEPTH + 1][ARCADE_PLAYERS];
+
+struct arcade_sprite_ref game_mp_player_sprite(unsigned player) {
+    return multiplayer_bindings[current_dialog_depth()][player - 1].sprite;
+}
+
+void game_mp_bind_sprite(unsigned player, struct arcade_sprite_ref sprite) {
+    struct multiplayer_binding *binding = &multiplayer_bindings[current_dialog_depth()][player - 1];
+    if (binding->controls && live_sprite_ref(binding->sprite)) {
+        game_stop_player_control(player, binding->sprite.slot);
+    }
+    binding->sprite = sprite;
+    if (binding->controls && live_sprite_ref(sprite)) {
+        game_control_player_sprite(player, sprite.slot, binding->x, binding->y);
+    }
+}
+
+void game_mp_move_with_buttons(unsigned player, int32_t x, int32_t y) {
+    struct multiplayer_binding *binding = &multiplayer_bindings[current_dialog_depth()][player - 1];
+    binding->controls = true;
+    binding->x = x;
+    binding->y = y;
+    if (live_sprite_ref(binding->sprite)) game_control_player_sprite(player, binding->sprite.slot, x, y);
+}
+
 static void update_controlled_sprites(void) {
     // When several players control one sprite, PXT applies them in player order.
     for (unsigned player = 1; player <= ARCADE_PLAYERS; player++) {
@@ -3016,6 +3045,13 @@ static unsigned current_dialog_depth(void) {
 static void release_dialog_scene(void) {
     const unsigned depth = current_dialog_depth();
     missing_animation_target[depth].source = NULL;
+    for (unsigned player = 1; player <= ARCADE_PLAYERS; player++) {
+        struct multiplayer_binding *binding = &multiplayer_bindings[depth][player - 1];
+        if (binding->controls && live_sprite_ref(binding->sprite)) {
+            game_stop_player_control(player, binding->sprite.slot);
+        }
+        *binding = (struct multiplayer_binding){0};
+    }
     sprite_events[depth].created_count = 0;
     sprite_events[depth].destroyed_count = 0;
     sprite_kinds[depth].count = 0;

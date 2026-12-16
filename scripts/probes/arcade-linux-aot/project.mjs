@@ -17,7 +17,7 @@ const pythonLocation = Symbol('pythonLocation');
 const PYTHON_SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.py$/;
 const COMPANION = /\.g\.ts$/;
 const GALLERY = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.g\.jres$/;
-const BUILTIN_DEPENDENCIES = new Set(['device', 'animation', 'controller']);
+const BUILTIN_DEPENDENCIES = new Set(['device', 'animation', 'controller', 'multiplayer']);
 const STATUS_BAR_VERSIONS = new Set(['v0.4.1', 'v0.4.2',
     'efcd376357ae7215e65616a11283e03bceaa7fa2', '917b24b4a9b61b581734b2d44cd418f211a55586']);
 const supportedDependency = (name, version) => {
@@ -69,9 +69,54 @@ function transparencyOnly (gallery) {
     return image?.width === 16 && image.height === 16 && image.pixels.every(pixel => pixel === 0);
 }
 
+// Older PXT generators wrote -Infinity for factory entries with an empty
+// tile table. Their unused definitions can be compared to the fresh factory,
+// but that scale has different runtime behavior if a listing selects the map.
+function legacyEmptyTilemaps (source) {
+    const names = new Set();
+    if (typeof source !== 'string' || !source.includes('-Infinity')) return {source, names};
+    const file = ts.createSourceFile('tilemap.g.ts', source, ts.ScriptTarget.Latest, true);
+    if (file.parseDiagnostics.length) return {source, names};
+    const replacements = [];
+    for (const statement of file.statements) {
+        if (!ts.isModuleDeclaration(statement) || !statement.body || !ts.isModuleBlock(statement.body)) continue;
+        for (const member of statement.body.statements) {
+            if (!ts.isExpressionStatement(member) || !ts.isCallExpression(member.expression)) continue;
+            const factory = member.expression;
+            const [kind, callback] = factory.arguments;
+            if (factory.expression.getText(file) !== 'helpers._registerFactory' || factory.arguments.length !== 2 ||
+                !ts.isStringLiteral(kind) || kind.text !== 'tilemap' || !ts.isFunctionExpression(callback)) continue;
+            for (const branch of callback.body.statements) {
+                if (!ts.isSwitchStatement(branch)) continue;
+                let aliases = [];
+                for (const clause of branch.caseBlock.clauses) {
+                    if (ts.isCaseClause(clause) && ts.isStringLiteral(clause.expression)) aliases.push(clause.expression.text);
+                    const [result] = clause.statements;
+                    if (!result && ts.isCaseClause(clause)) continue;
+                    if (ts.isCaseClause(clause) && aliases.length && clause.statements.length === 1 &&
+                        ts.isReturnStatement(result) && result.expression && ts.isCallExpression(result.expression)) {
+                        const call = result.expression;
+                        const [, , tiles, scale] = call.arguments;
+                        if (call.expression.getText(file) === 'tiles.createTilemap' && call.arguments.length === 4 &&
+                            ts.isArrayLiteralExpression(tiles) && !tiles.elements.length && scale.getText(file) === '-Infinity') {
+                            for (const name of aliases) names.add(name);
+                            replacements.push([scale.getStart(file), scale.getEnd()]);
+                        }
+                    }
+                    aliases = [];
+                }
+            }
+        }
+    }
+    for (const [start, end] of replacements.reverse()) {
+        source = source.slice(0, start) + 'TileScale.Sixteen' + source.slice(end);
+    }
+    return {source, names};
+}
+
 function matchesGeneratedCompanion (saved, expected, gallery) {
     if (typeof expected !== 'string') return false;
-    const normalized = generatedTokens(omitGeneratedFactories(saved, EMPTY_FACTORY));
+    const normalized = generatedTokens(omitGeneratedFactories(legacyEmptyTilemaps(saved).source, EMPTY_FACTORY));
     const canonical = omitGeneratedFactories(expected, EMPTY_FACTORY);
     if (normalized === generatedTokens(canonical)) return true;
     // Some original exports declare the transparent tile without registering
@@ -116,7 +161,7 @@ export async function readArcadeProbeInput (manifestPath, readSource = path => r
     const dependencies = config.dependencies ?? {};
     if (typeof dependencies !== 'object' || Array.isArray(dependencies) ||
         Object.entries(dependencies).some(([name, version]) => !supportedDependency(name, version))) {
-        throw new Error(`${manifestPath}: The Linux Arcade probe supports only the bundled device, animation and controller dependencies and pinned pxt-status-bar versions.`);
+        throw new Error(`${manifestPath}: The Linux Arcade probe supports only the bundled device, animation, controller and multiplayer dependencies and pinned pxt-status-bar versions.`);
     }
     const projectFiles = Object.create(null);
     for (const name of files) {
@@ -225,7 +270,7 @@ export function arcadeProjectAssetLookup (projectFiles) {
     const galleries = Object.create(null);
     const animationGalleries = [];
     const mapGalleries = Object.create(null);
-    const tilemaps = new Map(), tiles = new Map();
+    const tilemaps = new Map(), tiles = new Map(), unavailableTilemaps = new Set();
     const order = projectFiles?.['pxt.json'] ? JSON.parse(projectFiles['pxt.json']).files : Object.keys(projectFiles || {});
     const galleriesInOrder = [
         ...order.filter(name => GALLERY.test(name) && !order.includes(name.replace(/\.jres$/, '.ts'))),
@@ -236,6 +281,8 @@ export function arcadeProjectAssetLookup (projectFiles) {
         const gallery = readRecord(source, filename);
         const maps = Object.values(gallery).filter(entry => entry?.mimeType === 'application/mkcd-tilemap');
         if (maps.length) {
+            const {names} = legacyEmptyTilemaps(projectFiles[filename.replace(/\.jres$/, '.ts')]);
+            for (const name of names) unavailableTilemaps.add(name);
             for (const map of maps) {
                 for (const key of [map.displayName, map.id]) {
                     if (typeof key === 'string' && key && !tilemaps.has(key)) tilemaps.set(key, map);
@@ -288,6 +335,7 @@ export function arcadeProjectAssetLookup (projectFiles) {
         },
         lookup: (kind, key) => (kind === 'tile' ? tileFactories : images).lookup(kind, key),
         tilemap: key => tilemaps.get(key),
+        unavailableTilemap: key => unavailableTilemaps.has(key),
         tileImage: id => tiles.get(id) || (Object.hasOwn(BUILTIN_IMAGES, id) ? decodeMkcdImage(BUILTIN_IMAGES[id]) : null)
     };
 }
