@@ -3687,7 +3687,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (!checkMediaLaunch()) return null;
 
         const result = await createDebugTarget('eater6502', targetOpts);
-        if (wiredBoard && !attachWiredBoard(result, wiredBoard, '65C02')) return null;
+        if (wiredBoard && !attachWiredBoard(result, wiredBoard, '65C02', undefined,
+            bootMedia.restartCircuitOnStart)) return null;
         if (applySdMedia) {
             const {errors} = applySdMedia(result, {'sd-image': bootMedia.sdImage}, {kind: 'eater6502'});
             if (errors.length) throw new Error(`sd-image: ${errors[0].error}`);
@@ -3917,7 +3918,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 throw error;
             }
         }
-        if (wiredBoard && !attachWiredBoard(result, wiredBoard, 'Z80')) return null;
+        if (wiredBoard && !attachWiredBoard(result, wiredBoard, 'Z80', undefined,
+            bootMedia.restartCircuitOnStart)) return null;
         const latch = declaredMachine?.latchConsole && result.adapter.machine.chips[declaredMachine.latchConsole];
         if (latch) {
             runner.terminalName = 'Z80 port 0';

@@ -78,7 +78,8 @@ test('the Circuit gallery serves five native ROMs and artwork for each wired W65
         ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].map(part => `crisplib-via-${part}`)]) {
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
-        const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const rows = index.filter(row => row.id.startsWith(`${prefix}-`) &&
+            row.files?.rom?.startsWith(`${prefix}/`));
         assert.equal(rows.length, languages.size);
         for (const row of rows) {
             const language = row.id.slice(prefix.length + 1);
@@ -202,7 +203,8 @@ test('the Circuit gallery packages five Z80 COM images and artwork for each wire
         'crisplib-z80-74hc595', 'crisplib-z80-74hc165', 'crisplib-z80-seven-segment', 'crisplib-z80-tmp36',
         ...['pcf8574', 'hd44780', 'ds3231', 'mcp4725', 'at24c02', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306'].map(part => `crisplib-z80-${part}`)]) {
-        const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const rows = index.filter(row => row.id.startsWith(`${prefix}-`) &&
+            row.files?.rom?.startsWith(`${prefix}/`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         assert.equal(rows.length, languages.size);
         for (const row of rows) {
@@ -397,7 +399,9 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         const card = cardsById.get(`crisplib-${part}-stop`);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
-            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno', 'microbit', 'pico', 'pico2', 'stc89c52rc', 'stm32f030', 'stm32g030']);
+            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), [
+                'arduino-nano', 'arduino-uno', 'eater6502', 'microbit', 'pico', 'pico2', 'stc89c52rc', 'stm32f030', 'stm32g030', 'z80'
+            ]);
             for (const [device, bench] of [['arduino-uno', 'uno'], ['arduino-nano', 'nano']]) {
                 const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
                 assert.equal(route.example.benches[device], `crisplib-avr-${part}/${bench}.json`);
@@ -407,7 +411,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             for (const [device, prefix, extension] of [
                 ['pico', 'pico', 'uf2'], ['pico2', 'pico2', 'elf'],
                 ['stm32f030', 'stm32', 'bin'], ['stm32g030', 'stm32g030', 'bin'],
-                ['microbit', 'microbit-v2', 'hex'], ['stc89c52rc', 'stc89', 'ihx']
+                ['microbit', 'microbit-v2', 'hex'], ['stc89c52rc', 'stc89', 'ihx'],
+                ['eater6502', 'via', 'bin'], ['z80', 'z80', 'com']
             ]) {
                 const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
                 const {path} = resolveExampleBench(route.example, device, route.example.authored);
@@ -433,7 +438,16 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
                     const bytes = parseIntelHex(text, 8192);
                     assert.ok(bytes[0] !== 0, `Missing reset instruction in ${route.example.files.rom}`);
                 }
-                if (extension === 'bin') {
+                if (device === 'eater6502') {
+                    const ack = ['ACK EM BASIC', 'ACK Pascal'].includes(variant.label);
+                    assert.equal(route.example.machinePreset, ack ? 'ack-eater65c02' : undefined);
+                    assert.equal(image.length, 32768);
+                    assert.ok(image.readUInt16LE(0x7ffc) >= 0x8000);
+                }
+                if (device === 'z80') {
+                    assert.ok(image.length > 8 && image.length <= 0xfeff);
+                }
+                if (device === 'stm32f030' || device === 'stm32g030') {
                     const f030 = device === 'stm32f030';
                     assert.ok(image.length >= 8 && image.length <= (f030 ? 16384 : 32768));
                     assert.equal(image.readUInt32LE(0), f030 ? 0x20001000 : 0x20002000);

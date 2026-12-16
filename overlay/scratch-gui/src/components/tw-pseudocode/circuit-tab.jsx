@@ -2988,6 +2988,7 @@ class CircuitTab extends React.Component {
                         ...(exampleMachine === 'eater6502' && ex.machinePreset === 'ack-eater65c02' ?
                             {machinePreset: ex.machinePreset} : {}),
                         ...(startPaused ? {startPaused} : {}),
+                        ...(wiredBoot && ex.restartCircuitOnStart && {restartCircuitOnStart: true}),
                         ...(wiredBoot && exampleMachine === 'i8086' ? {wiredExample: true} : {})};
                     if (wiredBoot) wiredMedia = media;
                     else directMedia = {...media, keepCircuitView: opts?.keepCircuitView === true};

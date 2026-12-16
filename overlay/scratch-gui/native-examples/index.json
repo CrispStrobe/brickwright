@@ -38034,5 +38034,1461 @@
       "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
     },
     "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-pcf8574-stop-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander · Stop · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574-stop/ack-basic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-pcf8574-stop-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander · Stop · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574-stop/crispbasic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-pcf8574-stop-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander · Stop · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574-stop/logo.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-pcf8574-stop-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander · Stop · Cowgol",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574-stop/cowgol.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-pcf8574-stop-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 PCF8574 expander · Stop · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 PCF8574-Portexpander · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-pcf8574/circuit.json",
+      "rom": "crisplib-via-pcf8574-stop/pascal.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ds3231-stop-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock · Stop · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231-stop/ack-basic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ds3231-stop-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock · Stop · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231-stop/crispbasic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ds3231-stop-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock · Stop · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231-stop/logo.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ds3231-stop-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock · Stop · Cowgol",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231-stop/cowgol.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ds3231-stop-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 DS3231 clock · Stop · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 DS3231-Uhr · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ds3231/circuit.json",
+      "rom": "crisplib-via-ds3231-stop/pascal.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-mcp3008-stop-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC · Stop · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008-stop/ack-basic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-mcp3008-stop-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC · Stop · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008-stop/crispbasic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-mcp3008-stop-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC · Stop · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008-stop/logo.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-mcp3008-stop-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC · Stop · Cowgol",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008-stop/cowgol.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-mcp3008-stop-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 MCP3008 ADC · Stop · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 MCP3008 ADC · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-mcp3008/circuit.json",
+      "rom": "crisplib-via-mcp3008-stop/pascal.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bh1750-stop-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor · Stop · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750-stop/ack-basic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bh1750-stop-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor · Stop · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750-stop/crispbasic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bh1750-stop-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor · Stop · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750-stop/logo.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bh1750-stop-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor · Stop · Cowgol",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750-stop/cowgol.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bh1750-stop-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 BH1750 light sensor · Stop · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 BH1750 Lichtsensor · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-bh1750/circuit.json",
+      "rom": "crisplib-via-bh1750-stop/pascal.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-as5600-stop-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor · Stop · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600-stop/ack-basic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-as5600-stop-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor · Stop · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600-stop/crispbasic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-as5600-stop-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor · Stop · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600-stop/logo.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-as5600-stop-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor · Stop · Cowgol",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600-stop/cowgol.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-as5600-stop-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 AS5600 angle sensor · Stop · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 AS5600 Winkelsensor · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-as5600/circuit.json",
+      "rom": "crisplib-via-as5600-stop/pascal.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ssd1306-stop-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display · Stop · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306-stop/ack-basic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ssd1306-stop-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display · Stop · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306-stop/crispbasic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ssd1306-stop-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display · Stop · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306-stop/logo.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ssd1306-stop-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display · Stop · Cowgol",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306-stop/cowgol.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-ssd1306-stop-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 SSD1306 OLED display · Stop · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 SSD1306 OLED-Anzeige · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-ssd1306/circuit.json",
+      "rom": "crisplib-via-ssd1306-stop/pascal.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bmp280-stop-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · Stop · ACK EM BASIC",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280-stop/ack-basic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bmp280-stop-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · Stop · CrispBASIC",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280-stop/crispbasic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bmp280-stop-logo",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · Stop · CrispLogo",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280-stop/logo.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bmp280-stop-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · Stop · Cowgol",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280-stop/cowgol.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-bmp280-stop-pascal",
+    "title": {
+      "en": "CrispLib 65C02 BMP280 temperature and pressure · Stop · ACK Pascal",
+      "de": "CrispLib 65C02 BMP280 Temperatur und Druck · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-via-bmp280/circuit.json",
+      "rom": "crisplib-via-bmp280-stop/pascal.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-servo-stop-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · Stop · ACK EM BASIC",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo-stop/ack-basic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-servo-stop-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · Stop · CrispBASIC",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo-stop/crispbasic.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-servo-stop-logo",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · Stop · CrispLogo",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo-stop/logo.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-servo-stop-cowgol",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · Stop · Cowgol",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo-stop/cowgol.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-via-servo-stop-pascal",
+    "title": {
+      "en": "CrispLib 65C02/W65C22 RC servo · Stop · ACK Pascal",
+      "de": "CrispLib 65C02/W65C22 RC-Servo · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-servo/circuit.json",
+      "rom": "crisplib-via-servo-stop/pascal.bin",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-pcf8574-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander · Stop · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574-stop/ack-basic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-pcf8574-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander · Stop · CrispBASIC",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574-stop/crispbasic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-pcf8574-stop-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander · Stop · CrispLogo",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574-stop/logo.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-pcf8574-stop-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander · Stop · Cowgol",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574-stop/cowgol.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-pcf8574-stop-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M PCF8574 expander · Stop · ACK Pascal",
+      "de": "CrispLib Z80/CP/M PCF8574-Portexpander · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-pcf8574/circuit.json",
+      "rom": "crisplib-z80-pcf8574-stop/pascal.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ds3231-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock · Stop · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231-stop/ack-basic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ds3231-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock · Stop · CrispBASIC",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231-stop/crispbasic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ds3231-stop-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock · Stop · CrispLogo",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231-stop/logo.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ds3231-stop-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock · Stop · Cowgol",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231-stop/cowgol.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ds3231-stop-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M DS3231 clock · Stop · ACK Pascal",
+      "de": "CrispLib Z80/CP/M DS3231-Uhr · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ds3231/circuit.json",
+      "rom": "crisplib-z80-ds3231-stop/pascal.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-mcp3008-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP3008 ADC · Stop · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M MCP3008 ADC · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp3008/circuit.json",
+      "rom": "crisplib-z80-mcp3008-stop/ack-basic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-mcp3008-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP3008 ADC · Stop · CrispBASIC",
+      "de": "CrispLib Z80/CP/M MCP3008 ADC · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp3008/circuit.json",
+      "rom": "crisplib-z80-mcp3008-stop/crispbasic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-mcp3008-stop-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP3008 ADC · Stop · CrispLogo",
+      "de": "CrispLib Z80/CP/M MCP3008 ADC · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp3008/circuit.json",
+      "rom": "crisplib-z80-mcp3008-stop/logo.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-mcp3008-stop-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP3008 ADC · Stop · Cowgol",
+      "de": "CrispLib Z80/CP/M MCP3008 ADC · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp3008/circuit.json",
+      "rom": "crisplib-z80-mcp3008-stop/cowgol.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-mcp3008-stop-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M MCP3008 ADC · Stop · ACK Pascal",
+      "de": "CrispLib Z80/CP/M MCP3008 ADC · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-mcp3008/circuit.json",
+      "rom": "crisplib-z80-mcp3008-stop/pascal.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bh1750-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M BH1750 light sensor · Stop · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M BH1750 Lichtsensor · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-bh1750/circuit.json",
+      "rom": "crisplib-z80-bh1750-stop/ack-basic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bh1750-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M BH1750 light sensor · Stop · CrispBASIC",
+      "de": "CrispLib Z80/CP/M BH1750 Lichtsensor · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-bh1750/circuit.json",
+      "rom": "crisplib-z80-bh1750-stop/crispbasic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bh1750-stop-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M BH1750 light sensor · Stop · CrispLogo",
+      "de": "CrispLib Z80/CP/M BH1750 Lichtsensor · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-bh1750/circuit.json",
+      "rom": "crisplib-z80-bh1750-stop/logo.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bh1750-stop-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M BH1750 light sensor · Stop · Cowgol",
+      "de": "CrispLib Z80/CP/M BH1750 Lichtsensor · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-bh1750/circuit.json",
+      "rom": "crisplib-z80-bh1750-stop/cowgol.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bh1750-stop-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M BH1750 light sensor · Stop · ACK Pascal",
+      "de": "CrispLib Z80/CP/M BH1750 Lichtsensor · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-bh1750/circuit.json",
+      "rom": "crisplib-z80-bh1750-stop/pascal.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-as5600-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M AS5600 angle sensor · Stop · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M AS5600 Winkelsensor · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-as5600/circuit.json",
+      "rom": "crisplib-z80-as5600-stop/ack-basic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-as5600-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M AS5600 angle sensor · Stop · CrispBASIC",
+      "de": "CrispLib Z80/CP/M AS5600 Winkelsensor · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-as5600/circuit.json",
+      "rom": "crisplib-z80-as5600-stop/crispbasic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-as5600-stop-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M AS5600 angle sensor · Stop · CrispLogo",
+      "de": "CrispLib Z80/CP/M AS5600 Winkelsensor · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-as5600/circuit.json",
+      "rom": "crisplib-z80-as5600-stop/logo.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-as5600-stop-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M AS5600 angle sensor · Stop · Cowgol",
+      "de": "CrispLib Z80/CP/M AS5600 Winkelsensor · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-as5600/circuit.json",
+      "rom": "crisplib-z80-as5600-stop/cowgol.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-as5600-stop-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M AS5600 angle sensor · Stop · ACK Pascal",
+      "de": "CrispLib Z80/CP/M AS5600 Winkelsensor · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-as5600/circuit.json",
+      "rom": "crisplib-z80-as5600-stop/pascal.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ssd1306-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED display · Stop · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Anzeige · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ssd1306/circuit.json",
+      "rom": "crisplib-z80-ssd1306-stop/ack-basic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ssd1306-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED display · Stop · CrispBASIC",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Anzeige · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ssd1306/circuit.json",
+      "rom": "crisplib-z80-ssd1306-stop/crispbasic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ssd1306-stop-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED display · Stop · CrispLogo",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Anzeige · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ssd1306/circuit.json",
+      "rom": "crisplib-z80-ssd1306-stop/logo.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ssd1306-stop-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED display · Stop · Cowgol",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Anzeige · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ssd1306/circuit.json",
+      "rom": "crisplib-z80-ssd1306-stop/cowgol.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-ssd1306-stop-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M SSD1306 OLED display · Stop · ACK Pascal",
+      "de": "CrispLib Z80/CP/M SSD1306 OLED-Anzeige · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-ssd1306/circuit.json",
+      "rom": "crisplib-z80-ssd1306-stop/pascal.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bmp280-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · Stop · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280-stop/ack-basic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bmp280-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · Stop · CrispBASIC",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280-stop/crispbasic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bmp280-stop-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · Stop · CrispLogo",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280-stop/logo.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bmp280-stop-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · Stop · Cowgol",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280-stop/cowgol.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-bmp280-stop-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M BMP280 temperature and pressure · Stop · ACK Pascal",
+      "de": "CrispLib Z80/CP/M BMP280 Temperatur und Druck · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-z80-bmp280/circuit.json",
+      "rom": "crisplib-z80-bmp280-stop/pascal.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-servo-stop-ack-basic",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · Stop · ACK EM BASIC",
+      "de": "CrispLib Z80/CP/M RC-Servo · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo-stop/ack-basic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-servo-stop-crispbasic",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · Stop · CrispBASIC",
+      "de": "CrispLib Z80/CP/M RC-Servo · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo-stop/crispbasic.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-servo-stop-logo",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · Stop · CrispLogo",
+      "de": "CrispLib Z80/CP/M RC-Servo · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo-stop/logo.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-servo-stop-cowgol",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · Stop · Cowgol",
+      "de": "CrispLib Z80/CP/M RC-Servo · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo-stop/cowgol.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-z80-servo-stop-pascal",
+    "title": {
+      "en": "CrispLib Z80/CP/M RC servo · Stop · ACK Pascal",
+      "de": "CrispLib Z80/CP/M RC-Servo · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-servo/circuit.json",
+      "rom": "crisplib-z80-servo-stop/pascal.com",
+      "intro": "crisplib-retro-peripheral-stop/intro.md",
+      "introDE": "crisplib-retro-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
   }
 ]
