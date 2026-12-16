@@ -1,0 +1,88 @@
+name: Native Linux deployment audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/native-linux-deployment.yml'
+      - 'scripts/lib/native-app-elf-dependencies.mjs'
+      - 'scripts/native-app-linux-audit.mjs'
+      - 'test/native-app-package/linux-deployment.test.mjs'
+      - 'docs/NATIVE-APP-LINUX-DEPLOYMENT-AUDIT.md'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/native-linux-deployment.yml'
+      - 'scripts/lib/native-app-elf-dependencies.mjs'
+      - 'scripts/native-app-linux-audit.mjs'
+      - 'test/native-app-package/linux-deployment.test.mjs'
+      - 'docs/NATIVE-APP-LINUX-DEPLOYMENT-AUDIT.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-linux-deployment-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deployment:
+    if: github.event.pull_request.draft != true
+    name: ELF dependency and deployment policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            /package.json
+            /scripts/lib/native-app-elf-dependencies.mjs
+            /scripts/native-app-linux-audit.mjs
+            /test/native-app-package/linux-deployment.test.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Record source and required native tools
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p artifacts/native-linux-deployment
+          node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process';
+          import {writeFileSync} from 'node:fs';
+          const output = (command, args) => execFileSync(command, args, {encoding: 'utf8'}).trim();
+          const evidence = {
+            source: output('git', ['rev-parse', 'HEAD']),
+            candidate: process.env.CANDIDATE_SHA,
+            node: process.version,
+            platform: process.platform,
+            architecture: process.arch,
+            compiler: output('cc', ['--version']).split('\n')[0],
+            compilerTarget: output('cc', ['-dumpmachine']),
+            readelf: output('readelf', ['--version']).split('\n')[0],
+            glibc: output('getconf', ['GNU_LIBC_VERSION'])
+          };
+          if (evidence.platform !== 'linux' || evidence.architecture !== 'x64') {
+            throw new Error('This qualification requires native Linux x86-64.');
+          }
+          writeFileSync('artifacts/native-linux-deployment/environment.json', JSON.stringify(evidence, null, 2) + '\n');
+          console.log(JSON.stringify(evidence, null, 2));
+          NODE
+      - name: Compile, relocate and audit real ELF fixtures
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap test/native-app-package/linux-deployment.test.mjs \
+            2>&1 | tee artifacts/native-linux-deployment/tests.tap
+      - name: Retain deployment audit qualification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-linux-deployment-${{ github.sha }}
+          path: artifacts/native-linux-deployment/
+          if-no-files-found: error
+          retention-days: 14

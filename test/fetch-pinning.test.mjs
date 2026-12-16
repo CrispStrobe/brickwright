@@ -347,6 +347,19 @@ const CENSUS = [
     nativeBenchmarkFetchPin(ROOT, new Set(trackedFiles()), DETECTORS),
     ...cadSdkFetchPins(ROOT, new Set(trackedFiles()), DETECTORS),
     {
+        file: 'scripts/package-portable-cpu.mjs', kind: 'raw',
+        text: readFileSync(path.join(ROOT, 'scripts/package-portable-cpu.mjs'), 'utf8')
+            .match(/^const source = 'https:\/\/(raw\.githubusercontent\.com\/CrispStrobe\/bw-board\/[0-9a-f]{40}\/)';$/m)[1],
+        class: 'sha-const',
+        why: 'The independently released CPU cores use an immutable bw-board revision and verify every file against its pinned SHA-256 before staging.'
+    },
+    {
+        file: 'scripts/package-portable-players.mjs', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/bw-board/${pc.commit}/${path}',
+        class: 'validated-input',
+        why: 'The 386 player manifest supplies a full Git revision checked before the shared staging function fetches and verifies each file against the manifest SHA-256.'
+    },
+    {
         file: 'scripts/build-cowgol-cpm-wasm.sh', kind: 'raw',
         text: 'raw.githubusercontent.com/emscripten-core/emscripten/${emscripten_commit}/$notice', class: 'sha-const',
         why: 'Fallback for LICENSE and AUTHORS when the installed Emscripten SDK omits them. The full commit names the same 6.0.2 release required by the build.'
@@ -699,6 +712,15 @@ const CENSUS = [
         why: 'ref is resolveRef(PIN or --ref). Stronger than sha-addressing on top: '
            + 'EXPECT holds the sha256 of each file and the script refuses to write '
            + 'a binary that does not match.'
+    },
+    {
+        file: 'scripts/fetch-spike-runtime.mjs',
+        kind: 'release',
+        text: 'github.com/${repo}/releases/download/${tag}/${name}',
+        class: 'waived',
+        why: 'The SPIKE release tag keys the pinned build inputs and recipe, while the publisher '
+           + 'provides the archive digests. The downloader checks the manifest and SHA256SUMS '
+           + 'before unpacking, but the release itself supplies both records.'
     },
     {
         file: 'scripts/sync-labwired-wasm.mjs',
@@ -1453,9 +1475,7 @@ describe('fetch pinning: every fetch that decides what ships names an immutable 
         assert.deepEqual(producer[0], currentJoltFetchPin());
     });
 
-    test('every waived row states a reason, and the waived set is the three known ones', () => {
-        // Two graph-only clones (ancestry and pin history) plus the library
-        // pack. The absent-file proof now uses the existing exact-pin tree.
+    test('every waived row states a reason, and the waived set is explicit', () => {
         const waived = CENSUS.filter((r) => r.class === 'waived');
         for (const r of waived) {
             assert.ok((r.why || '').length > 80,
@@ -1464,7 +1484,8 @@ describe('fetch pinning: every fetch that decides what ships names an immutable 
         assert.deepEqual(waived.map((r) => `${r.file} :: ${r.text.slice(0, 60)}`).sort(), [
             '.github/workflows/build.yml :: git clone --bare --filter=blob:none https://github.com/Crisp',
             '.github/workflows/build.yml :: git clone --quiet --bare --filter=blob:none "https://github.',
-            'overlay/scratch-gui/src/lib/offline-assets.js :: github.com/CrispStrobe/brickwright-lite/releases/download/li'
+            'overlay/scratch-gui/src/lib/offline-assets.js :: github.com/CrispStrobe/brickwright-lite/releases/download/li',
+            'scripts/fetch-spike-runtime.mjs :: github.com/${repo}/releases/download/${tag}/${name}'
         ], 'the set of fetch sites that cannot be sha-addressed changed. That is either a '
          + 'new hole or a closed one — say which in docs/FETCH-PINNING.md.');
     });

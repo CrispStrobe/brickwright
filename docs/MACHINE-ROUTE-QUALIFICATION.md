@@ -81,12 +81,22 @@ the actual runtime whose response and execution the verifier asserts.
 
 ## Browser-free PC/XT and 386 checks
 
-With the locked root dependencies installed, run all thirty-seven disk routes together or select individual routes.
+With the locked root dependencies installed, list the disk routes, run the available
+routes together, or select individual routes.
 
 ```sh
+node scripts/verify-dos-guests.mjs --list
 node scripts/verify-dos-guests.mjs
-node scripts/verify-dos-guests.mjs elks-basic elks-desmet svardos-at
+node scripts/verify-dos-guests.mjs --json elks-basic elks-desmet svardos-at
+node scripts/verify-dos-guests.mjs --require-all --json > dos-qualification.json
 ```
+
+The default run reports any route that lacks optional media as skipped. An
+explicit selection or `--require-all` makes missing media a failure.
+`--list --json` returns the inventory without booting guests. A JSON run
+writes one report to stdout with the board pin, counts and per-route results,
+including wall-clock milliseconds for the routes that ran. Progress goes to
+stderr. The exit code is 1 for a failed route and 2 for invalid arguments.
 
 The CLI uses the Machines archive pins and boot configuration, then runs the
 original guests on the pinned PC/XT with CGA or the 386 VGA profile with the
@@ -199,12 +209,15 @@ same verified assets and native engine as the Benchmarks panel.
 ```sh
 node scripts/verify-native-benchmarks-cli.mjs
 node scripts/verify-native-benchmarks-cli.mjs native-sieve
+node scripts/verify-native-benchmarks-cli.mjs --list --json
+node scripts/verify-native-benchmarks-cli.mjs --json
 ```
 
 The Sieve checks Stop during native execution and checks the exact count
 and sum from a fresh run. TOPBENCH verifies the screen score and CGA query
 contract. Whetstone verifies its double-precision module results. The
-checks report guest completion and output.
+checks report guest completion and output. The JSON report gives elapsed host
+time per check, including media preparation and any cancellation probe.
 
 ## Browser-free Z80 and 6502 machine checks
 
@@ -214,6 +227,9 @@ production Machines media handoff and debug runner from the CLI.
 ```sh
 node scripts/verify-8bit-machines.mjs
 node scripts/verify-8bit-machines.mjs cpm-bbc-vdp 6502-bbc-video
+node scripts/verify-8bit-machines.mjs 6502-steamboat-original 6502-steamboat-extra-bw
+node scripts/verify-8bit-machines.mjs --list --json
+node scripts/verify-8bit-machines.mjs --json cpm-bbc-vdp 6502-bbc-video
 ```
 
 - CP/M Workbench lists the mounted files, reads its guide, and runs both
@@ -223,11 +239,21 @@ node scripts/verify-8bit-machines.mjs cpm-bbc-vdp 6502-bbc-video
 - CP/M zForth runs the edited Code worksheet and leaves it readable on drive A.
 - The virtual Z80 MC6850 echoes two complete serial lines.
 - The 6502 BBC-style video lesson draws in all seven modes after keyboard input.
+- Both Steamboat catalog variants download the pinned ROM and companion SD
+  image, then produce three distinct 100 × 64 frames through the functional
+  6502 runner. The checks verify the video widget and the VSYNC NMI declaration.
 - The 6502 Microsoft BASIC lesson gets through both startup prompts and
   evaluates an expression sent over the ACIA.
 
 These checks cover the guest output and framebuffer through the production
 runner. The hosted browser suite covers Controller layout and focus.
+
+The eight-bit, 8086 ROM, 6502 firmware, Pico and Unix, MINIX native C, DOS
+guest, and native 386 benchmark scripts share the same report format. Use
+`--list` to see route IDs without booting, and use `--json` to write the board
+pin and per-route results to standard output. Progress and failures go to
+standard error in JSON mode.
+A failed route returns exit code 1 after the remaining selected routes finish.
 
 ## Browser-free Pico BASIC and Unix guest checks
 

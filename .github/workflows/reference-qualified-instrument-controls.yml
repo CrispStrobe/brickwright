@@ -2,6 +2,7 @@ name: Reference-qualified instrument controls
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/reference-qualified-instrument-controls.yml
       - .github/workflows/reference-qualified-instruments.yml
@@ -21,7 +22,7 @@ concurrency:
 
 jobs:
   controls:
-    if: github.repository_id == '1291854269'
+    if: "${{ (github.repository_id == '1291854269') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

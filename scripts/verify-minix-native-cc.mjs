@@ -9,8 +9,8 @@ import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-m
 import {debugWindow, runCases, withMachine} from './machine-cli-harness.mjs';
 import {readMinixConsolePage} from './minix-console-page.mjs';
 
-const [path, ...requested] = process.argv.slice(2);
-assert.ok(path, 'Usage: node scripts/verify-minix-native-cc.mjs hd-64MB.img.gz|minix204.img [original|edited|reopened|persisted] …');
+const requested = process.argv.slice(2);
+const path = requested[0]?.startsWith('--') ? undefined : requested.shift();
 
 async function withMinix ({config, fetcher}, exercise) {
     // The pinned publisher disk can spend more than two minutes in multiuser
@@ -85,12 +85,12 @@ async function verifyPersistence (release, {rebuild = false} = {}) {
         savedImage = await captureMinixCompilerDisk(shell.runner);
     });
     assert.notEqual(await sha256Hex(savedImage), minixCompilerDisk.sha256, 'The guest must have written the disk.');
-    console.log('MINIX returned 42 and halted cleanly. The Controller disk passed verification.');
+    console.error('MINIX returned 42 and halted cleanly. The Controller disk passed verification.');
     const reopened = await openMinixSavedCompilerDisk(new Blob([savedImage]));
     await withMinix(reopened, async ({command}) => {
         await command('cd / && cat demo.c', /^int main\(\) \{ return 6 \* 7; \}$/m, 'the saved C source');
         await command('./demo; echo saved-$?', /^saved-42$/m, 'the saved executable');
-        console.log('The fresh boot recovered the saved source and ran the saved executable with exit status 42.');
+        console.error('The fresh boot recovered the saved source and ran the saved executable with exit status 42.');
         if (rebuild) {
             await command(`cd / && echo '${source(8)}' > demo.c && cc demo.c -o demo && ./demo; echo result-$?`,
                 /^result-48$/m, 'exit 48 from the edited program on the reopened disk');
@@ -100,13 +100,21 @@ async function verifyPersistence (release, {rebuild = false} = {}) {
         'a fresh AT boot recovered the saved source and executable';
 }
 
-const original = await openAsBlob(path);
-const release = await openMinixCompilerDisk(original);
-const {bytes} = await release.fetcher(release.config.slots.hdd);
-const prepared = new Blob([bytes]);
-await runCases('scripts/verify-minix-native-cc.mjs', {
-    original: () => verifyBuild(release, 7, 42),
-    edited: async () => verifyBuild(await openMinixCompilerDisk(prepared), 8, 48),
-    reopened: () => verifyPersistence(release),
-    persisted: () => verifyPersistence(release, {rebuild: true})
-}, requested.length ? requested : ['original', 'edited']);
+async function prepareCompilerDisk () {
+    assert.ok(path, 'Pass the MINIX compiler disk as the first argument (hd-64MB.img.gz or minix204.img).');
+    const release = await openMinixCompilerDisk(await openAsBlob(path));
+    const {bytes} = await release.fetcher(release.config.slots.hdd);
+    return {release, prepared: new Blob([bytes])};
+}
+
+let preparation;
+const prepare = () => preparation ??= prepareCompilerDisk();
+const showInventory = requested.includes('--list') || requested.includes('--help');
+const hasSelection = requested.some(value => !value.startsWith('--'));
+const argv = showInventory || hasSelection ? requested : [...requested, 'original', 'edited'];
+await runCases('scripts/verify-minix-native-cc.mjs [compiler-disk]', {
+    original: async () => verifyBuild((await prepare()).release, 7, 42),
+    edited: async () => verifyBuild(await openMinixCompilerDisk((await prepare()).prepared), 8, 48),
+    reopened: async () => verifyPersistence((await prepare()).release),
+    persisted: async () => verifyPersistence((await prepare()).release, {rebuild: true})
+}, argv);

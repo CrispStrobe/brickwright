@@ -42,7 +42,7 @@ export function preferUbuntuArchiveWithFallback(text) {
     return lines.join('');
 }
 
-export async function prepareUbuntuMirrorFallback(files) {
+async function rewriteSourceFiles(files, transform) {
     const changed = [];
     for (const file of files) {
         let before;
@@ -50,11 +50,43 @@ export async function prepareUbuntuMirrorFallback(files) {
             if (error.code === 'ENOENT') continue;
             throw error;
         }
-        const after = path.basename(file) === 'apt-mirrors.txt' ?
-            preferUbuntuArchiveWithFallback(before) : officialUbuntuArchive(before);
+        const after = transform(before, file);
         if (after !== before) {await writeFile(file, after); changed.push(file);}
     }
     return changed;
+}
+
+export function prepareUbuntuMirrorFallback(files) {
+    return rewriteSourceFiles(files, (text, file) => path.basename(file) === 'apt-mirrors.txt' ?
+        preferUbuntuArchiveWithFallback(text) : officialUbuntuArchive(text));
+}
+
+// The preinstalled Ubuntu 26.04 Microsoft feed returned HTTP 403 while the
+// official Ubuntu archive worked (Build's robotaddon4 job on 2026-12-16).
+// Browser dependencies come from Ubuntu, so disable only this runner feed.
+export function disableUnavailableResoluteFeed(files) {
+    const feed = /^https:\/\/packages\.microsoft\.com\/ubuntu\/26\.04\/prod\/?$/;
+    return rewriteSourceFiles(files, (text, file) => {
+        if (!file.endsWith('.sources')) {
+            return text.replace(/^[ \t]*deb(?:-src)?[ \t]+(?:\[[^\]\r\n]*\][ \t]+)?https:\/\/packages\.microsoft\.com\/ubuntu\/26\.04\/prod\/?[ \t]+resolute(?=[ \t]|\r?$)[^\r\n]*/gm,
+                '# $&');
+        }
+        return text.split(/(\r?\n[ \t]*\r?\n)/).map((stanza, index) => {
+            if (index % 2 !== 0) return stanza;
+            const fields = name => [...stanza.matchAll(new RegExp(
+                `^${name}:[ \t]*([^\\r\\n]*(?:\\r?\\n[ \\t]+[^\\r\\n]*)*)`, 'gmi'))]
+                .map(match => match[1].trim());
+            const uris = fields('URIs');
+            const suites = fields('Suites');
+            if (uris.length !== 1 || !feed.test(uris[0]) || suites.length !== 1 || suites[0] !== 'resolute') return stanza;
+            const enabled = fields('Enabled');
+            if (enabled.length === 0) return `Enabled: no${stanza.includes('\r\n') ? '\r\n' : '\n'}${stanza}`;
+            if (enabled.length === 1 && /^yes$/i.test(enabled[0])) {
+                return stanza.replace(/^(Enabled:[ \t]*)yes(?=[ \t]*(?:\r?$))/im, '$1no');
+            }
+            return stanza;
+        }).join('');
+    });
 }
 
 // Some runner images (Ubuntu 26.04, 2026-12-09/10: unit (6/8) of run 48399075797,
@@ -135,4 +167,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         codename, arch: execFileSync('dpkg', ['--print-architecture'], {encoding: 'utf8'}).trim(),
         target: path.join(listDir, 'bw-ubuntu-archive.sources')});
     if (added) console.log(`No Ubuntu archive source was configured; added ${added} for ${codename}`);
+    if (codename === 'resolute') {
+        const disabled = await disableUnavailableResoluteFeed(['/etc/apt/sources.list', ...listed]);
+        if (disabled.length) console.log(`Disabled the unavailable Microsoft feed in: ${disabled.join(', ')}`);
+    }
 }

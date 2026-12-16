@@ -29,9 +29,24 @@ test('the readings are the generator\'s, name their runs, and cover exactly the 
     assert.deepEqual(Object.keys(readings.metrics).sort(), ids, 'the readings and the generator disagree on which metrics exist — regenerate');
     for (const [id, e] of Object.entries(readings.metrics)) {
         assert.ok(e.readings.every(r => Number.isInteger(r.run) && Number.isFinite(r.ms) && r.ms > 0), `${id}: a reading without a run id or a millisecond value`);
+        if (e.measurement && e.readings.length === 0) {
+            assert.equal(e.max, null, `${id}: a new measurement starts without a historical maximum`);
+            assert.equal(e.typed, null, `${id}: an empty receipt set has no measured limits`);
+            continue;
+        }
         assert.ok(e.max && Number.isInteger(e.max.run) && e.max.ms >= Math.max(...e.readings.map(r => r.ms)), `${id}: the all-time max must name its run and be no smaller than any kept reading`);
         assert.ok(e.typed && e.typed.absoluteLimitMs && e.typed.maxLongTaskMs, `${id}: the typed limits (absolute, long task) are recorded beside the derived one`);
     }
+});
+
+test('P21 calibration includes completed page-frame receipts and ignores legacy polling medians', () => {
+    const metric = METRICS.find(m => m.id === 'p21-importer-activation-median');
+    const receipt = {mode: 'lazy-candidate', terminal: {ok: true}, medianMs: 180,
+        samples: Array.from({length: 5}, () => ({durationMs: 180, polledMs: 260}))};
+    assert.equal(metric.read(receipt), 180);
+    assert.equal(metric.read({...receipt, medianMs: 260, samples: receipt.samples.map(() => ({durationMs: 260}))}), null);
+    assert.equal(metric.read({...receipt, terminal: {ok: false}}), null);
+    assert.equal(metric.read({...receipt, mode: 'eager-baseline'}), null);
 });
 
 test('every gate\'s relativeLimitMs is its derivation, and the comment beside it says so', () => {
