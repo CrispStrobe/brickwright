@@ -293,12 +293,18 @@ Claim: [`lanes/2026-10-27-spike-macos-packaging.md`](../lanes/2026-10-27-spike-m
   resource map and `BW_RENODE_*` pins. The Renode tree ends up at
   `Contents/Resources/renode/`.
 - **Release workflow, macOS leg only:**
-  - builds the own guest and the SPIKE Renode (`renode-spike-prime@961a01f5`), stages
-    them, and bundles them;
-  - signs every nested Mach-O under `Contents/Resources/renode` with the Mac App Store
-    identity;
-  - signs the host with `entitlements-renode-child.plist` (`app-sandbox`, `inherit`,
-    `cs.allow-jit`) and re-seals the app;
+  - downloads the pre-built own guest and SPIKE Renode (release `spike-runtime-<key>`
+    from `spike-runtime-release.yml`, inputs in `spike-runtime-pins.json`), verifies
+    them, and builds them only if that release is missing. Local builds fetch the
+    same release with `scripts/fetch-spike-runtime.mjs`
+    ([notes/spike-runtime-releases.md](../notes/spike-runtime-releases.md));
+  - signs the Renode Mach-O files with the Mac App Store identity, giving the host and
+    executable helpers `entitlements-renode-child.plist` (`app-sandbox`, `inherit`,
+    `cs.allow-jit`). The Renode host uses the inherited sandbox without Hardened
+    Runtime because macOS 26.2 killed the hardened host during tlib startup. The
+    parent app keeps Hardened Runtime;
+  - stages the signed runtime, compiles the app with its executable hash, and checks
+    that hash against the bundled host before sealing the app;
   - builds the `.pkg`, then installs it on the hosted runner and runs
     `scripts/macos/spike-installed-test.sh`.
 - Upload to App Store Connect is still tag-only. This lane created no tag and made no
