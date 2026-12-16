@@ -1912,6 +1912,7 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
         if (cell.column === 0) continue
         pause(40)
         tiles.placeOnTile(piece, cell)
+        tiles.placeOnRandomTile(null, stone)
     }
 })
 `;
@@ -1919,7 +1920,8 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
     assert.match(c, /struct arcade_tile_selection arcade_tile_selection_0;/);
     assert.match(c, /game_select_tiles\(&locals->arcade_tile_selection_0/);
     assert.match(c, /while \(\(locals->value_\d+ = game_next_selected_tile\(&locals->arcade_tile_selection_0\)\).valid\)/);
-    assert.match(c, /game_place_on_tile\(game_resolve_sprite\(locals->arcade_local_sprite_0, __FILE__, __LINE__\), locals->value_\d+\)/);
+    assert.match(c, /game_place_on_tile\(game_optional_sprite\(locals->arcade_local_sprite_0\), locals->value_\d+\)/);
+    assert.match(c, /game_place_on_random_tile\(-1, &arcade_tile_\d+\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('tiles.getTilesByType(stone)', '[stone]'), 'tile-loop.ts'),
         /Use for…of with tiles.getTilesByType/);
     assert.throws(() => lowerArcadeProbe(source.replace('pause(40)', 'cell = tiles.getTileLocation(0, 0)'), 'tile-loop.ts'),
