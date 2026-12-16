@@ -162,6 +162,32 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Sketch on a face, surfaces, requirements, building instructions, printer fits and joints: document version 73 (16 December 2026)
+
+Lite pins CrispCAD SDK `77840b919505a1ea2bce336a5fa091ecef032d00` (previously `0551414`). No host code change.
+
+- **Sketch on a face** (version 62): Sketch here on a face of a body, with the outline, frame, handles and typed sizes in the
+  view, then extrude or cut.
+- **Surfaces** (version 63): sheets from points, curves or edges, thickened, joined, closed and used to cut.
+- **Requirements kept in the model** (versions 64 and 65): size per axis, volume, mass, clearance (also sideways or along an
+  axis), hole diameter and parameter limits, checked with every change.
+- **Building instructions** (version 66): LDraw steps kept, steps edited by hand, parts listed by part and colour, a booklet PDF.
+- **Sheet metal finished** (versions 67, 68 and 70): hems and folds of 180°, flanges over part of an edge, corner reliefs, the
+  bend table on drawing sheets.
+- **Printer profiles and fits by name** (version 69), with test pieces; **joints for printed parts** (version 71): snap fit,
+  twist lock, print-in-place hinge, dovetail. The brick fits are called Brick stud, Brick socket and Brick pin hole and have their
+  own ids (version 73); the former ids are still read.
+- **Edge groups kept as a rule** (version 72): a rounding or bevel remembers how its edges were chosen and asks when their count
+  changes.
+- Also: FreeCAD import, a STEP part read back into features, repair of downloaded meshes, ready to print (face on the bed, split
+  with pins, first-layer bevel), filament and time estimates, snapping that remembers, the delete question naming what goes too,
+  an agent's change shown before it applies, first steps inside the app, tools found by the names other apps use, and panels with
+  icon buttons and one-line explanations.
+
+Document version 73 (previously 61). Files of version 61 and older open unchanged and keep their version until a newer feature
+is used; the SDK Lite shipped before this pin refuses files of version 62 and later. The exact kernel goes from 0.1.15 to 0.1.17
+(its wasm file is unchanged) and still loads on first use only. The SDK directory is 68.7 MB (66.6 MB).
+
 ## Modelling tools in the view, sheet metal, checked exact results; licences, LDraw, stable face names (15 December 2026)
 
 Lite pins CrispCAD SDK `0551414f449bfb91332976b431479801d0e8cf52` (previously `3d2cc5f`). No host code change besides the SDK
