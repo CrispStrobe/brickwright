@@ -402,6 +402,12 @@ multiple loads use the same linear page and segment. Each load keeps its
 own address and width checks.
 [Portable 386 guard reuse and measurements](https://github.com/CrispStrobe/bw-board/blob/ec0cc63ee25865496af6696e712fa7bfead7b496/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.34 keeps unchanged prepared instructions in the WASM buffer
+between successive 386 batches. The dispatcher still validates code and
+RAM on each batch, and a runner checks that decoded blocks belong to its
+board.
+[Portable 386 instruction residency and measurements](https://github.com/CrispStrobe/bw-board/blob/34b736e6f556f25edb8e2ddec40403e424f8df7d/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
