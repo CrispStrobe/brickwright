@@ -17,6 +17,15 @@ parentPort.once('message', message => {
     else if (probe === 'premature-error') { send(output); send({type: 'error', error: {
         code: 'example', message: 'Premature', stdout: SESSION_BYTES, stderr: new Uint8Array()
     }}); }
+    else if (probe === 'shared-output') {
+        const ack = new Int32Array(message.outputChannel);
+        const bytes = new Uint8Array(new SharedArrayBuffer(SESSION_BYTES.length));
+        bytes.set(SESSION_BYTES);
+        send({...output, bytes});
+        while (Atomics.load(ack, 0) === 0) Atomics.wait(ack, 0, 0);
+        bytes.fill(0);
+        send(result);
+    }
     else if (probe === 'different-result' || probe === 'after-rejection') {
         const ack = new Int32Array(message.outputChannel);
         send(output);

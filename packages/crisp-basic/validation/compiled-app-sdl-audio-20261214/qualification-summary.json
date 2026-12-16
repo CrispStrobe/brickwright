@@ -1,0 +1,3463 @@
+{
+  "schemaVersion": 1,
+  "kind": "compiled-app-sdl-audio-local-qualification",
+  "date": "2026-12-14",
+  "baseCommit": "9993a3b2223b484ec83cc37557baea65267e8533",
+  "roadmap": {
+    "completed": "CBAPP-01b.2b.3a",
+    "stillOpen": [
+      "CBAPP-01b.2b.3b physical window/input/sound acceptance",
+      "CBAPP-01b reusable BASIC instances",
+      "CBAPP-01c resources",
+      "native distribution packages",
+      "other OS/CPU cells",
+      "Brickwright adoption"
+    ]
+  },
+  "environment": {
+    "platform": "linux-x64",
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "node": "v24.24.0",
+    "video": "dummy",
+    "renderer": "software",
+    "audio": "real dummy/disk SDL callbacks"
+  },
+  "sourceIdentity": {
+    "modifiedOrAddedInputs": [
+      {
+        "path": "COMPILED-APP-ROADMAP.md",
+        "bytes": 33293,
+        "sha256": "eb48eb8c0eda580e75374bb619c62f85873bb83950e1703c06d39449055a8319"
+      },
+      {
+        "path": "COMPILED-APPS.md",
+        "bytes": 13614,
+        "sha256": "f970067997f7d7b9722a7befad0c191e682140814db292ddd41359b90f96c3cc"
+      },
+      {
+        "path": "PLAN.md",
+        "bytes": 38837,
+        "sha256": "c55fdd50306fd55e29858a1bd43b24fbd153fb4acd6143feccc437a69dd21f30"
+      },
+      {
+        "path": "README.md",
+        "bytes": 6700,
+        "sha256": "57025032292848f5231e1e919f907fbcb5586869443ea88b6ff1704b88687d2c"
+      },
+      {
+        "path": "docs/compiled-app-host.md",
+        "bytes": 16238,
+        "sha256": "46119c4b530d391cca4b8fcb6837f7804d9b1b57f85c5b01e265abb3235605d2"
+      },
+      {
+        "path": "docs/compiled-app-sdl-extraction.md",
+        "bytes": 15116,
+        "sha256": "f4a3d2b982ef47738dac1f03419cc047c13bacc663dbf50ad37f9112beae91a2"
+      },
+      {
+        "path": "docs/compiled-app-sdl.md",
+        "bytes": 27566,
+        "sha256": "45e094da32a07ac99b903cbf96f134af195dd48a28c3d9e12090a5d4a923dbf9"
+      },
+      {
+        "path": "examples/compiler/compiled-app-sound.bas",
+        "bytes": 633,
+        "sha256": "8b66c5fe4a2eb14af0755e913a7770264869bff2137f832b2669781909925185"
+      },
+      {
+        "path": "examples/compiler/compiled-app-sound.json",
+        "bytes": 388,
+        "sha256": "ccd89ebf98b1006b5bbf7a3fc4e8e0fc5d2a1cf22010ac8bc7ec255a8202b378"
+      },
+      {
+        "path": "package.json",
+        "bytes": 23888,
+        "sha256": "25c59dfb0445ee9ddabaa90b847d2e80c10c874c71a3e92d8f4749ebd0d8225a"
+      },
+      {
+        "path": "scripts/audit-corpus.mjs",
+        "bytes": 32888,
+        "sha256": "acc83fbef82571f6767677c1017b668c36c2d6a00801db6fff27d9624a06507c"
+      },
+      {
+        "path": "scripts/compiled-app-sdl-build.mjs",
+        "bytes": 22843,
+        "sha256": "cc679563594b1c73bd83da5581524041e16ee25a550b2a6d5929595d961966d5"
+      },
+      {
+        "path": "sdl/app/audio.c",
+        "bytes": 29741,
+        "sha256": "5a36b26a1d101d8eb5f003d6b920750395f68dfcb601d93237b11630a4ba5350"
+      },
+      {
+        "path": "sdl/app/audio.h",
+        "bytes": 3349,
+        "sha256": "f385818138cc1a37836a479dec2c3166cb7945547dced0302f50cee55ca58e4a"
+      },
+      {
+        "path": "sdl/app/host.c",
+        "bytes": 22505,
+        "sha256": "78e46d0316c9178eebd19d480b1d22d2192a72e3cf9dd0e279ca21a95bbe26fd"
+      },
+      {
+        "path": "sdl/app/main.c",
+        "bytes": 2164,
+        "sha256": "8d0c12504410943384f34049a404ed295ab261b797c423dc049cb71b0644f00b"
+      },
+      {
+        "path": "tests/compiled-app-sdl-audio-map.test.mjs",
+        "bytes": 12067,
+        "sha256": "7cb50490e099d4d1860a658523766586b01621f2553c4321a636908b285535c7"
+      },
+      {
+        "path": "tests/compiled-app-sdl-audio-removal.test.mjs",
+        "bytes": 10086,
+        "sha256": "c37f69e2175bca920774a4ee37c338cc4a274e23d9709922b3538cfe626b51d7"
+      },
+      {
+        "path": "tests/compiled-app-sdl-audio.test.mjs",
+        "bytes": 22670,
+        "sha256": "6f67dd238600bdba4147cc5ae1f2bd62fa2d77823dd942e9f0f703ec08060ba1"
+      },
+      {
+        "path": "tests/compiled-app-sdl-build.test.mjs",
+        "bytes": 3999,
+        "sha256": "5846078309ce0c57ddcbd09ba6bc645008b498d974cbbfacea20e0056b6cc8b5"
+      },
+      {
+        "path": "tests/compiled-app-sdl-input.test.mjs",
+        "bytes": 23286,
+        "sha256": "24e6092bc5f4d5272d59f8fbefa44c9cb967736072f8f64db303ef9d06bfd26c"
+      },
+      {
+        "path": "tests/compiled-app-sdl-line-input.test.mjs",
+        "bytes": 23804,
+        "sha256": "cd35d753b0a7360ad0a9182d1572343a51d2467d9c870aea45cc1068fbebd636"
+      },
+      {
+        "path": "tests/compiler-arrays-core.test.mjs",
+        "bytes": 6486,
+        "sha256": "e66ddf674fcc164bfcb593d8509d11208e0d3a78d509a852f5c577f86a33b242"
+      },
+      {
+        "path": "tests/compiler-return-parameter-core.test.mjs",
+        "bytes": 7659,
+        "sha256": "23137e091f1be6235bbcd6f7ae402cca58e9b467de5cd3b656bd15ff2f227487"
+      },
+      {
+        "path": "tests/corpus-audit.test.mjs",
+        "bytes": 8921,
+        "sha256": "0524d17eb1153cce758c2f98b523fba3d666a11c5e0b8dcaee3320d49502109e"
+      },
+      {
+        "path": "tests/fixtures/compiled-app-sdl-audio-driver.c",
+        "bytes": 1997,
+        "sha256": "91a4c9873d25eb9cbc3b50edadb2d56c59e41717e12b4d47a018693ad9721777"
+      },
+      {
+        "path": "tests/fixtures/compiled-app-sdl-audio-removal-driver.c",
+        "bytes": 4550,
+        "sha256": "15a6875618135cc2af6d99f0c54e32836a5a6e14234eeef27889bd98fa072eb1"
+      },
+      {
+        "path": "tests/helpers/compiled-app-sdl-audio-reference.mjs",
+        "bytes": 9932,
+        "sha256": "08025ba465f08bc670f15e995469db6a366312a870ca1428a30be5955573667b"
+      }
+    ],
+    "compilerImplementationUnchangedFromBase": [
+      {
+        "path": "src/compiler/app-host.mjs",
+        "bytes": 14187,
+        "sha256": "3150a3155011b0baf6d3b2a04bac550ad85fc683c98968d18d9fcf6cbfc3e63f"
+      },
+      {
+        "path": "src/compiler/assembly.mjs",
+        "bytes": 17606,
+        "sha256": "ab0e6ef7c66a21fbd37a37682cb775212518501d457b6f3bd13d3c5b0c4752f7"
+      },
+      {
+        "path": "src/compiler/compact-platforms.mjs",
+        "bytes": 22876,
+        "sha256": "4789a5f2d38b9d1979afdba4e767f9621e29a0001ca8997e4ad906b896f5b7fc"
+      },
+      {
+        "path": "src/compiler/compact.mjs",
+        "bytes": 41046,
+        "sha256": "cd125e7fc46eb67a48c1cb9446fb6b883b3c21607c1bcd6560c659a2e3f663b1"
+      },
+      {
+        "path": "src/compiler/eval.mjs",
+        "bytes": 35269,
+        "sha256": "98f4b5b92cbefce2ba72c8929486aca10267e6c08bbf237efe5590e80feb3f8a"
+      },
+      {
+        "path": "src/compiler/extended-platforms.mjs",
+        "bytes": 8706,
+        "sha256": "7bb74eeaee4480d1b54b20e2b9328eb5dea5205488dfb03f92c658948796907f"
+      },
+      {
+        "path": "src/compiler/freestanding-platforms.mjs",
+        "bytes": 3263,
+        "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+      },
+      {
+        "path": "src/compiler/guest-runtime.mjs",
+        "bytes": 14003,
+        "sha256": "9f0210ae416c9b70646f95b919ac63b96bf05b8793cc16988c2d364b00ebf286"
+      },
+      {
+        "path": "src/compiler/host-routines.mjs",
+        "bytes": 11447,
+        "sha256": "dece9f01de449c6a9eca873737cf06acadf4a018c70caac01d5ba341a65b62bc"
+      },
+      {
+        "path": "src/compiler/index.mjs",
+        "bytes": 468859,
+        "sha256": "1a36947850118bbd908e216420208aec825a647dae75542f0fd1e3d78806fb17"
+      },
+      {
+        "path": "src/compiler/linkage.mjs",
+        "bytes": 10506,
+        "sha256": "86db9a36606463e7a8dc86a0593c9e1d2fcc421518baecd6a184e9d9a87a5475"
+      },
+      {
+        "path": "src/compiler/os-command.mjs",
+        "bytes": 13142,
+        "sha256": "97c7c0b362bd8a4e28fb10bd877a177548b40bf3439d9a8ae406e597e8075cb2"
+      },
+      {
+        "path": "src/compiler/os-runtime.mjs",
+        "bytes": 43925,
+        "sha256": "5032ff305e49f10f12afadcdd0bd239fea72345ec6365982928c60f5d21b2cba"
+      },
+      {
+        "path": "src/compiler/platform.mjs",
+        "bytes": 22397,
+        "sha256": "3fbcf11e22c71ef50b28cd60d5e0a2fb23e3f4fc31e4fd8c56e7554511ed363e"
+      },
+      {
+        "path": "src/compiler/raw-memory.mjs",
+        "bytes": 116652,
+        "sha256": "06cab4e39d83229819d22a43384cffedb4f0f445fd49abf4e6172e2411869f1e"
+      },
+      {
+        "path": "src/compiler/routines.mjs",
+        "bytes": 26304,
+        "sha256": "3d3cb45a9af672dab4845e4554a893e37f126fc0ee0d2d39ae2939d7e82aab47"
+      },
+      {
+        "path": "src/compiler/runtime.mjs",
+        "bytes": 171981,
+        "sha256": "4838bd5622c1b63c383793e862dac3008cb0806493e70afd16af2445785d0676"
+      },
+      {
+        "path": "src/compiler/sdk-platform.mjs",
+        "bytes": 4499,
+        "sha256": "826de0a1a63fe08af3b9a1ca75c0c7ff8efaa8546c511b27f90e5344d286468d"
+      },
+      {
+        "path": "src/compiler/sys-call.mjs",
+        "bytes": 13632,
+        "sha256": "5d2d73486ba71317acbf6423036bf3d6c144c8cc0a253892eb34ce660dfb8d52"
+      },
+      {
+        "path": "src/compiler/vdu-variables.mjs",
+        "bytes": 11848,
+        "sha256": "c0a2e097987fcfa72c0b759f34b4cd4f32324bf3cc113fc04545705f41d72e17"
+      },
+      {
+        "path": "src/compiler/wasm-memory.mjs",
+        "bytes": 33208,
+        "sha256": "055e00950243a1bef66aa5be77030d8906c06e2927de500b727b1559756d21f9"
+      }
+    ]
+  },
+  "audioChecks": {
+    "total": 14,
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "composition": "One final combined14-check run after metadata and trailing-whitespace cleanup; earlier runs are diagnostic history, not additional unique checks"
+  },
+  "rawQualificationReceipts": {
+    "pcm": {
+      "path": ".build/native-sdl-qualification/compiled-app-sdl-audio-map/qualification.json",
+      "bytes": 5837,
+      "sha256": "726bc7f407a31287bc03e79e5522bd3dd9335866e6c2b4a947e7f0c1e22438ad"
+    },
+    "integration": {
+      "path": ".build/native-sdl-qualification/compiled-app-sdl-audio/qualification.json",
+      "bytes": 761100,
+      "sha256": "20657be4e885b247f146f0a233272fbb8cfc19678ba0f41e090dbaa7c2f93973"
+    },
+    "removal": {
+      "path": ".build/native-sdl-qualification/compiled-app-sdl-audio-removal/qualification.json",
+      "bytes": 68123,
+      "sha256": "f4626ef65023a7e44b4c88897e02f827ffede51644f6a437ce20e4e1f5d7c9a2"
+    }
+  },
+  "provider": {
+    "provider": "sdl2-renderer-audio-v1",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "sourceInputs": [
+      {
+        "path": "licence.txt",
+        "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1",
+        "patchedSha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+      },
+      {
+        "path": "src/bbdata_x86_64.nas",
+        "sha256": "e21ab96847df67433dae1c10a84671ce4fcdf98b6df0baaeb49bf30cabd77f20",
+        "patchedSha256": "e21ab96847df67433dae1c10a84671ce4fcdf98b6df0baaeb49bf30cabd77f20"
+      },
+      {
+        "path": "src/bbcmos.c",
+        "sha256": "e5cf8f4009f0b62ffcf6370cc63947be9ebf10fa4ee5741ef7587d23ba68b406",
+        "patchedSha256": "fca26da79e5649174b59b303f8a97f94626355f699c1686cca533abc4fa8349b"
+      },
+      {
+        "path": "src/bbcsdl.c",
+        "sha256": "70a852f1a4816eab8b120e9def7cfe40f89355ca62faa554f05cd92cf480ed13",
+        "patchedSha256": "ebcf7f8ff573a9fdd394f3393a455d8b84a6fecac86c331f584100b24f0d6345"
+      },
+      {
+        "path": "src/bbcvdu.c",
+        "sha256": "4104a4086ef65261e21bf9c2ad32d15547859dfa6d50c702ea2edd383c5cb085",
+        "patchedSha256": "09915dfa3b2dac31eb0272e85bec166d2b433651e11cd316c6e0c1981838d757"
+      },
+      {
+        "path": "src/bbcvtx.c",
+        "sha256": "a75516e4c67152bba8bad5978eed3f2ef5e455b404da8d1997e56403229c089b",
+        "patchedSha256": "a75516e4c67152bba8bad5978eed3f2ef5e455b404da8d1997e56403229c089b"
+      },
+      {
+        "path": "src/flood.c",
+        "sha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f",
+        "patchedSha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f"
+      },
+      {
+        "path": "src/SDL2_gfxPrimitives.c",
+        "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5",
+        "patchedSha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5"
+      },
+      {
+        "path": "src/SDL2_rotozoom.c",
+        "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7",
+        "patchedSha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7"
+      },
+      {
+        "path": "include/BBC.h",
+        "sha256": "eeefa176f509b9ea5f307f4ca1ac2a141dff5d39931ccedb601ff2af17565efd",
+        "patchedSha256": "eeefa176f509b9ea5f307f4ca1ac2a141dff5d39931ccedb601ff2af17565efd"
+      },
+      {
+        "path": "include/bbcsdl.h",
+        "sha256": "e8074ea35917a89f3b3c7241209d46312cd977e108b8337e32e2f83f097faa6b",
+        "patchedSha256": "e8074ea35917a89f3b3c7241209d46312cd977e108b8337e32e2f83f097faa6b"
+      },
+      {
+        "path": "include/version.h",
+        "sha256": "b92b5c623228270938a4a05ad0ca4051ad25adc883965e2228d3667d5d404b4d",
+        "patchedSha256": "b92b5c623228270938a4a05ad0ca4051ad25adc883965e2228d3667d5d404b4d"
+      },
+      {
+        "path": "include/SDL2_gfxPrimitives.h",
+        "sha256": "9672af33715cd47a5c7bc6e5ff24df986dface43e11ad338eaf63f95342afedc",
+        "patchedSha256": "9672af33715cd47a5c7bc6e5ff24df986dface43e11ad338eaf63f95342afedc"
+      },
+      {
+        "path": "include/SDL2_gfxPrimitives_font.h",
+        "sha256": "563802eb958d1f5292c604388195aac033b10ffcec399f6dedf86b1cfb6690d8",
+        "patchedSha256": "63e46189207bca80484fc774f891b7e273e267e4f39a26b2a62be1ee8bd87844"
+      },
+      {
+        "path": "include/SDL2_rotozoom.h",
+        "sha256": "a2e7e498bdf73142044476103c2da0f8ea78a31e877aed93e3dd7a65c18bf8db",
+        "patchedSha256": "a2e7e498bdf73142044476103c2da0f8ea78a31e877aed93e3dd7a65c18bf8db"
+      },
+      {
+        "path": "include/SDL_stbimage.h",
+        "sha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168",
+        "patchedSha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168"
+      },
+      {
+        "path": "include/stb_image.h",
+        "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c",
+        "patchedSha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c"
+      },
+      {
+        "path": "include/dr_mp3.h",
+        "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83",
+        "patchedSha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83"
+      }
+    ],
+    "localInputs": [
+      {
+        "path": "sdl/app/main.c",
+        "bytes": 2164,
+        "sha256": "8d0c12504410943384f34049a404ed295ab261b797c423dc049cb71b0644f00b"
+      },
+      {
+        "path": "sdl/app/host.c",
+        "bytes": 22505,
+        "sha256": "78e46d0316c9178eebd19d480b1d22d2192a72e3cf9dd0e279ca21a95bbe26fd"
+      },
+      {
+        "path": "sdl/app/host.h",
+        "bytes": 1285,
+        "sha256": "5483718c6afe71df1f3c05b88718f22b11b56b39cb866e11da4de6a6ba8c9664"
+      },
+      {
+        "path": "sdl/app/renderer.c",
+        "bytes": 25239,
+        "sha256": "e607eb55242c992f2ac86a232b9b95caee5522ee8b360f18729be0d805d3b8f3"
+      },
+      {
+        "path": "sdl/app/renderer.h",
+        "bytes": 1298,
+        "sha256": "9570da6aeaa19af184ed0d18c675653b54875591b6813e8dd1ee4325c03bf35c"
+      },
+      {
+        "path": "sdl/app/input.c",
+        "bytes": 11723,
+        "sha256": "7cd1bd87ee66f025e211b641be8e10e2fe94b89fdd08fc28c527998ebdff844c"
+      },
+      {
+        "path": "sdl/app/input.h",
+        "bytes": 1269,
+        "sha256": "bfa555386b110778c9f70a6207b21f3dca49a00a89e0c8355dd44bd6cee3413a"
+      },
+      {
+        "path": "sdl/app/mouse.h",
+        "bytes": 3854,
+        "sha256": "943a891899d1ebf88b5fcaf2f83afbf6336e1d8b6925c0288c63df88f60d495a"
+      },
+      {
+        "path": "sdl/app/line-input.c",
+        "bytes": 8531,
+        "sha256": "0ef82eb89648968c991474d4be4c3dd8c043e8c458f67f48aae91ac05e012ef3"
+      },
+      {
+        "path": "sdl/app/line-input.h",
+        "bytes": 1853,
+        "sha256": "ab1262416ec462aadcf931f469ba6dab199fe1b68c904b75af1511c560b62924"
+      },
+      {
+        "path": "sdl/app/audio.c",
+        "bytes": 29741,
+        "sha256": "5a36b26a1d101d8eb5f003d6b920750395f68dfcb601d93237b11630a4ba5350"
+      },
+      {
+        "path": "sdl/app/audio.h",
+        "bytes": 3349,
+        "sha256": "f385818138cc1a37836a479dec2c3166cb7945547dced0302f50cee55ca58e4a"
+      },
+      {
+        "path": "sdl/patch-upstream.mjs",
+        "bytes": 9347,
+        "sha256": "450454003f6949749d80e2e4eae5f2d1d379645a6f676a9576d6c9829b07b9d6"
+      },
+      {
+        "path": "sdl/upstream.lock.json",
+        "bytes": 4787,
+        "sha256": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69"
+      },
+      {
+        "path": "scripts/compiled-app-sdl-build.mjs",
+        "bytes": 22843,
+        "sha256": "cc679563594b1c73bd83da5581524041e16ee25a550b2a6d5929595d961966d5"
+      },
+      {
+        "path": "scripts/compiled-app-sdl-fonts.mjs",
+        "bytes": 4342,
+        "sha256": "99e1e52e7c746b7079a674493d1b9a992fd3555249ff8749a3ea577197678e5f"
+      }
+    ],
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "sdk": {
+      "flags": {
+        "cflags": [
+          "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include",
+          "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/SDL2",
+          "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/x86_64-linux-gnu",
+          "-D_REENTRANT"
+        ],
+        "libs": [
+          "-L/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/lib/x86_64-linux-gnu",
+          "-lSDL2",
+          "-lSDL2_ttf"
+        ],
+        "versions": null
+      },
+      "runtimeVersions": {
+        "SDL2": "2.32.4",
+        "SDL2_ttf": "2.24.0"
+      },
+      "runtimeProbe": "SDL2 and SDL2_ttf linked and loaded"
+    },
+    "compiledEntry": "crispbasic_app_run_with_input",
+    "hostABI": 1,
+    "controlABI": 1,
+    "inputABI": 1,
+    "providerLicenses": {
+      "host": "BSD-3-Clause",
+      "renderer": "BSD-3-Clause AND Zlib",
+      "input": "BSD-3-Clause AND Zlib",
+      "lineInput": "BSD-3-Clause AND Zlib",
+      "audio": "BSD-3-Clause AND Zlib"
+    },
+    "audio": {
+      "operations": [
+        "SOUND",
+        "ENVELOPE",
+        "SOUND OFF"
+      ],
+      "sampleRate": 44100,
+      "channels": 2,
+      "sampleFormat": "s16le",
+      "requestedDeviceBufferFrames": 1024,
+      "bbcChannels": 4,
+      "queueCapacityPerChannel": 4,
+      "tempo": 69,
+      "device": "opened lazily on the first nonignored SOUND; exact format required",
+      "failure": "explicit provider error; no silent fallback",
+      "cancellation": "full queues remain pending on the display thread; close wakes the producer",
+      "shutdown": "join BASIC worker, close SDL audio device and callback, free owned state",
+      "completion": "program return closes audio without draining queued notes",
+      "unsupported": [
+        "custom voices, tempo and stereo OS commands",
+        "narrowed fixed amplitudes below -15 and envelope target bytes above 127"
+      ]
+    },
+    "readiness": {
+      "nativeExecutable": true,
+      "nativePackage": false,
+      "desktopWindowQualified": false,
+      "physicalAudioQualified": false,
+      "resourceDelivery": false,
+      "reusableInstances": false
+    },
+    "limitations": [
+      "Development executable with system SDL dependencies; no distribution package",
+      "INPUT history, screen copy, clipboard commands and resource delivery are unavailable",
+      "Physical audio devices, latency and desktop sound remain unqualified",
+      "Physical keyboard layouts, IME composition and desktop input remain unqualified",
+      "Single invocation per process; BASIC allocations are reclaimed only by process exit",
+      "A successful build does not establish display, pixel, cancellation or desktop execution evidence"
+    ],
+    "libraryDependencies": {
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "resolved": [
+        {
+          "soname": "ld-linux-x86-64.so.2",
+          "path": "/lib64/ld-linux-x86-64.so.2",
+          "bytes": 225672,
+          "sha256": "b2df024c2ba0a5885e975534a53531a4af5294a1427deb5518ceea2280e8fdd5"
+        },
+        {
+          "soname": "libasound.so.2",
+          "path": "/lib/x86_64-linux-gnu/libasound.so.2",
+          "bytes": 1178192,
+          "sha256": "0faa79c7a37189b9efcd9bff5874cd1af1c05b0cc66831733087d84cbe87e811"
+        },
+        {
+          "soname": "libasyncns.so.0",
+          "path": "/lib/x86_64-linux-gnu/libasyncns.so.0",
+          "bytes": 22368,
+          "sha256": "03429d16fdb490790adb62a0140573111ff8ce2f2e17937a25b93096e8570051"
+        },
+        {
+          "soname": "libatomic.so.1",
+          "path": "/lib/x86_64-linux-gnu/libatomic.so.1",
+          "bytes": 30848,
+          "sha256": "9558489f171274c220104894258f483055853ed8a23d4ff754c850ce55765aa2"
+        },
+        {
+          "soname": "libbrotlicommon.so.1",
+          "path": "/lib/x86_64-linux-gnu/libbrotlicommon.so.1",
+          "bytes": 141496,
+          "sha256": "0697dd09666e2a080974470950075ee959f2391ecb173ceee50423f969032d79"
+        },
+        {
+          "soname": "libbrotlidec.so.1",
+          "path": "/lib/x86_64-linux-gnu/libbrotlidec.so.1",
+          "bytes": 51376,
+          "sha256": "ff4baf3141862726c25ab08cdd94bced37dcae0c6827943d3e40fc1079969814"
+        },
+        {
+          "soname": "libbz2.so.1.0",
+          "path": "/lib/x86_64-linux-gnu/libbz2.so.1.0",
+          "bytes": 74688,
+          "sha256": "c630f057efedc12f848710d71f40283895591e5b4608539f387895c64e0553da"
+        },
+        {
+          "soname": "libc.so.6",
+          "path": "/lib/x86_64-linux-gnu/libc.so.6",
+          "bytes": 1995216,
+          "sha256": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde"
+        },
+        {
+          "soname": "libcap.so.2",
+          "path": "/lib/x86_64-linux-gnu/libcap.so.2",
+          "bytes": 47288,
+          "sha256": "41217b0af128444f66dee8adda52b2ceaf19da00e5b0b155e2b87b857671286b"
+        },
+        {
+          "soname": "libdbus-1.so.3",
+          "path": "/lib/x86_64-linux-gnu/libdbus-1.so.3",
+          "bytes": 350360,
+          "sha256": "adc2eb5dba8963bac8dc3dccc3e2439e88999f2688660e86b1392c92f2842bbe"
+        },
+        {
+          "soname": "libdecor-0.so.0",
+          "path": "/lib/x86_64-linux-gnu/libdecor-0.so.0",
+          "bytes": 43360,
+          "sha256": "4a5259c44dac64939de8d87b3983636f2619cc7fef65a25979dbd069eb42b5be"
+        },
+        {
+          "soname": "libdrm.so.2",
+          "path": "/lib/x86_64-linux-gnu/libdrm.so.2",
+          "bytes": 92880,
+          "sha256": "eb7a0ac1a08aa514ed9615c137d72b4b5b84dc252aa2da30b6ae712ec6378e00"
+        },
+        {
+          "soname": "libexpat.so.1",
+          "path": "/lib/x86_64-linux-gnu/libexpat.so.1",
+          "bytes": 186528,
+          "sha256": "36e7e50d21edcabed383bfddc594bb261c1c7cce456afdf23c5f53e849cda67c"
+        },
+        {
+          "soname": "libffi.so.8",
+          "path": "/lib/x86_64-linux-gnu/libffi.so.8",
+          "bytes": 47576,
+          "sha256": "922024ec5a23f7de1095b1cff2f6cbfb377b5d58cd51fd0ec2e8fe35427653e2"
+        },
+        {
+          "soname": "libFLAC.so.14",
+          "path": "/lib/x86_64-linux-gnu/libFLAC.so.14",
+          "bytes": 427968,
+          "sha256": "b39619be623caffbf2b04e7a2c9cc51b4ef20af8ae0434fb2693b50ebff9090f"
+        },
+        {
+          "soname": "libfreetype.so.6",
+          "path": "/lib/x86_64-linux-gnu/libfreetype.so.6",
+          "bytes": 845736,
+          "sha256": "ed0d261ba36446b43a101662c177805035537404b6925fd097e7724c36da362a"
+        },
+        {
+          "soname": "libgbm.so.1",
+          "path": "/lib/x86_64-linux-gnu/libgbm.so.1",
+          "bytes": 18736,
+          "sha256": "ab1e16db65ef9809ee3bc2925c611dcb15e2d78a510c310f0193716c16ea6c2e"
+        },
+        {
+          "soname": "libglib-2.0.so.0",
+          "path": "/lib/x86_64-linux-gnu/libglib-2.0.so.0",
+          "bytes": 1404320,
+          "sha256": "980ab64e995225de1543779e3bafafac9d705904d42ca3b5eb76e7a336cc5e1d"
+        },
+        {
+          "soname": "libgraphite2.so.3",
+          "path": "/lib/x86_64-linux-gnu/libgraphite2.so.3",
+          "bytes": 166048,
+          "sha256": "5c4b17bdbd121d3c65f28c22d9c2a0504ca493d9e8fa7d7d31383c72237416b4"
+        },
+        {
+          "soname": "libharfbuzz.so.0",
+          "path": "/lib/x86_64-linux-gnu/libharfbuzz.so.0",
+          "bytes": 1310560,
+          "sha256": "c0cc41333a8fc0c24428a61ba0af6380aabb1f0d91ac48c13ed743b06c8ccc87"
+        },
+        {
+          "soname": "libm.so.6",
+          "path": "/lib/x86_64-linux-gnu/libm.so.6",
+          "bytes": 977112,
+          "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3"
+        },
+        {
+          "soname": "libmp3lame.so.0",
+          "path": "/lib/x86_64-linux-gnu/libmp3lame.so.0",
+          "bytes": 305128,
+          "sha256": "98d0d7579c760053242a1deac2ebe335b8f8636f44235580f05b732f5fa207bb"
+        },
+        {
+          "soname": "libmpg123.so.0",
+          "path": "/lib/x86_64-linux-gnu/libmpg123.so.0",
+          "bytes": 381112,
+          "sha256": "b5963c5d72f19d4c86010150277a9630a13ce784b4f8af27659b66b69b25b3b8"
+        },
+        {
+          "soname": "libogg.so.0",
+          "path": "/lib/x86_64-linux-gnu/libogg.so.0",
+          "bytes": 38752,
+          "sha256": "642a3280273c5ecd8e1ff6c58c9fac3bffc1da41b878c9362473f59174937f77"
+        },
+        {
+          "soname": "libopus.so.0",
+          "path": "/lib/x86_64-linux-gnu/libopus.so.0",
+          "bytes": 3549688,
+          "sha256": "621e97f23655dbf2727873b7717e3b65ae8c734f84a0848f88c21edb95202357"
+        },
+        {
+          "soname": "libpcre2-8.so.0",
+          "path": "/lib/x86_64-linux-gnu/libpcre2-8.so.0",
+          "bytes": 711216,
+          "sha256": "92e9b4167f9bbc237ca8f5526d82ee99ec9f8dbd0270ef1dd0ab24e2217f48e3"
+        },
+        {
+          "soname": "libpng16.so.16",
+          "path": "/lib/x86_64-linux-gnu/libpng16.so.16",
+          "bytes": 231416,
+          "sha256": "7dd8e62ca2f3b2b3bb642e485b1324b01950aad82eb63bad2c783ac94d80c001"
+        },
+        {
+          "soname": "libpulse.so.0",
+          "path": "/lib/x86_64-linux-gnu/libpulse.so.0",
+          "bytes": 343088,
+          "sha256": "2bce57f25d08141a071c348021f5f3c94bc0fdcf644b3dd22a592d6f303ce8fa"
+        },
+        {
+          "soname": "libpulsecommon-17.0.so",
+          "path": "/usr/lib/x86_64-linux-gnu/pulseaudio/libpulsecommon-17.0.so",
+          "bytes": 551112,
+          "sha256": "916b99b9bf3d354bdffa0aedc26480655d1ecf697e0d481ef02dc7ba5039024f"
+        },
+        {
+          "soname": "libsamplerate.so.0",
+          "path": "/lib/x86_64-linux-gnu/libsamplerate.so.0",
+          "bytes": 1497656,
+          "sha256": "2c6ac93554ae3297ad18e81d377c39d291141e4d40a73e6f7281e49a7fcb033b"
+        },
+        {
+          "soname": "libSDL2_ttf-2.0.so.0",
+          "path": "/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/lib/x86_64-linux-gnu/libSDL2_ttf-2.0.so.0",
+          "bytes": 79720,
+          "sha256": "24b2e45ef1a95a6d70a5fcc8a6431b7d7529f157bece9ca7d6ecdf1a7a223ba6"
+        },
+        {
+          "soname": "libSDL2-2.0.so.0",
+          "path": "/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0",
+          "bytes": 1996112,
+          "sha256": "ee3ccdd9b5fead3ea6b55622df02b962ef7f0afd6dc193139e5b9c088f56a43f"
+        },
+        {
+          "soname": "libsndfile.so.1",
+          "path": "/lib/x86_64-linux-gnu/libsndfile.so.1",
+          "bytes": 574640,
+          "sha256": "643e4862f5847d6e5ecb442222d93735a6d4190283df26d4b63d104141a9a056"
+        },
+        {
+          "soname": "libsystemd.so.0",
+          "path": "/lib/x86_64-linux-gnu/libsystemd.so.0",
+          "bytes": 1131784,
+          "sha256": "c59f9015342de9c2dcb2decccb3d83218849fe3e4388c723a6528254fd7606f0"
+        },
+        {
+          "soname": "libvorbis.so.0",
+          "path": "/lib/x86_64-linux-gnu/libvorbis.so.0",
+          "bytes": 186280,
+          "sha256": "0685850ab1d1e71e4c162c18b26bfa41a9dd97ff22682a773df4ba6df3bc961a"
+        },
+        {
+          "soname": "libvorbisenc.so.2",
+          "path": "/lib/x86_64-linux-gnu/libvorbisenc.so.2",
+          "bytes": 694248,
+          "sha256": "db5b676baf57298eedf65528ec31837f8c6fd9b7c8f03b162fc1666ce127c347"
+        },
+        {
+          "soname": "libwayland-client.so.0",
+          "path": "/lib/x86_64-linux-gnu/libwayland-client.so.0",
+          "bytes": 77192,
+          "sha256": "6932364e0e0c77f55b889c344abaeec0c8e0330f8cb9a017e048380937f73e10"
+        },
+        {
+          "soname": "libwayland-cursor.so.0",
+          "path": "/lib/x86_64-linux-gnu/libwayland-cursor.so.0",
+          "bytes": 35648,
+          "sha256": "b19fd9ab0cdb67f922261a92d3654892ed03a0ea23707889ba943ad6d4f20def"
+        },
+        {
+          "soname": "libwayland-egl.so.1",
+          "path": "/lib/x86_64-linux-gnu/libwayland-egl.so.1",
+          "bytes": 14192,
+          "sha256": "1c8c722cbe4a412f935ec77b07506c797e3278b61e783edc6f139c940871e416"
+        },
+        {
+          "soname": "libX11-xcb.so.1",
+          "path": "/lib/x86_64-linux-gnu/libX11-xcb.so.1",
+          "bytes": 13944,
+          "sha256": "c73c2e98ad556a412dd6eef44b857dbd3cc02f191db8af30968084565f60f311"
+        },
+        {
+          "soname": "libX11.so.6",
+          "path": "/lib/x86_64-linux-gnu/libX11.so.6",
+          "bytes": 1342984,
+          "sha256": "b03e563b316b8b53c7988f0ee91d6656cc425538e00947a8b14482d179e80099"
+        },
+        {
+          "soname": "libXau.so.6",
+          "path": "/lib/x86_64-linux-gnu/libXau.so.6",
+          "bytes": 14472,
+          "sha256": "4275ec5b14bec21770c44447b3a52977e211c7ba08745008f3a1783878e091bb"
+        },
+        {
+          "soname": "libxcb.so.1",
+          "path": "/lib/x86_64-linux-gnu/libxcb.so.1",
+          "bytes": 170936,
+          "sha256": "a1cde2cec9b7b8b38e4cca450c55c63651efb80a2458d76964b56b763043f533"
+        },
+        {
+          "soname": "libXcursor.so.1",
+          "path": "/lib/x86_64-linux-gnu/libXcursor.so.1",
+          "bytes": 47840,
+          "sha256": "0a860c0162ffa5b37d88d2075d143e4e24295416fe85bb868e2daff07d2732fd"
+        },
+        {
+          "soname": "libXdmcp.so.6",
+          "path": "/lib/x86_64-linux-gnu/libXdmcp.so.6",
+          "bytes": 26728,
+          "sha256": "761409b24c818719f8c8a2a64a61c8ac6a3067f3d8882485dca64a98d7500040"
+        },
+        {
+          "soname": "libXext.so.6",
+          "path": "/lib/x86_64-linux-gnu/libXext.so.6",
+          "bytes": 81568,
+          "sha256": "74cef58f0855cbbe23fce87566249f717e5c8ebeceee09efee393616a9b17697"
+        },
+        {
+          "soname": "libXfixes.so.3",
+          "path": "/lib/x86_64-linux-gnu/libXfixes.so.3",
+          "bytes": 26664,
+          "sha256": "85e29f4739a349d94d61db7a696f764d21dfe5c8db6ba7444af21416a0339187"
+        },
+        {
+          "soname": "libXi.so.6",
+          "path": "/lib/x86_64-linux-gnu/libXi.so.6",
+          "bytes": 76160,
+          "sha256": "8ca60a4e6a90bba494e601e03e792b2d440cced9985deca64431abbd78613adb"
+        },
+        {
+          "soname": "libxkbcommon.so.0",
+          "path": "/lib/x86_64-linux-gnu/libxkbcommon.so.0",
+          "bytes": 301760,
+          "sha256": "9f26c41577e0e036cbf42352e85b13db6bce953fb730555b4fc7de5362dc93bb"
+        },
+        {
+          "soname": "libXrandr.so.2",
+          "path": "/lib/x86_64-linux-gnu/libXrandr.so.2",
+          "bytes": 47384,
+          "sha256": "c99f3f78690b66428f91b5d66fa8531bcce8166e2324d34c911b61206b11ff52"
+        },
+        {
+          "soname": "libXrender.so.1",
+          "path": "/lib/x86_64-linux-gnu/libXrender.so.1",
+          "bytes": 47608,
+          "sha256": "39fed75f787ac251cba86e30ccd979e3df1f84dd73c63a75eeb86a18fd413e64"
+        },
+        {
+          "soname": "libXss.so.1",
+          "path": "/lib/x86_64-linux-gnu/libXss.so.1",
+          "bytes": 14496,
+          "sha256": "ee25b3f08bed4d97c703890fb8ba27a70e0df6af67c13161e39a1e34db3396e4"
+        },
+        {
+          "soname": "libz.so.1",
+          "path": "/lib/x86_64-linux-gnu/libz.so.1",
+          "bytes": 125376,
+          "sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd"
+        }
+      ],
+      "inspection": "readelf -d and ldd",
+      "librariesRedistributed": false,
+      "systemDriverModules": "SDL may load additional display/input drivers at execution time"
+    }
+  },
+  "pcmComparison": {
+    "schemaVersion": 1,
+    "kind": "crispbasic-sdl-audio-pcm",
+    "passed": true,
+    "scope": "Exact x64 pinned mixer comparison; owned provider ASan/UBSan; no physical audio device claim",
+    "reference": {
+      "object": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-reference.o",
+      "executable": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-reference",
+      "sourceInputs": [
+        {
+          "path": "src/bbcmos.c",
+          "sha256": "e5cf8f4009f0b62ffcf6370cc63947be9ebf10fa4ee5741ef7587d23ba68b406"
+        },
+        {
+          "path": "src/bbcsdl.c",
+          "sha256": "70a852f1a4816eab8b120e9def7cfe40f89355ca62faa554f05cd92cf480ed13"
+        },
+        {
+          "path": "include/bbcsdl.h",
+          "sha256": "e8074ea35917a89f3b3c7241209d46312cd977e108b8337e32e2f83f097faa6b"
+        },
+        {
+          "path": "src/bbdata_x86_64.nas",
+          "sha256": "e21ab96847df67433dae1c10a84671ce4fcdf98b6df0baaeb49bf30cabd77f20"
+        },
+        {
+          "path": "licence.txt",
+          "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+        }
+      ],
+      "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "sourceSha256": "85a47d4693fb11ef18435b94438f40cdf3aa4df269be344691861823a257e705",
+      "executableSha256": "ec82a82399812d919ed9d6985eb02280f2481c2d850565bdbec62a3c0da2384a",
+      "commands": [
+        {
+          "command": "cc",
+          "args": [
+            "-std=c99",
+            "-O1",
+            "-Wall",
+            "-Wextra",
+            "-UNDEBUG",
+            "-Wno-incompatible-pointer-types",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize=shift",
+            "-fno-sanitize-recover=undefined",
+            "-fno-omit-frame-pointer",
+            "-fno-pie",
+            "-c",
+            "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-reference.c",
+            "-o",
+            "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-reference.o"
+          ]
+        },
+        {
+          "command": "cc",
+          "args": [
+            "-std=c99",
+            "-O1",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-UNDEBUG",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=undefined",
+            "-fno-omit-frame-pointer",
+            "-fno-pie",
+            "-no-pie",
+            "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-reference-driver.c",
+            "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-reference.o",
+            "-lm",
+            "-o",
+            "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-reference"
+          ]
+        }
+      ],
+      "adaptations": [
+        "Promote static noise and callback surplus to resettable oracle state",
+        "Return pending before calling the blocking upstream SOUND when its queue is full",
+        "Discard callback surplus on OFF, matching the owned provider contract",
+        "Disable signed-shift UBSan only for the unmodified legacy oracle mixer; provider instrumentation stays complete"
+      ]
+    },
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "providerInputs": [
+      {
+        "path": "sdl/app/audio.c",
+        "sha256": "5a36b26a1d101d8eb5f003d6b920750395f68dfcb601d93237b11630a4ba5350"
+      },
+      {
+        "path": "sdl/app/audio.h",
+        "sha256": "f385818138cc1a37836a479dec2c3166cb7945547dced0302f50cee55ca58e4a"
+      },
+      {
+        "path": "tests/compiled-app-sdl-audio-map.test.mjs",
+        "sha256": "7cb50490e099d4d1860a658523766586b01621f2553c4321a636908b285535c7"
+      },
+      {
+        "path": "tests/helpers/compiled-app-sdl-audio-reference.mjs",
+        "sha256": "08025ba465f08bc670f15e995469db6a366312a870ca1428a30be5955573667b"
+      }
+    ],
+    "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg",
+    "harnessSha256": "b484c564f465305cd06a5a961be2055b93378b6dab40e23def3b97b233218f95",
+    "executableSha256": "de4581d8eca1618249a0050677eccf3decd0d8be986f5bc9cfcc5589813904a3",
+    "command": {
+      "cc": "cc",
+      "args": [
+        "-std=c99",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=undefined",
+        "-fno-omit-frame-pointer",
+        "-fno-pie",
+        "-no-pie",
+        "-DCRISPBASIC_SDL_APP_TEST_HOOK=1",
+        "-I",
+        "/workspace/scratch/b83491b584f6/crispbasic/sdl/app",
+        "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include",
+        "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/SDL2",
+        "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/x86_64-linux-gnu",
+        "-D_REENTRANT",
+        "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-map.c",
+        "/workspace/scratch/b83491b584f6/crispbasic/sdl/app/audio.c",
+        "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-reference.o",
+        "-L/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/lib/x86_64-linux-gnu",
+        "-lSDL2",
+        "-lSDL2_ttf",
+        "-lm",
+        "-o",
+        "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-map/run-XDQrOg/audio-map"
+      ]
+    },
+    "result": {
+      "pulls": 4954,
+      "pcmBytes": 43370700,
+      "requests": 3604,
+      "pending": 32,
+      "refused": 382,
+      "nonzeroBytes": 33026809,
+      "liveDeviceCycles": 3
+    }
+  },
+  "integration": {
+    "scope": "Generated native program, SDL dummy/disk callbacks and synthetic Escape. PCM establishes captured-content fidelity after bounded zero startup; onset latency, overall playback duration and physical audio devices remain unqualified.",
+    "testInputs": [
+      {
+        "path": "tests/compiled-app-sdl-audio.test.mjs",
+        "bytes": 22670,
+        "sha256": "6f67dd238600bdba4147cc5ae1f2bd62fa2d77823dd942e9f0f703ec08060ba1",
+        "snapshot": ".build/native-sdl-qualification/compiled-app-sdl-audio/test-inputs-MzPggR/tests/compiled-app-sdl-audio.test.mjs"
+      },
+      {
+        "path": "tests/helpers/compiled-app-sdl-audio-reference.mjs",
+        "bytes": 9932,
+        "sha256": "08025ba465f08bc670f15e995469db6a366312a870ca1428a30be5955573667b",
+        "snapshot": ".build/native-sdl-qualification/compiled-app-sdl-audio/test-inputs-MzPggR/tests/helpers/compiled-app-sdl-audio-reference.mjs"
+      },
+      {
+        "path": "tests/fixtures/compiled-app-sdl-audio-driver.c",
+        "bytes": 1997,
+        "sha256": "91a4c9873d25eb9cbc3b50edadb2d56c59e41717e12b4d47a018693ad9721777",
+        "snapshot": ".build/native-sdl-qualification/compiled-app-sdl-audio/test-inputs-MzPggR/tests/fixtures/compiled-app-sdl-audio-driver.c"
+      }
+    ],
+    "passed": true,
+    "cases": [
+      {
+        "name": "the unchanged relocated executable produces exact pinned PCM through the SDL audio device",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb",
+        "sourceSha256": "77b6c7588e23bbef8be4baac33eced22b29dfa543cfa8de5fbaee5cfbfd69844",
+        "productionExecutableSha256": "a3607955f971e529cbb1c5a03effa67ce66e0d491137dcde104ded3546f410a9",
+        "executedExecutableSha256": "a3607955f971e529cbb1c5a03effa67ce66e0d491137dcde104ded3546f410a9",
+        "testHook": false,
+        "sanitized": false,
+        "hookCommands": [],
+        "actualPCM": {
+          "pcmBytes": 131072,
+          "comparedBytes": 126976,
+          "leadingSilentFrames": 1024,
+          "startupQuanta": {
+            "pausedDeviceFrames": 1024,
+            "preEnqueueMixerFrames": 0
+          },
+          "startupLimits": {
+            "pausedDeviceBuffers": 4,
+            "preEnqueueMixerBlocks": 0
+          },
+          "oracleCommand": {
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/audio-reference",
+              "32768",
+              "1",
+              "-15",
+              "89",
+              "255",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/actual-oracle.pcm"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic"
+          },
+          "pcmSha256": "c452ef8be69bc9a219dd4c1c0067ec35b68384cb6e3e1167bf1ce3cb104e0423",
+          "expectedPrefixSha256": "513cfdbbe5f5efcf969ef0139bbf087239c7e5c9cef7c7105af2dfe307ef7e73"
+        },
+        "referenceMixer": {
+          "object": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/audio-reference.o",
+          "executable": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/audio-reference",
+          "sourceInputs": [
+            {
+              "path": "src/bbcmos.c",
+              "sha256": "e5cf8f4009f0b62ffcf6370cc63947be9ebf10fa4ee5741ef7587d23ba68b406"
+            },
+            {
+              "path": "src/bbcsdl.c",
+              "sha256": "70a852f1a4816eab8b120e9def7cfe40f89355ca62faa554f05cd92cf480ed13"
+            },
+            {
+              "path": "include/bbcsdl.h",
+              "sha256": "e8074ea35917a89f3b3c7241209d46312cd977e108b8337e32e2f83f097faa6b"
+            },
+            {
+              "path": "src/bbdata_x86_64.nas",
+              "sha256": "e21ab96847df67433dae1c10a84671ce4fcdf98b6df0baaeb49bf30cabd77f20"
+            },
+            {
+              "path": "licence.txt",
+              "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+            }
+          ],
+          "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+          "sourceSha256": "85a47d4693fb11ef18435b94438f40cdf3aa4df269be344691861823a257e705",
+          "executableSha256": "62336f51c44b6dbd3f997b5ea8dfc104298a18cf1d9054e427a805e2c52b1e4b",
+          "commands": [
+            {
+              "command": "cc",
+              "args": [
+                "-std=c99",
+                "-O1",
+                "-Wall",
+                "-Wextra",
+                "-UNDEBUG",
+                "-Wno-incompatible-pointer-types",
+                "-c",
+                "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/audio-reference.c",
+                "-o",
+                "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/audio-reference.o"
+              ]
+            },
+            {
+              "command": "cc",
+              "args": [
+                "-std=c99",
+                "-O1",
+                "-Wall",
+                "-Wextra",
+                "-Werror",
+                "-UNDEBUG",
+                "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/audio-reference-driver.c",
+                "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/audio-reference.o",
+                "-lm",
+                "-o",
+                "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/audio-reference"
+              ]
+            }
+          ],
+          "adaptations": [
+            "Promote static noise and callback surplus to resettable oracle state",
+            "Return pending before calling the blocking upstream SOUND when its queue is full",
+            "Discard callback surplus on OFF, matching the owned provider contract"
+          ]
+        },
+        "reference": {
+          "executed": true,
+          "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+          "argv": [
+            "/workspace/scratch/b83491b584f6/crispbasic/.build/sdl/native/linux-x64/runtime/bbcsdl",
+            "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/reference.bas"
+          ],
+          "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb",
+          "environment": {
+            "SDL_VIDEODRIVER": "dummy",
+            "SDL_RENDER_DRIVER": "software",
+            "SDL_AUDIODRIVER": "disk",
+            "SDL_DISKAUDIOFILE": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/reference.pcm",
+            "SDL_DISKAUDIODELAY": "10"
+          },
+          "launchInputs": {
+            "runtimePack": "/workspace/scratch/b83491b584f6/crispbasic/.build/sdl/native/linux-x64/runtime",
+            "source": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/reference.bas",
+            "programPath": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/reference.bas",
+            "workingDirectory": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb",
+            "batch": true,
+            "vduStdout": true
+          },
+          "runtimeSha256": "88de13185617a0da9422059dad797a28a88aa426896a9c6e896add75af6dedf8",
+          "sourceSha256": "b3b9145d3663a9e2e03d51e8962cedbbc3df03e384578805e21379a198902285",
+          "runtimeReceiptSha256": "f1763d8fefd54d8f742f08d800e27e2881a1dd079db67632f8da3aa665d43af5",
+          "pcmBytes": 131072,
+          "comparedBytes": 126976,
+          "leadingSilentFrames": 1024,
+          "startupQuanta": {
+            "pausedDeviceFrames": 1024,
+            "preEnqueueMixerFrames": 0
+          },
+          "startupLimits": {
+            "pausedDeviceBuffers": 4,
+            "preEnqueueMixerBlocks": 2
+          },
+          "oracleCommand": {
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/audio-reference",
+              "32768",
+              "1",
+              "-15",
+              "89",
+              "255",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/reference-oracle.pcm"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic"
+          },
+          "pcmSha256": "c452ef8be69bc9a219dd4c1c0067ec35b68384cb6e3e1167bf1ce3cb104e0423",
+          "expectedPrefixSha256": "513cfdbbe5f5efcf969ef0139bbf087239c7e5c9cef7c7105af2dfe307ef7e73"
+        },
+        "build": {
+          "receiptContentSha256": "07d4babfd79f8ca7cf92a832fe387670e6d536cb7a5548ab96ab1df7f600e3d1",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "05853be00c45a94e8a29d54322c9bd1897889dd30d8dfb80483da07d43ebdaf2",
+              "bytes": 296
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "77b6c7588e23bbef8be4baac33eced22b29dfa543cfa8de5fbaee5cfbfd69844",
+              "bytes": 46,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 138184,
+              "sha256": "a3607955f971e529cbb1c5a03effa67ce66e0d491137dcde104ded3546f410a9"
+            },
+            {
+              "path": "app.map",
+              "bytes": 220950,
+              "sha256": "bd1348c27e223e91a4cf1669cd6f7082f56a5b1f63690c9cb44d8424a88f67d8"
+            },
+            {
+              "path": "program.c",
+              "bytes": 140003,
+              "sha256": "8923700b39d81bb1447054bc467abf602f17b0bc458958998fd4751e99ca18d2"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3192,
+              "sha256": "046470a8ddcc1b2ef9187991bd2f56fdf09193ceadfe418d6be8206ac1a1eb38"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 424,
+              "sha256": "b43ee271994422c48be6d69387b7ecba5532432661e6dd2a868ac0ba70340314"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 15573,
+              "sha256": "a7508eb5a6a2b439c6985a3dfa7fc12bf64470bbd6b9b8d25d9da93054717476"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1622,
+              "sha256": "a7fd7ca732c71093c11ab970ed90d5c2cdd9243a82501d2e0d901e8fb063dbfb"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4261,
+              "sha256": "56b3b700d4ad7d92ac87ebb3f853c7768f56b43940554e22d9e561cdb20594f7"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 22977,
+              "sha256": "a679ffa5c31c22b3c5d43630a410002bfc8daddaaede2f30c868faa619e76a5c"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "disk",
+            "status": 0,
+            "testHook": false,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/relocated app/app",
+              "--capture-vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/disk.vdu",
+              "--capture-requests",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/disk.requests.jsonl"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/relocated app",
+            "environment": {
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "disk",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/no commands",
+              "SDL_DISKAUDIOFILE": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/tone-lK9tGb/disk.pcm",
+              "SDL_DISKAUDIODELAY": "10"
+            },
+            "executableSha256": "a3607955f971e529cbb1c5a03effa67ce66e0d491137dcde104ded3546f410a9",
+            "vduBytes": 8,
+            "vduSha256": "ed9be66921a8c20763b57870507a140e0fb269f45e2424ccc9ec43a75a4b87b8",
+            "stderrSha256": "dc86b64a22193893df083f4af43ad320a64805e54f2c64b730e4054032c18fe4",
+            "pcmBytes": 131072,
+            "pcmSha256": "c452ef8be69bc9a219dd4c1c0067ec35b68384cb6e3e1167bf1ce3cb104e0423",
+            "requests": {
+              "count": 2,
+              "operations": {
+                "7": 1,
+                "6": 1
+              },
+              "final": {
+                "sequence": 2,
+                "vduBytes": 0,
+                "operation": 6,
+                "args": [
+                  30
+                ],
+                "status": 0,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "finite SOUND queues wake blocked producers and SOUND OFF permits clean reopening",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/progress-EvZZcE",
+        "sourceSha256": "c664fbe5e8345b9ce01f67c0c5f3fccc2bfe5f8f5166b5616e93e7692230de16",
+        "productionExecutableSha256": "665da0a958c143a959d89e9bbb7b5d386088a9dd283026bd2d8749cc0861b4d0",
+        "executedExecutableSha256": "665da0a958c143a959d89e9bbb7b5d386088a9dd283026bd2d8749cc0861b4d0",
+        "testHook": false,
+        "sanitized": false,
+        "hookCommands": [],
+        "build": {
+          "receiptContentSha256": "f940c148f90b84c8e1af91fcbaff8e0704a3b761a25bb16e01b8e77b68847e37",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "e323aebaa8d19e18718aa024b26f99ad361ef7cf43e0553f4a343af25cafe1bf",
+              "bytes": 304
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "c664fbe5e8345b9ce01f67c0c5f3fccc2bfe5f8f5166b5616e93e7692230de16",
+              "bytes": 106,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 146808,
+              "sha256": "665da0a958c143a959d89e9bbb7b5d386088a9dd283026bd2d8749cc0861b4d0"
+            },
+            {
+              "path": "app.map",
+              "bytes": 227109,
+              "sha256": "8ee48386364bcde3cf034753cdd8997055923f8bfe2e25e55ecae82aa4b3791c"
+            },
+            {
+              "path": "program.c",
+              "bytes": 143098,
+              "sha256": "0f9d08e71692e0760bd03319a723dcac4d33469b9ab436f05c1320183ec154ee"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3272,
+              "sha256": "f3f9f5cec01ad6e5b68c0fd4de07635658330abe1a8d43e74cfd20630f79bb8a"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 474,
+              "sha256": "a6703d996b3fd874d47dec736d64e50ef27bdd6779c5b9c60132cae0a694c3e9"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 15897,
+              "sha256": "a315fa7b1c451a97f2c045ec9a08ad96e981c317fc1bf34e217e512c078fba9b"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1622,
+              "sha256": "acdc0aaedfa2fcaedc849d133b19951b60984c9b8fed15c993a45879ff4ae0a6"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4261,
+              "sha256": "0be390a131a6638bc8a9dfc83d7b6fd267438e41161dbe26a20cdcd39158057f"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 23054,
+              "sha256": "60ec2d8c247e7d3e5cfd589bb682f2ab7dc80e459766f120dbb13e0fd80e34ae"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "dummy",
+            "status": 0,
+            "testHook": false,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/progress-EvZZcE/relocated app/app",
+              "--capture-vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/progress-EvZZcE/dummy.vdu",
+              "--capture-requests",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/progress-EvZZcE/dummy.requests.jsonl"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/progress-EvZZcE/relocated app",
+            "environment": {
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "dummy",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/progress-EvZZcE/no commands"
+            },
+            "executableSha256": "665da0a958c143a959d89e9bbb7b5d386088a9dd283026bd2d8749cc0861b4d0",
+            "vduBytes": 8,
+            "vduSha256": "ecedce1006ae1ec53a3b0297c594f5b82b8348ec633f62885e241ec45cc53176",
+            "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+            "requests": {
+              "count": 16,
+              "operations": {
+                "7": 13,
+                "9": 2,
+                "6": 1
+              },
+              "final": {
+                "sequence": 16,
+                "vduBytes": 0,
+                "operation": 9,
+                "args": [],
+                "status": 0,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "window close wakes a saturated infinite SOUND producer under ASan",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/full-1TfXeW",
+        "sourceSha256": "67536318ec084efee0c352561481ffce5443202efedefa29e8e2326eaadb79e1",
+        "productionExecutableSha256": "934e2286dbfcb4cc56c942eee5f90fff27c8ea60435ca5567763e480b3ddb48a",
+        "executedExecutableSha256": "934e2286dbfcb4cc56c942eee5f90fff27c8ea60435ca5567763e480b3ddb48a",
+        "testHook": false,
+        "sanitized": true,
+        "hookCommands": [],
+        "build": {
+          "receiptContentSha256": "61e69c0e768a2ed79969b84cfff32061b9ad7bcfee5f87f2b68fa4d35554ce9b",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "fd74b5249db615c13abb60eb0face77792c0dcc7903d95408e18ff037aa490b3",
+              "bytes": 296
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "67536318ec084efee0c352561481ffce5443202efedefa29e8e2326eaadb79e1",
+              "bytes": 75,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 339064,
+              "sha256": "934e2286dbfcb4cc56c942eee5f90fff27c8ea60435ca5567763e480b3ddb48a"
+            },
+            {
+              "path": "app.map",
+              "bytes": 312088,
+              "sha256": "68dcaafe101f52b60a843b97c7200f607e7366d76306f871878ffc44d8f18152"
+            },
+            {
+              "path": "program.c",
+              "bytes": 141019,
+              "sha256": "8425fc67b534fa3fc0eeb86291f5a21356385459e17e4e753f28624dcc63b10f"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3190,
+              "sha256": "ff020b0331760289fb63edcaf608887b30945bd97f6aef6649b42f543dfe551c"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 1184,
+              "sha256": "e308cc4c8a7727c7da2dee98e0d202c3f1e34ebf12e9065992c3f88e381a60be"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 23172,
+              "sha256": "b6236494eef548f4eb9708f0b083838670c609475d429044ecabe7f07e647d97"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1726,
+              "sha256": "3d2b92db9d3a1199c93cf70b18e04551d2b6e74065f0708b52871c13f1f398e2"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4409,
+              "sha256": "28acdea196d64f731acf6d67de7dcff507047f52dbae9809c89ec3ee2f484e86"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 22785,
+              "sha256": "e90fe4544098dabce9ccf9ade5a6d325590957ec93367a73a6ead2d70750248f"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "close",
+            "status": 130,
+            "testHook": false,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/full-1TfXeW/relocated app/app",
+              "--capture-vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/full-1TfXeW/close.vdu",
+              "--capture-requests",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/full-1TfXeW/close.requests.jsonl",
+              "--close-after-ms",
+              "400"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/full-1TfXeW/relocated app",
+            "environment": {
+              "ASAN_OPTIONS": "detect_leaks=0:abort_on_error=1:symbolize=0",
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "dummy",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/full-1TfXeW/no commands"
+            },
+            "executableSha256": "934e2286dbfcb4cc56c942eee5f90fff27c8ea60435ca5567763e480b3ddb48a",
+            "vduBytes": 10,
+            "vduSha256": "7c2af0b63ff630dde49033bf936d84561f042341e04dc156ff5b638fe2400948",
+            "stderrSha256": "0fe6c28c8608e677f3a58bf0b6966355ec741ce07b707f5ec5cad316c22c221d",
+            "requests": {
+              "count": 5,
+              "operations": {
+                "7": 5
+              },
+              "final": {
+                "sequence": 5,
+                "vduBytes": 10,
+                "operation": 7,
+                "args": [
+                  1,
+                  -15,
+                  89,
+                  255
+                ],
+                "status": -3,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "active SDL callbacks stop safely when close cancels a compute-only worker",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/active-Wy7DpE",
+        "sourceSha256": "21ef6ab8690ed5a3f0d3edeca712de368934f7de3b508cc06e61dcaada62310b",
+        "productionExecutableSha256": "683db9a2a74141c4e165e2d7a785148e7895e3ca501b394e72a5106044b00671",
+        "executedExecutableSha256": "683db9a2a74141c4e165e2d7a785148e7895e3ca501b394e72a5106044b00671",
+        "testHook": false,
+        "sanitized": true,
+        "hookCommands": [],
+        "build": {
+          "receiptContentSha256": "e5b3001e506eb8f94a4e8dcc1abb3c99bd9acb0873e571e806613910edfaa100",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "0d29e1a5ca3b633716b71bf02b564f3c7007b6a52c1449b8af5e8e1c683d2bc8",
+              "bytes": 300
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "21ef6ab8690ed5a3f0d3edeca712de368934f7de3b508cc06e61dcaada62310b",
+              "bytes": 55,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 329816,
+              "sha256": "683db9a2a74141c4e165e2d7a785148e7895e3ca501b394e72a5106044b00671"
+            },
+            {
+              "path": "app.map",
+              "bytes": 311581,
+              "sha256": "2a769230b35941208ad28c2cbd8652edb453a040903908b797b16d7790757b2a"
+            },
+            {
+              "path": "program.c",
+              "bytes": 139795,
+              "sha256": "12b60050ba8071cfc842cd1793a910c80682c2d88376c7d17292076601e514f0"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3170,
+              "sha256": "26a7b6bb48442e9e5f2739606d3b8a9c0d76afe69f35a161754e5b531371c359"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 1141,
+              "sha256": "3097dda1c8241a4819edee25077f2c918f1dab1d77f4e4afc515bdf2e28b3e9d"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 22900,
+              "sha256": "c320868081a87a9295f731a7cd727b98ea0c61111b1c4e3070978f60276689c5"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1726,
+              "sha256": "7d4984920ae505d8e7c3c79310c6f3edc969a2b87db87da2c289085e7206cbe7"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4409,
+              "sha256": "0af46367ecacd48f53623d4a209ed874e3ab509ddae3202f675d9ff156c24683"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 23281,
+              "sha256": "35e0f3daf28fd06f15b211a473a8c909ac9f33b88190f4eb01f2d859c09632ff"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "close",
+            "status": 130,
+            "testHook": false,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/active-Wy7DpE/relocated app/app",
+              "--capture-vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/active-Wy7DpE/close.vdu",
+              "--capture-requests",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/active-Wy7DpE/close.requests.jsonl",
+              "--close-after-ms",
+              "250"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/active-Wy7DpE/relocated app",
+            "environment": {
+              "ASAN_OPTIONS": "detect_leaks=0:abort_on_error=1:symbolize=0",
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "dummy",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/active-Wy7DpE/no commands"
+            },
+            "executableSha256": "683db9a2a74141c4e165e2d7a785148e7895e3ca501b394e72a5106044b00671",
+            "vduBytes": 10,
+            "vduSha256": "bf1e07cc86c47eff0345ec6ab5933c4c3abf11596583c511ace0341485dc2c67",
+            "stderrSha256": "0fe6c28c8608e677f3a58bf0b6966355ec741ce07b707f5ec5cad316c22c221d",
+            "requests": {
+              "count": 1,
+              "operations": {
+                "7": 1
+              },
+              "final": {
+                "sequence": 1,
+                "vduBytes": 0,
+                "operation": 7,
+                "args": [
+                  1,
+                  -15,
+                  89,
+                  255
+                ],
+                "status": 0,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "audio continues while WAIT is pending and close cancels the borrowed request",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/wait-2CKJqE",
+        "sourceSha256": "e74bc9703831e550ecdc1852c9f123aa632e0ff859af621fb00b16f82e0fccdd",
+        "productionExecutableSha256": "809c1152e0f779e58553dc30621307915ef9a58c6990a8e60d887c4763da0395",
+        "executedExecutableSha256": "809c1152e0f779e58553dc30621307915ef9a58c6990a8e60d887c4763da0395",
+        "testHook": false,
+        "sanitized": false,
+        "hookCommands": [],
+        "build": {
+          "receiptContentSha256": "997103b111658ff899ab1514d7833463326eb5c8e6a0f57b8bb50870b3b73e0b",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "0d20f93d13a874f63d14c7e3b59df7cb70d83691d96726adbaf3dd55b9f586c6",
+              "bytes": 296
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "e74bc9703831e550ecdc1852c9f123aa632e0ff859af621fb00b16f82e0fccdd",
+              "bytes": 52,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 138184,
+              "sha256": "809c1152e0f779e58553dc30621307915ef9a58c6990a8e60d887c4763da0395"
+            },
+            {
+              "path": "app.map",
+              "bytes": 220950,
+              "sha256": "77c41b747abb232c737254393f29352cc67b76d4b115995f80273833efd3ea09"
+            },
+            {
+              "path": "program.c",
+              "bytes": 140012,
+              "sha256": "899ece076f6493243eaea14fa39f4d6b6e9e9533378fb6b489b9270c35db4ac4"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3192,
+              "sha256": "83a3785f67a009a6f3edb02c6bc2e582b118c00a79bb99e9a13d1ce3badbf2ab"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 424,
+              "sha256": "b43ee271994422c48be6d69387b7ecba5532432661e6dd2a868ac0ba70340314"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 15573,
+              "sha256": "5ba00a940d9e01d9594fa755db9d4ba832d0cd605947a3b4fb01c92eea217907"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1622,
+              "sha256": "a7fd7ca732c71093c11ab970ed90d5c2cdd9243a82501d2e0d901e8fb063dbfb"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4261,
+              "sha256": "d21e57d1e742072614732148e93acfb6d96b2558f78a10c035a939a1566ccd20"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 22977,
+              "sha256": "babf5247b6e719ece0a42e1ae3c85c28266324ca5a99f524b80750d2c0b46c32"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "close",
+            "status": 130,
+            "testHook": false,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/wait-2CKJqE/relocated app/app",
+              "--capture-vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/wait-2CKJqE/close.vdu",
+              "--capture-requests",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/wait-2CKJqE/close.requests.jsonl",
+              "--close-after-ms",
+              "250"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/wait-2CKJqE/relocated app",
+            "environment": {
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "disk",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/wait-2CKJqE/no commands",
+              "SDL_DISKAUDIOFILE": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/wait-2CKJqE/close.pcm",
+              "SDL_DISKAUDIODELAY": "10"
+            },
+            "executableSha256": "809c1152e0f779e58553dc30621307915ef9a58c6990a8e60d887c4763da0395",
+            "vduBytes": 0,
+            "vduSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderrSha256": "d4e9426f6b426ddb663838eb08b87deaecf1870b09b2fe177fbf8319f84289a6",
+            "pcmBytes": 106496,
+            "pcmSha256": "129a6877e5c67e296958d97fb1ba519846c3527c98836bb55d4317ab5403125c",
+            "requests": {
+              "count": 2,
+              "operations": {
+                "7": 1,
+                "6": 1
+              },
+              "final": {
+                "sequence": 2,
+                "vduBytes": 0,
+                "operation": 6,
+                "args": [
+                  1000000
+                ],
+                "status": -3,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Escape silences old audio and allows ON ERROR recovery during a full queue",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH",
+        "sourceSha256": "dc6f3230ad4692151276a37b83936f069b2dbf721f5395e9749659ae126c95dd",
+        "productionExecutableSha256": "08d8b6bc4a51c928ab8d8d60f2424142e6eb03748042b1a2975fc4f8100f1f82",
+        "executedExecutableSha256": "bb031f9d9be5022b98c4b16d059f7d6b8f932693c1be0e42d4cfd21c19575949",
+        "testHook": true,
+        "hookDriver": {
+          "path": "tests/fixtures/compiled-app-sdl-audio-driver.c",
+          "bytes": 1997,
+          "sha256": "91a4c9873d25eb9cbc3b50edadb2d56c59e41717e12b4d47a018693ad9721777",
+          "snapshot": ".build/native-sdl-qualification/compiled-app-sdl-audio/test-inputs-MzPggR/tests/fixtures/compiled-app-sdl-audio-driver.c"
+        },
+        "sanitized": false,
+        "hookCommands": [
+          {
+            "command": "cc",
+            "args": [
+              "-std=c99",
+              "-O1",
+              "-Wall",
+              "-pthread",
+              "-ffunction-sections",
+              "-fdata-sections",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/local/sdl/app",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/upstream/include",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/SDL2",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/x86_64-linux-gnu",
+              "-D_REENTRANT",
+              "-Wextra",
+              "-Werror",
+              "-c",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/local/sdl/app/host.c",
+              "-o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/hook-host.o",
+              "-DCRISPBASIC_SDL_APP_TEST_HOOK=1"
+            ]
+          },
+          {
+            "command": "cc",
+            "args": [
+              "-std=c99",
+              "-O1",
+              "-Wall",
+              "-pthread",
+              "-ffunction-sections",
+              "-fdata-sections",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/local/sdl/app",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/upstream/include",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/SDL2",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/x86_64-linux-gnu",
+              "-D_REENTRANT",
+              "-Wextra",
+              "-Werror",
+              "-c",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/test-inputs-MzPggR/tests/fixtures/compiled-app-sdl-audio-driver.c",
+              "-o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/hook-driver.o",
+              "-DCRISPBASIC_SDL_APP_TEST_HOOK=1"
+            ]
+          },
+          {
+            "command": "cc",
+            "args": [
+              "-pthread",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/program.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/hook-driver.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/hook-host.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/app-renderer.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/app-input.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/app-line-input.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/app-audio.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/fonts.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/bbcvdu.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/bbcvtx.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/flood.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/SDL2_gfxPrimitives.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/build/build/SDL2_rotozoom.o",
+              "-L/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/lib/x86_64-linux-gnu",
+              "-lSDL2",
+              "-lSDL2_ttf",
+              "-lm",
+              "-Wl,--gc-sections",
+              "-Wl,-z,noexecstack",
+              "-Wl,-Map,/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/hook-app.map",
+              "-o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/hook-app"
+            ]
+          }
+        ],
+        "build": {
+          "receiptContentSha256": "6b4e73edefa417b7f5734547a0aa81d2d6e4f145fc6b338842d1b1f877be42d8",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "00c3b744d30a5fd2981f0535b548b4b83b0e72e28895ba59550507e753fcca58",
+              "bytes": 309
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "dc6f3230ad4692151276a37b83936f069b2dbf721f5395e9749659ae126c95dd",
+              "bytes": 140,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 151408,
+              "sha256": "08d8b6bc4a51c928ab8d8d60f2424142e6eb03748042b1a2975fc4f8100f1f82"
+            },
+            {
+              "path": "app.map",
+              "bytes": 233341,
+              "sha256": "f722b8bba91f603bd4c05258193150cc2e5b9773d5d57d1564f9cb46d1694a23"
+            },
+            {
+              "path": "program.c",
+              "bytes": 144860,
+              "sha256": "156917113deb33c52331e49809f7b5fe73702f567db073f330870d691426a1e2"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3242,
+              "sha256": "e38de3e2183fac6f5803ab95505cdb27757cecb11e08d81ec3c2354b849629f6"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 452,
+              "sha256": "e4c5ed7928fae52dc18a456139843a9aafb299e17efe9e7a98d7dd79618896fc"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 16337,
+              "sha256": "6e46d79c0b435c0a7168652645d4afc3636e7dce9b031e3907fc3d34f48456b5"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1622,
+              "sha256": "d2f313f74add5622f6c40ce65c2aa1e3560cd28711372efbd417ca3907818942"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4261,
+              "sha256": "13e3d9c753a1c79ea0ca781ab89c8db1fcbb49a75d7bee6aab71af242d973a92"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 24777,
+              "sha256": "56924b1a76a7c951560c8d8fabad8688136bb24c10b0fd6f852dd9f7b5c7c955"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "escape-full",
+            "status": 0,
+            "testHook": true,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/relocated app/app",
+              "escape-full",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/escape-full.vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/escape-full.requests.jsonl"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/relocated app",
+            "environment": {
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "dummy",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-full-rwynUH/no commands"
+            },
+            "executableSha256": "bb031f9d9be5022b98c4b16d059f7d6b8f932693c1be0e42d4cfd21c19575949",
+            "vduBytes": 22,
+            "vduSha256": "9cb554f863ffdd4395af3cc3ac152dc1299564f75a4cd6f4567c80c864e4bb30",
+            "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+            "requests": {
+              "count": 8,
+              "operations": {
+                "21": 1,
+                "7": 6,
+                "6": 1
+              },
+              "final": {
+                "sequence": 8,
+                "vduBytes": 9,
+                "operation": 6,
+                "args": [
+                  10
+                ],
+                "status": 0,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Escape silences old audio and allows ON ERROR recovery during INPUT LINE",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4",
+        "sourceSha256": "c9fda156b37add64982f42bd781e33c7b403cd19db872b1fb2e8bdcf96697483",
+        "productionExecutableSha256": "1fa7543325e2f38d96cd53287fa24a3da49a2b28734f3b98199994866010cc7e",
+        "executedExecutableSha256": "07b42ed3895d151b4c6aa1b3a3d0c3cd7a3a7aa457940eb4ebf9f5ef681283fb",
+        "testHook": true,
+        "hookDriver": {
+          "path": "tests/fixtures/compiled-app-sdl-audio-driver.c",
+          "bytes": 1997,
+          "sha256": "91a4c9873d25eb9cbc3b50edadb2d56c59e41717e12b4d47a018693ad9721777",
+          "snapshot": ".build/native-sdl-qualification/compiled-app-sdl-audio/test-inputs-MzPggR/tests/fixtures/compiled-app-sdl-audio-driver.c"
+        },
+        "sanitized": false,
+        "hookCommands": [
+          {
+            "command": "cc",
+            "args": [
+              "-std=c99",
+              "-O1",
+              "-Wall",
+              "-pthread",
+              "-ffunction-sections",
+              "-fdata-sections",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/local/sdl/app",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/upstream/include",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/SDL2",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/x86_64-linux-gnu",
+              "-D_REENTRANT",
+              "-Wextra",
+              "-Werror",
+              "-c",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/local/sdl/app/host.c",
+              "-o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/hook-host.o",
+              "-DCRISPBASIC_SDL_APP_TEST_HOOK=1"
+            ]
+          },
+          {
+            "command": "cc",
+            "args": [
+              "-std=c99",
+              "-O1",
+              "-Wall",
+              "-pthread",
+              "-ffunction-sections",
+              "-fdata-sections",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/local/sdl/app",
+              "-I",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/upstream/include",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/SDL2",
+              "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/x86_64-linux-gnu",
+              "-D_REENTRANT",
+              "-Wextra",
+              "-Werror",
+              "-c",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/test-inputs-MzPggR/tests/fixtures/compiled-app-sdl-audio-driver.c",
+              "-o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/hook-driver.o",
+              "-DCRISPBASIC_SDL_APP_TEST_HOOK=1"
+            ]
+          },
+          {
+            "command": "cc",
+            "args": [
+              "-pthread",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/program.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/hook-driver.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/hook-host.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/app-renderer.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/app-input.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/app-line-input.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/app-audio.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/fonts.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/bbcvdu.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/bbcvtx.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/flood.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/SDL2_gfxPrimitives.o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/build/build/SDL2_rotozoom.o",
+              "-L/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/lib/x86_64-linux-gnu",
+              "-lSDL2",
+              "-lSDL2_ttf",
+              "-lm",
+              "-Wl,--gc-sections",
+              "-Wl,-z,noexecstack",
+              "-Wl,-Map,/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/hook-app.map",
+              "-o",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/hook-app"
+            ]
+          }
+        ],
+        "build": {
+          "receiptContentSha256": "558238db4045931536b684f1ca213acf499d82d4c55cc4463ba571760981e15e",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "691855c28e200163a626cf64959fa06f9eb61a5e7f6b4619e0eb91966a5f41bc",
+              "bytes": 309
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "c9fda156b37add64982f42bd781e33c7b403cd19db872b1fb2e8bdcf96697483",
+              "bytes": 157,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 151864,
+              "sha256": "1fa7543325e2f38d96cd53287fa24a3da49a2b28734f3b98199994866010cc7e"
+            },
+            {
+              "path": "app.map",
+              "bytes": 235712,
+              "sha256": "d772d1a21dc1d52a4d803f85f655643de3df40289c57176286a5a07e814552b4"
+            },
+            {
+              "path": "program.c",
+              "bytes": 145418,
+              "sha256": "f222938ad6dc7ed0ec7179fbd9c46c7e7c5da27e149bbd5b10e6c97176c8217a"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3283,
+              "sha256": "8f1dc4825a98694fae1bbe4fd4a04f9b3dbe920817013f393bd7e784d48dc2e9"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 479,
+              "sha256": "91d10187483929980357f72c4332dc434090da34fc8e1da03986115958809368"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 16679,
+              "sha256": "835cefa003d1246c145679c8eb92e91cf68cac5aaecf59fa6b4650c1f9fd87db"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1622,
+              "sha256": "f3f011ac2da55f30f054274f82e66f9f935a248fe22ec8794a9c78ddce410a78"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4261,
+              "sha256": "4fc2431b0235ccb9eb6484419e8a24192a12211d526f69c0a84194c959bf4bd0"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 23623,
+              "sha256": "e75029e26f6b8de528c8f20bb1bbac9f24d6b6e5f816d1176d16ec6072c8f25c"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "escape-line",
+            "status": 0,
+            "testHook": true,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/relocated app/app",
+              "escape-line",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/escape-line.vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/escape-line.requests.jsonl"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/relocated app",
+            "environment": {
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "dummy",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/escape-line-2EpRt4/no commands"
+            },
+            "executableSha256": "07b42ed3895d151b4c6aa1b3a3d0c3cd7a3a7aa457940eb4ebf9f5ef681283fb",
+            "vduBytes": 22,
+            "vduSha256": "9cb554f863ffdd4395af3cc3ac152dc1299564f75a4cd6f4567c80c864e4bb30",
+            "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+            "requests": {
+              "count": 8,
+              "operations": {
+                "21": 1,
+                "7": 5,
+                "-1": 1,
+                "6": 1
+              },
+              "final": {
+                "sequence": 8,
+                "vduBytes": 9,
+                "operation": 6,
+                "args": [
+                  10
+                ],
+                "status": 0,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "unavailable audio fails explicitly before later BASIC output",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/unavailable-QOiXDe",
+        "sourceSha256": "45a6dc7009ce19862c6799f5deeacfa759173bdeeb3dea597fa5e88db1aba72c",
+        "productionExecutableSha256": "851f168f00d6a69c8296b75a756639b4987fde1464407c8d227fd34aaa22c9f0",
+        "executedExecutableSha256": "851f168f00d6a69c8296b75a756639b4987fde1464407c8d227fd34aaa22c9f0",
+        "testHook": false,
+        "sanitized": false,
+        "hookCommands": [],
+        "build": {
+          "receiptContentSha256": "7473ed14f4e4b2d6d1db7bd99d7981898e93eaf3888dd3b7c7cd61ef4cf77e52",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "ba807d75520d7f38e4769d019f09935ca0ba903190efe78eb638ef95fc77e1da",
+              "bytes": 310
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "45a6dc7009ce19862c6799f5deeacfa759173bdeeb3dea597fa5e88db1aba72c",
+              "bytes": 42,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 138096,
+              "sha256": "851f168f00d6a69c8296b75a756639b4987fde1464407c8d227fd34aaa22c9f0"
+            },
+            {
+              "path": "app.map",
+              "bytes": 226516,
+              "sha256": "5a83bc236b519723534c5129c0a5faf9f536b4c9e20a8196dd2fd5755935e1ff"
+            },
+            {
+              "path": "program.c",
+              "bytes": 139581,
+              "sha256": "6448c1e5d21ad071911754694196bca79470caf462fda955db54d00741ba6e19"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3168,
+              "sha256": "a1e10829a6a9b3058741427c7b15a5d242e7eb9165035502ec98b89c50686eee"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 424,
+              "sha256": "b43ee271994422c48be6d69387b7ecba5532432661e6dd2a868ac0ba70340314"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 15498,
+              "sha256": "427213e5234f81ee7e020356fcb34d2993ef0a75005ab340691ca7721f0f0b2f"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1622,
+              "sha256": "e9b59b6e0fc5a289837bfd378134051e59c9096235c7d3cfc3a4052473106fba"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4261,
+              "sha256": "1c531653b9c00fbd52d04910496288731f5a7bb79c9ae016f58b12136bf95e45"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 23453,
+              "sha256": "c897ee4e1111f8bbc9518c0a55c45e45820a18d26f74a16f124a8ae567ea29d1"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "missing-driver",
+            "status": 70,
+            "testHook": false,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/unavailable-QOiXDe/relocated app/app",
+              "--capture-vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/unavailable-QOiXDe/missing-driver.vdu",
+              "--capture-requests",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/unavailable-QOiXDe/missing-driver.requests.jsonl"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/unavailable-QOiXDe/relocated app",
+            "environment": {
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "crispbasic-missing-audio-driver",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/unavailable-QOiXDe/no commands"
+            },
+            "executableSha256": "851f168f00d6a69c8296b75a756639b4987fde1464407c8d227fd34aaa22c9f0",
+            "vduBytes": 0,
+            "vduSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderrSha256": "4dfaf0b70c5a9ac12ae3ca34983750e66848792f39972d8dc1060cce4ea71a21",
+            "requests": {
+              "count": 1,
+              "operations": {
+                "7": 1
+              },
+              "final": {
+                "sequence": 1,
+                "vduBytes": 0,
+                "operation": 7,
+                "args": [
+                  1,
+                  -15,
+                  53,
+                  1
+                ],
+                "status": 255,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "ENVELOPE and ignored SOUND do not acquire an unavailable audio device",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/lazy-H1gja7",
+        "sourceSha256": "178a8a7a9bdea9e61dd1b6f7b16743c5f9c9fef298cd42ac4637b9837e9e66ff",
+        "productionExecutableSha256": "3adb357a9b92dcecb70f8ffa663e35a9595cb83bafe9951814a4ec18eb8b295a",
+        "executedExecutableSha256": "3adb357a9b92dcecb70f8ffa663e35a9595cb83bafe9951814a4ec18eb8b295a",
+        "testHook": false,
+        "sanitized": false,
+        "hookCommands": [],
+        "build": {
+          "receiptContentSha256": "5fb4169c95617df2ae6b58fc31d534a76946d17c6319bc1b91825d99868d32ba",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "b6e3f287c3e3d1581e1bb2954f2f71eb166be953ef1fb2d376c7a05d0ce49e58",
+              "bytes": 296
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "178a8a7a9bdea9e61dd1b6f7b16743c5f9c9fef298cd42ac4637b9837e9e66ff",
+              "bytes": 100,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 142312,
+              "sha256": "3adb357a9b92dcecb70f8ffa663e35a9595cb83bafe9951814a4ec18eb8b295a"
+            },
+            {
+              "path": "app.map",
+              "bytes": 221351,
+              "sha256": "33b5bb41124b691a5513312bdc5cf52f54b7468497580a7418d9e4667fbb87c8"
+            },
+            {
+              "path": "program.c",
+              "bytes": 144755,
+              "sha256": "bb204547dfdad506672630f24c2ccb76959f135028b4d0a2824aee0c00b05b9f"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3201,
+              "sha256": "2e13e0557cf0084ab0c326985acad19d14f9983a9a1935f6645f6400dbba42c5"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 450,
+              "sha256": "798346372f6b44f09568882750ec23b50b3978576df13e4d2e2f3c6c0171fd0a"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 15604,
+              "sha256": "b4c2d24351e08a356c634df16b4f41734f1e1087d49f4b3815bcc6bbb2330aef"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1622,
+              "sha256": "56355100754b137028862356ce1c2fb04e8427643fb27581caff691ad3e320fd"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4261,
+              "sha256": "00acd94f4f913dc1fbee7e7d62097a1751f6d182d0f26e505e7a6af711f4dafc"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 22977,
+              "sha256": "5c24c4b648041836b21a95e2bf09d8fdfa8b8ef00529dc5b185dfa48cf05259b"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "missing-driver",
+            "status": 0,
+            "testHook": false,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/lazy-H1gja7/relocated app/app",
+              "--capture-vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/lazy-H1gja7/missing-driver.vdu",
+              "--capture-requests",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/lazy-H1gja7/missing-driver.requests.jsonl"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/lazy-H1gja7/relocated app",
+            "environment": {
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "crispbasic-missing-audio-driver",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/lazy-H1gja7/no commands"
+            },
+            "executableSha256": "3adb357a9b92dcecb70f8ffa663e35a9595cb83bafe9951814a4ec18eb8b295a",
+            "vduBytes": 8,
+            "vduSha256": "6f303fcd6d8cba74f5152fba48ecc3ad08051ba9498cfe13704b6737582ea117",
+            "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+            "requests": {
+              "count": 3,
+              "operations": {
+                "8": 1,
+                "7": 1,
+                "9": 1
+              },
+              "final": {
+                "sequence": 3,
+                "vduBytes": 0,
+                "operation": 9,
+                "args": [],
+                "status": 0,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "unsafe narrowed amplitude refuses instead of reading outside the pinned table",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/refusal-XxRFpl",
+        "sourceSha256": "de5dcbdac3fd36ea4b283c6dd059eed8a0fe1d5728d939ed79531b0fc92d53ad",
+        "productionExecutableSha256": "f8ecaf78541a9dd9311d59808171b30fb0445a064fbedb5c5e40050490157083",
+        "executedExecutableSha256": "f8ecaf78541a9dd9311d59808171b30fb0445a064fbedb5c5e40050490157083",
+        "testHook": false,
+        "sanitized": true,
+        "hookCommands": [],
+        "build": {
+          "receiptContentSha256": "bbd6cc752924a07d6ec60f32dff402325be008179e2c0aa0d6a69b9bf62ed226",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "94d2fee235991d185f6d756fc7af2f69ddbd034f9257264edf7a31ad38e1d300",
+              "bytes": 302
+            },
+            "source": {
+              "path": "program.bas",
+              "sha256": "de5dcbdac3fd36ea4b283c6dd059eed8a0fe1d5728d939ed79531b0fc92d53ad",
+              "bytes": 42,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 329824,
+              "sha256": "f8ecaf78541a9dd9311d59808171b30fb0445a064fbedb5c5e40050490157083"
+            },
+            {
+              "path": "app.map",
+              "bytes": 312749,
+              "sha256": "0bcdeb9c010e8199830aa8a560fd4bfeb784e3146e1a049d16a782b8f1d9ffd5"
+            },
+            {
+              "path": "program.c",
+              "bytes": 139581,
+              "sha256": "35edd3bb8c3fe2652203566756508d7b884f45b5a9566e5a2af3f00668180789"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3160,
+              "sha256": "858ea008d4017fb810abfdf67bdfde000f45869c638544b89a8e0586b3616e09"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 1127,
+              "sha256": "14e1a51adcc74ae61ac4d1e8dc5e987fbf599df884446c19545c67ef4a2a8c8e"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 22907,
+              "sha256": "f981897701fc1fc84ddabdbab3ac4ce4f824fc508460fa614995d18be3cede1b"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1726,
+              "sha256": "14171da115913298e3f8be27697aa8d6acb260548d3dac479d671f33b22cd6e8"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4409,
+              "sha256": "d2adec9ec5ee005f867d0e4233a0f677402c3e21ae01e21804a6c2a78548eddf"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 23181,
+              "sha256": "0c4e33fca4d2b515c228f92530059c2b24139cecdce13bd6e325786bc45d9797"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "invalid",
+            "status": 70,
+            "testHook": false,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/refusal-XxRFpl/relocated app/app",
+              "--capture-vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/refusal-XxRFpl/invalid.vdu",
+              "--capture-requests",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/refusal-XxRFpl/invalid.requests.jsonl"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/refusal-XxRFpl/relocated app",
+            "environment": {
+              "ASAN_OPTIONS": "detect_leaks=0:abort_on_error=1:symbolize=0",
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "dummy",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/refusal-XxRFpl/no commands"
+            },
+            "executableSha256": "f8ecaf78541a9dd9311d59808171b30fb0445a064fbedb5c5e40050490157083",
+            "vduBytes": 0,
+            "vduSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderrSha256": "a2ad9b5c283033ed838c64ef10b0d5db591f275964025b29fdf1d4b8f3d08178",
+            "requests": {
+              "count": 1,
+              "operations": {
+                "7": 1
+              },
+              "final": {
+                "sequence": 1,
+                "vduBytes": 0,
+                "operation": 7,
+                "args": [
+                  1,
+                  -16,
+                  53,
+                  1
+                ],
+                "status": 255,
+                "results": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "the shipped soundboard draws its startup pixel and plays after relocation without tools",
+        "status": "passed",
+        "directory": ".build/native-sdl-qualification/compiled-app-sdl-audio/example-fkmKhQ",
+        "sourceSha256": "8b66c5fe4a2eb14af0755e913a7770264869bff2137f832b2669781909925185",
+        "productionExecutableSha256": "a2d2a13ae5a14f9e1f3466463d74c0c671c8c65b140ccb6589f6990d8a4e9852",
+        "executedExecutableSha256": "a2d2a13ae5a14f9e1f3466463d74c0c671c8c65b140ccb6589f6990d8a4e9852",
+        "testHook": false,
+        "sanitized": false,
+        "hookCommands": [],
+        "build": {
+          "receiptContentSha256": "7af0a108346fcd0ca92122283123aed9ffe434777eafa1a801575241249e51a2",
+          "receiptHashEncoding": "Canonical JSON, sorted keys, compact separators",
+          "inputs": {
+            "descriptor": {
+              "sha256": "ccd89ebf98b1006b5bbf7a3fc4e8e0fc5d2a1cf22010ac8bc7ec255a8202b378",
+              "bytes": 388
+            },
+            "source": {
+              "path": "compiled-app-sound.bas",
+              "sha256": "8b66c5fe4a2eb14af0755e913a7770264869bff2137f832b2669781909925185",
+              "bytes": 633,
+              "fileEncoding": "utf-8",
+              "basicEncoding": "latin1"
+            },
+            "resources": []
+          },
+          "artifacts": [
+            {
+              "path": "app",
+              "bytes": 158896,
+              "sha256": "a2d2a13ae5a14f9e1f3466463d74c0c671c8c65b140ccb6589f6990d8a4e9852"
+            },
+            {
+              "path": "app.map",
+              "bytes": 226372,
+              "sha256": "1fa22a7f746c84179d26fda35c75fce400d090a72d3c997ada096eb6a3c910ae"
+            },
+            {
+              "path": "program.c",
+              "bytes": 158641,
+              "sha256": "dd558a7f2179b01cf275022966527ec54b66404e6cc62a2ca0106e4dbd78d22c"
+            },
+            {
+              "path": "crispbasic-app-host.h",
+              "bytes": 4489,
+              "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+            },
+            {
+              "path": "app-plan.json",
+              "bytes": 3641,
+              "sha256": "6d6467966c8f79c1af7aea7d8d9086777e479f30b7c2503394f335a603b9ac8f"
+            },
+            {
+              "path": "build/fonts.c",
+              "bytes": 56627,
+              "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+            },
+            {
+              "path": "program-symbols.txt",
+              "bytes": 474,
+              "sha256": "a6703d996b3fd874d47dec736d64e50ef27bdd6779c5b9c60132cae0a694c3e9"
+            },
+            {
+              "path": "app-symbols.txt",
+              "bytes": 15436,
+              "sha256": "0bf23c67fec3fd71daebfd6a7e1c97cc40c6f88e7a621a931e2208bebe687efd"
+            },
+            {
+              "path": "app-dynamic.txt",
+              "bytes": 1622,
+              "sha256": "5af5d0f1d0f3017a0a99895b12cc2eab1136ebc0c657a5f4d85572e6f30cfc1c"
+            },
+            {
+              "path": "app-dependencies.txt",
+              "bytes": 4261,
+              "sha256": "bd8df97a4c4ca1b42366c4506c415843ed5d0232361959e3f1a966278ef7c8d7"
+            },
+            {
+              "path": "build-output.json",
+              "bytes": 22684,
+              "sha256": "bf2b4eef2e9f3e8b000f953f87a544a1de2334942ad7930dfbb2106126610772"
+            }
+          ],
+          "readiness": {
+            "nativeExecutable": true,
+            "nativePackage": false,
+            "desktopWindowQualified": false,
+            "physicalAudioQualified": false,
+            "resourceDelivery": false,
+            "reusableInstances": false
+          }
+        },
+        "runs": [
+          {
+            "name": "close",
+            "status": 130,
+            "testHook": false,
+            "workerJoined": true,
+            "argv": [
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/example-fkmKhQ/relocated app/app",
+              "--capture-vdu",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/example-fkmKhQ/close.vdu",
+              "--capture-requests",
+              "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/example-fkmKhQ/close.requests.jsonl",
+              "--close-after-ms",
+              "800"
+            ],
+            "cwd": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/example-fkmKhQ/relocated app",
+            "environment": {
+              "SDL_VIDEODRIVER": "dummy",
+              "SDL_RENDER_DRIVER": "software",
+              "SDL_AUDIODRIVER": "disk",
+              "PATH": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/example-fkmKhQ/no commands",
+              "SDL_DISKAUDIOFILE": "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio/example-fkmKhQ/close.pcm",
+              "SDL_DISKAUDIODELAY": "10"
+            },
+            "executableSha256": "a2d2a13ae5a14f9e1f3466463d74c0c671c8c65b140ccb6589f6990d8a4e9852",
+            "vduBytes": 122,
+            "vduSha256": "cdbce2ff2edfa2ca180ef4e75e0e0ef0b477df60963c5c63981faf043ced8fbc",
+            "stderrSha256": "6191c967eaaf7047dad9718e465a97824498d8cf427cb3c699c04d6704053f77",
+            "pcmBytes": 274432,
+            "pcmSha256": "df25c3e442b7ccb5e274946212aa6d6039d987b605e7f35bd82745b63878c9e5",
+            "requests": {
+              "count": 53,
+              "operations": {
+                "8": 1,
+                "1": 1,
+                "7": 1,
+                "10": 1,
+                "3": 25,
+                "5": 24
+              },
+              "final": {
+                "sequence": 53,
+                "vduBytes": 122,
+                "operation": 3,
+                "args": [
+                  2
+                ],
+                "status": -3,
+                "results": []
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "deviceRemoval": {
+    "scope": "Linux x64 SDL2 synthetic output-device removal with real dummy audio callbacks; no physical hot-plug claim",
+    "sanitizers": {
+      "address": true,
+      "leakScan": false,
+      "reason": "Existing process-owned BASIC and renderer allocations"
+    },
+    "testHook": true,
+    "sourceInputs": {
+      "tests/compiled-app-sdl-audio-removal.test.mjs": "c37f69e2175bca920774a4ee37c338cc4a274e23d9709922b3538cfe626b51d7",
+      "tests/fixtures/compiled-app-sdl-audio-removal-driver.c": "15a6875618135cc2af6d99f0c54e32836a5a6e14234eeef27889bd98fa072eb1",
+      "sdl/app/audio.c": "5a36b26a1d101d8eb5f003d6b920750395f68dfcb601d93237b11630a4ba5350",
+      "sdl/app/audio.h": "f385818138cc1a37836a479dec2c3166cb7945547dced0302f50cee55ca58e4a",
+      "sdl/app/host.c": "78e46d0316c9178eebd19d480b1d22d2192a72e3cf9dd0e279ca21a95bbe26fd",
+      "sdl/app/host.h": "5483718c6afe71df1f3c05b88718f22b11b56b39cb866e11da4de6a6ba8c9664",
+      "scripts/compiled-app-sdl-build.mjs": "cc679563594b1c73bd83da5581524041e16ee25a550b2a6d5929595d961966d5"
+    },
+    "sourceSha256": "e87f92e05ed459e9499c9bfa64993d3b58605b271edefb7571e7e4ca11b9f01e",
+    "productionExecutableSha256": "6064f07ffaa6d512c5f9896f4c59c918f66eb6b419a96bf5a702f15534eb90bf",
+    "executedExecutableSha256": "935dc8611e92089ea5a6ef40a71ea7520a028120a443d01ffc0f8a05144905e9",
+    "display": {
+      "SDL_VIDEODRIVER": "dummy",
+      "SDL_RENDER_DRIVER": "software",
+      "SDL_AUDIODRIVER": "dummy"
+    },
+    "result": {
+      "status": 70,
+      "requests": [
+        {
+          "sequence": 1,
+          "vduBytes": 9,
+          "operation": 21,
+          "args": [
+            1
+          ],
+          "status": 0,
+          "results": []
+        },
+        {
+          "sequence": 2,
+          "vduBytes": 9,
+          "operation": 7,
+          "args": [
+            1,
+            -15,
+            89,
+            255
+          ],
+          "status": 0,
+          "results": []
+        },
+        {
+          "sequence": 3,
+          "vduBytes": 9,
+          "operation": 7,
+          "args": [
+            1,
+            -15,
+            89,
+            255
+          ],
+          "status": 0,
+          "results": []
+        },
+        {
+          "sequence": 4,
+          "vduBytes": 9,
+          "operation": 7,
+          "args": [
+            1,
+            -15,
+            89,
+            255
+          ],
+          "status": 0,
+          "results": []
+        },
+        {
+          "sequence": 5,
+          "vduBytes": 9,
+          "operation": 7,
+          "args": [
+            1,
+            -15,
+            89,
+            255
+          ],
+          "status": 0,
+          "results": []
+        },
+        {
+          "sequence": 6,
+          "vduBytes": 9,
+          "operation": 7,
+          "args": [
+            1,
+            -15,
+            89,
+            255
+          ],
+          "status": -3,
+          "results": []
+        }
+      ],
+      "workerJoined": true,
+      "ownedCallbackClosed": true,
+      "ignoredUnrelatedOutput": true,
+      "ignoredCapture": true,
+      "vduSha256": "738d6f1fb9c87d66575c52a0ce4a9404b7dd2d983c7efc2cd0c91543affed140",
+      "stderrSha256": "ce1d0b123114bf2d2ba7fb7c3534bb62624cc2aa034208cb08a81986512b1520"
+    },
+    "hookCommands": [
+      {
+        "command": "cc",
+        "args": [
+          "-std=c99",
+          "-O1",
+          "-Wall",
+          "-pthread",
+          "-ffunction-sections",
+          "-fdata-sections",
+          "-I",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build",
+          "-I",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/local/sdl/app",
+          "-I",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/upstream/include",
+          "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include",
+          "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/SDL2",
+          "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/x86_64-linux-gnu",
+          "-D_REENTRANT",
+          "-fsanitize=address",
+          "-fno-omit-frame-pointer",
+          "-fno-pie",
+          "-Wextra",
+          "-Werror",
+          "-c",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/local/sdl/app/host.c",
+          "-o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/hook-host.o",
+          "-DCRISPBASIC_SDL_APP_TEST_HOOK=1"
+        ]
+      },
+      {
+        "command": "cc",
+        "args": [
+          "-std=c99",
+          "-O1",
+          "-Wall",
+          "-pthread",
+          "-ffunction-sections",
+          "-fdata-sections",
+          "-I",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build",
+          "-I",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/local/sdl/app",
+          "-I",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/upstream/include",
+          "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include",
+          "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/SDL2",
+          "-I/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/include/x86_64-linux-gnu",
+          "-D_REENTRANT",
+          "-fsanitize=address",
+          "-fno-omit-frame-pointer",
+          "-fno-pie",
+          "-Wextra",
+          "-Werror",
+          "-c",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/removal-driver.c",
+          "-o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/removal-driver.o",
+          "-DCRISPBASIC_SDL_APP_TEST_HOOK=1"
+        ]
+      },
+      {
+        "command": "cc",
+        "args": [
+          "-pthread",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/program.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/removal-driver.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/hook-host.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/app-renderer.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/app-input.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/app-line-input.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/app-audio.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/fonts.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/bbcvdu.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/bbcvtx.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/flood.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/SDL2_gfxPrimitives.o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/build/build/SDL2_rotozoom.o",
+          "-L/workspace/scratch/4334039f326c/crispbasic/.build/deps/usr/lib/x86_64-linux-gnu",
+          "-lSDL2",
+          "-lSDL2_ttf",
+          "-fsanitize=address",
+          "-no-pie",
+          "-lm",
+          "-Wl,--gc-sections",
+          "-Wl,-z,noexecstack",
+          "-Wl,-Map,/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/removal-app.map",
+          "-o",
+          "/workspace/scratch/b83491b584f6/crispbasic/.build/native-sdl-qualification/compiled-app-sdl-audio-removal/run-V4xG0R/removal-app",
+          "-Wl,--wrap=SDL_OpenAudioDevice",
+          "-Wl,--wrap=SDL_CloseAudioDevice"
+        ]
+      }
+    ],
+    "buildArtifacts": [
+      {
+        "path": "app",
+        "bytes": 351400,
+        "sha256": "6064f07ffaa6d512c5f9896f4c59c918f66eb6b419a96bf5a702f15534eb90bf"
+      },
+      {
+        "path": "app.map",
+        "bytes": 324890,
+        "sha256": "8bc64512d053b216537ed427ddb61f31ac17810302fccb4209dd0735e1233bb9"
+      },
+      {
+        "path": "program.c",
+        "bytes": 142406,
+        "sha256": "d8467ff45ace07f9d26a42f77a0809080003c1ac03b291e38a6ba2c9a5c00248"
+      },
+      {
+        "path": "crispbasic-app-host.h",
+        "bytes": 4489,
+        "sha256": "5e52e33fd0b00268029152579b517ab012efedf40b8784507181d2d131ee6000"
+      },
+      {
+        "path": "app-plan.json",
+        "bytes": 3184,
+        "sha256": "57480f521c959607575b237919d48cc504e17fd93aa4860f539eda8c6dbb9ee3"
+      },
+      {
+        "path": "build/fonts.c",
+        "bytes": 56627,
+        "sha256": "d815b5f7fd415b83f5c1dc3381a2164bd869c232b6c4b91b022f114d141d0963"
+      },
+      {
+        "path": "program-symbols.txt",
+        "bytes": 1237,
+        "sha256": "1ffbac0f51988cdcd9a1604a6301c7b59266e834bee7583e4fc83543aa74542a"
+      },
+      {
+        "path": "app-symbols.txt",
+        "bytes": 23603,
+        "sha256": "af53df29ae2ca4b02e63cddaa5c67b05c25087d7e7fbc6f3a3d845ee67c70957"
+      },
+      {
+        "path": "app-dynamic.txt",
+        "bytes": 1726,
+        "sha256": "f620eaa98d6cac38fe03d9bf881234535c43b10ea9ef0244cb630441f7f88066"
+      },
+      {
+        "path": "app-dependencies.txt",
+        "bytes": 4409,
+        "sha256": "1e8d1d6a60ed5b6590d822a4cf8a2a12b616a2d2ef41e79c69ffa2d6eb2547b6"
+      },
+      {
+        "path": "build-output.json",
+        "bytes": 25100,
+        "sha256": "a4752f0ea53454325ddabf5caf27f701337fe3935bf12258dc5794abb715ca4d"
+      }
+    ]
+  },
+  "regressions": [
+    {
+      "command": [
+        "node",
+        "--test",
+        "tests/compiled-app-sdl-audio-map.test.mjs",
+        "tests/compiled-app-sdl-audio-removal.test.mjs",
+        "tests/compiled-app-sdl-audio.test.mjs"
+      ],
+      "log": {
+        "path": ".build/audio-sdl-final-source.log",
+        "bytes": 1569,
+        "sha256": "0ba6a1cdf2bb96a447fada9ecf14b76567b4150961e6ed964a0ae0b71dc97115"
+      },
+      "observed": {
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 128466.860927
+      },
+      "scope": "Final combined14-check run, all current source identities verified."
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "--test-concurrency=2",
+        "<package scripts.test file list>"
+      ],
+      "log": {
+        "path": ".build/audio-source-tests.log",
+        "bytes": 83113,
+        "sha256": "34a874bed9627df6ec7aabf4c6573d45f3a63a382175941f554150336473d678"
+      },
+      "observed": {
+        "tests": 887,
+        "pass": 883,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 4,
+        "todo": 0,
+        "duration_ms": 64618.441573
+      }
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        ".github/tests/*.test.mjs"
+      ],
+      "log": {
+        "path": ".build/audio-workflow-contracts.log",
+        "bytes": 10715,
+        "sha256": "a7aef752d8b04103c9e0a870f393097d02171487432200e4a6eb045b45e86cc3"
+      },
+      "observed": {
+        "tests": 122,
+        "pass": 122,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 1947.942046
+      }
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "<original eight test:compiled-app:sdl test files>"
+      ],
+      "log": {
+        "path": ".build/audio-sdl-regressions.log",
+        "bytes": 6626,
+        "sha256": "b165e45d14fdc01d2548ed1b214c17002f100b42c11d49d2d63778a127abf91b"
+      },
+      "observed": {
+        "tests": 54,
+        "pass": 54,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 379868.16118
+      },
+      "scope": "54 renderer/input/line-input regression checks; receipts bind actual build inputs. Some earlier builds precede the final Escape audio-quiet addition; all current audio and Escape qualification inputs are checked above."
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "tests/compiled-app-sdl-audio-map.test.mjs",
+        "tests/compiled-app-sdl-audio.test.mjs",
+        "tests/compiled-app-sdl-audio-removal.test.mjs"
+      ],
+      "log": {
+        "path": ".build/audio-sdl-final.log",
+        "bytes": 1571,
+        "sha256": "0fc8f06582953f040a6d3fdd98abf98e28770de5ea65ba57a4c083c0c3eebcb5"
+      },
+      "observed": {
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 148107.029053
+      },
+      "scope": "Earlier passing combined14 before integration receipt metadata and trailing-whitespace cleanup; final current-source run is separately recorded."
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "tests/compiled-app-sdl-audio.test.mjs"
+      ],
+      "log": {
+        "path": ".build/audio-sdl-metadata-replay.log",
+        "bytes": 1368,
+        "sha256": "acde69d48bc43bd22c93c1e104b37dfe3a95e1b34172ae2fe94a9dd2950e4596"
+      },
+      "observed": {
+        "tests": 12,
+        "pass": 12,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 119814.699094
+      }
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "--test-concurrency=2",
+        "<package scripts.test:compiler file list>"
+      ],
+      "log": {
+        "path": ".build/audio-test-compiler.log",
+        "bytes": 375488,
+        "sha256": "96b6b8ac5266ef79606ab414f22f6831c6c3155bab23d8b7c992183d8060f21b"
+      },
+      "observed": {
+        "tests": 3533,
+        "pass": 3450,
+        "fail": 5,
+        "cancelled": 0,
+        "skipped": 78,
+        "todo": 0,
+        "duration_ms": 836136.143483
+      },
+      "status": "Failed initial broad run; two pre-existing stale assertions corrected and three LSan-environment errors replayed below. This is not a single clean full-suite result."
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "<three exactly selected debugger/EVAL/LOWERCASE sanitizer tests>"
+      ],
+      "log": {
+        "path": ".build/audio-lsan-focused-replay.log",
+        "bytes": 452,
+        "sha256": "2ea803e88e7d4efcd3c021e62215ab131fec73f3193d88387f27c2f8bb200c63"
+      },
+      "observed": {
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 13887.324526
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=0:abort_on_error=1:symbolize=0"
+      },
+      "scope": "ASan/UBSan retained; local LSan ptrace failure reproduced independently; no leak-freedom claim or repository sanitizer settings changed."
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "--test-concurrency=2",
+        "<package scripts.test:compiler:parity:guest file list>",
+        "tests/compiler-time-string.test.mjs"
+      ],
+      "log": {
+        "path": ".build/audio-test-compiler-parity-guest.log",
+        "bytes": 206612,
+        "sha256": "2ca8af5ef9b6078f6c1e8e13ac6ea67610e9c281b0477e512c88cab529dc9c83"
+      },
+      "observed": {
+        "tests": 1931,
+        "pass": 1931,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 353536.221173
+      }
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "--test-concurrency=2",
+        "<package scripts.test:compiler:wasm-parity file list>"
+      ],
+      "log": {
+        "path": ".build/audio-test-compiler-wasm-parity.log",
+        "bytes": 193020,
+        "sha256": "4aedbafba4e9db8886cc7acee88f7105556678b1c555d23daeec57497055a420"
+      },
+      "observed": {
+        "tests": 1779,
+        "pass": 1745,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 34,
+        "todo": 0,
+        "duration_ms": 342623.304277
+      }
+    }
+  ],
+  "corpusAudit": {
+    "log": {
+      "path": ".build/audio-corpus-audit.log",
+      "bytes": 2050,
+      "sha256": "a68ac1273419f5a878a8d17c5462cac5ed48bc63ceabd945637edb3673c45ce6"
+    },
+    "rawReceipt": {
+      "path": ".build/repository-corpus-audit.json",
+      "bytes": 1144267,
+      "sha256": "68e1f5897d055ab0c5300c664423ab1f938739f2743ce8903ef28254670aadbe"
+    },
+    "programs": 168,
+    "trackedBasicPrograms": 117,
+    "fixturePrograms": 51,
+    "emissions": 344,
+    "expectedRefusals": 328,
+    "interpreterExecutions": 164,
+    "compiledExecutions": 170,
+    "exactComparisons": 154,
+    "failures": 0
+  },
+  "compilerFailureResolution": {
+    "arrayBaseline": "array-baseline.json",
+    "returnBaseline": "return-baseline.json",
+    "correctedCompleteFiles": {
+      "tests/compiler-arrays-core.test.mjs": {
+        "passed": 37,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests/compiler-return-parameter-core.test.mjs": {
+        "passed": 16,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "lsanEnvironment": "lsan-environment.json"
+  },
+  "limits": [
+    "Captured PCM fidelity after bounded all-zero startup, not onset latency or overall-duration equivalence",
+    "No physical display, input, audible sound or device hot-plug qualification",
+    "System SDL dependencies; no distributable package or resource delivery claim",
+    "Process-once runtime; reusable BASIC allocation cleanup remains open",
+    "Detailed generated raw receipts/artifacts remain in .build and are identified by digest; this committed summary retains selected identities and results",
+    "Hosted PR qualification is a separate exact-head/base gate and is not asserted by this local summary"
+  ]
+}

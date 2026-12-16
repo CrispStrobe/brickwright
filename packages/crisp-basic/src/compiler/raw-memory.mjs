@@ -33,9 +33,441 @@
 //   a native-call provider registered (cb_raw_foreign_register). Anything
 //   else is refused at run time: the reference would read arbitrary memory.
 
-import {parseRoutineAddress, routinePrototypes} from './routines.mjs';
+import {admitRoutine, parseRoutineAddress, routinePrototypes} from './routines.mjs';
 import {SYS_POINTER_PARAMS} from './sys-call.mjs';
 const maxSysPointerBytes = Math.max(...Object.values(SYS_POINTER_PARAMS).map(({bytes}) => bytes));
+const memoryKindWidth = String.raw`
+static size_t cb_raw_kind_width(int kind) {
+    switch (kind) { case 0: return 10; case 1: return 4; case 2: return 8; case 3: return 8; case 4: return 8; default: return 1; }
+}`;
+const structureLayoutSize = String.raw`
+/* ---- Structure byte layout (bbexec.c structure()) ----
+ * Members in format order with no padding: & 1, % 4, # 8, variant 10, %% 8,
+ * $ 8 (a descriptor), arrays inline row-major, nested structures inline. */
+static size_t cb_struct_layout_size(const cb_struct *s) {
+    size_t i, total = 0, end;
+    if (!s) cb_fail("Unknown structure");
+    for (i = 0; i < s->count; i++) {
+        const cb_struct_field *f = &s->fields[i];
+        size_t size = f->kind == 0 ? cb_raw_kind_width(f->scalar.kind)
+            : f->kind == 1 ? f->array.count * cb_raw_kind_width(f->array.kind) : cb_struct_layout_size(f->sub);
+        if (s->offsets) { end = s->offsets[i] + size; if (end > total) total = end; }
+        else total += size;
+    }
+    return total;
+}`;
+const memoryDiagnostics = String.raw`static void cb_raw_refuse(const char *reason, uint64_t address) {
+    fprintf(stderr, "BASIC line %lu: unsupported-memory-access: %s (address &%llX)\n", cb_line, reason,
+        (unsigned long long)address);
+    exit(1);
+}
+static void cb_raw_error(int32_t code, const char *text) {
+    cb_basic_error(code, cb_string_value((const unsigned char *)text, strlen(text)));
+}`;
+
+const memoryGrow = String.raw`static void *cb_raw_grow(void *items, size_t *capacity, size_t needed, size_t size) {
+    size_t next = *capacity ? *capacity : 16;
+    void *grown;
+    while (next < needed) { if (next > SIZE_MAX / 2 / size) cb_fail("out of memory"); next *= 2; }
+    if (next == *capacity) return items;
+    grown = realloc(items, next * size);
+    if (!grown) cb_fail("out of memory");
+    *capacity = next;
+    return grown;
+}`;
+
+const memorySameValue = String.raw`static int cb_raw_same_value(cb_value a, cb_value b) {
+    if (a.string || b.string) return a.string == b.string && a.text == b.text;
+    if (a.integer != b.integer) return 0;
+    if (a.integer) return a.whole == b.whole;
+    if (isnan(a.number) || isnan(b.number)) return isnan(a.number) && isnan(b.number);
+    return a.number == b.number && !signbit(a.number) == !signbit(b.number);
+}`;
+
+const memoryNumericCells = String.raw`/* ---- Encoding (storen/stores) and decoding (loadn/loads) ---- */
+static void cb_raw_encode_number(unsigned char *p, int kind, cb_value v) {
+    switch (kind) {
+        case 5: p[0] = (unsigned char)(v.integer ? v.whole : (int64_t)v.number); break;
+        case 1: { int32_t n = (int32_t)(v.integer ? v.whole : (int64_t)v.number); memcpy(p, &n, 4); break; }
+        case 4: { int64_t n = v.integer ? v.whole : (int64_t)v.number; memcpy(p, &n, 8); break; }
+        case 3: {
+            double d = v.integer ? (double)v.whole : (double)v.number;
+            uint64_t bits;
+            memcpy(&bits, &d, 8);
+            if ((bits >> 32) == 0) bits = 0; /* storen type 8: a zero high word stores zero */
+            memcpy(p, &bits, 8);
+            break;
+        }
+        default: {
+            uint16_t tag = 0;
+            if (v.integer) memcpy(p, &v.whole, 8);
+            else {
+#ifdef CB_REAL_BINARY64
+                double d = (double)v.number;
+                memcpy(p, &d, 8);
+                tag = 1; /* ARM variants mark reals with a type word of 1 */
+#else
+                long double x = v.number;
+                memcpy(p, &x, 10);
+                memcpy(&tag, p + 8, 2);
+#endif
+            }
+            memcpy(p + 8, &tag, 2);
+        }
+    }
+}
+#ifndef CB_REAL_BINARY64
+/* BBCSDL's x87 variant reserves a zero tag for integers and 0xffff for
+ * strings. A remaining nonzero exponent requires an explicit integer bit.
+ * Inspect bytes before loading a representation the FPU cannot evaluate. */
+static int cb_raw_x87_unnormal(const unsigned char *p) {
+    uint16_t tag;
+    memcpy(&tag, p + 8, 2);
+    return tag != 0xffffu && (tag & 0x7fffu) != 0 && (p[7] & 0x80u) == 0;
+}
+#define CB_RAW_X87_REASON "numeric use of an x87 variant with a nonzero exponent and a clear integer bit"
+#endif
+static cb_value cb_raw_decode_number(const unsigned char *p, int kind) {
+    switch (kind) {
+        case 5: return cb_integer_value(p[0]);
+        case 1: { int32_t n; memcpy(&n, p, 4); return cb_integer_value(n); }
+        case 4: { int64_t n; memcpy(&n, p, 8); return cb_integer_value(n); }
+        case 3: {
+            int32_t low, high; double d;
+            memcpy(&low, p, 4); memcpy(&high, p + 4, 4);
+            if (high == 0) return cb_integer_value(low); /* loadn type 8 */
+            memcpy(&d, p, 8);
+            return cb_number_value(d);
+        }
+        default: {
+            uint16_t tag;
+            memcpy(&tag, p + 8, 2);
+            if (tag == 0) { int64_t n; memcpy(&n, p, 8); return cb_integer_value(n); }
+            if (tag == 0xFFFFu) cb_raw_refuse("variant bytes carry the string type word", 0);
+            {
+#ifdef CB_REAL_BINARY64
+                double d; memcpy(&d, p, 8); return cb_number_value(d);
+#else
+                long double x;
+                if (cb_raw_x87_unnormal(p)) cb_raw_refuse(CB_RAW_X87_REASON, 0);
+                memset(&x, 0, sizeof x); memcpy(&x, p, 10); return cb_number_value(x);
+#endif
+            }
+        }
+    }
+}
+static void cb_raw_set_var(cb_var *variable, cb_value value) {
+    if (variable->defined) cb_release(variable->value);
+    variable->value = value; variable->defined = 1;
+}`;
+
+const memoryCurrentValue = String.raw`static cb_value cb_raw_current(cb_var *variable) {
+    if (!variable->defined) { variable->value = cb_zero(variable->kind); variable->defined = 1; }
+    return variable->value;
+}`;
+
+const structureMemberOffset = String.raw`static size_t cb_struct_member_offset(const cb_struct *s, size_t index) {
+    size_t i, offset = 0;
+    if (s->offsets) return s->offsets[index];
+    for (i = 0; i < index; i++) {
+        const cb_struct_field *f = &s->fields[i];
+        offset += f->kind == 0 ? cb_raw_kind_width(f->scalar.kind)
+            : f->kind == 1 ? f->array.count * cb_raw_kind_width(f->array.kind) : cb_struct_layout_size(f->sub);
+    }
+    return offset;
+}`;
+
+const structureViewSetup = (wasm = false) => String.raw`/* ---- Struct views: structures whose data is raw memory ----
+ * BBCSDL keeps a structure as {format, data pointer}. A struct used as a
+ * value, PTR(s{}) and PTR(s{}) = expose or move that data pointer, and
+ * libraries (dlglib's PROC_setptr, SDLIDE's compare) then lay several
+ * formats over the same bytes, in BASIC's heap or in blocks the renderer's
+ * SDL_malloc returned. A compiled structure becomes *bound* when its data
+ * gets an address: from then on the bytes are the single source of truth.
+ * Every access to a member reads its bytes into the member variable
+ * (bbeval.c loadn/loads at data + offset) and tracks it; a tracked member
+ * whose value changed is written back (bbexec.c storen/stores, allocs()
+ * for strings) before any other member access, any raw-memory access, any
+ * SYS call and the next statement, which is before anything could observe
+ * the bytes. Views over the same bytes therefore agree, whatever their
+ * formats. An unbound structure keeps its host variables. */
+typedef struct { cb_struct *owner; cb_var *var; int64_t address; cb_value snap; } cb_view_entry;
+static cb_view_entry *cb_views;
+static size_t cb_view_count, cb_view_capacity;
+static void cb_view_bind(cb_struct *s, int64_t data) {
+    size_t i;
+    s->bound = 1; s->data = data;
+    for (i = 0; i < s->count; i++)
+        if (s->fields[i].kind == 2) cb_view_bind(s->fields[i].sub, ${wasm ? 'data ? ' : ''}(int64_t)((uint64_t)data + cb_struct_member_offset(s, i))${wasm ? ' : 0' : ''});
+}
+static int64_t cb_view_address(const cb_struct *s, size_t offset) {
+    uint64_t a = (uint64_t)s->data + offset;
+    /* bbmain.c getvar(): a member below &10000 is 'Bad use of structure'. */
+    if (a < UINT64_C(0x10000)) cb_raw_error(56, "Bad use of structure");
+    return (int64_t)a;
+}`;
+
+const structureViewAccess = String.raw`static void cb_view_track(cb_struct *owner, cb_var *var, int64_t address) {
+    size_t i;
+    for (i = 0; i < cb_view_count && cb_views[i].var != var; i++) {}
+    if (i == cb_view_count) {
+        cb_views = cb_raw_grow(cb_views, &cb_view_capacity, cb_view_count + 1, sizeof *cb_views);
+        cb_view_count++;
+    } else cb_release(cb_views[i].snap);
+    cb_views[i].owner = owner; cb_views[i].var = var; cb_views[i].address = address;
+    cb_views[i].snap = cb_copy(cb_raw_current(var));
+}
+/* Write back every tracked member whose value changed. The snapshot is
+ * updated first: the write re-enters through cb_raw_begin. */
+static void cb_view_flush(void) {
+    size_t i;
+    for (i = 0; i < cb_view_count; i++) {
+        cb_view_entry *e = &cb_views[i];
+        cb_value now = cb_raw_current(e->var);
+        if (cb_raw_same_value(now, e->snap)) continue;
+        cb_release(e->snap);
+        e->snap = cb_copy(now);
+        cb_view_store(e->address, e->var->kind, now);
+    }
+}
+static void cb_view_load_var(cb_struct *owner, cb_var *var, int64_t address) {
+    cb_view_flush();
+    cb_raw_set_var(var, cb_view_load(address, var->kind));
+    cb_view_track(owner, var, address);
+}
+static void cb_view_field(cb_struct *s, size_t index) {
+    cb_struct_field *f = &s->fields[index];
+    size_t j, width;
+    int64_t at;
+    if (f->kind == 2) { (void)cb_view_address(f->sub, 0); return; }
+    at = cb_view_address(s, cb_struct_member_offset(s, index));
+    if (f->kind == 0) { cb_view_load_var(s, &f->scalar, at); return; }
+    width = cb_raw_kind_width(f->array.kind);
+    for (j = 0; j < f->array.count; j++) cb_view_load_var(s, &f->array.items[j], (int64_t)((uint64_t)at + j * width));
+}
+static void cb_view_whole(cb_struct *s) {
+    size_t i;
+    if (!s || !s->bound) return;
+    for (i = 0; i < s->count; i++) {
+        if (s->fields[i].kind == 2) cb_view_whole(s->fields[i].sub);
+        else cb_view_field(s, i);
+    }
+}
+static void cb_view_forget(cb_struct *s) {
+    size_t i, kept = 0;
+    cb_view_flush();
+    for (i = 0; i < cb_view_count; i++) {
+        if (cb_views[i].owner == s) cb_release(cb_views[i].snap);
+        else cb_views[kept++] = cb_views[i];
+    }
+    cb_view_count = kept;
+}
+/* Write every member of a structure that is becoming bound. */
+static void cb_view_store_all(cb_struct *s) {
+    size_t i, j;
+    for (i = 0; i < s->count; i++) {
+        cb_struct_field *f = &s->fields[i];
+        int64_t at = s->data + (int64_t)cb_struct_member_offset(s, i);
+        if (f->kind == 0) {
+            cb_view_store(at, f->scalar.kind, cb_raw_current(&f->scalar));
+            cb_view_track(s, &f->scalar, at);
+        } else if (f->kind == 1) {
+            size_t width = cb_raw_kind_width(f->array.kind);
+            for (j = 0; j < f->array.count; j++) {
+                int64_t element = (int64_t)((uint64_t)at + j * width);
+                cb_view_store(element, f->array.kind, cb_raw_current(&f->array.items[j]));
+                cb_view_track(s, &f->array.items[j], element);
+            }
+        } else cb_view_store_all(f->sub);
+    }
+}
+/* A member of a bound structure given to a RETURN formal (bbexec.c argue,
+ * unret): argue() takes the member's address when the call starts and
+ * unret() stores the formal there when it returns, whatever the structure
+ * points at by then and whatever the callee wrote to those bytes. */
+static int64_t cb_view_member_address(cb_struct *s, size_t index) {
+    return cb_view_address(s, cb_struct_member_offset(s, index));
+}
+static void cb_view_return_store(int64_t address, cb_var *cell) {
+    cb_view_flush();
+    cb_view_store(address, cell->kind, cb_raw_current(cell));
+}`;
+
+const structureSubOffset = String.raw`/* a.b{} as a value: the nested structure's offset in its parent's data
+ * (getvar returns the format entry; its second word is the offset). */
+static int64_t cb_struct_sub_offset(cb_struct *s, const char *name) {
+    size_t i;
+    if (!s) cb_raw_error(56, "Bad use of structure");
+    for (i = 0; i < s->count; i++)
+        if (s->fields[i].kind == 2 && !strcmp(s->fields[i].name, name)) return (int64_t)cb_struct_member_offset(s, i);
+    cb_raw_error(26, "No such variable");
+    return 0;
+}`;
+
+export const wasmStructSizeRuntime = (vduSnapshots = false) => memoryKindWidth + '\n' + structureLayoutSize + String.raw`
+static size_t cb_struct_dim_size(const cb_struct *s) {
+    if (!s) cb_basic_error(56, cb_string_value((const unsigned char *)"Bad use of structure", 20));${vduSnapshots ? '\n    if (s->web_vdu_format) return 80;' : ''}
+    return cb_struct_layout_size(s);
+}
+`;
+export const structureViewPrototypes = String.raw`/* Structures whose data is raw memory (struct views, below). */
+#define CB_STRUCT_VIEWS 1
+static void cb_view_field(cb_struct *s, size_t index);
+static void cb_view_whole(cb_struct *s);
+static void cb_view_forget(cb_struct *s);
+static void cb_view_flush(void);
+static int64_t cb_view_member_address(cb_struct *s, size_t index);
+static void cb_view_return_store(int64_t address, cb_var *cell);
+`;
+
+const wasmStructureStorage = (vduSnapshots = false) => String.raw`
+/* Structures materialized in BASIC's address range survive rebinding, just
+ * as their original DIM blocks do. SDL_free only sees the separate SDL heap. */
+typedef struct cb_wasm_struct_string {
+    struct cb_wasm_struct_string *next;
+    size_t offset;
+    cb_value value;
+} cb_wasm_struct_string;
+typedef struct cb_wasm_struct_block {
+    struct cb_wasm_struct_block *next;
+    cb_wasm_struct_string *strings;
+    int64_t address;
+    size_t size;
+    unsigned char bytes[];
+} cb_wasm_struct_block;
+static cb_wasm_struct_block *cb_wasm_struct_blocks;
+static int64_t cb_wasm_struct_next = CB_WASM_PAGE + 8;
+
+static cb_wasm_struct_block *cb_wasm_struct_block_at(int64_t address, size_t width) {
+    const int64_t limit = cb_memory_himem_value();
+    if (address >= CB_WASM_PAGE && address < limit && width <= (uint64_t)(limit - address)) {
+        for (cb_wasm_struct_block *block = cb_wasm_struct_blocks; block; block = block->next) {
+            if (address < block->address) continue;
+            uint64_t offset = (uint64_t)(address - block->address);
+            if (offset >= block->size || width > block->size - offset) continue;
+            return block;
+        }
+    }
+    cb_wasm_text_heap_fault();
+    return NULL;
+}
+static unsigned char *cb_wasm_struct_bytes(int64_t address, size_t width) {
+    if (address >= CB_WASM_TEXT_HEAP_BASE) {
+        size_t available = 0;
+        unsigned char *bytes = cb_wasm_text_heap_at(address, &available);
+        if (width > available) cb_wasm_text_heap_fault();
+        return bytes;
+    }
+    cb_wasm_struct_block *block = cb_wasm_struct_block_at(address, width);
+    return block->bytes + (address - block->address);
+}
+static int64_t cb_wasm_struct_allocate(size_t size, int dim) {
+    int64_t limit = cb_memory_himem_value();
+    if (cb_wasm_struct_next >= limit || size > (uint64_t)(limit - cb_wasm_struct_next))
+        cb_raw_error(dim ? 11 : 0, dim ? "DIM space" : "No room");
+    cb_wasm_struct_block *block = calloc(1, sizeof *block + size);
+    if (!block) cb_raw_error(dim ? 11 : 0, dim ? "DIM space" : "No room");
+    block->address = cb_wasm_struct_next;
+    block->size = size;
+    block->next = cb_wasm_struct_blocks;
+    cb_wasm_struct_blocks = block;
+    cb_wasm_struct_next += (int64_t)size;
+    return block->address;
+}
+static int64_t cb_wasm_struct_dim(cb_value size) {
+    const int64_t upper = cb_as_int64(size);
+    if (upper < 0) cb_raw_error(10, "Bad DIM statement");
+    if (upper >= cb_memory_himem_value() - cb_wasm_struct_next) cb_raw_error(11, "DIM space");
+    return cb_wasm_struct_allocate((size_t)upper + 1, 1);
+}
+static void cb_wasm_struct_check_format(const cb_struct *s, int external) {${vduSnapshots ? '\n    if (s->web_vdu_format) cb_raw_refuse("VDU snapshots have no BASIC byte address", 0);' : ''}
+    if (!external) return;
+    for (size_t i = 0; i < s->count; i++) {
+        const cb_struct_field *field = &s->fields[i];
+        if (field->kind == 2) cb_wasm_struct_check_format(field->sub, external);
+        else if ((field->kind == 0 ? field->scalar.kind : field->array.kind) == 2)
+            cb_raw_refuse("SDL heap structure views require numeric members", 0);
+    }
+}
+/* String descriptors are private to each BASIC allocation. Overlapping
+ * numeric views cannot reinterpret their bytes as values or addresses. */
+static cb_wasm_struct_string *cb_wasm_struct_string_at(cb_wasm_struct_block *block, size_t offset,
+        size_t width, int string) {
+    const size_t descriptor = cb_raw_kind_width(2);
+    for (cb_wasm_struct_string *field = block->strings; field; field = field->next) {
+        if (string && field->offset == offset) return field;
+        if (offset < field->offset + descriptor && field->offset < offset + width)
+            cb_raw_error(6, "Type mismatch");
+    }
+    return NULL;
+}
+static cb_value cb_view_load(int64_t address, int kind) {
+    const size_t width = cb_raw_kind_width(kind);
+    if (address >= CB_WASM_TEXT_HEAP_BASE && kind != 2)
+        return cb_raw_decode_number(cb_wasm_struct_bytes(address, width), kind);
+    cb_wasm_struct_block *block = cb_wasm_struct_block_at(address, width);
+    const size_t offset = (size_t)(address - block->address);
+    cb_wasm_struct_string *field = cb_wasm_struct_string_at(block, offset, width, kind == 2);
+    if (kind == 2) return field ? cb_copy(field->value) : cb_zero(2);
+    return cb_raw_decode_number(block->bytes + offset, kind);
+}
+static void cb_view_store(int64_t address, int kind, cb_value value) {
+    const size_t width = cb_raw_kind_width(kind);
+    if (address >= CB_WASM_TEXT_HEAP_BASE && kind != 2) {
+        cb_raw_encode_number(cb_wasm_struct_bytes(address, width), kind, value);
+        return;
+    }
+    cb_wasm_struct_block *block = cb_wasm_struct_block_at(address, width);
+    const size_t offset = (size_t)(address - block->address);
+    cb_wasm_struct_string *field = cb_wasm_struct_string_at(block, offset, width, kind == 2);
+    if (kind != 2) {
+        cb_raw_encode_number(block->bytes + offset, kind, value);
+        return;
+    }
+    if (!field) {
+        field = cb_allocate(sizeof *field);
+        field->offset = offset;
+        field->value = cb_zero(2);
+        field->next = block->strings;
+        block->strings = field;
+    }
+    cb_value stored = cb_copy(value);
+    cb_release(field->value);
+    field->value = stored;
+}
+`;
+
+export const wasmStructureViewRuntime = (vduSnapshots = false) => [
+    wasmStructSizeRuntime(vduSnapshots), memoryDiagnostics, memoryGrow, memorySameValue, memoryNumericCells, memoryCurrentValue,
+    structureMemberOffset, structureViewSetup(true), wasmStructureStorage(vduSnapshots), structureViewAccess, structureSubOffset,
+    String.raw`
+static int64_t cb_struct_data(cb_struct *s) {
+    if (!s) cb_raw_error(56, "Bad use of structure");
+    if (!s->bound) {
+        cb_wasm_struct_check_format(s, 0);
+        size_t size = cb_struct_layout_size(s);
+        cb_view_bind(s, cb_wasm_struct_allocate(size ? size : 1, 0));
+        cb_view_store_all(s);
+    }
+    return s->data;
+}
+static void cb_struct_repoint(cb_struct_var *slot, cb_value value) {
+    int64_t address = cb_wasm_address(value);
+    cb_struct **at = cb_struct_resolve(slot, 0);
+    if (!*at) cb_raw_error(56, "Bad use of structure");
+    if (address) {
+        cb_wasm_struct_check_format(*at, address >= CB_WASM_TEXT_HEAP_BASE);
+        size_t size = cb_struct_layout_size(*at);
+        (void)cb_wasm_struct_bytes(address, size ? size : 1);
+    }
+    cb_struct *view = cb_struct_clone_zero(*at);
+    cb_view_bind(view, address);
+    cb_struct_bind(slot, view);
+    cb_struct_release(view);
+}
+`
+].join('\n');
+
 export const rawMemoryPrototypes = routinePrototypes + String.raw`
 #ifdef CB_HAS_RAW_MEMORY
 static size_t cb_raw_pending;
@@ -49,15 +481,7 @@ static void cb_sysstr_init(void);
 static cb_value cb_sysstr_value(int32_t selector);
 #endif
 #ifdef CB_HAS_STRUCTS
-/* Structures whose data is raw memory (struct views, below). */
-#define CB_STRUCT_VIEWS 1
-static void cb_view_field(cb_struct *s, size_t index);
-static void cb_view_whole(cb_struct *s);
-static void cb_view_forget(cb_struct *s);
-static void cb_view_flush(void);
-static int64_t cb_view_member_address(cb_struct *s, size_t index);
-static void cb_view_return_store(int64_t address, cb_var *cell);
-#endif
+${structureViewPrototypes}#endif
 #endif
 `;
 
@@ -117,24 +541,8 @@ static size_t cb_raw_slot_count, cb_raw_slot_capacity;
 static void cb_raw_slots_prepare(uintptr_t a, size_t w, int write);
 static void cb_raw_slots_after_write(uintptr_t a, size_t w);
 
-static void cb_raw_refuse(const char *reason, uint64_t address) {
-    fprintf(stderr, "BASIC line %lu: unsupported-memory-access: %s (address &%llX)\n", cb_line, reason,
-        (unsigned long long)address);
-    exit(1);
-}
-static void cb_raw_error(int32_t code, const char *text) {
-    cb_basic_error(code, cb_string_value((const unsigned char *)text, strlen(text)));
-}
-static void *cb_raw_grow(void *items, size_t *capacity, size_t needed, size_t size) {
-    size_t next = *capacity ? *capacity : 16;
-    void *grown;
-    while (next < needed) { if (next > SIZE_MAX / 2 / size) cb_fail("out of memory"); next *= 2; }
-    if (next == *capacity) return items;
-    grown = realloc(items, next * size);
-    if (!grown) cb_fail("out of memory");
-    *capacity = next;
-    return grown;
-}
+${memoryDiagnostics}
+${memoryGrow}
 static unsigned char *cb_raw_host(uintptr_t address) { return (unsigned char *)address; }
 
 
@@ -329,21 +737,12 @@ static cb_raw_place cb_raw_resolve(uint64_t requested, size_t width, int binary,
     return place;
 }
 
-/* ---- Images ---- */
-static size_t cb_raw_kind_width(int kind) {
-    switch (kind) { case 0: return 10; case 1: return 4; case 2: return 8; case 3: return 8; case 4: return 8; default: return 1; }
-}
+/* ---- Images ---- */${memoryKindWidth}
 static cb_var *cb_raw_element(const cb_raw_image *image, size_t index) {
     return image->items ? &image->items[index] : image->refs[index];
 }
 static uintptr_t cb_raw_image_end(const cb_raw_image *image) { return image->address + image->count * image->stride; }
-static int cb_raw_same_value(cb_value a, cb_value b) {
-    if (a.string || b.string) return a.string == b.string && a.text == b.text;
-    if (a.integer != b.integer) return 0;
-    if (a.integer) return a.whole == b.whole;
-    if (isnan(a.number) || isnan(b.number)) return isnan(a.number) && isnan(b.number);
-    return a.number == b.number && !signbit(a.number) == !signbit(b.number);
-}
+${memorySameValue}
 /* The heap grows from pfree; 'No room' (fatal error 0) as check() reports. */
 static uintptr_t cb_raw_heap(size_t size, uintptr_t align_or) {
     uintptr_t address;
@@ -486,82 +885,7 @@ static void cb_raw_watchers(uintptr_t a, size_t w, cb_raw_refs *out) {
     }
 }
 
-/* ---- Encoding (storen/stores) and decoding (loadn/loads) ---- */
-static void cb_raw_encode_number(unsigned char *p, int kind, cb_value v) {
-    switch (kind) {
-        case 5: p[0] = (unsigned char)(v.integer ? v.whole : (int64_t)v.number); break;
-        case 1: { int32_t n = (int32_t)(v.integer ? v.whole : (int64_t)v.number); memcpy(p, &n, 4); break; }
-        case 4: { int64_t n = v.integer ? v.whole : (int64_t)v.number; memcpy(p, &n, 8); break; }
-        case 3: {
-            double d = v.integer ? (double)v.whole : (double)v.number;
-            uint64_t bits;
-            memcpy(&bits, &d, 8);
-            if ((bits >> 32) == 0) bits = 0; /* storen type 8: a zero high word stores zero */
-            memcpy(p, &bits, 8);
-            break;
-        }
-        default: {
-            uint16_t tag = 0;
-            if (v.integer) memcpy(p, &v.whole, 8);
-            else {
-#ifdef CB_REAL_BINARY64
-                double d = (double)v.number;
-                memcpy(p, &d, 8);
-                tag = 1; /* ARM variants mark reals with a type word of 1 */
-#else
-                long double x = v.number;
-                memcpy(p, &x, 10);
-                memcpy(&tag, p + 8, 2);
-#endif
-            }
-            memcpy(p + 8, &tag, 2);
-        }
-    }
-}
-#ifndef CB_REAL_BINARY64
-/* BBCSDL's x87 variant reserves a zero tag for integers and 0xffff for
- * strings. A remaining nonzero exponent requires an explicit integer bit.
- * Inspect bytes before loading a representation the FPU cannot evaluate. */
-static int cb_raw_x87_unnormal(const unsigned char *p) {
-    uint16_t tag;
-    memcpy(&tag, p + 8, 2);
-    return tag != 0xffffu && (tag & 0x7fffu) != 0 && (p[7] & 0x80u) == 0;
-}
-#define CB_RAW_X87_REASON "numeric use of an x87 variant with a nonzero exponent and a clear integer bit"
-#endif
-static cb_value cb_raw_decode_number(const unsigned char *p, int kind) {
-    switch (kind) {
-        case 5: return cb_integer_value(p[0]);
-        case 1: { int32_t n; memcpy(&n, p, 4); return cb_integer_value(n); }
-        case 4: { int64_t n; memcpy(&n, p, 8); return cb_integer_value(n); }
-        case 3: {
-            int32_t low, high; double d;
-            memcpy(&low, p, 4); memcpy(&high, p + 4, 4);
-            if (high == 0) return cb_integer_value(low); /* loadn type 8 */
-            memcpy(&d, p, 8);
-            return cb_number_value(d);
-        }
-        default: {
-            uint16_t tag;
-            memcpy(&tag, p + 8, 2);
-            if (tag == 0) { int64_t n; memcpy(&n, p, 8); return cb_integer_value(n); }
-            if (tag == 0xFFFFu) cb_raw_refuse("variant bytes carry the string type word", 0);
-            {
-#ifdef CB_REAL_BINARY64
-                double d; memcpy(&d, p, 8); return cb_number_value(d);
-#else
-                long double x;
-                if (cb_raw_x87_unnormal(p)) cb_raw_refuse(CB_RAW_X87_REASON, 0);
-                memset(&x, 0, sizeof x); memcpy(&x, p, 10); return cb_number_value(x);
-#endif
-            }
-        }
-    }
-}
-static void cb_raw_set_var(cb_var *variable, cb_value value) {
-    if (variable->defined) cb_release(variable->value);
-    variable->value = value; variable->defined = 1;
-}
+${memoryNumericCells}
 static void cb_raw_mark_pending(cb_raw_image *image, size_t index) {
     if (image->valid[index] == 2) return;
     if (image->valid[index] == 1) cb_release(image->snap[index]);
@@ -630,10 +954,7 @@ static uintptr_t cb_raw_allocs(unsigned char *descriptor, uint32_t length) {
         return address;
     }
 }
-static cb_value cb_raw_current(cb_var *variable) {
-    if (!variable->defined) { variable->value = cb_zero(variable->kind); variable->defined = 1; }
-    return variable->value;
-}
+${memoryCurrentValue}
 static int cb_raw_stale(cb_raw_image *image, size_t index) {
     cb_var *variable = cb_raw_element(image, index);
     if (!variable || image->valid[index] == 2) return 0;
@@ -1392,32 +1713,8 @@ static void cb_raw_pending_array(const cb_array *array) {
     for (i = 0; i < image->count; i++) if (image->valid[i] == 2) cb_raw_pending_refuse();
 }
 
-#ifdef CB_HAS_STRUCTS
-/* ---- Structure byte layout (bbexec.c structure()) ----
- * Members in format order with no padding: & 1, % 4, # 8, variant 10, %% 8,
- * $ 8 (a descriptor), arrays inline row-major, nested structures inline. */
-static size_t cb_struct_layout_size(const cb_struct *s) {
-    size_t i, total = 0, end;
-    if (!s) cb_fail("Unknown structure");
-    for (i = 0; i < s->count; i++) {
-        const cb_struct_field *f = &s->fields[i];
-        size_t size = f->kind == 0 ? cb_raw_kind_width(f->scalar.kind)
-            : f->kind == 1 ? f->array.count * cb_raw_kind_width(f->array.kind) : cb_struct_layout_size(f->sub);
-        if (s->offsets) { end = s->offsets[i] + size; if (end > total) total = end; }
-        else total += size;
-    }
-    return total;
-}
-static size_t cb_struct_member_offset(const cb_struct *s, size_t index) {
-    size_t i, offset = 0;
-    if (s->offsets) return s->offsets[index];
-    for (i = 0; i < index; i++) {
-        const cb_struct_field *f = &s->fields[i];
-        offset += f->kind == 0 ? cb_raw_kind_width(f->scalar.kind)
-            : f->kind == 1 ? f->array.count * cb_raw_kind_width(f->array.kind) : cb_struct_layout_size(f->sub);
-    }
-    return offset;
-}
+#ifdef CB_HAS_STRUCTS${structureLayoutSize}
+${structureMemberOffset}
 /* DIM(s{}): the format's length; an undimensioned structure is error 56. */
 static size_t cb_struct_dim_size(const cb_struct *s) {
     if (!s) cb_raw_error(56, "Bad use of structure");
@@ -1460,35 +1757,7 @@ static void cb_struct_decode(cb_struct *s, const unsigned char *in) {
     cb_view_flush();
 }
 
-/* ---- Struct views: structures whose data is raw memory ----
- * BBCSDL keeps a structure as {format, data pointer}. A struct used as a
- * value, PTR(s{}) and PTR(s{}) = expose or move that data pointer, and
- * libraries (dlglib's PROC_setptr, SDLIDE's compare) then lay several
- * formats over the same bytes, in BASIC's heap or in blocks the renderer's
- * SDL_malloc returned. A compiled structure becomes *bound* when its data
- * gets an address: from then on the bytes are the single source of truth.
- * Every access to a member reads its bytes into the member variable
- * (bbeval.c loadn/loads at data + offset) and tracks it; a tracked member
- * whose value changed is written back (bbexec.c storen/stores, allocs()
- * for strings) before any other member access, any raw-memory access, any
- * SYS call and the next statement, which is before anything could observe
- * the bytes. Views over the same bytes therefore agree, whatever their
- * formats. An unbound structure keeps its host variables. */
-typedef struct { cb_struct *owner; cb_var *var; int64_t address; cb_value snap; } cb_view_entry;
-static cb_view_entry *cb_views;
-static size_t cb_view_count, cb_view_capacity;
-static void cb_view_bind(cb_struct *s, int64_t data) {
-    size_t i;
-    s->bound = 1; s->data = data;
-    for (i = 0; i < s->count; i++)
-        if (s->fields[i].kind == 2) cb_view_bind(s->fields[i].sub, (int64_t)((uint64_t)data + cb_struct_member_offset(s, i)));
-}
-static int64_t cb_view_address(const cb_struct *s, size_t offset) {
-    uint64_t a = (uint64_t)s->data + offset;
-    /* bbmain.c getvar(): a member below &10000 is 'Bad use of structure'. */
-    if (a < UINT64_C(0x10000)) cb_raw_error(56, "Bad use of structure");
-    return (int64_t)a;
-}
+${structureViewSetup()}
 static void cb_view_string_place(int64_t address) {
     cb_raw_place place = cb_raw_resolve((uint64_t)address, 8, 1, 0);
     if (place.area == CB_RAW_REMOTE)
@@ -1532,91 +1801,7 @@ static void cb_view_store(int64_t address, int kind, cb_value value) {
     cb_raw_encode_number(bytes, kind, value);
     cb_raw_write((uint64_t)address, bytes, cb_raw_kind_width(kind), 1);
 }
-static void cb_view_track(cb_struct *owner, cb_var *var, int64_t address) {
-    size_t i;
-    for (i = 0; i < cb_view_count && cb_views[i].var != var; i++) {}
-    if (i == cb_view_count) {
-        cb_views = cb_raw_grow(cb_views, &cb_view_capacity, cb_view_count + 1, sizeof *cb_views);
-        cb_view_count++;
-    } else cb_release(cb_views[i].snap);
-    cb_views[i].owner = owner; cb_views[i].var = var; cb_views[i].address = address;
-    cb_views[i].snap = cb_copy(cb_raw_current(var));
-}
-/* Write back every tracked member whose value changed. The snapshot is
- * updated first: the write re-enters through cb_raw_begin. */
-static void cb_view_flush(void) {
-    size_t i;
-    for (i = 0; i < cb_view_count; i++) {
-        cb_view_entry *e = &cb_views[i];
-        cb_value now = cb_raw_current(e->var);
-        if (cb_raw_same_value(now, e->snap)) continue;
-        cb_release(e->snap);
-        e->snap = cb_copy(now);
-        cb_view_store(e->address, e->var->kind, now);
-    }
-}
-static void cb_view_load_var(cb_struct *owner, cb_var *var, int64_t address) {
-    cb_view_flush();
-    cb_raw_set_var(var, cb_view_load(address, var->kind));
-    cb_view_track(owner, var, address);
-}
-static void cb_view_field(cb_struct *s, size_t index) {
-    cb_struct_field *f = &s->fields[index];
-    size_t j, width;
-    int64_t at;
-    if (f->kind == 2) { (void)cb_view_address(f->sub, 0); return; }
-    at = cb_view_address(s, cb_struct_member_offset(s, index));
-    if (f->kind == 0) { cb_view_load_var(s, &f->scalar, at); return; }
-    width = cb_raw_kind_width(f->array.kind);
-    for (j = 0; j < f->array.count; j++) cb_view_load_var(s, &f->array.items[j], (int64_t)((uint64_t)at + j * width));
-}
-static void cb_view_whole(cb_struct *s) {
-    size_t i;
-    if (!s || !s->bound) return;
-    for (i = 0; i < s->count; i++) {
-        if (s->fields[i].kind == 2) cb_view_whole(s->fields[i].sub);
-        else cb_view_field(s, i);
-    }
-}
-static void cb_view_forget(cb_struct *s) {
-    size_t i, kept = 0;
-    cb_view_flush();
-    for (i = 0; i < cb_view_count; i++) {
-        if (cb_views[i].owner == s) cb_release(cb_views[i].snap);
-        else cb_views[kept++] = cb_views[i];
-    }
-    cb_view_count = kept;
-}
-/* Write every member of a structure that is becoming bound. */
-static void cb_view_store_all(cb_struct *s) {
-    size_t i, j;
-    for (i = 0; i < s->count; i++) {
-        cb_struct_field *f = &s->fields[i];
-        int64_t at = s->data + (int64_t)cb_struct_member_offset(s, i);
-        if (f->kind == 0) {
-            cb_view_store(at, f->scalar.kind, cb_raw_current(&f->scalar));
-            cb_view_track(s, &f->scalar, at);
-        } else if (f->kind == 1) {
-            size_t width = cb_raw_kind_width(f->array.kind);
-            for (j = 0; j < f->array.count; j++) {
-                int64_t element = (int64_t)((uint64_t)at + j * width);
-                cb_view_store(element, f->array.kind, cb_raw_current(&f->array.items[j]));
-                cb_view_track(s, &f->array.items[j], element);
-            }
-        } else cb_view_store_all(f->sub);
-    }
-}
-/* A member of a bound structure given to a RETURN formal (bbexec.c argue,
- * unret): argue() takes the member's address when the call starts and
- * unret() stores the formal there when it returns, whatever the structure
- * points at by then and whatever the callee wrote to those bytes. */
-static int64_t cb_view_member_address(cb_struct *s, size_t index) {
-    return cb_view_address(s, cb_struct_member_offset(s, index));
-}
-static void cb_view_return_store(int64_t address, cb_var *cell) {
-    cb_view_flush();
-    cb_view_store(address, cell->kind, cb_raw_current(cell));
-}
+${structureViewAccess}
 /* s{} as a value and PTR(s{}): the data pointer (bbeval.c, TPTRR STYPE).
  * A structure that has no address yet gets its bytes in BASIC's heap, as
  * DIM would have put them there. */
@@ -1631,16 +1816,7 @@ static int64_t cb_struct_data(cb_struct *s) {
     }
     return s->data;
 }
-/* a.b{} as a value: the nested structure's offset in its parent's data
- * (getvar returns the format entry; its second word is the offset). */
-static int64_t cb_struct_sub_offset(cb_struct *s, const char *name) {
-    size_t i;
-    if (!s) cb_raw_error(56, "Bad use of structure");
-    for (i = 0; i < s->count; i++)
-        if (s->fields[i].kind == 2 && !strcmp(s->fields[i].name, name)) return (int64_t)cb_struct_member_offset(s, i);
-    cb_raw_error(26, "No such variable");
-    return 0;
-}
+${structureSubOffset}
 /* ^s.m (bbeval.c '^' on getput()): the member's address in the structure's
  * data, which the structure gets here if it has none yet. */
 static int64_t cb_struct_member_address(cb_struct *s, const char *name) {
@@ -1925,8 +2101,12 @@ export function parseRawInfix(parser, variable) {
 /** ^x: address-of (bbeval.c, getput()). */
 export function parseAddressOf(parser) {
     const t = parser.tokens[parser.i++];
-    admitRawMemory(parser, t, 'address-of ^');
     const target = parser.token;
+    if (parser.wasmTarget && !parser.guest && target.kind === 'name' && /^(?:PROC|FN)/.test(target.value)) {
+        admitRoutine(parser, t, 'address-of ^');
+        return parseRoutineAddress(parser, t);
+    }
+    admitRawMemory(parser, t, 'address-of ^');
     if (target.kind === 'operator' && rawUnaryOperators.has(target.value))
         return {kind: 'raw-address', target: parseRawUnary(parser), t};
     if (target.kind === 'name' && /^(?:PROC|FN)/.test(target.value)) return parseRoutineAddress(parser, t);
@@ -2135,9 +2315,10 @@ const kindOf = name => name.endsWith('$') ? 2 : name.endsWith('%%') ? 4 : name.e
 
 export function rawArrayRepoint(gen, s) {
     const name = gen.name({...s.target, indices: [{}]});
-    gen.emit(`cb_raw_array_named(&${name});`);
+    const runtime = gen.parser.wasmTarget ? 'cb_wasm' : 'cb_raw';
+    gen.emit(`${runtime}_array_named(&${name});`);
     const value = gen.expression(s.value);
-    gen.emit(`cb_raw_array_repoint(&${name}, ${kindOf(s.target.name)}, ${value});`);
+    gen.emit(`${runtime}_array_repoint(&${name}, ${kindOf(s.target.name)}, ${value});`);
 }
 
 /** INPUT# into an indirection (bbexec.c TINPUT): a string target ($, $$)

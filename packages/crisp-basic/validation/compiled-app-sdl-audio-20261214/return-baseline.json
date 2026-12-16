@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "9993a3b2223b484ec83cc37557baea65267e8533",
+  "baselineClean": true,
+  "failure": "Both baseline and original current assertion fail: Missing expected exception: a%() on wasm32-wasi",
+  "fix": "Retain the whole-array negative on native/binary64, where array-pointer binding remains unsupported; retain all nonwritable-value negatives and assert exact diagnostic codes.",
+  "file": {
+    "path": "tests/compiler-return-parameter-core.test.mjs",
+    "baselineSha256": "d213873617cbe55f28b7859c27f5daec97fb7be804440e7c85e9f673b1103d72",
+    "fixedSha256": "23137e091f1be6235bbcd6f7ae402cca58e9b467de5cd3b656bd15ff2f227487"
+  },
+  "compilerModulesUnchanged": true,
+  "compilerInputs": [
+    {
+      "path": "src/compiler/app-host.mjs",
+      "sha256": "3150a3155011b0baf6d3b2a04bac550ad85fc683c98968d18d9fcf6cbfc3e63f"
+    },
+    {
+      "path": "src/compiler/assembly.mjs",
+      "sha256": "ab0e6ef7c66a21fbd37a37682cb775212518501d457b6f3bd13d3c5b0c4752f7"
+    },
+    {
+      "path": "src/compiler/compact-platforms.mjs",
+      "sha256": "4789a5f2d38b9d1979afdba4e767f9621e29a0001ca8997e4ad906b896f5b7fc"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "sha256": "cd125e7fc46eb67a48c1cb9446fb6b883b3c21607c1bcd6560c659a2e3f663b1"
+    },
+    {
+      "path": "src/compiler/eval.mjs",
+      "sha256": "98f4b5b92cbefce2ba72c8929486aca10267e6c08bbf237efe5590e80feb3f8a"
+    },
+    {
+      "path": "src/compiler/extended-platforms.mjs",
+      "sha256": "7bb74eeaee4480d1b54b20e2b9328eb5dea5205488dfb03f92c658948796907f"
+    },
+    {
+      "path": "src/compiler/freestanding-platforms.mjs",
+      "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+    },
+    {
+      "path": "src/compiler/guest-runtime.mjs",
+      "sha256": "9f0210ae416c9b70646f95b919ac63b96bf05b8793cc16988c2d364b00ebf286"
+    },
+    {
+      "path": "src/compiler/host-routines.mjs",
+      "sha256": "dece9f01de449c6a9eca873737cf06acadf4a018c70caac01d5ba341a65b62bc"
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "1a36947850118bbd908e216420208aec825a647dae75542f0fd1e3d78806fb17"
+    },
+    {
+      "path": "src/compiler/linkage.mjs",
+      "sha256": "86db9a36606463e7a8dc86a0593c9e1d2fcc421518baecd6a184e9d9a87a5475"
+    },
+    {
+      "path": "src/compiler/os-command.mjs",
+      "sha256": "97c7c0b362bd8a4e28fb10bd877a177548b40bf3439d9a8ae406e597e8075cb2"
+    },
+    {
+      "path": "src/compiler/os-runtime.mjs",
+      "sha256": "5032ff305e49f10f12afadcdd0bd239fea72345ec6365982928c60f5d21b2cba"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "sha256": "3fbcf11e22c71ef50b28cd60d5e0a2fb23e3f4fc31e4fd8c56e7554511ed363e"
+    },
+    {
+      "path": "src/compiler/raw-memory.mjs",
+      "sha256": "06cab4e39d83229819d22a43384cffedb4f0f445fd49abf4e6172e2411869f1e"
+    },
+    {
+      "path": "src/compiler/routines.mjs",
+      "sha256": "3d3cb45a9af672dab4845e4554a893e37f126fc0ee0d2d39ae2939d7e82aab47"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "4838bd5622c1b63c383793e862dac3008cb0806493e70afd16af2445785d0676"
+    },
+    {
+      "path": "src/compiler/sdk-platform.mjs",
+      "sha256": "826de0a1a63fe08af3b9a1ca75c0c7ff8efaa8546c511b27f90e5344d286468d"
+    },
+    {
+      "path": "src/compiler/sys-call.mjs",
+      "sha256": "5d2d73486ba71317acbf6423036bf3d6c144c8cc0a253892eb34ce660dfb8d52"
+    },
+    {
+      "path": "src/compiler/vdu-variables.mjs",
+      "sha256": "c0a2e097987fcfa72c0b759f34b4cd4f32324bf3cc113fc04545705f41d72e17"
+    },
+    {
+      "path": "src/compiler/wasm-memory.mjs",
+      "sha256": "055e00950243a1bef66aa5be77030d8906c06e2927de500b727b1559756d21f9"
+    }
+  ],
+  "logs": [
+    {
+      "path": "baseline-failure.log",
+      "sha256": "9558c0495f28c13b4829fd30806abdb2db5100048da5af27bce0999f55b14239",
+      "tests": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "path": "current-before-fix.log",
+      "sha256": "57f2b061d2f4267fbea655ff7aea013be75e0d72bb6c383a2d21f05dedad605e",
+      "tests": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "path": "fixed-complete-file.log",
+      "sha256": "225f118cd75f248f1356d941e8308fc6a31e0642a1a34686bf7810991047b91c",
+      "tests": 16,
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    }
+  ]
+}

@@ -85,20 +85,28 @@ test('other commands, hosts and ambiguous forms are refused with exact locations
     assert.throws(() => wasm('PRINT 1:\\\n\\*ESC OFF\n'), CompileError);
     refuses('*ESC OFF \\\n\\x\n', 'unsupported-continuation', 1, 1);
     // A non-start '*' keeps the original multiplication/indirection boundary.
-    // The '!' is indirection: outside hosted memory profile 1 it is a
-    // memory-profile refusal at its own column (W3).
-    refuses('REPEAT:UNTIL 1:!x=1\n', 'unsupported-memory-profile', 1, 16);
+    // The '!' is indirection. WASM memory profile 2 now admits its syntax
+    // and checks the logical address at runtime; it is not a star command.
+    const indirect = 'REPEAT:UNTIL 1:!x=1\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const compiled = compileSource(indirect, {target});
+        assert.equal(compiled.metadata.memoryProfile, 2);
+        assert.equal(compiled.metadata.rawMemory, undefined);
+        assert.equal(compiled.metadata.graphicsHostABI, undefined);
+        assert.match(compiled.c.slice(compiled.c.indexOf('static void cb_program(')), /cb_wasm_word_poke\(/);
+    }
+    refuses(indirect, 'unsupported-memory-profile', 1, 16, {target: 'pico'});
 });
 
-test('*DIR runs only as the native port (it formats with the program\'s COUNT and WIDTH), never in a host', () => {
+test('*DIR uses the program\'s COUNT and WIDTH on native and managed WASM', () => {
     // A WASM graphics host and a native program without file I/O are refused;
     // the static and the run-time spellings resolve the same name.
     refuses('*DIR\n', 'unsupported-os-command', 1, 1);
     refuses('PRINT\nOSCLI "dir x"\n', 'unsupported-os-command', 2, 1);
     refuses('*DIR\n', 'unsupported-os-command', 1, 1, {target: 'native'});
     refuses('*. x\n', 'unsupported-os-command', 1, 1, {target: 'native', allowNativeGraphics: true});
-    for (const options of [{}, {allowNativeGraphics: true}]) {
-        const {c} = compileSource('*DIR\nOSCLI "dir *.*"\n', {target: 'native', allowFileIO: true, filename: 'd.bas', ...options});
+    for (const options of [{target: 'native'}, {target: 'native', allowNativeGraphics: true}, {target: 'wasm32-wasi'}, {target: 'wasm32-brickwright'}]) {
+        const {c} = compileSource('*DIR\nOSCLI "dir *.*"\n', {allowFileIO: true, filename: 'd.bas', ...options});
         assert.match(c, /static void cb_os_dir\(/);
         // The listing is printed by the program itself: no host OSCLI request.
         assert.ok(!requests(c).includes(40), JSON.stringify(requests(c)));
@@ -109,6 +117,20 @@ test('native graphics opt-in admits *ESC', () => {
     const result = compileSource('*ESC OFF\n', {target: 'native', allowNativeGraphics: true, filename: 'n.bas'});
     assert.deepEqual(requests(result.c), [17]);
     assert.equal(result.metadata.graphicsTransport, 'native-pipe');
+});
+
+test('browser Run admits the two structured SDLIDE launch forms', () => {
+    const launch = runtime => `OSCLI "RUN """ + @lib$ + "${runtime}"" """ + file$ + """ " + flags$ + ";"\n`;
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target, allowFileIO: true};
+        for (const runtime of ['../bbcsdl', '..\\bbcwrun6.exe']) {
+            const result = compileSource(launch(runtime), options);
+            assert.equal(result.metadata.graphicsRevision, 16);
+            assert.match(result.c.slice(result.c.indexOf('static void cb_program(')), /cb_web_run\(/);
+        }
+        refuses(launch('../other'), 'unsupported-os-command', 1, 1, options);
+        refuses(launch('../bbcsdl'), 'unsupported-os-command', 1, 1, {target});
+    }
 });
 
 test('C %i reading for *SYS: bases, signs, stops and the char-sized flag byte', () => {
@@ -127,7 +149,7 @@ test('@flags% reads the host word through operation 19; other system variables a
     assert.deepEqual(requests(c), [19, 17, 19]);
     refuses('PRINT @flags%\n', 'unsupported-graphics-target', 1, 7, {target: 'native'});
     refuses('x%=@vdu%\n', 'unsupported-system-variable', 1, 4);
-    refuses('@vdu.hf% = 0\n', 'unsupported-system-variable', 1, 1);
+    refuses('@vdu.hf% = 1\n', 'unsupported-system-variable', 1, 12);
     refuses('@flags% = 0\n', 'unsupported-system-variable', 1, 1);
     refuses('PRINT @hwnd%\n', 'unsupported-system-variable', 1, 7);
     // @% is still the ordinary format variable, and quoted @ is text.

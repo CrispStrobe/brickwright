@@ -24,12 +24,11 @@ for (const fixture of indirectRuntimeRefusals)
         else assert.match(result.stderr.toString(), fixture.stderr);
     });
 
-test('indirect calls / routes without memory profile 1 refuse every form', () => {
+test('indirect calls / the native binary64 route refuses every form', () => {
     for (const [source, line] of [[indirectCases[0].source, 3], ['PROC(^h%%)\nEND\n', 1],
         ['PROCr(FNb())\nEND\nDEF PROCr(RETURN f%%) : ENDPROC\nDEF FNb(x) = x\n', 1]])
-        for (const options of [{numericProfile: 'binary64'}, {target: 'wasm32-wasi'}])
-            assert.throws(() => compileSource(source, {filename: 'indirect.bas', ...options}), error =>
-                error instanceof CompileError && error.code === 'unsupported-memory-profile' && error.line === line);
+        assert.throws(() => compileSource(source, {filename: 'indirect.bas', numericProfile: 'binary64'}), error =>
+            error instanceof CompileError && error.code === 'unsupported-memory-profile' && error.line === line);
 });
 
 test('indirect calls / programs without routine addresses carry no routine runtime', () => {

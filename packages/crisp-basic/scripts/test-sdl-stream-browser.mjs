@@ -207,7 +207,8 @@ function trackSDLResources() {
         begin(canvas) {
             // Take the baseline inside the factory, after Playwright installs
             // its own input handlers for the start-button click.
-            const attempt = {canvas, workerStart: workers.length, listenerStart: listeners.length, module: null};
+            const attempt = {canvas, workerStart: workers.length, listenerStart: listeners.length,
+                module: null, stopCalls: 0, disposeCalls: 0};
             attempts.push(attempt);
             return attempt;
         },
@@ -222,6 +223,7 @@ function trackSDLResources() {
                     type: entry.type})),
                 pool: attempt.module ? {running: attempt.module.PThread.runningWorkers.length,
                     unused: attempt.module.PThread.unusedWorkers.length} : null,
+                stopCalls: attempt.stopCalls, disposeCalls: attempt.disposeCalls,
                 canvas: [attempt.canvas.width, attempt.canvas.height]
             };
         }
@@ -241,7 +243,13 @@ async function open(t, reference = false, tracking = false) {
         const factory = window.createCrispBasicSDL;
         window.createCrispBasicSDL = options => {
             const attempt = sdlResources.begin(options.canvas);
-            return Promise.resolve(factory(options)).then(module => { attempt.module = module; return module; });
+            return Promise.resolve(factory(options)).then(module => {
+                attempt.module = module;
+                const stop = module._crisp_sdl_stop, dispose = module._crisp_sdl_dispose;
+                module._crisp_sdl_stop = () => { attempt.stopCalls++; return stop(); };
+                module._crisp_sdl_dispose = () => { attempt.disposeCalls++; return dispose(); };
+                return module;
+            });
         };
     });
     await page.locator('#start').click();
@@ -371,6 +379,8 @@ verify('empty EOF, blocked writes and startup cancellation release SDL resources
         if (initialized) {
             assert.deepEqual(snapshot.pool, {running: 0, unused: 0}, label + ' emptied the pthread pool');
             assert.deepEqual(snapshot.canvas, [0, 0], label + ' destroyed the SDL display');
+            assert.equal(snapshot.stopCalls, 1, label + ' stopped the renderer once');
+            assert.equal(snapshot.disposeCalls, 1, label + ' disposed the renderer once');
         }
     };
     const empty = await bounded(page.evaluate(async () => {
@@ -386,6 +396,7 @@ verify('empty EOF, blocked writes and startup cancellation release SDL resources
     assert.ok(empty.afterClose.canvas.every(size => size > 0), 'close retains the canvas until disposal');
     assert.ok(empty.afterClose.workerTerminated.some(terminated => !terminated), 'close retains display workers');
     assert.ok(empty.afterClose.listeners.length > 0, 'close retains display event handlers');
+    assert.equal(empty.afterClose.stopCalls + empty.afterClose.disposeCalls, 0, 'close retains the renderer');
     released(empty.afterDispose, 'Completed stream disposal');
 
     const customDisplay = await bounded(page.evaluate(async () => {
@@ -457,16 +468,39 @@ verify('empty EOF, blocked writes and startup cancellation release SDL resources
     assert.equal(blockedWrite.final, 'disposed'); assert.equal(blockedWrite.queuedBytes, 0);
     released(blockedWrite.afterDispose, 'Blocked-write disposal');
 
+    const immediateAbort = await bounded(page.evaluate(async () => {
+        const controller = new AbortController(), before = sdlResources.attemptCount;
+        const starting = startLive({signal: controller.signal});
+        controller.abort();
+        const code = await starting.catch(error => error.code);
+        return {code, attempts: sdlResources.attemptCount - before};
+    }), 'Immediate startup cancellation');
+    record.immediateAbort = immediateAbort;
+    assert.deepEqual(immediateAbort, {code: 'cancelled', attempts: 0});
+
+    const workspaceConflict = await bounded(page.evaluate(async () => {
+        const before = sdlResources.attemptCount;
+        const bytes = Uint8Array.of(1);
+        const code = await startLive({workspace: {'assets/font': bytes, assets: bytes}})
+            .catch(error => error.code);
+        return {code, attempts: sdlResources.attemptCount - before};
+    }), 'Workspace path validation');
+    record.workspaceConflict = workspaceConflict;
+    assert.deepEqual(workspaceConflict, {code: 'workspace-path', attempts: 0});
+
     const startupAbort = await bounded(page.evaluate(async () => {
         const canvas = document.createElement('canvas'); canvas.id = 'custom-startup';
         canvas.width = 640; canvas.height = 500; document.body.appendChild(canvas);
         const controller = new AbortController(), attempt = sdlResources.attemptCount;
-        const starting = startLive({canvas, signal: controller.signal});
-        controller.abort();
+        const starting = startLive({canvas, signal: controller.signal, createModule(options) {
+            const loading = createCrispBasicSDL(options);
+            controller.abort();
+            return loading;
+        }});
         let code;
         try { await starting; } catch (error) { code = error.code; }
         return {code, attempt};
-    }), 'Immediate startup cancellation');
+    }), 'Cancellation during renderer loading');
     record.startupAbort = startupAbort;
     assert.equal(startupAbort.code, 'cancelled');
     // The factory may allocate its worker pool after the public startup promise
@@ -476,7 +510,8 @@ verify('empty EOF, blocked writes and startup cancellation release SDL resources
         return snapshot?.workerTerminated.length > 0 && snapshot.workerTerminated.every(Boolean);
     }, startupAbort.attempt, {timeout: 10000});
     startupAbort.afterCleanup = await page.evaluate(attempt => sdlResources.snapshot(attempt), startupAbort.attempt);
-    released(startupAbort.afterCleanup, 'Immediate startup abort', false);
+    released(startupAbort.afterCleanup, 'Abort during renderer loading', false);
+    assert.equal(startupAbort.afterCleanup.stopCalls + startupAbort.afterCleanup.disposeCalls, 0);
     record.unrelatedCanvas = await page.evaluate(() => {
         const canvas = document.getElementById('canvas');
         return {size: [canvas.width, canvas.height], pixel: [...canvas.getContext('2d').getImageData(0, 0, 1, 1).data]};

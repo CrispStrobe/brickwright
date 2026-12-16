@@ -18,11 +18,12 @@ code is incorporated.
 
 ### Routes
 
-Raw memory exists only where PAGE and HIMEM do: the native target with
+The full raw-memory runtime uses the native target with
 `native-bbcsdl` numbers (hosted memory profile 1, see
-[ide-himem-20261204](../ide-himem-20261204/README.md)). Every other route
-refuses the first raw form with `unsupported-memory-profile` and its own
-reason, for example `indirection needs hosted memory profile 1; wasm32-wasi
+[ide-himem-20261204](../ide-himem-20261204/README.md)). The WASM targets
+admit the [bounded memory profile below](#wasm-memory-profile). Other raw
+forms on those routes still receive `unsupported-memory-profile`, for
+example `DIM of a memory block needs hosted memory profile 1; wasm32-wasi
 has no reserved native address range`. The feature word is `indirection`,
 `address-of ^`, `PTR()` or `DIM blocks`.
 
@@ -337,3 +338,190 @@ on Linux x86-64 with `node validation/ide-memory-20261204/oracles/memory-probe.m
 after building the pinned native console. The reference executable used here
 had SHA-256 `6b677b4682056b06834e9e6b6b7ef9c821f4059b76780583203f85e05d8ad436`.
 Run `node --test tests/compiler-raw-memory-core.test.mjs` to replay it.
+
+## WASM memory profile
+
+Both WASM targets use logical BASIC addresses for `PAGE`, `HIMEM` and
+the addressable fields below in programs compiled without a guest
+assembler. The profile keeps the ordinary WASM linear
+memory budget. `HIMEM` starts 32 MiB above `PAGE`, aligns down to four
+bytes, and accepts `PAGE + 512` through `&3000000`. That range uses the
+compiled program's empty BASIC heap, with the C program and variables
+stored separately. Raising `HIMEM` above an installed library's base
+discards its linked definitions through the existing library runtime.
+
+| Address | Access |
+| --- | --- |
+| `^@%`, `^A%` through `^Z%` | Aligned `!` reads and writes to the actual compiled static bindings |
+| `PTR(@dir$)` through the end of its 256-byte slot | `$` reads a CR-terminated string and `$... =` writes bytes followed by CR |
+| `^@dir$` | `!` reads the slot address |
+| `^@dir$ + 4` | `!` reads and writes the directory descriptor's length, from 0 to 255 |
+
+The SDL web host supplies the initial directory text when the program
+first addresses its slot. After that, direct reads and `EVAL("@dir$")`
+use the local descriptor. Unsupported addresses receive an explicit
+runtime error. The directory slot detects a missing CR and rejects writes
+that would extend past the slot. Word stores apply checked signed 32-bit
+conversion.
+
+Headless Chromium 151 on macOS ARM64 compared both compiled routes with
+the pinned SDL web interpreter. The output matched byte for byte through
+the 16 MiB aligned ceiling, reset of `A%` through `Z%`, a compound word
+store, the separate bytes and length updates to `@dir$`, and the 32 MiB
+ceiling. Direct WASM executions checked 11 limit and error cases on each
+target, including fatal ceiling violations, out-of-range word stores,
+unaligned addresses and directory slot overflow.
+
+## WASM SDL allocation
+
+`SYS("SDL_malloc")` and `SYS("SDL_free")` return distinct numeric handles.
+Indirect `SYS` accepts one numeric argument and an optional `TO` integer
+variable. Both forms share the program-owned byte heap used for clipboard
+buffers. An invalid handle raises BASIC error 8 before the argument runs.
+`DIM(s{})` reports the packed byte size of its format, including inline
+arrays and nested structures. A `LOCAL` structure without a format raises
+error 56 when queried.
+
+Headless Chromium 151 on macOS ARM64 ran the pinned SDL web interpreter.
+Its fixture allocated a 17-byte edit record through an `FN` wrapper,
+wrote and read `node`, and freed the record through a second wrapper.
+The same fixture checked the 41-byte size of a mixed format and the
+12-byte size of its nested format. Both compiled WASM targets returned
+the same values in direct execution. The compiled tests also check that
+the named and indirect calls share a heap, freed blocks reject reads,
+and an invalid handle leaves an argument's side effects unexecuted.
+
+## WASM numeric structure views
+
+Both WASM targets support `s{}` and `PTR(s{})` for the data address of
+a numeric structure and `PTR(s{}) = address` for rebinding its format.
+Taking an address materializes its bytes in program-owned storage below
+`HIMEM`. The materialized storage lives until the program exits. A view
+can also point at an address within a live `SDL_malloc` block. Bind and
+access check the byte span, and views of overlapping bytes see each other's
+updates. Nested numeric members and inline numeric arrays use the packed
+layout. Formats with string members require a separate descriptor
+implementation before they can be bound to nonzero addresses.
+
+Assigning address zero keeps the format and causes member access to
+raise error 56. Binding a format past the end of a block or accessing
+bytes after `SDL_free` raises error 8. The tests cover the editor's
+`RETURN` structure parameter, list reversal, a nested alias at an
+interior address, a failed rebind, and released blocks.
+
+A separate headless Chromium 151 run used SDLIDE's matrix walk and list
+reversal from lines 4590–4669 with preloaded line hashes. The pinned SDL
+interpreter and both compiled routes produced the same three edits. The
+compiled routes sent keyboard polls and drew the results through the
+revision 17 SDL web renderer.
+
+## WASM string-array descriptors
+
+`^lines$(index)` addresses an eight-byte descriptor `slot`. Both WASM
+targets accept an adjacent `p%%!offset` or unary `!(p%%+offset)`. The first
+word transfers the string payload directly between descriptor slots, or
+clears the payload when assigned zero. The second word holds the visible
+length. Word assignments run in source order, so the two words can be
+copied on separate BASIC records.
+
+The descriptor address follows its array storage through parameter binding
+and `SWAP`. It expires when the last binding releases that storage. Taking
+a new array address allocates a different logical range. Direct numeric
+reads of the payload word are outside this profile. A length longer than
+the current payload raises error 8 when the string is read. An ordinary
+string assignment replaces the payload and length together.
+
+Both compiled targets match a headless pinned SDL web interpreter fixture
+for forward deletion, backward insertion, embedded NUL data and a
+multidimensional array passed to a procedure. The WASM tests also replay
+the three recorded descriptor shifts and check that stale addresses raise
+error 8 after `LOCAL` storage goes out of scope.
+
+The unchanged-source audit with browser file I/O first refuses SDLIDE's
+native print command at 1567:1 and TouchIDE's `PTR(PROCinit)` at 919:13.
+Both native emitted C outputs retain their previous SHA-256 hashes.
+
+## WASM string byte views
+
+`PTR(f$(index))` and `PTR(a$)` give logical addresses tied to the stored
+string values. Byte and word reads use those views without exposing WASM or
+renderer pointers. The compiled runtime can share a view between bindings
+that share the same string storage. It invalidates the address when that
+storage is released.
+
+The headless pinned interpreter and both compiled targets agree on the
+record’s line-number word, a high-bit byte, a signed word and repeated
+address-of on the same element. Additional WASM tests cover a zero-padded
+word and rejection of a released view.
+
+For renumbering, `pointer%%?offset = byte%` can update a position within
+the current string. The pinned SDL web interpreter and both compiled
+targets preserve an ordinary assignment made before or after taking
+`PTR`. The compiled tests also check that a write at the end of the string
+raises BASIC error 8 and leaves its contents intact.
+
+The Undo fixture compares mixed numeric and string records with the SDL
+web interpreter. It checks bytes 0, 128 and 255, the carriage-return
+terminator and surrounding elements after an `INPUT#` into
+`$^out&(index)`. Both compiled targets also test bounded reads without
+a terminator and reject a record that cannot fit.
+
+Both locked-source audits emitted two native C files identical to the
+previous audit. SDLIDE's first WASM refusal moved from `HIMEM` at 17:1 to
+`SDL_SetWindowTitle` at 49:1. TouchIDE's file-enabled WASM audit moved
+from `^A%` at 353:11 to `CHAIN` at 358:24. Its WASI recovery inventory
+fell from 128 to 111 diagnostics, and SDLIDE's fell from 314 to 269,
+including linked library code.
+[Browser CHAIN reference](../ide-chain-20261204/README.md#browser-handoff-reference)
+
+### WASM EVAL accumulator
+
+`!332` reads the logical accumulator pointer at `&20000`. Literal
+`]332` reads the accumulator and line-buffer pointers as the low and high
+words. The buffer address is 65,536 bytes above the accumulator and
+its contents remain outside the compiled memory profile.
+
+An inline `IF EVAL(...) v$ = $(address)` or the matching first statement
+of a block IF can read the accumulator snapshot produced by a successful
+numeric evaluation. The read requires a pure address expression, a position
+inside the snapshot, and a CR terminator inside those bytes. Ordinary
+directory-slot reads still use the local descriptor.
+
+The headless SDL memory fixture compares both compiled targets with
+BBCSDL. It checks the pointer relationship, two forms of the guarded
+read, and the exact result bytes. With browser file I/O enabled, the
+unchanged SDLIDE audit advances from 152:45 to the palette read at
+461:74. TouchIDE still reaches its string-array address at 492:7.
+
+### WASM palette and VDU status
+
+The headless SDL palette case compares both compiled targets with the
+pinned interpreter. It checks the raw words after a VDU colour change,
+the compound store's single evaluation of the offset, and the exact
+canvas pixels before and after restoring entry zero. The same fixture
+compares the graphics and text colour indices. The F2 case reads the
+legacy expansion byte while a key definition is still delivering characters
+and after it finishes.
+
+The unchanged SDLIDE audit passes the palette statements at 461 and 478
+and the VDU read at 927. Its next refusal is `LOCAL $$Accs%%` at 1090:27
+on both WASM targets. TouchIDE's string-array address at 492:7 is unchanged.
+
+### WASM LOCAL accumulator
+
+`LOCAL $$address` in a procedure or function accepts the accumulator base
+read via `!332`. It saves the readable `EVAL` snapshot, clears it for the
+callee and restores it on a normal return. BBCSDL's `$$` terminates at the
+first NUL. The compiled profile restores only snapshots whose bytes are
+intact through the CR used by the guarded read. Error unwinding discards
+abandoned saves. A different address raises BASIC error 8.
+
+The scripted WASM test delivers a timer between the outer `EVAL` condition
+and its guarded assignment. The timer and a nested procedure each evaluate
+different text under their own `LOCAL $$`. Both execution routes read back
+the three expected tokenised strings and resume the outer statement.
+The headless SDL memory case also compares a routine using `LOCAL $$`
+against the pinned interpreter.
+
+The unchanged SDLIDE audit passes `LOCAL $$Accs%%` at 1090:27 and first
+refuses `SDL_CaptureMouse` at 1270:14 on both WASM targets.

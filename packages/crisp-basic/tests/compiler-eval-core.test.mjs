@@ -86,13 +86,34 @@ test('the accumulator is readable only in the statement IF EVAL(...) guards, and
     }
 });
 
-test('EVAL compiles on the native target only; its operand is an item', () => {
-    for (const target of ['wasm32-wasi'])
-        assert.throws(() => compileSource('PRINT EVAL("1")\n', {target}), error =>
-            error instanceof CompileError && error.code === 'unsupported-eval' && error.line === 1 && error.column === 7);
+test('EVAL compiles on hosted targets and its operand is an item', () => {
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {c, metadata} = compileSource('PRINT EVAL("@lib$")\n', {target});
+        assert.equal(metadata.graphicsHostABI, 1);
+        assert.equal(metadata.graphicsRevision, 5);
+        assert.match(c, /if \(!strcmp\(name, "lib\$"\)\) return cb_eval_string_item\(cb_host_string\(1\)\)/);
+        assert.doesNotMatch(c, /system variables in EVAL text have no binary64 reference/);
+    }
+    assert.throws(() => compileSource('PRINT EVAL("1")\n', {target: 'c64'}), error =>
+        error instanceof CompileError && error.code === 'unsupported-eval' && error.line === 1 && error.column === 7);
     const c = compileSource('PRINT EVAL a$ + "x"\n').c;
     assert.match(c, /cb_eval\(cb_t_\d+\);\n(?:[^\n]*\n)?[^\n]*cb_binary\("\\053", cb_t_\d+/);
     assert.match(c, /#define CB_HAS_EVAL 1/);
     assert.match(c, /\{"Z%", &cb_v_\d+, 0\}/, 'every static integer variable is in the name table');
     assert.doesNotMatch(compileSource('PRINT 1\n').c, /#define CB_HAS_EVAL|cb_eval_names|static cb_value cb_eval\(/);
+});
+
+test('WASM emits a guarded string-accumulator read and limits its doubleword lookup', () => {
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const source = 'IF @platform% AND &40 Accs%% = ]332 ELSE Accs%% = !332\n' +
+            'IF EVAL("1RECTANGLERECTANGLE:PRINT 1") a$ = $(!332+4)\n';
+        const {metadata, c} = compileSource(source, {target});
+        assert.equal(metadata.memoryProfile, 2);
+        assert.match(c, /CB_WASM_LINE_BUFFER \* INT64_C\(4294967296\) \+ CB_WASM_ACCUMULATOR/);
+        assert.match(c, /cb_eval_window = cb_eval_serial == cb_eval_guard;/);
+        assert.doesNotMatch(c, /#define CB_HAS_RAW_MEMORY/);
+        for (const outside of ['PRINT ]336\n', ']332 = 0\n', 'PROCtimer\nEND\nDEF PROCtimer : LOCAL $!332 : ENDPROC\n'])
+            assert.throws(() => compileSource(outside, {target}),
+                error => error instanceof CompileError && error.code === 'unsupported-memory-profile');
+    }
 });

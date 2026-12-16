@@ -41,12 +41,18 @@ async function run(t, source, {sanitize = 'undefined'} = {}) {
     return {status: result.status, stdout: result.stdout.toString('latin1').replace(/\r\n/g, '\n'), stderr: result.stderr.toString('latin1')};
 }
 
-test('raw memory is admitted only in hosted memory profile 1', () => {
+test('the WASM static words use bounded indirection and native raw memory requires profile 1', () => {
     for (const target of listCompilerTargets()) {
         if (target.id === 'native') continue;
         const reason = target.numericProfile === 'portable-integer' ? /compact targets have no interpreter memory image/
             : new RegExp(`${target.id} has no reserved native address range`);
-        refuses('x% = 1\nPRINT !x%\n', {target: target.id}, 'unsupported-memory-profile', 2, 7, /^.*indirection needs hosted memory profile 1/);
+        if (['wasm32-wasi', 'wasm32-brickwright'].includes(target.id)) {
+            const compiled = compileSource('x%=^A% : !x%=1 : PRINT !x%\n', {target: target.id});
+            assert.equal(compiled.metadata.memoryProfile, 2);
+            assert.equal(compiled.metadata.rawMemory, undefined);
+            assert.match(compiled.c, /cb_wasm_word_poke/);
+            assert.match(compiled.c, /case 26: return &cb_v_/);
+        } else refuses('x% = 1\nPRINT !x%\n', {target: target.id}, 'unsupported-memory-profile', 2, 7, /^.*indirection needs hosted memory profile 1/);
         refuses('PRINT ^x%\n', {target: target.id}, 'unsupported-memory-profile', 1, 7, reason);
         refuses('DIM b% 10\n', {target: target.id}, 'unsupported-memory-profile', 1);
     }

@@ -1,7 +1,7 @@
 import {readFile, writeFile, mkdir, rename, rm} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
 import {basename, dirname, extname, resolve, join} from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
 import {CompileError, compileSource} from './compiler/index.mjs';
 import {buildCompiledC, listCompilerTargets, resolveCompilerTarget, validateCompilerOutputPaths} from './compiler-targets.mjs';
 import {sourceFromFileBytes} from './file-source.mjs';
@@ -10,6 +10,7 @@ const HELP = `Usage: crispbasic compile program.bas [options]
 
 Compile BBC BASIC's supported subset with CrispBASIC's own C code generators.
 By default write program.c and build a native executable with GCC.
+WASM targets also accept tokenized .bbc files.
 
   --target NAME       Compilation target (native by default)
   --list-targets      List compiler targets, toolchains and numeric profiles
@@ -39,6 +40,7 @@ By default write program.c and build a native executable with GCC.
   --allow-crisplib-circuit  Enable Circuit calls with portable-integer --emit-c and a board provider
   --crisplib-circuit-api PATH  Load CrispLib’s named Circuit API manifest
   --allow-file-io     Enable managed file channels for native C99 or compiled WASM
+  --readable-menus    Improve contrast and redraws in the locked SDLIDE WASM build
   --numeric-profile NAME  native-bbcsdl, binary64, extended, or portable-integer
   --allow-native-graphics Opt in to the native pipe graphics host ABI on native C99
   --library-dir PATH  Link INSTALL @lib$ + "<name>" statically from this lib folder;
@@ -48,6 +50,7 @@ By default write program.c and build a native executable with GCC.
   --pico-sdk PATH     Pico SDK checkout; also accepts PICO_SDK_PATH
   --wasi-sysroot PATH WASI libc sysroot; also accepts WASI_SYSROOT
   --wasm-ld PATH      WebAssembly linker; also accepts WASM_LD
+  --wasm-memory BYTES Fixed WebAssembly memory size (default 16777216)
   --platformio PATH   PlatformIO Core executable for SDK boards
   --build-dir PATH    Board toolchain build directory
   --timeout MS        Toolchain time limit (default 120000)
@@ -122,6 +125,8 @@ export async function runCompileCli(
                 'pico-sdk': {type: 'string'},
                 'wasi-sysroot': {type: 'string'},
                 'wasm-ld': {type: 'string'},
+                'wasm-memory': {type: 'string'},
+                'readable-menus': {type: 'boolean'},
                 platformio: {type: 'string'},
                 'build-dir': {type: 'string'},
                 timeout: {type: 'string'},
@@ -138,14 +143,14 @@ export async function runCompileCli(
             'allow-crisplib-prng', 'allow-crisplib-hex', 'allow-crisplib-json', 'allow-crisplib-ini', 'allow-crisplib-q8', 'allow-crisplib-base64', 'allow-crisplib-base64-encode', 'allow-crisplib-hex-encode'];
         if (values['list-targets']) {
             if (positionals.length) throw new Error('--list-targets does not accept a source file');
-            for (const flag of ['assembler', 'debug', 'ack-em-package', 'allow-file-io', 'allow-native-graphics', ...crispLibFlags]) {
+            for (const flag of ['assembler', 'debug', 'ack-em-package', 'wasm-memory', 'readable-menus', 'allow-file-io', 'allow-native-graphics', ...crispLibFlags]) {
                 if (values[flag]) throw new Error(`--${flag} requires compilation of a source file`);
             }
             const result = {schemaVersion: 1, targets: listCompilerTargets()};
             writeOut(json ? `${JSON.stringify(result)}\n` : result.targets.map(t => `${t.id}\t${t.numericProfile}\t${t.toolchain}`).join('\n') + '\n');
             return result;
         }
-        if (positionals.length !== 1) throw new Error('Expected one .bas source file. Use compile --help.');
+        if (positionals.length !== 1) throw new Error('Expected one BASIC source file. Use compile --help.');
         for (const flag of crispLibFlags) {
             if (values[flag] && !values['emit-c'])
                 throw new Error(`--${flag} requires --emit-c so the application can link its CrispLib provider`);
@@ -174,6 +179,16 @@ export async function runCompileCli(
             throw new Error('--allow-file-io requires native, wasm32-wasi or wasm32-brickwright with a C99 numeric profile');
         if (values['allow-native-graphics'] && (!['native', 'wasm32-wasi', 'wasm32-brickwright'].includes(target) || values['numeric-profile'] === 'portable-integer'))
             throw new Error('--allow-native-graphics requires --target native with a C99 numeric profile');
+        if (values['readable-menus'] && (targetRecord.format !== 'wasm' || !values['allow-file-io'] || !values['library-dir']))
+            throw new Error('--readable-menus requires a WASM target, --allow-file-io and --library-dir');
+        const memoryBytes = values['wasm-memory'] === undefined ? undefined : Number(values['wasm-memory']);
+        if (memoryBytes !== undefined) {
+            if (targetRecord.format !== 'wasm' || values['emit-c'])
+                throw new Error('--wasm-memory requires building a standalone WASM executable');
+            if (!Number.isSafeInteger(memoryBytes) || memoryBytes < 262144 ||
+                memoryBytes > 2147483648 || memoryBytes % 65536)
+                throw new Error('--wasm-memory must be 256 KiB..2 GiB in 64 KiB pages');
+        }
         const timeoutMs = values.timeout === undefined ? 120000 : Number(values.timeout);
         if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3600000) {
             throw new Error('--timeout must be an integer from 1 to 3600000');
@@ -191,8 +206,19 @@ export async function runCompileCli(
             buildDirectory: values['build-dir'], emitCOnly: !!values['emit-c']
         });
         const raw = await readFile(filename);
-        const source = sourceFromFileBytes(raw);
-        if (source instanceof Uint8Array) {
+        let source = sourceFromFileBytes(raw);
+        if (values['readable-menus']) {
+            const lock = JSON.parse(await readFile(new URL('../ide/upstream.lock.json', import.meta.url), 'utf8'));
+            const entry = lock.bbcSDL.files.find(file => file.path === 'examples/tools/SDLIDE.bbc');
+            if (!(source instanceof Uint8Array) || raw.length !== entry?.bytes ||
+                createHash('sha256').update(raw).digest('hex') !== entry.sha256)
+                throw new Error('--readable-menus requires the locked SDLIDE.bbc file');
+            const {decodeInterpreterSource} = await import('./detokenize.mjs');
+            const {fastSDLIDEMenus, readableSDLIDEMenus} = await import('./sdlide-menus.mjs');
+            source = fastSDLIDEMenus(readableSDLIDEMenus(decodeInterpreterSource(source, {filename})), {browser: true});
+        }
+        const tokenized = source instanceof Uint8Array;
+        if (tokenized && !['wasm32-wasi', 'wasm32-brickwright'].includes(target)) {
             throw new CompileError(
                 'tokenized .bbc binaries use the interpreter format; supply plain-text .bas source to compile',
                 null,
@@ -200,7 +226,8 @@ export async function runCompileCli(
                 'invalid-source-type'
             );
         }
-        const compiled = compileSource(source, {
+        const compile = tokenized ? (await import('./tokenized-compile.mjs')).compileTokenizedSource : compileSource;
+        const compiled = compile(source, {
             allowCrispLibCRC8: values['allow-crisplib-crc8'] ?? false,
             allowCrispLibQ8: values['allow-crisplib-q8'] ?? false,
             allowCrispLibIni: values['allow-crisplib-ini'] ?? false,
@@ -251,6 +278,7 @@ export async function runCompileCli(
                 picoSdkPath: values['pico-sdk'],
                 wasiSysroot: values['wasi-sysroot'],
                 wasmLd: values['wasm-ld'],
+                memoryBytes,
                 platformio: values.platformio,
                 emitProject: values['emit-project'],
                 buildDirectory: values['build-dir'],

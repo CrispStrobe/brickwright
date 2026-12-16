@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
-import {patchSDLWebSource} from '../sdl/patch-web.mjs';
+import {patchSDLWebEventQueue} from '../sdl/patch-web.mjs';
 
 const exec = promisify(execFile);
 const between = (source, begin, end) => {
@@ -61,18 +61,21 @@ test('production graphics cancellation releases pending queries and consumed shu
     const directory = await mkdtemp(join(tmpdir(), 'crisp-sdl-graphics-cancel-'));
     t.after(() => rm(directory, {recursive: true, force: true}));
     const root = fileURLToPath(new URL('../', import.meta.url));
-    const [host, fixture] = await Promise.all([
+    const [host, debug, fixture] = await Promise.all([
         readFile(new URL('../sdl/web-host.c', import.meta.url), 'utf8'),
+        readFile(new URL('../sdl/web-debug.h', import.meta.url), 'utf8'),
         readFile(new URL('./fixtures/sdl-graphics-cancellation.c', import.meta.url), 'utf8')
     ]);
-    const patched = patchSDLWebSource('src/bbcmos.c', queue);
+    const patched = patchSDLWebEventQueue(queue);
     const source = fixture
         .replace('/* PRODUCTION_DISPATCH */',
-            between(host, 'static int32_t crisp_request_buffer', '\nvoid crisp_sdl_capture') +
+            between(host, 'static int32_t crisp_request_buffer', '\n#include "web-backdrop.h"') +
             between(host, 'static int crisp_sdl_stream_finish(int code)', '\nEMSCRIPTEN_KEEPALIVE int32_t *crisp_sdl_request_buffer') +
             between(host, 'EMSCRIPTEN_KEEPALIVE int32_t *crisp_sdl_request_buffer', '\n/* Test hook:') +
             between(host, 'EMSCRIPTEN_KEEPALIVE unsigned char *crisp_sdl_request_bytes_buffer',
-                '\nEMSCRIPTEN_KEEPALIVE unsigned char *crisp_sdl_stream_buffer'))
+                '\nEMSCRIPTEN_KEEPALIVE void crisp_sdl_stop'))
+        .replace('/* PRODUCTION_DEBUG_SHUTDOWN */', between(debug, 'void crisp_web_debug_shutdown(void)',
+            '\nEMSCRIPTEN_KEEPALIVE int crisp_sdl_debug_command'))
         .replace('/* PATCHED_EVENT_QUEUE */', between(patched,
             'extern void crisp_sdl_stream_check_cancelled(void);', '\nextern void crisp_sdl_capture') +
             between(patched, 'void crisp_sdl_stream_notify_exit(int code)', '\nvoid oswrch') +

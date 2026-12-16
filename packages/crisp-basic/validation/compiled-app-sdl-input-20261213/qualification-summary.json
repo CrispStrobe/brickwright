@@ -1,0 +1,2379 @@
+{
+  "schemaVersion": 1,
+  "kind": "compiled-app-sdl-keyboard-headless-qualification",
+  "implementationCommit": "a0e80df44f5cf69a497b8a89c49ae71cb4055d4c",
+  "baseCommit": "29b83c49a8d8708bbcfbec9a62d731da80b6e5d4",
+  "host": {
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.24.0"
+  },
+  "display": {
+    "SDL_VIDEODRIVER": "dummy",
+    "SDL_RENDER_DRIVER": "software",
+    "SDL_AUDIODRIVER": "dummy"
+  },
+  "scope": "Linux x64 software display and synthetic SDL events; no physical keyboard, IME, desktop, audio, package or reusable-instance qualification.",
+  "provider": "sdl2-renderer-input-v1",
+  "hostABI": 1,
+  "controlABI": 1,
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "runtimeVersions": {
+    "SDL2": "2.32.4",
+    "SDL2_ttf": "2.24.0"
+  },
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "localInputs": [
+    {
+      "path": "sdl/app/main.c",
+      "bytes": 2084,
+      "sha256": "2d2b8d3f4b4abf6dd42a060cdcfc9757fac58bb442bb3ad3768c17d35039026e"
+    },
+    {
+      "path": "sdl/app/host.c",
+      "bytes": 17973,
+      "sha256": "307e54df048482a730f03b5e2a2b451b977f277910523800ec3e2aa329865ca5"
+    },
+    {
+      "path": "sdl/app/host.h",
+      "bytes": 1285,
+      "sha256": "5483718c6afe71df1f3c05b88718f22b11b56b39cb866e11da4de6a6ba8c9664"
+    },
+    {
+      "path": "sdl/app/renderer.c",
+      "bytes": 20416,
+      "sha256": "43454c8c45cffaa907448938250b5c651759b3ecb34bdd9b50a81a6a18e41d31"
+    },
+    {
+      "path": "sdl/app/renderer.h",
+      "bytes": 945,
+      "sha256": "64665b7ecd38ff45ee9e387be189f2ed581252bd879cfd914818d3a85dea5f94"
+    },
+    {
+      "path": "sdl/app/input.c",
+      "bytes": 11383,
+      "sha256": "034e8a72955c3477bd8b8c312f872b59306a1b1a697d490c47ee70200f5be828"
+    },
+    {
+      "path": "sdl/app/input.h",
+      "bytes": 1243,
+      "sha256": "999e5b353fb7dc5b7a87c0ab2f88f9d35627cd3dadcb7326c514af55e4822da8"
+    },
+    {
+      "path": "sdl/patch-upstream.mjs",
+      "bytes": 9347,
+      "sha256": "450454003f6949749d80e2e4eae5f2d1d379645a6f676a9576d6c9829b07b9d6"
+    },
+    {
+      "path": "sdl/upstream.lock.json",
+      "bytes": 4787,
+      "sha256": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69"
+    },
+    {
+      "path": "scripts/compiled-app-sdl-build.mjs",
+      "bytes": 21095,
+      "sha256": "4c7a9aa6ca543d39b3d3ede825f58cb5f6bbeb416945d44e6016e635d3c8a6a7"
+    },
+    {
+      "path": "scripts/compiled-app-sdl-fonts.mjs",
+      "bytes": 4342,
+      "sha256": "99e1e52e7c746b7079a674493d1b9a992fd3555249ff8749a3ea577197678e5f"
+    }
+  ],
+  "sourceInputs": {
+    "tests/compiled-app-sdl-input.test.mjs": "6adc058933d1f1351639c0017c77fd4d6db7b4fca668028aa48334c711ffb80f",
+    "tests/fixtures/compiled-app-sdl-input-driver.c": "c8d5cee1c76faa9457adb896b134d7601586b4ee98b3c94ea6b8ec711fc0046e",
+    "examples/compiler/compiled-app-input.bas": "d123d5dbd91fa3b9d9b9d3475c4f331510552a92fb1cbed2d03b4aa7e2a7d7a2",
+    "examples/compiler/compiled-app-input.json": "a87ee12a3989ad80f1ea672d4bcf3d9579cd82ba20885af6373f113758756cb5",
+    "sdl/app/host.c": "307e54df048482a730f03b5e2a2b451b977f277910523800ec3e2aa329865ca5",
+    "sdl/app/host.h": "5483718c6afe71df1f3c05b88718f22b11b56b39cb866e11da4de6a6ba8c9664",
+    "sdl/app/input.c": "034e8a72955c3477bd8b8c312f872b59306a1b1a697d490c47ee70200f5be828",
+    "sdl/app/input.h": "999e5b353fb7dc5b7a87c0ab2f88f9d35627cd3dadcb7326c514af55e4822da8",
+    "scripts/compiled-app-sdl-build.mjs": "4c7a9aa6ca543d39b3d3ede825f58cb5f6bbeb416945d44e6016e635d3c8a6a7"
+  },
+  "input": {
+    "queueCapacity": 255,
+    "overflow": "drop-newest",
+    "text": "SDL UTF-8 bytes",
+    "heldKeys": "pinned BBCSDL negative INKEY map; mouse buttons included",
+    "escape": "BASIC error 17 at the next typed request; default entry fails without a handler",
+    "lineInput": false
+  },
+  "waits": {
+    "unit": "centiseconds",
+    "milliseconds": "uint32 multiplication by 10",
+    "negative": "yield",
+    "zero": "at least one millisecond",
+    "cancellation": "SDL close wakes the active callback before worker join"
+  },
+  "readiness": {
+    "nativeExecutable": true,
+    "nativePackage": false,
+    "desktopWindowQualified": false,
+    "resourceDelivery": false,
+    "reusableInstances": false
+  },
+  "graphics": {
+    "abi": 1,
+    "operations": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      13,
+      14,
+      15,
+      16,
+      21
+    ]
+  },
+  "mapping": {
+    "schemaVersion": 1,
+    "kind": "crispbasic-sdl-keyboard-mapping",
+    "passed": true,
+    "scope": "Pinned C keyboard algorithm comparison and provider queue boundaries; no physical input evidence",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "sourceInputs": [
+      {
+        "path": "src/bbcmos.c",
+        "sha256": "e5cf8f4009f0b62ffcf6370cc63947be9ebf10fa4ee5741ef7587d23ba68b406"
+      },
+      {
+        "path": "src/bbcsdl.c",
+        "sha256": "70a852f1a4816eab8b120e9def7cfe40f89355ca62faa554f05cd92cf480ed13"
+      },
+      {
+        "path": "licence.txt",
+        "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+      }
+    ],
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "providerInputs": [
+      {
+        "path": "sdl/app/input.c",
+        "sha256": "034e8a72955c3477bd8b8c312f872b59306a1b1a697d490c47ee70200f5be828"
+      },
+      {
+        "path": "sdl/app/input.h",
+        "sha256": "999e5b353fb7dc5b7a87c0ab2f88f9d35627cd3dadcb7326c514af55e4822da8"
+      },
+      {
+        "path": "tests/compiled-app-sdl-input-map.test.mjs",
+        "sha256": "4dbbd6f5a9eeba778cb1df93030dc34dead65c8d7c6e0a3948eb14eec4513cf1"
+      }
+    ],
+    "harnessSha256": "684bd3d93ff908104084d706c53e910480976c80f0d294814a06f9a29f74c68b",
+    "executableSha256": "b46fd2e75da6468780ac2d2eada47523a749fbc5bb2d4edeb2148ca7775ec00d",
+    "result": {
+      "keyCases": 5632,
+      "heldCases": 130584,
+      "queueAndEvents": true
+    }
+  },
+  "inputTests": [
+    {
+      "name": "the shipped keyboard example runs as a relocated unmodified ELF and closes during WAIT",
+      "status": "passed",
+      "sourceSha256": "d123d5dbd91fa3b9d9b9d3475c4f331510552a92fb1cbed2d03b4aa7e2a7d7a2",
+      "productionExecutableSha256": "23b3009a73f52a81c961f6373d5946111323d2cd8d99764c6fb9bdcb8025329c",
+      "executedExecutableSha256": "23b3009a73f52a81c961f6373d5946111323d2cd8d99764c6fb9bdcb8025329c",
+      "testHook": false,
+      "sanitized": false,
+      "artifact": {
+        "path": "app",
+        "bytes": 144344,
+        "sha256": "23b3009a73f52a81c961f6373d5946111323d2cd8d99764c6fb9bdcb8025329c"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "scenario": "close-wait",
+          "status": 130,
+          "vduBytes": 86,
+          "vduSha256": "0417dd5504a8172646c0016d7640fab5d099e4d58efff7b570496647ef568c79",
+          "workerJoined": true,
+          "stderrSha256": "0fe6c28c8608e677f3a58bf0b6966355ec741ce07b707f5ec5cad316c22c221d",
+          "requestCount": 6,
+          "requestsSha256": "390d2f04fd240cb144a13a5b3f72b00c52d3f664d7508cce422d3f820f734552",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 71,
+              "operation": 3,
+              "args": [
+                -26
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 71,
+              "operation": 3,
+              "args": [
+                -122
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 71,
+              "operation": 3,
+              "args": [
+                -58
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 4,
+              "vduBytes": 71,
+              "operation": 3,
+              "args": [
+                -42
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 5,
+              "vduBytes": 86,
+              "operation": 3,
+              "args": [
+                0
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            },
+            {
+              "sequence": 6,
+              "vduBytes": 86,
+              "operation": 6,
+              "args": [
+                2
+              ],
+              "status": -3,
+              "results": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SDL text and control keys reach compiled GET in order and match the pinned interpreter",
+      "status": "passed",
+      "sourceSha256": "d9bcb646f4da94964f1f5ee585aeea7e65431bf810199a151ae0c7a67ab34141",
+      "productionExecutableSha256": "09ce854123b5ddc7834813b7822d6f0ccef1ef5b30a1ede11309a9b37620ac00",
+      "executedExecutableSha256": "7fe325e1f781a5d37e3936d863ae3021f5f5786f95a225d897a0f1b511e95a67",
+      "testHook": true,
+      "sanitized": false,
+      "reference": {
+        "executed": true,
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "executableSha256": "da88b5015185eec3833214f66a357a4dea4fa3242d951669db91cffbb32a041c",
+        "sourceSha256": "dc77e4b1a1b4b319f854ba03b901fa4697850a7a30b0e3cd00fa1bf7788b97b4",
+        "vduSha256": "da8a6d1d8c613a37b0c3330bb835b5f3347fefeee1bb9d29283b7f75c9e016e5",
+        "runtimeReceiptSha256": "55a24db8260d9cab223fc93a76d04f22dbc4045ad4bbf7298eaf603b0c54c228"
+      },
+      "artifact": {
+        "path": "app",
+        "bytes": 128216,
+        "sha256": "09ce854123b5ddc7834813b7822d6f0ccef1ef5b30a1ede11309a9b37620ac00"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "scenario": "batch",
+          "status": 0,
+          "vduBytes": 57,
+          "vduSha256": "da8a6d1d8c613a37b0c3330bb835b5f3347fefeee1bb9d29283b7f75c9e016e5",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestCount": 13,
+          "requestsSha256": "a40143c2860ce674eeeb45f9c40384fd950c544de1242c04e23f4c73066974d7",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 6,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                65
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 9,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                195
+              ]
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 13,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                169
+              ]
+            },
+            {
+              "sequence": 4,
+              "vduBytes": 17,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                136
+              ]
+            },
+            {
+              "sequence": 5,
+              "vduBytes": 21,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                161
+              ]
+            },
+            {
+              "sequence": 6,
+              "vduBytes": 25,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                3
+              ]
+            },
+            {
+              "sequence": 7,
+              "vduBytes": 27,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                155
+              ]
+            },
+            {
+              "sequence": 8,
+              "vduBytes": 31,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                13
+              ]
+            },
+            {
+              "sequence": 9,
+              "vduBytes": 34,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                8
+              ]
+            },
+            {
+              "sequence": 10,
+              "vduBytes": 45,
+              "operation": 3,
+              "args": [
+                0
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            },
+            {
+              "sequence": 11,
+              "vduBytes": 48,
+              "operation": 3,
+              "args": [
+                0
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            },
+            {
+              "sequence": 12,
+              "vduBytes": 50,
+              "operation": 3,
+              "args": [
+                -66
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 13,
+              "vduBytes": 52,
+              "operation": 3,
+              "args": [
+                -255
+              ],
+              "status": 0,
+              "results": [
+                115
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "compiled held-key queries track key-up, modifiers, focus loss and window ownership",
+      "status": "passed",
+      "sourceSha256": "5fe0c30757bd89399cc44e6f4b8dd7e8b71a0beb3811a83a7558ba9670e790d7",
+      "productionExecutableSha256": "bbc7d0d8a352fad66b4538f7ee5b3ad584e1eac9b57d5b86d665819830cffd5d",
+      "executedExecutableSha256": "3ce63c57f11f5940a25f6f2c30038c751e1e3b04c2aa25b913d9d9a248d2a9d9",
+      "testHook": true,
+      "sanitized": false,
+      "artifact": {
+        "path": "app",
+        "bytes": 128744,
+        "sha256": "bbc7d0d8a352fad66b4538f7ee5b3ad584e1eac9b57d5b86d665819830cffd5d"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "scenario": "held",
+          "status": 0,
+          "vduBytes": 28,
+          "vduSha256": "97ce36b5fbde24c9c27350c8cd49f476d3d4a00fc739df32d2b61f309bed5264",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestCount": 14,
+          "requestsSha256": "20445ed35359887a222e74a844e028928616362a187f26bbca6d1c142375a2c4",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 0,
+              "operation": 3,
+              "args": [
+                -66
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 4,
+              "vduBytes": 0,
+              "operation": 3,
+              "args": [
+                -66
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 5,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 6,
+              "vduBytes": 0,
+              "operation": 3,
+              "args": [
+                -1
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            },
+            {
+              "sequence": 7,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 8,
+              "vduBytes": 0,
+              "operation": 3,
+              "args": [
+                -1
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 9,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 10,
+              "vduBytes": 0,
+              "operation": 3,
+              "args": [
+                -10
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            },
+            {
+              "sequence": 11,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 12,
+              "vduBytes": 0,
+              "operation": 3,
+              "args": [
+                -10
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 13,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                78
+              ]
+            },
+            {
+              "sequence": 14,
+              "vduBytes": 0,
+              "operation": 3,
+              "args": [
+                0
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GET and timed INKEY keep pumping SDL events while awaiting delayed input",
+      "status": "passed",
+      "sourceSha256": "13584282d2a0ca67e740a32a32d6987d463fd3beaaa648a35eacb61c148ce83f",
+      "productionExecutableSha256": "ff06663ba56b75c0a78c36caf7d4a2873950787883ba448975a03b21a6514b63",
+      "executedExecutableSha256": "4b65023d91ac5c0b8b4c65b8790ddb0f1f058c605df7e3c7b13ca20546b6f876",
+      "testHook": true,
+      "sanitized": false,
+      "artifact": {
+        "path": "app",
+        "bytes": 124216,
+        "sha256": "ff06663ba56b75c0a78c36caf7d4a2873950787883ba448975a03b21a6514b63"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "scenario": "delayed",
+          "status": 0,
+          "vduBytes": 19,
+          "vduSha256": "d4b9eea6b17c93b70104d26b7147e2d469dc38b5950a130c0869c06412760f2d",
+          "workerJoined": true,
+          "stderrSha256": "23354ea8cbc942af00e41595428bd937367c4b0bfbc680ea5c7a202da2af201b",
+          "requestCount": 3,
+          "requestsSha256": "0c6acc4719f43ebaf2e942eb9001b2b3ced6e4f92e808a8b57d06cc1830daad1",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                71
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 0,
+              "operation": 3,
+              "args": [
+                20
+              ],
+              "status": 0,
+              "results": [
+                73
+              ]
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 0,
+              "operation": 3,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WAIT and timed INKEY retain zero, negative and wrapped SDL delay semantics",
+      "status": "passed",
+      "sourceSha256": "6d53ff1583fb65b43242b8e391b2fbb615d7ea61d2d5623749e8cd3f4058b72e",
+      "productionExecutableSha256": "23089400be4e399096734f3c1cab2db235a4dcfec58e9b9b5513c4c5ba8db05d",
+      "executedExecutableSha256": "23089400be4e399096734f3c1cab2db235a4dcfec58e9b9b5513c4c5ba8db05d",
+      "testHook": false,
+      "sanitized": false,
+      "reference": {
+        "executed": true,
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "executableSha256": "da88b5015185eec3833214f66a357a4dea4fa3242d951669db91cffbb32a041c",
+        "sourceSha256": "534b46c28de38546f467141cf294caca4227d77fe5f595b41116f143f58f94f7",
+        "vduSha256": "debc2f61104d0ce89bf7f74b7d92d07fbb7be441a92d9cc4328b9bcc77231b2a",
+        "runtimeReceiptSha256": "55a24db8260d9cab223fc93a76d04f22dbc4045ad4bbf7298eaf603b0c54c228"
+      },
+      "artifact": {
+        "path": "app",
+        "bytes": 132528,
+        "sha256": "23089400be4e399096734f3c1cab2db235a4dcfec58e9b9b5513c4c5ba8db05d"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "scenario": "normal",
+          "status": 0,
+          "vduBytes": 16,
+          "vduSha256": "debc2f61104d0ce89bf7f74b7d92d07fbb7be441a92d9cc4328b9bcc77231b2a",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestCount": 9,
+          "requestsSha256": "a95f3fcb2c0101a84cb7324302310504cb6d9e41821360f60e17d170d4c77871",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                3
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                0
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                -1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 4,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                -2
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 5,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                -2147483648
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 6,
+              "vduBytes": 0,
+              "operation": 6,
+              "args": [
+                429496730
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 7,
+              "vduBytes": 7,
+              "operation": 3,
+              "args": [
+                2
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            },
+            {
+              "sequence": 8,
+              "vduBytes": 10,
+              "operation": 3,
+              "args": [
+                0
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            },
+            {
+              "sequence": 9,
+              "vduBytes": 12,
+              "operation": 3,
+              "args": [
+                429496730
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "keyboard queue preserves its 255-byte bound, wraps and bounds malformed text events",
+      "status": "passed",
+      "sourceSha256": "599631e226f2624186544a466584c83b06d766dfb387eb6894b59e9ab0004845",
+      "productionExecutableSha256": "0a04e8ba76241e6ef513884493296f5e0f79fc6ea043ca97d62a442a7a8a20dd",
+      "executedExecutableSha256": "8fe13195608aa2e8708cee9cee6ce0fa07b8a32010bb00ac53da943c4c2b3ae6",
+      "testHook": true,
+      "sanitized": true,
+      "artifact": {
+        "path": "app",
+        "bytes": 307968,
+        "sha256": "0a04e8ba76241e6ef513884493296f5e0f79fc6ea043ca97d62a442a7a8a20dd"
+      },
+      "directNeeded": [
+        "libasan.so.8",
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "scenario": "queue",
+          "status": 0,
+          "vduBytes": 25,
+          "vduSha256": "273f2cb6637c199e21a261bb363cad074ae15925863990c734b3b5faed4c6e5a",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestCount": 289,
+          "requestsSha256": "92e1254ecda222622708e25bd2d406e6614e3abfce0a2bed60c666d05252e825",
+          "requestSample": [
+            {
+              "sequence": 1,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                65
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                65
+              ]
+            },
+            {
+              "sequence": 287,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                66
+              ]
+            },
+            {
+              "sequence": 288,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                66
+              ]
+            },
+            {
+              "sequence": 289,
+              "vduBytes": 21,
+              "operation": 3,
+              "args": [
+                0
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SDL_QUIT cancels active GET, long INKEY and WAIT before worker join under AddressSanitizer",
+      "status": "passed",
+      "sourceSha256": "d6610a03355db55fef6312953b2f62f1d93a9d2471dd7e27cb4fe88885d6ba39",
+      "productionExecutableSha256": "67f6ae5473f3da59cf04b54c8054f8bc6319f0f4ec213d9f389849f21d94041a",
+      "executedExecutableSha256": "4f3fac353e41b4d1f4e95bc40f9957927ca0435068d573c4d1d8945620bcbce3",
+      "testHook": true,
+      "sanitized": true,
+      "artifact": {
+        "path": "app",
+        "bytes": 319720,
+        "sha256": "67f6ae5473f3da59cf04b54c8054f8bc6319f0f4ec213d9f389849f21d94041a"
+      },
+      "directNeeded": [
+        "libasan.so.8",
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "scenario": "cancel-get",
+          "status": 130,
+          "vduBytes": 7,
+          "vduSha256": "5f14c516e0c7a2be0aa613a98a475138fe4e5824bd7715e51ae46652059c709b",
+          "workerJoined": true,
+          "stderrSha256": "2bcc66ad88a3ae9c04974fca5a9f45f5031bea3f4cdaa9d048eeed9c9a26553b",
+          "requestCount": 3,
+          "requestsSha256": "5d5a4637746cab9fc37d9e8591113df76889eb776622c07519494c15a3a7b15b",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                71
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 7,
+              "operation": 21,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 7,
+              "operation": 4,
+              "args": [],
+              "status": -3,
+              "results": []
+            }
+          ]
+        },
+        {
+          "scenario": "cancel-inkey",
+          "status": 130,
+          "vduBytes": 7,
+          "vduSha256": "5f14c516e0c7a2be0aa613a98a475138fe4e5824bd7715e51ae46652059c709b",
+          "workerJoined": true,
+          "stderrSha256": "45b8b428649cdabac43f9f645567d3a4e03476ff595c42fc67904837be8078e5",
+          "requestCount": 3,
+          "requestsSha256": "bb42359353a134384770d9970ecdc664c3f70056956d05a3316538ed97554172",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                73
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 7,
+              "operation": 21,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 7,
+              "operation": 3,
+              "args": [
+                2147483647
+              ],
+              "status": -3,
+              "results": []
+            }
+          ]
+        },
+        {
+          "scenario": "cancel-wait",
+          "status": 130,
+          "vduBytes": 7,
+          "vduSha256": "5f14c516e0c7a2be0aa613a98a475138fe4e5824bd7715e51ae46652059c709b",
+          "workerJoined": true,
+          "stderrSha256": "839d0773b585805661e9735f90a96f7b7b77e51b4843a71d3b1792a51a50e037",
+          "requestCount": 3,
+          "requestsSha256": "2d3db4e70e582458867c59300aff71324ee2c65f3ea5eaf1e5832849bf70c6af",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                87
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 7,
+              "operation": 21,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 7,
+              "operation": 6,
+              "args": [
+                2147483647
+              ],
+              "status": -3,
+              "results": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Escape from SDL input is BASIC error 17 and reaches the installed handler",
+      "status": "passed",
+      "sourceSha256": "644f5d185444c78b6a8dd5bac700e0c4430b8a9a4fb2291b2daf57fc7170b452",
+      "productionExecutableSha256": "8ca7b04493156bc3ac7463173b8f846596dff946253037effcb2521e3dfcb8bc",
+      "executedExecutableSha256": "ad5977012f6fd9801d1aec98834afc566f5728e9efbc391d03554cbf5ab357ec",
+      "testHook": true,
+      "sanitized": false,
+      "artifact": {
+        "path": "app",
+        "bytes": 132432,
+        "sha256": "8ca7b04493156bc3ac7463173b8f846596dff946253037effcb2521e3dfcb8bc"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "scenario": "escape",
+          "status": 0,
+          "vduBytes": 18,
+          "vduSha256": "9e7579d56c88bf6f3469d2304c9dd3a12bcfb86ca0adf1e050a72ea2e6470ff4",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestCount": 4,
+          "requestsSha256": "679c388b8dade29950c4e819dca0a25d203c954fe56b682933d411817a5035e9",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 0,
+              "operation": 21,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 17,
+              "results": []
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 11,
+              "operation": 3,
+              "args": [
+                0
+              ],
+              "status": 0,
+              "results": [
+                -1
+              ]
+            },
+            {
+              "sequence": 4,
+              "vduBytes": 14,
+              "operation": 4,
+              "args": [],
+              "status": 0,
+              "results": [
+                78
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unhandled Escape exits with BASIC failure without misreporting provider failure or cancellation",
+      "status": "passed",
+      "sourceSha256": "3a6855ee6a308a7a336b3012dc4289f7d6987db9c220bb9436f09934ba2b808a",
+      "productionExecutableSha256": "cec91c5a86de5b0bdcff824b7ee0810dc37c792d8d8bd366ed2bc4238ac1a15a",
+      "executedExecutableSha256": "13d8c714fc305b3a892bd27c2d0d95ec697bf9918ec7eda3af16910cd41f3361",
+      "testHook": true,
+      "sanitized": false,
+      "artifact": {
+        "path": "app",
+        "bytes": 123520,
+        "sha256": "cec91c5a86de5b0bdcff824b7ee0810dc37c792d8d8bd366ed2bc4238ac1a15a"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "scenario": "escape",
+          "status": 1,
+          "vduBytes": 0,
+          "vduSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "workerJoined": true,
+          "stderrSha256": "9d01b6c2645203add8acd598c9ce61bc0eba524104314680975dd9b8a0aee6e0",
+          "requestCount": 1,
+          "requestsSha256": "00392ef611a41bc0956dc992d288e8de0310c7381ede33f27d334a321413bd1c",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 0,
+              "operation": 4,
+              "args": [],
+              "status": 17,
+              "results": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rendererTests": [
+    {
+      "name": "compiled SDL app preserves ordered readback, exact pixels and its separate ELF linkage",
+      "status": "passed",
+      "sourceSha256": "d31f079d8e17ceed8e40742340c6c17596371ee45e40369b1d39e0fa84590d09",
+      "executableSha256": "f729b9eef6a448764f088898a217951b0dfac696631c7aa2b4ad2f80d62c4e05",
+      "captureAliases": {
+        "identicalPath": "refused",
+        "sameInode": "refused",
+        "preservedExistingBytes": true
+      },
+      "linkage": {
+        "compiledEntry": "crispbasic_app_run_controlled",
+        "interpreterSymbolsAbsent": true,
+        "needed": [
+          "libSDL2-2.0.so.0",
+          "libSDL2_ttf-2.0.so.0",
+          "libm.so.6",
+          "libc.so.6"
+        ],
+        "linkMapSha256": "caea7f2d89fd412dac429261d6b693d605938d61f3014bf1cbfcf349e217e74b",
+        "symbolsSha256": "f63dee68e911a37835a41ab4631842cfee443e4e77318b4b113ce7eb485aedb5"
+      },
+      "reference": {
+        "executed": true,
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "executableSha256": "da88b5015185eec3833214f66a357a4dea4fa3242d951669db91cffbb32a041c",
+        "receiptSha256": "55a24db8260d9cab223fc93a76d04f22dbc4045ad4bbf7298eaf603b0c54c228",
+        "vduSha256": "e1c257c7bb7e150d7fb043808959fec82fa395b30fc6e5345efbb3fddbb1ecf5",
+        "frame": {
+          "width": 640,
+          "height": 512,
+          "rgbaSha256": "2fd43bbbc984b160b8f7ba781aadb47bc79bde026338fad47f41f4870bc35f61"
+        }
+      },
+      "artifact": {
+        "path": "app",
+        "bytes": 145784,
+        "sha256": "f729b9eef6a448764f088898a217951b0dfac696631c7aa2b4ad2f80d62c4e05"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "name": "first",
+          "status": 0,
+          "args": [],
+          "vduBytes": 201,
+          "vduSha256": "e1c257c7bb7e150d7fb043808959fec82fa395b30fc6e5345efbb3fddbb1ecf5",
+          "workerJoined": true,
+          "frame": {
+            "width": 640,
+            "height": 512,
+            "rgbaSha256": "2fd43bbbc984b160b8f7ba781aadb47bc79bde026338fad47f41f4870bc35f61"
+          },
+          "requestCount": 11,
+          "requestsSha256": "ec11bcf4ac3aa7660e7e202d9956a3ca3360a30ef3a77154aa9c6101186e27f2",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 33,
+              "operation": 1,
+              "args": [
+                20,
+                20
+              ],
+              "status": 0,
+              "results": [
+                1
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 33,
+              "operation": 2,
+              "args": [
+                20,
+                20
+              ],
+              "status": 0,
+              "results": [
+                255
+              ]
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 38,
+              "operation": 13,
+              "args": [],
+              "status": 0,
+              "results": [
+                9
+              ]
+            },
+            {
+              "sequence": 4,
+              "vduBytes": 38,
+              "operation": 14,
+              "args": [],
+              "status": 0,
+              "results": [
+                3
+              ]
+            },
+            {
+              "sequence": 5,
+              "vduBytes": 38,
+              "operation": 15,
+              "args": [
+                7,
+                3
+              ],
+              "status": 0,
+              "results": [
+                65
+              ]
+            },
+            {
+              "sequence": 6,
+              "vduBytes": 38,
+              "operation": 16,
+              "args": [
+                65,
+                0,
+                66
+              ],
+              "status": 0,
+              "results": [
+                32
+              ]
+            },
+            {
+              "sequence": 7,
+              "vduBytes": 138,
+              "operation": 2,
+              "args": [
+                110,
+                110
+              ],
+              "status": 0,
+              "results": [
+                5283888
+              ]
+            },
+            {
+              "sequence": 8,
+              "vduBytes": 138,
+              "operation": 2,
+              "args": [
+                160,
+                160
+              ],
+              "status": 0,
+              "results": [
+                3195040
+              ]
+            },
+            {
+              "sequence": 9,
+              "vduBytes": 138,
+              "operation": 2,
+              "args": [
+                90,
+                90
+              ],
+              "status": 0,
+              "results": [
+                4202512
+              ]
+            },
+            {
+              "sequence": 10,
+              "vduBytes": 153,
+              "operation": 2,
+              "args": [
+                110,
+                110
+              ],
+              "status": 0,
+              "results": [
+                1081376
+              ]
+            },
+            {
+              "sequence": 11,
+              "vduBytes": 153,
+              "operation": 2,
+              "args": [
+                160,
+                160
+              ],
+              "status": 0,
+              "results": [
+                1081376
+              ]
+            }
+          ]
+        },
+        {
+          "name": "fresh-process",
+          "status": 0,
+          "args": [],
+          "vduBytes": 201,
+          "vduSha256": "e1c257c7bb7e150d7fb043808959fec82fa395b30fc6e5345efbb3fddbb1ecf5",
+          "workerJoined": true,
+          "frame": {
+            "width": 640,
+            "height": 512,
+            "rgbaSha256": "2fd43bbbc984b160b8f7ba781aadb47bc79bde026338fad47f41f4870bc35f61"
+          },
+          "requestCount": 11,
+          "requestsSha256": "ec11bcf4ac3aa7660e7e202d9956a3ca3360a30ef3a77154aa9c6101186e27f2",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 33,
+              "operation": 1,
+              "args": [
+                20,
+                20
+              ],
+              "status": 0,
+              "results": [
+                1
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 33,
+              "operation": 2,
+              "args": [
+                20,
+                20
+              ],
+              "status": 0,
+              "results": [
+                255
+              ]
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 38,
+              "operation": 13,
+              "args": [],
+              "status": 0,
+              "results": [
+                9
+              ]
+            },
+            {
+              "sequence": 4,
+              "vduBytes": 38,
+              "operation": 14,
+              "args": [],
+              "status": 0,
+              "results": [
+                3
+              ]
+            },
+            {
+              "sequence": 5,
+              "vduBytes": 38,
+              "operation": 15,
+              "args": [
+                7,
+                3
+              ],
+              "status": 0,
+              "results": [
+                65
+              ]
+            },
+            {
+              "sequence": 6,
+              "vduBytes": 38,
+              "operation": 16,
+              "args": [
+                65,
+                0,
+                66
+              ],
+              "status": 0,
+              "results": [
+                32
+              ]
+            },
+            {
+              "sequence": 7,
+              "vduBytes": 138,
+              "operation": 2,
+              "args": [
+                110,
+                110
+              ],
+              "status": 0,
+              "results": [
+                5283888
+              ]
+            },
+            {
+              "sequence": 8,
+              "vduBytes": 138,
+              "operation": 2,
+              "args": [
+                160,
+                160
+              ],
+              "status": 0,
+              "results": [
+                3195040
+              ]
+            },
+            {
+              "sequence": 9,
+              "vduBytes": 138,
+              "operation": 2,
+              "args": [
+                90,
+                90
+              ],
+              "status": 0,
+              "results": [
+                4202512
+              ]
+            },
+            {
+              "sequence": 10,
+              "vduBytes": 153,
+              "operation": 2,
+              "args": [
+                110,
+                110
+              ],
+              "status": 0,
+              "results": [
+                1081376
+              ]
+            },
+            {
+              "sequence": 11,
+              "vduBytes": 153,
+              "operation": 2,
+              "args": [
+                160,
+                160
+              ],
+              "status": 0,
+              "results": [
+                1081376
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "compiled SDL text queries preserve binary strings, decoder state and mode changes",
+      "status": "passed",
+      "sourceSha256": "80839e6642d47db032d4fc80aeb3bf67359caf412fabf8267e8244e345713dbb",
+      "executableSha256": "67a8ca4cb056887380a04425c40cd3b55706fb47db8c6581d0a0234c25754ad6",
+      "reference": {
+        "executed": true,
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "executableSha256": "da88b5015185eec3833214f66a357a4dea4fa3242d951669db91cffbb32a041c",
+        "receiptSha256": "55a24db8260d9cab223fc93a76d04f22dbc4045ad4bbf7298eaf603b0c54c228",
+        "vduSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41"
+      },
+      "artifact": {
+        "path": "app",
+        "bytes": 190816,
+        "sha256": "67a8ca4cb056887380a04425c40cd3b55706fb47db8c6581d0a0234c25754ad6"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "name": "text",
+          "status": 0,
+          "args": [],
+          "vduBytes": 244,
+          "vduSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+          "workerJoined": true,
+          "requestCount": 44,
+          "requestsSha256": "d064e04b327bf3a2317ad704c02a83f3c803fdc299279cf38c6007b25f2a6b10",
+          "requestSample": [
+            {
+              "sequence": 1,
+              "vduBytes": 8,
+              "operation": 13,
+              "args": [],
+              "status": 0,
+              "results": [
+                9
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 8,
+              "operation": 14,
+              "args": [],
+              "status": 0,
+              "results": [
+                3
+              ]
+            },
+            {
+              "sequence": 42,
+              "vduBytes": 224,
+              "operation": 14,
+              "args": [],
+              "status": 0,
+              "results": [
+                1
+              ]
+            },
+            {
+              "sequence": 43,
+              "vduBytes": 224,
+              "operation": 15,
+              "args": [
+                4,
+                1
+              ],
+              "status": 0,
+              "results": [
+                65
+              ]
+            },
+            {
+              "sequence": 44,
+              "vduBytes": 224,
+              "operation": 16,
+              "args": [
+                65,
+                66
+              ],
+              "status": 0,
+              "results": [
+                128
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "compiled SDL keeps deferred bottom-right wrap ordered across graphics and cursor queries",
+      "status": "passed",
+      "sourceSha256": "45975dd8653660f926fe40b42f464643a3feffc734300d5b83bfcccec07e90dc",
+      "executableSha256": "87c21fda541e906dc8ac6e03d387aab703c9c5ec3ed7df3c61a6a822a24e56a6",
+      "reference": {
+        "executed": true,
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "executableSha256": "da88b5015185eec3833214f66a357a4dea4fa3242d951669db91cffbb32a041c",
+        "receiptSha256": "55a24db8260d9cab223fc93a76d04f22dbc4045ad4bbf7298eaf603b0c54c228",
+        "vduSha256": "039e8aed9377de194a4354eccda80905c87275ba2bca087658724bd078eb50db"
+      },
+      "artifact": {
+        "path": "app",
+        "bytes": 128480,
+        "sha256": "87c21fda541e906dc8ac6e03d387aab703c9c5ec3ed7df3c61a6a822a24e56a6"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "name": "wrap",
+          "status": 0,
+          "args": [],
+          "vduBytes": 29,
+          "vduSha256": "039e8aed9377de194a4354eccda80905c87275ba2bca087658724bd078eb50db",
+          "workerJoined": true,
+          "requestCount": 6,
+          "requestsSha256": "7d67be01b682f0aa2a83f36d93039306810a3000f7043074dd1f1c23cdddc696",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 7,
+              "operation": 1,
+              "args": [
+                0,
+                0
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 7,
+              "operation": 2,
+              "args": [
+                0,
+                0
+              ],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 7,
+              "operation": 15,
+              "args": [
+                79,
+                31
+              ],
+              "status": 0,
+              "results": [
+                65
+              ]
+            },
+            {
+              "sequence": 4,
+              "vduBytes": 7,
+              "operation": 13,
+              "args": [],
+              "status": 0,
+              "results": [
+                0
+              ]
+            },
+            {
+              "sequence": 5,
+              "vduBytes": 7,
+              "operation": 14,
+              "args": [],
+              "status": 0,
+              "results": [
+                32
+              ]
+            },
+            {
+              "sequence": 6,
+              "vduBytes": 7,
+              "operation": 15,
+              "args": [
+                79,
+                31
+              ],
+              "status": 0,
+              "results": [
+                65
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SDL_QUIT cancels a compute-only compiled loop and joins its worker",
+      "status": "passed",
+      "sourceSha256": "484e3dcd7ebbe5bf1eab00d93cb8bfee5f8686c4f442017c3e74c93322a23dce",
+      "executableSha256": "fe2c13b3685c33284089a3f5a16fbb9426238a8c612c14ff7cf4442fe3774fe9",
+      "artifact": {
+        "path": "app",
+        "bytes": 128064,
+        "sha256": "fe2c13b3685c33284089a3f5a16fbb9426238a8c612c14ff7cf4442fe3774fe9"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "name": "quit",
+          "status": 130,
+          "args": [
+            "--close-after-ms",
+            "200"
+          ],
+          "vduBytes": 15,
+          "vduSha256": "2b00c54e0495b8aaf2e412e11edff4bf9e763a2945c23f3047752de57639fa0f",
+          "workerJoined": true,
+          "requestCount": 0,
+          "requestsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "requests": []
+        }
+      ]
+    },
+    {
+      "name": "SDL_QUIT wakes pending readback before worker join and renderer destruction",
+      "status": "passed",
+      "sourceSha256": "1eac168fa98927f14e5149f8a1950859ed0b19c97b4c9e3ed91b61b017cb6898",
+      "executableSha256": "f41e041989dc7554f20d9a00f57b5279d7dff81b5efcbda1170b313d7f7a5224",
+      "artifact": {
+        "path": "app",
+        "bytes": 132496,
+        "sha256": "f41e041989dc7554f20d9a00f57b5279d7dff81b5efcbda1170b313d7f7a5224"
+      },
+      "directNeeded": [
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "name": "quit",
+          "status": 130,
+          "args": [
+            "--close-on-request",
+            "1"
+          ],
+          "vduBytes": 17,
+          "vduSha256": "4925f49f1fdb55264700f98853797a8481b69eadf080b415878a17e856e26cfb",
+          "workerJoined": true,
+          "requestCount": 2,
+          "requestsSha256": "4feb3d6caac4ed1d2affc50958f2e4b1840165a2d59d2458d2ce91fcb7c262e4",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 17,
+              "operation": 21,
+              "args": [
+                1
+              ],
+              "status": 0,
+              "results": []
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 17,
+              "operation": 1,
+              "args": [
+                0,
+                0
+              ],
+              "status": -3,
+              "results": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AddressSanitizer checks renderer lifetime after completion and both SDL_QUIT paths",
+      "status": "passed",
+      "sanitizer": {
+        "name": "AddressSanitizer",
+        "options": "detect_leaks=0:abort_on_error=1:symbolize=0"
+      },
+      "sourceSha256": "d31f079d8e17ceed8e40742340c6c17596371ee45e40369b1d39e0fa84590d09",
+      "executableSha256": "b16a21c75255eb98b158572c26850e67691a90240f38146c5a925f97134c7207",
+      "artifact": {
+        "path": "app",
+        "bytes": 326624,
+        "sha256": "b16a21c75255eb98b158572c26850e67691a90240f38146c5a925f97134c7207"
+      },
+      "directNeeded": [
+        "libasan.so.8",
+        "libSDL2-2.0.so.0",
+        "libSDL2_ttf-2.0.so.0",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "runs": [
+        {
+          "name": "normal",
+          "status": 0,
+          "args": [],
+          "vduBytes": 201,
+          "vduSha256": "e1c257c7bb7e150d7fb043808959fec82fa395b30fc6e5345efbb3fddbb1ecf5",
+          "workerJoined": true,
+          "requestCount": 11,
+          "requestsSha256": "ec11bcf4ac3aa7660e7e202d9956a3ca3360a30ef3a77154aa9c6101186e27f2",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 33,
+              "operation": 1,
+              "args": [
+                20,
+                20
+              ],
+              "status": 0,
+              "results": [
+                1
+              ]
+            },
+            {
+              "sequence": 2,
+              "vduBytes": 33,
+              "operation": 2,
+              "args": [
+                20,
+                20
+              ],
+              "status": 0,
+              "results": [
+                255
+              ]
+            },
+            {
+              "sequence": 3,
+              "vduBytes": 38,
+              "operation": 13,
+              "args": [],
+              "status": 0,
+              "results": [
+                9
+              ]
+            },
+            {
+              "sequence": 4,
+              "vduBytes": 38,
+              "operation": 14,
+              "args": [],
+              "status": 0,
+              "results": [
+                3
+              ]
+            },
+            {
+              "sequence": 5,
+              "vduBytes": 38,
+              "operation": 15,
+              "args": [
+                7,
+                3
+              ],
+              "status": 0,
+              "results": [
+                65
+              ]
+            },
+            {
+              "sequence": 6,
+              "vduBytes": 38,
+              "operation": 16,
+              "args": [
+                65,
+                0,
+                66
+              ],
+              "status": 0,
+              "results": [
+                32
+              ]
+            },
+            {
+              "sequence": 7,
+              "vduBytes": 138,
+              "operation": 2,
+              "args": [
+                110,
+                110
+              ],
+              "status": 0,
+              "results": [
+                5283888
+              ]
+            },
+            {
+              "sequence": 8,
+              "vduBytes": 138,
+              "operation": 2,
+              "args": [
+                160,
+                160
+              ],
+              "status": 0,
+              "results": [
+                3195040
+              ]
+            },
+            {
+              "sequence": 9,
+              "vduBytes": 138,
+              "operation": 2,
+              "args": [
+                90,
+                90
+              ],
+              "status": 0,
+              "results": [
+                4202512
+              ]
+            },
+            {
+              "sequence": 10,
+              "vduBytes": 153,
+              "operation": 2,
+              "args": [
+                110,
+                110
+              ],
+              "status": 0,
+              "results": [
+                1081376
+              ]
+            },
+            {
+              "sequence": 11,
+              "vduBytes": 153,
+              "operation": 2,
+              "args": [
+                160,
+                160
+              ],
+              "status": 0,
+              "results": [
+                1081376
+              ]
+            }
+          ]
+        },
+        {
+          "name": "pending",
+          "status": 130,
+          "args": [
+            "--close-on-request",
+            "1"
+          ],
+          "vduBytes": 33,
+          "vduSha256": "9d0c8541f4a1ecc98f6dea8fdc3af06be96619dabbdec77f149deb37ff7b756d",
+          "workerJoined": true,
+          "requestCount": 1,
+          "requestsSha256": "6d7d50ea5123e877c357cee8a0d5640c0fd0c93e5560ef4b86a221ae9ed4aacc",
+          "requests": [
+            {
+              "sequence": 1,
+              "vduBytes": 33,
+              "operation": 1,
+              "args": [
+                20,
+                20
+              ],
+              "status": -3,
+              "results": []
+            }
+          ]
+        }
+      ],
+      "compute": {
+        "name": "AddressSanitizer compute loop",
+        "sourceSha256": "02736fe30efd1ebc5292a48cf2d3a67fdfb46eef022c44b6d165cef998650708",
+        "executableSha256": "bd05a944634d0d9120ab4dc7d6aa58fd9905afe12e053970b61b2f85c4557059",
+        "artifact": {
+          "path": "app",
+          "bytes": 279424,
+          "sha256": "bd05a944634d0d9120ab4dc7d6aa58fd9905afe12e053970b61b2f85c4557059"
+        },
+        "directNeeded": [
+          "libasan.so.8",
+          "libSDL2-2.0.so.0",
+          "libSDL2_ttf-2.0.so.0",
+          "libm.so.6",
+          "libc.so.6"
+        ],
+        "runs": [
+          {
+            "name": "compute",
+            "status": 130,
+            "args": [
+              "--close-after-ms",
+              "200"
+            ],
+            "vduBytes": 17,
+            "vduSha256": "889c275f59aa21f592857f470af7bf205c2815ba85d08fca3a30c2a7203cab69",
+            "workerJoined": true,
+            "requestCount": 0,
+            "requestsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "requests": []
+          }
+        ]
+      },
+      "bounds": {
+        "name": "AddressSanitizer character-map and custom-mode bounds",
+        "sourceSha256": "c1d6d19253e483bf6fde1e39fa01f6e6afd2c3f2d35486113833936aaf154069",
+        "executableSha256": "9e3e977a8e0aaa250760b41694c6563fa656907a1cfeeb1c426b51994cddb756",
+        "artifact": {
+          "path": "app",
+          "bytes": 297840,
+          "sha256": "9e3e977a8e0aaa250760b41694c6563fa656907a1cfeeb1c426b51994cddb756"
+        },
+        "directNeeded": [
+          "libasan.so.8",
+          "libSDL2-2.0.so.0",
+          "libSDL2_ttf-2.0.so.0",
+          "libm.so.6",
+          "libc.so.6"
+        ],
+        "runs": [
+          {
+            "name": "invalid-mode",
+            "status": 70,
+            "args": [],
+            "vduBytes": 37,
+            "vduSha256": "9729d0fa8cd95d7c9cf7ee05c67e367497453ec7f311e758c059fcd826e6b885",
+            "workerJoined": true,
+            "requestCount": 3,
+            "requestsSha256": "b3becbf1fe69d5a009dd7a9a19b0dc211580eb4af2496b5776156ac2fc9713c6",
+            "requests": [
+              {
+                "sequence": 1,
+                "vduBytes": 10,
+                "operation": 15,
+                "args": [
+                  256,
+                  256
+                ],
+                "status": 0,
+                "results": [
+                  -1
+                ]
+              },
+              {
+                "sequence": 2,
+                "vduBytes": 10,
+                "operation": 15,
+                "args": [
+                  2147483647,
+                  0
+                ],
+                "status": 0,
+                "results": [
+                  -1
+                ]
+              },
+              {
+                "sequence": 3,
+                "vduBytes": 10,
+                "operation": 15,
+                "args": [
+                  -2147483648,
+                  0
+                ],
+                "status": 0,
+                "results": [
+                  32
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing tools leave no runnable output and existing output stays intact",
+      "status": "passed",
+      "refusals": [
+        "missing compiler",
+        "missing SDK",
+        "existing output"
+      ]
+    }
+  ],
+  "evidenceDigests": {
+    "compiled-app-sdl-input": "ff2e989fda342471090f752f2c37106addb00c760ae37370d802a5d27b59c204",
+    "compiled-app-sdl-input-map": "5943965d74fd0ea7601710a312e99c858070fde618a3c194956103052f24e9fa",
+    "compiled-app-sdl": "88016216218a48e98ea70957cedcd86a4972082ee21246977d8c154dc69dc817"
+  },
+  "regressions": [
+    {
+      "name": "source",
+      "mode": "Serial package.json test file list plus standalone replay of the one interrupted test file",
+      "main": {
+        "nodeOptions": "--max-old-space-size=256",
+        "passed": 823,
+        "skipped": 4,
+        "failedTestProcess": "tests/assembler-electron-expanded.test.mjs",
+        "logSha256": "18099556d773fb1fb805a5c28cca7f7a703180c6aec82fc2815a5d6545b68ae2"
+      },
+      "replay": {
+        "command": "NODE_OPTIONS=--max-old-space-size=192 node --test --test-concurrency=1 --test-reporter=tap tests/assembler-electron-expanded.test.mjs",
+        "passed": 53,
+        "failed": 0,
+        "skipped": 0,
+        "logSha256": "532151d1e9e02c1984db638eb296a2317f7aa3f25af9731462e71db9a7aa3418"
+      },
+      "passedAcrossRuns": 876,
+      "skippedAcrossRuns": 4,
+      "remainingFailures": 0
+    },
+    {
+      "name": "native-app",
+      "nodeOptions": "--max-old-space-size=256",
+      "status": 0,
+      "signal": null,
+      "durationMs": 8723,
+      "tests": 52,
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "4e6a2788fb8fc0b865288825197f3444af9f1c39becfb9dfd30b42e3adb352e1",
+      "files": [
+        "tests/compiled-app-native.test.mjs",
+        "tests/compiled-app-direct-native.test.mjs",
+        "tests/compiled-app-cancellation-native.test.mjs"
+      ]
+    },
+    {
+      "name": "workflow",
+      "nodeOptions": "--max-old-space-size=256",
+      "status": 0,
+      "signal": null,
+      "durationMs": 1063,
+      "tests": 122,
+      "passed": 122,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "60ab4ec79c6dee837989cefa4d8813b113597e7d0f5018d44437cc7519c80cff",
+      "files": [
+        ".github/tests/auto-merge.test.mjs",
+        ".github/tests/release-workflow.test.mjs",
+        ".github/tests/sdl-macos-distribution.test.mjs",
+        ".github/tests/windows-wasm-workflow.test.mjs"
+      ]
+    },
+    {
+      "name": "sdl",
+      "nodeOptions": "--max-old-space-size=256",
+      "status": 0,
+      "signal": null,
+      "durationMs": 127909,
+      "tests": 28,
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "07f182f6e5b84a70c66e7fee095ecd83fbef0bdfe8fc125b197430da0e597fe2",
+      "files": [
+        "tests/compiled-app-sdl-fonts.test.mjs",
+        "tests/compiled-app-sdl-build.test.mjs",
+        "tests/compiled-app-sdl-input-map.test.mjs",
+        "tests/compiled-app-sdl.test.mjs",
+        "tests/compiled-app-sdl-input.test.mjs"
+      ]
+    }
+  ],
+  "staticAudit": {
+    "mode": "preparation-and-C-generation",
+    "sourceCommit": "a0e80df44f5cf69a497b8a89c49ae71cb4055d4c",
+    "census": {
+      "trackedBasicFiles": 114,
+      "reusableFixtures": 51,
+      "programs": 165,
+      "profiles": [
+        "native",
+        "binary64",
+        "pico",
+        "arduino-uno"
+      ]
+    },
+    "totals": {
+      "prepared": 165,
+      "emitted": 344,
+      "expectedRefusals": 316,
+      "interpreterExecutions": 0,
+      "unavailableNativePinReferences": 0,
+      "compiledExecutions": 0,
+      "exactComparisons": 0,
+      "failures": 0
+    },
+    "failures": [],
+    "keyboardExample": {
+      "id": "file:examples/compiler/compiled-app-input.bas",
+      "sourcePath": "examples/compiler/compiled-app-input.bas",
+      "filename": "examples/compiler/compiled-app-input.bas",
+      "sourceSha256": "d123d5dbd91fa3b9d9b9d3475c4f331510552a92fb1cbed2d03b4aa7e2a7d7a2",
+      "fileSha256": "d123d5dbd91fa3b9d9b9d3475c4f331510552a92fb1cbed2d03b4aa7e2a7d7a2",
+      "host": "direct-sdl-keyboard",
+      "preparation": {
+        "status": "prepared",
+        "preparedRecords": 20,
+        "numberedSourceSha256": "637c3131f85ea827f482a825cf14ff54a288c556e16a53866c65ad7aa21d706f",
+        "sourceMap": {
+          "1": 1,
+          "2": 2,
+          "3": 3,
+          "4": 4,
+          "5": 5,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9,
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "13": 13,
+          "14": 14,
+          "15": 15,
+          "16": 16,
+          "17": 17,
+          "18": 18,
+          "19": 19,
+          "20": 20
+        }
+      },
+      "references": {},
+      "compiler": {
+        "native": {
+          "status": "expected-refusal",
+          "target": "native",
+          "numericProfile": "native-bbcsdl",
+          "diagnostics": [
+            {
+              "severity": "error",
+              "code": "unsupported-graphics-target",
+              "message": "INKEY reads the keyboard while the program runs; interactive graphics require a WASM application or an opted-in native C99 application and a graphics host, and the native C99 target without allowNativeGraphics compiles to a text console. Compile for wasm32-wasi or wasm32-brickwright, opt in with allowNativeGraphics on native, or run the source in the BBCSDL interpreter (crispbasic bundle)",
+              "filename": "examples/compiler/compiled-app-input.bas",
+              "line": 8,
+              "column": 6,
+              "basicLine": 8
+            }
+          ]
+        },
+        "binary64": {
+          "status": "expected-refusal",
+          "target": "native",
+          "numericProfile": "binary64",
+          "diagnostics": [
+            {
+              "severity": "error",
+              "code": "unsupported-graphics-target",
+              "message": "INKEY reads the keyboard while the program runs; interactive graphics require a WASM application or an opted-in native C99 application and a graphics host, and the native C99 target without allowNativeGraphics compiles to a text console. Compile for wasm32-wasi or wasm32-brickwright, opt in with allowNativeGraphics on native, or run the source in the BBCSDL interpreter (crispbasic bundle)",
+              "filename": "examples/compiler/compiled-app-input.bas",
+              "line": 8,
+              "column": 6,
+              "basicLine": 8
+            }
+          ]
+        },
+        "pico": {
+          "status": "expected-refusal",
+          "target": "pico",
+          "numericProfile": "binary64",
+          "diagnostics": [
+            {
+              "severity": "error",
+              "code": "unsupported-graphics-target",
+              "message": "INKEY reads the keyboard while the program runs; interactive graphics require a WASM application or an opted-in native C99 application and a graphics host, and the pico target compiles to a text console. Compile for wasm32-wasi or wasm32-brickwright, opt in with allowNativeGraphics on native, or run the source in the BBCSDL interpreter (crispbasic bundle)",
+              "filename": "examples/compiler/compiled-app-input.bas",
+              "line": 8,
+              "column": 6,
+              "basicLine": 8
+            }
+          ]
+        },
+        "arduino-uno": {
+          "status": "expected-refusal",
+          "target": "arduino-uno",
+          "numericProfile": "binary64",
+          "diagnostics": [
+            {
+              "severity": "error",
+              "code": "unsupported-graphics-target",
+              "message": "INKEY reads the keyboard while the program runs; interactive graphics require a WASM application or an opted-in native C99 application and a graphics host, and the arduino-uno target compiles to a text console. Compile for wasm32-wasi or wasm32-brickwright, opt in with allowNativeGraphics on native, or run the source in the BBCSDL interpreter (crispbasic bundle)",
+              "filename": "examples/compiler/compiled-app-input.bas",
+              "line": 8,
+              "column": 6,
+              "basicLine": 8
+            }
+          ]
+        }
+      }
+    },
+    "receiptSha256": "d86e2fe80addf0ba94969ab3853c4413749a023233c77039eef96e616c143b26"
+  }
+}

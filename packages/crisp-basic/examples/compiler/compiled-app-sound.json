@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "org.crispbasic.examples.soundboard",
+  "name": "Compiled SDL soundboard",
+  "entry": "compiled-app-sound.bas",
+  "profile": "bbc-aot-v1",
+  "target": "linux-x64",
+  "numericProfile": "binary64",
+  "encoding": "latin1",
+  "capabilities": ["bbc.vdu", "bbc.keyboard", "bbc.mouse", "bbc.sound", "clock"],
+  "resources": [],
+  "build": {"optimization": "2"}
+}
