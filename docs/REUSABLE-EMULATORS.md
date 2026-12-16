@@ -428,6 +428,11 @@ frame attempts serial delivery and the mouse release before advancing
 the guest.
 [Portable 386 player pause and resume](https://github.com/CrispStrobe/bw-board/blob/9805b1004950b1e0d5aedbb74eea7cabbb1a9e93/packages/pc-emulator/README.md#browser-player)
 
+Version 0.35.4 splits large pointer movements into ordered PS/2 packets.
+The remaining motion stays ahead of later button events while it fits
+in the bounded input queue.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/07b11a49a8a2ffe9e4158a6b93227bce750cf0c9/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
