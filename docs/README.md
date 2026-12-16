@@ -46,6 +46,6 @@ the routes exposed in the editor and CLI.
 
 - [Code-to-circuit bridge design](CODE-TAB-LANGUAGE-DEVICE-BRIDGE.md)
 - [Open development lanes](../LANES.md)
-- [Project roadmap](../ROADMAP.md)
+- [Project roadmap](../PLAN.md)
 - [MicroPython firmware build provenance](../BUILD.md)
 - [Repository migration notes](REPOSITORY-RENAME.md)

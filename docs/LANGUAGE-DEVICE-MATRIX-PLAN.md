@@ -683,7 +683,7 @@ DoD:
 - [ ] Later, N1b: `sdcc-wasm` rebuilt with the z80 port for a local route.
 
 **N2. 8086 C — connect SmallerC to the assembler that already reads NASM.** Lite only. **DONE 2026-09-05** on `lane/language-device-matrix` (delegate, audited by lego-ac): 5 of 5 corpus programs assemble, `requestCBuild`/`cRouteFor` in `bw-asm/assemble-route.js`, ▶ Run C on 8086 in the C tab, an exit-code leak in the WASM glue fixed; `test/smallerc-to-i8086-asm.test.mjs` prints the tally on every run. Not done: a browser gate (box forbids playwright today), `float` support. **Port-I/O edge (added by the pin·i8086 lane):** SmallerC has no inline asm and no port intrinsic, so the C route supplies two primitives, `bw_outb(port, value)` and `bw_inb(port)`, injected into the image by `compileC8086` ONLY when the compiled body calls them (externs stripped). Their contract is SmallerC's cdecl: 16-bit args pushed right to left (first arg at `[bp+4]`), the caller cleans, a byte result in AX; their bodies are the same `OUT DX, AL` / `IN AL, DX` idiom `pseudocode-8086.js` emits inline. This is what lets emitted C reach the I/O-mapped 8255 (the 6502/Z80 peripherals are memory-mapped and need no such primitive).
-`ROADMAP.md` §4.6 says the local assembler "is MASM-dialect and rejects that
+`notes/standing-debt.md` §4.6 (formerly ROADMAP.md) says the local assembler "is MASM-dialect and rejects that
 output on line 1 (measured 2026-09-04)". **That is stale**: the vendored
 `bw-board/i8086-asm.js` carries a source-to-source NASM front end (header line
 6, section "The NASM front end", bw-board `df06ddd`, graded byte-identical to
@@ -801,7 +801,7 @@ capacity/memory ceiling, numeric initial/write provenance, delete/add/replace/it
 one-based bounds, SmallerC compilation, `.COM` size/stack evidence, live C-vs-ASM behavior, and unchanged
 other-family goldens. No silent saturation, dropped write, or commented-zero read may count as support.
 
-**N2f. Random-dependent literal output on the 8086 C route. DONE 2026-09-08 (landed `c77563dbf`, run `34224675820`; see ROADMAP.md Track 1 and the LANES.md "N2f production" row; status corrected 2026-09-25). The text below is the original task statement.** Literal DOS output by itself has zero
+**N2f. Random-dependent literal output on the 8086 C route. DONE 2026-09-08 (landed `c77563dbf`, run `34224675820`; see notes/milestone-0-correctness.md (formerly ROADMAP.md) Track 1 and the LANES.md "N2f production" row; status corrected 2026-09-25). The text below is the original task statement.** Literal DOS output by itself has zero
 honest corpus reach: the crystal-ball candidate routes every print through control flow fed by unsupported
 `pick random`. A future lane must define bounded random semantics and prove its branch/output differential before
 adding the text helper; warned zero is not a random implementation.
