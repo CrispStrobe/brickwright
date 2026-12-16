@@ -3,6 +3,44 @@
   "assetBase": "../../examples/",
   "installedSources": "manifest.json#/sources",
   "builds": {
+    "ack-2540187-gpascal-ack-basic": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "bd2a291d884948209a9ee9948b9e9d0e7a8355d7"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "2540187f5d50eb787e8ed4cf948a727ecc209736"
+      },
+      "target": "eater6502",
+      "recipes": [
+        "CrispLib/tools/build-w65c22-l293d.sh",
+        "CrispLib/tools/build-w65c22-gpio-peripherals.sh",
+        "CrispLib/tools/build-w65c22-i2c-examples.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "eater65c02"
+      }
+    },
+    "ack-2540187-gpascal-pascal": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "bd2a291d884948209a9ee9948b9e9d0e7a8355d7"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "2540187f5d50eb787e8ed4cf948a727ecc209736"
+      },
+      "target": "eater6502",
+      "recipes": [
+        "CrispLib/tools/build-w65c22-l293d.sh",
+        "CrispLib/tools/build-w65c22-gpio-peripherals.sh",
+        "CrispLib/tools/build-w65c22-i2c-examples.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "eater65c02"
+      }
+    },
     "ack-avr-9d377c8": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -23659,7 +23697,8 @@
           "circuit": "crisplib-via-74hc165/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-74hc165/cowgol.bin": {
       "bytes": 32768,
@@ -23702,7 +23741,7 @@
     },
     "crisplib-via-74hc165/pascal.bin": {
       "bytes": 32768,
-      "sha256": "a81781e691b4407547e1f85e49c0e520cdede633d242fd86af6f17c15b406ded",
+      "sha256": "4ca327d9487d8698b785c7f41c2a2a73ea0a9e2d95431d92affefc5d2dd638cf",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -23711,7 +23750,8 @@
           "circuit": "crisplib-via-74hc165/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-74hc595/ack-basic.bin": {
       "bytes": 32768,
@@ -23724,7 +23764,8 @@
           "circuit": "crisplib-via-74hc595/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-74hc595/cowgol.bin": {
       "bytes": 32768,
@@ -23767,7 +23808,7 @@
     },
     "crisplib-via-74hc595/pascal.bin": {
       "bytes": 32768,
-      "sha256": "a3bfabc42eb1334c3db1c0ee1f3417536decbc8e3a828c741c6fac2ea5239471",
+      "sha256": "6f52933f40e9410bbda606a63fe6dcb7af83d4ef5e1ef755667c24f57f5223e1",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -23776,7 +23817,8 @@
           "circuit": "crisplib-via-74hc595/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-as5600-stop/ack-basic.bin": {
       "bytes": 32768,
@@ -23790,7 +23832,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-as5600-stop/cowgol.bin": {
       "bytes": 32768,
@@ -23836,7 +23879,7 @@
     },
     "crisplib-via-as5600-stop/pascal.bin": {
       "bytes": 32768,
-      "sha256": "cce3eaa521c7e28894c35c92483188469e6afc7126d4a2593e83d2d994fa92ca",
+      "sha256": "f0e99cfae403f5fc899816ba2bd80c73b736c92b6f05148e23cf36c988a4be48",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -23846,7 +23889,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-as5600/ack-basic.bin": {
       "bytes": 32768,
@@ -23859,7 +23903,8 @@
           "circuit": "crisplib-via-as5600/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-as5600/cowgol.bin": {
       "bytes": 32768,
@@ -23902,7 +23947,7 @@
     },
     "crisplib-via-as5600/pascal.bin": {
       "bytes": 32768,
-      "sha256": "f40cc5d3d42d2d5227bd194cf16b3b09e2adbb99d978127d8d657a48a121c722",
+      "sha256": "be6df98fab5d7db9c4d35c54b8b96be2d283c675157fa41b09e95cdc32476b2c",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -23911,11 +23956,12 @@
           "circuit": "crisplib-via-as5600/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-at24c02/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "1b44498d687c8ca387a253112af87c908e14282b76fa4849b8b28b51d8d1aa40",
+      "sha256": "b1995e447fabf65a80da44e93c1207798894b89ff2b4a7101d41d821ac12a2e0",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -23924,7 +23970,8 @@
           "circuit": "crisplib-via-at24c02/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-at24c02/cowgol.bin": {
       "bytes": 32768,
@@ -23967,7 +24014,7 @@
     },
     "crisplib-via-at24c02/pascal.bin": {
       "bytes": 32768,
-      "sha256": "c18833fcbf724d8e56b9dc5977e657c4ce01331c623eea4ea91014737bfff3f9",
+      "sha256": "45ea1245fafa83bdbba9f6f369bc970566297bd115fa549525fa4042cd0b0bf2",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -23976,7 +24023,8 @@
           "circuit": "crisplib-via-at24c02/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-bh1750-stop/ack-basic.bin": {
       "bytes": 32768,
@@ -23990,7 +24038,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-bh1750-stop/cowgol.bin": {
       "bytes": 32768,
@@ -24036,7 +24085,7 @@
     },
     "crisplib-via-bh1750-stop/pascal.bin": {
       "bytes": 32768,
-      "sha256": "948f5e79d7615e34f28b5f918242b561ba77f2a926c8624859cea9f0267d7944",
+      "sha256": "58fabd6afc7d689ea375f2750cbde9de172fd0b11805eedbaaf6750bdfd64b67",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24046,7 +24095,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-bh1750/ack-basic.bin": {
       "bytes": 32768,
@@ -24059,7 +24109,8 @@
           "circuit": "crisplib-via-bh1750/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-bh1750/cowgol.bin": {
       "bytes": 32768,
@@ -24102,7 +24153,7 @@
     },
     "crisplib-via-bh1750/pascal.bin": {
       "bytes": 32768,
-      "sha256": "a477032bdc72fc0751a1764bba8729bf7baf9faf3f4f07552607631a6c7bfd1c",
+      "sha256": "0b870c7a2d5ec0b4482fadfc507e0adc76e77616609ca39c718cad306405a152",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24111,7 +24162,8 @@
           "circuit": "crisplib-via-bh1750/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-bmp280-stop/ack-basic.bin": {
       "bytes": 32768,
@@ -24125,7 +24177,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-bmp280-stop/cowgol.bin": {
       "bytes": 32768,
@@ -24171,7 +24224,7 @@
     },
     "crisplib-via-bmp280-stop/pascal.bin": {
       "bytes": 32768,
-      "sha256": "a13a776b4154ca953d0a03a6f2273a050002091d6b2e7db4d626350540f3d34b",
+      "sha256": "197574a3a997c36eed404a72ff87dc29f5ac8d200420c006edf192ac7b6676db",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24181,11 +24234,12 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-bmp280/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "5b676099e9318ede2cf4f7c450390c8feef3cddc0661e7b296dba97c3ca96e0a",
+      "sha256": "ee779c65e14bdfa41531a47d57473d5df0f8bbd4807231218ec6df9060f15d1e",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -24194,7 +24248,8 @@
           "circuit": "crisplib-via-bmp280/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-bmp280/cowgol.bin": {
       "bytes": 32768,
@@ -24237,7 +24292,7 @@
     },
     "crisplib-via-bmp280/pascal.bin": {
       "bytes": 32768,
-      "sha256": "5eb805bc135c79184d317787a20d6a2196f359b20a510487676ec411fdf5ec32",
+      "sha256": "7d308209c621f3bcfd9a1b01609a9666db6c559d3b7ab4403de2e74dd37f4821",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24246,11 +24301,12 @@
           "circuit": "crisplib-via-bmp280/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-button-led/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "54d5ac16648446433af202b1ac3479a5e25216f883256a0d6a69c0f504026799",
+      "sha256": "8f4e949a4dc18c12871e242490ac787391596b1bc74c51e7b81ce54039d9db34",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -24259,7 +24315,8 @@
           "circuit": "crisplib-via-gpio/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-button-led/cowgol.bin": {
       "bytes": 32768,
@@ -24302,7 +24359,7 @@
     },
     "crisplib-via-button-led/pascal.bin": {
       "bytes": 32768,
-      "sha256": "71d5c428955f4e2323b53f0a4a183382ea7cf32e75c22071e5c4cb149311355e",
+      "sha256": "367f342dbfef629d5a61c73eacdbc69be3e8df4e07c4f21dcfead38dacf1d051",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24311,7 +24368,8 @@
           "circuit": "crisplib-via-gpio/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-ds3231-stop/ack-basic.bin": {
       "bytes": 32768,
@@ -24325,7 +24383,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-ds3231-stop/cowgol.bin": {
       "bytes": 32768,
@@ -24371,7 +24430,7 @@
     },
     "crisplib-via-ds3231-stop/pascal.bin": {
       "bytes": 32768,
-      "sha256": "613b5189f05be0963c52f5c6216edae82e8c00869d85f5c4c6584185561a9ba5",
+      "sha256": "09b67887a5bafa8bb71d40921cede4cea0a6fecd9fb514b46a4f7826e2483b61",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24381,11 +24440,12 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-ds3231/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "1cdd1fbe2db4f13ac0a3c4e92a70156d139c94fa1a120f0cf6db83ae9bec9ff0",
+      "sha256": "08bd66ea39abd61a2bc1c836a8aa77ab9712359d949d56985bdf4741b6997d8a",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -24394,7 +24454,8 @@
           "circuit": "crisplib-via-ds3231/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-ds3231/cowgol.bin": {
       "bytes": 32768,
@@ -24437,7 +24498,7 @@
     },
     "crisplib-via-ds3231/pascal.bin": {
       "bytes": 32768,
-      "sha256": "e68f878a4418e26a85a6c3af02f7ba5ec4cbf4a1b66ffd7e1007a1829ed4b485",
+      "sha256": "23863aea327b7748bae53c1ec525209317dae08000158f60d4e6dda5bf2b9780",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24446,11 +24507,12 @@
           "circuit": "crisplib-via-ds3231/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-gpio-input/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "3f9c0e400731ca287d220b10a7d450f1d446ec5f2b6c0c3900bd6429d386433e",
+      "sha256": "0fdb2c73fd4bfd22bc51d4b41fc47790353e9c27e0266d8d49eedb49169b4847",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -24459,7 +24521,8 @@
           "circuit": "crisplib-via-gpio-input/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-gpio-input/cowgol.bin": {
       "bytes": 32768,
@@ -24502,7 +24565,7 @@
     },
     "crisplib-via-gpio-input/pascal.bin": {
       "bytes": 32768,
-      "sha256": "10aae02838dc153b115c1d8c74871384884694c816a79e4f21127d1345f03afe",
+      "sha256": "db8d954c46e6df86fd08e9b0aa56156819be14902084edb9781d86eb80639297",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24511,11 +24574,12 @@
           "circuit": "crisplib-via-gpio-input/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-gpio-motor/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "c51abe84dbb8f8f6744810a0306c7b4163f5bdf231115dc578b08d80bcc2cc2a",
+      "sha256": "069ed255c67ebbf2ee4b7cf12340d3fe1061358020a7ce6a897c9fcd09ea7835",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -24524,7 +24588,8 @@
           "circuit": "crisplib-via-gpio-motor/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-gpio-motor/cowgol.bin": {
       "bytes": 32768,
@@ -24567,7 +24632,7 @@
     },
     "crisplib-via-gpio-motor/pascal.bin": {
       "bytes": 32768,
-      "sha256": "7ccaf5fb4ed6f169f14871428ac1ddf41dd2e617f22f86dafc45461b608aeb2e",
+      "sha256": "798346f479d71761eea94d2f557fab0d46c10c515d15c601ebf6354e37695200",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24576,11 +24641,12 @@
           "circuit": "crisplib-via-gpio-motor/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-gpio-output/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "49b21afeb69850a55e1c5649a49a5080a273f99bfd61159d7f97404cd83beab1",
+      "sha256": "699d5032fc930bb5ff1cd60ca5dedf0ea64ec3b4e89dad650020c7b6397137e7",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -24589,7 +24655,8 @@
           "circuit": "crisplib-via-gpio-output/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-gpio-output/cowgol.bin": {
       "bytes": 32768,
@@ -24632,7 +24699,7 @@
     },
     "crisplib-via-gpio-output/pascal.bin": {
       "bytes": 32768,
-      "sha256": "c0d49ae8f06bdf8b4a5011a5dc0572f03abd4bbb9a702b2ca3ab63c42e762d7e",
+      "sha256": "fc570c4e810057d986aa8468596c4d6f12b7294121d43fac1d5870142dba1062",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24641,7 +24708,8 @@
           "circuit": "crisplib-via-gpio-output/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-gpio-peripherals/ack-basic.bin": {
       "bytes": 32768,
@@ -24654,7 +24722,8 @@
           "circuit": "crisplib-via-gpio-peripherals/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-gpio-peripherals/cowgol.bin": {
       "bytes": 32768,
@@ -24697,7 +24766,7 @@
     },
     "crisplib-via-gpio-peripherals/pascal.bin": {
       "bytes": 32768,
-      "sha256": "f290d3849a9c6cd539d76d96bb212b9116a669c82f21d6f36626f9a85516d4bf",
+      "sha256": "90917fb53b8851853f4fd99e7f0159428cd7e9c15ac56f95274739a97e701141",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24706,11 +24775,12 @@
           "circuit": "crisplib-via-gpio-peripherals/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-gpio/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "dba191efb14bc8e992f149b965e1219c92972f5d43595a713c3ef47772aa9e3c",
+      "sha256": "17bf2672fb8f25d864cb21de28c67e81416c343578e609e66f2a2228a6df30b4",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -24719,7 +24789,8 @@
           "circuit": "crisplib-via-gpio/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-gpio/cowgol.bin": {
       "bytes": 32768,
@@ -24762,7 +24833,7 @@
     },
     "crisplib-via-gpio/pascal.bin": {
       "bytes": 32768,
-      "sha256": "6876f04069ec28764ac1042e21ed2c59a0a4ced4a58b29fd097ea6e97340fd74",
+      "sha256": "7645d7942f999d179d2a9be78d0b43049692c43476afe555bb736639273688d4",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24771,11 +24842,12 @@
           "circuit": "crisplib-via-gpio/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-hd44780/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "6be4f7514d8fed9a2e558c3a2c43892a968112da2619b3119b3ed675da4328e1",
+      "sha256": "4c2a07157e3fee72451bad472d993e1985aa1187fc84f4ebda1cbfe5dc4680b4",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -24784,7 +24856,8 @@
           "circuit": "crisplib-via-hd44780/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-hd44780/cowgol.bin": {
       "bytes": 32768,
@@ -24827,7 +24900,7 @@
     },
     "crisplib-via-hd44780/pascal.bin": {
       "bytes": 32768,
-      "sha256": "19014ef51bc78fdf312d1697e5f009bbda57e14844711d3001cfc89c81c9c060",
+      "sha256": "390df3b85135c61929bf9a3980377b7fda278746d95c51913fc913010a7024a9",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24836,11 +24909,12 @@
           "circuit": "crisplib-via-hd44780/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-i2c-peripherals/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "1770b62ed51cc2fb89dda1ecceee7f841a227e2fa882a4bc19de21b10cfbbeaf",
+      "sha256": "144ed99ff5d561fb13bc0a7a3540bdd46a41b9fe893a8baf1e1740f2a7c271ba",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -24849,7 +24923,8 @@
           "circuit": "crisplib-via-i2c-peripherals/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-i2c-peripherals/cowgol.bin": {
       "bytes": 32768,
@@ -24892,7 +24967,7 @@
     },
     "crisplib-via-i2c-peripherals/pascal.bin": {
       "bytes": 32768,
-      "sha256": "ae4c1752b1e2e7f731871108e0e8bd9f0314f54a46c12a015656adc33849875d",
+      "sha256": "b84519b014130557e7474fd3b7461a179dadb564668b41716b485260aaa70dc4",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24901,7 +24976,8 @@
           "circuit": "crisplib-via-i2c-peripherals/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-ina219/ack-basic.bin": {
       "bytes": 32768,
@@ -24914,7 +24990,8 @@
           "circuit": "crisplib-via-ina219/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-ina219/cowgol.bin": {
       "bytes": 32768,
@@ -24957,7 +25034,7 @@
     },
     "crisplib-via-ina219/pascal.bin": {
       "bytes": 32768,
-      "sha256": "6e067d77c517c67aedca44ffdfafba27464b78f33460ebd44fb8e78e84413214",
+      "sha256": "f78dd9e0d063ee5915d354fb34b20bf0cdf08c717202f424ac38ce0442e37608",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -24966,7 +25043,8 @@
           "circuit": "crisplib-via-ina219/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-keypad/ack-basic.bin": {
       "bytes": 32768,
@@ -24979,7 +25057,8 @@
           "circuit": "crisplib-via-keypad/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-keypad/cowgol.bin": {
       "bytes": 32768,
@@ -25022,7 +25101,7 @@
     },
     "crisplib-via-keypad/pascal.bin": {
       "bytes": 32768,
-      "sha256": "d99266e4f0bbb006fabd2bc69fd1b77fa2094d6c6de92421f8135455897aea4b",
+      "sha256": "bae4e20529afe1a943a5f6d45c7c84b310ccd1bd6e7c5335d00cf50eacb87632",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25031,19 +25110,22 @@
           "circuit": "crisplib-via-keypad/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-l293d/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "5f00980c3e841116d9d6831528302a76125606886c86ddf0fe41773657eb285e",
+      "sha256": "e7005572a3bd0bd6fc42459caba4e32fc9b165801e1fb7cf0fe8cea285eeb4bf",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
           "example": "crisplib-via-l293d-ack-basic",
           "board": "eater6502",
-          "circuit": "crisplib-via-l293d/circuit.json"
+          "circuit": "crisplib-via-l293d/circuit.json",
+          "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-l293d/cowgol.bin": {
       "bytes": 32768,
@@ -25086,19 +25168,21 @@
     },
     "crisplib-via-l293d/pascal.bin": {
       "bytes": 32768,
-      "sha256": "171e59f1deccc3c550c9a36cf95d6e17d2c679f361cb5684713954b3df56367c",
+      "sha256": "aa9b267c3610a7184823030618ea52f82bd46229d62eaee50c65e0f6407153e8",
       "consumer": "ACK Pascal",
       "routes": [
         {
           "example": "crisplib-via-l293d-pascal",
           "board": "eater6502",
-          "circuit": "crisplib-via-l293d/circuit.json"
+          "circuit": "crisplib-via-l293d/circuit.json",
+          "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-lcd20/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "2cda1984b7eaa516b006ebd3f1de83a921bf59b15ae546b7e5780fe487aa7be3",
+      "sha256": "955fff61dd0f47a6a17e1af3364454e2b2ee16293654fbe4881bd1dd727051d0",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -25107,7 +25191,8 @@
           "circuit": "crisplib-via-lcd20/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-lcd20/cowgol.bin": {
       "bytes": 32768,
@@ -25150,7 +25235,7 @@
     },
     "crisplib-via-lcd20/pascal.bin": {
       "bytes": 32768,
-      "sha256": "48c1c3531ff0e523f5d8b0896107cd69e723b61eb05330634b4abbe96484f260",
+      "sha256": "f15965a94e718554c2cdf9d32e9c01476fa83d73334b9232332aa2e33062313c",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25159,7 +25244,8 @@
           "circuit": "crisplib-via-lcd20/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-max7219/ack-basic.bin": {
       "bytes": 32768,
@@ -25172,7 +25258,8 @@
           "circuit": "crisplib-via-max7219/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-max7219/cowgol.bin": {
       "bytes": 32768,
@@ -25215,7 +25302,7 @@
     },
     "crisplib-via-max7219/pascal.bin": {
       "bytes": 32768,
-      "sha256": "f231e9ea5657968403a94827995bf6dff90f66488fbd065f21a8850f1515bc11",
+      "sha256": "3f1d82f87f7632bfb6a82f190958731efeae56f10e45d017f96b88da74b1751e",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25224,7 +25311,8 @@
           "circuit": "crisplib-via-max7219/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-mcp3008-stop/ack-basic.bin": {
       "bytes": 32768,
@@ -25238,7 +25326,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-mcp3008-stop/cowgol.bin": {
       "bytes": 32768,
@@ -25284,7 +25373,7 @@
     },
     "crisplib-via-mcp3008-stop/pascal.bin": {
       "bytes": 32768,
-      "sha256": "908b11ed1cfb2d57e78202bb6d11cd75b26174bb22f240a3e687362844bca831",
+      "sha256": "31bc847fc302ee650f93302a6dbb61500d1b122326c03ed8b51540b964c7771f",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25294,7 +25383,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-mcp3008/ack-basic.bin": {
       "bytes": 32768,
@@ -25307,7 +25397,8 @@
           "circuit": "crisplib-via-mcp3008/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-mcp3008/cowgol.bin": {
       "bytes": 32768,
@@ -25350,7 +25441,7 @@
     },
     "crisplib-via-mcp3008/pascal.bin": {
       "bytes": 32768,
-      "sha256": "3ea4c5e4da03aaeb33abba6468d269793949dd98fca25c71094981183829deb6",
+      "sha256": "d6aba9001756d98c9c000b18f94b52f6ae999865c884c53223d8d5be52a9ca9f",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25359,11 +25450,12 @@
           "circuit": "crisplib-via-mcp3008/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-mcp4725/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "7be4e6cb35fe324da782b5dfa44e6920a8f23eb258a5f90c3ea19f64b553ca72",
+      "sha256": "a51b114539f7f0ea858821c7c11159a189c6516775451722f7e1a7cc9c9d158f",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -25372,7 +25464,8 @@
           "circuit": "crisplib-via-mcp4725/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-mcp4725/cowgol.bin": {
       "bytes": 32768,
@@ -25415,7 +25508,7 @@
     },
     "crisplib-via-mcp4725/pascal.bin": {
       "bytes": 32768,
-      "sha256": "a2f6092de9f4a0dc2f0fd96ac617436f65c5885dbff792c3cd67f057c011bcc1",
+      "sha256": "ff2e21167ab14fd55c08f4050c3fba797da70e3e7ed668ec6ccf532e9f7d1c0c",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25424,7 +25517,8 @@
           "circuit": "crisplib-via-mcp4725/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-mpu6050/ack-basic.bin": {
       "bytes": 32768,
@@ -25437,7 +25531,8 @@
           "circuit": "crisplib-via-mpu6050/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-mpu6050/cowgol.bin": {
       "bytes": 32768,
@@ -25480,7 +25575,7 @@
     },
     "crisplib-via-mpu6050/pascal.bin": {
       "bytes": 32768,
-      "sha256": "9de21a776fb571000aa254a635ad6756a340f009cb2a404c1c8df91679399633",
+      "sha256": "4809dbf5241035223a30a28f615d718bb23336a5caf591071d0f95ea695d9113",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25489,7 +25584,8 @@
           "circuit": "crisplib-via-mpu6050/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-oled-text/ack-basic.bin": {
       "bytes": 32768,
@@ -25502,7 +25598,8 @@
           "circuit": "crisplib-via-oled-text/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-oled-text/cowgol.bin": {
       "bytes": 32768,
@@ -25545,7 +25642,7 @@
     },
     "crisplib-via-oled-text/pascal.bin": {
       "bytes": 32768,
-      "sha256": "ce1ca028331244b7b4ee8222f9b111874e59aa33739c9688fd697289656badce",
+      "sha256": "5fe029b90f4ab87f85cdc658cb7b0681be4e7d89647f09143960bbe27aacc3d8",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25554,7 +25651,8 @@
           "circuit": "crisplib-via-oled-text/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-pcf8574-stop/ack-basic.bin": {
       "bytes": 32768,
@@ -25568,7 +25666,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-pcf8574-stop/cowgol.bin": {
       "bytes": 32768,
@@ -25614,7 +25713,7 @@
     },
     "crisplib-via-pcf8574-stop/pascal.bin": {
       "bytes": 32768,
-      "sha256": "3378e7abf8cbe6f27e1f6ae39221698fab173738ce314efe46124aa5f94c5d2b",
+      "sha256": "e0233c46e2eb026d14cdda7592166f47364d31408c62873c23d48d6943e63d53",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25624,11 +25723,12 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-pcf8574/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "652b00de1cd75de376bed8ae0b04bfda1c60b4cbfdd8d306ecfda52e542d517f",
+      "sha256": "9ddc00a98111e852fd03513868863f55c6ef4245683b9d157d1aa8effec809cf",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -25643,7 +25743,8 @@
           "circuit": "crisplib-via-i2c-recovery/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-pcf8574/cowgol.bin": {
       "bytes": 32768,
@@ -25701,7 +25802,7 @@
     },
     "crisplib-via-pcf8574/pascal.bin": {
       "bytes": 32768,
-      "sha256": "1abf1a8ee35677c60a33220f45a0be2e2bcffca1fc9d029d459f464453997294",
+      "sha256": "d8441377deca8ea143b776d4ae23e04fc3dba2db174a7a4cea7b484125993f5c",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25716,11 +25817,12 @@
           "circuit": "crisplib-via-i2c-recovery/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-pwm-stop/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "2880177661a8d0c73e9dc23e2e9037f805228fc562cd2ef08b7aad706b7d4b76",
+      "sha256": "5f4d84b63f6bded229a6e46db67c4d005bc26477f5eaa3ee34b513327a540c09",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -25729,7 +25831,8 @@
           "circuit": "crisplib-via-pwm-stop/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-pwm-stop/cowgol.bin": {
       "bytes": 32768,
@@ -25772,7 +25875,7 @@
     },
     "crisplib-via-pwm-stop/pascal.bin": {
       "bytes": 32768,
-      "sha256": "eabcc186392ccade5889b118d092cee36dfd7f67e88a88475615605f52d65f90",
+      "sha256": "210e8293a57c127c16915ad0c082c41ebe633b5714e8a40a70d381f7aa2f493f",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25781,11 +25884,12 @@
           "circuit": "crisplib-via-pwm-stop/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-pwm/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "3797e2448a26d5a77db1f81cc68befae21c4a18b5a8934823564d33bf1c0065f",
+      "sha256": "6bef5ce834c39fbc854f9a59b7a104725ac4c175b848187c4f0be625a27d053d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -25794,7 +25898,8 @@
           "circuit": "crisplib-via-pwm/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-pwm/cowgol.bin": {
       "bytes": 32768,
@@ -25837,7 +25942,7 @@
     },
     "crisplib-via-pwm/pascal.bin": {
       "bytes": 32768,
-      "sha256": "e415c3cc4c8affc32f44b65cd8252a216f29c0cdf861a9866661317872e078d8",
+      "sha256": "d2de615d8743d1dc228b057c9b0830e9000e392d0e6765ec2922139e88be092e",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25846,7 +25951,8 @@
           "circuit": "crisplib-via-pwm/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-sensor-snapshots/ack-basic.bin": {
       "bytes": 32768,
@@ -25859,7 +25965,8 @@
           "circuit": "crisplib-via-sensor-snapshots/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-sensor-snapshots/cowgol.bin": {
       "bytes": 32768,
@@ -25902,7 +26009,7 @@
     },
     "crisplib-via-sensor-snapshots/pascal.bin": {
       "bytes": 32768,
-      "sha256": "0d8b2bf9d93b22733ff8a6856b064ac5c74358323612681313e305d45e92a62d",
+      "sha256": "7eb777543ad75d3ac833dcf38e5b94bb482af70f3a0a6f3ee968f7d8f5cc1f04",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25911,7 +26018,8 @@
           "circuit": "crisplib-via-sensor-snapshots/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-servo-stop/ack-basic.bin": {
       "bytes": 32768,
@@ -25925,7 +26033,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-servo-stop/cowgol.bin": {
       "bytes": 32768,
@@ -25971,7 +26080,7 @@
     },
     "crisplib-via-servo-stop/pascal.bin": {
       "bytes": 32768,
-      "sha256": "b662097cb4aa67f2b720861d4af14db9b432b212c5cf98da9f0a1851251e8553",
+      "sha256": "179bdc6a8c5d097999b32fa409ff9ff2659812d5840d6cce066fa49f0fc6eaa3",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -25981,11 +26090,12 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-servo/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "a95fbdc0deffc084179a43e8897bc116623918407ce14c1fcadafde8e59cf1ec",
+      "sha256": "5ada191019ac37e7769a121fdd7e2ea680a832ffcd63023f55bb9f7b98ac2c48",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -25994,7 +26104,8 @@
           "circuit": "crisplib-via-servo/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-servo/cowgol.bin": {
       "bytes": 32768,
@@ -26037,7 +26148,7 @@
     },
     "crisplib-via-servo/pascal.bin": {
       "bytes": 32768,
-      "sha256": "72871d8342b086cbaef7a7b133841f024143299965881e2babb18da2f68a8d51",
+      "sha256": "ce92943e397d3f15d67fb05ccd43a81f249177a0d901cf30bdf8582bd3662b16",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26046,7 +26157,8 @@
           "circuit": "crisplib-via-servo/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-seven-segment/ack-basic.bin": {
       "bytes": 32768,
@@ -26059,7 +26171,8 @@
           "circuit": "crisplib-via-seven-segment/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-seven-segment/cowgol.bin": {
       "bytes": 32768,
@@ -26102,7 +26215,7 @@
     },
     "crisplib-via-seven-segment/pascal.bin": {
       "bytes": 32768,
-      "sha256": "04a6f6f09185a9125134a23fe2c057903dcfd6913be21305d46784852c9cc0a8",
+      "sha256": "abc6ecdd22c3cb931467ab18e1ba19eb66b18e635ccf76852c3a46b0dcf1ce4a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26111,7 +26224,8 @@
           "circuit": "crisplib-via-seven-segment/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-sgp30/ack-basic.bin": {
       "bytes": 32768,
@@ -26124,7 +26238,8 @@
           "circuit": "crisplib-via-sgp30/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-sgp30/cowgol.bin": {
       "bytes": 32768,
@@ -26167,7 +26282,7 @@
     },
     "crisplib-via-sgp30/pascal.bin": {
       "bytes": 32768,
-      "sha256": "4d73b3416ba9c8ee35100948c8b7183d69d9a7d1929fca79a6146ef8f18f4be2",
+      "sha256": "85bbe8c2f6599aa466a9fe2e33a7c88ce052fbc253df6265a14bd483b04c93d1",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26176,7 +26291,8 @@
           "circuit": "crisplib-via-sgp30/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-sh1106-text/ack-basic.bin": {
       "bytes": 32768,
@@ -26189,7 +26305,8 @@
           "circuit": "crisplib-via-sh1106-text/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-sh1106-text/cowgol.bin": {
       "bytes": 32768,
@@ -26232,7 +26349,7 @@
     },
     "crisplib-via-sh1106-text/pascal.bin": {
       "bytes": 32768,
-      "sha256": "f38bccc83fa78e2b693e1d12f7bc5f5a845bce0e1a00e644256490f4bb9c7b16",
+      "sha256": "1f6e8820e62a4fe383ece7a22979b9785667e5d3c0c766e43bdfe682373cbc00",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26241,11 +26358,12 @@
           "circuit": "crisplib-via-sh1106-text/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-shift-registers/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "5b31dffbd721e2fc4538a67c0ee6883682db90b4d27ad28a5b3524fb1e638967",
+      "sha256": "11f601825f40f16c09693d093738fc87a222cf34842bdbb03a6d2d0631b5ac1b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -26254,7 +26372,8 @@
           "circuit": "crisplib-via-shift-registers/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-shift-registers/cowgol.bin": {
       "bytes": 32768,
@@ -26297,7 +26416,7 @@
     },
     "crisplib-via-shift-registers/pascal.bin": {
       "bytes": 32768,
-      "sha256": "4523cdb029a56ae7e7ec41af49fb41afb2c648d1637c9094b3da151b9f3cad19",
+      "sha256": "04511e5e1f51b5a65081a3b4b5bd982e369553759f0bf2cfa3ecb6dd935eb92d",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26306,11 +26425,12 @@
           "circuit": "crisplib-via-shift-registers/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-spi-sensors/ack-basic.bin": {
       "bytes": 32768,
-      "sha256": "b09312e23f41e37dccbda5eaaa804812a1bc118fe9ce5d6ace0b8a91d7a00e26",
+      "sha256": "c26687ea882c6638dee6172cd7dde60409ec631e4174d10c15bafa9cfb479c72",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -26319,7 +26439,8 @@
           "circuit": "crisplib-via-spi-sensors/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-spi-sensors/cowgol.bin": {
       "bytes": 32768,
@@ -26362,7 +26483,7 @@
     },
     "crisplib-via-spi-sensors/pascal.bin": {
       "bytes": 32768,
-      "sha256": "5713efa86f7171c620d7105d07756881ed35b49dce309e8ebd53f6d084fe1e30",
+      "sha256": "ef4b76c377330d464641888fb5a1af447031fd3c98642a373fb46c69fd106cde",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26371,7 +26492,8 @@
           "circuit": "crisplib-via-spi-sensors/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-ssd1306-stop/ack-basic.bin": {
       "bytes": 32768,
@@ -26385,7 +26507,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-ssd1306-stop/cowgol.bin": {
       "bytes": 32768,
@@ -26431,7 +26554,7 @@
     },
     "crisplib-via-ssd1306-stop/pascal.bin": {
       "bytes": 32768,
-      "sha256": "150fad042b52585aa1c9819932acf1668d47e37cdb0e661eadb44505fb1b6631",
+      "sha256": "9fec0c64f71609da50ba2b7558f323233b38cc585cdc57d4756ef4b29b46851e",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26441,7 +26564,8 @@
           "machinePreset": "ack-eater65c02",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-ssd1306/ack-basic.bin": {
       "bytes": 32768,
@@ -26454,7 +26578,8 @@
           "circuit": "crisplib-via-ssd1306/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-ssd1306/cowgol.bin": {
       "bytes": 32768,
@@ -26497,7 +26622,7 @@
     },
     "crisplib-via-ssd1306/pascal.bin": {
       "bytes": 32768,
-      "sha256": "49b08befcb9db57ac70e30ab9d730a835ac58eec863ffa62c153f12f1658b44f",
+      "sha256": "158098d26b0bda7360cc61a7c757c90d51a5770c5488b48b475d3f9d1e26487c",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26506,7 +26631,8 @@
           "circuit": "crisplib-via-ssd1306/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-tcs34725/ack-basic.bin": {
       "bytes": 32768,
@@ -26519,7 +26645,8 @@
           "circuit": "crisplib-via-tcs34725/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-tcs34725/cowgol.bin": {
       "bytes": 32768,
@@ -26562,7 +26689,7 @@
     },
     "crisplib-via-tcs34725/pascal.bin": {
       "bytes": 32768,
-      "sha256": "a1bc64944cec6942f488ebb3b286ca3d7f7b7e096ba8b2f4d1ad2f3d4df0626d",
+      "sha256": "46c33e238ebe840a2c3af60de23c8f32650ea0b4d689920010e3631fe03675f3",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26571,7 +26698,8 @@
           "circuit": "crisplib-via-tcs34725/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-tmp36/ack-basic.bin": {
       "bytes": 32768,
@@ -26584,7 +26712,8 @@
           "circuit": "crisplib-via-tmp36/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-tmp36/cowgol.bin": {
       "bytes": 32768,
@@ -26627,7 +26756,7 @@
     },
     "crisplib-via-tmp36/pascal.bin": {
       "bytes": 32768,
-      "sha256": "900da03809ef321166935ebcb38b381ade3272c38611bd5ea5f764fa6fe9f3a9",
+      "sha256": "b788cf0e92e54d5626e45c71f0c2842e54b9a367a6a16522defcb663702f2edb",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26636,7 +26765,8 @@
           "circuit": "crisplib-via-tmp36/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-via-veml7700/ack-basic.bin": {
       "bytes": 32768,
@@ -26649,7 +26779,8 @@
           "circuit": "crisplib-via-veml7700/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-ack-basic"
     },
     "crisplib-via-veml7700/cowgol.bin": {
       "bytes": 32768,
@@ -26692,7 +26823,7 @@
     },
     "crisplib-via-veml7700/pascal.bin": {
       "bytes": 32768,
-      "sha256": "f6da31510f1e16edc011949b113ffd816f077431b069f92b1e4d284eb8c2297d",
+      "sha256": "a05d391852fe289c0904fd1e399f49ac99e543db450584fd0c0cf4a2bc639a0a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26701,7 +26832,8 @@
           "circuit": "crisplib-via-veml7700/circuit.json",
           "machinePreset": "ack-eater65c02"
         }
-      ]
+      ],
+      "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-z80-74hc165/ack-basic.com": {
       "bytes": 24974,

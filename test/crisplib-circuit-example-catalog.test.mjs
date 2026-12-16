@@ -135,8 +135,11 @@ test('the Circuit gallery serves five native ROMs and artwork for each wired W65
         for (const row of rows) {
             const language = row.id.slice(prefix.length + 1);
             assert.ok(languages.delete(language));
-            const {targets, files} = circuitGalleryExample(row);
+            const {targets, files, machinePreset} = circuitGalleryExample(row);
             assert.deepEqual(targets, ['eater6502']);
+            if (language === 'ack-basic' || language === 'pascal') {
+                assert.equal(machinePreset, 'ack-eater65c02', row.id);
+            }
             assert.equal(files.circuit, `${prefix}/circuit.json`);
             assert.equal(files.rom, `${prefix}/${language}.bin`);
             assert.equal((await readFile(new URL(files.rom, root))).length, 32768);

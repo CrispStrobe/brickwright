@@ -4185,3 +4185,39 @@ node scripts/verify-crisplib-via-i2c-device.mjs eater hd44780 /tmp/eater/hd44780
 node scripts/verify-crisplib-native-stop.mjs eater6502 bmp280 cowgol /tmp/eater/bmp280-stop/cowgol.rom
 node scripts/verify-crisplib-i2c-recovery.mjs eater6502 cowgol /tmp/eater/pcf8574/cowgol.rom
 ```
+
+## ACK EM BASIC and ACK Pascal rebuilds for G-Pascal 65C02
+
+All 92 ROMs use ACK main `2540187` built for `eater65c02` and CrispLib
+`bd2a291`. The ACK-only recipe produces `ack-basic.rom` and `pascal.rom`.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Consumer | Images | Wired gallery routes | Reset addresses | Images changed |
+| --- | ---: | ---: | --- | ---: |
+| ACK EM BASIC | 46 | 47 | `$B3F1–$EFF1` | 19 |
+| ACK Pascal | 46 | 47 | `$BFF1–$EBF1` | 46 |
+
+The G-Pascal fixture has RAM at `$0000–$3FFF`, ROM at
+`$8000–$FFFF`, and the W65C22 at `$7FF0`. The 32 KiB ROMs have
+NMI, reset, and IRQ vectors in the last six bytes. Every vector
+points to a populated location in ROM and every reset vector
+lands on the ACK startup sequence.
+
+ACK Pascal stores its input filename in the ROM for diagnostics.
+The recipes build it as `fixture.p`, which keeps the build-machine
+path out of the ROM. Default L293D, GPIO, and PCF8574 builds
+produced all five firmware variants and reproduced both ACK ROMs
+in a separate directory.
+
+The two ACK L293D entries now set the G-Pascal preset explicitly in
+Circuit → Examples. The catalog regression checks the preset for
+the native ACK W65C22 fixtures. All 94 wired replays passed with
+bw-board `fd54331` and bw-circuit-ui `dc30669`, including Stop and
+the separate PCF8574 recovery fixture.
+
+```sh
+node scripts/verify-crisplib-via-l293d.mjs gpascal /tmp/gpascal/l293d/ack-basic.rom
+node scripts/verify-crisplib-via-i2c-device.mjs gpascal hd44780 /tmp/gpascal/hd44780/pascal.rom
+node scripts/verify-crisplib-native-stop.mjs eater6502 bmp280 ack-pascal /tmp/gpascal/bmp280-stop/pascal.rom
+node scripts/verify-crisplib-i2c-recovery.mjs eater6502 ack-basic /tmp/gpascal/pcf8574/ack-basic.rom
+```

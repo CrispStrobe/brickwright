@@ -201,7 +201,10 @@ try {
     runner.setSpeed(0.001);
     // ACK's 65C02 fixed-point BMP280 compensation takes longer than one
     // conversion window between the sample read and the next bus access.
-    const stopWindowUs = via && part === 'bmp280' ? 2_000_000 : 220_000;
+    // The G-Pascal BH1750 loop can leave the bus idle for over 220 ms
+    // while the sensor converts. Keep looking for the next driven clock.
+    const viaStopWindows = {bmp280: 2_000_000, bh1750: 350_000};
+    const stopWindowUs = (via && viaStopWindows[part]) || 220_000;
     const stopDeadline = board.getTime() + BigInt(stopWindowUs) * 1000n;
     while (board.getTime() < stopDeadline && !active()) {
         const before = board.getTime();

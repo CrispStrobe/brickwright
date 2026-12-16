@@ -715,7 +715,8 @@
       "intro": "crisplib-via-l293d/intro.md",
       "introDE": "crisplib-via-l293d/intro.de.md"
     },
-    "kind": "circuit"
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   },
   {
     "id": "crisplib-via-l293d-pascal",
@@ -732,7 +733,8 @@
       "intro": "crisplib-via-l293d/intro.md",
       "introDE": "crisplib-via-l293d/intro.de.md"
     },
-    "kind": "circuit"
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   },
   {
     "id": "crisplib-via-spi-sensors-crispbasic",
