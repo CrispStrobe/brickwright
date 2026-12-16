@@ -348,7 +348,8 @@ const CENSUS = [
     ...cadSdkFetchPins(ROOT, new Set(trackedFiles()), DETECTORS),
     {
         file: 'scripts/package-portable-cpu.mjs', kind: 'raw',
-        text: 'raw.githubusercontent.com/CrispStrobe/bw-board/f19506a8648d6d8dbeed190ebde606b2a18267cc/',
+        text: readFileSync(path.join(ROOT, 'scripts/package-portable-cpu.mjs'), 'utf8')
+            .match(/^const source = 'https:\/\/(raw\.githubusercontent\.com\/CrispStrobe\/bw-board\/[0-9a-f]{40}\/)';$/m)[1],
         class: 'sha-const',
         why: 'The independently released CPU cores use an immutable bw-board revision and verify every file against its pinned SHA-256 before staging.'
     },
