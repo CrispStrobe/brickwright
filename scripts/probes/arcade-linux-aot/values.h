@@ -43,6 +43,14 @@ static inline int32_t arcade_max(int32_t a, int32_t b) {
     return a > b ? a : b;
 }
 
+static inline int32_t arcade_clamp(int32_t low, int32_t high, int32_t value) {
+    return arcade_min(high, arcade_max(low, value));
+}
+
+static inline int32_t arcade_sign(int32_t value) {
+    return (value > 0) - (value < 0);
+}
+
 static inline int32_t arcade_constrain(int32_t value, int32_t low, int32_t high) {
     return value < low ? low : value > high ? high : value;
 }

@@ -78,6 +78,16 @@ test('corpus comparison separates new runs, lost runs, frame changes and first b
         /requires the same manifest and input schedule/);
 });
 
+test('Arcade clamp and sign preserve the pinned integer argument contract', () => {
+    const source = `let x = Math.clamp(9, 2, 1)
+let side = Math.sign(-15)
+scene.setBackgroundColor(x - side)`;
+    const c = lowerArcadeProbe(source);
+    assert.match(c, /arcade_clamp\(9, 2, 1\)/);
+    assert.match(c, /arcade_sign\(-15\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('9, 2, 1', 'true, 2, 1')), /Expected an Arcade number value/);
+});
+
 test('the Arcade probe refuses unsupported operations at the authored location', () => {
     assert.throws(() => lowerArcadeProbe(source.replace('cursor.x += 8', 'pause(100, 200)')),
         /game\.ts:12:5 Expected an Arcade call with 1 argument/);

@@ -111,7 +111,9 @@ const ASSIGN_MODE = new Map([
 ]);
 const INTEGER_MATH = new Map([
     ['Math.abs', ['arcade_abs', 1, true]],
+    ['Math.clamp', ['arcade_clamp', 3, false]],
     ['Math.idiv', ['arcade_idiv', 2, false]],
+    ['Math.sign', ['arcade_sign', 1, false]],
     ['Math.min', ['arcade_min', 2, false]],
     ['Math.max', ['arcade_max', 2, false]]
 ]);
