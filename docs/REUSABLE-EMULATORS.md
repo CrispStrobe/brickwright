@@ -353,6 +353,12 @@ below the 386 screen. The CLI's `--report FILE` records the execution mode,
 WASM counters, elapsed simulated time, wall time and ratio to real time.
 [Portable 386 measurements](https://github.com/CrispStrobe/bw-board/blob/726187fc2755c31db993079b88c4e0a7e5256134/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.25 reads plain 386 option ROM, BIOS and extended RAM pages
+directly after resolving aliases. VGA and memory-mapped device reads
+retain their device behavior. The 16-bit VGA-profile register loop ran
+about 20% faster in the local interpreter benchmark.
+[Portable 386 interpreter measurements](https://github.com/CrispStrobe/bw-board/blob/9d84c08608bde8a2b8b6c414523fada0adb13efb/docs/PORTABLE-386-PC-RUNNER.md#interpreter-rom-and-ram-read-throughput)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions

@@ -1,6 +1,6 @@
 {
-  "package": "@crispstrobe/pc-emulator@0.24.0",
-  "commit": "726187fc2755c31db993079b88c4e0a7e5256134",
+  "package": "@crispstrobe/pc-emulator@0.25.0",
+  "commit": "9d84c08608bde8a2b8b6c414523fada0adb13efb",
   "files": {
     "LICENSE": "e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d",
     "NOTICE.md": "7faeb57533c07b9a21d2bc18cafdae8332b44648a7061f7d94c203d686d6ae04",
@@ -25,7 +25,7 @@
     "src/ega-card.js": "5b93057ca256f7a43046b477127862278c80bb9849e062528c1cd603f7e3d2f5",
     "src/experimental/ata16.js": "32cd28b77c239913b77177a0caf6af23ab58f168aa873ec462d21a101df915cd",
     "src/experimental/i80286-protected.js": "b3e00b7bd10e1e02d9e9a27bf543f620229e5f9f888dddf4c9ef0a2127826e70",
-    "src/experimental/i80386-at-machine.js": "c1fafd7149a576e9c4af41a05148abfb3c83b64b030746c7a6fb4b0c446a2177",
+    "src/experimental/i80386-at-machine.js": "0d7b55add031026351e7a13ff9cc3e4df96dca729954caa01ed6860c35b00b6b",
     "src/experimental/i80386-block-spike.c": "0518ba954f4c89a72d1e6fed4ca5f987779da9bf0b3050511e071ca622cb1b40",
     "src/experimental/i80386-block-spike.js": "2b69481963c7153e3f01906c84daf4cc396e18bc560fa36529c6beae5141c154",
     "src/experimental/i80386-native-byte-block.js": "a69d6da2ec57072590c2c6f36fafea1389edbe6625070cb20a7588f5e648ef6d",
