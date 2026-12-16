@@ -263,6 +263,12 @@ disk. The browser probe verified the guest saw the selected order after
 boot and reset.
 [Boot priority usage and BIOS checks](https://github.com/CrispStrobe/bw-board/blob/cb7880e356059e9b02afe01946f5e435b1e2bebf/docs/PORTABLE-386-PC-RUNNER.md#boot-priority-check)
 
+Version 0.9 adds `bw-pc-serve` to the standalone npm package. It serves
+the player at a loopback URL and chooses a free port by default. Offline
+installation and windowless WebKit checks exercised the installed launcher.
+All 96 browser assets retained their existing Brickwright pin digests.
+[Standalone launcher usage](https://github.com/CrispStrobe/bw-board/blob/51176ae4581cee8c1e9ff453206070ba5af4b81f/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
