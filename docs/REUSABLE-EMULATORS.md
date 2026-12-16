@@ -375,6 +375,11 @@ data translation or the operand moves to an eligible page. The 386
 interpreter remains responsible for page walks and precise faults.
 [Portable 386 data-page retry and measurements](https://github.com/CrispStrobe/bw-board/blob/e2e2d5ffd6edf012d5043b690e38d48b431c6fd7/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.29 extends a previously shortened 386 WASM block when its
+trailing read becomes eligible and preceding instructions preserve the
+address registers. Refreshing a block keeps other entries in a full cache.
+[Portable 386 block recovery and measurements](https://github.com/CrispStrobe/bw-board/blob/a68b08cf7a10588383130c011a4d246d9bf6276e/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
