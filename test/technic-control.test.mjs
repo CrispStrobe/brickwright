@@ -11,6 +11,15 @@ const projectOpcodes = creator => creator.project.targets.flatMap(
 );
 const example = name => new URL(`../overlay/scratch-gui/examples/${name}`, import.meta.url);
 
+const assertRadioMotion = (commands, setup) => {
+    assert.deepEqual(commands.slice(0, setup.length), setup);
+    assert.equal(commands.at(-1), 'HHHH');
+    // The timer can wake before the deadline and repeat the same vector.
+    const motion = commands.slice(setup.length, -1);
+    assert.ok(motion.length > 0);
+    assert.ok(motion.every(command => command === 'KHHG'));
+};
+
 test('Technic vectors with Scratch expressions round-trip between blocks and Pseudocode', () => {
     const creator = new SB3Creator();
     creator.parse('SPRITE Controller:\n  WHEN flag clicked:\n    connect technic cada via circuit\n' +
@@ -115,7 +124,7 @@ test('ESP32 extension route binds and sends a neutral motor frame through the na
         const ext = new Technic(new EventEmitter());
         await ext.connect({PROFILE: 'mk40', ROUTE: 'esp32'});
         await ext.drive({A: 3, D: -1, E: 7, SECONDS: 0.02});
-        assert.deepEqual(calls.map(call => call.command), [null, 'HHHH', 'HHHH', 'KHHG', 'HHHH']);
+        assertRadioMotion(calls.map(call => call.command), [null, 'HHHH', 'HHHH']);
         assert.ok(calls.every(call => call.method === 'technic_bridge' && call.profile === 'mk40'));
     } finally {
         if (savedWindow === undefined) delete globalThis.window;
@@ -141,7 +150,7 @@ test('iPad Mould King Pseudocode round-trips and uses the native four-port adver
         assert.deepEqual(calls, []);
         await ext.connect({PROFILE: 'mk40', ROUTE: 'ipad'});
         await ext.drive({A: 3, D: -1, E: 7, SECONDS: 0.02});
-        assert.deepEqual(calls.map(call => call.operation ?? call.command), ['bind', 'wait', 'HHHH', 'HHHH', 'KHHG', 'HHHH']);
+        assertRadioMotion(calls.map(call => call.operation ?? call.command), ['bind', 'wait', 'HHHH', 'HHHH']);
         assert.ok(calls.every(call => call.method === 'technic_ipad' && !('profile' in call)));
     } finally {
         if (savedWindow === undefined) delete globalThis.window;
