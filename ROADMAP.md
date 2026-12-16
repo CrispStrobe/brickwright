@@ -1,5 +1,34 @@
 # Brickwright roadmap
 
+## Reusable emulator packages
+
+- [ ] **EMBED-0.** Inventory file provenance, supplier ownership and media
+  redistribution terms. Define versioned CPU and machine API boundaries.
+- [ ] **EMBED-1.** Publish a reusable 6502/65C02 package candidate and qualify
+  an external CLI and one Brickwright consumer against the same artifact.
+- [ ] **EMBED-2.** Add Z80 and package CP/M and Spectrum profiles separately
+  from the CPU. Admit the cycle backend as its own capability.
+- [ ] **EMBED-3.** Ship a standalone x86 PC runner and embeddable screen
+  using the same functional worker as Brickwright.
+- [ ] **EMBED-4.** Package CARDIAC, CP1 and Microtronic trainers, circuit
+  simulation and authoring, then the RV32 machine and MCU adapter contracts.
+
+- [ ] **EMBED-5.** Release a shared ESM API, CLI and browser worker with
+  external and Brickwright parity fixtures.
+- [ ] **EMBED-6.** Qualify Node/V8 and Deno binaries on macOS, Linux and
+  Windows with no separately installed runtime.
+- [ ] **EMBED-7.** Benchmark Bun and QuickJS with matching workloads and
+  audit their distribution dependencies.
+- [ ] **EMBED-8.** Qualify Porffor native builds for standalone 6502/65C02
+  and Z80 after conformance and bus-trace parity.
+- [ ] **EMBED-9.** Ship the browser player and Tauri installers, then qualify
+  additional desktop architectures and mobile builds separately.
+- [ ] **EMBED-10.** Compare real x86 guests across runtime candidates.
+  FreeDOS functional parity is recorded. Repeat timing comparisons on a quiet
+  host and add TOPBENCH and Whetstone before changing the default.
+
+See the [candidate inventory and release criteria](docs/REUSABLE-EMULATORS.md).
+
 ## Native graphical app programme
 
 The [native application roadmap](docs/NATIVE-APP-COMPILATION-ROADMAP.md) adds
@@ -27,8 +56,10 @@ An interpreter/VM or WebView package does not close a native-program AOT task.
   the app integration, then wire PIC, PIT and ISA. DOS, protected
   mode, and parity between clock-stepped and accelerated execution
   remain open. [Wired 386DX roadmap](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
-- [ ] **Functional 386 PC.** Prototype Tiny386 for the existing functional
-  PC route. Batch UI traffic at execution boundaries. Compare throughput,
+- [ ] **Functional 386 PC.** Adopt the bw-board worker in Machines and
+  Controller after the upstream pin advances. Qualify keyboard, mouse,
+  debugger stops, and floppy export at slice boundaries. Prototype Tiny386
+  on the same functional PC route. Compare throughput,
   responsiveness and hardware-facing behavior across browser and native
   builds. [Tiny386 evaluation](docs/TARGET-EMULATOR-PERFORMANCE.md#tiny386-native-backend-evaluation)
 - [ ] **RTL 486.** Evaluate ao486 as its own target, including the interface,

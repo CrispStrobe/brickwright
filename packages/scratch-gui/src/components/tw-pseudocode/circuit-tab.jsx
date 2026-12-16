@@ -1947,6 +1947,9 @@ class CircuitTab extends React.Component {
             const example = list.find(item => item.id === journey.exampleId);
             if (!example) throw new Error(
                 `Starter example "${journey.exampleId}" is missing from examples/index.json.`);
+            if (journey.requireWired && journey.mode === 'program-only') {
+                throw new Error('A wired launch requires a Circuit example.');
+            }
             // A gallery ROM needs the designer's wired boot capability before
             // loadExample can choose which board receives the firmware.
             const galleryRom = journey.mode !== 'program-only' && example.files?.circuit && example.files?.rom;
@@ -1965,7 +1968,8 @@ class CircuitTab extends React.Component {
                     keepCircuitView: journey.keepCircuitView === true,
                     kim1Tape: journey.kim1Tape,
                     circuitFirmware: journey.circuitFirmware, galleryRequest, isCurrent: callerOwnsLaunch,
-                    prepareWiredSource: journey.prepareWiredSource, keepCp1Draft: journey.keepCp1Draft, signal
+                    prepareWiredSource: journey.prepareWiredSource, keepCp1Draft: journey.keepCp1Draft,
+                    requireWired: journey.requireWired === true, signal
                 });
             if (!isCurrent()) { finish(cancelled); return; }
             finish(result && result.ok ? {ok: true} : {
@@ -2722,6 +2726,11 @@ class CircuitTab extends React.Component {
         if (opts?.signal?.aborted || opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
         const request = opts?.galleryRequest ?? {};
         if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
+        if (opts?.requireWired && !circuitGalleryExample(ex)?.files?.circuit) {
+            const error = 'A wired launch requires a Circuit example.';
+            this.setState({examplesError: error});
+            return {ok: false, error};
+        }
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
         this._cancelMicrotronicExample?.();
         const codeExamples = ex?.variants?.filter(variant => variant.codeExample);
@@ -2732,7 +2741,9 @@ class CircuitTab extends React.Component {
             this.setState({examplesError: error});
             return {ok: false, error};
         }
-        if (codeExample) {
+        // A Code handoff can choose its own execution target. For a wired
+        // launch, keep the example's authored circuit and firmware together.
+        if (codeExample && !opts?.requireWired) {
             this._galleryExampleRequest = request;
             const isCurrent = () => this._galleryExampleRequest === request && !opts?.signal?.aborted &&
                 opts?.isCurrent?.() !== false;
@@ -2865,6 +2876,9 @@ class CircuitTab extends React.Component {
                 (circuitFirmware ? cpu?.kind === wiredCpu : Boolean(exampleMachine));
             if (prepareWiredSource && !wiredBoot) throw new Error('The wired example bench could not be opened.');
             if (circuitFirmware && !wiredBoot) throw new Error(`This firmware requires a ${wiredCpu} circuit.`);
+            if (opts?.requireWired && ex.files?.rom && !wiredBoot && !wiredFirmware) {
+                throw new Error('This example has no available wired firmware route.');
+            }
             const microtronicPart = data.parts.find(item => item.kind === 'busch-microtronic');
             const kim1Part = data.parts.find(item => item.kind === 'kim-1');
             const kim1Tape = opts?.kim1Tape;
@@ -2983,6 +2997,7 @@ class CircuitTab extends React.Component {
                 }
             } catch (e) {
                 if (!isCurrent()) return cancelled;
+                if (opts?.requireWired) throw new Error(`Could not load wired firmware (${e.message})`);
                 console.warn('[brickwright] example ROM load failed', e);
                 mediaError = e.message;
             }
@@ -3015,7 +3030,9 @@ class CircuitTab extends React.Component {
             this.selectKim1(kim1Part || null);
             if (wiredMedia && opts?.keepCircuitView) wiredMedia = {...wiredMedia, keepCircuitView: true};
             let sourceAttachment;
-            const attachment = (circuitFirmware || prepareWiredSource) && new Promise((resolve, reject) => {
+            const waitForAttachment = circuitFirmware || prepareWiredSource ||
+                (opts?.requireWired && wiredMedia);
+            const attachment = waitForAttachment && new Promise((resolve, reject) => {
                 const signal = circuitFirmware?.taliRecoverySignal || opts?.signal;
                 let settled = false;
                 const settle = (error, accepted = true) => {

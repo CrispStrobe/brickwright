@@ -252,7 +252,9 @@ try{
  await save.saveAs(project);
  const zip=await JSZip.loadAsync(await readFile(project));
  const saved=JSON.parse(await zip.file(CAD_PROJECT_PATH).async('text'));
- assert.equal(saved.version,29);
+ // The model edge dimension stores the shape it was placed on (version 58), so a later change of the body is noticed.
+ assert.equal(saved.version,58);
+ assert.match(saved.drawings[2].edgeDimensions[0].shape,/^[0-9a-f]{16}$/);
  assert.deepEqual(saved.drawings[0].titleBlock,plateBlock);
  assert.equal(saved.drawings[1].titleBlock,undefined);
  assert.deepEqual(saved.drawings[2].titleBlock,assemblyBlock);

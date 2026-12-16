@@ -11,7 +11,7 @@
 // Framework-free: pure functions over text/JSON, no DOM, no fs (callers read
 // the bytes; these map shapes).
 
-import {newMachineConfig, validateMachineConfig} from './machine-config.js';
+import {EXECUTION_MODES, newMachineConfig, validateMachineConfig} from './machine-config.js';
 
 // ── DOSBox .conf ────────────────────────────────────────────────────────────
 //
@@ -108,7 +108,7 @@ function withoutComment(line) {
  * @param {string} text the contents of a dosbox.conf
  * @param {object} [opts]
  * @param {string} [opts.title] a title override (a .conf carries none)
- * @returns {object} a normalized functional machine config with a minted id
+ * @returns {object} a normalized machine config with a minted id
  */
 export function fromDosboxConf(text, opts = {}) {
     if (typeof text !== 'string') throw new Error('fromDosboxConf expects the conf text');
@@ -262,6 +262,10 @@ export function fromMediaManifest(manifest, opts = {}) {
     if (manifest == null || typeof manifest !== 'object' || Array.isArray(manifest)) {
         throw new Error('fromMediaManifest expects a parsed manifest object');
     }
+    const executionMode = Object.hasOwn(manifest, 'executionMode') ? manifest.executionMode : 'functional';
+    if (!EXECUTION_MODES.includes(executionMode)) {
+        throw new Error(`executionMode must be one of ${EXECUTION_MODES.join('|')}`);
+    }
     const base = opts.baseUrl ? String(opts.baseUrl).replace(/\/$/, '') + '/' : '';
     // A hosted manifest resolves paths on its origin. Pasted manifests can
     // still use application-root paths when they have no hosted base.
@@ -324,7 +328,9 @@ export function fromMediaManifest(manifest, opts = {}) {
     const programVariant = xtDos && manifest.program?.kind === 'dos' && XT_VARIANTS.get(manifest.program.variant);
     return newMachineConfig({
         title: manifest.title || manifest.machine || 'imported machine',
-        executionMode: 'functional',
+        executionMode,
+        circuit: manifest.circuit,
+        tags: manifest.tags,
         machine: manifest.machine || null,
         cpu: programVariant ? {...manifest.cpu, variant: programVariant} : manifest.cpu,
         nativeBlocks: manifest.nativeBlocks === undefined ? false : manifest.nativeBlocks,
