@@ -14,7 +14,7 @@ const consumers = new Map([
     ['cowgol', 'Cowgol']
 ]);
 
-export async function crispLibNativeInventory(directory) {
+export async function crispLibNativeInventory(directory, builds = {}) {
     const index = JSON.parse(await readFile(join(directory, 'index.json'), 'utf8'));
     const images = new Map();
     const circuits = new Map();
@@ -55,10 +55,26 @@ export async function crispLibNativeInventory(directory) {
         }
     }
 
+    for (const [id, build] of Object.entries(builds).sort()) {
+        for (const source of [build.sdk, build.compiler]) {
+            assert.match(source.repository, /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/);
+            assert.match(source.revision, /^[0-9a-f]{40}$/);
+        }
+        assert.ok(Object.keys(build.images).length, `No firmware images in build ${id}`);
+        for (const [path, sha256] of Object.entries(build.images)) {
+            const image = images.get(path);
+            assert.ok(image, `Built firmware is absent from the Circuit gallery: ${path}`);
+            assert.equal(image.sha256, sha256, `Stale native firmware build record: ${path}`);
+            assert.ok(!image.build, `Multiple native builds claimed for ${path}`);
+            image.build = id;
+        }
+    }
+
     return {
         schemaVersion: 1,
         assetBase: '../../examples/',
         installedSources: 'manifest.json#/sources',
+        builds: Object.fromEntries(Object.entries(builds).sort().map(([id, {images, ...details}]) => [id, details])),
         images: Object.fromEntries([...images].sort()),
         circuits: Object.fromEntries([...circuits].sort())
     };

@@ -44,11 +44,24 @@ test('native inventory tracks shared firmware, per-board wiring, and byte change
     assert.deepEqual(first.images[rom].routes.map(({board, circuit, restartCircuitOnStart}) =>
         [board, circuit, restartCircuitOnStart]), [['arduino-uno', uno, true], ['arduino-nano', nano, true]]);
     assert.notEqual(first.circuits[uno].sha256, first.circuits[nano].sha256);
+    const builds = {
+        avr: {
+            sdk: {repository: 'https://github.com/CrispStrobe/CrispLib', revision: '1'.repeat(40)},
+            compiler: {repository: 'https://github.com/CrispStrobe/ack', revision: '2'.repeat(40)},
+            images: {[rom]: first.images[rom].sha256}
+        }
+    };
+    const recorded = await crispLibNativeInventory(dir, builds);
+    assert.equal(recorded.images[rom].build, 'avr');
+    assert.deepEqual(recorded.builds.avr.compiler, builds.avr.compiler);
+    assert.equal(recorded.builds.avr.images, undefined);
+
     await writeFile(join(dir, rom), 'firmware B');
     const changed = await crispLibNativeInventory(dir);
     assert.equal(first.images[rom].bytes, changed.images[rom].bytes);
     assert.notEqual(first.images[rom].sha256, changed.images[rom].sha256);
     assert.deepEqual(first.circuits, changed.circuits);
+    await assert.rejects(crispLibNativeInventory(dir, builds), /Stale native firmware build record/);
 
     await writeFile(join(dir, 'index.json'), JSON.stringify([{...row, files: {...row.files, rom: '../outside.hex'}}]));
     await assert.rejects(crispLibNativeInventory(dir), /Invalid Circuit gallery asset path/);

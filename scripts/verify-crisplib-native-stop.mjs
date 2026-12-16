@@ -21,7 +21,7 @@ const i2cMarkers = {
     pcf8574: [0x40, 251], ds3231: [0xd0, 0, 0x12], bh1750: [0xb8, 0x10],
     as5600: [0x6c, 0x0c], ssd1306: [0x78, 0x40, 165], bmp280: [0xee, 0xf7]
 };
-const [platform, part, language] = process.argv.slice(2);
+const [platform, part, language, firmwarePath] = process.argv.slice(2);
 const i2cMarker = i2cMarkers[part];
 const spi = part === 'mcp3008';
 const servo = part === 'servo';
@@ -34,7 +34,7 @@ const z80 = platform === 'z80';
 const prefix = via ? 'via' : avr ? 'avr' : stc89 ? 'stc89' : microbit ? 'microbit-v2' : platform === 'stm32f030' ? 'stm32' : platform;
 assert.ok((avr || microbit || stc89 || via || z80 || stm32Kind || ['pico', 'pico2'].includes(platform)) && (i2cMarker || spi || servo) &&
     ['ack-basic', 'ack-pascal', 'crispbasic', 'cowgol', 'logo'].includes(language),
-    'Usage: node scripts/verify-crisplib-native-stop.mjs uno|nano|pico|pico2|stm32f030|stm32g030|microbit|stc89c52rc|eater6502|z80 DEVICE LANGUAGE');
+    'Usage: node scripts/verify-crisplib-native-stop.mjs uno|nano|pico|pico2|stm32f030|stm32g030|microbit|stc89c52rc|eater6502|z80 DEVICE LANGUAGE [FIRMWARE]');
 const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
 const catalog = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
 const suffix = !avr && language === 'ack-pascal' ? 'pascal' : language;
@@ -44,7 +44,7 @@ assert.ok(entry, id);
 const device = avr ? `arduino-${platform}` : platform;
 const file = avr ? entry.benches[device] : entry.files.circuit;
 const data = JSON.parse(await readFile(new URL(file, root), 'utf8'));
-const image = await readFile(new URL(entry.files.rom, root));
+const image = await readFile(firmwarePath || new URL(entry.files.rom, root));
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 const {board, netlistError} = Circuit.fromJSON(data);

@@ -17,7 +17,8 @@ assert.ok(['--stage-sdk', '--check', '--record'].includes(action) &&
     (action !== '--stage-sdk' || sdkPath), 'Use --stage-sdk PATH, --record or --check [PATH]');
 
 const inventoryPath = join(bundle, 'native-gallery.json');
-const inventory = json(await crispLibNativeInventory(join(gui, 'native-examples')));
+const builds = JSON.parse(await readFile(join(root, 'scripts/data/crisplib-native-builds.json'), 'utf8'));
+const inventory = json(await crispLibNativeInventory(join(gui, 'native-examples'), builds));
 if (action === '--check') {
     assert.ok(await readFile(inventoryPath, 'utf8') === inventory,
         'Stale CrispLib native gallery inventory. Run node scripts/package-crisplib-circuit.mjs --record.');

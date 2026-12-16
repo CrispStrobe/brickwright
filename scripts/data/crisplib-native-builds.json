@@ -1,0 +1,68 @@
+{
+  "ack-avr-9d377c8": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "69265e3e3f882c180358a4e981e421bd74b17e64"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "9d377c85326fb50e0194d81d3a62c42b79a94cb2"
+    },
+    "target": "atmega328p",
+    "recipes": [
+      "CrispLib/tools/build-atmega328p-ack-circuit.sh",
+      "ack/plat/atmega328p/probe-l293d.sh"
+    ],
+    "supportTools": {
+      "avr-gcc": "7.3.0"
+    },
+    "images": {
+      "crisplib-avr-as5600-stop/ack-basic.hex": "0c7ac4cb7754638568883f93b4e96e754b71ae61b740f48134eab00b8ee18225",
+      "crisplib-avr-as5600-stop/ack-pascal.hex": "53dec3e23542c12e2594eb1f35b32b9b8542276a3ecc61eabc95caf6cf45d81c",
+      "crisplib-avr-bh1750-stop/ack-basic.hex": "ab641c24fb5157869d62cdcdfdf197b5d107eb49bd5011c935a2350dc43c584c",
+      "crisplib-avr-bh1750-stop/ack-pascal.hex": "4374a0f59980b3b49e89dc8aa772c0a40fb3a58afb71c50ed7354ab540adbb52",
+      "crisplib-avr-bmp280-stop/ack-basic.hex": "06d18c0f3b2054c5c7c72e3c96f85ea7cb156a7d44af291d6f1fff1c7df279e7",
+      "crisplib-avr-bmp280-stop/ack-pascal.hex": "1f6310a3aa509f78d83c9924db74fbeef5bf23507b5242eaa2c9c73bd2037002",
+      "crisplib-avr-ds3231-stop/ack-basic.hex": "bfd0d9efec4fe0d7d7110c99abd8629c7e516e856d59dc3870b3868f89550bbf",
+      "crisplib-avr-ds3231-stop/ack-pascal.hex": "e4f454e43fcc69f9b76cb87cc3cfed12748e38fbf5be6d454b446e1a45f03550",
+      "crisplib-avr-l293d/ack-basic.hex": "43589f16a1d0798cb40c88563df9e6aafec7c5acd40b643c2aacc2d18dcfe1b9",
+      "crisplib-avr-l293d/ack-pascal.hex": "435543a2ecb9d5b920f5ff2f7f818231b71148160567217e4a2dd5ece2422c62",
+      "crisplib-avr-mcp3008-stop/ack-basic.hex": "241c84a892e423eeca1a9530f74794438c3129d07394b53bda73527ad65fdf86",
+      "crisplib-avr-mcp3008-stop/ack-pascal.hex": "6cd1491b261cb30b5641747fadebc5cb62662a9128fe91d87f83fdfcbcc3c1c4",
+      "crisplib-avr-pcf8574-stop/ack-basic.hex": "1cbd3044bc7beda0d22bf18a7cbed93f8672eec83a35823896dd64a96c2e5350",
+      "crisplib-avr-pcf8574-stop/ack-pascal.hex": "5e7825abb7899a98c0a0f62d84ce7bf5d08360c68c86a8ce99ef95ff3b8d76b5",
+      "crisplib-avr-servo-stop/ack-basic.hex": "09db62db4161334e8bfdf5ec51d1d376aaf999869ea2d637da2ebf90915034de",
+      "crisplib-avr-servo-stop/ack-pascal.hex": "6aaa168ff50039bcba8c06db3d5685d1202dbe9ccad31c60ca8ed4227332f006",
+      "crisplib-avr-ssd1306-stop/ack-basic.hex": "9929fa3958f2b853387f4f748680d0780d3f044598c19bcd4d60bee33f7fca63",
+      "crisplib-avr-ssd1306-stop/ack-pascal.hex": "13ffca2888aa316ff5ce94cc52cc00a96dc7c08f6f46065ce275f60a03d3d82a"
+    }
+  },
+  "crisplogo-mcs51-2a9b9cc": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "69265e3e3f882c180358a4e981e421bd74b17e64"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/CrispLogo",
+      "revision": "2a9b9ccd0935401f4ec0e994d11b7b19f9901b03"
+    },
+    "target": "stc89c52rc",
+    "recipes": [
+      "CrispLib/tools/build-stc89-circuit.sh"
+    ],
+    "supportTools": {
+      "sdcc": "4.2.0 #13081"
+    },
+    "images": {
+      "crisplib-stc89-as5600-stop/logo.ihx": "f1ceb9931fc02e5ca4e3b7b162ee099562fa86996f75ed32fe914314eeef4bd9",
+      "crisplib-stc89-bh1750-stop/logo.ihx": "3468afb22e25bda2a169df88206efc28a22c3accacaedfaf7e207975de8d5bf9",
+      "crisplib-stc89-bmp280-stop/logo.ihx": "0884831f1ecce61d4de250d3941a90b0241c09b7ce703cd64c8fd4ca1cbf9273",
+      "crisplib-stc89-ds3231-stop/logo.ihx": "5a84be011b042dc2af26cba864671670c805268c952913bed3ea14ef5f72f340",
+      "crisplib-stc89-gpio-motor/logo.ihx": "847eec831ab0fbe7abd6a2cfbcf1f0427af3f45d6c5c21a916c7a84eacb37e72",
+      "crisplib-stc89-mcp3008-stop/logo.ihx": "d75312487669000b1e1eb87524b7c2af167b60906b5eeba66bc9ce76e4e482f4",
+      "crisplib-stc89-pcf8574-stop/logo.ihx": "65127d3fa4d735e0b2a7be09bf90de74daadebe744cc14e23f1dd5f13b0aae44",
+      "crisplib-stc89-servo-stop/logo.ihx": "986795d55c32fd450e393c2bb7ff4f489792a39091173baaeff6922b53cfdd6f",
+      "crisplib-stc89-ssd1306-stop/logo.ihx": "de11d07d08e9a9b06c91abca7325c2d832cada78057a346b68a71211ff92db44"
+    }
+  }
+}

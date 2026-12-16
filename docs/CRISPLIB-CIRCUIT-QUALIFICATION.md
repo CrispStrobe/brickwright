@@ -804,7 +804,9 @@ bridge released within 4.1 ms of the simulated timer fault.
 | CrispLogo | 11,082 | 1,274 | `ce2c5934e1ea34798d1d8fe075d1397e9b8c2436d4d5383d8c637f4538d84bb0` |
 | Cowgol | 2,678 | 1,130 | `2cc071a68e974fc64f780bdfedb723d88331a5f86c89b2c43c92326ddfa85170` |
 
-Those three builds used AVR GCC 9.5.0. Both ACK images use the
+Those three builds used AVR GCC 9.5.0. The current ACK images and
+measurements are in the [native compiler rebuild record](#native-compiler-rebuilds-for-stop-and-motor-examples).
+The initial ACK images used the
 ATmega328P reset and fixture runtime from ACK `5f3747592` and the named
 CrispLib functions from `25438d1`. Both passed two cold boots and the same
 wired motor and Timer 1 fault tests on Uno R3 and classic Nano. The
@@ -3481,7 +3483,10 @@ compiler, and simulator revisions.
 
 This inventory covers 2,070 firmware images, 382 schematic files, and
 2,350 board-and-example routes, including all 400 native Stop choices.
-Native compiler build receipts are tracked separately for rebuilt images.
+A rebuilt image's `build` points into `builds` for its CrispLib and
+compiler revisions and recipe. The package check compares the artifact
+hashes with the [native build records](../scripts/data/crisplib-native-builds.json).
+Images without a record still carry their artifact hash and gallery routes.
 
 Run `node scripts/package-crisplib-circuit.mjs --check` to verify the
 record against the catalog and payload bytes. After an intentional
@@ -3505,3 +3510,49 @@ Both public deployments reported build `6e8f065` from 15 November.
 Hosted replay of the current package remains pending.
 [Vercel build metadata](https://brickwright.vercel.app/brickwright-build.json)
 [GitHub Pages build metadata](https://crispstrobe.github.io/brickwright/brickwright-build.json)
+
+## Native compiler rebuilds for Stop and motor examples
+
+The rebuilt gallery batch uses CrispLib `69265e3`, ACK `9d377c8`,
+and CrispLogo `2a9b9cc`. The builds used AVR GCC 7.3.0 for the
+BMP280 compensation helper and SDCC 4.2.0 for the STC89 images.
+[ACK source](https://github.com/CrispStrobe/ack/tree/9d377c85326fb50e0194d81d3a62c42b79a94cb2/plat/atmega328p) ·
+[CrispLogo source](https://github.com/CrispStrobe/CrispLogo/tree/2a9b9ccd0935401f4ec0e994d11b7b19f9901b03)
+
+| Boards and languages | Qualified examples | Images | Wired replays |
+| --- | --- | ---: | ---: |
+| Uno R3 and classic Nano, ACK EM BASIC and ACK Pascal | Eight Stop cards and L293D motor control | 18 | 36 |
+| STC89C52RC, CrispLogo | Eight Stop cards and the combined GPIO and motor workbench | 9 | 9 |
+
+The eight Stop devices are PCF8574, DS3231, MCP3008, BH1750, AS5600,
+SSD1306, BMP280, and servo. Each replay stopped during device activity,
+checked output release and the paused clock, then started the same
+schematic again. The Uno and Nano motor replays checked two cold
+boots, forward and reverse motion, braking, and enable release within
+8.49 ms of a Timer 1 fault. The STC89 motor workbench checked LED
+current, motor direction, and the held-button case. The runs used
+bw-board `fd54331`, bw-circuit-ui `dc30669`, and the repository's
+8051 WASM or the installed avr8js pin `feea84c`.
+
+Seventeen of the 27 firmware images reproduced the shipped bytes.
+Eight ACK Pascal Stop images and both ACK L293D images changed and
+were replaced after wired verification. The build references apply
+to the named gallery images and their fixture runtimes.
+
+With the native compilers built, set `ACK_AVR_SOURCE` to the ACK
+checkout, `ACK_AVR_OBJ` to its EM22 and AVR build directory, and
+`LOGOC` to the CrispLogo host compiler. From CrispLib, build the
+Stop image for the device you want to test.
+
+```sh
+tools/build-atmega328p-ack-circuit.sh ssd1306-stop /tmp/avr-ssd1306
+LOGOC="$LOGOC" tools/build-stc89-circuit.sh /tmp/stc89-ssd1306 ssd1306-stop
+```
+
+From Brickwright, pass the candidate firmware to replay it against
+the gallery schematic before replacing any shipped images.
+
+```sh
+node scripts/verify-crisplib-native-stop.mjs nano ssd1306 ack-pascal /tmp/avr-ssd1306/ack-pascal.hex
+node scripts/verify-crisplib-native-stop.mjs stc89c52rc ssd1306 logo /tmp/stc89-ssd1306/logo/ssd1306.ihx
+```
