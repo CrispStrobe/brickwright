@@ -3926,3 +3926,42 @@ node scripts/verify-crisplib-spi-sensors-firmware.mjs /tmp/f030/spi-sensors/logo
 node scripts/verify-crisplib-native-stop.mjs stm32g030 servo logo /tmp/g030/servo-stop/logo.bin
 node scripts/verify-crisplib-i2c-recovery.mjs stm32f030 logo /tmp/f030/pcf8574/logo.bin
 ```
+
+## Complete CrispLogo device rebuilds for Pico and Pico 2
+
+The 92 gallery images use CrispLogo main `c45a2d4` with compact C89
+`forever`, CrispLib `156e452`, ARM GCC 13.2.1, Pico SDK `a1438df`,
+and picotool 2.2.0. All images were replaced after replay.
+[Per-image compiler, SDK and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Board | Images | Wired gallery routes | Format | Flash span |
+| --- | ---: | ---: | --- | ---: |
+| Pico RP2040 | 46 | 47 | UF2 | 27,904–42,496 bytes |
+| Pico 2 RP2350 | 46 | 47 | ELF | 27,740–42,284 bytes |
+
+The RP2040 UF2 files passed their block-order, chip family, boot stage
+CRC, and reset-vector checks. The RP2350 ELF files passed the
+gallery's ARM Thumb entry and `IMAGE_DEF` checks. Every file-backed
+load segment fits within the Pico 2 flash map. The flash spans above
+measure the mapped firmware rather than the container sizes.
+
+The CrispLib builder accepts `CRISPLIB_LOGO_ONLY=1` for stock Logo lessons
+and sends stable source filenames to the compiler. An L293D control
+for each board reproduced the same image in a fresh CMake build as in
+the reused build directory. The Pico L293D default build and Logo-only
+build also produced identical Logo firmware. CrispBASIC source-override
+controls reproduced the existing gallery bytes on both boards.
+
+The wired replays used bw-board `fd54331`, bw-circuit-ui `dc30669`,
+rp2040js 1.3.3 on Pico, and LabWired `2edfa4d6` on Pico 2. They
+checked the board-specific schematics, including displays, keypad,
+motor, servo, and standalone and combined bus devices. On each board
+they checked Stop and restart on eight continuous device cards and
+PCF8574 recovery through the separate held-line schematic.
+
+```sh
+node scripts/verify-crisplib-l293d-firmware.mjs /tmp/pico/l293d/logo.uf2 pico
+node scripts/verify-crisplib-pico-spi-devices.mjs max7219 /tmp/pico2/max7219/logo.elf
+node scripts/verify-crisplib-native-stop.mjs pico2 servo logo /tmp/pico2/servo-stop/logo.elf
+node scripts/verify-crisplib-i2c-recovery.mjs pico logo /tmp/pico/pcf8574/logo.uf2
+```
