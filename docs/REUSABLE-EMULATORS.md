@@ -348,6 +348,11 @@ backends export the ATA master from a paused guest with an idle drive.
 WASM accelerates eligible 32-bit code. The interpreter remains the default.
 [Portable 386 WASM and export usage](https://github.com/CrispStrobe/bw-board/blob/da4e0058a024a069aeecfa9913f4cae11af371a1/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.24 shows actual WASM steps and batches in **Execution statistics**
+below the 386 screen. The CLI's `--report FILE` records the execution mode,
+WASM counters, elapsed simulated time, wall time and ratio to real time.
+[Portable 386 measurements](https://github.com/CrispStrobe/bw-board/blob/726187fc2755c31db993079b88c4e0a7e5256134/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
