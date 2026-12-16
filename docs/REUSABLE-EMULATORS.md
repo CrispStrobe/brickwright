@@ -17,6 +17,7 @@ The Media Lab supplies versioned media manifests and source provenance.
 | 4 | CARDIAC, MCS-48/8049 with Kosmos CP1, and TMS1600 with Busch Microtronic | Small standalone trainers. Provide program loading and stepping in the CLI and the corresponding card tray, keypad or display in an embeddable player. Keep optional firmware packages separate. |
 | 5 | Circuit engines and device models in bw-board, with board authoring in bw-circuit-ui | CLI for circuit validation, simulation and signal capture, plus an embeddable editor. Start with shared VIA, ACIA, UART, video and timer devices. Keep circuit-owned clocks and buses in the wired API. |
 | 6 | RV32 core and machine, UART, interrupts, timer and virtual block device | Deterministic execution API and serial CLI using a bare-metal fixture. Add a Linux serial/disk profile once its separate guest-image contract passes. |
+| Later | Game Boy and Game Boy Color candidate | Qualify DMG first and CGB second using the [Game Boy integration roadmap](../notes/game-boy-integration.md). |
 | Later | AVR, 8051/STC, RP2040, ESP8266 and LabWired adapters | Publish a stable adapter contract over the existing suppliers. Record each supplied engine and firmware license. Take NES and Amiga through their own supplier qualification before advertising reusable targets. |
 
 Keep a CPU-only package distinct from complete computers. Publishing a CPU

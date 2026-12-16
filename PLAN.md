@@ -63,6 +63,19 @@ Rules for this file (read before editing):
 - EMBED-10: repeat x86 timing comparisons on a quiet host and add TOPBENCH and Whetstone before changing the default runtime.
   *Done when:* repeated FreeDOS, TOPBENCH and Whetstone runs agree on guest outcomes with valid baseline and candidate comparisons.
 
+## Game Boy integration — [notes](notes/game-boy-integration.md), [emulator packaging](docs/REUSABLE-EMULATORS.md)
+
+- GB-1: qualify a pinned DMG core in reusable native and WASM packages, with fast startup and audited replacement firmware.
+  *Done when:* the same authored ROM has matching native and WASM receipts for both documented boot modes and the artifact manifest has complete provenance.
+- GB-2: wire cartridge loading, Controller widgets and the machine debugger for DMG.
+  *Done when:* Media Lab and local cartridges load, play, hit a breakpoint, step, stop and switch cleanly in headless Chromium and one desktop package.
+- GB-3: qualify a named CGB revision and its DMG compatibility mode with Mooneye and Acid2.
+  *Done when:* checked-in DMG and CGB model/boot matrices record passing native and WASM receipts for each advertised capability and explicit exclusions.
+- GB-4: add RGBDS ASM and GBDK C cartridges, then qualify each generated-C authoring profile separately.
+  *Done when:* each advertised route builds an authored ROM and demonstrates display, input and sound in Controller with route-specific regression coverage.
+- GB-5: qualify native GBA as a separate ARM/Thumb machine, BIOS and cartridge lane.
+  *Done when:* the approved supplier package and independently tested boot modes run an authored ARM/Thumb cartridge in Controller with native and WASM evidence.
+
 ## Native graphical applications, NES/Amiga, LLVM/WASM — [notes](notes/native-apps.md)
 
 - Land integration PR #2759 (CrispLib breadboard fixtures, external-ROM and matrix references, Electron CPC census).
