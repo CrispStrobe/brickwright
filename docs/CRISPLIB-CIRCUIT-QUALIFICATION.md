@@ -4078,3 +4078,40 @@ node scripts/verify-crisplib-stm32-i2c-device.mjs stm32g030 hd44780 /tmp/g030/hd
 node scripts/verify-crisplib-native-stop.mjs stm32g030 bmp280 cowgol /tmp/g030/bmp280-stop/cowgol.bin
 node scripts/verify-crisplib-i2c-recovery.mjs stm32f030 cowgol /tmp/f030/pcf8574/cowgol.bin
 ```
+
+## Complete Cowgol device rebuilds for Pico and Pico 2
+
+All 92 images use Cowgol master `c73d0ef`, its Cgen bootstrap built
+with GCC 13.3.0, and CrispLib `f56910b`. The target tools are Arm GNU
+GCC 13.2.1, objcopy 2.42, Pico SDK `a1438df`, and picotool 2.2.0.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Target | Images | Wired gallery routes | Format | Flash span | File size |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Pico RP2040 | 46 | 47 | UF2 | 16,384–19,712 bytes | 32,768–39,424 bytes |
+| Pico 2 RP2350 | 46 | 47 | Arm ELF | 15,736–19,220 bytes | 44,620–50,428 bytes |
+
+Pico UF2 blocks target RP2040 flash from `0x10000000`. The stage-two
+boot checksum, initial stack pointer at `0x20042000`, and Thumb reset
+address pass validation. Pico 2 ELFs have an Arm executable entry
+point in the flash segment and a valid RP2350 IMAGE_DEF. File-backed
+segments fit within 4 MiB of flash, and RAM segments fit within the
+RP2350 SRAM map. Compared with the previous gallery bytes,
+38 Pico images and 38 Pico 2 images changed.
+
+For each board, the L293D, HD44780, PCF8574, and PCF8574 Stop
+binaries matched between builds with fresh and reused SDK build
+directories. The default HD44780 build produced all five firmware
+variants on both boards and reproduced the Cowgol-only output.
+CrispBASIC PCF8574 source overrides reproduced the previous gallery
+bytes. The wired replays use bw-board `fd54331`, bw-circuit-ui
+`dc30669`, and LabWired `2edfa4d6` for Pico 2. They cover GPIO, motors,
+displays, keypad, sensors, eight continuous device Stop examples and
+the separate PCF8574 recovery route on each board.
+
+```sh
+node scripts/verify-crisplib-l293d-firmware.mjs /tmp/pico/l293d/cowgol.uf2 pico
+node scripts/verify-crisplib-pico-i2c-device.mjs hd44780 /tmp/pico2/hd44780/cowgol.elf cold-boot-1
+node scripts/verify-crisplib-native-stop.mjs pico2 bmp280 cowgol /tmp/pico2/bmp280-stop/cowgol.elf
+node scripts/verify-crisplib-i2c-recovery.mjs pico cowgol /tmp/pico/pcf8574/cowgol.uf2
+```

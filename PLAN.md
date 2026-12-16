@@ -166,8 +166,10 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-cowgol-device-rebuilds-for-uno-nano-and-stc89).
 - [x] Rebuild the 92 Cowgol gallery images for STM32F030 and STM32G030. Verify 94 wired routes, including Stop and I²C recovery, and record build revisions, flash and RAM limits, reset vectors, and image hashes.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-cowgol-device-rebuilds-for-stm32f030-and-stm32g030).
-- Rebuild the 92 Cowgol gallery images for Pico and Pico 2.
-  *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record compiler, SDK, target tools, hashes, the Pico UF2 boot layout, and the Pico 2 ELF load and entry addresses.
+- [x] Rebuild the 92 Cowgol gallery images for Pico and Pico 2. Verify 94 wired routes, including Stop and I²C recovery, the Pico UF2 boot layout, and the Pico 2 ELF load and entry addresses. Record build revisions and hashes.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-cowgol-device-rebuilds-for-pico-and-pico-2).
+- Rebuild the 92 Cowgol gallery images for micro:bit V2 and Z80 CP/M.
+  *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record compiler, SDK, target tools, image hashes, the nRF52833 reset vector, and the Z80 load bounds and I/O port map.
 - Qualify the separate two-panel MAX7219 example on Uno/Nano.
   *Done when:* [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814)'s schematic and firmware run on both chips and show the expected contents on both displays.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).

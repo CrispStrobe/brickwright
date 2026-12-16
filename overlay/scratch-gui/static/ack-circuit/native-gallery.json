@@ -71,6 +71,48 @@
         "Cgen bootstrap GCC": "13.3.0"
       }
     },
+    "cowgol-c73d0ef-rp2040": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "f56910ba803465c95eca84abced3f1427c1bbc54"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/cowgol",
+        "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+      },
+      "target": "rp2040",
+      "recipes": [
+        "CrispLib/tools/build-pico-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1",
+        "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+        "picotool": "2.2.0",
+        "arm-none-eabi-objcopy": "2.42",
+        "Cgen bootstrap GCC": "13.3.0"
+      }
+    },
+    "cowgol-c73d0ef-rp2350": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "f56910ba803465c95eca84abced3f1427c1bbc54"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/cowgol",
+        "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+      },
+      "target": "rp2350",
+      "recipes": [
+        "CrispLib/tools/build-pico-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1",
+        "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+        "picotool": "2.2.0",
+        "arm-none-eabi-objcopy": "2.42",
+        "Cgen bootstrap GCC": "13.3.0"
+      }
+    },
     "cowgol-c73d0ef-stc89c52rc": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -8451,7 +8493,7 @@
     },
     "crisplib-pico-74hc165/cowgol.uf2": {
       "bytes": 32768,
-      "sha256": "6fde78a3dfe4695310adc6905706cbf1fe48e8eae115b55322a9323754451e50",
+      "sha256": "bd925c21e904bb8f9a2c6ee1e259f0936bd82fecb6a280ac540d8e14e33d133b",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -8459,7 +8501,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-74hc165/crispbasic.uf2": {
       "bytes": 32256,
@@ -8513,7 +8556,7 @@
     },
     "crisplib-pico-74hc595/cowgol.uf2": {
       "bytes": 32768,
-      "sha256": "8563f3e7c6978b08c9967c4a18032cdf47002d0ae2fb2de74e4aee82bf92a02e",
+      "sha256": "abeefa8cf6486821de91b15ea29c41a20ab428589a3810fda8f32cf70f4043b6",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -8521,7 +8564,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-74hc595/crispbasic.uf2": {
       "bytes": 32768,
@@ -8585,7 +8629,8 @@
           "circuit": "crisplib-pico-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-as5600-stop/crispbasic.uf2": {
       "bytes": 34816,
@@ -8642,7 +8687,7 @@
     },
     "crisplib-pico-as5600/cowgol.uf2": {
       "bytes": 35328,
-      "sha256": "8444ac7ed08c9a77095da501f5fc3e4532843159a9e2bedd9905c07065cacc68",
+      "sha256": "919162b7bc9b2ba8fbd1e14c17c0216928e48e17283d398c630490507e781eb6",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -8650,7 +8695,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-as5600/crispbasic.uf2": {
       "bytes": 34816,
@@ -8704,7 +8750,7 @@
     },
     "crisplib-pico-at24c02/cowgol.uf2": {
       "bytes": 35328,
-      "sha256": "9820033d656f78604174c8c5ffae089b257ab183d15b92b78749d64f200e3c66",
+      "sha256": "f6236005b1fb0dfe6cb16ee0d60ce4b67445da7a6e7c2f0509edd18aa1adfc38",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -8712,7 +8758,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-at24c02/crispbasic.uf2": {
       "bytes": 34816,
@@ -8776,7 +8823,8 @@
           "circuit": "crisplib-pico-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-bh1750-stop/crispbasic.uf2": {
       "bytes": 34816,
@@ -8833,7 +8881,7 @@
     },
     "crisplib-pico-bh1750/cowgol.uf2": {
       "bytes": 35328,
-      "sha256": "c41eff6f9ca6ef3b4163164e502dc121c33c0fac96963847393bd206e2638f8c",
+      "sha256": "a19744c70000c099e01aca2952b6f470e019d796531fafdb26d730a44b3c4671",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -8841,7 +8889,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-bh1750/crispbasic.uf2": {
       "bytes": 35328,
@@ -8905,7 +8954,8 @@
           "circuit": "crisplib-pico-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-bmp280-stop/crispbasic.uf2": {
       "bytes": 34816,
@@ -8962,7 +9012,7 @@
     },
     "crisplib-pico-bmp280/cowgol.uf2": {
       "bytes": 35840,
-      "sha256": "c6f25756647955d6bb1b745bcbffc6225f9afdf4eb62fbf60407a9033f9b32f9",
+      "sha256": "eb247a99c6a92493d76791c33e2a9556a7edc31712dfaa7f8ff48c94f625d413",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -8970,7 +9020,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-bmp280/crispbasic.uf2": {
       "bytes": 35328,
@@ -9024,7 +9075,7 @@
     },
     "crisplib-pico-button-led/cowgol.uf2": {
       "bytes": 33792,
-      "sha256": "56266a3d779b10dd6ba49f1fd5f0e96716462e86de5d39aecc829cd4563c9e73",
+      "sha256": "ac737470225b9a306bc23e88b67eda07183f7b0a908a086068caebb9288e8cd6",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9032,7 +9083,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-button-led/crispbasic.uf2": {
       "bytes": 33280,
@@ -9096,7 +9148,8 @@
           "circuit": "crisplib-pico-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-ds3231-stop/crispbasic.uf2": {
       "bytes": 34816,
@@ -9153,7 +9206,7 @@
     },
     "crisplib-pico-ds3231/cowgol.uf2": {
       "bytes": 35328,
-      "sha256": "9d9e259406bb17ea97dc7e25ef77f9ad7d18ed5379ec23734658541fda155a45",
+      "sha256": "db17f2f05e4b17dc8633fe71f26436b0ce7031c859214227be579751fe9f0e74",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9161,7 +9214,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-ds3231/crispbasic.uf2": {
       "bytes": 34816,
@@ -9215,7 +9269,7 @@
     },
     "crisplib-pico-gpio-input/cowgol.uf2": {
       "bytes": 33280,
-      "sha256": "8d19824b8cacea61e8ed310132a9a8ff5e7fd4a4744adec765e33d8238a735f0",
+      "sha256": "a8b0d2f2a83a6729c24411f260d0d74603de917f218a4755cc1fe4133b4d7aa6",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9223,7 +9277,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-gpio-input/crispbasic.uf2": {
       "bytes": 32768,
@@ -9277,7 +9332,7 @@
     },
     "crisplib-pico-gpio-motor/cowgol.uf2": {
       "bytes": 35840,
-      "sha256": "e7be92765adeceeeb599e2733c7c16f9c28bf781043a0af41b6bb33e80ddec37",
+      "sha256": "9f84046750101d69d4ccbfb3bd0d263582441b1414420f1b51fdd8ec1113ddc8",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9285,7 +9340,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-gpio-motor/crispbasic.uf2": {
       "bytes": 34816,
@@ -9339,7 +9395,7 @@
     },
     "crisplib-pico-gpio-output/cowgol.uf2": {
       "bytes": 32768,
-      "sha256": "b2a884b4b8f44a40002a03d00d7e1af292d7b6a50765cbffdd854d2198cedbb2",
+      "sha256": "5651f305fdebaaf5f0a9c320fd4dda6713758197de3dc8fe36bd01fb096318ed",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9347,7 +9403,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-gpio-output/crispbasic.uf2": {
       "bytes": 32768,
@@ -9401,7 +9458,7 @@
     },
     "crisplib-pico-gpio-peripherals/cowgol.uf2": {
       "bytes": 34816,
-      "sha256": "888068bee8e3b6819b8febd3d2667b9223019ef56ea4fb3d358f8eea57566936",
+      "sha256": "82af1e01a9c4d6921a182c21baabbee0d68da6f8b12d609c0554be8bdbfe4bab",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9409,7 +9466,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-gpio-peripherals/crispbasic.uf2": {
       "bytes": 33792,
@@ -9463,7 +9521,7 @@
     },
     "crisplib-pico-gpio/cowgol.uf2": {
       "bytes": 33792,
-      "sha256": "d1c95ac47f9e1b7e36d414b9bfa622f0cfe68acb151163c985cce420834008d8",
+      "sha256": "3a86ad35a584f466d857da974ce7fb08dc1efcc124029dce2aacf310a7063145",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9471,7 +9529,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-gpio/crispbasic.uf2": {
       "bytes": 33280,
@@ -9525,7 +9584,7 @@
     },
     "crisplib-pico-hd44780/cowgol.uf2": {
       "bytes": 36352,
-      "sha256": "dc83ce3ab79ac366b82ff76ee3b5dee568d76f538a5e9208e8bc39db6b3ae218",
+      "sha256": "ac7c502b6a42912760d9c696cc9d1a41c2009c604e238490d33439a67002c2b4",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9533,7 +9592,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-hd44780/crispbasic.uf2": {
       "bytes": 35840,
@@ -9588,7 +9648,7 @@
     },
     "crisplib-pico-i2c-peripherals/cowgol.uf2": {
       "bytes": 36864,
-      "sha256": "07bb8241ce40d3e835356063826f209a6c6ca8b9c7a93b196eeb46790524bc41",
+      "sha256": "a4b359bb317578dba81e3bada92a9b20211597132e7308fa18671de2d324707f",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9597,7 +9657,8 @@
           "circuit": "crisplib-pico-i2c-peripherals/circuit.json",
           "firmwareChip": "rp2040"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-i2c-peripherals/crispbasic.uf2": {
       "bytes": 36864,
@@ -9654,7 +9715,7 @@
     },
     "crisplib-pico-ina219/cowgol.uf2": {
       "bytes": 35840,
-      "sha256": "1cbb0ab259bbfce3e0eddf0baa1d5b3aba5e34e0926d5bdcf8e09ca5e6a97d8a",
+      "sha256": "366a20ce11842e1e47ba559549f60daa99525c38d6bc540861d3c5dfc10f3c00",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9662,7 +9723,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-ina219/crispbasic.uf2": {
       "bytes": 35328,
@@ -9716,7 +9778,7 @@
     },
     "crisplib-pico-keypad/cowgol.uf2": {
       "bytes": 32768,
-      "sha256": "06cf19e6fa5571ba2aeee8f415b4f3c6d7390682a2478d292c700caa96392f5e",
+      "sha256": "fb4f1422311d80b29a85081ef6fa0f21fbe17e4d878d830c9d30f5caa562356c",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9724,7 +9786,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-keypad/crispbasic.uf2": {
       "bytes": 32768,
@@ -9777,8 +9840,8 @@
       ]
     },
     "crisplib-pico-l293d/cowgol.uf2": {
-      "bytes": 30720,
-      "sha256": "a897588c19c5319001e73d47950717e162f5a38017d309259bf9a53f67735fcc",
+      "bytes": 33280,
+      "sha256": "63f56d9712dea599d42ac53dff0fe7f30b725e0274eac1a576c6be6a0d78eeb1",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9786,7 +9849,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-l293d/crispbasic.uf2": {
       "bytes": 33280,
@@ -9839,8 +9903,8 @@
       ]
     },
     "crisplib-pico-lcd20/cowgol.uf2": {
-      "bytes": 34304,
-      "sha256": "b327488c895706159276adbf7f64ceb88b20ea18e6cb42fe27240a49b2577596",
+      "bytes": 36352,
+      "sha256": "26154c8b22e541520bbefe2f1a9a8237bdb02d1cfac2d5a0b502a70e7230023e",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9848,7 +9912,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-lcd20/crispbasic.uf2": {
       "bytes": 35840,
@@ -9902,7 +9967,7 @@
     },
     "crisplib-pico-max7219/cowgol.uf2": {
       "bytes": 33792,
-      "sha256": "4c297882175d111ddcf59eb719991b3dd96fa7b4830f83d6c7dc7e014aafa7ec",
+      "sha256": "687a6967392d30e4bbde4a1d8990437d4a643cc087ccceaf30516da54f976ab3",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -9910,7 +9975,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-max7219/crispbasic.uf2": {
       "bytes": 32768,
@@ -9974,7 +10040,8 @@
           "circuit": "crisplib-pico-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-mcp3008-stop/crispbasic.uf2": {
       "bytes": 32768,
@@ -10031,7 +10098,7 @@
     },
     "crisplib-pico-mcp3008/cowgol.uf2": {
       "bytes": 33280,
-      "sha256": "63bdc29ea239949ba730e45d000265b9075d298128ab879dafbaa5b7a3057dca",
+      "sha256": "d68b739cb41b2d8adc1b03501df9c0402288c11dd5f7ef9077f2cadb3458b3b8",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10039,7 +10106,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-mcp3008/crispbasic.uf2": {
       "bytes": 32768,
@@ -10093,7 +10161,7 @@
     },
     "crisplib-pico-mcp4725/cowgol.uf2": {
       "bytes": 35328,
-      "sha256": "39a07265f57b16306854985f5f897b06522b58c44930ad7ea5b5495d0215c7bc",
+      "sha256": "66fc2eb6fb115f6104df0cf419d50a6668b24129aa0b5d1d610e154f2aea43b0",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10101,7 +10169,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-mcp4725/crispbasic.uf2": {
       "bytes": 34816,
@@ -10155,7 +10224,7 @@
     },
     "crisplib-pico-mpu6050/cowgol.uf2": {
       "bytes": 35840,
-      "sha256": "63b1a7bc8bd34754d670095241f1eaa152591f389a3c11076e326b684c2438dc",
+      "sha256": "f7b4e15f0d486a8ce4a2884df6c1f3100f89944ee02ea2e2235d3ddc3dea8d69",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10163,7 +10232,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-mpu6050/crispbasic.uf2": {
       "bytes": 35328,
@@ -10217,7 +10287,7 @@
     },
     "crisplib-pico-oled-text/cowgol.uf2": {
       "bytes": 39424,
-      "sha256": "a4124b68cf5ddb9af52a10c670994ecc6c06b7731c4eb210a05265ada6afc411",
+      "sha256": "dd3b6e94f92e49d686969725e96ddc7ac92b5cbbc1d91b97dd49535081df07fd",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10225,7 +10295,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-oled-text/crispbasic.uf2": {
       "bytes": 38912,
@@ -10289,7 +10360,8 @@
           "circuit": "crisplib-pico-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-pcf8574-stop/crispbasic.uf2": {
       "bytes": 34816,
@@ -10351,7 +10423,7 @@
     },
     "crisplib-pico-pcf8574/cowgol.uf2": {
       "bytes": 35328,
-      "sha256": "e1863181ba898178bb730049b842f94b5c93582d57b5dd518b58d86c1c15c2d5",
+      "sha256": "464cf8030ee8dad5a588f29c41f0ee4dbaabfddde82f575ce0566de734243a0a",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10364,7 +10436,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-pcf8574/crispbasic.uf2": {
       "bytes": 34816,
@@ -10433,7 +10506,7 @@
     },
     "crisplib-pico-pwm-stop/cowgol.uf2": {
       "bytes": 33280,
-      "sha256": "1886467690eb370ee8dd5d3eab215c2334c5df4d8d4781c5b330dfb08bb7cc67",
+      "sha256": "77bf6904a90b0f13c935e7847e6c9b736259d472fc1c997f0073b992350163f3",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10441,7 +10514,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-pwm-stop/crispbasic.uf2": {
       "bytes": 32768,
@@ -10495,7 +10569,7 @@
     },
     "crisplib-pico-pwm/cowgol.uf2": {
       "bytes": 32768,
-      "sha256": "7ebca75f6accf8d505dcdb0fa9bafa26e9990b920cff3bfed1eaeef2b96e5552",
+      "sha256": "bcb70e5f6bc279c7c74f0e3338eab30fbcffe6c9ccb179f886ada36d54fcf630",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10503,7 +10577,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-pwm/crispbasic.uf2": {
       "bytes": 32768,
@@ -10558,7 +10633,7 @@
     },
     "crisplib-pico-sensor-snapshots/cowgol.uf2": {
       "bytes": 39424,
-      "sha256": "02682eb5fc98d9b8985591852bfc361559c04b32ae5def780fd2a57a1b4e7c0e",
+      "sha256": "57d950cea49bbb0166d0465fbf4c1be54ccb2c5c51ba859f9093e931c3192c64",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10567,7 +10642,8 @@
           "circuit": "crisplib-pico-sensor-snapshots/circuit.json",
           "firmwareChip": "rp2040"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-sensor-snapshots/crispbasic.uf2": {
       "bytes": 37888,
@@ -10634,7 +10710,8 @@
           "circuit": "crisplib-pico-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-servo-stop/crispbasic.uf2": {
       "bytes": 32256,
@@ -10691,7 +10768,7 @@
     },
     "crisplib-pico-servo/cowgol.uf2": {
       "bytes": 32768,
-      "sha256": "0f0b4964616cfd2305dcffde3934eec130416e9c9ab71fb5d20f75a49ff7ddb5",
+      "sha256": "9309e12385d40ec33a4abc0b4b754e55e4b22831c895503382631cb3577a4dc2",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10699,7 +10776,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-servo/crispbasic.uf2": {
       "bytes": 32768,
@@ -10753,7 +10831,7 @@
     },
     "crisplib-pico-seven-segment/cowgol.uf2": {
       "bytes": 33280,
-      "sha256": "7dedc524ddd09de478d6e4b0dd38fbacd07f9df55af3e76215fcd09b412187b1",
+      "sha256": "6af7c784625a8fa025b6df438bee0d55f0ea0f5adf4358fc7370230f51d423e0",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10761,7 +10839,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-seven-segment/crispbasic.uf2": {
       "bytes": 32768,
@@ -10815,7 +10894,7 @@
     },
     "crisplib-pico-sgp30/cowgol.uf2": {
       "bytes": 35840,
-      "sha256": "b237c12eff1afe1fa9158b71ee4467c611b2afc272ca789c239a1f0006c60195",
+      "sha256": "8ec6a49a8b09f6ca08b2b198a6a0d8246d6c9073d1d3f6c45aae5db6ff83efdb",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10823,7 +10902,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-sgp30/crispbasic.uf2": {
       "bytes": 35328,
@@ -10877,7 +10957,7 @@
     },
     "crisplib-pico-sh1106-text/cowgol.uf2": {
       "bytes": 39424,
-      "sha256": "dfed208e1382add8060d5e0b4ca5d3bb236a719aec15d601568abf934fee7da0",
+      "sha256": "517380ce61242da6904bfd1186597484e96224a23973f18b4a3e6900a1f8b3fd",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10885,7 +10965,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-sh1106-text/crispbasic.uf2": {
       "bytes": 38912,
@@ -10939,7 +11020,7 @@
     },
     "crisplib-pico-shift-registers/cowgol.uf2": {
       "bytes": 33280,
-      "sha256": "f224f64bc38f99d8645b3d3154467c7f6ca56a62a8408d347d233bf8c517b33d",
+      "sha256": "a46d61dd4f69a7ed2b3c99858fc3234b8adc95c41e3b32e3aa31941535fb5624",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -10947,7 +11028,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-shift-registers/crispbasic.uf2": {
       "bytes": 32768,
@@ -11002,7 +11084,7 @@
     },
     "crisplib-pico-spi-sensors/cowgol.uf2": {
       "bytes": 38912,
-      "sha256": "4fac5cf54abe902ec2f927b7d30569e2b72d2a5fbed41c813b7c6a8155d82570",
+      "sha256": "35c33bea1333a251b512749411175deef8f708ce2f0eeb95d80253aea05a776c",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11011,7 +11093,8 @@
           "circuit": "crisplib-pico-spi-sensors/circuit.json",
           "firmwareChip": "rp2040"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-spi-sensors/crispbasic.uf2": {
       "bytes": 37888,
@@ -11078,7 +11161,8 @@
           "circuit": "crisplib-pico-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-ssd1306-stop/crispbasic.uf2": {
       "bytes": 35328,
@@ -11135,7 +11219,7 @@
     },
     "crisplib-pico-ssd1306/cowgol.uf2": {
       "bytes": 35840,
-      "sha256": "e9d57b30128ebd6553263efb22597e43149dd6ab277ead6e0c384f64e3db8f75",
+      "sha256": "58e416d25e0453a4e93e9eb14460e56627d8d0405f4d554309a76a2434a7352c",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11143,7 +11227,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-ssd1306/crispbasic.uf2": {
       "bytes": 35328,
@@ -11197,7 +11282,7 @@
     },
     "crisplib-pico-tcs34725/cowgol.uf2": {
       "bytes": 35840,
-      "sha256": "40db00259ee552bf43bd06a72f9c03a25e0639bc1c564924825cbc1ba90f475b",
+      "sha256": "319ef015489804e1b5ad07de6a8d37e691cd566d8408c4c66bba870c0c666ac1",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11205,7 +11290,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-tcs34725/crispbasic.uf2": {
       "bytes": 35328,
@@ -11259,7 +11345,7 @@
     },
     "crisplib-pico-tmp36/cowgol.uf2": {
       "bytes": 33280,
-      "sha256": "72c42f7c8a2b32e485e5c1bc9c528eb09bdc4dac203f5af831f6c6f48a0ead4f",
+      "sha256": "a28c619f695b8faa767e756dd9302cf956469001ae583ffdd78bbf0e52fe72fd",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11267,7 +11353,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-tmp36/crispbasic.uf2": {
       "bytes": 32768,
@@ -11321,7 +11408,7 @@
     },
     "crisplib-pico-veml7700/cowgol.uf2": {
       "bytes": 35840,
-      "sha256": "0b4bd2a932183a1d1dfdf59f5db467fa0f7056e814c8a9f8f7a0e34f8afea65c",
+      "sha256": "c0319f4dd3f14f90b9ccc6e93a05292899e171ec77f6078964544d9ebc209d67",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11329,7 +11416,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2040"
     },
     "crisplib-pico-veml7700/crispbasic.uf2": {
       "bytes": 35328,
@@ -11384,7 +11472,7 @@
     },
     "crisplib-pico2-74hc165/cowgol.elf": {
       "bytes": 44620,
-      "sha256": "6ee923b20f8332d9a10fb6162e51b8daf2d571041914800fa342eced88fa8a18",
+      "sha256": "8deb77444849975e35b8cbe9eb42bbe278b84c9b123a953ed974273c45dc17e5",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11393,7 +11481,8 @@
           "circuit": "crisplib-pico2-74hc165/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-74hc165/crispbasic.elf": {
       "bytes": 44088,
@@ -11451,7 +11540,7 @@
     },
     "crisplib-pico2-74hc595/cowgol.elf": {
       "bytes": 44716,
-      "sha256": "efeb474779c549174bb0e971a8fa48cc75d0c62f40030f5aa46ce0e3ae6b2d8c",
+      "sha256": "1a7847cbc3cd2ce30ad2dc5d4f404bb77b40a12c1a6b6e518df92a6206180c19",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11460,7 +11549,8 @@
           "circuit": "crisplib-pico2-74hc595/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-74hc595/crispbasic.elf": {
       "bytes": 44132,
@@ -11529,7 +11619,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-as5600-stop/crispbasic.elf": {
       "bytes": 45904,
@@ -11590,7 +11681,7 @@
     },
     "crisplib-pico2-as5600/cowgol.elf": {
       "bytes": 46788,
-      "sha256": "0b558f3564c5553df8c534230ebf78f1d90e46414b957cbc60362ae1aa450549",
+      "sha256": "4ed0c0752e0bc079e2bad7097309728e926d2f171a52cc1b1ee2e59bff654a6b",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11599,7 +11690,8 @@
           "circuit": "crisplib-pico2-as5600/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-as5600/crispbasic.elf": {
       "bytes": 46000,
@@ -11657,7 +11749,7 @@
     },
     "crisplib-pico2-at24c02/cowgol.elf": {
       "bytes": 46648,
-      "sha256": "cf057f1f48ebc5097d2b93c6ee30ed6f1a11d9151b6a8fe6e47686ce5bac21b3",
+      "sha256": "cff8aaf33847c2a7b558a0366967f7243b83396e30b227fd2696108a3dfbc8d0",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11666,7 +11758,8 @@
           "circuit": "crisplib-pico2-at24c02/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-at24c02/crispbasic.elf": {
       "bytes": 45968,
@@ -11735,7 +11828,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-bh1750-stop/crispbasic.elf": {
       "bytes": 45980,
@@ -11796,7 +11890,7 @@
     },
     "crisplib-pico2-bh1750/cowgol.elf": {
       "bytes": 47016,
-      "sha256": "0160a8295d51766c0a0d701f8a4ffe8e5fd992ed667550081fac631680668665",
+      "sha256": "d03259b2b9004979c7915f40b37ec9bf20c5dee7f7f584ebc127ea65a9b7161a",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11805,7 +11899,8 @@
           "circuit": "crisplib-pico2-bh1750/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-bh1750/crispbasic.elf": {
       "bytes": 46084,
@@ -11874,7 +11969,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-bmp280-stop/crispbasic.elf": {
       "bytes": 46012,
@@ -11935,7 +12031,7 @@
     },
     "crisplib-pico2-bmp280/cowgol.elf": {
       "bytes": 47140,
-      "sha256": "4e1bc8ccaab1e8e1e8ede7b4fb04b186827017dab35ce9983f353e699f5db276",
+      "sha256": "a832888c9ce804c0ee89a97df63f52e9e36485d6b4414272be20cac33c55c86d",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -11944,7 +12040,8 @@
           "circuit": "crisplib-pico2-bmp280/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-bmp280/crispbasic.elf": {
       "bytes": 46120,
@@ -12002,7 +12099,7 @@
     },
     "crisplib-pico2-button-led/cowgol.elf": {
       "bytes": 45632,
-      "sha256": "55b6db880ec5b01dbf0dbf9a9f4a744b9b24edd12acf36ac3675ca98a84e69a4",
+      "sha256": "b413a30f2cc4fbe6335b60f4ae6e064b7312a727d36a4cdd282d33fbcf0bc016",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12011,7 +12108,8 @@
           "circuit": "crisplib-pico2-gpio/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-button-led/crispbasic.elf": {
       "bytes": 44768,
@@ -12080,7 +12178,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-ds3231-stop/crispbasic.elf": {
       "bytes": 45892,
@@ -12141,7 +12240,7 @@
     },
     "crisplib-pico2-ds3231/cowgol.elf": {
       "bytes": 46768,
-      "sha256": "d9bc16d4c49c326f6969ff993bc13c077e34a5b3a6c2c2926e9638a6cdacc467",
+      "sha256": "e2ff46ffaa7471d03c3cc1cb2b491a34c645863d181233d44d6e895112ac32ec",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12150,7 +12249,8 @@
           "circuit": "crisplib-pico2-ds3231/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-ds3231/crispbasic.elf": {
       "bytes": 45988,
@@ -12208,7 +12308,7 @@
     },
     "crisplib-pico2-gpio-input/cowgol.elf": {
       "bytes": 45220,
-      "sha256": "e01202ef3868d62b4e890a1f08699c067d349118a5658832599e59fdb0e97965",
+      "sha256": "b1323aa0fcaa49046a92f4c6345ae8d5b455c46b2a654c70c63f37a85bdb6c0a",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12217,7 +12317,8 @@
           "circuit": "crisplib-pico2-gpio-input/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-gpio-input/crispbasic.elf": {
       "bytes": 44424,
@@ -12275,7 +12376,7 @@
     },
     "crisplib-pico2-gpio-motor/cowgol.elf": {
       "bytes": 46392,
-      "sha256": "c88cd0fc6c862bd7e23da34fcd2e2a11a475f01993b14d3c0b59be9eba4017a2",
+      "sha256": "5bef007ad74a87b041535ed57caf91fa2530b762e8b69349d64feb225f636fa7",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12284,7 +12385,8 @@
           "circuit": "crisplib-pico2-gpio-motor/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-gpio-motor/crispbasic.elf": {
       "bytes": 45624,
@@ -12342,7 +12444,7 @@
     },
     "crisplib-pico2-gpio-output/cowgol.elf": {
       "bytes": 44984,
-      "sha256": "8ba42b6c3699dce9d185ea73999e1862c335705037b51ced4c74e0c4bb321382",
+      "sha256": "fcd5a9dda6a6f0cf145055fee1b990a3fbe7e66b18a7878a697a5d57732ed2d2",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12351,7 +12453,8 @@
           "circuit": "crisplib-pico2-gpio-output/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-gpio-output/crispbasic.elf": {
       "bytes": 44264,
@@ -12409,7 +12512,7 @@
     },
     "crisplib-pico2-gpio-peripherals/cowgol.elf": {
       "bytes": 46120,
-      "sha256": "2f89bba518f607e84cba4af28d76f60d10bed9c93c8a51d5495328e61c1e3c88",
+      "sha256": "dcded2f36e0c92604b08a74db41e9410a51e06ccc4cb8123f529874e3040ed61",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12418,7 +12521,8 @@
           "circuit": "crisplib-pico2-gpio-peripherals/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-gpio-peripherals/crispbasic.elf": {
       "bytes": 45392,
@@ -12476,7 +12580,7 @@
     },
     "crisplib-pico2-gpio/cowgol.elf": {
       "bytes": 45696,
-      "sha256": "b7fdc5cbcd96d08fb2063e03e860dbb91208f284c667276fa44aaa74dd8fc3af",
+      "sha256": "6a0c64aae7dbb7db9255801894fe263d8c1956b1ad4c96345dcd479c65875072",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12485,7 +12589,8 @@
           "circuit": "crisplib-pico2-gpio/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-gpio/crispbasic.elf": {
       "bytes": 44776,
@@ -12543,7 +12648,7 @@
     },
     "crisplib-pico2-hd44780/cowgol.elf": {
       "bytes": 47872,
-      "sha256": "437c3123e7176f1105520ea4eda8e71c7da636af74614f1ef1cee93f1c16fb94",
+      "sha256": "bfaa030c7ca38b120486e578ca162f34268d677e010d94f2cd0b168483d87425",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12552,7 +12657,8 @@
           "circuit": "crisplib-pico2-hd44780/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-hd44780/crispbasic.elf": {
       "bytes": 46972,
@@ -12610,7 +12716,7 @@
     },
     "crisplib-pico2-i2c-peripherals/cowgol.elf": {
       "bytes": 47492,
-      "sha256": "e4b9c83e10997329583e4b1f2ad0efd48387d0ed5c3f87cc08327a47892fc787",
+      "sha256": "05d98ffd5b30c7bf482ac745b78ac42911111d73f66bf03dd55a882e67f5cbcb",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12619,7 +12725,8 @@
           "circuit": "crisplib-pico2-i2c-peripherals/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-i2c-peripherals/crispbasic.elf": {
       "bytes": 47396,
@@ -12677,7 +12784,7 @@
     },
     "crisplib-pico2-ina219/cowgol.elf": {
       "bytes": 47196,
-      "sha256": "08f829813ea894c1c18f03d13e4d60f64cef7957d761fe0404135492f9668475",
+      "sha256": "f7733ed3cca8a4db47c3d8d62f7994c03f5cd3f776280d02f7e02f548c0fc1e7",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12686,7 +12793,8 @@
           "circuit": "crisplib-pico2-ina219/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-ina219/crispbasic.elf": {
       "bytes": 46248,
@@ -12744,7 +12852,7 @@
     },
     "crisplib-pico2-keypad/cowgol.elf": {
       "bytes": 44952,
-      "sha256": "53278e71c1ff40cd206a70e589353831104331cc95db370e88cf824283d9c449",
+      "sha256": "353bf7c2f521c3470b1f87a9892b67bb61c3f15b4fdd8eb60ccad0b50e30e94c",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12753,7 +12861,8 @@
           "circuit": "crisplib-pico2-keypad/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-keypad/crispbasic.elf": {
       "bytes": 44188,
@@ -12811,7 +12920,7 @@
     },
     "crisplib-pico2-l293d/cowgol.elf": {
       "bytes": 45460,
-      "sha256": "11096543c37d3bfdfb1a82b03a14c4b58fba5d6ff7cd4e49b22ac65bde7923e4",
+      "sha256": "8abcdebd7b30bc30050ba20c1926a810fae65e6329e38d1c1e0466a5f6bf039e",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12820,7 +12929,8 @@
           "circuit": "crisplib-pico2-l293d/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-l293d/crispbasic.elf": {
       "bytes": 44644,
@@ -12878,7 +12988,7 @@
     },
     "crisplib-pico2-lcd20/cowgol.elf": {
       "bytes": 48156,
-      "sha256": "f89ec7b99be349d3f50ced344dbfd084dbd7ad0c1a7c42f59d989c596f3ee7fe",
+      "sha256": "476042d9cf542c184285a8143bd4ff02c30c13e3de58a864719f91309b11705d",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12887,7 +12997,8 @@
           "circuit": "crisplib-pico2-lcd20/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-lcd20/crispbasic.elf": {
       "bytes": 47144,
@@ -12945,7 +13056,7 @@
     },
     "crisplib-pico2-max7219/cowgol.elf": {
       "bytes": 45616,
-      "sha256": "21a7b2f0eb725d1f8cce6256b203f71de97cefad14690540d32443453692e5c6",
+      "sha256": "4b5b6483ed08def94b5e4c229b1d979544ef7ff0e7ef6b362ba84da3dd702670",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -12954,7 +13065,8 @@
           "circuit": "crisplib-pico2-max7219/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-max7219/crispbasic.elf": {
       "bytes": 44324,
@@ -13023,7 +13135,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-mcp3008-stop/crispbasic.elf": {
       "bytes": 44176,
@@ -13084,7 +13197,7 @@
     },
     "crisplib-pico2-mcp3008/cowgol.elf": {
       "bytes": 45132,
-      "sha256": "c67b04534ef0fc7c6349c98d99a981ef8a1c721c89943fb577af6307ea879642",
+      "sha256": "31003c09bc08f13d3dc6e7b29320b4a00cbd88ddef4a46a62d793b762c0a8d29",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13093,7 +13206,8 @@
           "circuit": "crisplib-pico2-mcp3008/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-mcp3008/crispbasic.elf": {
       "bytes": 44276,
@@ -13151,7 +13265,7 @@
     },
     "crisplib-pico2-mcp4725/cowgol.elf": {
       "bytes": 46600,
-      "sha256": "6bd3547221e66309c71423c32e7d0386860d91fde4a3fe004472a0a4de1f6dd4",
+      "sha256": "9cc9d9c2f72335ac1e0063256a6ce5c50122de2cad11e8f9dce81cb925c25bb5",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13160,7 +13274,8 @@
           "circuit": "crisplib-pico2-mcp4725/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-mcp4725/crispbasic.elf": {
       "bytes": 45920,
@@ -13218,7 +13333,7 @@
     },
     "crisplib-pico2-mpu6050/cowgol.elf": {
       "bytes": 47452,
-      "sha256": "5d7fe568cb163e57123b05e9e1ccae1c5687ad7b25608db92b58796644bd64fc",
+      "sha256": "2d7c23f14bb3501c6beccd7179b2643871b8ec29f82a3533a65802f9c7187bfb",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13227,7 +13342,8 @@
           "circuit": "crisplib-pico2-mpu6050/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-mpu6050/crispbasic.elf": {
       "bytes": 46476,
@@ -13285,7 +13401,7 @@
     },
     "crisplib-pico2-oled-text/cowgol.elf": {
       "bytes": 50416,
-      "sha256": "504aeae91b242b9a42de1abb25afac6368e27c449526ea3cb2ae757bd764221a",
+      "sha256": "b780ffdc5679e7c3256620e2eef0536e761a7376cf8383e2920c3a6017ece5e3",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13294,7 +13410,8 @@
           "circuit": "crisplib-pico2-oled-text/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-oled-text/crispbasic.elf": {
       "bytes": 49428,
@@ -13363,7 +13480,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-pcf8574-stop/crispbasic.elf": {
       "bytes": 45816,
@@ -13430,7 +13548,7 @@
     },
     "crisplib-pico2-pcf8574/cowgol.elf": {
       "bytes": 46608,
-      "sha256": "9af595a633270c8f456c7f4996132730967177fa284efbcc031f986f67a05cd8",
+      "sha256": "903e5a2c9c42888463989197dda27d5b12c562eea4df7bc4f77f9d3b3ecce5ab",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13445,7 +13563,8 @@
           "circuit": "crisplib-pico2-i2c-recovery/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-pcf8574/crispbasic.elf": {
       "bytes": 45928,
@@ -13521,7 +13640,7 @@
     },
     "crisplib-pico2-pwm-stop/cowgol.elf": {
       "bytes": 45060,
-      "sha256": "267d647bb6be64114797515acb98d5b6e233c4f236b5ddc8496d6d5ebf77b9e5",
+      "sha256": "766922c6b3bfce06004c768c30f1cdd6eb453c57c9caa4486b007ebb60a00543",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13530,7 +13649,8 @@
           "circuit": "crisplib-pico2-pwm-stop/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-pwm-stop/crispbasic.elf": {
       "bytes": 44316,
@@ -13588,7 +13708,7 @@
     },
     "crisplib-pico2-pwm/cowgol.elf": {
       "bytes": 44832,
-      "sha256": "876ddd2d1a82dee651bd3b1ccbcdab3941f8ca3ccb69b6638eeefbef0af18de4",
+      "sha256": "5e766d229843a820de6b90d3ecb6c71c9d0b631ff14a743b3e5c31e864f6c781",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13597,7 +13717,8 @@
           "circuit": "crisplib-pico2-pwm/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-pwm/crispbasic.elf": {
       "bytes": 44176,
@@ -13655,7 +13776,7 @@
     },
     "crisplib-pico2-sensor-snapshots/cowgol.elf": {
       "bytes": 49468,
-      "sha256": "44be03489e988a48d87070fb82b9b1b1e77e11c76ba7f14fc5163c14fbfa2fbc",
+      "sha256": "06ee4218e76cd1114b3a1c42f9b5707f8befe3afb2bc160a0cc936c833a5b2a7",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13664,7 +13785,8 @@
           "circuit": "crisplib-pico2-sensor-snapshots/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-sensor-snapshots/crispbasic.elf": {
       "bytes": 48484,
@@ -13733,7 +13855,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-servo-stop/crispbasic.elf": {
       "bytes": 44028,
@@ -13794,7 +13917,7 @@
     },
     "crisplib-pico2-servo/cowgol.elf": {
       "bytes": 44840,
-      "sha256": "32130a02b880ec4128fd4f4358b4a30b6edc5b976737e5d438cd469edc6a4a5b",
+      "sha256": "51320fed56f3187f47aebffc2e6f452374390dc0aeb081d7030b8747f85491b6",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13803,7 +13926,8 @@
           "circuit": "crisplib-pico2-servo/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-servo/crispbasic.elf": {
       "bytes": 44124,
@@ -13861,7 +13985,7 @@
     },
     "crisplib-pico2-seven-segment/cowgol.elf": {
       "bytes": 45180,
-      "sha256": "389a1ca8bf9eeb86ebc4906b1d0541d8ec41aa5a5fe5d9741daffe19be895148",
+      "sha256": "d852feaa5a07245f8613eb289132cc61c0e23dde489c558130d798a064193528",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13870,7 +13994,8 @@
           "circuit": "crisplib-pico2-seven-segment/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-seven-segment/crispbasic.elf": {
       "bytes": 44312,
@@ -13928,7 +14053,7 @@
     },
     "crisplib-pico2-sgp30/cowgol.elf": {
       "bytes": 47048,
-      "sha256": "3af50af7c450f65426241537e3facd15bed83ce41e17528a15a8954080111598",
+      "sha256": "7b3d65b737fbf7fdd7a199417863194439236e364c58a7d1d7f679e8ce532d8e",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -13937,7 +14062,8 @@
           "circuit": "crisplib-pico2-sgp30/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-sgp30/crispbasic.elf": {
       "bytes": 46240,
@@ -13995,7 +14121,7 @@
     },
     "crisplib-pico2-sh1106-text/cowgol.elf": {
       "bytes": 50428,
-      "sha256": "9d925be6f30cff153901be941705d7e96d2f30aa71e0b48c9ee6b83d3f0e731d",
+      "sha256": "7242ba536dd293b42f8db86230e9734bdf56ba9528929f30aec792baff80d950",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14004,7 +14130,8 @@
           "circuit": "crisplib-pico2-sh1106-text/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-sh1106-text/crispbasic.elf": {
       "bytes": 49424,
@@ -14062,7 +14189,7 @@
     },
     "crisplib-pico2-shift-registers/cowgol.elf": {
       "bytes": 45284,
-      "sha256": "1410c75e382ba9e3aa58e9875f398a18d133b2c2773699e07115ff517a76eb5b",
+      "sha256": "1844175126d040cf374f0c7f78e2294d31775b49f7dd9abb53cc549e893209e6",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14071,7 +14198,8 @@
           "circuit": "crisplib-pico2-shift-registers/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-shift-registers/crispbasic.elf": {
       "bytes": 44496,
@@ -14129,7 +14257,7 @@
     },
     "crisplib-pico2-spi-sensors/cowgol.elf": {
       "bytes": 48220,
-      "sha256": "7a7b6301e39df9e92313cfcbe92a227a1803ea49588c0b6abff514a57d43dc30",
+      "sha256": "8cbf475ce90d0774957131f7682c5fa3e73c277c605073f497d2eb360b0b9269",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14138,7 +14266,8 @@
           "circuit": "crisplib-pico2-spi-sensors/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-spi-sensors/crispbasic.elf": {
       "bytes": 47396,
@@ -14207,7 +14336,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-ssd1306-stop/crispbasic.elf": {
       "bytes": 45980,
@@ -14268,7 +14398,7 @@
     },
     "crisplib-pico2-ssd1306/cowgol.elf": {
       "bytes": 47076,
-      "sha256": "240bf2654d448a9ed2762393aa652fdefd4c2a565e4dc90738a2d3ce845e262c",
+      "sha256": "4d6cdf06b8a03a5ef20930b00ef523ede151ade1c529ec8d0f9ee1ef4d66d947",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14277,7 +14407,8 @@
           "circuit": "crisplib-pico2-ssd1306/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-ssd1306/crispbasic.elf": {
       "bytes": 46076,
@@ -14335,7 +14466,7 @@
     },
     "crisplib-pico2-tcs34725/cowgol.elf": {
       "bytes": 47488,
-      "sha256": "7fb1514a055f1f53676e3ca1d3e87c3b3cfb96d7c61fb32908ea44f27878921e",
+      "sha256": "621e2a99fe9778ce0177b6fbccc8c474d130df01c8c02e119d0c461f2b679f88",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14344,7 +14475,8 @@
           "circuit": "crisplib-pico2-tcs34725/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-tcs34725/crispbasic.elf": {
       "bytes": 46320,
@@ -14402,7 +14534,7 @@
     },
     "crisplib-pico2-tmp36/cowgol.elf": {
       "bytes": 45160,
-      "sha256": "5c51ef585f5b689dc75f72815811da06fc80802ab88c03ed8138e86ea7ac1d0a",
+      "sha256": "997faf4f114c4477770a38ecd1dc54c96c1348a63bc6f7dfcda066c1b8826ae7",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14411,7 +14543,8 @@
           "circuit": "crisplib-pico2-tmp36/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-tmp36/crispbasic.elf": {
       "bytes": 44292,
@@ -14469,7 +14602,7 @@
     },
     "crisplib-pico2-veml7700/cowgol.elf": {
       "bytes": 47208,
-      "sha256": "1084681af1408c81a1ef5be70b5248b995706c090a1c0d051bf8ea92011c1f19",
+      "sha256": "641fb6ede9ad134358c37f368c0e9328a0af7cb545c31f38de4cdb5d559b520f",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14478,7 +14611,8 @@
           "circuit": "crisplib-pico2-veml7700/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-rp2350"
     },
     "crisplib-pico2-veml7700/crispbasic.elf": {
       "bytes": 46260,
