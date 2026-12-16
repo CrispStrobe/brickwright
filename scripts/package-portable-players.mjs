@@ -6,6 +6,7 @@ import {stagePinnedBrowserAssets} from './lib/stage-pinned-browser-assets.mjs';
 import pc from './portable-pc-player-pin.json' with {type: 'json'};
 
 export function packagePortablePc(target, fetchAsset) {
+    if (!/^[0-9a-f]{40}$/.test(pc.commit)) throw new Error('386 PC player requires a full bw-board revision');
     return stagePinnedBrowserAssets(target, {
         label: '386 PC player',
         files: pc.files,

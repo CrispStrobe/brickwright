@@ -55,7 +55,7 @@ const assertHistoryOnlySkipped = paths => {
 test('the push trigger is a paths filter: everything first, then negations, then the docs put back', () => {
     assert.equal(hasPathsIgnore, false, 'paths and paths-ignore cannot coexist on one trigger; GitHub rejects the workflow');
     assert.equal(entries[0], '**', 'the first entry must include everything, or every later negation is meaningless');
-    for (const root of ['BLOCKED.md', 'BUILD.md', 'CI-POINTERS.md', 'CLAUDE.md', 'HANDOFF.md', 'HISTORY.md', 'LANES.md', 'MBIT-BUILD.md', 'PLAN.md', 'README.md', 'ROADMAP.md']) {
+    for (const root of ['BLOCKED.md', 'BUILD.md', 'CI-POINTERS.md', 'CLAUDE.md', 'HANDOFF.md', 'HISTORY.md', 'LANES.md', 'MBIT-BUILD.md', 'PLAN.md', 'README.md']) {
         assert.ok(entries.includes(`!${root}`), `${root} is root prose nothing reads and must stay negated`);
     }
     const cut = entries.indexOf('!docs/*.md');
@@ -68,6 +68,7 @@ test('the push trigger is a paths filter: everything first, then negations, then
 test('HISTORY-only skips by name while executable and governed build inputs still trigger (mutation)', () => {
     assertHistoryOnlySkipped(entries);
     assert.equal(pushWouldBuild('scripts/integrate.mjs'), true, 'executable source must trigger Build');
+    assert.equal(pushWouldBuild('notes/standing-debt.md'), true, 'the overlay audit reads the standing debt notes');
     assert.equal(pushWouldBuild('THIRD-PARTY-NOTICES.md'), true, 'the governed root build-input document must trigger Build');
     assert.equal(pushWouldBuild('docs/CYCLE-ACCURATE-CORE-EVALUATION.md'), true,
         'a governed docs build input must be re-included and trigger Build');

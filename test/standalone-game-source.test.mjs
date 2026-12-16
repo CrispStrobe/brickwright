@@ -114,6 +114,24 @@ test('direct Pseudocode export refuses unreadable code, hardware source and miss
         /Stage · missing sound “Chime”/);
 });
 
+test('cold Pseudocode game export keeps named vector art in both packages', async () => {
+    const {buildPseudocodeGameSource} = await import('../overlay/scratch-gui/src/lib/pseudocode-game-source.js');
+    const code = [
+        'STAGE:', '  BACKDROP intro art skyline-swoop/intro', '  WHEN flag clicked:', '    say "Ready"'
+    ].join('\n');
+    const archive = await buildPseudocodeGameSource(code, {project: structuredClone(project), files: {}});
+    const backdrop = archive.project.targets[0].costumes.find(costume => costume.name === 'intro');
+    assert.ok(backdrop);
+    const art = archive.files[backdrop.md5ext];
+    assert.match(new TextDecoder().decode(art), /SKYLINE SWOOP/);
+    for (const target of ['web', 'pygame']) {
+        const exported = await exportGame(archive, {target});
+        assert.ok(exported.ok, JSON.stringify(exported.reasons));
+        assert.ok(Object.values(exported.files).some(file => file instanceof Uint8Array &&
+            Buffer.from(file).equals(Buffer.from(art))), `${target} did not retain the backdrop bytes`);
+    }
+});
+
 test('direct Pseudocode export registers authored artwork and preserves its SVG bytes in both packages', async () => {
     // The caller imports no registering door and never calls registerVectorArt.
     // Reading the artwork data only supplies independent expected asset bytes.
