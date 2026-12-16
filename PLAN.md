@@ -162,8 +162,12 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crisplogo-device-rebuilds-for-pico-and-pico-2).
 - [x] Rebuild the remaining 92 CrispLogo gallery images for micro:bit V2 and Z80 CP/M. Verify all 94 wired routes, the HEX and COM load maps, and the Z80 port assignments. Record build revisions and hashes.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crisplogo-device-rebuilds-for-microbit-v2-and-z80).
-- Rebuild the 92 Cowgol gallery images for Uno/Nano and STC89C52RC from a pinned compiler revision.
-  *Done when:* all 141 wired routes pass, including Stop and I²C recovery. Record compiler, target tools, SDK, and image hashes. Check the ATmega328P application flash/SRAM budgets and STC89 internal/code memory limits. Review the [two-panel MAX7219 PR](https://github.com/CrispStrobe/brickwright/pull/2814) before adding its routes.
+- [x] Rebuild the 92 Cowgol gallery images for Uno/Nano and STC89C52RC. Verify 141 wired routes, including Stop and I²C recovery, and record board memory usage, compiler and SDK revisions, and hashes.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-cowgol-device-rebuilds-for-uno-nano-and-stc89).
+- Rebuild the 92 Cowgol gallery images for STM32F030 and STM32G030.
+  *Done when:* all 94 wired routes pass, including Stop and I²C recovery, with recorded build revisions, flash and RAM limits, reset vectors, and image hashes.
+- Qualify the separate two-panel MAX7219 example on Uno/Nano.
+  *Done when:* [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814)'s schematic and firmware run on both chips and show the expected contents on both displays.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.

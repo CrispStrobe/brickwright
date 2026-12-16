@@ -4009,3 +4009,38 @@ node scripts/verify-crisplib-motor-firmware.mjs z80-gallery /tmp/z80/l293d/logo.
 node scripts/verify-crisplib-native-stop.mjs microbit bmp280 logo /tmp/microbit/bmp280-stop/logo.hex
 node scripts/verify-crisplib-i2c-recovery.mjs z80 logo /tmp/z80/pcf8574/logo.com
 ```
+
+## Complete Cowgol device rebuilds for Uno, Nano, and STC89
+
+The 92 images use Cowgol master `c73d0ef`, its checked-in Cgen bootstrap
+built with GCC 13.3.0, and CrispLib `29aa212`. The AVR images use avr-gcc
+7.3.0 and GNU objcopy 2.26.20160125. The STC89 images use SDCC 4.2.0
+(#13081).
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Board | Images | Wired gallery routes | Flash range | RAM checks |
+| --- | ---: | ---: | ---: | --- |
+| Uno R3 and classic Nano | 46 shared | 94 | 2,860–9,132 bytes | 1,128–1,494 bytes of static SRAM |
+| STC89C52RC | 46 | 47 | 2,944–8,168 bytes | 146–214 bytes of XRAM and 171–247 bytes available for the internal stack |
+
+The Intel HEX records passed their checksums and overlap checks. Each
+AVR reset jump and STC89 long jump lands inside its image. AVR fits the
+32,256-byte application limit and 2,048-byte SRAM. STC89 fits 8,192
+bytes of flash, 256 bytes of internal RAM, and 256 bytes of XRAM. After
+normalizing HEX line endings, 18 AVR and 17 STC89 images changed.
+
+The AVR default and Cowgol-only builds produced identical Cowgol bytes
+for L293D, HD44780, and PCF8574 Stop. The wired tests use bw-board
+`fd54331`, bw-circuit-ui `dc30669`, and the LabWired `2edfa4d6` assets.
+They cover each board's continuous Stop examples and separate PCF8574
+recovery fixture. STC89's compact I²C workbench exercises EEPROM writes
+and write protection within its flash budget. The standalone AT24C02
+fixture also exercises readback.
+
+```sh
+node scripts/verify-crisplib-avr-l293d.mjs uno /tmp/avr/l293d/cowgol.hex
+node scripts/verify-crisplib-avr-l293d.mjs nano /tmp/avr/l293d/cowgol.hex
+node scripts/verify-crisplib-stc89-standalone-gpio.mjs l293d /tmp/stc89/l293d/cowgol.ihx
+node scripts/verify-crisplib-stc89-i2c.mjs i2c-peripherals /tmp/stc89/i2c-peripherals/cowgol.ihx --compact
+node scripts/verify-crisplib-i2c-recovery.mjs stc89c52rc cowgol /tmp/stc89/pcf8574/cowgol.ihx
+```

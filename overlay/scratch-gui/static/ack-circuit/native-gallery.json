@@ -52,6 +52,43 @@
         "CrispLib/tools/build-atmega328p-ack-circuit.sh"
       ]
     },
+    "cowgol-c73d0ef-atmega328p": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "29aa2126ddc1cc5f732f60d2ddaf308afdea9a10"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/cowgol",
+        "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+      },
+      "target": "atmega328p",
+      "recipes": [
+        "CrispLib/tools/build-atmega328p-circuit.sh"
+      ],
+      "supportTools": {
+        "avr-gcc": "7.3.0",
+        "avr-objcopy": "2.26.20160125",
+        "Cgen bootstrap GCC": "13.3.0"
+      }
+    },
+    "cowgol-c73d0ef-stc89c52rc": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "29aa2126ddc1cc5f732f60d2ddaf308afdea9a10"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/cowgol",
+        "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+      },
+      "target": "stc89c52rc",
+      "recipes": [
+        "CrispLib/tools/build-stc89-circuit.sh"
+      ],
+      "supportTools": {
+        "SDCC": "4.2.0 #13081",
+        "Cgen bootstrap GCC": "13.3.0"
+      }
+    },
     "crispbasic-73240a9-atmega328p": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -511,8 +548,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-74hc165/cowgol.hex": {
-      "bytes": 11208,
-      "sha256": "2b49cb48271e960f0004925098233b3497d3e74645a6281d79a07186d42f1001",
+      "bytes": 12588,
+      "sha256": "b88dea374aef7388cf5c16f1d26933fdc57392ad501fe617a5106bbd4714889a",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -527,7 +564,8 @@
           "circuit": "crisplib-avr-74hc165/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-74hc165/crispbasic.hex": {
       "bytes": 11940,
@@ -610,8 +648,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-74hc595/cowgol.hex": {
-      "bytes": 11580,
-      "sha256": "198c9d1a854f72c001000b9f565bb0cdbb16218522c973ac4247dfde7332adca",
+      "bytes": 12960,
+      "sha256": "27b4a0c3b10ab85b38c37eb9508dfb14583ca9b098487d8163485d3fea2954cc",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -626,7 +664,8 @@
           "circuit": "crisplib-avr-74hc595/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-74hc595/crispbasic.hex": {
       "bytes": 12028,
@@ -731,7 +770,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-as5600-stop/crispbasic.hex": {
       "bytes": 13120,
@@ -814,7 +854,8 @@
           "circuit": "crisplib-avr-as5600/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-as5600/crispbasic.hex": {
       "bytes": 13288,
@@ -897,8 +938,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-at24c02/cowgol.hex": {
-      "bytes": 17488,
-      "sha256": "b38588b2c13fcf1baa960794603d4e0893dc73a497631c942435870bbad50f8e",
+      "bytes": 17456,
+      "sha256": "7bf18b505a4bc66feebee9fd68433780c6fb4ec8bff19c1e2e067c9f435c72fe",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -913,7 +954,8 @@
           "circuit": "crisplib-avr-at24c02/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-at24c02/crispbasic.hex": {
       "bytes": 16132,
@@ -1038,7 +1080,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-bh1750-stop/crispbasic.hex": {
       "bytes": 13264,
@@ -1121,7 +1164,8 @@
           "circuit": "crisplib-avr-bh1750/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-bh1750/crispbasic.hex": {
       "bytes": 13440,
@@ -1246,7 +1290,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-bmp280-stop/crispbasic.hex": {
       "bytes": 14116,
@@ -1333,8 +1378,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-bmp280/cowgol.hex": {
-      "bytes": 16568,
-      "sha256": "3b1ad314abf53e1ff04c43fcf63bcccd17c50f78ab7af17cd99967f736d235d9",
+      "bytes": 15740,
+      "sha256": "8f61726c27d3912a960b13eaab30cb30a68823c8110da1f20fa81e7a9ca1aa68",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -1349,7 +1394,8 @@
           "circuit": "crisplib-avr-bmp280/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-bmp280/crispbasic.hex": {
       "bytes": 14304,
@@ -1448,7 +1494,8 @@
           "circuit": "crisplib-avr-gpio/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-button-led/crispbasic.hex": {
       "bytes": 8080,
@@ -1553,7 +1600,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-ds3231-stop/crispbasic.hex": {
       "bytes": 15856,
@@ -1620,8 +1668,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-ds3231/cowgol.hex": {
-      "bytes": 17084,
-      "sha256": "f53a893ef40d7251349a87779c7dc10f62f93f53ef29378f183243a040cdc365",
+      "bytes": 17052,
+      "sha256": "ecf001db4937979ec0aaf9f01ab107439653d6b4614c03dd623cc2bf315a82eb",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -1636,7 +1684,8 @@
           "circuit": "crisplib-avr-ds3231/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-ds3231/crispbasic.hex": {
       "bytes": 16040,
@@ -1755,7 +1804,8 @@
           "circuit": "crisplib-avr-gpio-input/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-gpio-input/crispbasic.hex": {
       "bytes": 7292,
@@ -1854,7 +1904,8 @@
           "circuit": "crisplib-avr-gpio-motor/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-gpio-motor/crispbasic.hex": {
       "bytes": 11732,
@@ -1953,7 +2004,8 @@
           "circuit": "crisplib-avr-gpio-output/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-gpio-output/crispbasic.hex": {
       "bytes": 7008,
@@ -2036,8 +2088,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-gpio-peripherals/cowgol.hex": {
-      "bytes": 16464,
-      "sha256": "2458efe0a63b398b8e58caff66c304b3274349be3b554b9737977faf17d0bacf",
+      "bytes": 17940,
+      "sha256": "e1d877050c4f6fa1b5e6be4c7e6140a8aa805925d0318d5291aa47d04a28f5ca",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -2052,7 +2104,8 @@
           "circuit": "crisplib-avr-gpio-peripherals/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-gpio-peripherals/crispbasic.hex": {
       "bytes": 16192,
@@ -2151,7 +2204,8 @@
           "circuit": "crisplib-avr-gpio/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-gpio/crispbasic.hex": {
       "bytes": 8124,
@@ -2214,8 +2268,8 @@
       "build": "ack-avr-9d377c8-standalone"
     },
     "crisplib-avr-hd44780/cowgol.hex": {
-      "bytes": 18416,
-      "sha256": "fce1f6aff4c41e7a01e050e6ebd2693a388fa417ed69f0ab41222edadad27bd7",
+      "bytes": 18384,
+      "sha256": "f039c7b5e11257c403c5d9b64f1bf61b4cc95a83c913fa36e91d93a2788377f2",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -2230,7 +2284,8 @@
           "circuit": "crisplib-avr-hd44780/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-hd44780/crispbasic.hex": {
       "bytes": 16512,
@@ -2333,8 +2388,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-i2c-peripherals/cowgol.hex": {
-      "bytes": 25725,
-      "sha256": "e1696c91e60113ad88ffbd82b72c062bfff246c3e029efa6da7a5e5d55b1d97a",
+      "bytes": 24980,
+      "sha256": "ea42d83f219190ab5973252cf572a5ebe6b8b65b305dfeb7816dfb048cee0057",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -2349,7 +2404,8 @@
           "circuit": "crisplib-avr-i2c-peripherals/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-i2c-peripherals/crispbasic.hex": {
       "bytes": 18708,
@@ -2428,7 +2484,8 @@
           "circuit": "crisplib-avr-ina219/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-ina219/crispbasic.hex": {
       "bytes": 12420,
@@ -2531,8 +2588,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-keypad/cowgol.hex": {
-      "bytes": 11852,
-      "sha256": "6ee7442a3dcf0f39c48725be4aad72d4391dd38606f2bdc97a3c407063855081",
+      "bytes": 13232,
+      "sha256": "e45c815fd148fa7f1fdd829e2e99e86468092fc645635035725d7f02c05348ee",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -2547,7 +2604,8 @@
           "circuit": "crisplib-avr-keypad/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-keypad/crispbasic.hex": {
       "bytes": 12180,
@@ -2630,8 +2688,8 @@
       "build": "ack-avr-9d377c8"
     },
     "crisplib-avr-l293d/cowgol.hex": {
-      "bytes": 7384,
-      "sha256": "2cc071a68e974fc64f780bdfedb723d88331a5f86c89b2c43c92326ddfa85170",
+      "bytes": 8780,
+      "sha256": "0c4cb9d0c71b412b4ab9a881b3b0fcf9d7760e219fb173aa392effb2439a5923",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -2646,7 +2704,8 @@
           "circuit": "crisplib-avr-l293d/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-l293d/crispbasic.hex": {
       "bytes": 8092,
@@ -2729,8 +2788,8 @@
       "build": "ack-avr-9d377c8-standalone"
     },
     "crisplib-avr-lcd20/cowgol.hex": {
-      "bytes": 18320,
-      "sha256": "e2b6622f216e4ea5fc30fc7c59cab7c58c620a52da5c425c3bb384a3727525c2",
+      "bytes": 18288,
+      "sha256": "fbca0ad73f633cb82d9cd4752ec87132b78e06e646b55e9606f14b7b164b6e74",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -2745,7 +2804,8 @@
           "circuit": "crisplib-avr-lcd20/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-lcd20/crispbasic.hex": {
       "bytes": 16900,
@@ -2824,7 +2884,8 @@
           "circuit": "crisplib-avr-max7219/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-max7219/crispbasic.hex": {
       "bytes": 13644,
@@ -2949,7 +3010,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-mcp3008-stop/crispbasic.hex": {
       "bytes": 13124,
@@ -3032,7 +3094,8 @@
           "circuit": "crisplib-avr-mcp3008/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-mcp3008/crispbasic.hex": {
       "bytes": 13316,
@@ -3115,8 +3178,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-mcp4725/cowgol.hex": {
-      "bytes": 16928,
-      "sha256": "4c30f4273ea9e32afe58cfdad62f3cfa33ae3a1b87abae6996b544f698f73065",
+      "bytes": 16896,
+      "sha256": "749bc9bca8a8c240d55c3327582fbe205c9011df716897161aff5b3e7afbd23c",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -3131,7 +3194,8 @@
           "circuit": "crisplib-avr-mcp4725/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-mcp4725/crispbasic.hex": {
       "bytes": 15944,
@@ -3230,7 +3294,8 @@
           "circuit": "crisplib-avr-mpu6050/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-mpu6050/crispbasic.hex": {
       "bytes": 13200,
@@ -3349,7 +3414,8 @@
           "circuit": "crisplib-avr-oled-text/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-oled-text/crispbasic.hex": {
       "bytes": 15204,
@@ -3454,7 +3520,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-pcf8574-stop/crispbasic.hex": {
       "bytes": 15748,
@@ -3533,8 +3600,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-pcf8574/cowgol.hex": {
-      "bytes": 16928,
-      "sha256": "d8513b22452bdca87051cdea4be7214a84cd38a7a42f2defee28c5f233e9db50",
+      "bytes": 16896,
+      "sha256": "939ec83d1de8d69b0afd629e6a74bc7e10cc1f8a3a3afc5f8068b2cfc0bb3f17",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -3561,7 +3628,8 @@
           "circuit": "crisplib-avr-i2c-recovery/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-pcf8574/crispbasic.hex": {
       "bytes": 15944,
@@ -3716,7 +3784,8 @@
           "circuit": "crisplib-avr-pwm-stop/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-pwm-stop/crispbasic.hex": {
       "bytes": 7052,
@@ -3815,7 +3884,8 @@
           "circuit": "crisplib-avr-pwm/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-pwm/crispbasic.hex": {
       "bytes": 6840,
@@ -3898,8 +3968,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-sensor-snapshots/cowgol.hex": {
-      "bytes": 23205,
-      "sha256": "b3bfaf69ca1589eaf7fc6d9cab4259335e3f15628178314ab92b073b2943120c",
+      "bytes": 22688,
+      "sha256": "8cd28eb8c1459bcc099547c5a2b36e2e96a748cc07d8475f4c5d9190f961a569",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -3914,7 +3984,8 @@
           "circuit": "crisplib-avr-sensor-snapshots/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-sensor-snapshots/crispbasic.hex": {
       "bytes": 21388,
@@ -4019,7 +4090,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-servo-stop/crispbasic.hex": {
       "bytes": 7224,
@@ -4106,8 +4178,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-servo/cowgol.hex": {
-      "bytes": 6992,
-      "sha256": "2fa0bcbf1c6dca1dca846a0f7ce82fdf92d7a70badfcf895fcb6238e86de75a2",
+      "bytes": 8372,
+      "sha256": "0c17926c4c7d1ccb9c099ff5822d383c8aa3ff0049ccddf6f6af3589be90b1b5",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -4122,7 +4194,8 @@
           "circuit": "crisplib-avr-servo/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-servo/crispbasic.hex": {
       "bytes": 7424,
@@ -4205,8 +4278,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-seven-segment/cowgol.hex": {
-      "bytes": 12724,
-      "sha256": "05b99cedfe6da9768b828eb1cd612c6af3c3e7961ad917084ce02d0d4cbcd967",
+      "bytes": 14104,
+      "sha256": "bd8d82eb5f90a861966a9486888fe011a1237d3e5fe2a0bf0f7022eabf4f5c9a",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -4221,7 +4294,8 @@
           "circuit": "crisplib-avr-seven-segment/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-seven-segment/crispbasic.hex": {
       "bytes": 12400,
@@ -4300,7 +4374,8 @@
           "circuit": "crisplib-avr-sgp30/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-sgp30/crispbasic.hex": {
       "bytes": 12304,
@@ -4419,7 +4494,8 @@
           "circuit": "crisplib-avr-sh1106-text/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-sh1106-text/crispbasic.hex": {
       "bytes": 15204,
@@ -4518,7 +4594,8 @@
           "circuit": "crisplib-avr-shift-registers/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-shift-registers/crispbasic.hex": {
       "bytes": 12736,
@@ -4601,8 +4678,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-spi-sensors/cowgol.hex": {
-      "bytes": 24936,
-      "sha256": "35166a29f5bfe821c6e44f214dd85b35b74c478efe762b6fcb71a69f024a6cd2",
+      "bytes": 25128,
+      "sha256": "9c547ddfae29a1ae545384bf748e0295b38ed3f99308eec63c8c43d4191ce7f4",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -4617,7 +4694,8 @@
           "circuit": "crisplib-avr-spi-sensors/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-spi-sensors/crispbasic.hex": {
       "bytes": 21092,
@@ -4722,7 +4800,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-ssd1306-stop/crispbasic.hex": {
       "bytes": 13708,
@@ -4805,7 +4884,8 @@
           "circuit": "crisplib-avr-ssd1306/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-ssd1306/crispbasic.hex": {
       "bytes": 13884,
@@ -4904,7 +4984,8 @@
           "circuit": "crisplib-avr-tcs34725/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-tcs34725/crispbasic.hex": {
       "bytes": 13200,
@@ -5007,8 +5088,8 @@
       "build": "ack-avr-9d377c8-devices"
     },
     "crisplib-avr-tmp36/cowgol.hex": {
-      "bytes": 12292,
-      "sha256": "657486859487742d80273d5460c603c3a6e0eb17b11a0c8ad665a2eaa0d8ed27",
+      "bytes": 13672,
+      "sha256": "5d5843760c6e2ad3469ab30eae46579e125efb1b130b608e502a75e47c4c9903",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -5023,7 +5104,8 @@
           "circuit": "crisplib-avr-tmp36/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-tmp36/crispbasic.hex": {
       "bytes": 12352,
@@ -5102,7 +5184,8 @@
           "circuit": "crisplib-avr-veml7700/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-atmega328p"
     },
     "crisplib-avr-veml7700/crispbasic.hex": {
       "bytes": 12428,
@@ -14413,8 +14496,8 @@
       ]
     },
     "crisplib-stc89-74hc165/cowgol.ihx": {
-      "bytes": 15386,
-      "sha256": "383e2b9c1a7977d0be3bc2bd430b5567513080342b8ca038c5e0afbf4fb2cb42",
+      "bytes": 15382,
+      "sha256": "e4aebf6e4cfa2a5a20a0508d08c729b29f63122a0403375692c3c9b3df06a7ba",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14422,7 +14505,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-74hc165/crispbasic.ihx": {
       "bytes": 14920,
@@ -14475,8 +14559,8 @@
       ]
     },
     "crisplib-stc89-74hc595/cowgol.ihx": {
-      "bytes": 16244,
-      "sha256": "e9ffdd2b5c47d80834d46760aca4fbc22f93c833681e3a3e5b3a301ff230f7ee",
+      "bytes": 16240,
+      "sha256": "849c81be7abb573c419c7a761c8705a5f77d45d86314b7e24ada0cd7a3d96d46",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14484,7 +14568,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-74hc595/crispbasic.ihx": {
       "bytes": 15214,
@@ -14548,7 +14633,8 @@
           "circuit": "crisplib-stc89-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-as5600-stop/crispbasic.ihx": {
       "bytes": 8788,
@@ -14613,7 +14699,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-as5600/crispbasic.ihx": {
       "bytes": 8872,
@@ -14675,7 +14762,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-at24c02/crispbasic.ihx": {
       "bytes": 8944,
@@ -14739,7 +14827,8 @@
           "circuit": "crisplib-stc89-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-bh1750-stop/crispbasic.ihx": {
       "bytes": 10504,
@@ -14804,7 +14893,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-bh1750/crispbasic.ihx": {
       "bytes": 10588,
@@ -14868,7 +14958,8 @@
           "circuit": "crisplib-stc89-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-bmp280-stop/crispbasic.ihx": {
       "bytes": 18798,
@@ -14933,7 +15024,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-bmp280/crispbasic.ihx": {
       "bytes": 18888,
@@ -14986,8 +15078,8 @@
       ]
     },
     "crisplib-stc89-button-led/cowgol.ihx": {
-      "bytes": 17844,
-      "sha256": "db645c18c1688d452dc07061ffb4ad1f14cd844a146ed77232df67d8e5094754",
+      "bytes": 16850,
+      "sha256": "dd0a67d5b03a6896c17f7900075b77d812fb9fb4b38c444fbc684d5e9f58bd72",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -14995,7 +15087,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-button-led/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-button-led/crispbasic.ihx": {
       "bytes": 15620,
@@ -15059,7 +15152,8 @@
           "circuit": "crisplib-stc89-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-ds3231-stop/crispbasic.ihx": {
       "bytes": 15332,
@@ -15124,7 +15218,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-ds3231/crispbasic.ihx": {
       "bytes": 15416,
@@ -15177,8 +15272,8 @@
       ]
     },
     "crisplib-stc89-gpio-input/cowgol.ihx": {
-      "bytes": 15048,
-      "sha256": "2191a5739ff956e2d9894d28fc355f7d11aa10f810c5570752c8c3919486a8aa",
+      "bytes": 15044,
+      "sha256": "3fa59989e2159de9783f80436a39868d6e492047e1ec52bb782d0044958c417d",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -15186,7 +15281,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-gpio-input/crispbasic.ihx": {
       "bytes": 11120,
@@ -15248,7 +15344,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-gpio-motor/crispbasic.ihx": {
       "bytes": 18174,
@@ -15301,8 +15398,8 @@
       ]
     },
     "crisplib-stc89-gpio-output/cowgol.ihx": {
-      "bytes": 14390,
-      "sha256": "c7bd2605b0bceb7bbedf0289e31ce7fb14e93283cf79430ee5ec9e39e67c816c",
+      "bytes": 14386,
+      "sha256": "27126af646d217c77832447e32c5168dde336f94d96352c81155519efb08c9d5",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -15310,7 +15407,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-gpio-output/crispbasic.ihx": {
       "bytes": 10740,
@@ -15363,8 +15461,8 @@
       ]
     },
     "crisplib-stc89-gpio-peripherals/cowgol.ihx": {
-      "bytes": 19418,
-      "sha256": "b2f0140b5f5bf0a3c25b6228058d2191996bc103dc0ee81a0b50d05a9f00ce1e",
+      "bytes": 19414,
+      "sha256": "43290922a24539a17692e986212fc3dc57532a84f68c6e100dfaff1ad3a89dd3",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -15372,7 +15470,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-gpio-peripherals/crispbasic.ihx": {
       "bytes": 19336,
@@ -15425,8 +15524,8 @@
       ]
     },
     "crisplib-stc89-gpio/cowgol.ihx": {
-      "bytes": 18966,
-      "sha256": "618ae5accc3c08345f7a3adc7712c81a8c8d52567d18efb351f9ed969ee296a7",
+      "bytes": 18962,
+      "sha256": "5f3872a977a955fbd4c71ca27545138acb3344b2d11b1b0f5becd76bd7c083ce",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -15434,7 +15533,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-gpio/crispbasic.ihx": {
       "bytes": 12250,
@@ -15487,8 +15587,8 @@
       ]
     },
     "crisplib-stc89-hd44780/cowgol.ihx": {
-      "bytes": 16644,
-      "sha256": "8655f8788280b915f39365a2dfab00f7ddc0df9b813e90172db75f2423fcd08b",
+      "bytes": 16558,
+      "sha256": "abd9ed8f661cd679e5a78622d4f5ee2515a691e432ae81549ccae66546dec4b7",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -15496,7 +15596,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-hd44780/crispbasic.ihx": {
       "bytes": 12974,
@@ -15558,7 +15659,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-i2c-peripherals/crispbasic.ihx": {
       "bytes": 18988,
@@ -15620,7 +15722,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-ina219/crispbasic.ihx": {
       "bytes": 10054,
@@ -15673,8 +15776,8 @@
       ]
     },
     "crisplib-stc89-keypad/cowgol.ihx": {
-      "bytes": 17150,
-      "sha256": "9ca434a21436f00e91a4f3af5c6b03845e0177c18f45e5a80da551aa2a17fa43",
+      "bytes": 17146,
+      "sha256": "04bef7d11b05af49800b3196585bfdb3b2d2659ed8ea39f7ce87d0bc1cdd7f99",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -15682,7 +15785,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-keypad/crispbasic.ihx": {
       "bytes": 15126,
@@ -15735,8 +15839,8 @@
       ]
     },
     "crisplib-stc89-l293d/cowgol.ihx": {
-      "bytes": 19052,
-      "sha256": "cec76ce22dbd87a42c839438b5aff09edb4d586f8d1f0d8654b3275609369433",
+      "bytes": 18058,
+      "sha256": "41260f8a6513ef3c40baafaab1345c1d8a19f2c8a23c39af392b90f4d3bf3547",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -15744,7 +15848,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-l293d/crispbasic.ihx": {
       "bytes": 14556,
@@ -15797,8 +15902,8 @@
       ]
     },
     "crisplib-stc89-lcd20/cowgol.ihx": {
-      "bytes": 18872,
-      "sha256": "53462c08eefb2ead600d75a397553bc9d0b223464674f347838f3d046f779b89",
+      "bytes": 18786,
+      "sha256": "9c12d2a2c9d74f13ebb581153edf7076083dc80d28adf66b20d427cc2d0bc22b",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -15806,7 +15911,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-lcd20/crispbasic.ihx": {
       "bytes": 14466,
@@ -15868,7 +15974,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-max7219/crispbasic.ihx": {
       "bytes": 11098,
@@ -15932,7 +16039,8 @@
           "circuit": "crisplib-stc89-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-mcp3008-stop/crispbasic.ihx": {
       "bytes": 9552,
@@ -15997,7 +16105,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-mcp3008/crispbasic.ihx": {
       "bytes": 9636,
@@ -16059,7 +16168,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-mcp4725/crispbasic.ihx": {
       "bytes": 10036,
@@ -16121,7 +16231,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-mpu6050/crispbasic.ihx": {
       "bytes": 10782,
@@ -16183,7 +16294,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-oled-text/crispbasic.ihx": {
       "bytes": 12202,
@@ -16247,7 +16359,8 @@
           "circuit": "crisplib-stc89-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-pcf8574-stop/crispbasic.ihx": {
       "bytes": 9738,
@@ -16322,7 +16435,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-pcf8574/crispbasic.ihx": {
       "bytes": 9822,
@@ -16390,8 +16504,8 @@
       ]
     },
     "crisplib-stc89-pwm-stop/cowgol.ihx": {
-      "bytes": 14626,
-      "sha256": "b0160729fb8cf55f3155e92cb2396f0c4e406612c3400c72a312d1c972e74294",
+      "bytes": 14622,
+      "sha256": "ad980c92b6b0d867306a0c12b2f48926bfb3747a72bf0becdf4069a814ed7ee7",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -16399,7 +16513,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-pwm-stop/crispbasic.ihx": {
       "bytes": 10654,
@@ -16452,8 +16567,8 @@
       ]
     },
     "crisplib-stc89-pwm/cowgol.ihx": {
-      "bytes": 13186,
-      "sha256": "a198ba88a89b882b3e7a5dfbd55ae3a475cf71bd4e9be4c94ad25595772fbb16",
+      "bytes": 13182,
+      "sha256": "73eeb326939336324eb73a37c44e6002d59816aa6b4fbd78434174013da21a9b",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -16461,7 +16576,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-pwm/crispbasic.ihx": {
       "bytes": 10576,
@@ -16523,7 +16639,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-sensor-snapshots/crispbasic.ihx": {
       "bytes": 18884,
@@ -16587,7 +16704,8 @@
           "circuit": "crisplib-stc89-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-servo-stop/crispbasic.ihx": {
       "bytes": 5910,
@@ -16652,7 +16770,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-servo/crispbasic.ihx": {
       "bytes": 6002,
@@ -16705,8 +16824,8 @@
       ]
     },
     "crisplib-stc89-seven-segment/cowgol.ihx": {
-      "bytes": 18064,
-      "sha256": "fe6de978a11dac3a5103db390c67d2d594908fe33e300dc5409c13a0fc6f65f0",
+      "bytes": 18060,
+      "sha256": "baa447163197977a06cd68400c5fcd8291a64e8d23093b0ffa7748e2ee9e8738",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -16714,7 +16833,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-seven-segment/crispbasic.ihx": {
       "bytes": 16086,
@@ -16776,7 +16896,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-sgp30/crispbasic.ihx": {
       "bytes": 9828,
@@ -16838,7 +16959,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-sh1106-text/crispbasic.ihx": {
       "bytes": 12284,
@@ -16891,8 +17013,8 @@
       ]
     },
     "crisplib-stc89-shift-registers/cowgol.ihx": {
-      "bytes": 19492,
-      "sha256": "42fc55c2d11261e3262637080cdab38a06c2ecd979e49a4dc905178d1fae817c",
+      "bytes": 19488,
+      "sha256": "5d3752386fb153f45ab8710caee10791650f24ef72160132f320da8169503f77",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -16900,7 +17022,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-shift-registers/crispbasic.ihx": {
       "bytes": 16822,
@@ -16962,7 +17085,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-spi-sensors/crispbasic.ihx": {
       "bytes": 14260,
@@ -17026,7 +17150,8 @@
           "circuit": "crisplib-stc89-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-ssd1306-stop/crispbasic.ihx": {
       "bytes": 12622,
@@ -17091,7 +17216,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-ssd1306/crispbasic.ihx": {
       "bytes": 12708,
@@ -17153,7 +17279,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-tcs34725/crispbasic.ihx": {
       "bytes": 10920,
@@ -17206,8 +17333,8 @@
       ]
     },
     "crisplib-stc89-tmp36/cowgol.ihx": {
-      "bytes": 19002,
-      "sha256": "c95936d94e87c7f8ad9752db881e36aa38989d3998c4bb430f2f790a858efd88",
+      "bytes": 18998,
+      "sha256": "90933bcf518d31098b85b908bd3182a51c328edacf4bab7c4b694fba8f974d24",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -17215,7 +17342,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-tmp36/crispbasic.ihx": {
       "bytes": 16446,
@@ -17268,8 +17396,8 @@
       ]
     },
     "crisplib-stc89-veml7700/cowgol.ihx": {
-      "bytes": 13148,
-      "sha256": "9d48e54cf19146a033c82d98f9c81c87abaccce4e2e6cd741756c3ea6db17df7",
+      "bytes": 13192,
+      "sha256": "7ccc37174df2fd83e0a7470f92cbb97ab909f75ded4133fad8bdb680cdf138f3",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -17277,7 +17405,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stc89c52rc"
     },
     "crisplib-stc89-veml7700/crispbasic.ihx": {
       "bytes": 9420,
