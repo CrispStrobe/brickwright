@@ -342,6 +342,12 @@ Worker uses the interpreter directly for 16-bit guest code. The browser
 player keeps the interpreter default and supports ATA master export.
 [Portable 386 execution notes](https://github.com/CrispStrobe/bw-board/blob/61dc7fd493ee0bc261ccaeb5d9f3bb176ebb28c5/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.23 adds **Execution → WASM blocks (experimental)** to the 386
+player's boot form. The CLI accepts `--native-blocks`. Both execution
+backends export the ATA master from a paused guest with an idle drive.
+WASM accelerates eligible 32-bit code. The interpreter remains the default.
+[Portable 386 WASM and export usage](https://github.com/CrispStrobe/bw-board/blob/da4e0058a024a069aeecfa9913f4cae11af371a1/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
