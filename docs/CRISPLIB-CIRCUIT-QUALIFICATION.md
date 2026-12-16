@@ -3435,3 +3435,35 @@ and bw-circuit-ui
 node scripts/verify-crisplib-native-stop.mjs stc89c52rc pcf8574 crispbasic
 node scripts/verify-crisplib-native-stop.mjs stc89c52rc servo ack-pascal
 ```
+
+## Native peripheral Stop on 65C02 and Z80/CP/M
+
+The eight **Stop** cards for PCF8574, DS3231, MCP3008, BH1750, AS5600,
+SSD1306, BMP280, and servo now cover all ten native board profiles
+in five languages. The two final profiles use the existing 65C02/VIA
+and Z80 latch schematics and their artwork. The 65C02 cards boot
+the G-Pascal map for ACK EM BASIC and ACK Pascal and the Eater map
+for CrispBASIC, CrispLogo, and Cowgol. The Z80 cards boot the matching
+CP/M COM program with the extracted latch and input buffer.
+
+All 80 wired runs passed. Each stopped while an I²C clock, SPI chip
+select, or servo output was active. The replay checked that the VIA
+or latch outputs were released, the clock froze, and a fresh Start
+completed another device operation. It also checked the ADC midpoint,
+the two servo pulse widths and repeated train, and OLED framebuffer
+retention until restart. The 65C02 ACK BMP280 replay allows a longer
+interval between bus transfers for fixed-point compensation.
+
+Chromium verified all 80 native choices, including the 65C02 ROM map,
+and the 40 hosted Arduino Mega choices. The firmware comes from CrispLib
+[d304022](https://github.com/CrispStrobe/CrispLib/commit/d3040223edfa8c096414e549bdb9fdd0a68db01c).
+The replays use bw-board
+[fd54331](https://github.com/CrispStrobe/bw-board/commit/fd543317a6c01640d1dc220d23354b5a106680ab)
+and bw-circuit-ui
+[dc30669](https://github.com/CrispStrobe/bw-circuit-ui/commit/dc30669e7a91769c2ebe0df4dceebc3088332bd5).
+[Wiring, device APIs, and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/retro-peripheral-stop.md)
+
+```sh
+node scripts/verify-crisplib-native-stop.mjs eater6502 pcf8574 ack-basic
+node scripts/verify-crisplib-native-stop.mjs z80 servo ack-pascal
+```

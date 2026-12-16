@@ -809,3 +809,6 @@ use the hosted Circuit runtime.
   cards and five languages. [micro:bit V2 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-microbit-v2)
 - STC89C52RC also has eight native Stop cards and five languages, within
   its 8 KiB program space. [STC89 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-stc89c52rc)
+- 65C02/W65C22 and Z80/CP/M complete native coverage for the eight Stop
+  cards across all ten board profiles and five languages.
+  [65C02 and Z80 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-65c02-and-z80cpm)

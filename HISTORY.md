@@ -10,6 +10,8 @@ and `LANES.md`.
 
 
 
+
+- Native peripheral Stop for 65C02 and Z80/CP/M completes the ten-board, five-language matrix for the eight shared cards ([d7ce58e11](https://github.com/CrispStrobe/brickwright/commit/d7ce58e114d0954c2b3f8ff80b40954893f4115c), [qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-65c02-and-z80cpm)).
 - Native peripheral Stop for STC89C52RC across eight cards and five languages ([95b953198](https://github.com/CrispStrobe/brickwright/commit/95b953198d33b47214c585e664cf3a761b5741f3), [qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-stc89c52rc)).
 - Native peripheral Stop for micro:bit V2 across eight cards and five languages ([26932da95](https://github.com/CrispStrobe/brickwright/commit/26932da95), [qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-microbit-v2)).
 - Native peripheral Stop for STM32F030 and STM32G030 across eight cards and five languages ([1082b8332](https://github.com/CrispStrobe/brickwright/commit/1082b8332), [qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-stm32f030-and-stm32g030)).
