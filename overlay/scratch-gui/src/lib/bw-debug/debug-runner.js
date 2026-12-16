@@ -3087,7 +3087,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             board: initialBoard, program, symbols: built.symbols,
         });
         if (wiredBoard) {
-            if (!attachWiredBoard(result, wiredBoard, 'STM32', userFirmware.wiredCircuitCurrent)) return null;
+            if (!attachWiredBoard(result, wiredBoard, 'STM32', userFirmware.wiredCircuitCurrent,
+                userFirmware.restartCircuitOnStart)) return null;
         } else {
             board = initialBoard;
         }
@@ -3150,7 +3151,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
         });
 
-        setStatus('ready', S('built.device', {bytes: built.bytes, device: 'STM32F030', points: blockOf.size}));
+        const device = targetKind === 'stm32g0' ? 'STM32G030' : 'STM32F030';
+        setStatus('ready', S('built.device', {bytes: built.bytes, device, points: blockOf.size}));
         return session;
     }
 
@@ -3497,7 +3499,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
     // Factories reset adapters while loading the debug target. Keep that
     // reset off the physical board until the current request can claim it.
-    function attachWiredBoard(result, wiredBoard, cpu, isCurrent) {
+    function attachWiredBoard(result, wiredBoard, cpu, isCurrent, restartOnStart = false) {
         const active = checkMediaLaunch();
         const error = active && wiredCircuitError(wiredBoard, cpu, isCurrent);
         if (!active || error) {
@@ -3505,8 +3507,19 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (error) throw error;
             return false;
         }
-        result.adapter.attachBoard(boardAtClockOrigin(wiredBoard));
         board = wiredBoard;
+        if (restartOnStart) {
+            if (!publishRunBoard()) {
+                result.target?.destroy?.();
+                return false;
+            }
+            board.setPower(true);
+            if (runBoardUnavailable() || !prepareRestartableFirmwareCircuit(wiredBoard, restartOnStart)) {
+                result.target?.destroy?.();
+                return false;
+            }
+        }
+        result.adapter.attachBoard(boardAtClockOrigin(wiredBoard));
         return true;
     }
 

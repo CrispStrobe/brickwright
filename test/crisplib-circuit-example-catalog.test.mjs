@@ -257,7 +257,7 @@ test('the Circuit gallery packages each native MCU bench with five flash images 
         ])
     ];
     for (const [prefix, device, flashBytes, stackTop] of profiles) {
-        const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const rows = index.filter(row => row.files?.rom?.startsWith(`${prefix}/`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         assert.equal(rows.length, languages.size);
         for (const row of rows) {
@@ -394,23 +394,34 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         const card = cardsById.get(`crisplib-${part}-stop`);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
-            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno', 'pico', 'pico2']);
+            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno', 'pico', 'pico2', 'stm32f030', 'stm32g030']);
             for (const [device, bench] of [['arduino-uno', 'uno'], ['arduino-nano', 'nano']]) {
                 const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
                 assert.equal(route.example.benches[device], `crisplib-avr-${part}/${bench}.json`);
                 assert.match(route.example.files.rom, new RegExp(`^crisplib-avr-${part}-stop/.*\\.hex$`));
                 assert.equal(route.example.restartCircuitOnStart, true);
             }
-            for (const [device, extension] of [['pico', 'uf2'], ['pico2', 'elf']]) {
+            for (const [device, prefix, extension] of [
+                ['pico', 'pico', 'uf2'], ['pico2', 'pico2', 'elf'],
+                ['stm32f030', 'stm32', 'bin'], ['stm32g030', 'stm32g030', 'bin']
+            ]) {
                 const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
                 const {path} = resolveExampleBench(route.example, device, route.example.authored);
-                assert.equal(path, `crisplib-${device}-${part}/circuit.json`);
-                assert.ok(route.example.files.rom.startsWith(`crisplib-${device}-${part}-stop/`));
+                assert.equal(path, `crisplib-${prefix}-${part}/circuit.json`);
+                assert.ok(route.example.files.rom.startsWith(`crisplib-${prefix}-${part}-stop/`));
                 assert.ok(route.example.files.rom.endsWith(`.${extension}`));
                 assert.equal(route.example.firmwareChip, device === 'pico2' ? 'rp2350' : undefined);
                 assert.equal(route.example.restartCircuitOnStart, true);
                 assert.equal(artwork.circuits[route.example.id].source, path);
-                await readFile(new URL(route.example.files.rom, root));
+                const image = await readFile(new URL(route.example.files.rom, root));
+                if (extension === 'bin') {
+                    const f030 = device === 'stm32f030';
+                    assert.ok(image.length >= 8 && image.length <= (f030 ? 16384 : 32768));
+                    assert.equal(image.readUInt32LE(0), f030 ? 0x20001000 : 0x20002000);
+                    const resetVector = image.readUInt32LE(4);
+                    assert.ok((resetVector & 1) && resetVector >= 0x08000000 &&
+                        resetVector < 0x08000000 + image.length);
+                }
             }
             const hosted = resolveCrispLibGalleryChoice(card, {device: 'microbit', variant: variant.id});
             assert.equal(hosted.example, card);

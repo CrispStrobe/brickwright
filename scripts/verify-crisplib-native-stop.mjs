@@ -23,13 +23,15 @@ const i2cMarker = i2cMarkers[part];
 const spi = part === 'mcp3008';
 const servo = part === 'servo';
 const avr = ['uno', 'nano'].includes(platform);
-assert.ok((avr || ['pico', 'pico2'].includes(platform)) && (i2cMarker || spi || servo) &&
+const stm32Kind = {stm32f030: 'stm32f0', stm32g030: 'stm32g0'}[platform];
+const prefix = avr ? 'avr' : platform === 'stm32f030' ? 'stm32' : platform;
+assert.ok((avr || stm32Kind || ['pico', 'pico2'].includes(platform)) && (i2cMarker || spi || servo) &&
     ['ack-basic', 'ack-pascal', 'crispbasic', 'cowgol', 'logo'].includes(language),
-    'Usage: node scripts/verify-crisplib-native-stop.mjs uno|nano|pico|pico2 DEVICE LANGUAGE');
+    'Usage: node scripts/verify-crisplib-native-stop.mjs uno|nano|pico|pico2|stm32f030|stm32g030 DEVICE LANGUAGE');
 const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
 const catalog = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
 const suffix = !avr && language === 'ack-pascal' ? 'pascal' : language;
-const id = `crisplib-${avr ? 'avr' : platform}-${part}-stop-${suffix}`;
+const id = `crisplib-${prefix}-${part}-stop-${suffix}`;
 const entry = catalog.find(row => row.id === id);
 assert.ok(entry, id);
 const device = avr ? `arduino-${platform}` : platform;
@@ -64,7 +66,7 @@ if (platform === 'pico') {
     )});
 }
 const restartCircuitOnStart = entry.restartCircuitOnStart;
-const targetKind = avr ? 'avr8js' : platform === 'pico' ? 'rp2040js' : 'labwired';
+const targetKind = stm32Kind || (avr ? 'avr8js' : platform === 'pico' ? 'rp2040js' : 'labwired');
 const bootMedia = platform === 'pico' ? {
     kind: targetKind, slot: 'flash', bytes: image, wiredRp2040Board: board, restartCircuitOnStart
 } : undefined;
@@ -76,10 +78,11 @@ if (!bootMedia) runner.setFirmware({
 
 const trace = [];
 const pulses = [];
-const i2cPins = avr ? ['A5', 'A4'] : ['GP5', 'GP4'];
+const i2cPins = avr ? ['A5', 'A4'] : stm32Kind ? ['PA0', 'PA1'] : ['GP5', 'GP4'];
 const spiPins = avr ? {clk: 'D13', din: 'D11', dout: 'D12', csb: 'D9'} :
-    {clk: 'GP18', din: 'GP19', dout: 'GP16', csb: 'GP20'};
-const servoPin = avr ? 'D9' : 'GP9';
+    stm32Kind ? {clk: 'PA2', din: 'PA3', dout: 'PA4', csb: 'PA6'} :
+        {clk: 'GP18', din: 'GP19', dout: 'GP16', csb: 'GP20'};
+const servoPin = avr ? 'D9' : stm32Kind ? 'PA3' : 'GP9';
 const makeAdcTrace = () => recordSpi(pin => board.readPin(spiPins[pin]), 'csb');
 let adc = spi ? makeAdcTrace() : null;
 const line = i2cMarker ? i2cPins[0] : spi ? spiPins.csb : servoPin;
