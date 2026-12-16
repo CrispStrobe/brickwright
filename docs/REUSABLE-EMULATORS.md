@@ -408,6 +408,11 @@ RAM on each batch, and a runner checks that decoded blocks belong to its
 board.
 [Portable 386 instruction residency and measurements](https://github.com/CrispStrobe/bw-board/blob/34b736e6f556f25edb8e2ddec40403e424f8df7d/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.35 keeps the 386 CPU cycle total in JavaScript and adds the
+retired instruction and REP iteration counts from each WASM batch.
+Acceleration stays available past the former 32-bit cycle cutoff.
+[Portable 386 long-running cycle accounting and measurements](https://github.com/CrispStrobe/bw-board/blob/de22e514a6c1a104cfaa6a0fb604bfc62cdd133f/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions

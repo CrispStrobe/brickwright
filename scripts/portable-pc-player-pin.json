@@ -1,6 +1,6 @@
 {
-  "package": "@crispstrobe/pc-emulator@0.34.0",
-  "commit": "34b736e6f556f25edb8e2ddec40403e424f8df7d",
+  "package": "@crispstrobe/pc-emulator@0.35.0",
+  "commit": "de22e514a6c1a104cfaa6a0fb604bfc62cdd133f",
   "files": {
     "LICENSE": "e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d",
     "NOTICE.md": "7faeb57533c07b9a21d2bc18cafdae8332b44648a7061f7d94c203d686d6ae04",
@@ -27,8 +27,8 @@
     "src/experimental/i80286-protected.js": "b3e00b7bd10e1e02d9e9a27bf543f620229e5f9f888dddf4c9ef0a2127826e70",
     "src/experimental/i80386-at-machine.js": "ae18e5e14b114a9d117f415bb4ca790d2f995a5b544883715bdb0a98a13dadc2",
     "src/experimental/i80386-block-spike.c": "0518ba954f4c89a72d1e6fed4ca5f987779da9bf0b3050511e071ca622cb1b40",
-    "src/experimental/i80386-block-spike.js": "bbd7a563f2dc0a5526aa8c03e28eea270939fccac53bd312e2b215a49d9f7f0b",
-    "src/experimental/i80386-native-byte-block.js": "00dd365d4efad130bb184119f3b32ba80c4f1046fd4d7462340868c4c5614fb3",
+    "src/experimental/i80386-block-spike.js": "da1d34b36cc07bedf8c5e44d342e20f071efcd166a0f0f59e88b561a8aa459e4",
+    "src/experimental/i80386-native-byte-block.js": "995a0ad937e88d764122142c487903a993d82f131708529f0df7df5a0ab9cdda",
     "src/experimental/i80386-native-dispatch.js": "a0361d3ac7c047538f8a48bc99d02aabe4e1f2d0d813a96bac1166a3d4ddc5bf",
     "src/experimental/i80386-ram-bridge.c": "c75b1d289f4b29531e998b5cb4b8d540d12d361033f3a3f5941ad54ce8e1ef2b",
     "src/experimental/i80386-ram-bridge.js": "f964d307d86516207f99928a8e3efff63bf65fc41180cf5c4e8769b1ce0514ef",
