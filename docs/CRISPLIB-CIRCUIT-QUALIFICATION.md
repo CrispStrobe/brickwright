@@ -3344,3 +3344,33 @@ pins. For the wiring, APIs, and build commands, see the
 node scripts/verify-crisplib-native-stop.mjs pico servo crispbasic
 node scripts/verify-crisplib-native-stop.mjs pico2 pcf8574 ack-pascal
 ```
+
+## Native peripheral Stop on STM32F030 and STM32G030
+
+The eight **Stop** cards for PCF8574, DS3231, MCP3008, BH1750, AS5600,
+SSD1306, BMP280, and servo also offer STM32F030 and STM32G030. Each card
+loads the existing device schematic and a continuous flash image for
+ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, or ACK Pascal. Brickwright
+boots the images in its light STM32F0 and STM32G0 simulators.
+
+All 80 wired runs passed. Each replay observed repeated activity, stopped
+during an actively driven I²C clock, SPI chip select, or servo pulse,
+verified that the MCU pins were released and the clock froze, and saw the
+operation run again after restart. The ADC read the midpoint code 512.
+The servo produced 1 ms and 2 ms pulses. The SSD1306 retained its last
+framebuffer byte until restart.
+
+Chromium selected the matching circuit and flash image for all 80 STM32
+choices. It also checked the 40 hosted micro:bit V2 choices across the
+same cards. The firmware comes from CrispLib
+[49ea3c5](https://github.com/CrispStrobe/CrispLib/commit/49ea3c52d48cf5af7fda3a6ed63cc600a023abb6).
+The replays use bw-board
+[fd54331](https://github.com/CrispStrobe/bw-board/commit/fd543317a6c01640d1dc220d23354b5a106680ab)
+and bw-circuit-ui
+[dc30669](https://github.com/CrispStrobe/bw-circuit-ui/commit/dc30669e7a91769c2ebe0df4dceebc3088332bd5).
+[Wiring, device APIs, and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-peripheral-stop.md)
+
+```sh
+node scripts/verify-crisplib-native-stop.mjs stm32f030 pcf8574 crispbasic
+node scripts/verify-crisplib-native-stop.mjs stm32g030 servo ack-pascal
+```

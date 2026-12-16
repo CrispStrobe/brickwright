@@ -136,7 +136,7 @@ Rules for this file (read before editing):
 
 ## Circuits, instruments and CrispLib peripherals — [notes](notes/circuits.md)
 
-- Add native routes for the eight peripheral Stop cards on STM32F030, STM32G030, micro:bit V2, STC89C52RC, 65C02, and Z80/CP/M.
+- Add native routes for the eight peripheral Stop cards on micro:bit V2, STC89C52RC, 65C02, and Z80/CP/M.
   *Done when:* each board and language opens the matching schematic and firmware, releases an actively driven pin on Stop, and completes the device operation after restart.
 - Publish the micro:bit V2 Circuit gallery on the qualified LabWired pin; open all five mixed-bus cards on a combined release deployment.
   *Done when:* each card shows `BUS OK` and drives MAX7219 and SSD1306 on the served revision.
