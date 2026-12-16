@@ -10,4 +10,4 @@ generic IDE controls. Do not change the RCX emulator or compiler supplier.
 The Scratch-stage Code add menu offers NQC. The profile uses the current
 source and the existing virtual RCX in Robot Lab. The real bundled compiler
 and virtual RCX execution tests passed, including motor and sensor behavior.
-The wider language route audit is recorded in ROADMAP.md.
+The wider language route audit is recorded in notes/code-ide.md (formerly ROADMAP.md).
