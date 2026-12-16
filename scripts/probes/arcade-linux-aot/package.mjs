@@ -91,7 +91,8 @@ Blocks/pseudocode export and the shared native-app contract remain separate work
 
 source/game.ts preserves the supplied UTF-8 bytes. generated/game.c includes
 source line directives using this stable packaged path. Runtime source is under
-runtime/. The MIT notices there cover the MakeCode particle and status bar ports.
+runtime/. The MIT notice for the Arcade Text port is in runtime/host.c.
+The MakeCode particle and status bar ports have their own notice files.
 LICENSE covers Brickwright's runtime; it does not relicense your
 authored game. System libraries retain their own licenses and distribution
 notices; none of those library files is redistributed in this archive.

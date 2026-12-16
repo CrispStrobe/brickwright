@@ -314,10 +314,13 @@ font-selection and outline rules. The admitted operations are
 Text arguments accept literals, templates and concatenations with
 numeric or Boolean values. Rasters are bounded to 512 × 512 pixels,
 labels to 128 basic multilingual plane characters, and maximum font
-height to 64 pixels.
+height to 64 pixels. Build the project manifest to a native SDL
+executable with `build.mjs`. The single-file archive packager cannot
+carry extension declarations.
 
 ```sh
-node scripts/probes/arcade-linux-aot/verify-arcade-text.mjs /tmp/arcade-text
+node scripts/probes/arcade-linux-aot/build.mjs path/to/pxt.json /tmp/arcade-text-build
+node scripts/probes/arcade-linux-aot/verify-arcade-text.mjs /tmp/arcade-text-replay
 ```
 
 Set `BW_ARCADE_TEXT_ARCHIVE_PROJECT` to the Cycle 112 file map
@@ -332,8 +335,13 @@ and image arrays, sprite following, and qualification of their use in
 callbacks. First prove storing null, assigning a literal or asset image,
 and reading a constant array element into `setImage`; then test the
 game's enemy-follow path against the pinned simulator. The next
-dependency group remains Tilemaps. Qualify an archived game that loads
-a named map, changes a tile, and crosses the changed region.
+dependency group remains Tilemaps. Cycle 112 contains 18 projects declaring
+Microsoft's `pxt-tilemaps`, including 13 pinned to v1.12.0. Start with
+`issue4th/makecode-car-racer`, which uses this version without additional
+extensions. Compare `createMap` and `loadMap` with the pinned implementation
+before admitting them. Replay placement, a tile change and movement across
+the changed region against PXT, then inspect other v1.12.0 projects for
+distinct map-connection and map-load event behavior before adding those APIs.
 
 ### Cycle 112 after the particle batch
 
