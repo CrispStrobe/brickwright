@@ -347,6 +347,19 @@ const CENSUS = [
     nativeBenchmarkFetchPin(ROOT, new Set(trackedFiles()), DETECTORS),
     ...cadSdkFetchPins(ROOT, new Set(trackedFiles()), DETECTORS),
     {
+        file: 'scripts/package-portable-cpu.mjs', kind: 'raw',
+        text: readFileSync(path.join(ROOT, 'scripts/package-portable-cpu.mjs'), 'utf8')
+            .match(/^const source = 'https:\/\/(raw\.githubusercontent\.com\/CrispStrobe\/bw-board\/[0-9a-f]{40}\/)';$/m)[1],
+        class: 'sha-const',
+        why: 'The independently released CPU cores use an immutable bw-board revision and verify every file against its pinned SHA-256 before staging.'
+    },
+    {
+        file: 'scripts/package-portable-players.mjs', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/bw-board/${pc.commit}/${path}',
+        class: 'validated-input',
+        why: 'The 386 player manifest supplies a full Git revision checked before the shared staging function fetches and verifies each file against the manifest SHA-256.'
+    },
+    {
         file: 'scripts/build-cowgol-cpm-wasm.sh', kind: 'raw',
         text: 'raw.githubusercontent.com/emscripten-core/emscripten/${emscripten_commit}/$notice', class: 'sha-const',
         why: 'Fallback for LICENSE and AUTHORS when the installed Emscripten SDK omits them. The full commit names the same 6.0.2 release required by the build.'
