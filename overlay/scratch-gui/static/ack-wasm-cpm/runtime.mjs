@@ -4,6 +4,10 @@ import {EXTERNAL_EM} from './ack.mjs';
 const MAX_DIAGNOSTIC_BYTES = 64 * 1024;
 const MAX_ARTIFACT_BYTES = 16 * 1024 * 1024;
 const MAX_STAGES = 256;
+const MAX_DEBUG_COMPACT_BYTES = 1024 * 1024;
+const MAX_DEBUG_LISTING_BYTES = 256 * 1024;
+const MAX_DEBUG_DECODE_BYTES = 8 * 1024 * 1024;
+const EM_DECODE = '/ack/lib/ack/em_decode';
 
 async function readBytes(url, options = {}) {
   if (url.protocol === 'file:') {
@@ -43,9 +47,9 @@ function canonicalFilesystemEntries(entries) {
 
 // Web Crypto is unavailable on ordinary HTTP LAN origins. Compilation has
 // always supported those hosts, so descriptor integrity cannot depend on a
-// secure context. This bounded-byte SHA-256 fallback hashes public descriptors;
-// it supplies the same digest, without adding a network or package dependency.
-function descriptorSha256Fallback(bytes) {
+// secure context. This SHA-256 fallback also checks the bounded MINIX runtime
+// archive without adding a network or package dependency.
+function sha256Fallback(bytes) {
   const constants = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -91,6 +95,9 @@ function descriptorSha256Fallback(bytes) {
   return [...state].map(value => value.toString(16).padStart(8, '0')).join('');
 }
 
+const MINIX_SOFT_FLOAT_ARCHIVE = '/ack/share/ack/minix68k/libem-softfloat.a';
+const MINIX_SOFT_FLOAT_PROFILE = 'm68000-soft-float-v1';
+
 /** Validate actual source-bound descriptor payloads before installing them. */
 export async function verifyDataModelFiles(filesystem, model) {
   if (filesystem?.schemaVersion !== 1) throw manifestError('Unsupported compiler filesystem bundle');
@@ -108,7 +115,7 @@ export async function verifyDataModelFiles(filesystem, model) {
     const hex = globalThis.crypto?.subtle
       ? [...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes))]
         .map(byte => byte.toString(16).padStart(2, '0')).join('')
-      : descriptorSha256Fallback(bytes);
+      : sha256Fallback(bytes);
     if (hex !== model[field].sha256) throw manifestError('Declared data model descriptor bytes differ from metadata');
   }
 }
@@ -117,7 +124,7 @@ export async function verifyDataModelFiles(filesystem, model) {
 function dataModelContract(model, target, inventory) {
   const invalid = () => { throw manifestError('Invalid declared data model: ' + target); };
   const architectures = ['em22', 'em24', 'em44', 'i386', 'i51', 'i80', 'i86',
-    'm68020', 'm68k2', 'm68k4', 'mips', 'pdp', 'powerpc', 'vc4'];
+    'm68020', 'm68k2', 'm68k4', 'mips', 'mos6500', 'pdp', 'powerpc', 'vc4', 'z80'];
   const typeWidths = {short: [2], int: [2, 4], long: [4], longLong: [8], pointer: [2, 4],
     float: [4], double: [4, 8], longDouble: [4, 8]};
   if (!exactKeys(model, ['schemaVersion', 'profile', 'architecture', 'em', 'c', 'descriptor', 'frontend']) ||
@@ -221,21 +228,41 @@ export function compilerCapabilities(manifest) {
       throw manifestError('Invalid compiler target details: ' + target);
     }
     const hasPascalProfile = Object.hasOwn(detail, 'pascalConsoleProfile');
+    const pascalExecution = detail.runner === 'em' && detail.extension === '.out' &&
+      detail.optimization.includes(1) && detail.languages.includes('pascal') &&
+      ['/ack/lib/ack/em_pc', '/ack/lib/ack/em_opt', '/ack/lib/ack/em_ass'].every(path =>
+        detail.stages.includes(path));
     if (hasPascalProfile && (detail.pascalConsoleProfile !== 'classical-console-v1' ||
-        target !== 'em44' || detail.runner !== 'em' || detail.extension !== '.out' ||
-        !detail.optimization.includes(1) || !detail.stages.includes('/ack/lib/ack/em_opt') ||
-        !detail.languages.includes('pascal') || !detail.stages.includes('/ack/lib/ack/em_pc') ||
-        !detail.stages.includes('/ack/lib/ack/em_ass'))) {
+        target !== 'em44' || !pascalExecution)) {
       throw manifestError('Invalid Pascal console profile for ' + target);
     }
+    if (Object.hasOwn(detail, 'dataModel') !== hasDataModels) {
+      throw manifestError('Compiler package omits or mixes declared data models');
+    }
+    const dataModel = hasDataModels ? dataModelContract(detail.dataModel, target, manifest.filesystemInventory) : null;
+    const cpmPascalExecution = target === 'cpm' && detail.runner === 'cpm' && detail.extension === '.com' &&
+      detail.optimization.includes(1) && detail.languages.includes('pascal') &&
+      dataModel?.architecture === 'i80' && dataModel.em.wordBytes === 2 && dataModel.em.pointerBytes === 2 &&
+      ['/ack/lib/ack/em_pc', '/ack/lib/ack/em_opt', '/ack/lib/ack/cpm/ncg', '/ack/lib/ack/cpm/as',
+        '/ack/lib/ack/em_led', '/ack/bin/aslod'].every(path => detail.stages.includes(path));
     const hasProvider = Object.hasOwn(detail, 'pascalCProviderVersion');
-    if (hasProvider && (detail.pascalCProviderVersion !== 1 || !hasPascalProfile ||
+    if (hasProvider && (detail.pascalCProviderVersion !== 1 ||
+        !(cpmPascalExecution || (pascalExecution && (target === 'em22' || hasPascalProfile))) ||
         !detail.languages.includes('c') || !detail.stages.includes('/ack/lib/ack/cpp.ansi') ||
         !detail.stages.includes('/ack/lib/ack/em_cemcom.ansi'))) {
       throw manifestError('Invalid Pascal C provider declaration for ' + target);
     }
-    if (Object.hasOwn(detail, 'dataModel') !== hasDataModels) {
-      throw manifestError('Compiler package omits or mixes declared data models');
+    const hasAlgolRuntime = Object.hasOwn(detail, 'algolRuntimeProfile');
+    if (hasAlgolRuntime && (target !== 'minix68k' ||
+        detail.algolRuntimeProfile !== MINIX_SOFT_FLOAT_PROFILE ||
+        !detail.languages.includes('algol68') ||
+        !['/ack/lib/ack/em_a68s24', '/ack/lib/ack/em_led', '/ack/lib/ack/minix68k/cv']
+          .every(path => detail.stages.includes(path)) ||
+        !Array.isArray(manifest.filesystemInventory) ||
+        !manifest.filesystemInventory.some(entry => entry?.path === MINIX_SOFT_FLOAT_ARCHIVE &&
+          Number.isSafeInteger(entry.bytes) && entry.bytes > 0 &&
+          typeof entry.sha256 === 'string' && /^[a-f0-9]{64}$/.test(entry.sha256)))) {
+      throw manifestError('Invalid Algol runtime profile for ' + target);
     }
     targetDetails[target] = {
       label: detail.label, languages: [...detail.languages], extension: detail.extension,
@@ -243,8 +270,9 @@ export function compilerCapabilities(manifest) {
       runner: detail.runner, stages: [...detail.stages],
       ...(hasProvider ? {pascalCProviderVersion: 1} : {}),
       ...(hasPascalProfile ? {pascalConsoleProfile: detail.pascalConsoleProfile} : {}),
+      ...(hasAlgolRuntime ? {algolRuntimeProfile: MINIX_SOFT_FLOAT_PROFILE} : {}),
       note: detail.note ?? '', languageProfiles: {...(detail.languageProfiles ?? {})},
-      ...(hasDataModels ? {dataModel: dataModelContract(detail.dataModel, target, manifest.filesystemInventory)} : {}),
+      ...(dataModel ? {dataModel} : {}),
     };
   }
   const defaultTarget = caps.defaultTarget ?? (caps.targets.includes('cpm') ? 'cpm' : caps.targets[0]);
@@ -442,18 +470,151 @@ function waitStatus(exitCode) {
   return exitCode === 0 ? 0 : ((exitCode & 255) || 1) << 8;
 }
 
+async function pascalProcedureRanges(artifact, listing, object) {
+  const {EM_LOAD_IMAGE_VERSION, emLoadImageModel} = await import('./em.mjs');
+  const sizes = emLoadImageModel(artifact);
+  const view = new DataView(artifact.buffer, artifact.byteOffset, artifact.byteLength);
+  const invalid = () => Object.assign(new Error('Pascal procedure listing does not match the linked EM44 image'),
+    {code: 'INVALID_DEBUG_SYMBOLS'});
+  if (artifact.length < 48 || sizes?.word !== 4 || sizes.pointer !== 4 ||
+      view.getUint16(4, true) !== 0 || view.getUint16(6, true) !== EM_LOAD_IMAGE_VERSION) throw invalid();
+  // The EM44 header gives the text length and procedure count. The image
+  // ends with one (local bytes, entry PC) pair per procedure index.
+  const textBytes = view.getUint32(16, true);
+  const count = view.getUint32(24, true);
+  const table = artifact.length - count * 8;
+  if (table < 48 + textBytes) throw invalid();
+
+  const rows = new TextDecoder().decode(Uint8Array.from(listing)).trimEnd().split('\n');
+  if (rows.length !== count) throw invalid();
+  const seen = new Set();
+  const procedures = [];
+  let endPC = textBytes;
+  // Include runtime and provider rows when determining each range's end.
+  for (const row of rows.reverse()) {
+    const fields = /^ *(\d+)\t *[0-7]+\t *(\d+)\t([^\t]+)\t(.+)$/.exec(row);
+    if (!fields) throw invalid();
+    const [, start, index, name, input] = fields;
+    const startPC = Number(start);
+    const procedureIndex = Number(index);
+    if (procedureIndex >= count || seen.has(procedureIndex) || startPC > endPC ||
+        view.getUint32(table + 8 * procedureIndex + 4, true) !== startPC) throw invalid();
+    seen.add(procedureIndex);
+    if (input === object) procedures.push({emName: name.trim(), procedureIndex, startPC, endPC,
+      frameBytes: view.getUint32(table + 8 * procedureIndex, true)});
+    endPC = startPC;
+  }
+  if (!procedures.length) throw invalid();
+  return procedures.reverse();
+}
+
+function pascalScalarSymbols(executable, compact, procedures) {
+  const invalid = message => Object.assign(new Error(message), {code: 'INVALID_DEBUG_SYMBOLS'});
+  const decoder = instantiate(executable, {
+    thisProgram: 'em_decode',
+    preRun: [module => module.FS.writeFile('/pascal.k', compact)],
+  });
+  // Use the ACK decoder so instruction operands and embedded strings cannot
+  // be mistaken for STB records. Its memory is bounded by the stage limit.
+  if (runMain(decoder, ['/pascal.k', '/pascal.e']) !== 0 ||
+      !decoder.FS.analyzePath('/pascal.e').exists || decoder.FS.stat('/pascal.e').size > MAX_DEBUG_DECODE_BYTES) {
+    throw invalid('Pascal debug decoding failed or exceeded 8 MiB');
+  }
+  const text = new TextDecoder().decode(decoder.FS.readFile('/pascal.e'));
+  const typeDefinitions = new Map();
+  const builtinTypes = new Map();
+  let predeclared = true;
+  const scopes = [];
+  const byName = new Map(procedures.map(procedure => [procedure.emName, {locals: [], parameters: []}]));
+  for (const line of text.split('\n')) {
+    // ACK Pascal STB names and the scalar records supported here use ASCII.
+    const record = /^ mes 12,'([A-Za-z_][A-Za-z0-9_]*):([^'\\]*)\\000',(\d+),(-?\d+),(\$\w+|-?\d+)$/.exec(line);
+    if (!record) continue;
+    const [, name, description, kind, size, value] = record;
+    if (kind === '36') { // N_FUN
+      predeclared = false;
+      const scope = /^[MQ](\d+);/.exec(description);
+      if (scope && value.startsWith('$')) scopes.push({id: scope[1], symbols: byName.get(value.slice(1))});
+    } else if (kind === '196') { // N_SCOPE
+      const end = /^E(\d+);$/.exec(description);
+      if (end && scopes.pop()?.id !== end[1]) throw invalid('Unmatched Pascal debug scope');
+    } else if (kind === '128') { // N_LSYM
+      const declaration = /^t(\d+)(?:=(.*))?;$/.exec(description);
+      if (declaration && size === '4' && value === '0') {
+        const [, id, definition] = declaration;
+        if (definition) typeDefinitions.set(id, definition);
+        if (predeclared && (name === 'boolean' || name === 'char')) builtinTypes.set(name, id);
+      }
+      const reference = /^(\d+);$/.exec(description);
+      const offset = Number(value);
+      if (reference && size === '0' && offset <= -4 && offset % 4 === 0) {
+        scopes.at(-1)?.symbols?.locals.push({name, offset, typeId: reference[1]});
+      }
+    } else if (kind === '160') { // N_PSYM
+      // p marks a by-value parameter. v and i describe references and arrays.
+      const reference = /^p(\d+);$/.exec(description);
+      const offset = Number(value);
+      if (reference && size === '0' && offset >= 0 && offset % 4 === 0) {
+        scopes.at(-1)?.symbols?.parameters.push({name, offset, typeId: reference[1]});
+      }
+    }
+  }
+  if (scopes.length) throw invalid('Unclosed Pascal debug scope');
+  const scalarTypes = new Map();
+  for (const [id, definition] of typeDefinitions) {
+    if (/^r\d+;-2147483648;2147483647$/.test(definition)) scalarTypes.set(id, 'int32');
+  }
+  // Subranges can use the same ordinal limits as char. Use the compiler's
+  // predefined type identities to distinguish them from char and Boolean.
+  const charId = builtinTypes.get('char');
+  if (/^r\d+;0;255$/.test(typeDefinitions.get(charId))) scalarTypes.set(charId, 'char');
+  const booleanId = builtinTypes.get('boolean');
+  if (typeDefinitions.get(booleanId) === 'efalse:0,true:1,;') scalarTypes.set(booleanId, 'boolean');
+  // Pascal emits ms_par immediately after the generated PRO. Use its name
+  // here because a nested procedure's body precedes its enclosing PRO.
+  const argumentSizes = new Map(Array.from(text.matchAll(/^ pro \$(\w+),[^\n]+\n mes 9,(\d+)$/gm),
+    ([, name, size]) => [name, Number(size)]));
+  const typed = ({name, offset, typeId}) => ({name, offset, type: scalarTypes.get(typeId)});
+  for (const procedure of procedures) {
+    const {locals, parameters} = byName.get(procedure.emName);
+    procedure.locals = locals
+      .filter(({offset, typeId}) => offset >= -procedure.frameBytes && scalarTypes.has(typeId))
+      .map(typed);
+    const size = argumentSizes.get(procedure.emName);
+    if (Number.isSafeInteger(size) && size <= 0xffffffff && size % 4 === 0) {
+      procedure.parameterBytes = size;
+      procedure.parameters = parameters
+        .filter(({offset, typeId}) => offset + 4 <= size && scalarTypes.has(typeId))
+        .map(typed);
+    }
+  }
+}
+
 export async function runCompilation(base, request, onProgress = () => {}) {
   const started = performance.now();
   const baseURL = new URL(base);
   const manifest = await readJSON(new URL('manifest.json', baseURL));
   const {target, detail, output: outputName} = compilationTarget(manifest, request);
-  const [driverExecutable, stagePairs, filesystem] = await Promise.all([
+  const [driverExecutable, stagePairs, filesystem, debugDecoder] = await Promise.all([
     loadExecutable(manifest.driver, baseURL),
     Promise.all(detail.stages.map(async path =>
       [path, await loadExecutable(manifest.stages[path], baseURL)])),
     readJSON(assetURL(manifest.filesystem, baseURL)),
+    request.debugSymbols && manifest.stages[EM_DECODE] ? loadExecutable(manifest.stages[EM_DECODE], baseURL) : null,
   ]);
   await verifyDataModelFiles(filesystem, detail.dataModel);
+  const minixSoftFloat = request.language === 'algol68' &&
+    detail.algolRuntimeProfile === MINIX_SOFT_FLOAT_PROFILE;
+  if (minixSoftFloat) {
+    const archived = filesystem.files.find(entry => entry.path === MINIX_SOFT_FLOAT_ARCHIVE);
+    const expected = manifest.filesystemInventory.find(entry => entry.path === MINIX_SOFT_FLOAT_ARCHIVE);
+    let bytes;
+    try { if (typeof archived?.data === 'string') bytes = decodeBase64(archived.data); }
+    catch { throw manifestError('Invalid MINIX68K software floating-point archive encoding'); }
+    if (!bytes || bytes.byteLength !== expected.bytes || sha256Fallback(bytes) !== expected.sha256) {
+      throw manifestError('MINIX68K software floating-point archive differs from the manifest');
+    }
+  }
   const executables = new Map(stagePairs);
   const stdout = [];
   const stderr = [];
@@ -468,8 +629,15 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     destination.push(byte);
   };
   let driver;
+  let debugObject;
+  let debugCompact;
+  const procedureListing = [];
 
-  const dispatch = (program, argv) => {
+  const dispatch = (program, driverArgs) => {
+    const pascalDebug = request.debugSymbols && program === '/ack/lib/ack/em_pc';
+    const debugLink = request.debugSymbols && program === '/ack/lib/ack/em_ass';
+    const argv = pascalDebug || debugLink ?
+      [driverArgs[0], pascalDebug ? '-g' : '-p', ...driverArgs.slice(1)] : driverArgs;
     const record = { program, args: [...argv], exitCode: 127, durationMs: 0 };
     stages.push(record);
     const stageStarted = performance.now();
@@ -479,6 +647,18 @@ export async function runCompilation(base, request, onProgress = () => {}) {
       const executable = executables.get(program);
       if (!executable) throw new Error(`Compiler stage is outside the selected target: ${program}`);
       const parentFS = driver.FS;
+      if (debugLink) {
+        if (!debugObject || debugCompact || !driverArgs.includes(debugObject)) {
+          throw new Error('Expected the Pascal compact EM in a single link stage');
+        }
+        if (parentFS.stat(debugObject).size > MAX_DEBUG_COMPACT_BYTES) {
+          throw new Error('Pascal debug compact EM exceeds 1 MiB');
+        }
+        debugCompact = parentFS.readFile(debugObject);
+        if (debugCompact[0] !== 0xad || debugCompact[1] !== 0) {
+          throw new Error('Invalid Pascal debug compact EM');
+        }
+      }
       const byte = new Uint8Array(1);
       const forward = fd => value => {
         if (value === null || value === undefined) return;
@@ -490,7 +670,13 @@ export async function runCompilation(base, request, onProgress = () => {}) {
         stdin() {
           return parentFS.read(parentFS.getStream(0), byte, 0, 1) ? byte[0] : null;
         },
-        stdout: forward(1),
+        stdout: debugLink ? value => {
+          if (value === null || value === undefined) return;
+          if (procedureListing.length >= MAX_DEBUG_LISTING_BYTES) {
+            throw new Error('Pascal debug procedure listing exceeds 256 KiB');
+          }
+          procedureListing.push(value);
+        } : forward(1),
         stderr: forward(2),
         preRun: [module => {
           // Emscripten 4.0.23 PROXYFS omits dup handling. freopen() duplicates
@@ -510,6 +696,13 @@ export async function runCompilation(base, request, onProgress = () => {}) {
         }],
       });
       record.exitCode = runMain(child, argv.slice(1));
+      if (pascalDebug && record.exitCode === 0) {
+        if (debugObject || argv.at(-1) !== request.entrypoints[0] ||
+            !/^[A-Za-z0-9_.-]*\.k$/.test(argv.at(-2))) {
+          throw new Error('Unexpected EM44 Pascal debug stage output');
+        }
+        debugObject = argv.at(-2);
+      }
     } catch (error) {
       hostErrors.push(error.message || String(error));
       record.error = error.message || String(error);
@@ -551,6 +744,7 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     // External EM names its runtime explicitly: ACK otherwise selects startup
     // code and libraries only from a source-language suffix.
     exitCode = runMain(driver, ['-m' + target, '-O' + request.optimize,
+      ...(minixSoftFloat ? ['-soft-float'] : []),
       ...(request.lineNumbers ? ['-NL'] : []),
       ...(request.language === 'em' ? ['-.' + request.runtime] : []),
       ...(request.pascalProvider ? ['-.p', '-Iprovider/include'] : []),
@@ -585,6 +779,14 @@ export async function runCompilation(base, request, onProgress = () => {}) {
   if (!artifact.length || artifact.byteLength > detail.maxArtifactBytes) {
     throw Object.assign(new Error(`${target} artifact is empty or exceeds ${detail.maxArtifactBytes} bytes`),
       result, { name: 'CompileError', code: 'ARTIFACT_LIMIT' });
+  }
+  if (request.debugSymbols) {
+    if (!debugCompact) throw Object.assign(new Error('Missing Pascal debug object'), {code: 'INVALID_DEBUG_SYMBOLS'});
+    const procedures = await pascalProcedureRanges(artifact, procedureListing, debugObject);
+    if (debugDecoder) pascalScalarSymbols(debugDecoder, debugCompact, procedures);
+    const debugSymbols = {schemaVersion: 1, imageSha256: sha256Fallback(artifact),
+      source: request.entrypoints[0], compactEm: debugCompact, compactEmSha256: sha256Fallback(debugCompact), procedures};
+    return {...result, artifact, debugSymbols};
   }
   return { ...result, artifact };
 }
