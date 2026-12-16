@@ -231,7 +231,7 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
     const presetSymbols = new Map();
     function preset (node, id) {
         if (!PRESETS.has(id)) refuse(node, 'Expected a pinned Arcade melody preset.');
-        return {preset: id, score: () => melodyScore(PRESETS.get(id), message => refuse(node, message))};
+        return {preset: id, melody: true, score: () => melodyScore(PRESETS.get(id), message => refuse(node, message))};
     }
     function score (node) {
         if (!ts.isCallExpression(node)) refuse(node, 'Use an inline Arcade sound playable.');
@@ -241,7 +241,7 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
         if (api === 'music.stringPlayable') {
             const [notes, speed] = call(node, 2);
             if (!ts.isStringLiteralLike(notes)) refuse(notes, 'Use literal Arcade editor melody notes.');
-            return {score: () => melodyScore(formatEditorMelody(notes.text, integer(speed, 1, 500), reject), reject)};
+            return {melody: true, score: () => melodyScore(formatEditorMelody(notes.text, integer(speed, 1, 500), reject), reject)};
         }
         if (api === 'music.tonePlayable') {
             const [pitchNode, length] = call(node, 2);
@@ -311,7 +311,7 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
             if (inspectMode) return 'once';
             const [notes, speed] = call(form, 2);
             if (!ts.isStringLiteralLike(notes)) refuse(notes, 'Use literal Arcade editor melody notes.');
-            return {mode: 'once', volume: 255, score: () => melodyScore(formatEditorMelody(notes.text, integer(speed, 1, 500),
+            return {mode: 'once', volume: 255, melody: true, score: () => melodyScore(formatEditorMelody(notes.text, integer(speed, 1, 500),
                 message => refuse(notes, message)), message => refuse(notes, message))};
         }
         const direct = /^music\.([A-Za-z]+)\.(play|loop|playUntilDone)$/.exec(api);
@@ -340,7 +340,7 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
                 const rows = stopPoints.map(([poll, queued]) => `    {${poll}, ${queued}}`).join(',\n');
                 declarations.push(`static const struct arcade_music_stop_point ${symbol}_stops[] = {\n${rows}\n};`);
             }
-            declarations.push(`static const struct arcade_score ${symbol} = {${duration}, ${end}, ${spans.length}, ${spans.length ? symbol + '_spans' : 'NULL'}, ${stopPoints?.length || 0}, ${stopPoints?.length ? symbol + '_stops' : 'NULL'}};`);
+            declarations.push(`static const struct arcade_score ${symbol} = {${duration}, ${end}, ${spans.length}, ${spans.length ? symbol + '_spans' : 'NULL'}, ${stopPoints?.length || 0}, ${stopPoints?.length ? symbol + '_stops' : 'NULL'}, ${Boolean(recipe.melody)}};`);
             if (recipe.preset) presetSymbols.set(recipe.preset, symbol);
         }
         if (fiberStep) return `game_play_score_fiber(&${symbol}, ${Boolean(recipe.preset)}, ${recipe.volume ?? '-1'}, fiber, ${fiberStep}, ${underDialog});`;

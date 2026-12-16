@@ -58,4 +58,19 @@ controller.B.onEvent(ControllerButtonEvent.Pressed, function () {
 `;
 const stopped = await replay('stop-two-music-waiters', stopSource, 21,
     {4: '+b', 5: '-b'}, [0, 2, 3, 10, 11, 14, 18, 20]);
-await writeFile(join(output, 'receipt.json'), JSON.stringify({startup, parallel, mixed, stopped}, null, 2) + '\n');
+const saturatedSource = marker + `music.play(music.stringPlayable("C D E F G A", 120), music.PlaybackMode.InBackground)
+music.play(music.stringPlayable("D E F G A B", 120), music.PlaybackMode.InBackground)
+music.play(music.stringPlayable("E F G A B C5", 120), music.PlaybackMode.InBackground)
+music.play(music.stringPlayable("F G A B C5 D", 120), music.PlaybackMode.InBackground)
+control.runInParallel(function () {
+    music.play(music.stringPlayable("G A B C5 D E", 120), music.PlaybackMode.UntilDone)
+    marker.x += 50
+})
+control.runInParallel(function () {
+    pause(100)
+    music.play(music.stringPlayable("A B C5 D E F", 120), music.PlaybackMode.InBackground)
+})
+`;
+const saturated = await replay('melody-stack-releases-latest-waiter', saturatedSource, 82,
+    {}, [0, 3, 10, 25, 55, 60, 70, 81]);
+await writeFile(join(output, 'receipt.json'), JSON.stringify({startup, parallel, mixed, stopped, saturated}, null, 2) + '\n');

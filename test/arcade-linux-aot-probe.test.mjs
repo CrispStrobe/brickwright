@@ -81,7 +81,7 @@ for (const [label, before, after, diagnostic] of [
     ['async callback', '200, function', '200, async function', /synchronous, parameterless periodic callback/],
     ['parameterized callback', '200, function ()', '200, function (count)', /synchronous, parameterless periodic callback/],
     ['expression-bodied callback', '400, () => {\n    cursor.y += -pulses\n}', '400, () => movePulse()', /synchronous, parameterless periodic callback/],
-    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /Pause is supported in startup, controller, background and tile-overlap scripts/],
+    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /Pause is supported in startup, controller, background and overlap scripts/],
     ['tone inside periodic callback', '    cursor.y += -pulses', '    music.playTone(440, 80)', /final statement of a button callback/]
 ]) {
     test(`the timing profile refuses ${label} at an authored position`, () => {
@@ -176,6 +176,12 @@ test('Arcade overlap event parameters bind by requested kind, independently of s
     assert.match(handler, /game_destroy\(actor_0\);/);
 });
 
+test('Arcade overlap pauses keep both callback sprites across the timer', () => {
+    const generated = lowerArcadeProbe(overlapSource.replace('player.y += 1', 'pause(100)\n    player.y += 1'));
+    assert.match(generated, /game_start_overlap_script\(arcade_overlap_0_step, 0, actor_0, actor_1\)/);
+    assert.match(generated, /arcade_resume_1:;[\s\S]*?game_move\(game_overlap_actor\(fiber, 1\), 0, 1\)/);
+});
+
 for (const [label, before, after, diagnostic] of [
     ['an undeclared custom kind', 'SpriteKind.Enemy, SpriteKind.Player', 'SpriteKind.Custom, SpriteKind.Player', /declared Arcade sprite kind/],
     ['too many registrations', 'let hits = 0', 'sprites.onOverlap(SpriteKind.Enemy, SpriteKind.Player, (one, two) => {})\n'.repeat(16) + 'let hits = 0', /up to 16 sprite overlap registrations/],
@@ -183,8 +189,7 @@ for (const [label, before, after, diagnostic] of [
     ['duplicate parameter names', 'target: Sprite, player: Sprite', 'target: Sprite, target: Sprite', /unique sprite name/],
     ['a parameter shadowing a sprite', 'target: Sprite, player: Sprite', 'hero: Sprite, player: Sprite', /unique sprite name/],
     ['asynchronous callback syntax', 'function (target:', 'async function (target:', /synchronous overlap callback/],
-    ['rebinding an event parameter', 'player.y += 1', 'player = hero', /cannot replace its binding/],
-    ['suspension', 'player.y += 1', 'pause(100)', /Pause is supported in startup, controller, background and tile-overlap scripts/]
+    ['rebinding an event parameter', 'player.y += 1', 'player = hero', /cannot replace its binding/]
 ]) {
     test(`the event profile refuses ${label} at an authored position`, () => {
         assert.ok(overlapSource.includes(before));
@@ -418,8 +423,11 @@ test('Arcade tile overlap binds the watched image and callback location to nativ
     assert.match(result, /ARCADE_GHOST_THROUGH_TILES/);
     assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'hero.x += 1'), 'tile-contact-game.ts'),
         /tile-contact-game\.ts:\d+:\d+ Move sprites outside the synchronous tile overlap callback/);
-    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'player.destroy()'), 'tile-contact-game.ts'),
-        /tile-contact-game\.ts:\d+:\d+ Destroy sprites outside the synchronous tile overlap callback/);
+    for (const destroy of ['sprites.destroy(player)', 'player.destroy()']) {
+        assert.match(lowerArcadeProbe(source.replace('points += 1', destroy)), /game_destroy\(tile_slot\)/);
+    }
+    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'hero.destroy()'), 'tile-contact-game.ts'),
+        /Only destroy the contacting sprite/);
     assert.throws(() => lowerArcadeProbe(source.replace('location.column >= 2', 'location.address >= 2'), 'tile-contact-game.ts'),
         /tile-contact-game\.ts:\d+:\d+ Use column or row/);
 });
@@ -469,7 +477,7 @@ test('Arcade sends explicit tile moves through the controller fiber with scoped 
 test('Arcade keeps tile callback restrictions after a modal resumes', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-frame-dialog-game.ts', import.meta.url), 'utf8');
     assert.throws(() => lowerArcadeProbe(source.replace('points += 10', 'player.destroy()')),
-        /Destroy sprites outside the synchronous tile overlap callback/);
+        /Only destroy the contacting sprite/);
 });
 
 test('Arcade image animation lowers named and literal frames with positioned profile checks', async () => {
@@ -986,6 +994,26 @@ test('Arcade game over terminates callbacks and propagates through authored proc
     assert.match(generated, /if \(game_has_ended\(\)\) goto arcade_script_end;/);
 });
 
+test('Arcade countdown callbacks stop lowering after an unconditional game over', () => {
+    const source = `
+        info.onCountdownEnd(function () {
+            if (info.score() > 5) {
+                game.gameOver(true)
+                game.setGameOverEffect(true, effects.smiles)
+            }
+            game.setGameOverMessage(false, "Try again")
+            game.gameOver(false)
+            game.setGameOverScoringType(game.ScoringType.HighScore)
+        })
+    `;
+    const c = lowerArcadeProbe(source);
+    assert.match(c, /game_finish\(true\)/);
+    assert.match(c, /game_set_finish_message\(false, u"Try again"\)/);
+    assert.match(c, /game_finish\(false\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('game.gameOver(true)', 'info.setScore(0)')),
+        /outside the value subset/);
+});
+
 for (const [source, expected] of [
     ['game.splash("🌕")', /characters from the pinned Arcade fonts/],
     ['game.showLongText("Text", 2)', /DialogLayout member/],
@@ -1085,7 +1113,7 @@ test('Arcade decodes a declared song asset and lowers stop and volume operations
     const source = 'music.play(music.createSong(assets.song`Pause`), music.PlaybackMode.LoopingInBackground)\n' +
         'controller.B.onEvent(ControllerButtonEvent.Pressed, () => { music.setVolume(0); music.stopAllSounds() })';
     const c = lowerArcadeProbe(source, 'music.ts', files);
-    assert.match(c, /struct arcade_score arcade_score_0 = \{96000, 0, 0, NULL, 0, NULL\}/);
+    assert.match(c, /struct arcade_score arcade_score_0 = \{96000, 0, 0, NULL, 0, NULL, false\}/);
     assert.match(c, /game_play_score\(&arcade_score_0, true, false, 255, NULL\)/);
     assert.match(c, /game_after_frame_then\(arcade_resume_start_0\)/);
     assert.match(c, /void arcade_resume_start_0\(void\) \{[\s\S]*?game_play_score[\s\S]*?arcade_registration_0 = true/);
@@ -1179,7 +1207,7 @@ test('Arcade lowers cooperative loop waits and per-invocation locals into a resu
 
 test('Arcade guards frame callbacks from cooperative suspension at the authored line', () => {
     assert.throws(() => lowerArcadeProbe('game.onUpdate(() => { pause(20) })', 'fiber.ts'),
-        /fiber\.ts:1:23 Pause is supported in startup, controller, background and tile-overlap scripts/);
+        /fiber\.ts:1:23 Pause is supported in startup, controller, background and overlap scripts/);
 });
 
 test('Arcade resumes authored frame effects in order after tile or direct dialogs', async () => {
@@ -1195,7 +1223,7 @@ test('Arcade resumes authored frame effects in order after tile or direct dialog
     assert.match(result, /game_fiber_wait_for_tile\(fiber, 3\)/);
     assert.match(result, /game_start_frame_script\(arcade_frame_step, &locals\)/);
     assert.throws(() => lowerArcadeProbe(moving.replace('game.splash("Frame paused")', 'pause(20)'), 'frame-dialog.ts'),
-        /Pause is supported in startup, controller, background and tile-overlap scripts/);
+        /Pause is supported in startup, controller, background and overlap scripts/);
 });
 
 test('Arcade splits startup after a move with source-ordered tile registrations', async () => {

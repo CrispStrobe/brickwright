@@ -47,15 +47,14 @@ font input digest and the complete notice.
 Receipts and the tested package are in
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-15-arcade-dialog-glyphs/`.
 
-## Remaining archive cases
+## Archive follow-up
 
-- `chujiamo/maze1` opens a splash from a tile-overlap callback.
-  Qualify modal suspension at that entry point. Preserve sprite and
-  tile-location lifetimes across the pause, suppress duplicate
-  collision dispatch while the scene is suspended, and compare the
-  lava encounter and resulting game-over with the pinned simulator.
-- `minango/mirukutyannkawaii` reaches game-over effect and scoring
-  configuration in a countdown handler. Trace whether those calls
-  are reachable after the preceding game-over operation before
-  choosing the lowering change. Continue qualification through the
-  remaining callback operations and the Japanese intro.
+- `chujiamo/maze1` passed the tile-overlap dialog qualification through
+  the lava encounter. The native trace confirms the transition to game
+  over after dismissal.
+- `minango/mirukutyannkawaii` passed the Japanese intro replay, and the
+  full native countdown reached the authored win. The countdown handler's
+  scoring and effect calls follow a terminal game-over operation.
+
+The [tile-dialog lane](2026-12-15-arcade-aot-tile-dialog.md) records the
+follow-up checks and remaining ending-presentation work.

@@ -380,10 +380,45 @@ Run `node scripts/probes/arcade-linux-aot/verify-tile-handler-waits.mjs
 success and timeout, blocking tone playback, a timed wait between
 two prompts, and a timed wait beneath an independent prompt.
 
+## Countdown ending and sprite contacts
+
+The compiler stops lowering a callback block at a direct
+`game.gameOver` or `game.over` call. The default MakeCode ending
+snapshots its settings and resets the program. Configuring the ending
+in reachable code remains a separate API contract.
+
+Synchronous tile handlers can destroy their own contacting sprite.
+The native dispatcher preserves the current contact's selected handlers
+and visits the remaining sprites even when the draw list changes.
+Sprite-overlap callbacks can suspend across a pause, dialog or blocking
+score with the original pair and local values. Other sprite pairs can
+still dispatch while that pair waits.
+
+The native mixer limits concurrent melodies using MakeCode's
+five-player stack. Launching another melody at capacity stops the
+most recently started melody and releases its waiting callback through
+the existing cancellation schedule. Background scores release the
+mixer slot after their last sample. Blocking scores retain their
+logical duration and deliver their waiting callback at completion.
+
+## Countdown archive qualification
+
+The unmodified Cycle 112 project `minango/mirukutyannkawaii` matched
+six sampled RGB frames through its Japanese intro and dismissal.
+The native run reached the authored win at 120,100 ms on a 100 ms
+probe grid. The first spawn immediately after dismissal landed on a
+different sample in MakeCode. The final game-over panel uses the
+native presentation and was checked for the win outcome. Sixteen of
+the seventeen dialog-cohort projects passed the native smoke check.
+The fifteen previous passes retained identical frame hashes.
+
+The corpus report, replay receipts and test output are under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-countdown-contacts/`.
+
 ## Remaining work
 
 - Model direct destruction or kind changes on sprites in covered scenes.
 - Qualify SVG arc commands in movement paths.
-- The remaining archive blockers are scoped in this audit's
-  `corpus-delta.json`. In particular, qualify the countdown callback
-  containing game-over configuration in `minango/mirukutyannkawaii`.
+- Qualify the unhandled extension calls in `elliotjangell/railcart-rush`.
+- Compare full ending effects, high-score handling and restart against
+  the pinned simulator.

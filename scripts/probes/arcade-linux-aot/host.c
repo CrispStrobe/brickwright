@@ -103,6 +103,9 @@ static struct overlap_event {
 } overlap_queue[MAX_OVERLAP_EVENTS];
 static uint16_t observed_overlaps[MAX_SPRITES][MAX_SPRITES];
 static unsigned overlap_count, overlap_queue_count;
+static unsigned waiting_overlap_scripts;
+static bool overlap_script_busy(unsigned first, unsigned second);
+static bool overlap_script_keeps_slot(unsigned slot);
 static uint64_t borrowed_overlap_slots;
 
 enum { MAX_LIFECYCLE_HANDLERS = 16 };
@@ -605,7 +608,8 @@ static struct arcade_sprite_ref reserve_sprite_slot(const char *source, int line
     // Reclaim detached objects once their binding or runtime references are gone.
     for (unsigned slot = ARCADE_NAMED_SPRITES; slot < MAX_SPRITES; slot++) {
         if (sprites[slot].detached && !sprite_is_retained(slot, false)) retire_sprite(slot, false);
-        if (!sprites[slot].alive && !(borrowed_overlap_slots & (UINT64_C(1) << slot))) {
+        if (!sprites[slot].alive && !(borrowed_overlap_slots & (UINT64_C(1) << slot)) &&
+                (!waiting_overlap_scripts || !overlap_script_keeps_slot(slot))) {
             return (struct arcade_sprite_ref){slot, sprite_generation + 1};
         }
     }
@@ -973,6 +977,7 @@ static void observe_overlaps(void) {
                 if (compared[first] & (UINT64_C(1) << second)) continue;
                 compared[first] |= UINT64_C(1) << second;
                 compared[second] |= UINT64_C(1) << first;
+                if (waiting_overlap_scripts && overlap_script_busy(first, second)) continue;
                 // PXT evaluates the overlap on the most recently created sprite.
                 const bool first_is_newer = sprites[first].generation > sprites[second].generation;
                 if (!(first_is_newer ? game_overlaps(first, second) : game_overlaps(second, first))) continue;
@@ -1288,12 +1293,15 @@ void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
 }
 
 static void run_tile_handlers(unsigned handlers, unsigned slot, int32_t column, int32_t row) {
+    const uint64_t previous_borrows = borrowed_overlap_slots;
+    borrowed_overlap_slots |= UINT64_C(1) << slot;
     for (unsigned index = 0; index < tile_overlap_count && !tile_chain->suspended; index++) {
         const unsigned bit = 1u << index;
         if (!(handlers & bit)) continue;
         handlers &= ~bit;
         tile_overlap_handlers[index].callback(slot, column, row);
     }
+    borrowed_overlap_slots = previous_borrows;
     if (tile_chain->suspended) {
         tile_chain->handlers = handlers;
         tile_chain->sprite = game_capture_sprite(slot);
@@ -1735,7 +1743,8 @@ static bool motion_remaining(const struct moving_sprite *motion) {
 
 static struct {
     struct moving_sprite moving[MAX_SPRITES];
-    unsigned count, index, stationary;
+    struct arcade_sprite_ref frame_sprites[MAX_SPRITES];
+    unsigned count, index, stationary, frame_sprite_count;
     int steps, step;
     uint64_t processed, delta, restart_poll_origin, restart_at;
     bool active, remaining, restored;
@@ -1760,8 +1769,10 @@ static void begin_physics(uint64_t delta) {
     physics.count = physics.index = physics.stationary = 0;
     physics.processed = 0;
     physics.phase = MOTION_MOVE;
+    physics.frame_sprite_count = draw_count;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
+        physics.frame_sprites[index] = game_capture_sprite(slot);
         struct arcade_sprite *sprite = &sprites[slot];
         if (sprite->vx_fp || sprite->vy_fp) sprite->obstacles = 0;
         if (!sprite->vx_fp && !sprite->vy_fp && !sprite->ax_fp && !sprite->ay_fp && !has_screen_edges(sprite) &&
@@ -1838,15 +1849,17 @@ static void resume_physics(void) {
         physics.remaining = false;
     }
 
-    while (tilemap && tile_overlap_count && physics.stationary < draw_count) {
-        const unsigned slot = creation_order[physics.stationary++];
-        if (!(physics.processed & (UINT64_C(1) << slot))) observe_tile_overlap(slot, tilemap);
+    while (tilemap && tile_overlap_count && physics.stationary < physics.frame_sprite_count) {
+        const struct arcade_sprite_ref sprite = physics.frame_sprites[physics.stationary++];
+        if (live_sprite_ref(sprite) && !(physics.processed & (UINT64_C(1) << sprite.slot))) {
+            observe_tile_overlap(sprite.slot, tilemap);
+        }
         if (tile_chain->suspended) return;
     }
     physics.active = false;
 }
 
-enum { MUSIC_VOICES = 8, MUSIC_WAITERS = 32, MUSIC_BLOCK = AUDIO_RATE * FRAME_PERIOD_MS / 1000 };
+enum { MUSIC_VOICES = 8, MELODY_PLAYERS = 5, MUSIC_WAITERS = 32, MUSIC_BLOCK = AUDIO_RATE * FRAME_PERIOD_MS / 1000 };
 
 struct arcade_music_waiter {
     void (*resume)(void);
@@ -1857,7 +1870,7 @@ struct arcade_music_waiter {
 
 struct arcade_music_voice {
     const struct arcade_score *score;
-    uint64_t start;
+    uint64_t start, order;
     struct arcade_music_waiter waiter;
     bool loop;
     double gain;
@@ -1868,6 +1881,7 @@ static struct arcade_music_waiter music_ready[MUSIC_WAITERS];
 static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog);
 static void finish_frame_state(uint64_t delta);
 static unsigned music_ready_count, music_starts, music_completions, music_stops;
+static uint64_t music_order;
 static int32_t music_volume = 128;
 static bool music_used;
 static uint64_t music_output_end, music_pcm_frames, music_legacy_start;
@@ -1909,25 +1923,33 @@ static void play_score(const struct arcade_score *score, bool loop, bool shared,
         struct arcade_music_waiter waiter) {
     if (hud.game_over) return;
     music_used = true;
-    struct arcade_music_voice *slot = NULL;
+    const uint64_t now = clock_millis * (AUDIO_RATE / 1000);
+    struct arcade_music_voice *slot = NULL, *latest_melody = NULL;
+    unsigned melodies = 0;
     for (unsigned index = 0; index < MUSIC_VOICES; index++) {
         struct arcade_music_voice *voice = &music_voices[index];
         if (shared && voice->score == score) {
-            wake_music_waiter(voice, true);
             slot = voice;
             break;
         }
         if (!slot && !voice->score) slot = voice;
+        if (voice->score && voice->score->melody && (voice->loop || now < voice->start + voice->score->duration)) {
+            melodies++;
+            if (!latest_melody || voice->order > latest_melody->order) latest_melody = voice;
+        }
     }
+    // MakeCode removes the most recently registered melody when its stack is full.
+    if (score->melody && melodies >= MELODY_PLAYERS && !(slot && slot->score)) slot = latest_melody;
     if (!slot) {
         SDL_SetError("Arcade reached its limit of simultaneous music playbacks");
         fail("Start Arcade music");
     }
     // A playable samples volume at launch. Fixed melodies apply their
     // requested volume on top of the global mixer level.
+    wake_music_waiter(slot, true);
     const double level = music_volume / 255.0;
-    *slot = (struct arcade_music_voice){score, clock_millis * (AUDIO_RATE / 1000),
-        waiter, loop, level * (volume < 0 ? level : volume / 255.0)};
+    *slot = (struct arcade_music_voice){.score = score, .start = now, .order = ++music_order,
+        .waiter = waiter, .loop = loop, .gain = level * (volume < 0 ? level : volume / 255.0)};
     music_starts++;
 }
 
@@ -1951,9 +1973,10 @@ static void tick_music(uint64_t millis) {
     const uint64_t now = millis * (AUDIO_RATE / 1000);
     for (unsigned index = 0; index < MUSIC_VOICES; index++) {
         struct arcade_music_voice *voice = &music_voices[index];
-        if (!voice->score || voice->loop || now < voice->start + voice->score->duration) continue;
-        wake_music_waiter(voice, false);
-        if (now >= voice->start + voice->score->end) {
+        if (!voice->score || voice->loop) continue;
+        if (now >= voice->start + voice->score->duration) wake_music_waiter(voice, false);
+        // Background scores can release the mixer slot once their last sample plays.
+        if (now >= voice->start + voice->score->end && !voice->waiter.resume && !voice->waiter.fiber) {
             music_completions++;
             voice->score = NULL;
         }
@@ -3533,6 +3556,7 @@ struct arcade_fiber {
     bool (*condition)(const struct arcade_fiber *);
     void *locals;
     struct tile_contact_chain *tile_chain;
+    struct arcade_sprite_ref overlap[2];
     size_t local_size;
     const size_t *sprite_offsets;
     size_t sprite_offset_count;
@@ -3550,7 +3574,26 @@ static bool same_sprite(struct arcade_sprite_ref first, struct arcade_sprite_ref
     return first.slot == second.slot && first.generation == second.generation;
 }
 
+static bool overlap_script_busy(unsigned first, unsigned second) {
+    const struct arcade_sprite_ref a = game_capture_sprite(first), b = game_capture_sprite(second);
+    for (unsigned index = 0; index < MAX_FIBERS; index++) {
+        const struct arcade_sprite_ref *pair = fibers[index].overlap;
+        if ((same_sprite(pair[0], a) && same_sprite(pair[1], b)) ||
+                (same_sprite(pair[0], b) && same_sprite(pair[1], a))) return true;
+    }
+    return false;
+}
+
+static bool overlap_script_keeps_slot(unsigned slot) {
+    for (unsigned index = 0; index < MAX_FIBERS; index++) {
+        const struct arcade_sprite_ref *pair = fibers[index].overlap;
+        if (pair[0].generation && (pair[0].slot == slot || pair[1].slot == slot)) return true;
+    }
+    return false;
+}
+
 static bool fiber_keeps_sprite(const struct arcade_fiber *fiber, struct arcade_sprite_ref ref) {
+    if (same_sprite(fiber->overlap[0], ref) || same_sprite(fiber->overlap[1], ref)) return true;
     // The compiler records offsets of sprite fields in this fiber's local struct.
     const unsigned char *locals = fiber->locals;
     for (size_t index = 0; index < fiber->sprite_offset_count; index++) {
@@ -3631,6 +3674,7 @@ static void run_resumed_fiber(struct arcade_fiber *fiber) {
 }
 
 static void release_fiber(struct arcade_fiber *fiber) {
+    if (fiber->overlap[0].generation) waiting_overlap_scripts--;
     free(fiber->locals);
     *fiber = (struct arcade_fiber){0};
 }
@@ -3727,6 +3771,27 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
         game_button_event_enter(&fiber->queue);
         run_independent_fiber(fiber);
     } else schedule_fiber(fiber, clock_millis, true);
+}
+
+void game_start_overlap_script(void (*run)(struct arcade_fiber *), size_t local_size, unsigned first, unsigned second) {
+    if (hud.game_over) return;
+    struct arcade_fiber *fiber = reserve_fiber();
+    *fiber = (struct arcade_fiber){.run = run, .overlap = {game_capture_sprite(first), game_capture_sprite(second)}};
+    if (local_size && !(fiber->locals = calloc(1, local_size))) {
+        SDL_OutOfMemory();
+        fail("Start Arcade overlap callback");
+    }
+    waiting_overlap_scripts++;
+    run_independent_fiber(fiber);
+}
+
+unsigned game_overlap_actor(const struct arcade_fiber *fiber, unsigned index) {
+    const struct arcade_sprite_ref ref = fiber->overlap[index];
+    if (sprites[ref.slot].generation != ref.generation) {
+        SDL_SetError("Arcade overlap sprite slot changed while its handler was waiting");
+        fail("Read Arcade overlap sprite");
+    }
+    return ref.slot;
 }
 
 void *game_fiber_locals(const struct arcade_fiber *fiber) {
@@ -3842,7 +3907,7 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
         struct arcade_fiber *next = NULL;
         for (unsigned index = 0; index <= MAX_FIBERS; index++) {
             struct arcade_fiber *fiber = index == MAX_FIBERS ? &startup_script : &fibers[index];
-            if (dialog.active && !fiber->tile_chain) continue;
+            if (dialog.active && !fiber->tile_chain && !fiber->overlap[0].generation) continue;
             // Sequencer promises queued by startup continuations can settle in the same scene frame.
             const bool ready = fiber->order <= ready_through || (after_frame && fiber->continuation && !fiber->condition);
             if (fiber->after_frame == after_frame && fiber->order && ready && fiber->due <= millis &&

@@ -224,6 +224,7 @@ struct arcade_score {
     const struct arcade_audio_span *spans;
     unsigned stop_count;
     const struct arcade_music_stop_point *stop_points;
+    bool melody;
 };
 void game_play_score(const struct arcade_score *score, bool loop, bool shared, int volume, void (*resume)(void));
 void game_set_music_volume(int32_t value);
@@ -276,6 +277,8 @@ void game_play_score_fiber(const struct arcade_score *score, bool shared, int vo
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void),
     bool continue_under_dialog);
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals);
+void game_start_overlap_script(void (*run)(struct arcade_fiber *), size_t local_size, unsigned first, unsigned second);
+unsigned game_overlap_actor(const struct arcade_fiber *fiber, unsigned index);
 void game_start_tile_script(void (*run)(struct arcade_fiber *), const void *locals, size_t size);
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate);
 void *game_fiber_locals(const struct arcade_fiber *fiber);
