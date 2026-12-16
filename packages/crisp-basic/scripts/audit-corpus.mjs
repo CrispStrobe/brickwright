@@ -35,7 +35,7 @@ export const compilerProfiles = [
 const graphicsFiles = new Map([
     ['readback', 11], ['keyboard', 3], ['mouse', 4], ['timing', 3], ['sound', 1],
     ['cancel-get', 2], ['cancel-wait', 2], ['cancel-point', 7], ['cancel-tint', 7], ['cancel-sound', 2],
-    ['escape-inkey', 2], ['escape-disabled', 1], ['system-flags', 2], ['function-key', 1], ['escape-trapped', 2],
+    ['escape-inkey', 2], ['escape-disabled', 1], ['system-flags', 2], ['escape-trapped', 2],
     ['event-time', 2], ['event-mouse', 4], ['event-close', 2], ['event-move', 2], ['event-sys', 1]
 ].map(([name, line]) => [`examples/compiler/interactive-${name}.bas`, line]));
 // Original starter activities are deliberately full SDL applications. These
@@ -51,6 +51,20 @@ const starterGraphicsFiles = new Map([
     ['solver', 17, 12], ['turtle', 603, 8]
 ].map(([name, line, column]) => [`examples/electron-starter/${name}.bas`, {line, column}]));
 const starterSDLFiles = new Set([...starterGraphicsFiles.keys(), 'examples/electron-starter/intro.bas']);
+// This example deliberately cannot complete without a provider cancellation.
+// Keep it in all four emission profiles; its owning native suite executes the
+// actual source and C provider instead of the audit's uncontrolled main().
+const controlledAppFiles = new Set(['examples/compiler/compiled-app-cancel.bas']);
+// This graphical example needs SDL keyboard state and deliberately waits
+// for Q or window close. The four ordinary census targets have no such host.
+const keyboardApp = 'examples/compiler/compiled-app-input.bas';
+const mouseApp = 'examples/compiler/compiled-app-mouse.bas';
+const lineInputApp = 'examples/compiler/compiled-app-line-input.bas';
+const soundApp = 'examples/compiler/compiled-app-sound.bas';
+const controlledAppRequirement = () => ({status: 'unavailable-host-feature',
+    reason: 'Requires the controlled direct C application entry. ' +
+        'tests/compiled-app-cancellation-native.test.mjs executes this deliberate endless loop ' +
+        'with its deadline/SIGINT provider and verifies cancellation, return and exact output.'});
 // These source fixtures exercise an explicitly linked SDK. Without the
 // provider, the compiler and both reference interpreters stop at the first call.
 const sortProviderFixtures = new Set([
@@ -112,6 +126,15 @@ const compilerRefusals = new Map([
     ['interpreter:fixed line input and byte input', {code: 'unsupported-graphics-target', line: 3, token: 'graphics host'}],
     ...[...graphicsFiles].map(([filename, line]) => [`file:${filename}`,
         {code: 'unsupported-graphics-target', line, token: 'graphics host'}]),
+    [`file:${mouseApp}`, {code: 'unsupported-graphics-target', line: 4, column: 1, token: 'MOUSE'}],
+    [`file:${keyboardApp}`, {code: 'unsupported-graphics-target', line: 8, column: 6, token: 'INKEY'}],
+    [`file:${lineInputApp}`, {code: 'unsupported-graphics-target', line: 17, column: 6, token: 'GET'}],
+    [`file:${soundApp}`, {code: 'unsupported-graphics-target', line: 3, column: 1, token: 'ENVELOPE'}],
+    // The function-key fixture now inspects the renderer's pending expansion
+    // byte. The VDU read is rejected before the ordinary graphics-host gate
+    // on all census profiles; both explicit WASM graphics targets admit it.
+    ['file:examples/compiler/interactive-function-key.bas',
+        {code: 'unsupported-system-variable', line: 3, column: 11, token: 'native SDL'}],
     ...[...starterGraphicsFiles].map(([filename, location]) => [`file:${filename}`,
         {code: 'unsupported-graphics-target', ...location, token: 'graphics host'}]),
     ['file:examples/electron-starter/intro.bas',
@@ -123,7 +146,9 @@ const compilerRefusals = new Map([
         native: {code: 'unsupported-os-command', line: 24, token: 'needs hosted file I/O'},
         other: {code: 'unsupported-graphics-target', line: 2, token: 'graphics host'}}]
 ]);
-// The one SDL fixture whose refusal differs between the native and board profiles.
+// These SDL fixtures have explicit refusals above rather than the common
+// graphics-host refusal, but still need the full SDL reference host.
+graphicsFiles.set('examples/compiler/interactive-function-key.bas', 3);
 graphicsFiles.set('examples/compiler/interactive-os-commands.bas', 2);
 const pinFiles = new Set([
     ...['8051', 'esp8266', 'microbit-breakout', 'microbit', 'nano', 'pico', 'stc15', 'stm32']
@@ -166,6 +191,7 @@ export async function discoverCorpus(directory = root) {
     assert.equal(new Set(fixtures.map(fixture => fixture.id)).size, fixtures.length, 'Duplicate corpus identities');
     for (const id of compilerRefusals.keys()) assert.ok(fixtures.some(fixture => fixture.id === id), `Stale refusal: ${id}`);
     for (const filename of pinFiles) assert.ok(files.includes(filename), `Stale logical-host entry: ${filename}`);
+    for (const filename of controlledAppFiles) assert.ok(files.includes(filename), `Stale controlled-app entry: ${filename}`);
     return fixtures;
 }
 
@@ -211,6 +237,19 @@ function expectedOutcome(fixture, backend) {
 }
 
 export async function referenceRun(fixture, backend, options) {
+    if (controlledAppFiles.has(fixture.sourcePath)) return controlledAppRequirement();
+    if (fixture.sourcePath === mouseApp) return {status: 'unavailable-host-feature',
+        reason: 'Requires the direct SDL mouse provider. tests/compiled-app-sdl-input.test.mjs ' +
+            'builds the paint example and verifies controlled window close.'};
+    if (fixture.sourcePath === keyboardApp) return {status: 'unavailable-host-feature',
+        reason: 'Requires the direct SDL keyboard and wait provider. tests/compiled-app-sdl-input.test.mjs ' +
+            'builds the descriptor and executes the original program with controlled window close.'};
+    if (fixture.sourcePath === lineInputApp) return {status: 'unavailable-host-feature',
+        reason: 'Requires the direct SDL line editor. tests/compiled-app-sdl-line-input.test.mjs ' +
+            'builds the form descriptor and verifies edited input and controlled window close.'};
+    if (fixture.sourcePath === soundApp) return {status: 'unavailable-host-feature',
+        reason: 'Requires the direct SDL audio and input provider. tests/compiled-app-sdl-audio.test.mjs ' +
+            'builds the soundboard descriptor and verifies PCM output and controlled window close.'};
     if (isAssemblyFixture(fixture.sourcePath) && fixture.sourcePath.startsWith('examples/assembler/electron/')) {
         return {status: 'unavailable-host-feature',
             reason: 'Requires the NMOS 6502 guest and Electron memory map. See examples/assembler/ELECTRON.md ' +
@@ -264,6 +303,7 @@ function execute(binary, input, tracePath) {
 }
 
 async function compiledRun(fixture, profile, generated, reference, options, stem) {
+    if (controlledAppFiles.has(fixture.sourcePath)) return controlledAppRequirement();
     const cPath = path.join(options.workDir, `${stem}-${profile.id}.c`);
     const binary = path.join(options.workDir, `${stem}-${profile.id}`);
     const tracePath = `${binary}.trace.jsonl`;
@@ -328,6 +368,8 @@ export async function auditCorpus(options = {}) {
             'Portable pin comparisons use matching static logical hosts; they do not simulate electrical circuits, CAD physics or scheduled external inputs.',
             'The CAD robot requires external encoder input; its floating-input failure is recorded, not a completed robot simulation.',
             'Electron starter activities remain in the census with reviewed SDL boundaries; their dedicated SDL tests own runtime qualification.',
+            'The deliberate cancellation example remains in the emission census; its native control-host tests own execution and return qualification.',
+            'The compiled keyboard example has an explicit console/board refusal; its direct SDL host test builds and runs the original descriptor.',
             'No physical hardware or full SDL graphics/audio host is executed by this audit.'
         ], fixtures: [], failures: []};
     await mkdir(options.workDir, {recursive: true});
@@ -351,7 +393,13 @@ export async function auditCorpus(options = {}) {
         const entry = {id: fixture.id, sourcePath: fixture.sourcePath, filename: fixture.filename,
             sourceSha256: digest(fixture.source), ...(fixture.fileSha256 ? {fileSha256: fixture.fileSha256} : {}),
             ...(fixture.logicalPins ? {host: 'static-logical-pins'} : {}),
-            ...(starterSDLFiles.has(fixture.sourcePath) ? {host: 'full-sdl'} : {}), preparation: {}, references: {}, compiler: {}};
+            ...(starterSDLFiles.has(fixture.sourcePath) ? {host: 'full-sdl'} : {}),
+            ...(controlledAppFiles.has(fixture.sourcePath) ? {host: 'controlled-direct-c'} : {}),
+            ...(fixture.sourcePath === mouseApp ? {host: 'direct-sdl-mouse'} : {}),
+            ...(fixture.sourcePath === keyboardApp ? {host: 'direct-sdl-keyboard'} : {}),
+            ...(fixture.sourcePath === lineInputApp ? {host: 'direct-sdl-line-input'} : {}),
+            ...(fixture.sourcePath === soundApp ? {host: 'direct-sdl-audio'} : {}),
+            preparation: {}, references: {}, compiler: {}};
         report.fixtures.push(entry);
         try {
             const prepared = prepareSource(fixture.source, {filename: fixture.filename});

@@ -3,8 +3,38 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {compileSource, CompileError} from '../src/compiler/index.mjs';
 import {listCompilerTargets} from '../src/compiler-target-catalog.mjs';
+import {graphicsArguments, GRAPHICS_OPERATIONS} from '../src/graphics-protocol.mjs';
 
 const targets = ['wasm32-wasi', 'wasm32-brickwright'];
+test('browser width batches emit four scalar results and validate the string packet', () => {
+    const {WIDTH_BATCH} = GRAPHICS_OPERATIONS;
+    for (const target of targets) {
+        const {c, metadata} = compileSource(
+            'SYS "crisp_sdl_width_batch","AV"+CHR$0+CHR$0+"i"+CHR$0+"W",^a%,^b%,^c%,^d%\nPRINT ;a%;b%;c%;d%\nEND\n',
+            {target});
+        assert.equal(metadata.graphicsRevision, 26);
+        assert.match(c, /cb_platform_graphics_request\(91, .*?, 4\);/);
+    }
+    const packet = Uint8Array.of(65, 86, 0, 0, 105, 0, 87);
+    assert.deepEqual(graphicsArguments(WIDTH_BATCH, packet), packet);
+    for (const data of [[0, 0], [0, 0, 0, 0], [9, 0, 0, 0]])
+        assert.throws(() => graphicsArguments(WIDTH_BATCH, Uint8Array.from(data)), /four display strings/);
+});
+test('browser backdrop capture and restore emit revision-27 requests on both targets', () => {
+    const source = `SYS "crisp_sdl_capture_backdrop",10,20,30,40 TO ticket%
+SYS "crisp_sdl_restore_backdrop",ticket%,10,20 TO status%
+PRINT ticket%;status%
+END
+`;
+    for (const target of targets) {
+        const {c, metadata} = compileSource(source, {target});
+        assert.equal(metadata.graphicsRevision, 27);
+        assert.equal(c.match(/cb_platform_graphics_request\(92, .*?, 6, .*?, 1\);/g)?.length, 2);
+    }
+    const {VDU_BACKDROP} = GRAPHICS_OPERATIONS;
+    assert.deepEqual(graphicsArguments(VDU_BACKDROP, [0, 0, 10, 20, 30, 40]), [0, 0, 10, 20, 30, 40]);
+    assert.throws(() => graphicsArguments(VDU_BACKDROP, [0, 10, 20, 30, 40]), /exactly 6/);
+});
 const features = [
     'PRINT POINT(1,2);TINT(3,4)', 'PRINT GET;GET$;INKEY-1;INKEY$(0)',
     'PRINT POS;VPOS', 'PRINT GET(1,2);GET$(3,4)', 'PRINT WIDTH("hello")',

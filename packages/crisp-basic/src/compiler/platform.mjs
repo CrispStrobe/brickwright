@@ -4,6 +4,7 @@
 import {extendedCompilerPlatform} from './extended-platforms.mjs';
 import {sdkCompilerPlatform} from './sdk-platform.mjs';
 import {freestandingCompilerPlatform, isLinuxCrossTarget} from './freestanding-platforms.mjs';
+import {nativeAppPlatform} from './app-host.mjs';
 const common = String.raw`
 /* CrispBASIC compiled platform ABI. cb_fail is supplied by the C runtime. */
 /* Keep fixed diagnostics in flash on AVR. Trapping builds keep RAM
@@ -486,7 +487,11 @@ static void cb_platform_delay(int32_t milliseconds) {
  * Native pins are a deterministic logical reference, never physical GPIO.
  * Firmware adapters require their real SDK/toolchain; there is no host fallback.
  */
-export function compilerPlatform(target = 'native', {graphicsEvents = false} = {}) {
+export function compilerPlatform(target = 'native', {graphicsEvents = false, nativeApp = false} = {}) {
+    if (nativeApp) {
+        if (target !== 'native') throw new TypeError('The direct application host requires the native target');
+        return common + nativeAppPlatform;
+    }
     if (target === 'native') return common + native(graphicsEvents);
     if (isLinuxCrossTarget(target)) return common + native();
     if (target === 'pico') return common + pico;

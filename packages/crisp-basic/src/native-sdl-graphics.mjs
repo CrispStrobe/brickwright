@@ -2,6 +2,7 @@
 // Original renderer glue. User programs remain independently compiled code.
 import {spawn, execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {watch} from 'node:fs';
 import {mkdtemp, mkdir, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
@@ -9,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {bundleSDL} from './bundle-sdl.mjs';
 import {hostSDLTarget, sdlNativeTarget} from '../scripts/sdl-native-targets.mjs';
-import {graphicsArguments, graphicsOperation, graphicsValues, GRAPHICS_ABI_REVISION,
+import {graphicsArguments, graphicsOperation, graphicsOperationRevision, graphicsValues, NATIVE_GRAPHICS_ABI_REVISION,
     DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS} from './graphics-protocol.mjs';
 import {decodeSysRequest, sysCallRefusal, sysPointerParam, sysProvider, SYS_CALL, SYS_RESOLVE} from './compiler/sys-call.mjs';
 import {createRendererMemoryPolicy} from './renderer-memory.mjs';
@@ -618,6 +619,24 @@ export async function createNativeSDLGraphics(options = {}) {
     let chained = false;
     let tail = Promise.resolve(), diagnostics = Buffer.alloc(0);
     let exitPromise;
+    let responseWatcher, responseWake, responseChange = 0;
+    function notifyResponse() {
+        responseChange++;
+        responseWake?.();
+    }
+    function waitForResponseChange(previous, ms) {
+        if (!responseWatcher) return delay(ms);
+        if (previous !== responseChange) return Promise.resolve();
+        return new Promise(resolve => {
+            const finish = () => {
+                clearTimeout(timer);
+                responseWake = undefined;
+                resolve();
+            };
+            const timer = setTimeout(finish, ms);
+            responseWake = finish;
+        });
+    }
     const kill = signalName => {
         if (!child?.pid || exitResult) return;
         if (windows) { child.kill(signalName); return; }
@@ -640,6 +659,7 @@ export async function createNativeSDLGraphics(options = {}) {
         const responsePath = join(directory, windows ? `response-${expectedSequence}.bin` : 'response.bin');
         for (;;) {
             if (failure) throw failure;
+            const previous = responseChange;
             // Read the published response before observing exit: errors and
             // graceful QUIT may publish their final reply immediately before exit.
             let bytes;
@@ -666,9 +686,9 @@ export async function createNativeSDLGraphics(options = {}) {
             }
             assertLive();
             if (performance.now() >= deadline) throw error('timeout', `Native SDL renderer did not respond within ${timeoutMs} ms`);
-            // Most replies arrive within a few milliseconds; poll those
-            // closely, then back off for blocking requests such as GET.
-            await delay(performance.now() - started < 50 ? 1 : 5);
+            // A Linux watch event is a wakeup only. Keep the sequence check
+            // and timer fallback for coalesced or unavailable notifications.
+            await waitForResponseChange(previous, performance.now() - started < 50 ? 1 : 5);
         }
     }
     async function exchange(operation, payload, resultCount, requestSignal) {
@@ -721,6 +741,7 @@ export async function createNativeSDLGraphics(options = {}) {
             }
             clearTimeout(killTimer);
             await tail;
+            responseWatcher?.close();
             // A command run in the background (*RUN ...;) may still hold the
             // renderer's output pipes after the renderer itself exited.
             child?.stdout?.destroy(); child?.stderr?.destroy();
@@ -730,6 +751,20 @@ export async function createNativeSDLGraphics(options = {}) {
     }
     try {
         await mkdir(join(directory, 'extract'));
+        if (configuration.platform === 'linux') {
+            try {
+                responseWatcher = watch(directory, {persistent: false}, (_, name) => {
+                    if (name === 'ready.bin' || name === null) notifyResponse();
+                });
+                responseWatcher.on('error', () => {
+                    responseWatcher.close();
+                    responseWatcher = undefined;
+                    notifyResponse();
+                });
+            } catch {
+                // The ordinary polling path also works on filesystems without watches.
+            }
+        }
         const eventPendingPath = join(directory, 'event-pending.bin');
         await writeFile(eventPendingPath, Buffer.alloc(1), {flag: 'wx', mode: 0o600});
         const source = nativeSDLGraphicsSource({eventNotification: true, windows, wideHostText: true});
@@ -775,7 +810,7 @@ export async function createNativeSDLGraphics(options = {}) {
         signal?.addEventListener('abort', cancelled, {once: true});
         await waitResponse(0, 0, startupTimeoutMs);
         const receipt = Object.freeze({schemaVersion: 1, provider: 'native-sdl-mailbox', target,
-            graphicsHostABI: 1, graphicsRevision: GRAPHICS_ABI_REVISION,
+            graphicsHostABI: 1, graphicsRevision: NATIVE_GRAPHICS_ABI_REVISION,
             upstreamCommit: bundled.metadata.upstreamCommit, sourceSha256: bundled.metadata.sourceSha256,
             dispatcherSourceSha256: digest(Buffer.from(source, 'ascii')), bundleSha256: bundled.sha256,
             runtimeFiles: bundled.metadata.runtimeFiles});
@@ -825,7 +860,10 @@ export async function createNativeSDLGraphics(options = {}) {
             request(operation, args, {signal: requestSignal} = {}) {
                 let values, shape, sys;
                 try {
-                    shape = graphicsOperation(operation); values = graphicsArguments(operation, args);
+                    shape = graphicsOperation(operation);
+                    if (graphicsOperationRevision(operation) > NATIVE_GRAPHICS_ABI_REVISION)
+                        throw error('unsupported-runtime', 'The native SDL renderer does not support this compiled graphics operation revision');
+                    values = graphicsArguments(operation, args);
                     if (operation === 22) sys = admitSys(values);
                 } catch (cause) { return Promise.reject(cause); }
                 if (memory.handles(operation)) {

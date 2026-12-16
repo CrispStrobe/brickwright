@@ -87,15 +87,18 @@ test('RETURN parameters require named formals and preserve the duplicate-formal 
 });
 
 test('RETURN actuals require writable scalar variables or array elements', () => {
-    // A whole array is the reference's pointer actual; only hosted memory
-    // profile 1 has pointers (validation/ide-arrays-20261204).
-    for (const [actual, options] of [['1'], ['a%+1'], ['(a%)'], ['FNvalue'], ['a%()', {target: 'wasm32-wasi'}], ['TIME'], ['?100']]) {
+    // Whole-array RETURN scalars are supported by native memory profile 1
+    // and both WASM targets. Native binary64 still has no array-pointer
+    // binding; keep its refusal alongside the nonwritable-value diagnostics.
+    for (const [actual, options] of [['1'], ['a%+1'], ['(a%)'], ['FNvalue'],
+        ['a%()', {target: 'native', numericProfile: 'binary64'}], ['TIME'], ['?100']]) {
         const source = `DIM a%(0)\na%=1\nPROCtake(${actual})\nEND\n` +
             'DEF PROCtake(RETURN x%)\nx%=2\nENDPROC\nDEF FNvalue\n=1\n';
         assert.throws(() => compileSource(source, {filename: 'return-actual-boundary.bas', ...options}), error => {
             assert.ok(error instanceof CompileError);
             assert.equal(error.filename, 'return-actual-boundary.bas');
             assert.equal(error.line, 3);
+            assert.equal(error.code, actual === 'a%()' ? 'unsupported-array-argument' : 'unsupported-return-argument');
             return true;
         }, actual);
     }

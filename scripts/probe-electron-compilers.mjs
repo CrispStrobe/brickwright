@@ -125,7 +125,7 @@ async function run(listings, name, destination) {
     if (!runnable.includes(name)) throw Error('Choose --run ' + runnable.join(' | '));
     const route = routes.find(r => r.name === name);
     const native = route.target === 'native';
-    if (!native && listings.every(l => l.id === 'intro')) throw Error('WASM cannot CHAIN from INTRO');
+    if (!native && listings.every(l => l.id === 'intro')) throw Error('The WASM probe does not supply the program workspace that INTRO needs for CHAIN');
     const directory = destination ? resolve(destination) : await mkdtemp(join(tmpdir(), 'electron-compiled-'));
     if (destination) await mkdir(directory);
     try {

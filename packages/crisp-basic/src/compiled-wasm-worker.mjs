@@ -41,7 +41,9 @@ function streamingCallbacks(channel, envelope) {
         // Only this producer resets the slot. The next chunk cannot be sent
         // until the consumer has finished with the previous one.
         Atomics.store(acknowledgement, 0, 0);
-        send({...envelope, type: 'output', sequence: ++sequence, fd, bytes});
+        // The WASM host gives this callback its own buffer. Transfer it while
+        // the worker keeps the original bytes for the final output record.
+        send({...envelope, type: 'output', sequence: ++sequence, fd, bytes}, [bytes.buffer]);
         while (Atomics.load(acknowledgement, 0) === 0) Atomics.wait(acknowledgement, 0, 0);
         if (Atomics.load(acknowledgement, 0) !== 1) throw new Error('Output consumer rejected the chunk');
     };
@@ -55,10 +57,15 @@ function graphicsCallbacks(channel, envelope) {
         throw new TypeError('Invalid compiled graphics reply channel');
     const reply = new Int32Array(channel);
     let sequence = 0;
-    return {onGraphics(operation, args) {
+    return {onGraphics(operation, args, context) {
         const {resultsCount} = graphicsOperation(operation);
         Atomics.store(reply, 0, 0);
-        send({...envelope, type: 'graphics', sequence: ++sequence, operation, args});
+        const changes = context?.workspaceChanges;
+        const program = context?.workspaceProgram;
+        const transfer = changes ? Object.values(changes.files).map(bytes => bytes.buffer) :
+            program ? [...new Set([program.program, ...Object.values(program.workspace)].map(bytes => bytes.buffer))] : undefined;
+        send({...envelope, type: 'graphics', sequence: ++sequence, operation, args,
+            ...(changes && {workspaceChanges: changes}), ...(program && {workspaceProgram: program})}, transfer);
         while (Atomics.load(reply, 0) === 0) Atomics.wait(reply, 0, 0);
         const state = Atomics.load(reply, 0);
         if (state === 2) return {status: 17};

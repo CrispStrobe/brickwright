@@ -4,8 +4,8 @@
  * plain-text Latin-1 BBC BASIC source for the CrispBASIC interpreter and
  * bundler paths. The pinned BBCSDL `LIST` detokenizer (`src/bbmain.c`,
  * recorded in `THIRD-PARTY-NOTICES.md`) was consulted for binary format
- * compatibility. The independent C99 compiler (`src/compiler/`) accepts
- * plain-text `.bas` source only and does not import this module.
+ * compatibility. The compiler frontend accepts plain text. The WASM
+ * binary input adapter decodes `.bbc` files before calling it.
  */
 import {SourceError} from './source.mjs';
 import {isTokenizedBbc} from './file-source.mjs';

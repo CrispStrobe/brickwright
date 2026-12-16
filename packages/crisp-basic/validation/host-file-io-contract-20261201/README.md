@@ -1,5 +1,28 @@
 # Hosted file-I/O contract repair — 1 December 2026
 
+## Release replay — 13 December 2026
+
+The [native record suite](../../tests/compiler-file-record-native.test.mjs)
+now checks a second file exchange. BBCSDL and the C99 compiler each write a
+file with interleaved byte, numeric and string records. Each implementation
+then opens the other's file for input and output, reads all fields, replaces
+the first byte and appends a byte and string. The final cross-read checks
+output, position and EOF. Fixed byte sequences cover the file before and
+after the update.
+
+The replay used the headless interpreter built from pinned BBCSDL
+`6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f`. All 130 file I/O checks passed
+on each host, macOS ARM64 with Apple Clang and Ubuntu x86-64 with GCC.
+All 12 native record tests also passed with AddressSanitizer and
+UndefinedBehaviorSanitizer on macOS ARM64.
+
+Run the four suites with a native interpreter built by `npm run build:native`.
+
+```sh
+node --test --test-concurrency=1 tests/compiler-file-{io,record}-native.test.mjs \
+  tests/compiler-file-io.test.mjs tests/compiler-file-record-core.test.mjs
+```
+
 ## Result
 
 The opt-in native byte-stream implementation now matches the tested BBCSDL

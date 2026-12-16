@@ -99,8 +99,9 @@ function fakeRelease (dir, expected, {platform = 'macos-arm64', tamper} = {}) {
     writeFileSync(join(src, 'nuttx/nuttx.resc'), 'scenario');
     const rel = join(dir, 'release');
     mkdirSync(rel);
-    execFileSync('tar', ['-C', join(src, 'renode'), '-czf', join(rel, PLATFORMS[platform]), 'renode', 'provenance.json']);
-    execFileSync('tar', ['-C', join(src, 'nuttx'), '-czf', join(rel, NUTTX_ASSET), '.']);
+    const tar = process.platform === 'win32' ? join(process.env.SystemRoot, 'System32', 'tar.exe') : '/usr/bin/tar';
+    execFileSync(tar, ['-C', join(src, 'renode'), '-czf', join(rel, PLATFORMS[platform]), 'renode', 'provenance.json']);
+    execFileSync(tar, ['-C', join(src, 'nuttx'), '-czf', join(rel, NUTTX_ASSET), '.']);
     const assets = {};
     for (const name of [NUTTX_ASSET, PLATFORMS[platform]]) assets[name] = sha(readFileSync(join(rel, name)));
     writeFileSync(join(rel, MANIFEST_ASSET), JSON.stringify({schema: 1, key: expected.key, tag: expected.tag, pins: expected.pins, assets}));
@@ -162,7 +163,7 @@ for p in $pats; do cp "${rel}/$p" "$dest/$p" || exit 1; done
     assert.notEqual(run(['--out', join(dir, 'miss2'), '--tag', 'spike-runtime-0000000000000000']).status, 0, 'a miss without --allow-missing fails');
     const bad = fakeRelease(join(dir, 'bad'), expected, {tamper: r => writeFileSync(join(r, PLATFORMS['macos-arm64']), 'x')});
     cpSync(bad, rel, {recursive: true});
-    const tampered = run(['--out', join(dir, 'tampered')]);
+    const tampered = run(['--platform', 'macos-arm64', '--out', join(dir, 'tampered')]);
     assert.notEqual(tampered.status, 0);
     assert.match(tampered.stderr, /checksum mismatch/);
     assert.throws(() => parseArgs(['--out', 'x', '--platform', 'win']), /Unknown platform/);

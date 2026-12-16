@@ -2,11 +2,20 @@
  * Local experiment for the locked IDE builds. The compiled worker waits
  * while BBCSDL's interpreter thread services each request; SDL's display
  * thread remains owned by BBCSDL. The normal renderer stays isolated. */
+#ifdef __linux__
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef __linux__
+#include <spawn.h>
+#include <sys/wait.h>
+extern char **environ;
+#endif
 
 extern int crispbasic_sdl_editor(int argc, char **argv);
 #ifdef _WIN32
@@ -24,6 +33,7 @@ static void lock_bridge(void) { AcquireSRWLockExclusive(&lock); }
 static void unlock_bridge(void) { ReleaseSRWLockExclusive(&lock); }
 #else
 #include <pthread.h>
+#include <time.h>
 #define BRIDGE_API
 extern void oswrch(unsigned char byte);
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -43,6 +53,44 @@ static size_t output_length;
 static int ready, finished, exit_status;
 static int32_t response_status, response_count, response[RESULT_WORDS];
 static char program[4096], document[4096];
+
+#ifdef __linux__
+struct launched_program {
+    pid_t pid;
+    struct launched_program *next;
+};
+static struct launched_program *launched;
+
+/* These calls are confined to BBCSDL's interpreter thread. Reap only
+ * children started here; the interpreter may also be waiting in OSCLI. */
+static void reap_programs(void) {
+    struct launched_program **link = &launched;
+    while (*link) {
+        struct launched_program *child = *link;
+        pid_t status = waitpid(child->pid, NULL, WNOHANG);
+        if (status > 0 || (status < 0 && errno == ECHILD)) {
+            *link = child->next;
+            free(child);
+        } else {
+            link = &child->next;
+        }
+    }
+}
+
+BRIDGE_API int crispbasic_sdl_run_document(char *runner, char *filename) {
+    struct launched_program *child = malloc(sizeof *child);
+    if (!child) return ENOMEM;
+    char *args[] = {runner, filename, NULL};
+    int status = posix_spawn(&child->pid, runner, NULL, NULL, args, environ);
+    if (status) {
+        free(child);
+        return status;
+    }
+    child->next = launched;
+    launched = child;
+    return 0;
+}
+#endif
 
 static int32_t exchange(int32_t operation, const void *payload, size_t length,
         int32_t *results, int32_t count) {
@@ -135,6 +183,8 @@ BRIDGE_API int crispbasic_sdl_start(const char *directory) {
     const char *entry = getenv("CRISPBASIC_IN_PROCESS_DOCUMENT");
 #ifdef _WIN32
     const int length = snprintf(program, sizeof program, "%seditor.dll", directory);
+#elif defined(__linux__)
+    const int length = snprintf(program, sizeof program, "%seditor.so", directory);
 #else
     const int length = snprintf(program, sizeof program, "%seditor.dylib", directory);
 #endif
@@ -165,6 +215,17 @@ BRIDGE_API intptr_t crispbasic_sdl_wait(void) {
     if (!ready && !finished) {
 #ifdef _WIN32
         SleepConditionVariableSRW(&available, &lock, 1, 0);
+#elif defined(__linux__)
+        reap_programs();
+        struct timespec deadline;
+        if (clock_gettime(CLOCK_REALTIME, &deadline) == 0) {
+            deadline.tv_nsec += 1000000;
+            if (deadline.tv_nsec >= 1000000000) {
+                deadline.tv_sec++;
+                deadline.tv_nsec -= 1000000000;
+            }
+            pthread_cond_timedwait(&available, &lock, &deadline);
+        }
 #else
         const struct timespec period = {0, 1000000};
         pthread_cond_timedwait_relative_np(&available, &lock, &period);

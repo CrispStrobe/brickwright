@@ -22,10 +22,20 @@ const refuses = (source, options, code, line, column, pattern) => assert.throws(
         return true;
     });
 
-test('only the native target with native-bbcsdl numbers admits PAGE and HIMEM', () => {
+test('the native and WASM targets use distinct PAGE and HIMEM profiles', () => {
     const source = 'PRINT 1\nHIMEM = PAGE + &1000000\n';
     for (const target of listCompilerTargets()) {
         if (target.id === 'native') continue;
+        if (['wasm32-wasi', 'wasm32-brickwright'].includes(target.id)) {
+            const result = compileSource(source, {target: target.id});
+            assert.equal(result.metadata.memoryProfile, 2);
+            assert.equal(result.metadata.graphicsHostABI, undefined);
+            assert.match(result.c, /cb_memory_set_himem\(cb_wasm_address\(/);
+            assert.doesNotMatch(result.c, /mmap|VirtualAlloc|#define CB_HAS_RAW_MEMORY/);
+            assert.match(compileSource('x = HIMEM\n', {target: target.id}).c, /cb_memory_himem_value\(\)/);
+            refuses('PRINT PAGE\n', {target: target.id, assembler: 'nmos6502'}, 'unsupported-memory-profile', 1, 7);
+            continue;
+        }
         const reason = target.numericProfile === 'portable-integer' ? /compact targets have no interpreter memory image/
             : new RegExp(`${target.id} has no reserved native address range`);
         refuses(source, {target: target.id}, 'unsupported-memory-profile', 2, 1, reason);
@@ -51,7 +61,7 @@ test('programs without PAGE or HIMEM carry no memory profile', () => {
 
 test('PAGE, LOMEM and TOP keep their refusals; HIMEM needs =', () => {
     refuses('PAGE = PAGE + &200\n', {target: 'native'}, 'unsupported-memory-profile', 1, 1, /PAGE assignment relocates/);
-    refuses('PAGE = PAGE + &200\n', {target: 'wasm32-wasi'}, 'unsupported-memory-profile', 1, 1, /wasm32-wasi has no reserved/);
+    refuses('PAGE = PAGE + &200\n', {target: 'wasm32-wasi'}, 'unsupported-memory-profile', 1, 1, /WASM memory profile keeps PAGE fixed/);
     refuses('LOMEM = HIMEM\n', {target: 'native'}, 'forbidden-feature', 1, 1);
     refuses('x = LOMEM\n', {target: 'native'}, 'forbidden-feature', 1, 5);
     refuses('HIMEM += 4\n', {target: 'native'}, 'syntax', 1, 7);

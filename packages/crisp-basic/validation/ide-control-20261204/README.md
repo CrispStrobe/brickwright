@@ -57,9 +57,10 @@ that could not be made exact is refused with a located diagnostic.
 - **SWAP of a localized array in the main program**: allowed when no routine
   uses GOSUB (SDLIDE 720).
 - **FN-led array initializer inside a routine**: allowed on the native
-  route, where `defscan` has already run. It stays refused in the main
-  program (the reference raises error 29 there) and on binary64, where the
-  WASM build raises error 255.
+  hosted memory profile, where `defscan` has already run. Both compiled
+  WASM targets accept a parameterized call in this position, matching
+  the pinned full SDL web interpreter in headless Chromium. The main
+  program and the native binary64 route still refuse this form.
 - **Slice whose RHS writes other strings** (stringlib `FN_upper`): allowed
   when the right-hand side cannot write the target or touch memory.
 

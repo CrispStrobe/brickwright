@@ -299,7 +299,7 @@ existing compact language contract. Priority: P1, followed by EM22 at P2.**
 - [x] EM22 independently replays the repository and boundary programs on the
       installed ACK tools. The capacity, stack, cross-model and failed-rebuild
       controls run against actual EM22 images. [EM22 receipt](../validation/em22-corpus-20261205/em22.json) · [Boundary tests](../tests/compiler-em22.test.mjs)
-- [ ] Qualify the Linux x86-64 EM22 provider with the hosted corpus and failure
+- [x] Qualify the Linux x86-64 EM22 provider with the hosted corpus and failure
       controls. Stage with `node scripts/package-ack-em22.mjs "$ACK_EM_ROOT" /absolute/staging/em22`,
       relocate the directory, then run `node scripts/package-ack-em22.mjs --verify /absolute/relocated/em22`.
       Compile with `crispbasic compile program.bas --target em22 --ack-em-package /absolute/relocated/em22 --output program.em`;
@@ -308,7 +308,7 @@ existing compact language contract. Priority: P1, followed by EM22 at P2.**
       The verifier shares the EM44 host-tool inventory but requires the EM22
       descriptor, runtime archives and manifest model. A different model, missing
       or altered helper, or extra header must be rejected before invoking ACK.
-      [Package failure tests](../tests/compiler-em44-package.test.mjs) · [Live corpus](../tests/compiler-em22-corpus.test.mjs).
+      [Linux x86-64 replay](../validation/em22-package-20261213/README.md) · [Package failure tests](../tests/compiler-em44-package.test.mjs) · [Live corpus](../tests/compiler-em22-corpus.test.mjs).
       The manifest checks integrity, not a publisher signature; release distribution
       and further hosts remain separate.
 - [ ] Any compact-EMVM route is separately admitted against its actual opcode,
@@ -544,11 +544,18 @@ CrispBASIC build/runtime maintainers. Priority: P0 inventory, P2 replacement.**
 - [ ] Inventory each frontend, compiler, assembler, linker, SDK, linked helper,
       runtime archive and shipped payload by source/version/license and role:
       default production, explicit optional build, test/reference or distributed.
-- [ ] Apply the requested policy: normal production paths use permitted
-      permissive components, with MIT/BSD/Apache as the default choices;
-      GPL/copyleft tools remain explicit optional
+- [ ] Apply the requested policy, updated 13 December 2026: normal production
+      paths may use MIT/BSD/Apache, the already accepted MPL, and LGPL
+      components. Keep original compiler code BSD-3-Clause and preserve each
+      dependency's actual license. GPL-only components remain explicit optional
       build/reference paths. Record and replace remaining default dependencies
       with proven alternatives before declaring the policy complete.
+- [ ] For LGPL dependencies, record the exact license version, link mode,
+      source/modifications and applicable notices, source delivery and
+      replacement/relinking material. Qualify the selected arrangement on
+      each distribution platform, including mobile packages. The
+      [compiled graphical app roadmap](../COMPILED-APP-ROADMAP.md#product-and-dependency-contract)
+      applies this accepted policy to new app SDK/runtime packages.
 - [ ] Record the actual licences and disposition of existing components,
       including BBCSDL/PicoBB zlib and the desktop FreeType FTL notices.
       Preserve those notices without relabelling them MIT/BSD/Apache. Qualify
