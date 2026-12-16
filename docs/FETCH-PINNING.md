@@ -171,6 +171,14 @@ not the absent-file or pin-move guards. Source-freshness behavior remains
 separately tested. The live-tip clone and its waiver are removed: three waived
 sites remain (the two graph queries and the library pack).
 
+### SPIKE runtime releases
+
+The SPIKE downloader adds a waiver for `spike-runtime-<key>` release assets.
+The key comes from the pinned source commits and build recipe. Before unpacking,
+the downloader checks the manifest against the requested key and verifies the
+archives against the manifest and `SHA256SUMS`. Those digests are published with
+the archives, so the downloader trusts the release publisher for the bytes.
+
 ## 5. What now catches the next one
 
 `test/fetch-pinning.test.mjs`, 9 subtests, run by `npm test`. It is a **census**, not a pattern
