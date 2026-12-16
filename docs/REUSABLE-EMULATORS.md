@@ -250,6 +250,12 @@ Bochs BIOS booted and read sectors with 8x32 and 16x63 layouts and booted
 the exported 8x32 image again.
 [ATA layout usage and BIOS fixture](https://github.com/CrispStrobe/bw-board/blob/2391dc3ad7b1ae54cdf2f07af4a150627939bafa/docs/PORTABLE-386-PC-RUNNER.md#bios-layout-check)
 
+Version 0.7 adds **Run demo** in the standalone player and `--demo` in
+the CLI. Both boot an original AT/CGA ROM without local media. The guest
+renders a keyboard scan-code display and echoes COM1 input. The browser
+probe verified that reset boots the same demo again.
+[Built-in 386 demo usage](https://github.com/CrispStrobe/bw-board/blob/91e14dcd4540795bdb6e56eec8e56e31430584a8/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
