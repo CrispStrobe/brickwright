@@ -125,7 +125,9 @@ try {
     board.onChange(observe);
     adc?.sample(0);
     trace.push({scl: 1, sda: 1, time: 0});
-    const minimum = servo ? 14 : 2;
+    // A single servo exercise sends twelve pulses at each endpoint.
+    // Wait for the next train to prove that the exercise loops.
+    const minimum = servo ? 25 : 2;
     // Shorten the first slice on the faster, delay-free benches. Waiting
     // for a full 16.7 ms slice runs many extra bus transactions.
     const runSpeed = !avr && ['pcf8574', 'ds3231', 'mcp3008', 'as5600'].includes(part) ? 0.1 : 1;

@@ -8,6 +8,8 @@ and `LANES.md`.
 ## 2026-12-16
 
 
+
+- Native peripheral Stop for micro:bit V2 across eight cards and five languages ([26932da95](https://github.com/CrispStrobe/brickwright/commit/26932da95), [qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-microbit-v2)).
 - Native peripheral Stop for STM32F030 and STM32G030 across eight cards and five languages ([1082b8332](https://github.com/CrispStrobe/brickwright/commit/1082b8332), [qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-stm32f030-and-stm32g030)).
 - Native peripheral Stop for Pico and Pico 2 across eight cards and five languages ([a2e322f30](https://github.com/CrispStrobe/brickwright/commit/a2e322f30), [qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-pico-and-pico-2)). Uno and classic Nano were qualified in [50c1d273d](https://github.com/CrispStrobe/brickwright/commit/50c1d273d).
 - Continuous button, standalone GPIO and PWM, servo, BMP280, and the combined I²C/SPI workbenches have native routes throughout the ten-profile gallery. The I²C recovery lesson adds independent SCL and SDA fault switches ([e1e985769](https://github.com/CrispStrobe/brickwright/commit/e1e985769)). [Board and language evidence](notes/circuits.md#native-crisplib-board-coverage)

@@ -805,3 +805,5 @@ use the hosted Circuit runtime.
   languages. [Pico and Pico 2 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-pico-and-pico-2)
 - The same eight cards offer STM32F030 and STM32G030 in all five languages.
   [STM32 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-stm32f030-and-stm32g030)
+- The micro:bit V2 breakout has native firmware for the same eight Stop
+  cards and five languages. [micro:bit V2 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-microbit-v2)

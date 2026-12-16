@@ -3374,3 +3374,34 @@ and bw-circuit-ui
 node scripts/verify-crisplib-native-stop.mjs stm32f030 pcf8574 crispbasic
 node scripts/verify-crisplib-native-stop.mjs stm32g030 servo ack-pascal
 ```
+
+## Native peripheral Stop on micro:bit V2
+
+The eight **Stop** cards for PCF8574, DS3231, MCP3008, BH1750, AS5600,
+SSD1306, BMP280, and servo offer micro:bit V2 in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. They load the existing breakout
+schematics and continuous HEX images on the LabWired nRF52833 model.
+
+All 40 wired runs passed. Each replay stopped during an actively driven
+I²C clock, SPI chip select, or servo pulse. It verified that the MCU pins
+were released, the clock froze, and the same operation completed after
+restart. The ADC returned 512 at the divider midpoint, the OLED retained
+its last framebuffer byte until restart, and the servo repeated both its
+1 ms and 2 ms pulse trains.
+
+Chromium selected the matching breakout and image for all 40 micro:bit V2
+choices. It also checked the 40 hosted Arduino Mega choices, which open the
+editable device lessons. The firmware comes from CrispLib
+[6ac3bc4](https://github.com/CrispStrobe/CrispLib/commit/6ac3bc4f23bf4618435bd4b20a70b13fcbd9f15a).
+Brickwright’s pinned CrispBASIC emitted byte-identical C for all eight
+images when compared with the firmware build’s compiler.
+The replays use bw-board
+[fd54331](https://github.com/CrispStrobe/bw-board/commit/fd543317a6c01640d1dc220d23354b5a106680ab)
+and bw-circuit-ui
+[dc30669](https://github.com/CrispStrobe/bw-circuit-ui/commit/dc30669e7a91769c2ebe0df4dceebc3088332bd5).
+[Wiring, device APIs, and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-peripheral-stop.md)
+
+```sh
+node scripts/verify-crisplib-native-stop.mjs microbit pcf8574 crispbasic
+node scripts/verify-crisplib-native-stop.mjs microbit servo ack-pascal
+```
