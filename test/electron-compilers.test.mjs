@@ -25,7 +25,7 @@ test('real compiler distinguishes graphics support and CHAIN from console target
     for (const {name, results} of matrix) {
         for (const result of results) {
             const intro = result.filename === 'intro-en.bas';
-            if (name === 'native-sdl' || (name.startsWith('wasm32-') && !intro)) {
+            if (name === 'native-sdl' || name.startsWith('wasm32-')) {
                 assert.ok(result.cBytes > 0, name + ' ' + result.filename);
                 continue;
             }

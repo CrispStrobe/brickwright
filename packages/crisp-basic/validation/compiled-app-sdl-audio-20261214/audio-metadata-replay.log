@@ -1,0 +1,21 @@
+▶ the unchanged relocated executable produces exact pinned PCM through the SDL audio device
+  ✔ independently executed pinned BBCSDL agrees in VDU bytes and captured PCM (404.018322ms)
+✔ the unchanged relocated executable produces exact pinned PCM through the SDL audio device (11155.004669ms)
+✔ finite SOUND queues wake blocked producers and SOUND OFF permits clean reopening (10768.76866ms)
+✔ window close wakes a saturated infinite SOUND producer under ASan (13293.204905ms)
+✔ active SDL callbacks stop safely when close cancels a compute-only worker (12367.858938ms)
+✔ audio continues while WAIT is pending and close cancels the borrowed request (8500.892665ms)
+✔ Escape silences old audio and allows ON ERROR recovery during a full queue (10585.129539ms)
+✔ Escape silences old audio and allows ON ERROR recovery during INPUT LINE (10429.399989ms)
+✔ unavailable audio fails explicitly before later BASIC output (8574.283662ms)
+✔ ENVELOPE and ignored SOUND do not acquire an unavailable audio device (8719.758252ms)
+✔ unsafe narrowed amplitude refuses instead of reading outside the pinned table (11256.97559ms)
+✔ the shipped soundboard draws its startup pixel and plays after relocation without tools (13969.992567ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 119814.699094

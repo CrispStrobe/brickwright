@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/CrispStrobe/crispbasic.git",
-  "commit": "a0bc96da41df4d617cfd82eeaec6bb41b1680a47",
+  "commit": "73240a9488f759f2489c3e99c6f2b21321e36940",
   "files": {
     "LICENSE": {
       "bytes": 1520,
@@ -23,6 +23,10 @@
       "bytes": 2912,
       "sha256": "0e381fa9b8035cb1adffd6e81b4b26bb9e08f705a4d7ee10962e910d097fbaa9"
     },
+    "src/compiler/app-host.mjs": {
+      "bytes": 14187,
+      "sha256": "3150a3155011b0baf6d3b2a04bac550ad85fc683c98968d18d9fcf6cbfc3e63f"
+    },
     "src/compiler/assembly.mjs": {
       "bytes": 17606,
       "sha256": "ab0e6ef7c66a21fbd37a37682cb775212518501d457b6f3bd13d3c5b0c4752f7"
@@ -36,8 +40,8 @@
       "sha256": "cd125e7fc46eb67a48c1cb9446fb6b883b3c21607c1bcd6560c659a2e3f663b1"
     },
     "src/compiler/eval.mjs": {
-      "bytes": 35032,
-      "sha256": "e2daa40cbed8b3dba6ab95fbf31848a249181409825cab48b7e2b94baef9f8f5"
+      "bytes": 35269,
+      "sha256": "98f4b5b92cbefce2ba72c8929486aca10267e6c08bbf237efe5590e80feb3f8a"
     },
     "src/compiler/extended-platforms.mjs": {
       "bytes": 8706,
@@ -52,40 +56,40 @@
       "sha256": "9f0210ae416c9b70646f95b919ac63b96bf05b8793cc16988c2d364b00ebf286"
     },
     "src/compiler/host-routines.mjs": {
-      "bytes": 8909,
-      "sha256": "431c519e4f4091f0b322ee7a660a362a9c4664374dab6eb7eadd5660aed47562"
+      "bytes": 11447,
+      "sha256": "dece9f01de449c6a9eca873737cf06acadf4a018c70caac01d5ba341a65b62bc"
     },
     "src/compiler/index.mjs": {
-      "bytes": 392652,
-      "sha256": "b854125faeb1bd75373bf55c40c1babd107f8df6f778a3db7bee35145b0b3af4"
+      "bytes": 475134,
+      "sha256": "d64e3b87afa3df7fc7235ff4833bf4a31458cca8e22d0e722d00ed4cd5c72888"
     },
     "src/compiler/linkage.mjs": {
-      "bytes": 9429,
-      "sha256": "1bea7cc8375c86733f10206f6188570362d17c9a393d1ead4f8fe2765a05b817"
+      "bytes": 10506,
+      "sha256": "86db9a36606463e7a8dc86a0593c9e1d2fcc421518baecd6a184e9d9a87a5475"
     },
     "src/compiler/os-command.mjs": {
-      "bytes": 13196,
-      "sha256": "148bae4bec839e958506a0cb11337da4eadb72914feea686909b5ae833663a30"
+      "bytes": 13142,
+      "sha256": "97c7c0b362bd8a4e28fb10bd877a177548b40bf3439d9a8ae406e597e8075cb2"
     },
     "src/compiler/os-runtime.mjs": {
-      "bytes": 39558,
-      "sha256": "d00f2ab9de95d826c393ad2195354c63eb0ef2b0ed4466a9bec281f3745bcbd1"
+      "bytes": 43925,
+      "sha256": "5032ff305e49f10f12afadcdd0bd239fea72345ec6365982928c60f5d21b2cba"
     },
     "src/compiler/platform.mjs": {
-      "bytes": 22146,
-      "sha256": "1f882430bedbcb899ae71327c667492a8d13cb12bbec1a0ab2444d35cc69bdb5"
+      "bytes": 22397,
+      "sha256": "3fbcf11e22c71ef50b28cd60d5e0a2fb23e3f4fc31e4fd8c56e7554511ed363e"
     },
     "src/compiler/raw-memory.mjs": {
-      "bytes": 108466,
-      "sha256": "62c96351320903ad6ed181936c6c8bbf0622dcb4954306638f7a65b429914db4"
+      "bytes": 116652,
+      "sha256": "06cab4e39d83229819d22a43384cffedb4f0f445fd49abf4e6172e2411869f1e"
     },
     "src/compiler/routines.mjs": {
-      "bytes": 21873,
-      "sha256": "ffc9835359dd5604f8e13334a93ae3be65a330f28024f2ca82af3428602f138d"
+      "bytes": 26304,
+      "sha256": "3d3cb45a9af672dab4845e4554a893e37f126fc0ee0d2d39ae2939d7e82aab47"
     },
     "src/compiler/runtime.mjs": {
-      "bytes": 167341,
-      "sha256": "3e87ea47ab31e87da7800a124582d33a9484ebc7cfa0bda2425782ec668d7764"
+      "bytes": 172469,
+      "sha256": "cb7741197cb78d833ccba454f95b14d1e02cc7ec5ef280c3c3cc050f0ff45680"
     },
     "src/compiler/sdk-boards.json": {
       "bytes": 8182,
@@ -96,12 +100,20 @@
       "sha256": "56fb892a416a721d84551bee688e11dc436eed776c15462341b17a02a8ae14af"
     },
     "src/compiler/sys-call.mjs": {
-      "bytes": 12527,
-      "sha256": "4b9b5fbe2e24f26bb2547c007feeecc6f8a0de5e739aeb4e24c4bc17fbaa475e"
+      "bytes": 13632,
+      "sha256": "5d2d73486ba71317acbf6423036bf3d6c144c8cc0a253892eb34ce660dfb8d52"
     },
     "src/compiler/vdu-variables.mjs": {
-      "bytes": 6944,
-      "sha256": "44fd0d3e7ee53bae2656100ef558438fe303763c79a5b7c2cc7cc8767a29ee44"
+      "bytes": 11848,
+      "sha256": "c0a2e097987fcfa72c0b759f34b4cd4f32324bf3cc113fc04545705f41d72e17"
+    },
+    "src/compiler/wasm-memory.mjs": {
+      "bytes": 33208,
+      "sha256": "055e00950243a1bef66aa5be77030d8906c06e2927de500b727b1559756d21f9"
+    },
+    "src/graphics-protocol.mjs": {
+      "bytes": 17894,
+      "sha256": "3f586d7ea7715781e639e20f1969df90074c5ab7a585cf60d12d3fd2e03d518e"
     },
     "src/source.mjs": {
       "bytes": 6903,

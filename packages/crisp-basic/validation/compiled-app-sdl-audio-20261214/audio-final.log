@@ -1,0 +1,23 @@
+✔ owned SOUND and ENVELOPE PCM matches the pinned x64 mixer under sanitizers (3629.780722ms)
+✔ owned SDL output removal wakes a full SOUND queue and ignores unrelated removal events (12623.647704ms)
+▶ the unchanged relocated executable produces exact pinned PCM through the SDL audio device
+  ✔ independently executed pinned BBCSDL agrees in VDU bytes and captured PCM (478.032847ms)
+✔ the unchanged relocated executable produces exact pinned PCM through the SDL audio device (10866.398758ms)
+✔ finite SOUND queues wake blocked producers and SOUND OFF permits clean reopening (8165.275439ms)
+✔ window close wakes a saturated infinite SOUND producer under ASan (12027.778816ms)
+✔ active SDL callbacks stop safely when close cancels a compute-only worker (10754.38155ms)
+✔ audio continues while WAIT is pending and close cancels the borrowed request (8825.320374ms)
+✔ Escape silences old audio and allows ON ERROR recovery during a full queue (9547.536566ms)
+✔ Escape silences old audio and allows ON ERROR recovery during INPUT LINE (10262.715284ms)
+✔ unavailable audio fails explicitly before later BASIC output (8751.497224ms)
+✔ ENVELOPE and ignored SOUND do not acquire an unavailable audio device (8470.68547ms)
+✔ unsafe narrowed amplitude refuses instead of reading outside the pinned table (11587.801286ms)
+✔ the shipped soundboard draws its startup pixel and plays after relocation without tools (12130.882095ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 128466.860927

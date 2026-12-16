@@ -1,6 +1,77 @@
 # CrispBASIC development history
 
-This history covers the compiler, runtime and delivery work recorded through 10 December 2026. The [last full pre-rewrite plan](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md) preserves the original task descriptions, interim failures, individual source revisions, qualification runs and links to evidence branches. [PLAN.md](PLAN.md) tracks outstanding work.
+This history covers the compiler, runtime and delivery work recorded through 14 December 2026. The [last full pre-rewrite plan](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md) preserves the original task descriptions, interim failures, individual source revisions, qualification runs and links to evidence branches. [PLAN.md](PLAN.md) tracks outstanding work.
+
+## Compiled SDL line input on 14 December 2026
+
+The [Linux development host](docs/compiled-app-sdl.md#line-input) now services
+INPUT and INPUT LINE through an owned, bounded editor on the display thread.
+It commits at most 255 bytes and preserves pinned editing/redraw behavior.
+The generated program retains prompts, field parsing and final CR/LF output.
+The [form example](examples/compiler/compiled-app-line-input.bas) combines
+edited text, numeric input and generated graphical output.
+
+The optional `crispbasic_app_input` table and
+`crispbasic_app_run_with_input` entry distinguish byte success, EOF, Escape
+and failure while retaining the original host and control ABI 1 layouts and
+behavior. Cancellation takes precedence over input status; pending reads
+release their borrowed buffers before worker join and renderer destruction.
+The provider receipt identifies `sdl2-renderer-input-v3` and the input ABI.
+
+The [qualification record](validation/compiled-app-sdl-line-input-20261214/README.md)
+links independent pinned editor comparisons and real compiled/interpreted
+SDL executions. History, screen copy, clipboard commands, physical IME and
+device behavior, audio and distributable packages remain open.
+
+## Compiled SDL mouse input on 14 December 2026
+
+[The Linux x64 host](docs/compiled-app-sdl.md#mouse-coordinates-and-cursor-control)
+now handles MOUSE reads, movement and system cursor changes on the display
+thread. It maps window points through the displayed rectangle into BBC graphics
+units, shares held buttons with INKEY and restores cursor state on shutdown.
+The provider receipt identifies `sdl2-renderer-input-v2`. The host and
+control ABIs remain at version 1.
+
+The [paint example](examples/compiler/compiled-app-mouse.bas) demonstrates the
+compiled path with keyboard polling, drawing and a movable pointer.
+[Independent mapping tests](tests/compiled-app-sdl-mouse-map.test.mjs)
+use the locked BBCSDL sources. Physical mouse devices, line editing, sound
+and distributable packages remain open.
+
+## Compiled SDL keyboard input and waits on 13 December 2026
+
+The direct SDL application host now owns keyboard bytes and held-key state,
+implements GET/INKEY and WAIT, and continues pumping display events while its
+compiled worker waits. It preserves the pinned BBCSDL keyboard mappings,
+255-byte queue boundary and timeout arithmetic. Escape reaches BASIC error
+handling at a typed request; window close cancels pending input or waits and
+joins the worker before cleanup. The builder records these operations under
+`sdl2-renderer-input-v1`, with source hashes and the input adapter's notices.
+
+The [keyboard example](examples/compiler/compiled-app-input.bas) builds to a
+native Linux x64 executable. [Headless input evidence](validation/compiled-app-sdl-input-20261213/README.md)
+covers independent reference input/timing, queue bounds, event ownership and
+sanitized shutdown. Physical keyboard/layout/IME behavior, line INPUT, full
+mouse services, audio, reusable instances and packages remain roadmap work.
+
+## Compiled SDL renderer on 13 December 2026
+
+The [development host](docs/compiled-app-sdl.md) links a Linux x64 graphical
+ELF from generated BASIC and the pinned BBCSDL renderer, without interpreter
+code, an interpreted request dispatcher or a scripting runner. It extracts
+only the required bitmap font tables, owns renderer state and uses the
+existing software-renderer patches. Build receipts preserve source and font
+digests, notices, link maps, symbols and resolved library identities.
+
+The compiled worker and main-thread display share a bounded synchronous
+mailbox. Window close cancels compute loops or pending readback, wakes the
+callback, and joins the worker before renderer destruction. Qualification
+compares complete RGB frames, exact VDU bytes and readback with the pinned
+interpreter and checks lifetime under AddressSanitizer. These are Linux
+dummy/software results; actual desktop interaction, input/audio, reusable
+instances and package delivery remain separate acceptance tasks.
+
+[Execution record](validation/compiled-app-sdl-20261213/README.md)
 
 ## Inline assembly on 10 December 2026
 

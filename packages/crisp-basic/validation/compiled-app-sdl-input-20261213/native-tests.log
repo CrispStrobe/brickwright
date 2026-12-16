@@ -1,0 +1,41 @@
+✔ SDL admission accepts graphics, keyboard and waits but refuses unimplemented services (22.396783ms)
+✔ renderer/readback admission refuses resources until package delivery is implemented (1.634905ms)
+✔ pkg-config flags preserve spaces and metacharacters as literal argument bytes (0.298631ms)
+✔ font data uses exact little-endian canonical words and ignores comments only (1.931914ms)
+✔ font extraction refuses altered data, count, markers, widths and NASM expressions (0.985973ms)
+✔ font C extraction requires original notices before considering the tables (0.249866ms)
+✔ SDL input maps match pinned key handlers and preserve bounded owned queues (492.674394ms)
+✔ the shipped keyboard example runs as a relocated unmodified ELF and closes during WAIT (8868.765338ms)
+▶ SDL text and control keys reach compiled GET in order and match the pinned interpreter
+  ✔ matches the independent pinned BBCSDL interpreter (66.878653ms)
+✔ SDL text and control keys reach compiled GET in order and match the pinned interpreter (7072.591774ms)
+✔ compiled held-key queries track key-up, modifiers, focus loss and window ownership (7068.157897ms)
+✔ GET and timed INKEY keep pumping SDL events while awaiting delayed input (7490.472734ms)
+▶ WAIT and timed INKEY retain zero, negative and wrapped SDL delay semantics
+  ✔ matches the independent pinned BBCSDL interpreter (105.18234ms)
+✔ WAIT and timed INKEY retain zero, negative and wrapped SDL delay semantics (6607.361243ms)
+✔ keyboard queue preserves its 255-byte bound, wraps and bounds malformed text events (9704.554225ms)
+✔ SDL_QUIT cancels active GET, long INKEY and WAIT before worker join under AddressSanitizer (9546.135151ms)
+✔ Escape from SDL input is BASIC error 17 and reaches the installed handler (7198.360559ms)
+✔ unhandled Escape exits with BASIC failure without misreporting provider failure or cancellation (6921.213201ms)
+▶ compiled SDL app preserves ordered readback, exact pixels and its separate ELF linkage
+  ✔ matches the actual pinned BBCSDL interpreter (211.634252ms)
+✔ compiled SDL app preserves ordered readback, exact pixels and its separate ELF linkage (7026.025338ms)
+▶ compiled SDL text queries preserve binary strings, decoder state and mode changes
+  ✔ matches the actual pinned BBCSDL interpreter (214.321025ms)
+✔ compiled SDL text queries preserve binary strings, decoder state and mode changes (7131.947109ms)
+▶ compiled SDL keeps deferred bottom-right wrap ordered across graphics and cursor queries
+  ✔ matches the actual pinned BBCSDL interpreter (207.558577ms)
+✔ compiled SDL keeps deferred bottom-right wrap ordered across graphics and cursor queries (6201.59183ms)
+✔ SDL_QUIT cancels a compute-only compiled loop and joins its worker (6292.472404ms)
+✔ SDL_QUIT wakes pending readback before worker join and renderer destruction (5918.608333ms)
+✔ AddressSanitizer checks renderer lifetime after completion and both SDL_QUIT paths (23600.344413ms)
+✔ missing tools leave no runnable output and existing output stays intact (15.38428ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 127763.595384

@@ -113,6 +113,12 @@ relocated development SDK compiled and ran edited BASIC with GCC and Clang
 and executed both packaged and freshly built SDL applications in isolation.
 [Linux x86-64 installation and ELF requirements](validation/linux-x64-install-20261205/README.md)
 
+The Linux desktop SDK now stages x86-64 and AArch64 archives. The
+current replay verified both installations on Ubuntu 24.04 with glibc
+2.39. It ran x86-64 natively and AArch64 under QEMU user-mode. Native
+ARM64 installation and published SDK assets remain delivery gates.
+[Linux SDK installation receipts](validation/linux-sdk-20261213/README.md)
+
 A local macOS ARM64 run
 installed the private development tarball offline, relocated it, and used
 it to compile a native program and bundle a signed SDL sample.

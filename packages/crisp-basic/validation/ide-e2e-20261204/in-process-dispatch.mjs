@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {nativeSDLGraphicsSource} from '../../src/native-sdl-graphics.mjs';
 
+export function inProcessLibraryName(platform = process.platform) {
+    if (platform === 'win32') return 'editor.dll';
+    if (platform === 'linux') return 'editor.so';
+    return 'editor.dylib';
+}
+
 /**
  * Keep the pinned renderer's operation handlers, including its BASIC
  * error handling, timer traps and CHAIN semantics. Replace only the
  * file transport for this trusted, local IDE experiment.
  */
-export function inProcessDispatchSource({windows = false} = {}) {
+export function inProcessDispatchSource(platform = process.platform) {
+    const windows = platform === 'win32';
+    const linux = platform === 'linux';
     let source = nativeSDLGraphicsSource();
     function replace(from, to) {
         if (source.split(from).length !== 2)
@@ -41,7 +49,8 @@ ENDIF`);
     replace('text$=STRING$(n%,CHR$0)\nIF n%>0 THEN\nFOR i%=1 TO n%\nMID$(text$,i%,1)=CHR$(BGET#f%)\nNEXT\nENDIF',
         'text$=STRING$(n%,CHR$0)\nIF n% THEN SYS bridgemem%%,PTR(text$),reqpos%%,n%');
     replace('WHEN 40:PROCoscli(text$):rc%=1', 'WHEN 40:PROCoscli(text$):syncPending%=TRUE:rc%=1');
-    if (!windows) replace('oserr$="":r%(0)=0\nIF osdir$', `oserr$="":r%(0)=0
+    if (linux) replace('\nOSCLI c$\nIF osdir$', '\nIF NOT FNpreviewRun(c$) THEN OSCLI c$\nIF osdir$');
+    else if (!windows) replace('oserr$="":r%(0)=0\nIF osdir$', `oserr$="":r%(0)=0
 LOCAL previewRunner$, previewPrefix$, previewAccess%
 previewRunner$=@lib$+"../bbcsdl"
 previewPrefix$="RUN "+CHR$34+previewRunner$+CHR$34+" "
@@ -73,12 +82,33 @@ FOR j%=0 TO 7`);
         replace('SYS "chdir",d$ TO e%', 'SYS "_chdir",d$ TO e%');
         replace('SYS "getcwd",cwd%%,4096', 'SYS "_getcwd",cwd%%,4096 TO cwdResult%%\nIF cwdResult%%=0 THEN ERROR 254,"Cannot resolve the Windows working directory"');
     }
-    const library = windows ? 'editor.dll' : 'editor.dylib';
+    const library = inProcessLibraryName(platform);
     const load = windows ? 'SYS "SDL_LoadObject",bridge$ TO bridge%%' : 'SYS "dlopen",bridge$,2 TO bridge%%';
     const symbol = windows ? 'SDL_LoadFunction' : 'dlsym';
     const startWorker = windows ? `bridgeout%%=SYS("oswrch")
 IF bridgeout%%=0 THEN ERROR 254,"Missing host VDU callback"
 SYS bridgestart%%,@dir$,bridgeout%% TO bridgeerror%` : 'SYS bridgestart%%,@dir$ TO bridgeerror%';
+    const loadRunner = linux ? `
+SYS "dlsym",bridge%%,"crispbasic_sdl_run_document" TO bridgerun%%
+IF bridgerun%%=0 THEN ERROR 254,"Missing compiled IDE child launcher"` : '';
+    const runDocument = linux ? `DEF FNpreviewRun(c$)
+LOCAL runner$, prefix$, argument$, closing%, status%
+runner$=@lib$+"../bbcsdl"
+prefix$="RUN "+CHR$34+runner$+CHR$34+" "
+IF LEFT$(c$,LEN(prefix$))<>prefix$ THEN =FALSE
+argument$=MID$(c$,LEN(prefix$)+1)
+IF ASC(argument$)=34 THEN
+closing%=INSTR(argument$,CHR$34,2)
+IF closing%>2 IF MID$(argument$,closing%+1)=" ;" THEN
+SYS bridgerun%%,runner$,MID$(argument$,2,closing%-2) TO status%
+IF status% THEN ERROR 254,"Cannot run the SDLIDE child interpreter"
+=TRUE
+ENDIF
+ENDIF
+SYS "access",runner$,1 TO status%
+IF status% THEN ERROR 254,"Cannot run the SDLIDE child interpreter"
+=FALSE
+` : '';
 
     const start = source.indexOf('DEF FNword(f%)');
     const end = source.indexOf('REM Revision 4:', start);
@@ -105,7 +135,7 @@ ENDPROC
 DEF PROCrespond(sequence%,code%,count%,message$)
 IF sequence% THEN SYS bridgereply%%,code%,count%,^r%(0),PTR(message$),LEN(message$)
 ENDPROC
-DEF PROCbridge
+${runDocument}DEF PROCbridge
 bridge$=@dir$+"${library}"
 SYS "${windows ? 'SDL_getenv' : 'getenv'}","CRISPBASIC_IN_PROCESS_LIBRARY" TO bridgepath%%
 IF bridgepath%%<>0 THEN bridge$=$$bridgepath%%
@@ -117,7 +147,7 @@ SYS "${symbol}",bridge%%,"crispbasic_sdl_reply" TO bridgereply%%
 SYS "${symbol}",bridge%%,"crispbasic_sdl_flush" TO bridgevdu%%
 bridgemem%%=SYS("SDL_memcpy")
 bridgezero%%=SYS("SDL_memset")
-IF bridgestart%%=0 OR bridgewait%%=0 OR bridgereply%%=0 OR bridgevdu%%=0 OR bridgemem%%=0 OR bridgezero%%=0 THEN ERROR 254,"Incomplete compiled IDE library"
+IF bridgestart%%=0 OR bridgewait%%=0 OR bridgereply%%=0 OR bridgevdu%%=0 OR bridgemem%%=0 OR bridgezero%%=0 THEN ERROR 254,"Incomplete compiled IDE library"${loadRunner}
 ${startWorker}
 IF bridgeerror% THEN ERROR 254,"Cannot start the compiled IDE worker"
 ENDPROC

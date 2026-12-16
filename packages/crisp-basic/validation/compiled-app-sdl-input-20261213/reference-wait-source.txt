@@ -1,0 +1,134 @@
+10 MODE 8
+20 SYS "SDL_GetTicks" TO t%
+30 WAIT
+40 SYS "SDL_GetTicks" TO u%
+50 PRINT "WAIT:bare:0:";u%-t%
+60 SYS "SDL_GetTicks" TO t%
+70 WAIT
+80 SYS "SDL_GetTicks" TO u%
+90 PRINT "WAIT:bare:1:";u%-t%
+100 SYS "SDL_GetTicks" TO t%
+110 WAIT
+120 SYS "SDL_GetTicks" TO u%
+130 PRINT "WAIT:bare:2:";u%-t%
+140 SYS "SDL_GetTicks" TO t%
+150 WAIT -1
+160 SYS "SDL_GetTicks" TO u%
+170 PRINT "WAIT:negative1:0:";u%-t%
+180 SYS "SDL_GetTicks" TO t%
+190 WAIT -1
+200 SYS "SDL_GetTicks" TO u%
+210 PRINT "WAIT:negative1:1:";u%-t%
+220 SYS "SDL_GetTicks" TO t%
+230 WAIT -1
+240 SYS "SDL_GetTicks" TO u%
+250 PRINT "WAIT:negative1:2:";u%-t%
+260 SYS "SDL_GetTicks" TO t%
+270 WAIT -2147483648
+280 SYS "SDL_GetTicks" TO u%
+290 PRINT "WAIT:negative-min:0:";u%-t%
+300 SYS "SDL_GetTicks" TO t%
+310 WAIT -2147483648
+320 SYS "SDL_GetTicks" TO u%
+330 PRINT "WAIT:negative-min:1:";u%-t%
+340 SYS "SDL_GetTicks" TO t%
+350 WAIT -2147483648
+360 SYS "SDL_GetTicks" TO u%
+370 PRINT "WAIT:negative-min:2:";u%-t%
+380 SYS "SDL_GetTicks" TO t%
+390 WAIT 0
+400 SYS "SDL_GetTicks" TO u%
+410 PRINT "WAIT:zero:0:";u%-t%
+420 SYS "SDL_GetTicks" TO t%
+430 WAIT 0
+440 SYS "SDL_GetTicks" TO u%
+450 PRINT "WAIT:zero:1:";u%-t%
+460 SYS "SDL_GetTicks" TO t%
+470 WAIT 0
+480 SYS "SDL_GetTicks" TO u%
+490 PRINT "WAIT:zero:2:";u%-t%
+500 SYS "SDL_GetTicks" TO t%
+510 WAIT 1
+520 SYS "SDL_GetTicks" TO u%
+530 PRINT "WAIT:one:0:";u%-t%
+540 SYS "SDL_GetTicks" TO t%
+550 WAIT 1
+560 SYS "SDL_GetTicks" TO u%
+570 PRINT "WAIT:one:1:";u%-t%
+580 SYS "SDL_GetTicks" TO t%
+590 WAIT 1
+600 SYS "SDL_GetTicks" TO u%
+610 PRINT "WAIT:one:2:";u%-t%
+620 SYS "SDL_GetTicks" TO t%
+630 WAIT 5
+640 SYS "SDL_GetTicks" TO u%
+650 PRINT "WAIT:five:0:";u%-t%
+660 SYS "SDL_GetTicks" TO t%
+670 WAIT 5
+680 SYS "SDL_GetTicks" TO u%
+690 PRINT "WAIT:five:1:";u%-t%
+700 SYS "SDL_GetTicks" TO t%
+710 WAIT 5
+720 SYS "SDL_GetTicks" TO u%
+730 PRINT "WAIT:five:2:";u%-t%
+740 SYS "SDL_GetTicks" TO t%
+750 WAIT 429496730
+760 SYS "SDL_GetTicks" TO u%
+770 PRINT "WAIT:wrap4:0:";u%-t%
+780 SYS "SDL_GetTicks" TO t%
+790 WAIT 429496730
+800 SYS "SDL_GetTicks" TO u%
+810 PRINT "WAIT:wrap4:1:";u%-t%
+820 SYS "SDL_GetTicks" TO t%
+830 WAIT 429496730
+840 SYS "SDL_GetTicks" TO u%
+850 PRINT "WAIT:wrap4:2:";u%-t%
+860 SYS "SDL_GetTicks" TO t%
+870 WAIT 858993460
+880 SYS "SDL_GetTicks" TO u%
+890 PRINT "WAIT:wrap8:0:";u%-t%
+900 SYS "SDL_GetTicks" TO t%
+910 WAIT 858993460
+920 SYS "SDL_GetTicks" TO u%
+930 PRINT "WAIT:wrap8:1:";u%-t%
+940 SYS "SDL_GetTicks" TO t%
+950 WAIT 858993460
+960 SYS "SDL_GetTicks" TO u%
+970 PRINT "WAIT:wrap8:2:";u%-t%
+980 SYS "SDL_GetTicks" TO t%
+990 WAIT 1717986920
+1000 SYS "SDL_GetTicks" TO u%
+1010 PRINT "WAIT:wrap16:0:";u%-t%
+1020 SYS "SDL_GetTicks" TO t%
+1030 WAIT 1717986920
+1040 SYS "SDL_GetTicks" TO u%
+1050 PRINT "WAIT:wrap16:1:";u%-t%
+1060 SYS "SDL_GetTicks" TO t%
+1070 WAIT 1717986920
+1080 SYS "SDL_GetTicks" TO u%
+1090 PRINT "WAIT:wrap16:2:";u%-t%
+1100 SYS "SDL_GetTicks" TO t%
+1110 k%=INKEY(0)
+1120 SYS "SDL_GetTicks" TO u%
+1130 PRINT "INKEY:poll:";k%;":";u%-t%
+1140 SYS "SDL_GetTicks" TO t%
+1150 k%=INKEY(1)
+1160 SYS "SDL_GetTicks" TO u%
+1170 PRINT "INKEY:one:";k%;":";u%-t%
+1180 SYS "SDL_GetTicks" TO t%
+1190 k%=INKEY(429496730)
+1200 SYS "SDL_GetTicks" TO u%
+1210 PRINT "INKEY:wrap4:";k%;":";u%-t%
+1220 SYS "SDL_GetTicks" TO t%
+1230 k%=INKEY(858993460)
+1240 SYS "SDL_GetTicks" TO u%
+1250 PRINT "INKEY:wrap8:";k%;":";u%-t%
+1260 SYS "SDL_GetTicks" TO t%
+1270 k%=INKEY(-129)
+1280 SYS "SDL_GetTicks" TO u%
+1290 PRINT "INKEY:identity129:";k%;":";u%-t%
+1300 SYS "SDL_GetTicks" TO t%
+1310 k%=INKEY(-255)
+1320 SYS "SDL_GetTicks" TO u%
+1330 PRINT "INKEY:identity255:";k%;":";u%-t%
+1340 END

@@ -125,7 +125,7 @@ test('star commands compile by family on each route', () => {
         ['*HEX 64\n', /\*HEX 64/], ['*FLOAT 64\n', /\*FLOAT 64/], ['*QUIT\n', /QUIT ends/],
         ['*TYPE x\n', /TYPE prints/], ['*COPY a b\n', /COPY/], ['*BYE\n', /BYE/]])
         refuses(source, 'unsupported-os-command', 1, 1, native, message);
-    // *DIR (here abbreviated) is the native port with file I/O, refused elsewhere.
+    // *DIR (here abbreviated) needs a file-enabled compiler target.
     assert.match(compile('*. \n', native).c, /cb_os_dir\(p\)/);
     refuses('*. \n', 'unsupported-os-command', 1, 1, {target: 'wasm32-wasi'}, /DIR prints a directory listing/);
     // *FONTX is the font command with argument X, as in the reference.
@@ -164,7 +164,11 @@ test('host values: native programs compute them, other targets read the graphics
     assert.equal(wasm.metadata.graphicsHostABI, 1);
     assert.match(wasm.c, /cb_host_string\(1\)/);
     assert.match(compile('IF (@platform% AND &F) >= 3 THEN PRINT\n', {target: 'native'}).c, /cb_host_platform\(\)/);
-    refuses('X%%=@fn%(14)\n', 'unsupported-memory-profile', 1, 5, {target: 'wasm32-wasi'}, /@fn%\(\) needs hosted memory profile 1/);
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {c, metadata} = compileSource('X%%=@fn%(14)\n', {target});
+        assert.match(c, /static const unsigned char cb_fn_entries\[2\]/);
+        assert.equal(metadata.rawMemory, undefined);
+    }
     refuses('@lib$="x"\n', 'unsupported-system-variable', 1, 1, {target: 'native'});
     refuses('PRINT @LIB$\n', 'unsupported-system-variable', 1, 7, {target: 'native'});
     refuses('PRINT @lib$\n', 'unsupported-graphics-target', 1, 7, {target: 'arduino-nano', numericProfile: 'binary64'});
