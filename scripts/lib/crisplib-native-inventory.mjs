@@ -5,6 +5,15 @@ import {readFile} from 'node:fs/promises';
 import {join, posix} from 'node:path';
 import {circuitGalleryExample, resolveExampleBench} from '../../overlay/scratch-gui/src/lib/example-bench.js';
 
+const consumers = new Map([
+    ['ack-basic', 'ACK EM BASIC'],
+    ['ack-pascal', 'ACK Pascal'],
+    ['pascal', 'ACK Pascal'],
+    ['crispbasic', 'CrispBASIC'],
+    ['logo', 'CrispLogo'],
+    ['cowgol', 'Cowgol']
+]);
+
 export async function crispLibNativeInventory(directory) {
     const index = JSON.parse(await readFile(join(directory, 'index.json'), 'utf8'));
     const images = new Map();
@@ -28,6 +37,9 @@ export async function crispLibNativeInventory(directory) {
         const example = circuitGalleryExample(row);
         assert.ok(example?.targets?.length, `No Circuit gallery targets for ${row.id}`);
         const image = await addAsset(images, example.files.rom);
+        const consumer = consumers.get(posix.basename(example.files.rom, posix.extname(example.files.rom)));
+        assert.ok(consumer, `Unknown CrispLib firmware consumer: ${example.files.rom}`);
+        image.consumer = consumer;
         image.routes ??= [];
         for (const board of example.targets) {
             const {path, error} = resolveExampleBench(example, board);

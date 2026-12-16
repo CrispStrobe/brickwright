@@ -40,6 +40,7 @@ test('native inventory tracks shared firmware, per-board wiring, and byte change
 
     const first = await crispLibNativeInventory(dir);
     assert.deepEqual(Object.keys(first.images), [rom]);
+    assert.equal(first.images[rom].consumer, 'ACK EM BASIC');
     assert.deepEqual(first.images[rom].routes.map(({board, circuit, restartCircuitOnStart}) =>
         [board, circuit, restartCircuitOnStart]), [['arduino-uno', uno, true], ['arduino-nano', nano, true]]);
     assert.notEqual(first.circuits[uno].sha256, first.circuits[nano].sha256);

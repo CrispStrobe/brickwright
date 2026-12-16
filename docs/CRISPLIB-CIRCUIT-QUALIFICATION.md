@@ -3473,8 +3473,8 @@ node scripts/verify-crisplib-native-stop.mjs z80 servo ack-pascal
 The Circuit package carries a separate
 [`native-gallery.json`](../overlay/scratch-gui/static/ack-circuit/native-gallery.json)
 inventory. Its image and circuit keys resolve under `examples/` in an
-installed build. Each image record contains its byte count, SHA-256, and
-the gallery routes that use it. A route names its board and schematic and
+installed build. Each image record contains its language, byte count,
+SHA-256, and the gallery routes that use it. A route names its board and schematic and
 includes the firmware chip, machine preset, and restart flag where the
 catalog supplies them. The package manifest supplies the installed SDK,
 compiler, and simulator revisions.
@@ -3489,3 +3489,19 @@ catalog or payload update, run the same command with `--record`, then
 commit both manifests. The catalog test exercises shared firmware on
 two board choices, separate circuit checksums, and a same-size firmware
 change.
+
+## micro:bit V2 mixed-bus package replay
+
+The 16 December Chromium replay used local Brickwright build `0a58d98`
+and LabWired `2edfa4d6`. The schematic and all five HEX images matched
+the qualification branch byte for byte. ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal each reported `BUS OK` and produced
+the expected MAX7219 matrix pattern and SSD1306 framebuffer bytes.
+The ACK EM BASIC cold-start replay against the pinned board runtime
+also recorded 24 matrix SPI frames, seven ADC conversions, and 60 I²C
+frames.
+
+Both public deployments reported build `6e8f065` from 15 November.
+Hosted replay of the current package remains pending.
+[Vercel build metadata](https://brickwright.vercel.app/brickwright-build.json)
+[GitHub Pages build metadata](https://crispstrobe.github.io/brickwright/brickwright-build.json)
