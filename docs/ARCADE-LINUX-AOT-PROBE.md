@@ -690,17 +690,32 @@ are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-follow-speech-qualification/`
 on the VPS.
 
+### Sprite capacity
+
+The Linux host supports 128 live sprites, with eight fixed slots and
+120 spawned slots. Sprite slots above 63 participate in lifecycle
+callbacks, tile contacts, and sprite overlaps. Generation checks keep an
+old reference from addressing a replacement. A callback can read its
+borrowed sprite until it returns, including across a supported tile
+wait.
+
+The overlap grid indexes sparse occupied cells and visits them in their
+original insertion order. Its storage and callback queue grow with
+actual use. The queue stays bounded by the maximum unique sprite pairs
+and registered handlers per frame. The saturation fixture fills all
+128 slots and dispatches 130,048 callbacks across 16 handlers. The
+moderate-scene memory comparison uses the same generated game and input
+schedule on both hosts. Its pixels and trace match, and the host
+object's zero-initialized storage drops from 5,179,560 bytes to 806,408
+bytes. The saturation fixture also passes UndefinedBehaviorSanitizer.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-spawn-and-maps.mjs /tmp/arcade-spawn-and-maps
+node scripts/probes/arcade-linux-aot/verify-tile-transitions.mjs /tmp/arcade-tile-transitions
+```
+
 ### Next Linux Arcade capabilities
 
-- **Sprite capacity.** `ItIsIEli/i-can-jump` creates one football for
-  each of 75 `myTile5` locations at startup, above the 56 spawned-slot
-  capacity. Replace single-word slot masks before raising the slot
-  limit. Review borrowed callback arguments, broad-phase pair
-  deduplication, processed motion, and the overlap queue's memory bound.
-  Prove allocation and reuse above slot 63, contact ordering across the
-  old boundary, and headless startup of the archived game. Compare the
-  existing corpus frame hashes and measure host memory before admitting
-  a higher limit.
 - **Animated speech.** Use the pinned `RenderTextAnimation` state
   transitions for character reveal, page pauses, and the duration-based
   speed. Replay multiline reveal, replacement before the final page,

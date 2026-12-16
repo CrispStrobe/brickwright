@@ -91,9 +91,14 @@ const mapSwitch = await switchRoom('map-switch-in-overlap', false);
 const suspendedSwitch = await switchRoom('map-switch-after-paused-overlap', true);
 await writeFile(join(output, 'receipt.json'), JSON.stringify({near, far, suspended, mapSwitch, suspendedSwitch}, null, 2) + '\n');
 
-const spriteLifetime = (destroy, wait, recreateInProcedure = false) => `${tiles}
+const spriteLifetime = (destroy, wait, recreateInProcedure = false, highSlots = false) => `${tiles}
 const course = ${map([empty, [1, 2, 0, 0, 0, 0, 0, 0], empty])}
 tiles.setCurrentTilemap(course)
+${highSlots ? `for (let i = 0; i < 56; i++) {
+    const filler = sprites.create(img\`3\`, SpriteKind.Projectile)
+    filler.setFlag(SpriteFlag.RelativeToCamera, true)
+    filler.setPosition(110, 108)
+}` : ''}
 let runner = sprites.create(img\`222222\`, SpriteKind.Player)
 runner.setPosition(6, 2)
 let marker = sprites.create(img\`4\`, SpriteKind.Food)
@@ -135,7 +140,7 @@ controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
 const replacement = await replay('destroy-and-replace-during-tile-overlap',
     spriteLifetime('', false, true), 12, inputs);
 const waitingReplacement = await replay('destroy-and-replace-during-paused-tile-overlap',
-    spriteLifetime('sprites.destroy(actor)', true), 16,
+    spriteLifetime('sprites.destroy(actor)', true, false, true), 16,
     {...inputs, 6: '+b', 8: '-b'}, [0, 3, 4, 5, 6, 10, 11, 13, 15]);
 // Disable emission so the replay isolates the destroyed sprite's timed lifetime.
 const decoratedReplacement = await replay('timed-destroy-and-replace-during-tile-overlap',

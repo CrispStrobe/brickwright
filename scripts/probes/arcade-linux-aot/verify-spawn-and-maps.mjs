@@ -126,8 +126,15 @@ const borrowed = `
 scene.setBackgroundColor(15)
 let first: Sprite = null
 let successor: Sprite = null
+let reused: Sprite = null
 const hero = sprites.create(img\`9 9 9\`, SpriteKind.Player)
 hero.setPosition(70, 50)
+for (let row = 0; row < 7; row++) {
+    for (let column = 0; column < 8; column++) {
+        const filler = sprites.create(img\`4\`, SpriteKind.Food)
+        filler.setPosition(4 + 8 * column, 4 + 8 * row)
+    }
+}
 sprites.onOverlap(SpriteKind.Player, SpriteKind.Food, (player, food) => {
     food.destroy()
     successor = sprites.create(img\`7 7 7\`, SpriteKind.Food)
@@ -138,41 +145,62 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
     first = sprites.create(img\`2 2 2\`, SpriteKind.Food)
     first.setPosition(70, 50)
 })
+controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
+    reused = sprites.create(img\`3\`, SpriteKind.Enemy)
+    reused.setPosition(130, 80)
+})
 `;
 const borrowedBuild = await buildArcadeProbe(borrowed, join(output, 'borrowed-overlap'), 'borrowed-overlap.ts', null, host);
-const borrowedCommands = ['wait=20', '+a@20', '-a@20', 'wait=20', 'wait=20'];
+const borrowedCommands = ['wait=20', '+a@20', '-a@20', 'wait=20', 'wait=20',
+    '+b@20', '-b@20', 'wait=20', 'wait=20'];
 const borrowedTrace = execFileSync(borrowedBuild.elfPath, ['--probe', borrowedBuild.work, ...borrowedCommands],
     {env, encoding: 'utf8', timeout: 5000}).trim().split('\n').map(line => JSON.parse(line));
-assert.deepEqual(borrowedTrace.at(-1).sprites.map(({x, y}) => [x, y]), [[70, 50], [130, 45]]);
-assert.ok(borrowedTrace.at(-1).sprites[1].slot > 8, 'The replacement must use an unborrowed slot');
+const highSlots = borrowedTrace.at(-1).sprites.filter(({slot}) => slot >= 64);
+assert.deepEqual(highSlots.map(({slot, x, y}) => [slot, x, y]), [[65, 130, 45], [64, 130, 80]],
+    'Keep slot 64 borrowed through the overlap callback and reclaim it after it returns');
 let borrowedPxt;
-await recordOriginal(borrowed, [{name: 'borrowed', edgesAt: index => index === 3 ? [{button: 'A', down: true}] :
-    index === 5 ? [{button: 'A', down: false}] : []}],
-{fps: 100, seconds: 0.16}, (_name, result) => { borrowedPxt = result; });
+const borrowedEdges = {3: [{button: 'A', down: true}], 5: [{button: 'A', down: false}],
+    11: [{button: 'B', down: true}], 13: [{button: 'B', down: false}]};
+await recordOriginal(borrowed, [{name: 'borrowed', edgesAt: index => borrowedEdges[index] || []}],
+    {fps: 100, seconds: 0.22}, (_name, result) => { borrowedPxt = result; });
 assert.equal(borrowedPxt.status, 'ok', JSON.stringify(borrowedPxt).slice(0, 1000));
-const settled = borrowedPxt.samples[10];
+const settled = borrowedPxt.samples[borrowedCommands.length * 2];
 const borrowedRgb = rgb(borrowedPxt.frames[settled.frame]);
-assert.deepEqual(await readFile(join(borrowedBuild.work, 'frame-5.rgb')), borrowedRgb);
+assert.deepEqual(borrowedTrace.at(-1).sprites.map(({x, y}) => [x, y]), settled.sprites.map(({x, y}) => [x, y]));
+assert.deepEqual(await readFile(join(borrowedBuild.work, 'frame-' + borrowedCommands.length + '.rgb')), borrowedRgb);
 
+const headers = await readFile(join(hostDirectory, 'host.h'), 'utf8');
+const namedCapacity = Number(/ARCADE_NAMED_SPRITES = (\d+)/.exec(headers)[1]);
+const spawnCapacity = Number(/ARCADE_SPAWNED_SPRITES = (\d+)/.exec(headers)[1]);
+const totalCapacity = namedCapacity + spawnCapacity;
+assert.ok(totalCapacity > 64);
+const maximumOverlapHandlers = 16;
+const pairCount = totalCapacity * (totalCapacity - 1) / 2;
+const namedSprites = Array.from({length: namedCapacity}, (_, index) =>
+    `const fixed${index} = sprites.create(img\`2\`, SpriteKind.Food)`);
+const eventCount = pairCount * maximumOverlapHandlers;
 const saturation = await buildArcadeProbe(`let pairs = 0
-sprites.onOverlap(SpriteKind.Food, SpriteKind.Food, (first, second) => { pairs++ })
-for (let n = 0; n < 56; n++) {
+${'sprites.onOverlap(SpriteKind.Food, SpriteKind.Food, (first, second) => { pairs++ })\n'.repeat(maximumOverlapHandlers)}
+${namedSprites.join('\n')}
+for (let n = 0; n < ${spawnCapacity}; n++) {
     sprites.create(img\`2\`, SpriteKind.Food)
 }
 game.onUpdate(() => {
-    if (pairs === 1540) { scene.setBackgroundColor(7) }
+    if (pairs === ${eventCount}) { scene.setBackgroundColor(7) }
 })
 controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
     sprites.create(img\`2\`, SpriteKind.Food)
 })`, join(output, 'pool-limit'), 'pool-limit.ts', null, host);
 const full = execFileSync(saturation.elfPath, ['--probe', saturation.work, 'wait=20'], {env, encoding: 'utf8', timeout: 5000})
     .trim().split('\n').map(line => JSON.parse(line));
-assert.ok(full.every(frame => frame.sprites.length === 56 && frame.sprites.at(-1).slot === 63));
+assert.ok(full.every(frame => frame.sprites.length === totalCapacity &&
+    frame.sprites.at(-1).slot === totalCapacity - 1));
 const saturatedRgb = await readFile(join(saturation.work, 'frame-1.rgb'));
-assert.equal(saturatedRgb.subarray(0, 3).toString('hex'), '78dc52', 'All 1540 pairs must include the high slots');
+assert.equal(saturatedRgb.subarray(0, 3).toString('hex'), '78dc52',
+    `Dispatch every one of the ${eventCount} registered pair callbacks`);
 const exhausted = spawnSync(saturation.elfPath, ['--probe', saturation.work, '+a@20'], {env, encoding: 'utf8', timeout: 5000});
 assert.equal(exhausted.status, 1);
-assert.match(exhausted.stderr, /pool-limit\.ts:10: Arcade can keep at most 56 spawned sprites live/);
+assert.match(exhausted.stderr, new RegExp(`pool-limit\\.ts:\\d+: Arcade can keep at most ${spawnCapacity} spawned sprites live`));
 
 const badRead = await buildArcadeProbe(`let latest: Sprite = null
 let replacement: Sprite = null
@@ -188,7 +216,7 @@ assert.match(stale.stderr, /stale-reference\.ts:7: Arcade sprite binding is empt
 
 await writeFile(join(output, 'receipt.json'), JSON.stringify({
     replays: [spriteFrames, wideFrames, tallFrames],
-    borrowedOverlapSha256: sha256(borrowedRgb), saturatedOverlapPairs: 1540,
+    borrowedOverlapSha256: sha256(borrowedRgb), highSlots, saturatedOverlapPairs: pairCount, saturatedOverlapCallbacks: eventCount,
     poolLimit: exhausted.stderr.trim(), staleReference: stale.stderr.trim()
 }, null, 2) + '\n');
 console.log(`${spriteFrames.frames.length + wideFrames.frames.length + tallFrames.frames.length} exact MakeCode frames, pool and stale-reference boundaries passed`);

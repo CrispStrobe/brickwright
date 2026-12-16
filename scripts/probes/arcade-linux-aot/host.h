@@ -108,7 +108,7 @@ void game_background(int color);
 int32_t game_background_color(void);
 void game_set_background_number(int32_t color, const char *source, int line);
 void game_backdrop(int width, int height, const unsigned char *pixels);
-enum { ARCADE_NAMED_SPRITES = 8, ARCADE_SPAWNED_SPRITES = 56 };
+enum { ARCADE_NAMED_SPRITES = 8, ARCADE_SPAWNED_SPRITES = 120 };
 struct arcade_sprite_ref {
     unsigned slot;
     uint64_t generation;
