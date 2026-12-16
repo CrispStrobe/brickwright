@@ -304,6 +304,12 @@ directory under uppercase names. The CLI accepts repeatable
 `--floppy-file FILE` with `--blank-floppy KIB`.
 [Floppy file import usage](https://github.com/CrispStrobe/bw-board/blob/93448110214583fe8d55d24ecdab5863c11fd814/packages/pc-emulator/README.md#browser-player)
 
+Version 0.16 adds **Browse files** and **Download file** in **Change
+floppy**. The player reads the idle FAT12 disk into a snapshot and lets you
+download individual root files with ASCII DOS short names. Browse again
+after the guest saves to see the new contents.
+[Floppy file download usage](https://github.com/CrispStrobe/bw-board/blob/90858748de18963b3e6d1e3d89fffbf08bce9185/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
