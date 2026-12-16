@@ -7,11 +7,16 @@ import vm from 'node:vm';
 import {ackWorkflowBeforeServiceProfiles, hddBeforeAckServiceProfilesControl}
     from './helpers/reviewed-ack-service-workflows.mjs';
 import {hddBeforeConcurrencyControl} from './helpers/reviewed-concurrency-projections.mjs';
+import {draftGuard, workflowBeforeDraftGuard} from './helpers/reviewed-draft-guard.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const digest = text => createHash('sha256').update(text).digest('hex');
-const image = read('.github/workflows/pascal-ack-image.yml');
-const cpm = read('.github/workflows/ack-z80-cpm.yml');
+// The reviewed draft-guard hunks (6b54697e45) are inverted at read; the last
+// test below binds the current bytes to exactly that inverse.
+const currentImage = read('.github/workflows/pascal-ack-image.yml');
+const currentCpm = read('.github/workflows/ack-z80-cpm.yml');
+const image = workflowBeforeDraftGuard('pascal-ack-image', currentImage);
+const cpm = workflowBeforeDraftGuard('ack-z80-cpm', currentCpm);
 const controlPath = 'test/i80386-hdd-gui-actual.test.mjs';
 const control = read(controlPath);
 
@@ -101,7 +106,9 @@ test('ACK projection admits only the reviewed hunks and preserves unrelated work
             ['          push: false', '          push: true'],
             ['    needs: validate-image', '    needs: another-job'],
             ['ACK_REQUIRE_REAL=1', 'ACK_REQUIRE_REAL=0'],
-            ["github.ref == 'refs/heads/main'", 'true'],
+            // This guard is also a reviewed draft-guard hunk (6b54697e45), whose
+            // inverse is the first projection layer and refuses it there.
+            ["github.ref == 'refs/heads/main'", 'true', /reviewed draft-guard hunk/],
         ] : [
             ['  workflow_call:\n', '  workflow_call: {}\n', /exact reviewed workflow_call prefix/],
             ['ninja-build', 'missing-ninja'],
@@ -129,4 +136,17 @@ test('new ACK control projection retains the prior test bytes and every older hi
     const suffix = '// unrelated control drift\n';
     assert.equal(hddBeforeAckServiceProfilesControl(controlPath, control + suffix), previous + suffix);
     assert.notEqual(digest(hddBeforeConcurrencyControl(controlPath, control + suffix)), digest(historical));
+});
+
+test('current ACK workflows differ from the judged bytes only by the reviewed draft guard', () => {
+    for (const [name, current, held] of [['pascal-ack-image', currentImage, image], ['ack-z80-cpm', currentCpm, cpm]]) {
+        assert.notEqual(current, held, `${name}: draft guard present`);
+        assert.equal(ackWorkflowBeforeServiceProfiles(name, current), ackWorkflowBeforeServiceProfiles(name, held));
+        for (const job of jobs(current).values()) assert.ok(job.includes(draftGuard), `${name}: every job skips drafts`);
+    }
+    const guard = /^    if: \$\{\{ (.+) \}\}$/m.exec(jobs(image).get('build-and-push'))[1];
+    assert.equal(/^    if: (.+)$/m.exec(jobs(currentImage).get('build-and-push'))[1],
+        `"\${{ (${guard}) && ${draftGuard} }}"`, 'publication guard is only wrapped, never widened');
+    assert.throws(() => workflowBeforeDraftGuard('pascal-ack-image',
+        currentImage.replace(`(${guard}) && ${draftGuard}`, `(true) && ${draftGuard}`)), /draft-guard hunk/);
 });
