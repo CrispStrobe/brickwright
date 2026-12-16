@@ -13,6 +13,7 @@ import {
     rustCrateBody
 } from '../scripts/gen-rust-notices.mjs';
 import {quietConsole} from './helpers/quiet-console.mjs';
+import {workflowBeforeDraftGuard} from './helpers/reviewed-draft-guard.mjs';
 
 const packages = [
     {name: 'zeta', version: '2.0.0', license: 'BSD-2-Clause', repository: 'https://example.test/zeta'},
@@ -24,7 +25,10 @@ const packages = [
 const sentinel = '## HAND-MAINTAINED AFTER\n\nSENTINEL: must survive byte for byte.\n';
 const shell = body => `BEFORE: hand maintained.\n${BEGIN_MARKER}\n\n${body}\n\n${END_MARKER}\n\n${sentinel}`;
 const canonical = shell(rustCrateBody(packages));
-const workflow = readFileSync(new URL('../.github/workflows/rust-notices.yml', import.meta.url), 'utf8');
+// The reviewed draft-PR skip (6b54697e45: pull_request types plus the job's
+// draft guard) is inverted exactly once at read; every other byte is judged.
+const currentWorkflow = readFileSync(new URL('../.github/workflows/rust-notices.yml', import.meta.url), 'utf8');
+const workflow = workflowBeforeDraftGuard('rust-notices', currentWorkflow);
 
 const WATCHED_INPUTS = [
     '.github/workflows/rust-notices.yml',
@@ -356,4 +360,13 @@ test('notices concurrency projection refuses policy drift and preserves held run
     }
     assert.equal(runtimeBeforeReviewedConcurrency(workflow + '# unrelated runtime drift\n'),
         runtimeBeforeReviewedConcurrency(workflow) + '# unrelated runtime drift\n');
+});
+
+test('current notices workflow differs from the judged bytes only by the reviewed draft guard', () => {
+    assert.notEqual(currentWorkflow, workflow);
+    assert.ok(currentWorkflow.includes("      - 'apps/tauri/src-tauri/**/Cargo.toml'\n    types: [opened, synchronize, reopened, ready_for_review]\n\npermissions:"));
+    assert.ok(currentWorkflow.includes('  check:\n    if: github.event.pull_request.draft != true\n'));
+    assert.throws(() => workflowBeforeDraftGuard('rust-notices',
+        currentWorkflow.replace('reopened, ready_for_review]', 'reopened]')), /draft-guard hunk/);
+    assert.equal(workflowBeforeDraftGuard('rust-notices', currentWorkflow + '# drift\n'), workflow + '# drift\n');
 });

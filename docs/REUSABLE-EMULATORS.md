@@ -138,14 +138,22 @@ RAM inspection and invalid inputs. Version 0.3.0 adds a module Worker
 with bounded run requests, snapshots and reset. The Worker and CLI share
 raw ROM execution. Deno ran the Worker from a fresh tarball install
 and resolved the message types. Deno and a windowless macOS WebKit
-view reproduced the CLI's Z80 result. Other browser engines, a
-Brickwright consumer and registry release remain open.
-[Package interface, CLI and Worker evidence](https://github.com/CrispStrobe/bw-board/blob/c52358e98cde31ff19625637ad607086f1ff0b5f/docs/PORTABLE-CPU-PACKAGE.md)
+view reproduced the CLI's Z80 result. Other browser engines and a
+registry release remain open.
+Version 0.4.0 adds the EMBED-9 static browser ROM runner for the
+same Worker. It ships built-in CPU demos, local ROM loading, step
+and batch run controls, reset, register and cycle output, and a RAM
+inspector. The installed page passed desktop and narrow viewport
+checks in macOS WebKit. Brickwright exposes this package in **Machines → CPU ROM runner**.
+The app stages the pinned static files during integration and GUI builds.
+After staging, the runner loads its Worker and ROM locally. The macOS WebKit
+smoke test exercised the staged runner in an iframe. Desktop installation and
+additional browser engines remain open.
+[Package interface, CLI, Worker and browser runner](https://github.com/CrispStrobe/bw-board/blob/f19506a8648d6d8dbeed190ebde606b2a18267cc/docs/PORTABLE-CPU-PACKAGE.md)
 
 The EMBED-5/6 CPU fixture now matches on Node and Deno and in relocated
 macOS arm64 standalone binaries built with both runtimes. This is the first
-target receipt. Linux, Windows, the external package API and the Brickwright
-consumer are still open.
+target receipt for this fixture. Linux and Windows qualification remain open.
 [Portable 6502 fixture and build commands](https://github.com/CrispStrobe/bw-board/blob/532bccec7fd715b97c95a75d6403e14459b1e148/docs/PORTABLE-6502-PROBE.md)
 
 The Z80 CPU fixture produced identical traces on Node, Deno and Bun.
@@ -188,6 +196,34 @@ The initial FreeDOS byte-immediate comparison matched all four guest results.
 Its two timing pairs disagreed on whether the candidate saved CPU under a
 changing host load. Use the same probe for the quiet-host follow-up.
 [FreeDOS comparison and probe](https://github.com/CrispStrobe/bw-board/commit/944c79aa77ec86a511d0fb0c19c7f8730ff332ba)
+
+The first EMBED-3 CLI runs the functional 386 Worker from a bw-board checkout.
+It accepts local BIOS, floppy and ATA media, schedules raw keyboard and COM1
+input, streams serial output, and saves the display, floppy and final state.
+The Bochs legacy BIOS booted an authored floppy in the VGA profile and emitted
+its marker. All 15 focused CLI and Worker tests passed on macOS arm64 with
+Node 22.
+[386 PC runner usage](https://github.com/CrispStrobe/bw-board/blob/76bc444ce0c803758e62501959b531be0918982a/docs/PORTABLE-386-PC-RUNNER.md)
+
+The independent functional package `@crispstrobe/pc-emulator@0.1.0`
+builds as a 610 kB tarball with browser and Node Worker APIs, TypeScript
+declarations, the same CLI and two optional WASM modules with their sources.
+A clean offline Node 22 installation matched UART, registers and RAM across
+the CLI and API fixture runs. Windowless macOS WebKit ran the installed
+Worker with and without WASM initialization. Deno resolved both type exports.
+Registry publishing and standalone binaries remain open.
+[386 PC package and installation commands](https://github.com/CrispStrobe/bw-board/blob/21717f13149fdce46f0e8a5a0f79d50fde0a628c/packages/pc-emulator/README.md)
+
+Version 0.2 adds a static 386 player to the installed package. It uses
+the functional Worker for local BIOS and disk boot, CGA/VGA display,
+keyboard input, serial output and floppy export. Brickwright opens the same player
+from **Machines → 386 PC player**. Integration and GUI builds stage its
+digest-verified files from the exact bw-board revision. Once staged, the
+player loads its Worker and locally selected media without a network request.
+The windowless WebKit probe exercised the staged player in the rendered
+Machines dialog using a fixture machine store and a timer for display
+refresh. Native installers remain open.
+[386 browser player and test commands](https://github.com/CrispStrobe/bw-board/blob/fe4793ecbbbb049c38fe9de44020c56eabb02753/packages/pc-emulator/README.md#browser-player)
 
 ## Licensing and release evidence
 

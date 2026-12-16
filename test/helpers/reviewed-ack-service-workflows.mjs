@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {workflowBeforeDraftGuard} from './reviewed-draft-guard.mjs';
 import {compilerWorkflowBeforeReusableCall, hddBeforeReusableCompilerControl} from './reviewed-reusable-compiler.mjs';
 
 // ACK1 changes only the two claimed compiler workflows. Each exact hunk below
@@ -334,7 +335,7 @@ const changes = new Map([
 
 export const ackWorkflowBeforeServiceProfiles = (name, workflow) => {
     if (!changes.has(name)) return workflow;
-    let held = compilerWorkflowBeforeReusableCall(name, workflow);
+    let held = compilerWorkflowBeforeReusableCall(name, workflowBeforeDraftGuard(name, workflow));
     for (const {before, after} of changes.get(name)) {
         assert.equal(held.split(after).length, 2, `${name}: one exact reviewed ACK service workflow hunk`);
         held = held.replace(after, before);

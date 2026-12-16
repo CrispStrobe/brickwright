@@ -238,6 +238,7 @@ writeFileSync(process.argv[3], JSON.stringify({
         writeFileSync(join(dir, 'sub/x.txt'), 'x');
         writeFileSync(join(dir, '.gitignore'), 'ignored/\n');
         writeFileSync(join(dir, 'ignored/corpus.bin'), 'x');
+        // gate-shapes-allow: builds this throwaway fixture repository; a missing or failing git throws, never yields a fixture.
         const git = args => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {stdio: 'ignore'});
         git(['init', '-q']);
         git(['add', '-A']);
