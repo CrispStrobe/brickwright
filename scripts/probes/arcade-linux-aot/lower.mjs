@@ -10,6 +10,9 @@ import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-til
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
 const ts = requireGui('typescript');
+const hostHeader = readFileSync(new URL('./host.h', import.meta.url), 'utf8');
+const maxTileOverlapHandlers = Number(hostHeader.match(/^#define ARCADE_MAX_TILE_OVERLAP_HANDLERS (\d+)$/m)[1]);
+const maxWorldMaps = Number(hostHeader.match(/^#define ARCADE_MAX_WORLD_MAPS (\d+)$/m)[1]);
 
 const dialogFontPath = '../../../overlay/scratch-vm/src/extensions/crispstrobe/arcade/speech-fonts.json';
 const dialogFontSHA = '37b0229f75cbbe613390f03a6213790a62a2fe3825e93d675af725b9974575cb';
@@ -259,6 +262,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const numericEnums = new Set();
     const tilemaps = new Map();
     const worldmaps = new Map();
+    const worldmapLists = new Map();
+    const worldmapInitializers = [];
     const mapDefinitions = [];
     const emittedImages = new Map();
     const animationFrames = [];
@@ -1228,7 +1233,8 @@ game_continue_after_tile_move(${resume});`));
         return lowerProjectTilemap(entry, form, mapDefinitions.length, lookup, refuse, fresh);
     };
     const createTilemap = (form, fresh = false) => {
-        if (mapDefinitions.length === 8) refuse(form, 'This probe supports up to eight tilemap instances.');
+        const limit = arcadeTilemaps ? maxWorldMaps : 8;
+        if (mapDefinitions.length === limit) refuse(form, `This probe supports up to ${arcadeTilemaps ? limit : 'eight'} tilemap instances.`);
         const map = isProjectMap(form) ? projectTilemap(form, fresh) :
             lowerArcadeTilemap(ts, form, mapDefinitions.length, {name, call, refuse, literalImage});
         mapDefinitions.push(map);
@@ -1248,6 +1254,33 @@ game_continue_after_tile_move(${resume});`));
         const reference = tilemaps.get(map.text);
         if (!reference) refuse(map, 'Expected a declared Arcade tilemap.');
         return reference;
+    };
+    const initializeWorldmapList = (node, symbol) => {
+        if (!node || !ts.isArrayLiteralExpression(node) || node.elements.length > maxWorldMaps) {
+            refuse(node || file, `Use a WorldMap array literal with at most ${maxWorldMaps} entries.`);
+        }
+        if (!node.elements.length) return '';
+        const entries = node.elements.map(element => {
+            const map = ts.isIdentifier(element) ? worldmaps.get(element.text) : createWorldmap(element, false);
+            if (!map) refuse(element, 'Expected a declared tiles.WorldMap as an array entry.');
+            map.used = true;
+            return `&${map.symbol}`;
+        });
+        const table = `arcade_worldmap_initial_${worldmapInitializers.length}`;
+        worldmapInitializers.push(`static struct arcade_tilemap *const ${table}[] = {${entries.join(', ')}};`);
+        return `game_init_worldmap_list(&${symbol}, ${table}, ${entries.length}, __FILE__, __LINE__);`;
+    };
+    const assignWorldmapList = operation => {
+        if (!ts.isBinaryExpression(operation) || !ts.isIdentifier(operation.left)) return null;
+        const binding = worldmapLists.get(operation.left.text);
+        if (!binding) return null;
+        if (!binding.mutable || operation.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
+            refuse(operation, 'Initialize a mutable WorldMap array with = and a map list.');
+        }
+        if (ts.isArrayLiteralExpression(operation.right) && !operation.right.elements.length) {
+            refuse(operation.right, 'Use an empty WorldMap array only in its declaration.');
+        }
+        return initializeWorldmapList(operation.right, binding.symbol);
     };
     const activateTilemap = reference => {
         reference.used = true;
@@ -1472,6 +1505,11 @@ game_continue_after_tile_move(${resume});`));
             const [map] = call(form, 1);
             const cleanup = `game_destroy_sprites(${coverSpriteKind});`;
             if (map.kind === ts.SyntaxKind.NullKeyword) refuse(map, 'Unloading a Tilemaps world can retain its rendered layer and is outside this profile.');
+            if (ts.isElementAccessExpression(map) && ts.isIdentifier(map.expression) && worldmapLists.has(map.expression.text)) {
+                if (map.questionDotToken) refuse(map, 'Use a plain index into an initialized WorldMap array.');
+                const {symbol} = worldmapLists.get(map.expression.text);
+                return `{ struct arcade_tilemap *next_map = game_worldmap_at(&${symbol}, ${integerExpression(map.argumentExpression, scope)}, __FILE__, __LINE__); ${cleanup} game_set_tilemap(next_map); }`;
+            }
             const reference = ts.isIdentifier(map) ? worldmaps.get(map.text) : createWorldmap(map, true);
             if (!reference) refuse(map, 'Expected a declared tiles.WorldMap.');
             return cleanup + ' ' + activateTilemap(reference);
@@ -1783,6 +1821,23 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isVariableStatement(statement)) {
             const [declaration] = statement.declarationList.declarations;
             const initializer = declaration.initializer;
+            if (declaration.type && ts.isArrayTypeNode(declaration.type) &&
+                name(declaration.type.elementType) === 'tiles.WorldMap') {
+                requireArcadeTilemaps(declaration);
+                const flags = statement.declarationList.flags;
+                const id = declaration.name;
+                if (statement.modifiers || statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(id) ||
+                    !(flags & (ts.NodeFlags.Const | ts.NodeFlags.Let)) || reserved.has(id.text) || globals.has(id.text)) {
+                    refuse(statement, 'Declare one uniquely named top-level tiles.WorldMap[] binding with let or const.');
+                }
+                if (!initializer) refuse(declaration, 'Initialize the WorldMap array with a literal.');
+                const symbol = `arcade_worldmap_list_${worldmapLists.size}`;
+                worldmapLists.set(id.text, {symbol, mutable: Boolean(flags & ts.NodeFlags.Let)});
+                reserved.add(id.text);
+                // Keep empty initializers at their source position as well.
+                start.push(located(statement, `${symbol} = (struct arcade_worldmap_list){0}; ${initializeWorldmapList(initializer, symbol)}`));
+                continue;
+            }
             if (isPlayerSelector(initializer)) {
                 declarePlayer(statement, globals);
                 continue;
@@ -1850,7 +1905,7 @@ game_continue_after_tile_move(${resume});`));
             continue;
         }
         const form = expression(statement);
-        const update = values.update(form, globals);
+        const update = assignWorldmapList(form) ?? values.update(form, globals);
         if (update) {
             start.push(located(statement, update));
             continue;
@@ -1986,7 +2041,7 @@ game_continue_after_tile_move(${resume});`));
             }
             addContact(wallHits, 'wall_hit', spriteKind(kind), callback, statement);
         } else if (api === 'scene.onOverlapTile') {
-            if (tileOverlaps.length === 16) refuse(form, 'Use up to 16 tile overlap registrations.');
+            if (tileOverlaps.length === maxTileOverlapHandlers) refuse(form, `Use up to ${maxTileOverlapHandlers} tile overlap registrations.`);
             const [kind, image, callback] = call(form, 3);
             if (!syncCallback(callback, 2)) {
                 refuse(callback, 'Expected a synchronous tile overlap callback with sprite and location parameters.');
@@ -2044,13 +2099,11 @@ game_continue_after_tile_move(${resume});`));
             const [member, event, callback] = direct ? [null, ...call(form, 2)] : call(form, 3);
             const player = direct?.player || Number(playerEvent[1]);
             const button = direct?.button || controllerButtonMember(member);
-            const type = name(event);
-            if (type !== 'ControllerButtonEvent.Pressed' && type !== 'ControllerButtonEvent.Released') {
-                refuse(event, 'Use a Pressed or Released controller event.');
-            }
-            const pressed = type === 'ControllerButtonEvent.Pressed';
-            label = pressed ? 'Pressed' : 'Released';
-            registration = (player === 1 ? '' : `player${player}_`) + button + (pressed ? '' : '_released');
+            label = /^ControllerButtonEvent\.(Pressed|Released|Repeated)$/.exec(name(event))?.[1];
+            if (!label) refuse(event, 'Use a Pressed, Released or Repeated controller event.');
+            if (label === 'Repeated' && button === 'any_button') refuse(event, 'Use a named button for a Repeated controller event.');
+            const suffix = label === 'Pressed' ? '' : '_' + label.toLowerCase();
+            registration = (player === 1 ? '' : `player${player}_`) + button + suffix;
             handler = callback;
         }
         if (handlers.has(registration) || !syncCallback(handler)) {
@@ -2413,7 +2466,7 @@ if (game_has_ended()) goto arcade_script_end;`;
                 return located(statement, `if (${condition}) ${then}${otherwise}`);
             }
             const operation = expression(statement);
-            const update = values.update(operation, scope);
+            const update = assignWorldmapList(operation) ?? values.update(operation, scope);
             if (update) return located(statement, update);
             if (ts.isBinaryExpression(operation)) {
                 const visibility = playerVisibility(operation, scope);
@@ -2515,7 +2568,7 @@ arcade_resume_${step}:;`);
         ], procedure.parameters);
     });
     const changesTilemap = containsOperation(file, node => ts.isCallExpression(node) &&
-        ['tiles.setCurrentTilemap', 'tiles.setTilemap'].includes(name(node.expression)));
+        ['tiles.setCurrentTilemap', 'tiles.setTilemap', 'tiles.loadMap'].includes(name(node.expression)));
 
     const modalCompatibleCalls = new Set([
         'music.tonePlayable', 'music.melodyPlayable', 'music.createSong', 'music.createSoundEffect',
@@ -2683,15 +2736,18 @@ arcade_resume_${step}:;`);
     };
     const primaryEvents = [...BUTTONS.values()].flatMap(button => [button, button + '_released']);
     const playerEvents = [...handlers.keys()].filter(event => event.startsWith('player'));
-    const controllerHandlers = [...primaryEvents, ...playerEvents].flatMap(lowerButton);
+    const primaryRepeats = [...CONTROLLER_BUTTONS.values()].map(button => button + '_repeated')
+        .filter(event => handlers.has(event));
+    const controllerHandlers = [...primaryEvents, ...primaryRepeats, ...playerEvents].flatMap(lowerButton);
     const playerRows = [];
     for (let player = 1; player <= 4; player++) {
         const prefix = `player${player}_`;
         const fields = [];
-        for (const [field, suffix] of [['pressed', ''], ['released', '_released']]) {
-            const events = [...CONTROLLER_BUTTONS.values()].filter(button => handlers.has(prefix + button + suffix));
+        for (const [field, suffix] of [['pressed', ''], ['released', '_released'], ['repeated', '_repeated']]) {
+            const buttonPrefix = player === 1 && field === 'repeated' ? '' : prefix;
+            const events = [...CONTROLLER_BUTTONS.values()].filter(button => handlers.has(buttonPrefix + button + suffix));
             if (events.length) fields.push(`.${field} = {${events.map(button =>
-                `[ARCADE_BUTTON_${button.toUpperCase()}] = arcade_${prefix + button + suffix}`).join(', ')}}`);
+                `[ARCADE_BUTTON_${button.toUpperCase()}] = arcade_${buttonPrefix + button + suffix}`).join(', ')}}`);
         }
         for (const event of ['connected', 'disconnected']) {
             if (handlers.has(prefix + event)) fields.push(`.${event} = arcade_${prefix + event}`);
@@ -2836,6 +2892,7 @@ arcade_resume_${step}:;`);
         ...trackSpriteBindings, ...registerGlyphs, ...finishDefaults, ...start.slice(0, startupWaits[0]?.next)
     ])));
     return ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`, ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
+        ...[...worldmapLists.values()].map(({symbol}) => `static struct arcade_worldmap_list ${symbol};`), ...worldmapInitializers,
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         ...generatedFrame(),

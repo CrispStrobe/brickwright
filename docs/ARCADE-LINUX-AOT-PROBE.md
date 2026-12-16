@@ -362,21 +362,29 @@ Set `BW_ARCADE_TILEMAPS_ARCHIVE_PROJECT` to the Cycle 112 file map
 tile, cover-sprite cleanup, a switch to an 8-pixel map, dimension reads, and
 reloading the edited map.
 
-The next archived milestones are `issue4th/makecode-car-racer` and
-`issue4th/on-the-run`. Their first blockers are repeated button events and
-the 16 tile-overlap registration limit respectively. Both also store maps
-in arrays. Start with the four directional handlers in `makecode-car-racer`.
-Use the pinned controller's 500 ms default delay and 30 ms repeat interval
-with its per-frame elapsed-time calculation. Replay a short tap, a sustained
-hold through multiple repeats, and release followed by a new press. Check
-that independent players have independent timing and that the existing
-Pressed and Released ordering is preserved. Then replay constructing a
-small WorldMap array and revisiting an edited map through a computed index.
-For collision registration, `on-the-run` has 21 tile-overlap handlers and
-`makecode-car-racer` has 48. Set a shared compiler/host limit covering both.
-Verify matching handlers execute in registration order and retain a guard
-with a source location when a project exceeds the limit. Map connections and load/unload listeners
-need their own replay. `tiles.loadMap(null)` currently produces a positioned
+A top-level `tiles.WorldMap[]` array can be initialized with named maps or
+inline constructors and read using a computed index in `tiles.loadMap`.
+An initially empty `let` array can receive its map list in a startup
+procedure. The profile admits one nonempty initialization per array and
+up to 32 static map instances when the extension is selected. An invalid
+index or second initialization stops execution with a source-location
+diagnostic. Selecting an existing array entry retains tile edits.
+
+The probe admits 64 tile-overlap registrations. A suspended handler
+retains the original list of matching callbacks and resumes them in
+registration order after the wait, including handlers above index 31.
+Use `verify-tile-handler-waits.mjs` to reproduce the suspended-handler
+replay at the limit.
+
+`issue4th/makecode-car-racer` and `issue4th/on-the-run` now get past
+repeated input, 48 and 21 overlap registrations respectively, and their
+WorldMap arrays. The next source blocker in both is a procedure calling
+another procedure. Qualify an acyclic call chain with typed arguments,
+forward declarations and game-over propagation. In tile callbacks, prove
+whether map switches and sprite placement complete during contact dispatch
+or require deferred work. Replay a full map transition against PXT before
+admitting those effects. Map connections and load/unload listeners also
+need their own replay. `tiles.loadMap(null)` produces a positioned
 diagnostic because the pinned simulator clears the active map while
 leaving its old render layer visible.
 
@@ -1731,7 +1739,13 @@ source still holds it. Losing window focus clears keyboard state.
 
 `controller.player1` through `controller.player4` support button reads,
 Pressed and Released handlers, connection callbacks, and sprite control
-with `moveSprite` and `stopControllingSprite`. Multiple players can steer
+with `moveSprite` and `stopControllingSprite`. Named buttons also support
+Repeated handlers with the pinned MakeCode defaults of 500 ms delay and
+30 ms interval. Each player's controls time repeats independently. The
+repeat replay covers a short tap, staged holds, release, and re-press
+through the standard named-button and `onButtonEvent` entry points.
+Custom repeat timings and repeated `anyButton` handlers remain outside
+the native profile. Multiple players can steer
 the same sprite in player order. Player 1 dismisses shared dialogs. Any
 player can request a restart from the result panel.
 
@@ -1743,4 +1757,5 @@ button edges, analog axes and hotplug.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-player-controllers.mjs /tmp/arcade-linux-player-controls-proof
+node scripts/probes/arcade-linux-aot/verify-controller-repeats.mjs /tmp/arcade-controller-repeat-proof
 ```

@@ -143,8 +143,8 @@ caption.setOutline(2, 7)`;
 test('the Arcade probe refuses unsupported operations at the authored location', () => {
     assert.throws(() => lowerArcadeProbe(source.replace('cursor.x += 8', 'pause(100, 200)')),
         /game\.ts:12:5 Expected an Arcade call with 1 argument/);
-    assert.throws(() => lowerArcadeProbe(source.replace('ControllerButtonEvent.Pressed', 'ControllerButtonEvent.Repeated')),
-        /game\.ts:11:26 Use a Pressed or Released controller event/);
+    assert.throws(() => lowerArcadeProbe(source.replace('ControllerButtonEvent.Pressed', 'ControllerButtonEvent.Clicked')),
+        /game\.ts:11:26 Use a Pressed, Released or Repeated controller event/);
     assert.throws(() => lowerArcadeProbe(source.replace('30, 60', 'true, 60')), /Expected an Arcade number value/);
     assert.throws(() => lowerArcadeProbe(source.replace('2 5 5 2', '2 5 2')), /Expected a rectangular Arcade image/);
 });
@@ -718,8 +718,9 @@ test('Arcade tile handlers receive the triggering sprite and support repeated re
     assert.equal(registrations[0][2], registrations[1][2]);
     assert.match(result, /game_image\(tile_slot, 2, 2, pixels\)/);
     const extra = '\nscene.onOverlapTile(SpriteKind.Player, coin, (runner, contact) => {})';
-    assert.throws(() => lowerArcadeProbe(source + extra.repeat(14), 'tile-registrations-game.ts'),
-        /tile-registrations-game\.ts:\d+:\d+ Use up to 16 tile overlap registrations/);
+    assert.match(lowerArcadeProbe(source + extra.repeat(61)), /game_register_tile_overlap\(1000, &arcade_tile_\d+, arcade_tile_overlap_63\)/);
+    assert.throws(() => lowerArcadeProbe(source + extra.repeat(62), 'tile-registrations-game.ts'),
+        /tile-registrations-game\.ts:\d+:\d+ Use up to 64 tile overlap registrations/);
 });
 
 test('Arcade wall handlers receive the triggering sprite and preserve multiple registrations', async () => {
@@ -832,6 +833,17 @@ test('pinned Tilemaps uses separate WorldMap bindings and aliases a declared Til
     assert.match(result, /game_tilemap_width\(\)/);
     assert.throws(() => lower(source.replace('tiles.loadMap(room)', 'tiles.loadMap(map)')), /declared tiles\.WorldMap/);
     assert.throws(() => lower(source.replace('tiles.loadMap(room)', 'tiles.loadMap(null)')), /retain its rendered layer/);
+    const indexed = source.replace('tiles.loadMap(room)', [
+        'let rooms: tiles.WorldMap[] = []',
+        'function init() { rooms = [room, tiles.createMap(map)] }',
+        'init()',
+        'let selected = 1',
+        'tiles.loadMap(rooms[selected])'
+    ].join('\n'));
+    const list = lower(indexed);
+    assert.match(list, /game_init_worldmap_list\(&arcade_worldmap_list_0, arcade_worldmap_initial_0, 2/);
+    assert.match(list, /game_worldmap_at\(&arcade_worldmap_list_0, value_\d+/);
+    assert.throws(() => lower(indexed.replace('rooms = [room, tiles.createMap(map)]', 'rooms = []')), /empty WorldMap array only in its declaration/);
     assert.throws(() => lowerArcadeProbe(source, 'world-map.ts'), /Declare the pinned Tilemaps v1\.12\.0/);
 });
 

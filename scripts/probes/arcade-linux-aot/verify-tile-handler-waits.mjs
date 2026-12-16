@@ -73,4 +73,9 @@ control.runInParallel(function () {
     pause(100)
     game.showLongText("Independent", DialogLayout.Bottom)
 })`), 19, {12: '+down', 13: '-down'}, [0, 2, 4, 6, 7, 9, 10, 11, 15, 17, 18]);
-await writeFile(join(output, 'receipt.json'), JSON.stringify({timed, musical, mixed, covered}, null, 2) + '\n');
+const padding = 'scene.onOverlapTile(SpriteKind.Enemy, gate, (player, location) => {})\n'.repeat(62);
+const highMask = fixture('pause(80)', frameMove)
+    .replace('scene.onOverlapTile(SpriteKind.Player', padding + 'scene.onOverlapTile(SpriteKind.Player');
+const fullMask = await replay('tile-contact-handler-64-resumes-in-order', highMask, 16, presses,
+    [0, 2, 4, 6, 8, 10, 13, 15]);
+await writeFile(join(output, 'receipt.json'), JSON.stringify({timed, musical, mixed, covered, fullMask}, null, 2) + '\n');

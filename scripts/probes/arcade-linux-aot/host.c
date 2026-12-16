@@ -59,7 +59,7 @@ struct tile_contact_chain {
     struct arcade_fiber *handler, *move_fiber;
     void (*startup_resume)(void);
     bool suspended, in_use, waiting_for_dialog;
-    unsigned handlers;
+    uint64_t handlers;
     struct arcade_sprite_ref sprite;
     struct tile_contact current, contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
     const struct arcade_tilemap *map;
@@ -179,6 +179,7 @@ static void keep_camera_target_before_reuse(unsigned slot);
 static struct arcade_tilemap *tilemap;
 static uint64_t tilemap_generation;
 enum { MAX_LOCATION_HANDLERS = 16 };
+_Static_assert(ARCADE_MAX_TILE_OVERLAP_HANDLERS <= 64, "Tile contacts use one 64-bit callback mask");
 static struct wall_handler {
     int32_t kind;
     arcade_location_callback callback;
@@ -188,7 +189,7 @@ static struct tile_overlap_handler {
     int32_t kind;
     const struct arcade_image *tile;
     arcade_location_callback callback;
-} tile_overlap_handlers[MAX_LOCATION_HANDLERS];
+} tile_overlap_handlers[ARCADE_MAX_TILE_OVERLAP_HANDLERS];
 static unsigned tile_overlap_count;
 static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
@@ -560,6 +561,24 @@ void game_set_tilemap(struct arcade_tilemap *map) {
     if (!tilemap_generation) tilemap_generation = ++sprite_generation;
     tilemap = map;
     if (map) current_tile_size = map->size;
+}
+
+void game_init_worldmap_list(struct arcade_worldmap_list *list, struct arcade_tilemap *const *maps,
+        size_t count, const char *source, int line) {
+    if (list->count || count > ARCADE_MAX_WORLD_MAPS) {
+        fprintf(stderr, "%s:%d: Initialize the Arcade WorldMap array once within its bounds.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    *list = (struct arcade_worldmap_list){maps, count};
+}
+
+struct arcade_tilemap *game_worldmap_at(const struct arcade_worldmap_list *list,
+        int32_t index, const char *source, int line) {
+    if (index < 0 || (size_t)index >= list->count) {
+        fprintf(stderr, "%s:%d: Arcade WorldMap index is outside the initialized array.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return list->maps[index];
 }
 
 int32_t game_tilemap_dimension(bool columns) {
@@ -1444,18 +1463,18 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
 
 void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
         arcade_location_callback callback) {
-    if (tile_overlap_count == MAX_LOCATION_HANDLERS) {
+    if (tile_overlap_count == ARCADE_MAX_TILE_OVERLAP_HANDLERS) {
         SDL_SetError("Too many Arcade tile overlap callbacks");
         fail("Register Arcade tile overlap");
     }
     tile_overlap_handlers[tile_overlap_count++] = (struct tile_overlap_handler){kind, tile, callback};
 }
 
-static void run_tile_handlers(unsigned handlers, unsigned slot, int32_t column, int32_t row) {
+static void run_tile_handlers(uint64_t handlers, unsigned slot, int32_t column, int32_t row) {
     const uint64_t previous_borrows = borrowed_overlap_slots;
     borrowed_overlap_slots |= UINT64_C(1) << slot;
     for (unsigned index = 0; index < tile_overlap_count && !tile_chain->suspended; index++) {
-        const unsigned bit = 1u << index;
+        const uint64_t bit = UINT64_C(1) << index;
         if (!(handlers & bit)) continue;
         handlers &= ~bit;
         tile_overlap_handlers[index].callback(slot, column, row);
@@ -1469,10 +1488,10 @@ static void run_tile_handlers(unsigned handlers, unsigned slot, int32_t column, 
 }
 
 static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row, const struct arcade_image *tile) {
-    unsigned matches = 0;
+    uint64_t matches = 0;
     for (unsigned index = 0; index < tile_overlap_count; index++) {
         const struct tile_overlap_handler *handler = &tile_overlap_handlers[index];
-        if ((handler->kind == sprites[slot].kind) && tile_images_equal(tile, handler->tile)) matches |= 1u << index;
+        if ((handler->kind == sprites[slot].kind) && tile_images_equal(tile, handler->tile)) matches |= UINT64_C(1) << index;
     }
     // Retain the preselected handlers even if the first changes the current tile.
     run_tile_handlers(matches, slot, column, row);
@@ -3937,6 +3956,7 @@ static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, u
 }
 
 static void update_dialog_input(void);
+static void dispatch_button_repeats(uint64_t delta);
 
 
 static void end_arcade_run(void) {
@@ -4559,6 +4579,7 @@ static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
     if (!hud.game_over) dispatch_overlaps();
+    if (!hud.game_over && !dialog_busy()) dispatch_button_repeats(delta);
     if (fiber_order) tick_fibers(millis, true);
 }
 
@@ -4733,6 +4754,9 @@ static const struct controller_button {
     [ARCADE_BUTTON_B] = {"b", SDLK_x, SDL_CONTROLLER_BUTTON_B, arcade_b, arcade_b_released}
 };
 static unsigned keyboard_buttons;
+static struct button_repeat {
+    uint64_t elapsed, count;
+} button_repeats[ARCADE_PLAYERS][ARCADE_BUTTON_COUNT];
 static struct arcade_gamepad {
     SDL_GameController *device;
     SDL_JoystickID id;
@@ -4742,6 +4766,31 @@ static SDL_Joystick *probe_gamepads[ARCADE_PLAYERS];
 
 static unsigned input_mask(unsigned index) {
     return gamepads[index].buttons | gamepads[index].stick | (index == 0 ? keyboard_buttons : 0);
+}
+
+static void dispatch_button_repeats(uint64_t delta) {
+    enum { REPEAT_DELAY_MS = 500, REPEAT_INTERVAL_MS = 30 };
+    static const enum arcade_button order[] = {
+        ARCADE_BUTTON_LEFT, ARCADE_BUTTON_UP, ARCADE_BUTTON_RIGHT,
+        ARCADE_BUTTON_DOWN, ARCADE_BUTTON_A, ARCADE_BUTTON_B
+    };
+    for (unsigned player = 0; player < ARCADE_PLAYERS; player++) {
+        const unsigned held = input_mask(player);
+        for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
+            const enum arcade_button button = order[index];
+            void (*callback)(void) = arcade_player_inputs[player].repeated[button];
+            if (!callback || !(held & (1u << button))) continue;
+            struct button_repeat *state = &button_repeats[player][button];
+            state->elapsed += delta;
+            if (state->elapsed < REPEAT_DELAY_MS) continue;
+            // PXT sends one event when the elapsed-time bucket changes.
+            const uint64_t count = 1 + (state->elapsed - REPEAT_DELAY_MS) / REPEAT_INTERVAL_MS;
+            if (count == state->count) continue;
+            state->count = count;
+            callback();
+            if (hud.game_over || dialog_busy()) return;
+        }
+    }
 }
 
 bool game_player_button_pressed(unsigned player, enum arcade_button button) {
@@ -4815,6 +4864,7 @@ static void dispatch_input_changes(unsigned index, unsigned before) {
         const unsigned bit = 1u << button;
         if (!(changes & bit)) continue;
         const bool down = (after & bit) != 0;
+        button_repeats[index][button] = (struct button_repeat){0};
         if (hud.game_over) {
             if (down && show_finish && clock_millis - finish_opened_at >= ENDING_INPUT_MS) restart_requested = true;
             continue;

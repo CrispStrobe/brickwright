@@ -7,6 +7,9 @@
 #include <stdint.h>
 #include <uchar.h>
 
+#define ARCADE_MAX_TILE_OVERLAP_HANDLERS 64
+#define ARCADE_MAX_WORLD_MAPS 32
+
 enum arcade_dialog_layout {
     ARCADE_DIALOG_BOTTOM, ARCADE_DIALOG_LEFT, ARCADE_DIALOG_RIGHT,
     ARCADE_DIALOG_TOP, ARCADE_DIALOG_CENTER, ARCADE_DIALOG_FULL
@@ -42,6 +45,16 @@ struct arcade_tilemap {
     unsigned char *walls;
     int image_count;
 };
+
+struct arcade_worldmap_list {
+    struct arcade_tilemap *const *maps;
+    size_t count;
+};
+
+void game_init_worldmap_list(struct arcade_worldmap_list *list, struct arcade_tilemap *const *maps,
+        size_t count, const char *source, int line);
+struct arcade_tilemap *game_worldmap_at(const struct arcade_worldmap_list *list,
+        int32_t index, const char *source, int line);
 
 typedef void (*arcade_location_callback)(unsigned slot, int32_t column, int32_t row);
 void game_register_wall_hit(int32_t kind, arcade_location_callback callback);
@@ -342,6 +355,7 @@ enum { ARCADE_PLAYERS = 4 };
 struct arcade_player_input {
     void (*pressed[ARCADE_BUTTON_COUNT])(void);
     void (*released[ARCADE_BUTTON_COUNT])(void);
+    void (*repeated[ARCADE_BUTTON_COUNT])(void);
     void (*connected)(void);
     void (*disconnected)(void);
 };
