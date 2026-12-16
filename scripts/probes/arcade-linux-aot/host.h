@@ -218,6 +218,8 @@ void game_write_coordinate(unsigned slot, enum arcade_coordinate coordinate, dou
 void game_velocity_precise(unsigned slot, double x, double y);
 void game_follow_sprite(unsigned slot, int target, int32_t speed, int32_t turn_rate);
 void game_sprite_say_text(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background);
+void game_sprite_say_text_with_animation(unsigned slot, const char16_t *value, int32_t duration,
+    bool animated, int32_t foreground, int32_t background);
 void game_camera_precise(double x, double y);
 bool game_is_hitting_tile(unsigned slot, enum arcade_edge edge);
 bool game_percent_chance(double percentage);

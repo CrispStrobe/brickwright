@@ -1787,13 +1787,21 @@ game_continue_after_tile_move(${resume});`));
         }
         if (target?.member === 'sayText') {
             const [value, duration, animated, foreground, background] = call(form, Math.max(1, Math.min(5, form.arguments.length)));
-            if (animated && animated.kind !== ts.SyntaxKind.FalseKeyword) {
-                refuse(animated, 'Use false for nonanimated Arcade speech.');
-            }
             const text = value.kind === ts.SyntaxKind.NullKeyword ? {code: 'u""'} :
                 dialogArgument(value, scope, 'speech', true, 128, false, textSpriteLiteral);
-            const operation = orderedIntegers([duration, foreground, background], scope,
-                args => `game_sprite_say_text(${target.slot}, ${text.code}, ${args.join(', ')})`, [-1, 15, 1]) + ';';
+            let invoke;
+            if (animated && animated.kind !== ts.SyntaxKind.FalseKeyword) {
+                invoke = sequence([duration, animated, foreground, background], [
+                    {type: 'number', code: duration ? integerExpression(duration, scope) : -1},
+                    {type: 'boolean', code: booleanCondition(animated, scope)},
+                    {type: 'number', code: foreground ? integerExpression(foreground, scope) : 15},
+                    {type: 'number', code: background ? integerExpression(background, scope) : 1}
+                ], args => `game_sprite_say_text_with_animation(${target.slot}, ${text.code}, ${args.join(', ')})`);
+            } else {
+                invoke = orderedIntegers([duration, foreground, background], scope,
+                    args => `game_sprite_say_text(${target.slot}, ${text.code}, ${args.join(', ')})`, [-1, 15, 1]);
+            }
+            const operation = invoke + ';';
             return text.setup ? body([text.setup, operation]) : operation;
         }
         if (target?.member === 'setKind') {

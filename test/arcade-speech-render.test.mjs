@@ -41,6 +41,14 @@ test('animated speech grows, wraps and pages using PXT timing', () => {
     assert.ok(paged.animation.pageLine > 0);
 });
 
+test('timed speech truncates the character interval like the pinned simulator', () => {
+    const e = engine();
+    const r = e.create('Ready? Yes.', 540, true, 1, 7, false, owner, 0);
+    e.render(r, owner, 240, 0.24);
+    assert.equal(r.animation.currentOffset(), 10);
+    assert.equal(r.animation.currentWidth(), 66);
+});
+
 test('legacy speech scrolls and moves below a sprite near the top edge', () => {
     const e = engine();
     const r = e.create('ABCDEFGHIJKLMNOPQRSTUVWXYZ', -1, false, 2, 9, true, owner, 0);

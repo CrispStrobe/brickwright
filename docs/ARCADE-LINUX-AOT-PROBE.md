@@ -653,11 +653,14 @@ on the VPS. The active-fire pixel differences are in
 
 ### Sprite speech and following
 
-`sprite.sayText` supports nonanimated text, numeric and Boolean values,
-palette colors, and an optional duration. The bubble follows the sprite's
-viewport coordinates, wraps at the SDK's 100-pixel text width, respects
-camera-relative sprites and clears on an empty string or null. Animated
-speech is still refused at the source line.
+`sprite.sayText` supports text, numeric and Boolean values, palette colors,
+and an optional duration. The bubble follows the sprite's viewport
+coordinates, wraps at the SDK's 100-pixel text width, respects
+camera-relative sprites and clears on an empty string or null. The
+animation flag can be a Boolean expression. Animated bubbles reveal
+characters, pause at page boundaries and expire using the pinned
+simulator's integer timing. The app renderer and native host both truncate
+the character interval before dividing elapsed time.
 
 `sprite.follow` sets speed and turning rate for a named target. It runs
 between controller input and physics, keeps its target by sprite
@@ -667,6 +670,7 @@ it before completing position changes.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-follow-speech.mjs /tmp/arcade-follow-speech
+node scripts/probes/arcade-linux-aot/verify-animated-speech.mjs /tmp/arcade-animated-speech
 ```
 
 ### Cycle 112 after sprite speech and following
@@ -731,12 +735,14 @@ on the VPS.
 
 ### Next Linux Arcade capabilities
 
-- **Animated speech.** Use the pinned `RenderTextAnimation` state
-  transitions for character reveal, page pauses, and the duration-based
-  speed. Replay multiline reveal, replacement before the final page,
-  and expiration while a modal scene covers the speaker. Compare full
-  RGB frames and recheck the archived projects whose first remaining
-  blocker is `sayText(..., true)`.
+- **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
+  with its own lifetime, position and draw order. Trace the pinned legacy
+  renderer's text scrolling, edge clamping and placement below a speaker
+  at the top edge. Replay creation, update, replacement and destruction,
+  including camera and modal paths. Compare sprite identity and RGB
+  frames, then re-audit `GiovanniPanaino/spritekind`,
+  `mjcipriano/makecode-testfourplayer`, and
+  `pslib-cz/2020p2web-makecode-project-filcast019`.
 
 ## Backend decision
 

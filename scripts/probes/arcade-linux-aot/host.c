@@ -87,7 +87,11 @@ struct arcade_sprite_speech {
     char16_t text[ARCADE_TEXT_LIMIT + 1];
     size_t starts[ARCADE_TEXT_LIMIT + 1], ends[ARCADE_TEXT_LIMIT + 1];
     int width, height, font_width, font_height;
-    unsigned lines, foreground, background;
+    unsigned lines, foreground, background, page_line;
+    enum { SPEECH_STATIC, SPEECH_PRINTING, SPEECH_PAUSING, SPEECH_IDLE } animation;
+    uint64_t started_at;
+    int64_t pause_left;
+    int32_t tick_period, pause_length;
 };
 
 struct arcade_text_sprite {
@@ -4232,7 +4236,34 @@ static void layout_sprite_speech(struct arcade_sprite_speech *speech) {
     }
 }
 
-void game_sprite_say_text(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background) {
+static int speech_line_length(const struct arcade_sprite_speech *speech, unsigned line) {
+    return (int)speech->ends[line] - (int)speech->starts[line];
+}
+
+static unsigned speech_page_lines(const struct arcade_sprite_speech *speech) {
+    return (unsigned)(40 / speech->font_height + 1);
+}
+
+static void start_speech_animation(struct arcade_sprite_speech *speech, int32_t duration) {
+    speech->animation = SPEECH_PRINTING;
+    speech->started_at = clock_millis;
+    speech->pause_length = 1000;
+    speech->tick_period = 1000 / 30;
+    if (duration < 0) return;
+
+    int characters = 0;
+    for (unsigned line = 0; line < speech->lines; line++) characters += speech_line_length(speech, line);
+    const int pauses = (int)(speech->lines / speech_page_lines(speech)) + 1;
+    speech->pause_length = (int32_t)smaller64(duration / (2 * pauses), 1000);
+    const int printing_time = duration - speech->pause_length * pauses;
+    // The pinned simulator's Math.idiv coerces both operands to int32
+    // before dividing. Preserve that rounding at the character boundary.
+    speech->tick_period = printing_time && characters ?
+        game_to_int32(1000.0 / (characters * 1000.0 / printing_time)) : 0;
+}
+
+void game_sprite_say_text_with_animation(unsigned slot, const char16_t *value, int32_t duration,
+        bool animated, int32_t foreground, int32_t background) {
     if (slot >= MAX_SPRITES || !sprites[slot].alive) return;
     if (foreground < 0 || foreground > 15 || background < 0 || background > 15) {
         SDL_SetError("Arcade speech colors must be palette indices 0 through 15");
@@ -4256,8 +4287,13 @@ void game_sprite_say_text(unsigned slot, const char16_t *value, int32_t duration
     speech->foreground = (unsigned)foreground;
     speech->background = (unsigned)background;
     layout_sprite_speech(speech);
+    if (animated) start_speech_animation(speech, duration);
     sprite->speech = speech;
     if (duration >= 0) sprite->speech_deadline = clock_millis + (uint64_t)duration + 1;
+}
+
+void game_sprite_say_text(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background) {
+    game_sprite_say_text_with_animation(slot, value, duration, false, foreground, background);
 }
 
 static void draw_speech_frame(SDL_Renderer *renderer, int x, int y, int w, int h,
@@ -4287,9 +4323,69 @@ static void draw_speech_frame(SDL_Renderer *renderer, int x, int y, int w, int h
     }
 }
 
+struct speech_frame {
+    unsigned first, end;
+    int width, height, reveal;
+    bool partial;
+};
+
+static struct speech_frame speech_layout_for_frame(const struct arcade_sprite_speech *speech) {
+    struct speech_frame frame = {.end = speech->lines, .width = speech->width, .height = speech->height};
+    if (speech->animation == SPEECH_STATIC) return frame;
+
+    frame.first = speech->page_line;
+    frame.end = (unsigned)smaller64(frame.first + speech_page_lines(speech), speech->lines);
+    frame.partial = speech->animation == SPEECH_PRINTING;
+    if (frame.partial && speech->tick_period) {
+        const int32_t elapsed = game_to_int32((double)(clock_millis - speech->started_at));
+        frame.reveal = game_to_int32((double)elapsed / speech->tick_period);
+    }
+    unsigned height_lines = frame.end - frame.first;
+    if (frame.partial) {
+        int visible = 0;
+        for (unsigned line = frame.first; line < frame.end; line++) {
+            visible += speech_line_length(speech, line);
+            if (visible > frame.reveal) {
+                height_lines = line - frame.first + 1;
+                break;
+            }
+        }
+    }
+    const unsigned width_end = (unsigned)smaller64(speech->lines, frame.first + height_lines + 1);
+    int width_chars = 0;
+    int64_t remaining = frame.reveal;
+    for (unsigned line = frame.first; line < width_end; line++) {
+        const int length = speech_line_length(speech, line);
+        if (frame.partial && remaining < 0) break;
+        const int visible = frame.partial ? (int)smaller64(length, remaining + 1) : length;
+        if (visible > width_chars) width_chars = visible;
+        remaining -= length;
+    }
+    frame.width = width_chars * speech->font_width;
+    frame.height = (int)height_lines * speech->font_height;
+    return frame;
+}
+
+static void advance_speech_animation(struct arcade_sprite_speech *speech, struct speech_frame frame,
+        int characters_drawn, uint64_t delta) {
+    if (frame.partial) {
+        if (characters_drawn < frame.reveal) {
+            speech->animation = SPEECH_PAUSING;
+            speech->pause_left = speech->pause_length;
+        }
+    } else if (speech->animation == SPEECH_PAUSING) {
+        speech->pause_left -= (int64_t)smaller64(delta, INT32_MAX);
+        if (speech->pause_left < 0) {
+            speech->page_line = frame.end;
+            speech->animation = frame.end == speech->lines ? SPEECH_IDLE : SPEECH_PRINTING;
+            speech->started_at = clock_millis;
+        }
+    }
+}
+
 static void draw_sprite_speech(SDL_Renderer *renderer, struct arcade_sprite *sprite, int64_t x, int64_t y,
-        int64_t camera_x, int64_t camera_y) {
-    const struct arcade_sprite_speech *speech = sprite->speech;
+        int64_t camera_x, int64_t camera_y, uint64_t delta) {
+    struct arcade_sprite_speech *speech = sprite->speech;
     if (!speech) return;
     if (sprite->speech_deadline && clock_millis >= sprite->speech_deadline - 1) {
         free(sprite->speech);
@@ -4297,15 +4393,18 @@ static void draw_sprite_speech(SDL_Renderer *renderer, struct arcade_sprite *spr
         sprite->speech_deadline = 0;
         return;
     }
-    const int width = speech->width, height = speech->height;
-    x += sprite->width / 2 - width / 2;
-    y -= height + 4;
-    if (x + width < 0 || y + height < 0 || x > WIDTH || y > HEIGHT) return;
+    if (speech->animation == SPEECH_IDLE) return;
+    const struct speech_frame frame = speech_layout_for_frame(speech);
+    x += sprite->width / 2 - frame.width / 2;
+    y -= frame.height + 4;
+    if (x + frame.width < 0 || y + frame.height < 0 || x > WIDTH || y > HEIGHT) return;
     const double speaker_x = sprite->x_fp / (double)SUBPIXELS - camera_x;
     const double speaker_y = sprite->y_fp / (double)SUBPIXELS - camera_y;
-    draw_speech_frame(renderer, (int)x, (int)y, width, height, speaker_x, speaker_y, speech->background);
+    draw_speech_frame(renderer, (int)x, (int)y, frame.width, frame.height,
+        speaker_x, speaker_y, speech->background);
     color(renderer, speech->foreground);
-    for (unsigned line = 0; line < speech->lines; line++, y += speech->font_height) {
+    int printed = 0;
+    for (unsigned line = frame.first; line < frame.end; line++, y += speech->font_height) {
         int glyph_x = (int)x;
         for (size_t i = speech->starts[line]; i < speech->ends[line]; i++, glyph_x += speech->font_width) {
             for (int col = 0; col < speech->font_width; col++) {
@@ -4314,19 +4413,31 @@ static void draw_sprite_speech(SDL_Renderer *renderer, struct arcade_sprite *spr
                     if (bits & (1u << row)) SDL_RenderDrawPoint(renderer, glyph_x + col, (int)y + row);
                 }
             }
+            if (frame.partial && printed >= frame.reveal) return;
+            printed++;
+        }
+        // The SDK starts a line after leading whitespace, even if that crosses
+        // the end of a blank line. Its pagination counter uses the signed span.
+        if (frame.partial) {
+            const int length = speech_line_length(speech, line);
+            if (length < 0) printed += length;
+            if (printed >= frame.reveal) return;
         }
     }
+    advance_speech_animation(speech, frame, printed, delta);
 }
 
-static void draw_sprite(SDL_Renderer *renderer, struct arcade_sprite *sprite, int64_t camera_x, int64_t camera_y) {
+static void draw_sprite(SDL_Renderer *renderer, struct arcade_sprite *sprite, int64_t camera_x, int64_t camera_y,
+        uint64_t delta) {
     const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
     const int64_t x = floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera_x);
     const int64_t y = floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera_y);
-    draw_sprite_speech(renderer, sprite, x, y, relative ? 0 : camera_x, relative ? 0 : camera_y);
+    draw_sprite_speech(renderer, sprite, x, y, relative ? 0 : camera_x, relative ? 0 : camera_y, delta);
     draw_image(renderer, sprite->width, sprite->height, sprite->pixels, x, y, true);
 }
 
-static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, unsigned depth, unsigned page, bool advance) {
+static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, unsigned depth, unsigned page, bool advance,
+        uint64_t delta) {
     const struct dialog_area area = dialog_text_area(overlay);
     const SDL_Rect bounds = area.bounds;
     const int unit = area.unit, columns = bounds.w / unit, rows = bounds.h / unit;
@@ -4368,7 +4479,7 @@ static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, u
     for (unsigned index = 0; index < draw_count; index++) {
         struct arcade_sprite *sprite = &sprites[creation_order[index]];
         if (sprite->dialog_depth == depth && !(sprite->flags & ARCADE_INVISIBLE)) {
-            draw_sprite(renderer, sprite, overlay->camera.draw_x, overlay->camera.draw_y);
+            draw_sprite(renderer, sprite, overlay->camera.draw_x, overlay->camera.draw_y, delta);
         }
     }
 }
@@ -4422,7 +4533,7 @@ static void draw_hud(SDL_Renderer *renderer) {
 #include "status-bar-host.inc"
 #include "finish-host.inc"
 
-static void draw(SDL_Renderer *renderer) {
+static void draw(SDL_Renderer *renderer, uint64_t delta) {
     // Dialog scenes are see-through. They own their background values,
     // but presentation keeps the original scene visible underneath.
     color(renderer, (unsigned)root_background.color);
@@ -4480,7 +4591,7 @@ static void draw(SDL_Renderer *renderer) {
         }
         struct arcade_sprite *sprite = &sprites[entry.slot];
         if (!sprite->alive || sprite->generation != entry.generation) continue;
-        draw_sprite(renderer, sprite, camera.rendered_x, camera.rendered_y);
+        draw_sprite(renderer, sprite, camera.rendered_x, camera.rendered_y, delta);
     }
     if (draw_map) draw_tilemap(renderer);
     if (draw_info) draw_hud(renderer);
@@ -4548,7 +4659,7 @@ static void advance_dialog_motion(unsigned depth, int millis) {
     }
 }
 
-static void advance_dialog_frame(void) {
+static uint64_t advance_dialog_frame(void) {
     const uint64_t delta = clock_millis - dialog.frame_at;
     dialog.frame_at = clock_millis;
     const unsigned depth = current_dialog_depth();
@@ -4558,19 +4669,20 @@ static void advance_dialog_frame(void) {
     advance_dialog_motion(depth, (int)smaller64(delta, MAX_TIME_STEP));
     struct animation_frame frame = {0};
     update_animations(&frame, depth, delta);
+    return delta;
 }
 
-static void draw_dialog_frame(SDL_Renderer *renderer, unsigned page) {
+static void draw_dialog_frame(SDL_Renderer *renderer, unsigned page, uint64_t delta) {
     const unsigned depth = current_dialog_depth();
     update_camera(&dialog.camera);
     destroy_offscreen_sprites(depth, dialog.camera.draw_x, dialog.camera.draw_y);
     // Animations in the active dialog may change a covered sprite's image.
-    draw(renderer);
+    draw(renderer, delta);
     for (unsigned index = 0; index < dialog_parent_count; index++) {
         struct arcade_dialog *parent = &dialog_parents[index];
-        draw_dialog(renderer, parent, index + 1, parent->drawn_page, false);
+        draw_dialog(renderer, parent, index + 1, parent->drawn_page, false, delta);
     }
-    draw_dialog(renderer, &dialog, depth, page, true);
+    draw_dialog(renderer, &dialog, depth, page, true, delta);
 }
 
 enum { MAX_FIBERS = 64, MAX_QUEUED_CONTROLLER_EVENTS = 6 };
@@ -5002,7 +5114,7 @@ static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta
     }
     if (hud.game_over) return;
     finish_frame_state(delta);
-    draw(renderer);
+    draw(renderer, delta);
     // PXT queues overlap effects after the frame. The next draw presents them.
     if (!hud.game_over) dispatch_overlaps();
     if (!hud.game_over && !dialog_busy()) dispatch_button_repeats(delta);
@@ -5090,12 +5202,12 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
         const unsigned page = dialog.page, parent_count = dialog_parent_count;
-        advance_dialog_frame();
+        uint64_t delta = advance_dialog_frame();
         update_dialog_input();
         frame_millis = millis;
         if (dialog.active) {
-            if (parent_count != dialog_parent_count) advance_dialog_frame();
-            draw_dialog_frame(renderer, parent_count == dialog_parent_count ? page : dialog.page);
+            if (parent_count != dialog_parent_count) delta = advance_dialog_frame();
+            draw_dialog_frame(renderer, parent_count == dialog_parent_count ? page : dialog.page, delta);
             return;
         }
         // The restored scene renders immediately with zero scene-time delta.
@@ -5104,10 +5216,10 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     if (tile_chain->suspended || (frame_callbacks_pending && dialog_busy())) {
         frame_millis = millis;
         if (tile_chain->suspended && !tile_chain->waiting_for_dialog) return;
-        draw(renderer);
+        draw(renderer, 0);
         // Keep the last dialog image until the suspended animation frame resumes.
         if (tile_chain->suspended && root_animation_frame.active) {
-            draw_dialog(renderer, &dialog, 1, dialog.drawn_page, false);
+            draw_dialog(renderer, &dialog, 1, dialog.drawn_page, false, 0);
         }
         return;
     }
@@ -5124,7 +5236,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     if (!root_frame_in_progress() && physics.restart_at) {
         frame_millis = millis;
         if (millis < physics.restart_at) {
-            draw(renderer);
+            draw(renderer, 0);
             return;
         }
         // The registered EventContext begins with a zero-delta frame.
@@ -5151,8 +5263,8 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         resume_follow_frame(&root_follow_frame, 0);
         if (tile_chain->suspended) {
             if (dialog.active) {
-                advance_dialog_frame();
-                draw_dialog_frame(renderer, dialog.page);
+                const uint64_t modal_delta = advance_dialog_frame();
+                draw_dialog_frame(renderer, dialog.page, modal_delta);
             }
             return;
         }
@@ -5163,8 +5275,8 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     const uint64_t delta = physics.delta;
     if (tile_chain->suspended) {
         if (dialog.active) {
-            advance_dialog_frame();
-            draw_dialog_frame(renderer, dialog.page);
+            const uint64_t modal_delta = advance_dialog_frame();
+            draw_dialog_frame(renderer, dialog.page, modal_delta);
         }
         return;
     }
@@ -5179,8 +5291,8 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     update_animations(&root_animation_frame, 0, delta);
     if (tile_chain->suspended) {
         if (dialog.active) {
-            advance_dialog_frame();
-            draw_dialog_frame(renderer, dialog.page);
+            const uint64_t modal_delta = advance_dialog_frame();
+            draw_dialog_frame(renderer, dialog.page, modal_delta);
         }
         return;
     }
@@ -5188,8 +5300,8 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     if (dialog.active || frame_script.run) {
         frame_callbacks_pending = true;
         if (dialog.active) {
-            advance_dialog_frame();
-            draw_dialog_frame(renderer, dialog.page);
+            const uint64_t modal_delta = advance_dialog_frame();
+            draw_dialog_frame(renderer, dialog.page, modal_delta);
         } else if (fiber_order) tick_fibers(millis, true);
         return;
     }

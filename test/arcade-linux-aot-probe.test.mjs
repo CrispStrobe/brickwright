@@ -706,7 +706,7 @@ test('Arcade tile wall responses lower alongside ghosting and wall callbacks', a
     assert.match(result, /game_register_wall_hit\(1, arcade_wall_hit_0\)/);
 });
 
-test('Arcade follows generation-tracked targets and lowers nonanimated speech', () => {
+test('Arcade follows generation-tracked targets and lowers plain and animated speech', () => {
     const source = `
 const target = sprites.create(img\`5\`, SpriteKind.Player)
 const actor = sprites.create(img\`2\`, SpriteKind.Enemy)
@@ -722,8 +722,12 @@ actor.sayText(null)
     assert.match(result, /game_follow_sprite\(1, -1, 0, 0\)/);
     assert.match(result, /game_sprite_say_text\(1, u"Ready", 120, 1, 7\)/);
     assert.match(result, /game_sprite_say_text\(1, u"", -1, 15, 1\)/);
-    assert.throws(() => lowerArcadeProbe(source.replace('120, false', '120, true'), 'follow-speech.ts'),
-        /follow-speech\.ts:\d+:\d+ Use false for nonanimated Arcade speech/);
+    const animated = lowerArcadeProbe(source.replace('120, false', '120, true'), 'follow-speech.ts');
+    assert.match(animated, /game_sprite_say_text_with_animation\(1, u"Ready", 120, true, 1, 7\)/);
+    const conditional = lowerArcadeProbe(source.replace('120, false', '120, controller.A.isPressed()'), 'follow-speech.ts');
+    assert.match(conditional, /game_sprite_say_text_with_animation\(1, u"Ready", 120, game_button_pressed/);
+    assert.throws(() => lowerArcadeProbe(source.replace('120, false', '120, 1'), 'follow-speech.ts'),
+        /follow-speech\.ts:\d+:\d+ Expected an Arcade boolean value/);
 });
 
 test('Arcade acceleration and friction lower integer reads, writes and guards', async () => {
