@@ -9,7 +9,7 @@ export const NATIVE_BENCHMARK_ROOT = 'overlay/scratch-gui/src/lib/bw-native-benc
 // notices or return, and rehashes executable bytes before loading native code.
 // A change to that ordering must be reviewed, not silently reclassified.
 export const APPROVED_BENCHMARK_FILES = Object.freeze({
-    'index.js': 'e8ee45ecc92842e69ec545f6dcdabd2fb9c6a5a17a7649f84cb7c2dac173d4a3',
+    'index.js': '9e757d7e82527721a214373c0774ac717d8507f2078d217a9af10ac76188add4',
     'provenance.json': 'a8edcd3e46823eab98de85614e6251923a95aa71a03d68723ca368b0e56c8c95',
     'catalog.json': 'c39788c934ffcfb89e9878a942ca8ffe39254a276f62355ec2a5ed876c70c093'
 });
