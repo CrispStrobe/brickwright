@@ -298,6 +298,12 @@ capacity of 360, 1200 or 1440 KiB to mount an empty DOS data disk. Use
 **Save floppy** to export it. The CLI accepts `--blank-floppy KIB`.
 [Blank floppy usage](https://github.com/CrispStrobe/bw-board/blob/4ecd5bb8a93c2d10c119746834cb5b9d339f7d0d/packages/pc-emulator/README.md#browser-player)
 
+Version 0.15 adds **Files for new floppy**. Pick local files with DOS
+8.3 names before creating the FAT12 disk. The guest sees them in the root
+directory under uppercase names. The CLI accepts repeatable
+`--floppy-file FILE` with `--blank-floppy KIB`.
+[Floppy file import usage](https://github.com/CrispStrobe/bw-board/blob/93448110214583fe8d55d24ecdab5863c11fd814/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
