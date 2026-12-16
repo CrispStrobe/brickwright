@@ -4115,3 +4115,43 @@ node scripts/verify-crisplib-pico-i2c-device.mjs hd44780 /tmp/pico2/hd44780/cowg
 node scripts/verify-crisplib-native-stop.mjs pico2 bmp280 cowgol /tmp/pico2/bmp280-stop/cowgol.elf
 node scripts/verify-crisplib-i2c-recovery.mjs pico cowgol /tmp/pico/pcf8574/cowgol.uf2
 ```
+
+## Complete Cowgol device rebuilds for micro:bit V2 and Z80
+
+All 92 images use Cowgol master `c73d0ef` and CrispLib `086ba3d`.
+The micro:bit build uses the Cgen bootstrap built with GCC 13.3.0
+and Arm GNU GCC 13.2.1 with objcopy 2.42. The Z80 build uses Cowgol
+EM22 host stages built with Clang and LLD 18.1.3 against musl
+1.2.4. ACK CP/M was built from main `5423311` and passed 58 CP/M tests.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Target | Images | Wired gallery routes | Format | Payload |
+| --- | ---: | ---: | --- | ---: |
+| micro:bit V2 nRF52833 | 46 | 47 | Intel HEX | 1,748–8,768 bytes |
+| Z80 CP/M | 46 | 47 | COM | 4,157–11,836 bytes |
+
+The micro:bit HEX records passed their checksums and fit in the
+512 KiB flash map. The vector table starts at flash address zero,
+with an initial stack pointer of `0x20020000` and a Thumb reset
+address inside the image. Linked static RAM ranges from
+1,420–2,612 bytes. The Z80 COM files load at `$0100`
+and end below the simulator's BDOS entry at `$FE00`. The schematic
+uses output latch port `$40` and input buffer port `$41` when needed.
+After HEX line-ending normalization, 12 micro:bit V2
+images and 19 Z80 images changed.
+
+The Z80 L293D and HD44780 default builds produced all five firmware
+variants. Their Cowgol files matched Cowgol-only builds. Rebuilding
+micro:bit HD44780 and PCF8574 Stop produced identical HEX files, and
+the PCF8574 CrispBASIC source override matched the gallery on both
+boards. The wired replays use bw-board `fd54331`, bw-circuit-ui
+`dc30669`, and LabWired `2edfa4d6` for micro:bit. Both boards
+passed the continuous Stop examples and the separate PCF8574
+recovery route.
+
+```sh
+node scripts/verify-crisplib-microbit-standalone-gpio.mjs l293d /tmp/microbit/l293d/cowgol.hex
+node scripts/verify-crisplib-motor-firmware.mjs z80-gallery /tmp/z80/l293d/cowgol.com cowgol
+node scripts/verify-crisplib-native-stop.mjs microbit bmp280 cowgol /tmp/microbit/bmp280-stop/cowgol.hex
+node scripts/verify-crisplib-i2c-recovery.mjs z80 cowgol /tmp/z80/pcf8574/cowgol.com
+```

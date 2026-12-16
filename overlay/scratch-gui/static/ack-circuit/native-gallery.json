@@ -71,6 +71,44 @@
         "Cgen bootstrap GCC": "13.3.0"
       }
     },
+    "cowgol-c73d0ef-cpm8080": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "086ba3d3961ec80e01bb6c0369b010ebee812d18"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/cowgol",
+        "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+      },
+      "target": "cpm8080",
+      "recipes": [
+        "CrispLib/tools/build-z80-l293d.sh",
+        "CrispLib/tools/build-z80-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK CP/M": "5423311c9e29103bf0f3c75a0d2b97d18b37049c",
+        "Cowgol EM22 host": "Clang/LLD 18.1.3, musl 1.2.4"
+      }
+    },
+    "cowgol-c73d0ef-nrf52833": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "086ba3d3961ec80e01bb6c0369b010ebee812d18"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/cowgol",
+        "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+      },
+      "target": "nrf52833",
+      "recipes": [
+        "CrispLib/tools/build-microbit-v2-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1",
+        "arm-none-eabi-objcopy": "2.42",
+        "Cgen bootstrap GCC": "13.3.0"
+      }
+    },
     "cowgol-c73d0ef-rp2040": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -5351,7 +5389,8 @@
           "circuit": "crisplib-microbit-v2-74hc165/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-74hc165/crispbasic.hex": {
       "bytes": 17104,
@@ -5418,7 +5457,8 @@
           "circuit": "crisplib-microbit-v2-74hc595/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-74hc595/crispbasic.hex": {
       "bytes": 17192,
@@ -5487,7 +5527,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-as5600-stop/crispbasic.hex": {
       "bytes": 17080,
@@ -5557,7 +5598,8 @@
           "circuit": "crisplib-microbit-v2-as5600/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-as5600/crispbasic.hex": {
       "bytes": 17176,
@@ -5615,7 +5657,7 @@
     },
     "crisplib-microbit-v2-at24c02/cowgol.hex": {
       "bytes": 19692,
-      "sha256": "79d17059a506b451d67fa1cce186f5f5a8be7a643627bfa0590b7003fb1f3a34",
+      "sha256": "70c8de12e2f70206c6538be0f25c79dad71c6a21168b15b9a461b646a36fc2e2",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -5624,7 +5666,8 @@
           "circuit": "crisplib-microbit-v2-at24c02/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-at24c02/crispbasic.hex": {
       "bytes": 19252,
@@ -5693,7 +5736,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-bh1750-stop/crispbasic.hex": {
       "bytes": 17148,
@@ -5763,7 +5807,8 @@
           "circuit": "crisplib-microbit-v2-bh1750/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-bh1750/crispbasic.hex": {
       "bytes": 17272,
@@ -5832,7 +5877,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-bmp280-stop/crispbasic.hex": {
       "bytes": 15996,
@@ -5892,8 +5938,8 @@
       ]
     },
     "crisplib-microbit-v2-bmp280/cowgol.hex": {
-      "bytes": 16920,
-      "sha256": "1b23791bf20909a9e0f2cbfc6bfa69fa54caa49a294ad6e5239653f7b6b88157",
+      "bytes": 16884,
+      "sha256": "c62b0f8e0390f4901db95c30f84be6094404657f36d81656f28d871a45bc40dc",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -5902,7 +5948,8 @@
           "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-bmp280/crispbasic.hex": {
       "bytes": 16120,
@@ -5959,8 +6006,8 @@
       ]
     },
     "crisplib-microbit-v2-button-led/cowgol.hex": {
-      "bytes": 4696,
-      "sha256": "03cc7229523f7e2a0377eef017c70dcb65812aa2c32aa658ede1d1964f5118a9",
+      "bytes": 4828,
+      "sha256": "79953381cb77c5d88624c9eed4e941a69b5b9103d2027997d52d429b7d005154",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -5969,7 +6016,8 @@
           "circuit": "crisplib-microbit-v2-button-led/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-button-led/crispbasic.hex": {
       "bytes": 4360,
@@ -6038,7 +6086,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-ds3231-stop/crispbasic.hex": {
       "bytes": 19112,
@@ -6099,7 +6148,7 @@
     },
     "crisplib-microbit-v2-ds3231/cowgol.hex": {
       "bytes": 19736,
-      "sha256": "3bed1b15aa1b6c3b379dcf7ab2aab2aed00d1c4485fb41ff04f6365b7c556093",
+      "sha256": "98a08e437d633d84f3448fd40a46c68d2e23a793e6a77186504f442f4a4c850f",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -6108,7 +6157,8 @@
           "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-ds3231/crispbasic.hex": {
       "bytes": 19244,
@@ -6175,7 +6225,8 @@
           "circuit": "crisplib-microbit-v2-gpio-input/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-gpio-input/crispbasic.hex": {
       "bytes": 15492,
@@ -6242,7 +6293,8 @@
           "circuit": "crisplib-microbit-v2-gpio-motor/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-gpio-motor/crispbasic.hex": {
       "bytes": 16768,
@@ -6309,7 +6361,8 @@
           "circuit": "crisplib-microbit-v2-gpio-output/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-gpio-output/crispbasic.hex": {
       "bytes": 15228,
@@ -6376,7 +6429,8 @@
           "circuit": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-gpio-peripherals/crispbasic.hex": {
       "bytes": 18196,
@@ -6443,7 +6497,8 @@
           "circuit": "crisplib-microbit-v2-gpio/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-gpio/crispbasic.hex": {
       "bytes": 15996,
@@ -6501,7 +6556,7 @@
     },
     "crisplib-microbit-v2-hd44780/cowgol.hex": {
       "bytes": 20220,
-      "sha256": "2facfb5374130d1629837023e68f1fbc69c4e2e604c5fb6098a3524bf1da468e",
+      "sha256": "1071998f7ce113e8fb927beec7bedc7f0fb5abb96e569f69f4e008be434c1b14",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -6510,7 +6565,8 @@
           "circuit": "crisplib-microbit-v2-hd44780/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-hd44780/crispbasic.hex": {
       "bytes": 19544,
@@ -6567,8 +6623,8 @@
       ]
     },
     "crisplib-microbit-v2-i2c-peripherals/cowgol.hex": {
-      "bytes": 24281,
-      "sha256": "9942f3c43fd1df9b5fed889acf3b729bc29c42d1aa2573b9124f049f06e33611",
+      "bytes": 23704,
+      "sha256": "6a427ba3fd3463d769c524007a5db0a2f114f5109e6828eb0ab829fac474dc8a",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -6577,7 +6633,8 @@
           "circuit": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-i2c-peripherals/crispbasic.hex": {
       "bytes": 20968,
@@ -6644,7 +6701,8 @@
           "circuit": "crisplib-microbit-v2-ina219/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-ina219/crispbasic.hex": {
       "bytes": 16296,
@@ -6711,7 +6769,8 @@
           "circuit": "crisplib-microbit-v2-keypad/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-keypad/crispbasic.hex": {
       "bytes": 15300,
@@ -6768,8 +6827,8 @@
       ]
     },
     "crisplib-microbit-v2-l293d/cowgol.hex": {
-      "bytes": 5004,
-      "sha256": "3a9344091d5dd25c4d2ac302833dd76a36ad7fa87310f4ffd44e9a614c8d447a",
+      "bytes": 5136,
+      "sha256": "ce15ad6a1bb61d150745aaddbd3aefd8bd94338ce02fcf68dd7b2d1a054b4c79",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -6778,7 +6837,8 @@
           "circuit": "crisplib-microbit-v2-l293d/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-l293d/crispbasic.hex": {
       "bytes": 4316,
@@ -6836,7 +6896,7 @@
     },
     "crisplib-microbit-v2-lcd20/cowgol.hex": {
       "bytes": 20324,
-      "sha256": "179fbc33437004699584095f6a404476271f883e6ff7ec5ea81dc960ba4eff47",
+      "sha256": "b0f8a9f37061e67245fe8986b46ca63cb08d403bccf5ec8e559836f0cadaa694",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -6845,7 +6905,8 @@
           "circuit": "crisplib-microbit-v2-lcd20/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-lcd20/crispbasic.hex": {
       "bytes": 19772,
@@ -6912,7 +6973,8 @@
           "circuit": "crisplib-microbit-v2-max7219/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-max7219/crispbasic.hex": {
       "bytes": 17352,
@@ -6981,7 +7043,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-mcp3008-stop/crispbasic.hex": {
       "bytes": 17080,
@@ -7051,7 +7114,8 @@
           "circuit": "crisplib-microbit-v2-mcp3008/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-mcp3008/crispbasic.hex": {
       "bytes": 17212,
@@ -7109,7 +7173,7 @@
     },
     "crisplib-microbit-v2-mcp4725/cowgol.hex": {
       "bytes": 19584,
-      "sha256": "a64eeb81a444aba7198b13765511bb17b8610e5584a00f39b8b3cec492f7066a",
+      "sha256": "0708d8f2943e89a7e8181dae6d1fce55954e95e780bd125b0a3ae146bd721dd8",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -7118,7 +7182,8 @@
           "circuit": "crisplib-microbit-v2-mcp4725/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-mcp4725/crispbasic.hex": {
       "bytes": 19192,
@@ -7185,7 +7250,8 @@
           "circuit": "crisplib-microbit-v2-mpu6050/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-mpu6050/crispbasic.hex": {
       "bytes": 16480,
@@ -7252,7 +7318,8 @@
           "circuit": "crisplib-microbit-v2-oled-text/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-oled-text/crispbasic.hex": {
       "bytes": 19588,
@@ -7321,7 +7388,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-pcf8574-stop/crispbasic.hex": {
       "bytes": 19040,
@@ -7388,7 +7456,7 @@
     },
     "crisplib-microbit-v2-pcf8574/cowgol.hex": {
       "bytes": 19576,
-      "sha256": "ad1bf189f2d4431921d1732eee7c86973e6de3270902c4e2d9d00274968697fe",
+      "sha256": "21909c78d20dc8c70e17243331ce3ec4f76c94bc634d43240e958943d6d7f695",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -7403,7 +7471,8 @@
           "circuit": "crisplib-microbit-v2-i2c-recovery/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-pcf8574/crispbasic.hex": {
       "bytes": 19172,
@@ -7488,7 +7557,8 @@
           "circuit": "crisplib-microbit-v2-pwm-stop/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-pwm-stop/crispbasic.hex": {
       "bytes": 15264,
@@ -7555,7 +7625,8 @@
           "circuit": "crisplib-microbit-v2-pwm/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-pwm/crispbasic.hex": {
       "bytes": 15116,
@@ -7612,8 +7683,8 @@
       ]
     },
     "crisplib-microbit-v2-sensor-snapshots/cowgol.hex": {
-      "bytes": 22010,
-      "sha256": "8988b8e05d0347ec1e0e00038cd117d9a546aee3c0408a549ec73c6579a99e4c",
+      "bytes": 21520,
+      "sha256": "06922bf3c73155abb11962e8573e15eb59286c61b4851748a30a92f9140b22a0",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -7622,7 +7693,8 @@
           "circuit": "crisplib-microbit-v2-sensor-snapshots/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-sensor-snapshots/crispbasic.hex": {
       "bytes": 19956,
@@ -7691,7 +7763,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-servo-stop/crispbasic.hex": {
       "bytes": 13732,
@@ -7761,7 +7834,8 @@
           "circuit": "crisplib-microbit-v2-servo/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-servo/crispbasic.hex": {
       "bytes": 13864,
@@ -7828,7 +7902,8 @@
           "circuit": "crisplib-microbit-v2-seven-segment/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-seven-segment/crispbasic.hex": {
       "bytes": 17428,
@@ -7895,7 +7970,8 @@
           "circuit": "crisplib-microbit-v2-sgp30/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-sgp30/crispbasic.hex": {
       "bytes": 16244,
@@ -7962,7 +8038,8 @@
           "circuit": "crisplib-microbit-v2-sh1106-text/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-sh1106-text/crispbasic.hex": {
       "bytes": 19560,
@@ -8029,7 +8106,8 @@
           "circuit": "crisplib-microbit-v2-shift-registers/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-shift-registers/crispbasic.hex": {
       "bytes": 17676,
@@ -8086,8 +8164,8 @@
       ]
     },
     "crisplib-microbit-v2-spi-sensors/cowgol.hex": {
-      "bytes": 24649,
-      "sha256": "ffeeab8d3c9531ff8ef47075dd5ddbcc83e1ed2cbf07d09a62703505de4d9922",
+      "bytes": 24136,
+      "sha256": "692c66498aecf826b66a2da52cac699a42936c0dbe45675ab2c6cbc07b8cc8c1",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -8096,7 +8174,8 @@
           "circuit": "crisplib-microbit-v2-spi-sensors/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-spi-sensors/crispbasic.hex": {
       "bytes": 19992,
@@ -8165,7 +8244,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-ssd1306-stop/crispbasic.hex": {
       "bytes": 17352,
@@ -8235,7 +8315,8 @@
           "circuit": "crisplib-microbit-v2-ssd1306/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-ssd1306/crispbasic.hex": {
       "bytes": 17476,
@@ -8302,7 +8383,8 @@
           "circuit": "crisplib-microbit-v2-tcs34725/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-tcs34725/crispbasic.hex": {
       "bytes": 16472,
@@ -8369,7 +8451,8 @@
           "circuit": "crisplib-microbit-v2-tmp36/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-tmp36/crispbasic.hex": {
       "bytes": 17404,
@@ -8436,7 +8519,8 @@
           "circuit": "crisplib-microbit-v2-veml7700/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-nrf52833"
     },
     "crisplib-microbit-v2-veml7700/crispbasic.hex": {
       "bytes": 16296,
@@ -26575,7 +26659,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-74hc165/crispbasic.com": {
       "bytes": 11314,
@@ -26637,7 +26722,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-74hc595/crispbasic.com": {
       "bytes": 11548,
@@ -26701,7 +26787,8 @@
           "circuit": "crisplib-z80-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-as5600-stop/crispbasic.com": {
       "bytes": 13423,
@@ -26766,7 +26853,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-as5600/crispbasic.com": {
       "bytes": 13469,
@@ -26819,8 +26907,8 @@
       ]
     },
     "crisplib-z80-at24c02/cowgol.com": {
-      "bytes": 8627,
-      "sha256": "d3a5a887aeccf94e15e7573591890ea2a642f12be30b78e27d48f2a2befe50da",
+      "bytes": 8607,
+      "sha256": "78e5f3c0b71b1dc6819f637741a94a6858a7bdb601a9a60048f90beb68e3f6e0",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -26828,7 +26916,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-at24c02/crispbasic.com": {
       "bytes": 12159,
@@ -26892,7 +26981,8 @@
           "circuit": "crisplib-z80-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-bh1750-stop/crispbasic.com": {
       "bytes": 13819,
@@ -26957,7 +27047,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-bh1750/crispbasic.com": {
       "bytes": 13865,
@@ -27021,7 +27112,8 @@
           "circuit": "crisplib-z80-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-bmp280-stop/crispbasic.com": {
       "bytes": 12957,
@@ -27086,7 +27178,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-bmp280/crispbasic.com": {
       "bytes": 13003,
@@ -27140,7 +27233,7 @@
     },
     "crisplib-z80-button-led/cowgol.com": {
       "bytes": 4817,
-      "sha256": "3483fa03d5790d9e4275568f8f262cebbde6f233989ffe9576d44d6deee907a1",
+      "sha256": "c704d29d03106473d81b17b74f1e7bf7cd34315d4d8b6b4fdc688352040ba14e",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -27148,7 +27241,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-button-led/crispbasic.com": {
       "bytes": 9946,
@@ -27212,7 +27306,8 @@
           "circuit": "crisplib-z80-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-ds3231-stop/crispbasic.com": {
       "bytes": 12135,
@@ -27268,8 +27363,8 @@
       ]
     },
     "crisplib-z80-ds3231/cowgol.com": {
-      "bytes": 8449,
-      "sha256": "c7a854e81d5b74962bda6e58667a9b906f0b7157a699c9f461af86dacb9e0f22",
+      "bytes": 8429,
+      "sha256": "b26675c8b42d7a0819933c7705b8a007c7bb8be98d253f6b81f70aa834758467",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -27277,7 +27372,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-ds3231/crispbasic.com": {
       "bytes": 12179,
@@ -27331,7 +27427,7 @@
     },
     "crisplib-z80-gpio-input/cowgol.com": {
       "bytes": 4449,
-      "sha256": "0dcd361c9126cc261bcbe39a1723d7d6813900c5a528af3969202ae363f4ab91",
+      "sha256": "befb9bbefbdcbd6b53ffa24dd61030b650c94072aed438c6be69ba14f0112b90",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -27339,7 +27435,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-gpio-input/crispbasic.com": {
       "bytes": 8888,
@@ -27401,7 +27498,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-gpio-motor/crispbasic.com": {
       "bytes": 13452,
@@ -27455,7 +27553,7 @@
     },
     "crisplib-z80-gpio-output/cowgol.com": {
       "bytes": 4407,
-      "sha256": "cde8545305740e0737f40a8e3cd64eb80eba5b9b01643e6d51dbb156268eb565",
+      "sha256": "d2c468e4e1825d96383b151c8c2de1019da4ac214d73d4a7e329f05a35261303",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -27463,7 +27561,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-gpio-output/crispbasic.com": {
       "bytes": 8458,
@@ -27525,7 +27624,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-gpio-peripherals/crispbasic.com": {
       "bytes": 13397,
@@ -27579,7 +27679,7 @@
     },
     "crisplib-z80-gpio/cowgol.com": {
       "bytes": 4845,
-      "sha256": "4d24120e766fdb6c62f10dbed589294f89dc9b98ced73d35e42bdb8158b4d716",
+      "sha256": "c085d2c1928434c7a0cc8f1a7b60c3682ee7a1d8b77ae4caf7048980eeed5b32",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -27587,7 +27687,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-gpio/crispbasic.com": {
       "bytes": 9992,
@@ -27640,8 +27741,8 @@
       ]
     },
     "crisplib-z80-hd44780/cowgol.com": {
-      "bytes": 8747,
-      "sha256": "c08621bc037fc47e6927acdd3f36296af0464a2d5531f4728143a42c0ac9be62",
+      "bytes": 8727,
+      "sha256": "62b20a2cb5ea1bb1f2c3a48731ce425acb71e51eb0149e5c7efd1c1f5922d798",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -27649,7 +27750,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-hd44780/crispbasic.com": {
       "bytes": 12897,
@@ -27702,8 +27804,8 @@
       ]
     },
     "crisplib-z80-i2c-peripherals/cowgol.com": {
-      "bytes": 10685,
-      "sha256": "19a78d45a0b44cecc25f2193189a745339b9f593b6874ab82ad8d56a9aa745fb",
+      "bytes": 10721,
+      "sha256": "a8e5a8437f49e33cdd1726edba782f5acd1127397d3018f54fe5447dbc966d00",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -27711,7 +27813,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-i2c-peripherals/crispbasic.com": {
       "bytes": 16117,
@@ -27773,7 +27876,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-ina219/crispbasic.com": {
       "bytes": 11338,
@@ -27835,7 +27939,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-keypad/crispbasic.com": {
       "bytes": 10182,
@@ -27888,8 +27993,8 @@
       ]
     },
     "crisplib-z80-l293d/cowgol.com": {
-      "bytes": 4151,
-      "sha256": "9420b3b69ebd821bb2908c3de479a118270ae1af27a2eb29f2e869fc6115e5cf",
+      "bytes": 4157,
+      "sha256": "9fa716b4d75bb1eaaa1df352d06f43df346d8d3e68dff79e7b574596b682776b",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -27897,7 +28002,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-l293d/crispbasic.com": {
       "bytes": 15242,
@@ -27950,8 +28056,8 @@
       ]
     },
     "crisplib-z80-lcd20/cowgol.com": {
-      "bytes": 9555,
-      "sha256": "9cbc160880a10ce34f42d4033b13c431715a8658607151cb0aff26ab095ee739",
+      "bytes": 9535,
+      "sha256": "36a95918136298b727946ad9bd220522bfc4ba7b315fe74f35e200264a420a74",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -27959,7 +28065,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-lcd20/crispbasic.com": {
       "bytes": 13949,
@@ -28021,7 +28128,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-max7219/crispbasic.com": {
       "bytes": 15135,
@@ -28085,7 +28193,8 @@
           "circuit": "crisplib-z80-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-mcp3008-stop/crispbasic.com": {
       "bytes": 13570,
@@ -28150,7 +28259,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-mcp3008/crispbasic.com": {
       "bytes": 13616,
@@ -28203,8 +28313,8 @@
       ]
     },
     "crisplib-z80-mcp4725/cowgol.com": {
-      "bytes": 8343,
-      "sha256": "51488abec8c0cf599c7922c4d9fbf113ee0bc1139edd312bfb692dc1305ef1dd",
+      "bytes": 8323,
+      "sha256": "264a8d79a788ff4524b8b69e4e9655740a5fa082342a8d7f16e875c9cb64f921",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -28212,7 +28322,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-mcp4725/crispbasic.com": {
       "bytes": 12007,
@@ -28274,7 +28385,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-mpu6050/crispbasic.com": {
       "bytes": 11712,
@@ -28328,7 +28440,7 @@
     },
     "crisplib-z80-oled-text/cowgol.com": {
       "bytes": 11639,
-      "sha256": "d83df8bc2fa6e791bdb3c2fe6e3948badca4acc696f3d43085381ec1dfee72af",
+      "sha256": "c8fce5c4e0002afd852249c49812011795405468da1fffb4e5bf0115640771ca",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -28336,7 +28448,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-oled-text/crispbasic.com": {
       "bytes": 15394,
@@ -28400,7 +28513,8 @@
           "circuit": "crisplib-z80-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-pcf8574-stop/crispbasic.com": {
       "bytes": 11963,
@@ -28461,8 +28575,8 @@
       ]
     },
     "crisplib-z80-pcf8574/cowgol.com": {
-      "bytes": 8341,
-      "sha256": "f4ceaa1ff9bd31a526895c728e5309d73ff1b566ee484c30008a00ca2b21f3d5",
+      "bytes": 8321,
+      "sha256": "7799265bc242b9145097c13abe22056c29102141efb220aa7d9ff90f2ecb223c",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -28475,7 +28589,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-pcf8574/crispbasic.com": {
       "bytes": 12007,
@@ -28544,7 +28659,7 @@
     },
     "crisplib-z80-pwm-stop/cowgol.com": {
       "bytes": 4421,
-      "sha256": "b3af9393de108d5d7197ae0e572a873304bc984ce1fa017649da5a06efbbc0b5",
+      "sha256": "a0bdf6a74519f597f3c4e5f100de10e186ab7c3ea4785f9fe4824e6ad8d1556f",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -28552,7 +28667,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-pwm-stop/crispbasic.com": {
       "bytes": 8294,
@@ -28606,7 +28722,7 @@
     },
     "crisplib-z80-pwm/cowgol.com": {
       "bytes": 4277,
-      "sha256": "e03b9bab21e0b30720dd1f0bf9b4ff669f574050166475a29378ba373c38153f",
+      "sha256": "03995f38b0b586f166417be82d956bef2e714e17288e490643f1c2d98dc9a24c",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -28614,7 +28730,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-pwm/crispbasic.com": {
       "bytes": 7984,
@@ -28667,8 +28784,8 @@
       ]
     },
     "crisplib-z80-sensor-snapshots/cowgol.com": {
-      "bytes": 10496,
-      "sha256": "b9e5f9e9b40de300d09ac458d9f27dd1dda3843254b339c696932d0f5c213e2f",
+      "bytes": 10502,
+      "sha256": "7baac52ca1b1b02e083aba8155049a152e0c99474ca8316d37ced28ae3c7feac",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -28676,7 +28793,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-sensor-snapshots/crispbasic.com": {
       "bytes": 20117,
@@ -28740,7 +28858,8 @@
           "circuit": "crisplib-z80-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-servo-stop/crispbasic.com": {
       "bytes": 8421,
@@ -28797,7 +28916,7 @@
     },
     "crisplib-z80-servo/cowgol.com": {
       "bytes": 4434,
-      "sha256": "8b6ee925db27e511cf467447806b2403275574fa9b0b931aea0f7ce53c60beeb",
+      "sha256": "d4ab7ca417edf95290c39f112daed6a1af2b79da65de061909fb711d8064dba3",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -28805,7 +28924,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-servo/crispbasic.com": {
       "bytes": 8469,
@@ -28867,7 +28987,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-seven-segment/crispbasic.com": {
       "bytes": 12227,
@@ -28929,7 +29050,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-sgp30/crispbasic.com": {
       "bytes": 11233,
@@ -28983,7 +29105,7 @@
     },
     "crisplib-z80-sh1106-text/cowgol.com": {
       "bytes": 11645,
-      "sha256": "d099af455f3a7b8e4eea1bdcd3df17f8d757e25cc6e43e138ea0f7791f60fb84",
+      "sha256": "ba2afcc0fbdf0ee7a3a6641714a06e4cd7282319105399376b03a76cf993646e",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -28991,7 +29113,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-sh1106-text/crispbasic.com": {
       "bytes": 15396,
@@ -29053,7 +29176,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-shift-registers/crispbasic.com": {
       "bytes": 12108,
@@ -29106,8 +29230,8 @@
       ]
     },
     "crisplib-z80-spi-sensors/cowgol.com": {
-      "bytes": 11224,
-      "sha256": "fbd39a0150f8af8109563400d9d26de1c26227a9efa8b93ab5c95a29845b5841",
+      "bytes": 11836,
+      "sha256": "b61a9c1885cc43dd91e2d32585724d4d3615cde067a5141a20af0f09bdfbb272",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -29115,7 +29239,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-spi-sensors/crispbasic.com": {
       "bytes": 23498,
@@ -29179,7 +29304,8 @@
           "circuit": "crisplib-z80-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-ssd1306-stop/crispbasic.com": {
       "bytes": 14495,
@@ -29244,7 +29370,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-ssd1306/crispbasic.com": {
       "bytes": 14541,
@@ -29306,7 +29433,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-tcs34725/crispbasic.com": {
       "bytes": 11850,
@@ -29368,7 +29496,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-tmp36/crispbasic.com": {
       "bytes": 12548,
@@ -29430,7 +29559,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-cpm8080"
     },
     "crisplib-z80-veml7700/crispbasic.com": {
       "bytes": 11338,
