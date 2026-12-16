@@ -297,8 +297,8 @@ one runtime failure. These are bounded smoke checks.
 
 The full Linux run at `cb5be56b` passed **200 of 1,199 archived
 entries (16.7%)**, up from 170 in the previous December 15 full audit.
-Every source hash matched. All 170 earlier passes still complete the
-smoke run. Of the 200 passes, 95 changed their sampled display and 105
+Every source hash matched, and all 30 additions compiled with the pinned
+offline MakeCode engine. All 170 earlier passes still complete the smoke run. Of the 200 passes, 95 changed their sampled display and 105
 kept it static. The comparison flags one earlier pass whose sampled
 pixels changed. That project immediately calls `game.gameOver(true)`
 and still completes the smoke run. Its frame parity remains unverified.
