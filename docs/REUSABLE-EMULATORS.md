@@ -287,6 +287,12 @@ can be removed without rebooting, and the guest sees an empty drive.
 Reset cancels unfinished floppy I/O and keeps the current media.
 [Floppy eject and reset usage](https://github.com/CrispStrobe/bw-board/blob/b40a384387bca8a984d7028c953c13befc0907c4/packages/pc-emulator/README.md#browser-player)
 
+Version 0.13 adds **Write-protect floppy** to the boot form and **Change
+floppy** controls. The guest sees a write-protected disk for the selected
+mount, including after reset. The standalone CLI exposes the same option
+as `--floppy-read-only`.
+[Floppy write-protection usage](https://github.com/CrispStrobe/bw-board/blob/4d8334253ac4f3b15e3adb5c4c894684ecad23ba/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
