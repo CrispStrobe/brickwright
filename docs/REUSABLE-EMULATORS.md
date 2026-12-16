@@ -231,6 +231,12 @@ retry without overwriting unread input. A windowless WebKit probe verified
 full-buffer retry, pause, discard and reset. Brickwright pins the same revision.
 [COM1 input and test instructions](https://github.com/CrispStrobe/bw-board/blob/eda40ad5e3c12325eeb1c02f8f44b4b2d6aee385/packages/pc-emulator/README.md#browser-player)
 
+Version 0.4 adds relative PS/2 pointer input for VGA guests in the standalone
+player and Brickwright's Machines dialog. The browser probe verified guest
+motion, short clicks, and button release when focus left the player. A guest
+that has yet to enable the mouse can still receive keyboard input.
+[PS/2 player usage and tests](https://github.com/CrispStrobe/bw-board/blob/d49ad607ba27fb2fad9a2c45331bc66ed321f960/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
