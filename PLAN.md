@@ -150,8 +150,10 @@ Rules for this file (read before editing):
   *Evidence:* [Complete CrispBASIC build records for the three boards](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crispbasic-device-rebuilds-for-pico-and-microbit).
 - [x] Rebuild the 92 STM32F030 and STM32G030 CrispBASIC gallery images with the installed compiler. Replay GPIO, motor, display, sensor and Stop firmware, including the two shared I²C recovery circuits.
   *Evidence:* [STM32 build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crispbasic-device-rebuilds-for-stm32).
-- Rebuild the 92 CrispBASIC gallery images for Z80/CP/M and W65C22 on 65C02 with the installed compiler.
-  *Done when:* each image has a compiler revision and hash, the package preserves the per-example load address or ROM map, and matching wired device, Stop, and recovery replays pass.
+- [x] Rebuild the 92 CrispBASIC gallery images for Z80/CP/M and 65C02/W65C22 with the installed compiler. Record the compiler and binary hashes and verify the load maps and all 94 wired routes.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crispbasic-device-rebuilds-for-z80-and-65c02).
+- Rebuild the remaining Uno/Nano and STC89 CrispBASIC gallery images with the installed compiler.
+  *Done when:* all 92 existing images have provenance. Verify the 141 wired routes across Uno, Nano, and STC89, including Stop and recovery. Check the ATmega328P application flash and STC89C52RC code and RAM limits. Reconcile the [separately qualified two-panel MAX7219 example](https://github.com/CrispStrobe/brickwright/pull/2814) before counting additional routes.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.

@@ -3754,3 +3754,44 @@ node scripts/verify-crisplib-stm32-spi-devices.mjs stm32g030 mcp3008 /tmp/stm32-
 node scripts/verify-crisplib-native-stop.mjs stm32g030 servo crispbasic /tmp/stm32-servo/crispbasic.bin
 node scripts/verify-crisplib-i2c-recovery.mjs stm32f030 crispbasic /tmp/stm32-pcf8574/crispbasic.bin
 ```
+
+## Complete CrispBASIC device rebuilds for Z80 and 65C02
+
+Both targets use CrispLib `6c99651` and the installed CrispBASIC
+compiler `73240a9`. All 29 locked compiler files matched. The
+[build records](../scripts/data/crisplib-native-builds.json) give the
+SDK, compiler, build recipes, support tool versions, and SHA-256 for
+each gallery image. The Z80 `.COM` images were linked with ACK
+`9d377c8`. The Eater ROMs were linked with LLVM-MOS `a40207a`.
+
+| Board | Images | Wired gallery routes | Image size |
+| --- | ---: | ---: | ---: |
+| Z80 CP/M | 46 | 47 | 7,984–23,498 bytes |
+| Eater 65C02 with W65C22 | 46 | 47 | 32,768 bytes |
+
+The CP/M loader starts programs at `$0100`. All 46 images fit below
+the simulator's BDOS entry at `$FE00`. The wired fixtures use the latch
+at port `$40` and the input buffer at port `$41` when needed. The Eater
+images occupy `$8000–$FFFF` with reset vectors inside ROM. The benches
+decode the W65C22 at `$6000`. Forty-two Eater images matched the
+existing bytes. Four Eater images and all 46 Z80 images were replaced.
+
+The wired replays use bw-board `fd54331` and bw-circuit-ui `dc30669`.
+They check GPIO input and output, LED current and PWM, L293D motor
+direction and timing, servo pulses, shift registers, keypad, displays,
+and standalone and combined SPI and I²C devices. Eight continuous Stop
+cards on each board check release and restart. The two PCF8574 images
+also serve separate recovery schematics with held SCL and SDA. The Eater
+L293D verifier checks the actual gallery ROM decode, VIA Timer 1 ticks,
+and safe output release after a timer fault.
+
+For both L293D examples, the Code Editor's export was built from the
+ZIP's `build.sh`. The imported result matched the original source,
+schematic, and rebuilt gallery image byte for byte.
+
+```sh
+node scripts/verify-crisplib-motor-firmware.mjs z80-gallery /tmp/z80/l293d/crispbasic.com crispbasic
+node scripts/verify-crisplib-via-l293d.mjs eater /tmp/eater/l293d/crispbasic.rom
+node scripts/verify-crisplib-native-stop.mjs z80 servo crispbasic /tmp/z80/servo-stop/crispbasic.com
+node scripts/verify-crisplib-i2c-recovery.mjs eater6502 crispbasic /tmp/eater/pcf8574/crispbasic.rom
+```

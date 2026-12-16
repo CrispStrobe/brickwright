@@ -52,6 +52,43 @@
         "CrispLib/tools/build-atmega328p-ack-circuit.sh"
       ]
     },
+    "crispbasic-73240a9-cpm8080": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "6c99651b4d02c2863db0cf3c12fa2e7b28e27069"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/crispbasic",
+        "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+      },
+      "target": "cpm8080",
+      "recipes": [
+        "CrispLib/tools/build-z80-l293d.sh",
+        "CrispLib/tools/build-z80-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK CP/M": "9d377c85326fb50e0194d81d3a62c42b79a94cb2"
+      }
+    },
+    "crispbasic-73240a9-eater6502": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "6c99651b4d02c2863db0cf3c12fa2e7b28e27069"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/crispbasic",
+        "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+      },
+      "target": "eater6502",
+      "recipes": [
+        "CrispLib/tools/build-w65c22-l293d.sh",
+        "CrispLib/tools/build-w65c22-gpio-peripherals.sh",
+        "CrispLib/tools/build-w65c22-i2c-examples.sh"
+      ],
+      "supportTools": {
+        "llvm-mos": "a40207a371b60ff787ece46817d9c0f62eada719"
+      }
+    },
     "crispbasic-73240a9-microbit-v2": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -22597,7 +22634,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-74hc165/logo.bin": {
       "bytes": 32768,
@@ -22659,7 +22697,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-74hc595/logo.bin": {
       "bytes": 32768,
@@ -22724,7 +22763,8 @@
           "circuit": "crisplib-via-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-as5600-stop/logo.bin": {
       "bytes": 32768,
@@ -22788,7 +22828,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-as5600/logo.bin": {
       "bytes": 32768,
@@ -22850,7 +22891,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-at24c02/logo.bin": {
       "bytes": 32768,
@@ -22915,7 +22957,8 @@
           "circuit": "crisplib-via-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-bh1750-stop/logo.bin": {
       "bytes": 32768,
@@ -22979,7 +23022,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-bh1750/logo.bin": {
       "bytes": 32768,
@@ -23044,7 +23088,8 @@
           "circuit": "crisplib-via-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-bmp280-stop/logo.bin": {
       "bytes": 32768,
@@ -23108,7 +23153,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-bmp280/logo.bin": {
       "bytes": 32768,
@@ -23170,7 +23216,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-button-led/logo.bin": {
       "bytes": 32768,
@@ -23235,7 +23282,8 @@
           "circuit": "crisplib-via-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-ds3231-stop/logo.bin": {
       "bytes": 32768,
@@ -23299,7 +23347,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-ds3231/logo.bin": {
       "bytes": 32768,
@@ -23361,7 +23410,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-gpio-input/logo.bin": {
       "bytes": 32768,
@@ -23423,7 +23473,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-gpio-motor/logo.bin": {
       "bytes": 32768,
@@ -23485,7 +23536,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-gpio-output/logo.bin": {
       "bytes": 32768,
@@ -23547,7 +23599,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-gpio-peripherals/logo.bin": {
       "bytes": 32768,
@@ -23609,7 +23662,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-gpio/logo.bin": {
       "bytes": 32768,
@@ -23663,7 +23717,7 @@
     },
     "crisplib-via-hd44780/crispbasic.bin": {
       "bytes": 32768,
-      "sha256": "50431e08be8299daafd14434bbfd1ff42db382b80e9fd632a9b09d855632489f",
+      "sha256": "9a96b29db77f7c9b5d9800bf54776099dfa9ee81709168b55da559dc5d048033",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -23671,7 +23725,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-hd44780/logo.bin": {
       "bytes": 32768,
@@ -23725,7 +23780,7 @@
     },
     "crisplib-via-i2c-peripherals/crispbasic.bin": {
       "bytes": 32768,
-      "sha256": "93d6ca61a6bea588b8148ff49612548479b103375daa940ce6150ea949bd1856",
+      "sha256": "d2e7978e8e62968f35f305a2570d8823d3d69f2b62927e7b022f89ac362e8cf9",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -23733,7 +23788,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-i2c-peripherals/logo.bin": {
       "bytes": 32768,
@@ -23795,7 +23851,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-ina219/logo.bin": {
       "bytes": 32768,
@@ -23857,7 +23914,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-keypad/logo.bin": {
       "bytes": 32768,
@@ -23918,7 +23976,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-l293d/logo.bin": {
       "bytes": 32768,
@@ -23971,7 +24030,7 @@
     },
     "crisplib-via-lcd20/crispbasic.bin": {
       "bytes": 32768,
-      "sha256": "05debcd6d5ab364549594be480cb764aa5c1fc5566fb4962b367eab2bc469f13",
+      "sha256": "b4fecad2483bf2e0e77e0c5163f35808b34f99db903187e710f7e364e43b2c4b",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -23979,7 +24038,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-lcd20/logo.bin": {
       "bytes": 32768,
@@ -24041,7 +24101,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-max7219/logo.bin": {
       "bytes": 32768,
@@ -24106,7 +24167,8 @@
           "circuit": "crisplib-via-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-mcp3008-stop/logo.bin": {
       "bytes": 32768,
@@ -24170,7 +24232,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-mcp3008/logo.bin": {
       "bytes": 32768,
@@ -24232,7 +24295,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-mcp4725/logo.bin": {
       "bytes": 32768,
@@ -24294,7 +24358,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-mpu6050/logo.bin": {
       "bytes": 32768,
@@ -24356,7 +24421,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-oled-text/logo.bin": {
       "bytes": 32768,
@@ -24421,7 +24487,8 @@
           "circuit": "crisplib-via-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-pcf8574-stop/logo.bin": {
       "bytes": 32768,
@@ -24501,7 +24568,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-pcf8574/logo.bin": {
       "bytes": 32768,
@@ -24574,7 +24642,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-pwm-stop/logo.bin": {
       "bytes": 32768,
@@ -24636,7 +24705,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-pwm/logo.bin": {
       "bytes": 32768,
@@ -24698,7 +24768,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-sensor-snapshots/logo.bin": {
       "bytes": 32768,
@@ -24763,7 +24834,8 @@
           "circuit": "crisplib-via-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-servo-stop/logo.bin": {
       "bytes": 32768,
@@ -24827,7 +24899,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-servo/logo.bin": {
       "bytes": 32768,
@@ -24889,7 +24962,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-seven-segment/logo.bin": {
       "bytes": 32768,
@@ -24951,7 +25025,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-sgp30/logo.bin": {
       "bytes": 32768,
@@ -25013,7 +25088,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-sh1106-text/logo.bin": {
       "bytes": 32768,
@@ -25075,7 +25151,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-shift-registers/logo.bin": {
       "bytes": 32768,
@@ -25129,7 +25206,7 @@
     },
     "crisplib-via-spi-sensors/crispbasic.bin": {
       "bytes": 32768,
-      "sha256": "75374d3911a5da9c335dcd3ead9587bc03a00e094ee491ab584b40177b7df333",
+      "sha256": "b233b8a2aa857898e464cb6db36c1926b110b3c0458261c2d03d5480957211e1",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -25137,7 +25214,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-spi-sensors/logo.bin": {
       "bytes": 32768,
@@ -25202,7 +25280,8 @@
           "circuit": "crisplib-via-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-ssd1306-stop/logo.bin": {
       "bytes": 32768,
@@ -25266,7 +25345,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-ssd1306/logo.bin": {
       "bytes": 32768,
@@ -25328,7 +25408,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-tcs34725/logo.bin": {
       "bytes": 32768,
@@ -25390,7 +25471,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-tmp36/logo.bin": {
       "bytes": 32768,
@@ -25452,7 +25534,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-eater6502"
     },
     "crisplib-via-veml7700/logo.bin": {
       "bytes": 32768,
@@ -25505,7 +25588,7 @@
     },
     "crisplib-z80-74hc165/crispbasic.com": {
       "bytes": 11314,
-      "sha256": "c524a0c67898e0b807860825cdaa8ed9fba1b473c22c81593de817bf054f2631",
+      "sha256": "260521e89910429801f526654cd0fbd89b64a7fa6227814765410ffa9d9abb19",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -25513,7 +25596,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-74hc165/logo.com": {
       "bytes": 19816,
@@ -25565,7 +25649,7 @@
     },
     "crisplib-z80-74hc595/crispbasic.com": {
       "bytes": 11548,
-      "sha256": "f98acc07c8099820d48e5e34f35cde7f1623c5f80fdfda1308bafc5b902215da",
+      "sha256": "2d6ca5cd03df3c3435c1033746566708cba63fb35e552b4f9f04d0ad79b5ea96",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -25573,7 +25657,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-74hc595/logo.com": {
       "bytes": 21369,
@@ -25627,7 +25712,7 @@
     },
     "crisplib-z80-as5600-stop/crispbasic.com": {
       "bytes": 13423,
-      "sha256": "1eb5278c70c3fe2e50af5617b1c5a7289e6bcbd8e0c611f77704c77ea25803c1",
+      "sha256": "1b20748a317ff5828f30ed3602bfe3b35e93b857b7bdda46fcebca79a1682dfc",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -25636,7 +25721,8 @@
           "circuit": "crisplib-z80-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-as5600-stop/logo.com": {
       "bytes": 21721,
@@ -25690,7 +25776,7 @@
     },
     "crisplib-z80-as5600/crispbasic.com": {
       "bytes": 13469,
-      "sha256": "b2670a7946aab92b4425d8bf2b012b074bdc43b1e49b0a194abdcc9a8d5d2c3b",
+      "sha256": "4d5ebca020cf9bf5b3e23e61b24b17ce18b5c278ccf08a6893a49afedd2e3a70",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -25698,7 +25784,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-as5600/logo.com": {
       "bytes": 21715,
@@ -25749,8 +25836,8 @@
       ]
     },
     "crisplib-z80-at24c02/crispbasic.com": {
-      "bytes": 12179,
-      "sha256": "cf3f58268c2fd4bf5182eb2f2a592dac6f98579af2cc0cf738d68af644aa4110",
+      "bytes": 12159,
+      "sha256": "c14f3b8ed68a53ae685e956890223e395eafb5a3f2866f2c00ef6c58f26f4a3c",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -25758,7 +25845,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-at24c02/logo.com": {
       "bytes": 23530,
@@ -25812,7 +25900,7 @@
     },
     "crisplib-z80-bh1750-stop/crispbasic.com": {
       "bytes": 13819,
-      "sha256": "207766581dc2312e4675f847c47eb846af83facfc881a62fa30fb4fd7d374501",
+      "sha256": "b6654a2193006abbd124333ea7abd480eda45bb7f755752e218852ddaceaa430",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -25821,7 +25909,8 @@
           "circuit": "crisplib-z80-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-bh1750-stop/logo.com": {
       "bytes": 23140,
@@ -25875,7 +25964,7 @@
     },
     "crisplib-z80-bh1750/crispbasic.com": {
       "bytes": 13865,
-      "sha256": "994747a045427e4b43eb3c0bca35516f7b4ebb566b7a0490eb651e21bd320ca7",
+      "sha256": "e99400aadbabdcbae69092bacb34a34fcd7b058c465289d88bed6dd79a4d8a9c",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -25883,7 +25972,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-bh1750/logo.com": {
       "bytes": 23134,
@@ -25937,7 +26027,7 @@
     },
     "crisplib-z80-bmp280-stop/crispbasic.com": {
       "bytes": 12957,
-      "sha256": "1c585c7b58d393051b4b278ea278122b62775e7c72d6648677e750bc7917abb1",
+      "sha256": "8e21317fa0cc50147940364cf46cd54d751d43911ee0d79d46c2f5b64ca8c75e",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -25946,7 +26036,8 @@
           "circuit": "crisplib-z80-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-bmp280-stop/logo.com": {
       "bytes": 22703,
@@ -26000,7 +26091,7 @@
     },
     "crisplib-z80-bmp280/crispbasic.com": {
       "bytes": 13003,
-      "sha256": "934c71fbcbeaf7ac016a0db650401cd025e24229d47fe3ee10ac34fa4fa7e96b",
+      "sha256": "5ab2a9248a6a99f7842bbc84605ae27c9abc06bdffabc4b39e3e51557d5fc604",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26008,7 +26099,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-bmp280/logo.com": {
       "bytes": 22699,
@@ -26060,7 +26152,7 @@
     },
     "crisplib-z80-button-led/crispbasic.com": {
       "bytes": 9946,
-      "sha256": "5a791d3d3f8f80aaf1dca59d5740feb35632557a6c7dd4cd00a03b986f0418a8",
+      "sha256": "bfe71d06344ff2086bdfedf8a2850d992e2e830ca9bf80c8ca62d6f5b9f54725",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26068,7 +26160,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-button-led/logo.com": {
       "bytes": 21858,
@@ -26122,7 +26215,7 @@
     },
     "crisplib-z80-ds3231-stop/crispbasic.com": {
       "bytes": 12135,
-      "sha256": "c17b13a547a2bac21549d6c50eee208b6a63e9f33bcc943537fe2decf045da4d",
+      "sha256": "29b0039d559b3356d0c01cbb462a76fe88da70c8dfb252e96376081bd7d1ed18",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26131,7 +26224,8 @@
           "circuit": "crisplib-z80-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-ds3231-stop/logo.com": {
       "bytes": 20746,
@@ -26184,8 +26278,8 @@
       ]
     },
     "crisplib-z80-ds3231/crispbasic.com": {
-      "bytes": 12199,
-      "sha256": "550f9c4fa4ab91c4983366792eb7a9ff346c9d798e3d906283a8b402d9a32e1c",
+      "bytes": 12179,
+      "sha256": "b92536714f4f71087c5f8d49799d119dbaa2dc3660148b45905b77fc0aeb533c",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26193,7 +26287,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-ds3231/logo.com": {
       "bytes": 20760,
@@ -26245,7 +26340,7 @@
     },
     "crisplib-z80-gpio-input/crispbasic.com": {
       "bytes": 8888,
-      "sha256": "64436e92d1c1eaa75b795508e25c82572e7b529cdd0acb069929f62fd9d35320",
+      "sha256": "10fe14e970e55a8ca806311dbf45859202b30713d8cc3d93f483d2567a18e822",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26253,7 +26348,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-gpio-input/logo.com": {
       "bytes": 17585,
@@ -26305,7 +26401,7 @@
     },
     "crisplib-z80-gpio-motor/crispbasic.com": {
       "bytes": 13452,
-      "sha256": "824a4e4cf3e55eeb2cd6934157de799c567104637c547d2c617ebd484fcb67b0",
+      "sha256": "1a18b6765323efacc8c929e844282fe47b7d2e2d802e3562d8e3c2f8e13528a1",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26313,7 +26409,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-gpio-motor/logo.com": {
       "bytes": 34969,
@@ -26365,7 +26462,7 @@
     },
     "crisplib-z80-gpio-output/crispbasic.com": {
       "bytes": 8458,
-      "sha256": "fb48255c26aa5e3beb22846cf014deed9eb4933efe36a36ae3346fe4a1cea133",
+      "sha256": "adb4b8fdd4f4973b59c96d681cc48a5fe91776a7c2f26cc96f9a1fc642a7a4aa",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26373,7 +26470,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-gpio-output/logo.com": {
       "bytes": 17755,
@@ -26425,7 +26523,7 @@
     },
     "crisplib-z80-gpio-peripherals/crispbasic.com": {
       "bytes": 13397,
-      "sha256": "c22f52ffc2a2322eb89392cc8c11f27984bf64104c0c4ea831de7bf3425b57f4",
+      "sha256": "0a6a9bd5a7760a3823fb2aef068530c5b6554c9d1f65bbc78d22e809373fe84d",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26433,7 +26531,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-gpio-peripherals/logo.com": {
       "bytes": 39331,
@@ -26485,7 +26584,7 @@
     },
     "crisplib-z80-gpio/crispbasic.com": {
       "bytes": 9992,
-      "sha256": "c1b6488a1e6e6473360ca4c4d4c49f3b88cf45af3d8fdfa27df97e44d03f1c58",
+      "sha256": "6013d772875be0b97797d0798268d8d57dffc56c439f063824c2d2eb30c4cbdc",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26493,7 +26592,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-gpio/logo.com": {
       "bytes": 21852,
@@ -26544,8 +26644,8 @@
       ]
     },
     "crisplib-z80-hd44780/crispbasic.com": {
-      "bytes": 12917,
-      "sha256": "4bdc7d60e41442f41f38fcee3a07a5dce466b6e3abe9717ed25fc91c043468f3",
+      "bytes": 12897,
+      "sha256": "49cc316e6629371b7e708501db430982365af67a0c7a8a907f6f1d0a0885340f",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26553,7 +26653,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-hd44780/logo.com": {
       "bytes": 24935,
@@ -26604,8 +26705,8 @@
       ]
     },
     "crisplib-z80-i2c-peripherals/crispbasic.com": {
-      "bytes": 16049,
-      "sha256": "87be75ffbd88f519aaf376cd306127dc647746f222fb1d47137fc7e419d435ba",
+      "bytes": 16117,
+      "sha256": "8c8bf9098b4a2890e5dbc070769b7f9fbd9e9db11e0da9de1aa573c0d08e8195",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26613,7 +26714,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-i2c-peripherals/logo.com": {
       "bytes": 44948,
@@ -26665,7 +26767,7 @@
     },
     "crisplib-z80-ina219/crispbasic.com": {
       "bytes": 11338,
-      "sha256": "864fd6ab603bef924f0b1f63354730fc94829a1deba95205b8d79685cd997a57",
+      "sha256": "5ffd24624afcd004e3861f0095f54a4e7163c54a6f817fa396b0b1560a97e59c",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26673,7 +26775,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-ina219/logo.com": {
       "bytes": 24714,
@@ -26725,7 +26828,7 @@
     },
     "crisplib-z80-keypad/crispbasic.com": {
       "bytes": 10182,
-      "sha256": "3dc4e8ef88ab20b3cfa1c8bbad317eb1e97fadc0e0d590708f861e93aa0cfa4c",
+      "sha256": "17a91e5c1c41d8137a810e11e49dd0740dfbaf253bfa07abc32ffe7ae5cde294",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26733,7 +26836,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-keypad/logo.com": {
       "bytes": 19753,
@@ -26784,8 +26888,8 @@
       ]
     },
     "crisplib-z80-l293d/crispbasic.com": {
-      "bytes": 14268,
-      "sha256": "71aec8dfde2e5c7aec6f616061099767293dc3dca26bc5719333ab5718afbe6f",
+      "bytes": 15242,
+      "sha256": "45efcf09591ad2c4934eaa48022f732502ff997c64fb24bc3ef522574f18a5b5",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26793,7 +26897,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-l293d/logo.com": {
       "bytes": 21738,
@@ -26844,8 +26949,8 @@
       ]
     },
     "crisplib-z80-lcd20/crispbasic.com": {
-      "bytes": 13969,
-      "sha256": "3799d2a03a5a9a2ae27b8062dd513d083fefd6316662cb7358cbf327ca1ae2e6",
+      "bytes": 13949,
+      "sha256": "0f47b7f55cab95ff9472397d325411e21863dd53890b51f84200ae8f452b96b4",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26853,7 +26958,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-lcd20/logo.com": {
       "bytes": 30045,
@@ -26905,7 +27011,7 @@
     },
     "crisplib-z80-max7219/crispbasic.com": {
       "bytes": 15135,
-      "sha256": "49b8090b25d4c5a902e12637a236357286e32506266b4248b40b13a3b0f11029",
+      "sha256": "18544be74fddc43782ebfdadd6250b9f89b579cd76517508bd596d66eb8190e2",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26913,7 +27019,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-max7219/logo.com": {
       "bytes": 26496,
@@ -26967,7 +27074,7 @@
     },
     "crisplib-z80-mcp3008-stop/crispbasic.com": {
       "bytes": 13570,
-      "sha256": "ab49672335fdf6b51cbcda931d71522b456c66312cba664979d8f8a84fdbc954",
+      "sha256": "ef16482d875b7477abc15b5df8fd4df5569eb249b0780cf061138e9edab0f12b",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -26976,7 +27083,8 @@
           "circuit": "crisplib-z80-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-mcp3008-stop/logo.com": {
       "bytes": 22141,
@@ -27030,7 +27138,7 @@
     },
     "crisplib-z80-mcp3008/crispbasic.com": {
       "bytes": 13616,
-      "sha256": "07e62082ae2ab5855edfa9708d330800c5f5962598ac34dc27ff6f01afffd150",
+      "sha256": "a1210331303ef854a3166f1523a8ad6a970d9db0b03ea9b0d36baded62e4c089",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27038,7 +27146,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-mcp3008/logo.com": {
       "bytes": 22135,
@@ -27089,8 +27198,8 @@
       ]
     },
     "crisplib-z80-mcp4725/crispbasic.com": {
-      "bytes": 12027,
-      "sha256": "8abfb4cc21d1f51e726a3ae6eff382627e474a7672ca81e147e983829bab005f",
+      "bytes": 12007,
+      "sha256": "753f9a2c1f77e82b29192c0e6d358a45b29083deb5f2dfcc3158bccb47e33f3a",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27098,7 +27207,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-mcp4725/logo.com": {
       "bytes": 20013,
@@ -27150,7 +27260,7 @@
     },
     "crisplib-z80-mpu6050/crispbasic.com": {
       "bytes": 11712,
-      "sha256": "46c008e49364a102e2fad15b558d16da7ee993087a47e3c4e7e0042592f0bebe",
+      "sha256": "06a58b37c9ee9891f37db92acfea319997f4821c83daab0cc774e725d4f11c99",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27158,7 +27268,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-mpu6050/logo.com": {
       "bytes": 26208,
@@ -27210,7 +27321,7 @@
     },
     "crisplib-z80-oled-text/crispbasic.com": {
       "bytes": 15394,
-      "sha256": "397b0e5cbaab62448a8eaf2cc870fc15e447b983f0f8eee98c45e0052d31ad02",
+      "sha256": "0c469c2606cdc25037f6c609af023c0a3adc9f01026bcb62b7fa6f5b540bff26",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27218,7 +27329,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-oled-text/logo.com": {
       "bytes": 28041,
@@ -27272,7 +27384,7 @@
     },
     "crisplib-z80-pcf8574-stop/crispbasic.com": {
       "bytes": 11963,
-      "sha256": "81822f20b94f96404a8fb4dad3f93e967debda25ee2571837c439a0bae11c8e7",
+      "sha256": "ef46b73b088d3b3e8c6239aad2e045cc877d3eca418a8254949fb44ba87cf54a",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27281,7 +27393,8 @@
           "circuit": "crisplib-z80-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-pcf8574-stop/logo.com": {
       "bytes": 20013,
@@ -27344,8 +27457,8 @@
       ]
     },
     "crisplib-z80-pcf8574/crispbasic.com": {
-      "bytes": 12027,
-      "sha256": "884625db4d364f548057a1c2e90314bd84460d216492c3053430e340ca372773",
+      "bytes": 12007,
+      "sha256": "33043fb9630f0365b4dce65e7b2cfebc24d5712b10f184069bf81f9dedbf2b53",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27358,7 +27471,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-pcf8574/logo.com": {
       "bytes": 20025,
@@ -27420,7 +27534,7 @@
     },
     "crisplib-z80-pwm-stop/crispbasic.com": {
       "bytes": 8294,
-      "sha256": "4e8df4b2fa76f84c2622e6b913614c80aa1f640bd70e4b2f6bab085039937a44",
+      "sha256": "8ac60cd35b6f66618be32240769e3b617f5c65fcbe7bf6ac65928ee6e106f2d0",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27428,7 +27542,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-pwm-stop/logo.com": {
       "bytes": 17929,
@@ -27480,7 +27595,7 @@
     },
     "crisplib-z80-pwm/crispbasic.com": {
       "bytes": 7984,
-      "sha256": "1f63777ea192294e2e2bdcef8ccc44c105ccce62de13df9919f956dbece77d73",
+      "sha256": "a8c5ece509f95a5530cd905540aa7e1a03cf94a98e188f28231ff01bf3f47397",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27488,7 +27603,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-pwm/logo.com": {
       "bytes": 15977,
@@ -27539,8 +27655,8 @@
       ]
     },
     "crisplib-z80-sensor-snapshots/crispbasic.com": {
-      "bytes": 20111,
-      "sha256": "59a47dfe75f3fcf6f8369cde466b3d3a14382ea550ca4537eef55759e3634692",
+      "bytes": 20117,
+      "sha256": "5910b2addd1fb63651f9666731daa73e34bc017956119fc5b0f790442565ec5a",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27548,7 +27664,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-sensor-snapshots/logo.com": {
       "bytes": 52646,
@@ -27602,7 +27719,7 @@
     },
     "crisplib-z80-servo-stop/crispbasic.com": {
       "bytes": 8421,
-      "sha256": "31f21f0a5bf0bde9a8140ef43f96723eaf4499fff9550864a719d6fc66374590",
+      "sha256": "b7c697625c27d64fec17d1ae6ede53152e8dc9c76087680ac087564c398477bf",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27611,7 +27728,8 @@
           "circuit": "crisplib-z80-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-servo-stop/logo.com": {
       "bytes": 16031,
@@ -27665,7 +27783,7 @@
     },
     "crisplib-z80-servo/crispbasic.com": {
       "bytes": 8469,
-      "sha256": "25ed787470ba9c3aaf56d16ce16de6f80e47e2574ce7606e1a099e7177a32ede",
+      "sha256": "ffa52da8aca43cb90d845b49adfabaea682f8a998271a6296bad2ded3b96b799",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27673,7 +27791,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-servo/logo.com": {
       "bytes": 16027,
@@ -27725,7 +27844,7 @@
     },
     "crisplib-z80-seven-segment/crispbasic.com": {
       "bytes": 12227,
-      "sha256": "97c80dd785fb7ab05c859d750d5d98e14fa85c109070bb09dd305aeb94f0cef5",
+      "sha256": "fa0db37727832d945d157de53d1f04f1ab347ed00d298e9d498e0d28c26cdc99",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27733,7 +27852,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-seven-segment/logo.com": {
       "bytes": 26755,
@@ -27785,7 +27905,7 @@
     },
     "crisplib-z80-sgp30/crispbasic.com": {
       "bytes": 11233,
-      "sha256": "587a79f5878a276e574bfab656062a3fe07ddfacc38e101a3383f89899f7311e",
+      "sha256": "dcea91ff86c4ba74bcedc8f33dcdd4a61abfcf681cb9dd1b6a72336a50a498b8",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27793,7 +27913,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-sgp30/logo.com": {
       "bytes": 22070,
@@ -27845,7 +27966,7 @@
     },
     "crisplib-z80-sh1106-text/crispbasic.com": {
       "bytes": 15396,
-      "sha256": "791974e3858c13589f977034208d05f369095f663ac725f544500ba8eadf4789",
+      "sha256": "b26b81c2dd58fc92af8a2d876d8127f133c01a3c11b0f50586ec579e70e12d24",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27853,7 +27974,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-sh1106-text/logo.com": {
       "bytes": 28158,
@@ -27905,7 +28027,7 @@
     },
     "crisplib-z80-shift-registers/crispbasic.com": {
       "bytes": 12108,
-      "sha256": "490f6b7a9cf39ce5aacf07d1cba703d05becc0f70f5847e42a48b7bac14d4b46",
+      "sha256": "ad51aac09e639d156cc1b340199ef072b0625c51bff994051a3d75fd4052456e",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27913,7 +28035,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-shift-registers/logo.com": {
       "bytes": 32577,
@@ -27964,8 +28087,8 @@
       ]
     },
     "crisplib-z80-spi-sensors/crispbasic.com": {
-      "bytes": 22886,
-      "sha256": "65f11324902e32af4218e6819f2705fd3ca1c600cf2cfba3ffab7b9477913fe4",
+      "bytes": 23498,
+      "sha256": "be7eb79c536e005dcd1e44c061cef00250ec5eacf04b9fa571b7a2372ea597bd",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -27973,7 +28096,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-spi-sensors/logo.com": {
       "bytes": 39153,
@@ -28027,7 +28151,7 @@
     },
     "crisplib-z80-ssd1306-stop/crispbasic.com": {
       "bytes": 14495,
-      "sha256": "f3d7e047ef125a7943626fda9f1fee9038ba8b4bb1ae859155980919ce07fb4d",
+      "sha256": "5e71b996da414f11f228a7a9dff4a9b50bb6aabf6c18c18f99eb8fa70db9187d",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -28036,7 +28160,8 @@
           "circuit": "crisplib-z80-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-ssd1306-stop/logo.com": {
       "bytes": 28377,
@@ -28090,7 +28215,7 @@
     },
     "crisplib-z80-ssd1306/crispbasic.com": {
       "bytes": 14541,
-      "sha256": "25f7a2246e2fcee4669eaaa4fa423b4ccb070a4adf11265af0e453e9c1bedc48",
+      "sha256": "d20410a30e9dfa6877dca29c377648ac41dd6c328356ff66cf25ced9495b976f",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -28098,7 +28223,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-ssd1306/logo.com": {
       "bytes": 28371,
@@ -28150,7 +28276,7 @@
     },
     "crisplib-z80-tcs34725/crispbasic.com": {
       "bytes": 11850,
-      "sha256": "1c5fa8117fbb10658b1d8e2a5790c5e519facc80603c6dd3f7e3358b0dd96038",
+      "sha256": "8103730e1ca5fb8230b178e0c89ce957724fd809c500c12d4219ddfd99a7ab56",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -28158,7 +28284,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-tcs34725/logo.com": {
       "bytes": 26336,
@@ -28210,7 +28337,7 @@
     },
     "crisplib-z80-tmp36/crispbasic.com": {
       "bytes": 12548,
-      "sha256": "9a0d2f087d26892348998b06c8f312c427fa6964396f72ae9f6ba7937dc554a0",
+      "sha256": "5648e99e9b5adae783c493a61eb683d41a47d25a223d83933c2344b61b69c949",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -28218,7 +28345,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-tmp36/logo.com": {
       "bytes": 23623,
@@ -28270,7 +28398,7 @@
     },
     "crisplib-z80-veml7700/crispbasic.com": {
       "bytes": 11338,
-      "sha256": "749adc0c93bfdad3d87511da8b26c3b82c5f940f5a90154f27ea27b1ead2c84d",
+      "sha256": "e286b193d223e85b243733ad393c5b98ddfdef2a6b8bc26544f49273d940c43f",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -28278,7 +28406,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-cpm8080"
     },
     "crisplib-z80-veml7700/logo.com": {
       "bytes": 24736,
