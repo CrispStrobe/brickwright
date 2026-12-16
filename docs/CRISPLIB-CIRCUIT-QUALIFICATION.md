@@ -3467,3 +3467,25 @@ and bw-circuit-ui
 node scripts/verify-crisplib-native-stop.mjs eater6502 pcf8574 ack-basic
 node scripts/verify-crisplib-native-stop.mjs z80 servo ack-pascal
 ```
+
+## Native gallery package inventory
+
+The Circuit package carries a separate
+[`native-gallery.json`](../overlay/scratch-gui/static/ack-circuit/native-gallery.json)
+inventory. Its image and circuit keys resolve under `examples/` in an
+installed build. Each image record contains its byte count, SHA-256, and
+the gallery routes that use it. A route names its board and schematic and
+includes the firmware chip, machine preset, and restart flag where the
+catalog supplies them. The package manifest supplies the installed SDK,
+compiler, and simulator revisions.
+
+This inventory covers 2,070 firmware images, 382 schematic files, and
+2,350 board-and-example routes, including all 400 native Stop choices.
+Native compiler build receipts are tracked separately for rebuilt images.
+
+Run `node scripts/package-crisplib-circuit.mjs --check` to verify the
+record against the catalog and payload bytes. After an intentional
+catalog or payload update, run the same command with `--record`, then
+commit both manifests. The catalog test exercises shared firmware on
+two board choices, separate circuit checksums, and a same-size firmware
+change.

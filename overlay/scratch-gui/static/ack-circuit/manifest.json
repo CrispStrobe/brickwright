@@ -103,6 +103,11 @@
       "sha256": "ff0ea13882d68c5f9913e3e3781c657458e67ec1530d8a12dcfbaa21b7b3208f"
     },
     {
+      "path": "native-gallery.json",
+      "bytes": 893299,
+      "sha256": "73eb865335e1def1afc222e71eed5efcaab21d9d8ac04041cd8e576a9e64aa20"
+    },
+    {
       "path": "provider.json",
       "bytes": 114236,
       "sha256": "8dade0f372997c68fd01b85a0d69659befad6e4f55be203e39048f0be7de8235"
@@ -125,7 +130,7 @@
   ],
   "sources": {
     "crisplib": {
-      "revision": "d3040223edfa8c096414e549bdb9fdd0a68db01c",
+      "revision": "b455807a28d33d084d0bdd01253365a568aa7f46",
       "license": "MIT"
     },
     "ackInterpreter": {

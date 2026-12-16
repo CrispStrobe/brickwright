@@ -138,8 +138,8 @@ Rules for this file (read before editing):
 
 - Publish the micro:bit V2 Circuit gallery on the qualified LabWired pin; open all five mixed-bus cards on a combined release deployment.
   *Done when:* each card shows `BUS OK` and drives MAX7219 and SSD1306 on the served revision.
-- Make the package record board, compiler, CrispLib and image revisions; reconcile open Circuit PRs (ACK #324, CrispLogo #88) in dependency order.
-  *Done when:* the inventory lists the four revisions and `vendor-pins.json` resolves to published commits.
+- Adopt the merged ACK AVR and CrispLogo MCS-51 compilers, and record the native build toolchain for each rebuilt image.
+  *Done when:* the pinned toolchains rebuild their existing firmware, the same wired device checks pass, and the per-image build receipts name published revisions.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.

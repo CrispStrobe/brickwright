@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {join, posix} from 'node:path';
+import {circuitGalleryExample, resolveExampleBench} from '../../overlay/scratch-gui/src/lib/example-bench.js';
+
+export async function crispLibNativeInventory(directory) {
+    const index = JSON.parse(await readFile(join(directory, 'index.json'), 'utf8'));
+    const images = new Map();
+    const circuits = new Map();
+    const routes = new Set();
+
+    async function addAsset(assets, path) {
+        assert.ok(typeof path === 'string' && !path.includes('\\') && !posix.isAbsolute(path) &&
+            !path.split('/').some(part => !part || part === '.' || part === '..'),
+        `Invalid Circuit gallery asset path: ${path}`);
+        if (!assets.has(path)) {
+            const data = await readFile(join(directory, path));
+            assert.ok(data.length, `Empty Circuit gallery asset: ${path}`);
+            assets.set(path, {bytes: data.length, sha256: createHash('sha256').update(data).digest('hex')});
+        }
+        return assets.get(path);
+    }
+
+    for (const row of index) {
+        if (!row.id.startsWith('crisplib-') || !row.files?.rom) continue;
+        const example = circuitGalleryExample(row);
+        assert.ok(example?.targets?.length, `No Circuit gallery targets for ${row.id}`);
+        const image = await addAsset(images, example.files.rom);
+        image.routes ??= [];
+        for (const board of example.targets) {
+            const {path, error} = resolveExampleBench(example, board);
+            assert.ok(path, error || `No circuit for ${example.id} on ${board}`);
+            const route = `${example.id}/${board}`;
+            assert.ok(!routes.has(route), `Duplicate Circuit gallery route: ${route}`);
+            routes.add(route);
+            await addAsset(circuits, path);
+            image.routes.push({example: example.id, board, circuit: path,
+                ...(example.firmwareChip && {firmwareChip: example.firmwareChip}),
+                ...(example.machinePreset && {machinePreset: example.machinePreset}),
+                ...(example.restartCircuitOnStart && {restartCircuitOnStart: true})});
+        }
+    }
+
+    return {
+        schemaVersion: 1,
+        assetBase: '../../examples/',
+        installedSources: 'manifest.json#/sources',
+        images: Object.fromEntries([...images].sort()),
+        circuits: Object.fromEntries([...circuits].sort())
+    };
+}

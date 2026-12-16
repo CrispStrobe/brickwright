@@ -2,7 +2,9 @@ import {requestExampleHandoff} from '../overlay/scratch-gui/src/lib/example-benc
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {parseUF2, FLASH_BASE} from 'bw-board/uf2.js';
 import {codeExampleStage, crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {codeExampleSurfaces, groupCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-library.js';
@@ -12,9 +14,44 @@ import {validate8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.j
 import {circuitExamplesWithArtwork} from '../overlay/scratch-gui/src/lib/gallery-artwork.js';
 import {crispLibExampleGallery, resolveCrispLibGalleryChoice} from '../overlay/scratch-gui/src/lib/crisplib-example-gallery.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {crispLibNativeInventory} from '../scripts/lib/crisplib-native-inventory.mjs';
 
 import {crispBasicBenchSource} from '../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
 import {withCrispBasicCircuitLibraries} from '../overlay/scratch-gui/src/lib/crisplib-basic-library.js';
+
+test('native inventory tracks shared firmware, per-board wiring, and byte changes', async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'crisplib-native-inventory-'));
+    t.after(() => rm(dir, {recursive: true, force: true}));
+    await mkdir(join(dir, 'blink'));
+    const rom = 'blink/ack-basic.hex';
+    const uno = 'blink/uno.json';
+    const nano = 'blink/nano.json';
+    const row = {
+        id: 'crisplib-avr-blink-ack-basic', authored: 'arduino-uno', firmwareChip: 'atmega328p',
+        devices: ['arduino-uno', 'arduino-nano'], benches: {'arduino-uno': uno, 'arduino-nano': nano},
+        files: {rom, circuit: uno}, restartCircuitOnStart: true
+    };
+    await Promise.all([
+        writeFile(join(dir, 'index.json'), JSON.stringify([row])),
+        writeFile(join(dir, rom), 'firmware A'),
+        writeFile(join(dir, uno), '{"parts":[]}'),
+        writeFile(join(dir, nano), '{"parts":[{}]}')
+    ]);
+
+    const first = await crispLibNativeInventory(dir);
+    assert.deepEqual(Object.keys(first.images), [rom]);
+    assert.deepEqual(first.images[rom].routes.map(({board, circuit, restartCircuitOnStart}) =>
+        [board, circuit, restartCircuitOnStart]), [['arduino-uno', uno, true], ['arduino-nano', nano, true]]);
+    assert.notEqual(first.circuits[uno].sha256, first.circuits[nano].sha256);
+    await writeFile(join(dir, rom), 'firmware B');
+    const changed = await crispLibNativeInventory(dir);
+    assert.equal(first.images[rom].bytes, changed.images[rom].bytes);
+    assert.notEqual(first.images[rom].sha256, changed.images[rom].sha256);
+    assert.deepEqual(first.circuits, changed.circuits);
+
+    await writeFile(join(dir, 'index.json'), JSON.stringify([{...row, files: {...row.files, rom: '../outside.hex'}}]));
+    await assert.rejects(crispLibNativeInventory(dir), /Invalid Circuit gallery asset path/);
+});
 
 test('named CrispBASIC display and servo Stop examples keep the last output visible', () => {
     for (const bench of ['ssd1306', 'servo']) {

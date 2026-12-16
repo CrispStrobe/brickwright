@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFile, readdir, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {crispLibNativeInventory} from './lib/crisplib-native-inventory.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const gui = join(root, 'overlay/scratch-gui');
@@ -14,6 +15,13 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const [action, sdkPath] = process.argv.slice(2);
 assert.ok(['--stage-sdk', '--check', '--record'].includes(action) &&
     (action !== '--stage-sdk' || sdkPath), 'Use --stage-sdk PATH, --record or --check [PATH]');
+
+const inventoryPath = join(bundle, 'native-gallery.json');
+const inventory = json(await crispLibNativeInventory(join(gui, 'native-examples')));
+if (action === '--check') {
+    assert.ok(await readFile(inventoryPath, 'utf8') === inventory,
+        'Stale CrispLib native gallery inventory. Run node scripts/package-crisplib-circuit.mjs --record.');
+}
 
 if (sdkPath) {
     const read = name => readFile(resolve(sdkPath, name), 'utf8');
@@ -115,6 +123,8 @@ if (sdkPath) {
         else await writeFile(path, content);
     }
 }
+
+if (action !== '--check') await writeFile(inventoryPath, inventory);
 
 const entries = await readdir(bundle, {recursive: true, withFileTypes: true});
 assert.ok(entries.every(entry => entry.isDirectory() || entry.isFile()), 'Only regular Circuit package files are allowed');
