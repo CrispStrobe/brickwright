@@ -359,6 +359,11 @@ retain their device behavior. The 16-bit VGA-profile register loop ran
 about 20% faster in the local interpreter benchmark.
 [Portable 386 interpreter measurements](https://github.com/CrispStrobe/bw-board/blob/9d84c08608bde8a2b8b6c414523fada0adb13efb/docs/PORTABLE-386-PC-RUNNER.md#interpreter-rom-and-ram-read-throughput)
 
+Version 0.26 invalidates cached WASM decode misses when the guest writes
+to the corresponding code page. CPU stores and native string copies both
+allow replacement instructions to enter WASM on the next visit.
+[Portable 386 code replacement and measurements](https://github.com/CrispStrobe/bw-board/blob/9df4f717f869ee72a7f8e85d4a31f9a9508f1f24/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
