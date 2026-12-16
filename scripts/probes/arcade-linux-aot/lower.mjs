@@ -329,28 +329,55 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const music = arcadeMusic(ts, {name, call, integer, refuse}, projectFiles);
     const blocksOnMusic = node => ts.isCallExpression(node) && music.waits(node);
     const waitsInTileHandler = node => isDialog(node) || isPause(node) || isPauseUntil(node) || blocksOnMusic(node);
+    const procedureBodies = new Map(file.statements.filter(statement =>
+        ts.isFunctionDeclaration(statement) && statement.name && statement.body)
+        .map(statement => [statement.name.text, statement.body]));
+    const procedureEffect = new Map();
+    const activeProcedures = new Set();
+    function analyzeProcedure (id, node) {
+        if (activeProcedures.has(id)) refuse(node, 'Arcade procedures cannot call themselves directly or through another procedure.');
+        if (procedureEffect.has(id)) return procedureEffect.get(id);
+        activeProcedures.add(id);
+        const effects = {moves: false, waits: false};
+        function visit (child) {
+            if (isExplicitMove(child)) effects.moves = true;
+            if (waitsInTileHandler(child)) effects.waits = true;
+            if (ts.isCallExpression(child) && ts.isIdentifier(child.expression)) {
+                const callee = child.expression.text;
+                if (procedureBodies.has(callee)) {
+                    const nested = analyzeProcedure(callee, child);
+                    effects.moves ||= nested.moves;
+                    effects.waits ||= nested.waits;
+                }
+            }
+            ts.forEachChild(child, visit);
+        }
+        visit(procedureBodies.get(id));
+        activeProcedures.delete(id);
+        // Insert after visiting callees so their C definitions precede calls.
+        procedureEffect.set(id, effects);
+        return effects;
+    }
+    for (const id of procedureBodies.keys()) analyzeProcedure(id, procedureBodies.get(id));
+    const nestedProcedureWait = node => ts.isCallExpression(node) && procedureEffect.get(name(node.expression))?.waits;
     const firstWaitingTileHandler = file.statements.find(statement => {
         if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) return false;
         const form = statement.expression;
         const callback = form.arguments[2];
         return name(form.expression) === 'scene.onOverlapTile' && callback &&
             (ts.isFunctionExpression(callback) || ts.isArrowFunction(callback)) && ts.isBlock(callback.body) &&
-            containsOperation(callback.body, waitsInTileHandler);
+            containsOperation(callback.body, node => waitsInTileHandler(node) || nestedProcedureWait(node));
     });
     const tileWaits = Boolean(firstWaitingTileHandler);
-    const startupProcedures = new Map(file.statements.filter(statement =>
-        ts.isFunctionDeclaration(statement) && statement.name && statement.body)
-        .map(statement => [statement.name.text, statement.body]));
-    const startupProcedure = node => ts.isCallExpression(node) && startupProcedures.get(name(node.expression));
+    const startupProcedure = node => ts.isCallExpression(node) && procedureBodies.has(name(node.expression));
     const afterTileRegistration = statement => firstWaitingTileHandler && statement.pos > firstWaitingTileHandler.pos;
     const isStartupMove = (statement, form) => afterTileRegistration(statement) && isExplicitMove(form);
     const startupMotion = node => {
         if (isExplicitMove(node)) return true;
-        const procedure = startupProcedure(node);
-        return procedure && containsOperation(procedure, isExplicitMove);
+        return startupProcedure(node) && procedureEffect.get(name(node.expression)).moves;
     };
     const usesStartupControl = statement => isLoop(statement) || ts.isIfStatement(statement);
-    const startupWait = node => isPause(node) || isPauseUntil(node) || isDialog(node) || blocksOnMusic(node);
+    const startupWait = node => waitsInTileHandler(node) || nestedProcedureWait(node);
     const startupMaySuspend = file.statements.some(statement => {
         if (usesStartupControl(statement)) {
             return containsOperation(statement, node => startupWait(node) ||
@@ -1192,7 +1219,7 @@ game_continue_after_tile_move(${resume});`));
             return `game_z(${target.slot}, ${integerExpression(operation.right, scope)});`;
         }
         if (target.member === 'vx' || target.member === 'vy') {
-            if (contact) refuse(operation, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
+            if (contact?.kind === 'wall') refuse(operation, 'Change sprite velocity outside the synchronous wall callback.');
             if (!ASSIGN_MODE.has(operator)) refuse(operation, 'Use =, += or -= to change this Arcade sprite velocity.');
             if (operator === ts.SyntaxKind.EqualsToken && !coordinateOperand(operation.right, scope)) {
                 return `game_set_velocity_axis(${target.slot}, ${target.member === 'vx'}, ${integerExpression(operation.right, scope)});`;
@@ -1316,6 +1343,7 @@ game_continue_after_tile_move(${resume});`));
         if (!effect || effect.kind === ts.SyntaxKind.NullKeyword) return 'ARCADE_EFFECT_NONE';
         const key = /^effects\.([a-zA-Z]+)$/.exec(name(effect))?.[1];
         if (key === 'melt') return 'ARCADE_EFFECT_MELT';
+        if (key === 'splatter') return 'ARCADE_EFFECT_SPLATTER';
         if (!screenEffects.has(key)) refuse(effect, 'Use an admitted MakeCode ending screen effect.');
         return 'ARCADE_EFFECT_' + effectKinds.get(key);
     };
@@ -1621,7 +1649,7 @@ game_continue_after_tile_move(${resume});`));
         }
         const controllerMove = /^controller(?:\.player([1-4]))?\.moveSprite$/.exec(api);
         if (controllerMove) {
-            if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
+            if (contact?.kind === 'wall') refuse(form, 'Change sprite velocity outside the synchronous wall callback.');
             if (form.arguments.length < 1 || form.arguments.length > 3) {
                 refuse(form, 'Expected a sprite and optional horizontal and vertical speeds.');
             }
@@ -1742,7 +1770,7 @@ game_continue_after_tile_move(${resume});`));
             return destroySprite(sprite.text, true);
         }
         if (target?.member === 'setVelocity') {
-            if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
+            if (contact?.kind === 'wall') refuse(form, 'Change sprite velocity outside the synchronous wall callback.');
             return coordinateCall(form, scope, args => `game_set_velocity(${target.slot}, ${args.join(', ')})`,
                 args => `game_velocity_precise(${target.slot}, ${args.join(', ')})`) + ';';
         }
@@ -2080,10 +2108,11 @@ game_continue_after_tile_move(${resume});`));
             startupMove(statement, form, operation);
         }
     }
-    for (const procedure of functions.values()) {
+    for (const [id, procedure] of functions) {
         procedure.scope = new Map(globals);
         procedure.parameters = procedure.definition.parameters.map(node => values.parameter(node, procedure.scope));
-        procedure.moves = tileWaits && containsOperation(procedure.definition.body, isExplicitMove);
+        procedure.moves = tileWaits && procedureEffect.get(id).moves;
+        procedure.waits = procedureEffect.get(id).waits;
     }
 
     function registerControllerEvent (form, statement, direct, playerEvent) {
@@ -2400,16 +2429,31 @@ if (game_has_ended()) goto arcade_script_end;`;
     }
 
     let procedureCallCount = 0;
-    function inlineMovingProcedure (procedure, nodes, args, fiber) {
+    let procedureReturn;
+    function procedureStatements (procedure, scope, fiber, end) {
+        const previous = procedureReturn;
+        procedureReturn = end ? `goto ${end};` : 'return;';
+        try {
+            return statements(procedure.definition.body, scope, false, false, false, fiber);
+        } finally {
+            procedureReturn = previous;
+        }
+    }
+
+    function inlineProcedure (procedure, nodes, args, fiber) {
         const scope = new Map(procedure.scope);
         const site = procedureCallCount++;
         const bindings = procedure.parameters.map((parameter, index) => {
             const value = {...parameter, symbol: `${parameter.symbol}_call_${site}`};
-            persistFiberValue(fiber, value);
+            if (fiber) persistFiberValue(fiber, value);
             scope.set(value.name, value);
-            return located(nodes[index], `${value.symbol} = ${args[index].code};`);
+            const declaration = fiber ? '' : values.cType(value.type) + ' ';
+            return located(nodes[index], `${declaration}${value.symbol} = ${args[index].code}; (void)${value.symbol};`);
         });
-        return body([...bindings, ...statements(procedure.definition.body, scope, false, false, false, fiber)]);
+        const end = `arcade_procedure_return_${site}`;
+        const effects = procedureStatements(procedure, scope, fiber, end);
+        if (effects.some(line => line.includes(`goto ${end};`))) effects.push(`${end}:;`);
+        return body([...bindings, ...effects]);
     }
 
     function statements (block, scope, callback = false, allowTone = false, inLoop = false, fiber = null) {
@@ -2452,7 +2496,10 @@ if (game_has_ended()) goto arcade_script_end;`;
                 return located(statement, `${fiber ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
             }
             if (isLoop(statement)) return loopStatement(statement, scope, callback, fiber);
-            if (ts.isReturnStatement(statement) && fiber && !fiber.frame && !fiber.startup && !statement.expression) return located(statement, 'goto arcade_script_end;');
+            if (ts.isReturnStatement(statement) && !statement.expression) {
+                if (procedureReturn) return located(statement, procedureReturn);
+                if (fiber && !fiber.frame && !fiber.startup) return located(statement, 'goto arcade_script_end;');
+            }
             if (ts.isBreakStatement(statement) || ts.isContinueStatement(statement)) {
                 if (!inLoop || statement.label) refuse(statement, 'Use an unlabelled break or continue inside an Arcade loop.');
                 return located(statement, ts.isBreakStatement(statement) ? 'break;' : 'continue;');
@@ -2523,14 +2570,15 @@ arcade_resume_${step}:;`);
                 }
                 const procedure = functions.get(api);
                 if (procedure) {
-                    if (!callback) refuse(operation, 'Procedure calls are available only in button or periodic callbacks.');
-                    if (callbackSprites.size) refuse(operation, 'A collision callback must apply its effects directly.');
+                    if (procedure.waits && !fiber) refuse(operation, 'Call a suspending Arcade procedure from a supported script.');
                     const nodes = call(operation, procedure.parameters.length);
                     const args = nodes.map((argument, position) => {
                         const type = procedure.parameters[position].type;
                         return {type, code: values.requireType(argument, values.expression(argument, scope), type)};
                     });
-                    if (fiber && procedure.moves) return located(statement, inlineMovingProcedure(procedure, nodes, args, fiber));
+                    if (procedure.waits || callbackSprites.size || (fiber && procedure.moves)) {
+                        return located(statement, inlineProcedure(procedure, nodes, args, fiber));
+                    }
                     const invocation = sequence(nodes, args, ordered => `${procedure.symbol}(${ordered.join(', ')})`);
                     return located(statement, invocation + '; if (game_has_ended()) goto arcade_script_end;');
                 }
@@ -2559,8 +2607,9 @@ arcade_resume_${step}:;`);
         `void ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
     const declared = [...globals.values()].filter(value => value.type !== 'player')
         .map(value => `static ${values.cType(value.type)} ${value.symbol};`);
-    const procedures = [...functions.values()].map(procedure => {
-        const effects = statements(procedure.definition.body, new Map(procedure.scope));
+    const procedures = [...procedureEffect.keys()].filter(id => !functions.get(id).waits).map(id => {
+        const procedure = functions.get(id);
+        const effects = procedureStatements(procedure, new Map(procedure.scope));
         return functionCode(procedure.symbol, [
             ...procedure.parameters.map(value => `(void)${value.symbol};`),
             ...effects, ...cleanup(effects)
@@ -2609,7 +2658,8 @@ arcade_resume_${step}:;`);
     }
 
     const frameCanSuspend = [...intervals, ...updates].some(({block}) =>
-        containsOperation(block, node => isDialog(node) || blocksOnMusic(node) || (tileWaits && maySuspendOnMotion(node))));
+        containsOperation(block, node => isDialog(node) || blocksOnMusic(node) ||
+            nestedProcedureWait(node) || (tileWaits && maySuspendOnMotion(node))));
     const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true,
         musicUnderDialog: canResumeMusicUnderDialog([...intervals, ...updates].map(({block}) => block))} : null;
     const frameEffects = block => statements(block, new Map(globals), true, false, false, frameFiber);
@@ -2691,7 +2741,8 @@ arcade_resume_${step}:;`);
             scope.set(handler.parameter.text, {type: 'player', player: handler.player});
         }
         const explicitMotion = tileWaits && containsOperation(handler.block, maySuspendOnMotion);
-        if (containsPause(handler.block) || explicitMotion || containsOperation(handler.block, blocksOnMusic)) {
+        if (containsPause(handler.block) || explicitMotion ||
+            containsOperation(handler.block, node => blocksOnMusic(node) || nestedProcedureWait(node))) {
             const internal = symbol + '_fiber';
             return [...lowerFiber(handler.block, internal, true, scope), functionCode(symbol, [
                 'if (game_has_ended()) return;',
@@ -2757,7 +2808,8 @@ arcade_resume_${step}:;`);
     const controllerTable = playerRows.length ? `{\n${playerRows.join(',\n')}\n}` : '{0}';
     const spriteCallback = (definition, symbol, deferred = false, status = false) => {
         const resumes = deferred && containsOperation(definition.body, node =>
-            isPause(node) || isDialog(node) || blocksOnMusic(node) || (tileWaits && maySuspendOnMotion(node)));
+            isPause(node) || isDialog(node) || blocksOnMusic(node) ||
+            nestedProcedureWait(node) || (tileWaits && maySuspendOnMotion(node)));
         const fiber = resumes ? {fields: [], steps: 0, musicUnderDialog: canResumeMusicUnderDialog([definition.body])} : null;
         const slots = definition.parameters.map((parameter, index) => {
             const id = parameter.name;
@@ -2818,7 +2870,8 @@ arcade_resume_${step}:;`);
         const [slot, column, row] = ['slot', 'column', 'row'].map(member => `${prefix}_${member}`);
         const header = `static void ${symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row})`;
         const block = handler.callback.body;
-        if (kind !== 'tile overlap' || !containsOperation(block, waitsInTileHandler)) {
+        if (kind !== 'tile overlap' ||
+            !containsOperation(block, node => waitsInTileHandler(node) || nestedProcedureWait(node))) {
             const effects = locationCallback(handler, kind, prefix, slot);
             return [header + ' ' + body(dispatch([
                 `(void)${slot};`, `(void)${column};`, `(void)${row};`, ...effects

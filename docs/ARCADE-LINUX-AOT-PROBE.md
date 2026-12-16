@@ -378,13 +378,14 @@ replay at the limit.
 
 `issue4th/makecode-car-racer` and `issue4th/on-the-run` now get past
 repeated input, 48 and 21 overlap registrations respectively, and their
-WorldMap arrays. The next source blocker in both is a procedure calling
-another procedure. Qualify an acyclic call chain with typed arguments,
-forward declarations and game-over propagation. In tile callbacks, prove
-whether map switches and sprite placement complete during contact dispatch
-or require deferred work. Replay a full map transition against PXT before
-admitting those effects. Map connections and load/unload listeners also
-need their own replay. `tiles.loadMap(null)` produces a positioned
+WorldMap arrays. Nested procedures now preserve authored call order and
+may suspend on supported script paths. Tile-overlap callbacks can retune
+sprite velocities and controller movement speeds while the collision
+engine completes the current move. The next transition work is map
+switching and sprite placement from tile-overlap callbacks. Qualify the
+old-map contact order, a move through a portal, and the first frame on
+the new map against PXT before enabling those operations. Map connections
+and load/unload listeners also need their own replay. `tiles.loadMap(null)` produces a positioned
 diagnostic because the pinned simulator clears the active map while
 leaving its old render layer visible.
 
@@ -800,14 +801,25 @@ uses global mutable state, lexical locals, and a typed procedure called by
 button handlers. The supported arithmetic is signed 32-bit integer addition,
 subtraction, multiplication and negation. Overflow stops the executable and
 identifies the authored file and line. Comparisons and short-circuit Boolean
-expressions can select a branch. Procedures return no value and can only be
-called from button or periodic callbacks. The `/` operator, fractional numbers and calls between procedures are outside this subset.
+expressions can select a branch. Procedures can call other procedures
+with typed arguments. Forward calls are resolved before emitting the C
+definitions, and recursive cycles produce a diagnostic at the call site.
+A bare `return` exits the current procedure. A game ending stops the
+entire call chain. For supported script contexts, the caller retains its
+parameters and locals across a nested pause, dialog, or tile movement
+that suspends. Procedure calls that return a value remain outside the
+subset.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-values values
+node scripts/probes/arcade-linux-aot/verify-nested-procedures.mjs /tmp/arcade-nested-procedures
 ```
 
-The check compares all six frames with pinned PXT. Left, Right, A, Right
+Set `BW_ARCADE_PROCEDURE_ARCHIVE_PROJECT` to the Cycle 112 file map
+`projects/9a0664c9c63e609d9040f3e9/files.json` to also replay
+`mrlilholt/easydif-choice-at-the-beginning` through its difficulty choice.
+
+The values check compares all six frames with pinned PXT. Left, Right, A, Right
 and Left move the sprite through (22, 60), (30, 60), (30, 52), (46, 52)
 and (30, 52) from (30, 60). The A button plays a 440 Hz tone and changes
 the distance of subsequent horizontal moves. The receipt includes the
@@ -914,7 +926,9 @@ song or supported sound effect and can loop it until restart. Pass
 the pinned melody presets. The default win and loss melodies play
 automatically. Modern wins default to confetti and modern losses melt
 the captured screen in 15 passes. `game.setGameOverEffect` selects an
-admitted screen effect, `effects.melt` or `effects.none`. The legacy
+admitted screen effect, including `effects.melt`, `effects.splatter`,
+or `effects.none`. Splatter stamps the pinned seven masks onto the
+captured screen in 15 passes. The legacy
 `game.over([win[, effect]])` uses its optional effect, or a static
 background if it was omitted. An explicit `game.setGameOverEffect`
 setting takes precedence over that legacy argument.
@@ -1137,8 +1151,9 @@ at registration time. Multiple registrations can observe the same pair. The argu
 order, and handlers for the same pair run in registration order.
 Callbacks can update values, modify or destroy the participating sprites,
 and create new pooled sprites. Borrowed callback parameters cannot be
-reassigned. These handlers run synchronously, with tone and authored
-procedure calls still outside the subset.
+reassigned. Authored procedures run with the same sprite-effect
+restrictions as the calling handler. A supported pause or dialog can
+suspend a deferred overlap handler while preserving its sprite bindings.
 
 The host checks contact after each movement substep, so a pair that
 touches and separates within one frame can still trigger the callback.

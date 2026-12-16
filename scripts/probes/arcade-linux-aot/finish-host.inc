@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Icons and melt algorithm from PXT Arcade 4.2.1 textDialogs.ts and effects.ts (Microsoft Corporation, MIT).
+// Icons and image effects from PXT Arcade 4.2.1 textDialogs.ts and effects.ts (Microsoft Corporation, MIT).
 // The pinned MIT notice is reproduced in host.c.
 
 static const unsigned char ending_trophy_sm_pixels[] = {
@@ -168,9 +168,13 @@ static void draw_ending_panel(SDL_Renderer *renderer, uint64_t elapsed) {
     draw_image(renderer, bounds.w, bounds.h, pixels, bounds.x, bounds.y, true);
 }
 
-enum { MELT_STEPS = 15, MELT_INTERVAL_MS = 125, RGB_PIXEL_SIZE = 3 };
-static unsigned melt_steps;
-static uint16_t melt_random;
+enum { ENDING_IMAGE_STEPS = 15, ENDING_IMAGE_INTERVAL_MS = 125, RGB_PIXEL_SIZE = 3 };
+static unsigned ending_image_steps;
+static uint16_t ending_image_random;
+
+static bool ending_image_effect(enum arcade_effect effect) {
+    return effect == ARCADE_EFFECT_MELT || effect == ARCADE_EFFECT_SPLATTER;
+}
 
 static void begin_ending_effect(enum arcade_effect effect) {
     for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
@@ -178,8 +182,8 @@ static void begin_ending_effect(enum arcade_effect effect) {
         effect_sources[index] = (struct effect_source){0};
     }
     effect_clock_started = false;
-    if (effect == ARCADE_EFFECT_MELT) {
-        melt_random = effect_seed;
+    if (ending_image_effect(effect)) {
+        ending_image_random = effect_seed;
     } else {
         game_start_effect(effect, 0, 0, 0, true);
         next_effect_prune = 0;
@@ -188,11 +192,44 @@ static void begin_ending_effect(enum arcade_effect effect) {
 
 static void melt_ending_frame(void) {
     for (unsigned index = 0; index < (WIDTH * HEIGHT) / 32; index++) {
-        const int x = effect_range(&melt_random, 0, WIDTH - 1);
-        const int y = effect_range(&melt_random, 0, HEIGHT - 3);
+        const int x = effect_range(&ending_image_random, 0, WIDTH - 1);
+        const int y = effect_range(&ending_image_random, 0, HEIGHT - 3);
         unsigned char *pixel = last_frame + (y * WIDTH + x) * RGB_PIXEL_SIZE;
         memcpy(pixel + WIDTH * RGB_PIXEL_SIZE, pixel, RGB_PIXEL_SIZE);
         memcpy(pixel + 2 * WIDTH * RGB_PIXEL_SIZE, pixel, RGB_PIXEL_SIZE);
+    }
+}
+
+// Row masks from the pinned MakeCode Arcade splatter effect (Microsoft MIT).
+static const struct { unsigned width, height; unsigned rows[9]; } splatter_masks[] = {
+    {3, 3, {0x002, 0x007, 0x006}},
+    {4, 3, {0x006, 0x00f, 0x006}},
+    {5, 5, {0x00e, 0x01f, 0x01f, 0x01f, 0x00e}},
+    {6, 6, {0x00c, 0x01e, 0x03f, 0x03f, 0x01e, 0x00c}},
+    {7, 7, {0x01c, 0x03e, 0x07f, 0x07f, 0x07f, 0x03e, 0x01c}},
+    {8, 8, {0x03c, 0x07e, 0x0ff, 0x0ff, 0x0ff, 0x0ff, 0x07e, 0x03c}},
+    {9, 9, {0x038, 0x07c, 0x0fe, 0x1ff, 0x1ff, 0x1ff, 0x0fe, 0x07c, 0x038}}
+};
+
+static void splatter_ending_frame(void) {
+    const unsigned masks = sizeof splatter_masks / sizeof splatter_masks[0];
+    const uint32_t ink = palette[1];
+    const unsigned char color_bytes[] = {ink >> 16, ink >> 8, ink};
+    for (unsigned index = 0; index < 12; index++) {
+        const unsigned mask = (unsigned)effect_range(&ending_image_random, 0, (int)masks - 1);
+        // Keep the half-pixel bound in the random modulus. The image blit
+        // truncates the result to integer pixel coordinates.
+        const unsigned x = 2 * effect_random(&ending_image_random) %
+            (2 * (WIDTH + 1) - splatter_masks[mask].width) / 2;
+        const unsigned y = 2 * effect_random(&ending_image_random) %
+            (2 * (HEIGHT + 1) - splatter_masks[mask].height) / 2;
+        for (unsigned row = 0; row < splatter_masks[mask].height && y + row < HEIGHT; row++) {
+            for (unsigned col = 0; col < splatter_masks[mask].width && x + col < WIDTH; col++) {
+                if (splatter_masks[mask].rows[row] & (1u << col)) {
+                    memcpy(last_frame + ((y + row) * WIDTH + x + col) * RGB_PIXEL_SIZE, color_bytes, sizeof color_bytes);
+                }
+            }
+        }
     }
 }
 
@@ -201,10 +238,13 @@ static void draw_ending(SDL_Renderer *renderer) {
     // The replacement scene presents its first effect step before its first draw.
     const uint64_t effect_clock = clock_millis + FRAME_PERIOD_MS;
     bool refresh = !ending_background;
-    if (finish_effects[finish_win] == ARCADE_EFFECT_MELT) {
-        while (melt_steps < MELT_STEPS && effect_clock - finish_opened_at >= melt_steps * MELT_INTERVAL_MS) {
-            melt_ending_frame();
-            melt_steps++;
+    const enum arcade_effect effect = finish_effects[finish_win];
+    if (ending_image_effect(effect)) {
+        while (ending_image_steps < ENDING_IMAGE_STEPS &&
+                effect_clock - finish_opened_at >= ending_image_steps * ENDING_IMAGE_INTERVAL_MS) {
+            if (effect == ARCADE_EFFECT_MELT) melt_ending_frame();
+            else splatter_ending_frame();
+            ending_image_steps++;
             refresh = true;
         }
     }

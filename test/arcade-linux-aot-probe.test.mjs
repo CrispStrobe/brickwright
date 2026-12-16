@@ -182,7 +182,7 @@ for (const [label, before, after, diagnostic] of [
     ['mutated const', 'moves += 1', 'step += 1', /“step” is a const value/],
     ['mixed comparison', 'moves === 0', 'moves === true', /Expected an Arcade number value/],
     ['unsupported division', 'multiplier * step', 'multiplier / step', /supported integer or Boolean expression/],
-    ['procedural recursion', 'let distance = multiplier * step', 'moveBy(multiplier, alongY)', /Procedure calls are available only in button or periodic callbacks/],
+    ['procedural recursion', 'let distance = multiplier * step', 'moveBy(multiplier, alongY)', /Arcade procedures cannot call themselves directly or through another procedure/],
     ['shadowed global', 'let distance = multiplier * step', 'let moves = multiplier * step', /“moves” is already in scope/]
 ]) {
     test(`the value profile refuses ${label} at an authored position`, () => {
@@ -191,6 +191,20 @@ for (const [label, before, after, diagnostic] of [
             error => /^edited\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
     });
 }
+
+test('nested Arcade procedures emit callees before callers and reject an indirect cycle', () => {
+    const source = `
+let total = 0
+function parent(amount: number) { child(amount + 2) }
+function child(amount: number) { total += amount }
+parent(5)
+`;
+    const c = lowerArcadeProbe(source, 'nested.ts');
+    assert.ok(c.indexOf('void arcade_procedure_1(') < c.indexOf('void arcade_procedure_0('));
+    assert.match(c, /arcade_procedure_1\([\s\S]*?game_has_ended\(\)\) goto arcade_script_end/);
+    const cycle = source.replace('total += amount', 'parent(amount)');
+    assert.throws(() => lowerArcadeProbe(cycle, 'nested.ts'), /nested\.ts:4:\d+ Arcade procedures cannot call themselves/);
+});
 
 const timedSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/timed-game.ts', import.meta.url), 'utf8');
 
@@ -649,8 +663,8 @@ test('Arcade velocity and wall contact coexist without reentrant velocity change
     assert.match(result, /game_sprite_coordinate\(0, ARCADE_COORD_VX\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('verticalHit = true', 'target.vx = 0'), 'velocity-walls-game.ts'),
         /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous wall callback/);
-    assert.throws(() => lowerArcadeProbe(source.replace('collected = true', 'target.setVelocity(1, 0)'), 'velocity-walls-game.ts'),
-        /velocity-walls-game\.ts:\d+:\d+ Change sprite velocity outside the synchronous tile overlap callback/);
+    assert.match(lowerArcadeProbe(source.replace('collected = true', 'target.setVelocity(1, 0)'), 'velocity-walls-game.ts'),
+        /game_set_velocity\(tile_slot, 1, 0\)/);
 });
 
 test('Arcade controller movement lowers independent speeds and explicit fractional projections', async () => {
