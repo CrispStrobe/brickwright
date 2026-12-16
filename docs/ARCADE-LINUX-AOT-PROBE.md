@@ -669,24 +669,44 @@ it before completing position changes.
 node scripts/probes/arcade-linux-aot/verify-follow-speech.mjs /tmp/arcade-follow-speech
 ```
 
+### Cycle 112 after sprite speech and following
+
+Linux Arcade now reaches **301 headless smoke passes (25.1%)** across the
+1,199 archived projects. All 263 previous passes kept their sampled RGB
+hashes. The 38 new passes include `issue4th/makecode-car-racer` and
+`Leeme42/-coding-project-maze-chase`. All 38 also compiled with pinned
+MakeCode. Six new replays matched 94 sampled
+frames and sprite positions. All 205 unit tests and the five existing
+tile-wait replays passed.
+
+The other verdicts are 461 lowering refusals, 266 project refusals, 167
+empty programs and four runtime failures. The new runtime verdict,
+`ItIsIEli/i-can-jump`, reaches the spawned-sprite limit during startup.
+Pinned MakeCode starts the same project and reaches 96 sprites in the
+headless capture.
+
+The full corpus comparison, MakeCode compile results, and replay receipts
+are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-follow-speech-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
-- **Sprite speech bubbles.** `issue4th/makecode-car-racer` reaches
-  `car.sayText(">:(", 2000, false)` after a portal move. Start with
-  nonanimated strings and the SDK's default foreground and background
-  colors. Trace text measurement, placement above the sprite, camera
-  transforms and draw order in the pinned renderer. Replay a moving
-  sprite, one near a viewport edge, replacement or clearing of the
-  bubble and expiration after the requested time. Compare full RGB
-  frames with pinned MakeCode and re-audit the archived game. Expand
-  animated and nonstring forms only after separate fixtures pass.
-- **Sprite following.** `Leeme42/-coding-project-maze-chase` reaches
-  `mySprite2.follow(mySprite, 75)` during a reset. Run the follower
-  update at the pinned SDK's frame priority. Store sprite generations
-  with the follower and target, and apply the SDK velocity clamp and
-  close-range snap. Replay changes in direction, cancellation with a
-  zero speed, and destruction or replacement of either sprite. Compare
-  frame positions and RGB hashes, then re-audit the archived game.
+- **Sprite capacity.** `ItIsIEli/i-can-jump` creates one football for
+  each of 75 `myTile5` locations at startup, above the 56 spawned-slot
+  capacity. Replace single-word slot masks before raising the slot
+  limit. Review borrowed callback arguments, broad-phase pair
+  deduplication, processed motion, and the overlap queue's memory bound.
+  Prove allocation and reuse above slot 63, contact ordering across the
+  old boundary, and headless startup of the archived game. Compare the
+  existing corpus frame hashes and measure host memory before admitting
+  a higher limit.
+- **Animated speech.** Use the pinned `RenderTextAnimation` state
+  transitions for character reveal, page pauses, and the duration-based
+  speed. Replay multiline reveal, replacement before the final page,
+  and expiration while a modal scene covers the speaker. Compare full
+  RGB frames and recheck the archived projects whose first remaining
+  blocker is `sayText(..., true)`.
 
 ## Backend decision
 
