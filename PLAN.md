@@ -180,10 +180,16 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-microbit-v2).
 - [x] Rebuild 92 ACK EM BASIC and ACK Pascal images for STM32F030. Verify all 94 wired routes, including Stop and I²C recovery. Record build revisions, hashes, reset vectors, the flash and RAM bounds, and the Thumb peripheral provider map.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-stm32f030).
-- Rebuild 92 ACK EM BASIC and ACK Pascal images for STM32G030.
-  *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record build revisions, hashes, reset vectors, the flash and RAM bounds, and the Thumb peripheral provider map.
-- Qualify the separate two-panel MAX7219 example on Uno/Nano.
-  *Done when:* [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814)'s schematic and firmware run on both chips and show the expected contents on both displays.
+- [x] Rebuild 92 ACK EM BASIC and ACK Pascal images for STM32G030. Verify all 94 wired routes, including Stop and I²C recovery. Record build revisions, hashes, reset vectors, the flash and RAM bounds, and the Thumb peripheral provider map.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-stm32g030).
+- Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for Pico.
+  *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record compiler and SDK revisions, the RP2040 UF2 boot layout, memory bounds, and image hashes.
+- Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for Pico 2.
+  *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record compiler and SDK revisions, the RP2350 ELF load and entry addresses, memory bounds, and image hashes.
+- Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for STC89C52RC.
+  *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record compiler and SDK revisions, the Intel HEX load map and 8 KiB code limit, memory usage, and image hashes.
+- Integrate the two-panel MAX7219 Uno/Nano gallery card from [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814). The PR records ten passing wired routes and the expected contents on both displays.
+  *Done when:* the gallery card and required bw-board revision land in the integration branch.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.
