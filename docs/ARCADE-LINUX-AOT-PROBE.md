@@ -474,6 +474,28 @@ the largest source cohorts at 105 and 100 first refusals respectively.
 The audit and replay receipts are on the VPS under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-multiplayer-qualification/`.
 
+### Cycle 112 after Arcade Text
+
+The same 1,199 archived projects yielded **249 Linux smoke replays
+(20.8%)**, up five. All 244 previous passes retained their sampled RGB
+hashes. The new passes are four projects using Arcade Text v1.3.0 and
+`qgqqq/catch`, which uses the combined `SpriteFlag.Ghost` flag. All five
+compiled with pinned PXT. The 19-project Arcade Text cohort had nine
+refusals for other dependencies
+and six source-lowering refusals. The archived text demo matched six RGB
+frames against pinned PXT. Two focused replays matched 11 more frames,
+including live label and camera updates.
+
+The full corpus has 275 project refusals, 506 lowering refusals, 167 empty
+programs and the same two runtime failures. Dependency admission remains
+the first blocker for 230 projects. The replay sampled 119 passes with
+a changing display.
+
+The full corpus report, previous-baseline comparison and replay receipts
+are under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-text-qualification/`
+on the VPS.
+
 ## Backend decision
 
 Retain direct lowering as the first AOT implementation candidate and use
