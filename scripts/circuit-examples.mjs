@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
 import {Worker} from 'node:worker_threads';
-import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {exampleProgramForDevice, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 const help = `brickwright circuit test [EXAMPLE_ID] [--device DEVICE] [--smoke-only] [--jobs N] [--timeout-ms MS] [--behavior-timeout-ms MS] [--json]
 
@@ -28,7 +28,9 @@ function selectBenches (catalog, id, selectedDevice) {
         if (defaultFile && (!sameAsDefault || (target && authoredTarget))) variants.unshift([null, defaultFile]);
         for (const [device, file] of variants) {
             if (!target || (device === null ? authoredTarget : normalizeDeviceId(device) === target)) {
-                benches.push({id: item.id, device, file, program: item.files?.program, rom: item.files?.rom,
+                const authoredProgram = exampleProgramForDevice(item, device || item.authored);
+                benches.push({id: item.id, device, file, authoredProgram,
+                    program: authoredProgram || item.files?.program, rom: item.files?.rom,
                     cp1: file === defaultFile ? item.files.cp1 : undefined,
                     expected: file === defaultFile
                         ? item.files.expected ?? join(file, '..', 'EXPECTED.md') : undefined});

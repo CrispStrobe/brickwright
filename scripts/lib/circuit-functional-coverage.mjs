@@ -9,11 +9,11 @@ const supplyAliases = terminal => ({
     pos: ['pos', 'vcc'], vcc: ['vcc', 'pos'], neg: ['neg', 'gnd'], gnd: ['gnd', 'neg']
 }[terminal] ?? [terminal]);
 
-export async function readBenchProgram ({device, program}, examples, source) {
+export async function readBenchProgram ({device, program, authoredProgram}, examples, source) {
     const {SB3Creator} = await import('../../test/helpers/bw-vm.mjs');
     source ??= await readFile(join(examples, program), 'utf8');
     const authored = source.match(/^DEVICE\s+(\S+)/im)?.[1].toLowerCase().replaceAll('_', '-');
-    if (device && authored !== device) {
+    if (!authoredProgram && device && authored !== device) {
         const result = SB3Creator.retargetPseudocode(source, device);
         if (!result.ok) throw new Error(`Retarget refused: ${result.reasons.join(', ')}`);
         source = result.pseudocode;

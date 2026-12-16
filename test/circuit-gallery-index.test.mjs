@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {circuitGalleryExample, normalizeDeviceId, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryExample, exampleProgramForDevice, normalizeDeviceId, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
@@ -55,8 +55,10 @@ test('the checked-in Circuit Gallery uses the same loader as the overlay', () =>
 
 test('the Circuit CLI device filter includes the authored bench when no variant is indexed', () => {
     const cli = readFileSync(circuitCLI, 'utf8');
-    const selectBenches = new Function('join', 'normalizeDeviceId',
-        `return function (catalog, id, selectedDevice) ${scopeAfter(cli, 'function selectBenches')}`)(join, normalizeDeviceId);
+    const selectBenches = new Function('join', 'normalizeDeviceId', 'exampleProgramForDevice',
+        `return function (catalog, id, selectedDevice) ${scopeAfter(cli, 'function selectBenches')}`)(
+        join, normalizeDeviceId, exampleProgramForDevice);
+
     const catalog = JSON.parse(readFileSync(new URL('../overlay/scratch-gui/examples/index.json', import.meta.url)));
 
     const [authored] = selectBenches(catalog, '06-active-low-high', ' STC12C5A60S2 ');
@@ -69,6 +71,13 @@ test('the Circuit CLI device filter includes the authored bench when no variant 
         const {authored: target, benches} = catalog.find(entry => entry.id === id);
         const rows = selectBenches(catalog, id, target);
         assert.deepEqual(rows.map(({device, file}) => [device, file]), [[target, benches[target]]]);
+    }
+
+    for (const device of ['pico', 'esp32']) {
+        const [bench] = selectBenches(catalog, 'rf24-arduino-network', device);
+        assert.equal(bench.file, `rf24-arduino-motor/circuit.${device}.json`);
+        assert.equal(bench.program, 'rf24-arduino-motor/network.bw');
+        assert.equal(bench.authoredProgram, bench.program);
     }
 
     const shared = {id: 'shared', authored: 'arduino-uno', files: {circuit: 'shared.json'}, benches: {'arduino-nano': 'shared.json'}};

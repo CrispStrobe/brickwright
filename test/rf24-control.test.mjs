@@ -11,9 +11,9 @@ const expectedOpcodes = ['rf24_configure', 'rf24_motor', 'rf24_receive', 'rf24_s
 const rf24Opcodes = creator => [...projectOpcodes(creator.project)]
     .filter(opcode => opcode.startsWith('rf24_')).sort();
 
-async function makeCircuit () {
+async function makeCircuit (file = 'circuit.json') {
     const {Circuit} = await loadCircuitModel(REPO);
-    const circuit = Circuit.fromJSON(JSON.parse(await readFile(new URL('circuit.json', example), 'utf8')));
+    const circuit = Circuit.fromJSON(JSON.parse(await readFile(new URL(file, example), 'utf8')));
     assert.equal(circuit.netlistError || '', '');
     circuit.setPower(true);
     return circuit;
@@ -80,7 +80,7 @@ test('RF24 SPI delivers FIFO data only on the active address and channel', async
     }
 });
 
-test('RF24 network Blocks round-trip through Pseudocode and exchange queued packets in the VM', async () => {
+test('RF24 network Blocks round-trip and exchange queued packets on each bench', async t => {
     const creator = new SB3Creator();
     creator.parse(await readFile(new URL('network.bw', example), 'utf8'));
     const rebuilt = new SB3Creator();
@@ -92,24 +92,35 @@ test('RF24 network Blocks round-trip through Pseudocode and exchange queued pack
     ]);
     assert.ok(rebuilt.project.extensions.includes('rf24'));
 
-    const circuit = await makeCircuit();
-    const {board} = circuit;
-    const run = await runCreatedProgram(rebuilt, {frames: 24, circuitBoard: board});
-    try {
-        assert.deepEqual(run.errors, []);
-        const variables = Object.fromEntries(run.vm.runtime.targets.flatMap(
-            target => Object.values(target.variables).map(variable => [variable.name, variable.value])));
-        assert.equal(variables.txStatus, 1);
-        assert.equal(variables.reply, '2A2B2C');
-        assert.equal(variables.firstPacket, '0E');
-        assert.equal(variables.firstPipe, 2);
-        assert.equal(variables.secondPacket, '0F01');
-        assert.equal(variables.secondPipe, 2);
-        settle(circuit);
-        assert.equal(board.readPin('rf24rx.d4'), 1);
-        assert.ok(board.ledBrightness('forward') > 0.01);
-    } finally {
-        run.vm.stopAll();
+    for (const [file, enable] of [
+        ['circuit.json', 'rf24rx.d4'],
+        ['circuit.pico.json', 'rf24rx.gp4'],
+        ['circuit.esp32.json', 'rf24rx.gpio25']
+    ]) {
+        await t.test(file, async () => {
+            const circuit = await makeCircuit(file);
+            const {board} = circuit;
+            const run = await runCreatedProgram(rebuilt, {frames: 24, circuitBoard: board});
+            try {
+                assert.deepEqual(run.errors, []);
+                const variables = Object.fromEntries(run.vm.runtime.targets.flatMap(
+                    target => Object.values(target.variables).map(variable => [variable.name, variable.value])));
+                assert.equal(variables.txStatus, 1);
+                assert.equal(variables.reply, '2A2B2C');
+                assert.equal(variables.firstPacket, '0E');
+                assert.equal(variables.firstPipe, 2);
+                assert.equal(variables.secondPacket, '0F01');
+                assert.equal(variables.secondPipe, 2);
+                settle(circuit);
+                assert.equal(board.readPin(enable), 1);
+                assert.ok(board.ledBrightness('forward') > 0.01);
+            } finally {
+                run.vm.stopAll();
+            }
+            settle(circuit);
+            assert.equal(board.readPin(enable), 0);
+            assert.ok(board.ledBrightness('forward') < 0.01);
+        });
     }
 });
 

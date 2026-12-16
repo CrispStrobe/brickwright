@@ -5,6 +5,14 @@ import {chromium} from 'playwright';
 import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
 
 const url = process.argv[2] || process.env.PROOF_URL || 'http://localhost:8617/';
+const device = process.argv[3] || 'arduino-uno';
+const benches = {
+    'arduino-uno': {kind: 'arduino_uno', enable: 'rf24rx.d4'},
+    pico: {kind: 'pi_pico', enable: 'rf24rx.gp4'},
+    esp32: {kind: 'mcu', enable: 'rf24rx.gpio25'}
+};
+assert.ok(Object.hasOwn(benches, device), `Unknown RF24 bench ${device}`);
+const {kind, enable} = benches[device];
 const id = 'rf24-arduino-network';
 const title = 'RF24 packet queue and acknowledgements';
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -23,34 +31,33 @@ try {
     await intro.getByRole('button', {name: 'Close', exact: true}).click();
     await cardTitle.click();
     const chooser = page.getByRole('dialog', {name: `Open “${title}”?`});
-    assert.match(await chooser.locator('[data-example-authored-device]').innerText(), /\bUno\b/);
+    await chooser.getByLabel('Chip', {exact: true}).selectOption(device);
     await chooser.getByRole('button', {name: 'OK', exact: true}).click();
-    await page.waitForFunction(() => {
+    await page.waitForFunction(({kind, device}) => {
         const parts = window.__circuit?.board?.getParts();
-        return ['rf24tx-radio', 'rf24rx-radio'].every(id =>
-            parts?.some(part => part.id === id && part.kind === 'nrf24l01'));
-    });
+        return ['rf24tx', 'rf24rx'].every(role =>
+            parts?.some(part => part.id === role && part.kind === kind &&
+                (kind !== 'mcu' || part.params?.device === device)) &&
+            parts?.some(part => part.id === `${role}-radio` && part.kind === 'nrf24l01'));
+    }, {kind, device});
     await page.locator('[data-circuit-panel="examples"]').waitFor({state: 'hidden'});
 
     // The program energizes the forward indicator only after checking the
     // mixed ACK/NO_ACK batch, the ACK payload, both pipe numbers and TX status.
-    assert.equal(await page.evaluate(() => window.__circuit.board.readPin('rf24rx.d4')), 0);
+    assert.equal(await page.evaluate(pin => window.__circuit.board.readPin(pin), enable), 0);
     await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
-    await page.waitForFunction(() => {
+    await page.waitForFunction(pin => {
         const board = window.__circuit?.board;
-        return board?.readPin('rf24rx.d4') === 1 && board.ledBrightness('forward') > 0.01;
-    }, undefined, {timeout: 75000});
+        return board?.readPin(pin) === 1 && board.ledBrightness('forward') > 0.01;
+    }, enable, {timeout: 75000});
 
     await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
-    await page.waitForFunction(() => {
-        const board = window.__circuit?.board;
-        return board?.readPin('rf24rx.d4') === 0;
-    });
+    await page.waitForFunction(pin => window.__circuit?.board?.readPin(pin) === 0, enable);
 
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
     await editor.getByText('queue rf24 packet', {exact: false}).first().waitFor();
-    console.log('RF24 gallery loaded its Pseudocode, sent the queued packets, and stopped the receiver.');
+    console.log(`RF24 gallery loaded its Pseudocode on ${device}, exchanged packets, and stopped the receiver.`);
 } finally {
     await browser.close();
 }

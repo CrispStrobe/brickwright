@@ -120,10 +120,10 @@ const behaviors = {
     }
 };
 
-async function startProgram ({device, program}, circuit, examples, observeVM) {
-    if (!program) throw new Error('The functional scenario requires the gallery program');
+async function startProgram (bench, circuit, examples, observeVM) {
+    if (!bench.program) throw new Error('The functional scenario requires the gallery program');
     const {runCreatedProgram, stepFrames} = await import('../../test/helpers/bw-vm.mjs');
-    const creator = await readBenchProgram({device, program}, examples);
+    const creator = await readBenchProgram(bench, examples);
     const validation = creator.validate();
     if (!validation.isValid) throw new Error(validation.errors.join(', '));
     const run = await runCreatedProgram(creator, {

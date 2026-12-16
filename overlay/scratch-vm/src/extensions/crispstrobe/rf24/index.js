@@ -3,7 +3,14 @@ const BlockType = require('../../../extension-support/block-type');
 const Cast = require('../../../util/cast');
 
 const roles = {sender: 'rf24tx', receiver: 'rf24rx'};
-const leads = {ce: 'd9', csn: 'd10', mosi: 'd11', miso: 'd12', sck: 'd13'};
+const pinProfiles = {
+    arduino_uno: {ce: 'd9', csn: 'd10', mosi: 'd11', miso: 'd12', sck: 'd13',
+        enable: 'd4', forward: 'd5', reverse: 'd6'},
+    pi_pico: {ce: 'gp20', csn: 'gp17', mosi: 'gp19', miso: 'gp16', sck: 'gp18',
+        enable: 'gp4', forward: 'gp5', reverse: 'gp6'},
+    esp32: {ce: 'gpio16', csn: 'gpio5', mosi: 'gpio23', miso: 'gpio19', sck: 'gpio18',
+        enable: 'gpio25', forward: 'gpio26', reverse: 'gpio27'}
+};
 
 const ENABLE_RX = 0x02;
 const STATUS = 0x07;
@@ -27,16 +34,17 @@ function hexBytes (value, minimum, maximum, label) {
 const packetText = packet => packet.map(byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
 
 class Radio {
-    constructor (board, name) {
+    constructor (board, name, pins) {
         this.board = board;
         this.name = name;
+        this.pins = pins;
         this.lastPipe = -1;
         this.network = false;
         this.pipes = new Map();
     }
 
     pin (lead) {
-        return `${this.name}.${leads[lead]}`;
+        return `${this.name}.${this.pins[lead]}`;
     }
 
     set (lead, value) {
@@ -147,6 +155,15 @@ class Radio {
         this.write(STATUS, TX_FLAGS);
     }
 
+    setMotor (direction) {
+        const board = this.board;
+        board.setPin(this.pin('enable'), 'pushpull', false);
+        board.setPin(this.pin('forward'), 'pushpull', direction > 0);
+        board.setPin(this.pin('reverse'), 'pushpull', direction < 0);
+        if (direction) board.setPin(this.pin('enable'), 'pushpull', true);
+        board.advanceTo(board.getTime() + 2000n);
+    }
+
     readPacket () {
         this.lastPipe = -1;
         const [status, fifo] = this.transfer([FIFO_STATUS, 0xff]);
@@ -246,12 +263,14 @@ class RF24 {
         const address = hexBytes(ADDRESS, network ? 3 : 5, 5, 'The RF24 address');
         if (!id || channel < 0 || channel > 125) throw new Error('Choose an RF24 role and a channel from 0 to 125.');
         const parts = board?.getParts?.() || [];
-        if (!parts.some(part => part.id === id && part.kind === 'arduino_uno') ||
+        const mcu = parts.find(part => part.id === id);
+        const kind = mcu?.kind === 'mcu' ? mcu.params?.device : mcu?.kind;
+        if (!Object.hasOwn(pinProfiles, kind) ||
             !parts.some(part => part.id === `${id}-radio` && part.kind === 'nrf24l01')) {
-            throw new Error('Open the two-Arduino RF24 Circuit example.');
+            throw new Error('Open an RF24 Circuit example with an Uno, Pico or ESP32.');
         }
-        if (ROLE === 'receiver') this.setMotor(board, 0);
-        const radio = new Radio(board, id);
+        const radio = new Radio(board, id, pinProfiles[kind]);
+        if (ROLE === 'receiver') radio.setMotor(0);
         radio.configure(channel, address, ROLE === 'receiver', network);
         this.radios[ROLE] = radio;
     }
@@ -340,21 +359,11 @@ class RF24 {
     }
 
     motor ({VALUE}) {
-        const radio = this.radioFor('receiver');
-        if (!radio) return;
-        this.setMotor(radio.board, Math.sign(Cast.toNumber(VALUE)));
-    }
-
-    setMotor (board, direction) {
-        board.setPin('rf24rx.d4', 'pushpull', false);
-        board.setPin('rf24rx.d5', 'pushpull', direction > 0);
-        board.setPin('rf24rx.d6', 'pushpull', direction < 0);
-        if (direction) board.setPin('rf24rx.d4', 'pushpull', true);
-        board.advanceTo(board.getTime() + 2000n);
+        this.radioFor('receiver')?.setMotor(Math.sign(Cast.toNumber(VALUE)));
     }
 
     shutdown () {
-        if (this.radios.receiver) this.setMotor(this.radios.receiver.board, 0);
+        this.radios.receiver?.setMotor(0);
         Object.values(this.radios).forEach(radio => radio.set('ce', false));
         this.radios = {};
     }
