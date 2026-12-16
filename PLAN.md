@@ -152,8 +152,10 @@ Rules for this file (read before editing):
   *Evidence:* [STM32 build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crispbasic-device-rebuilds-for-stm32).
 - [x] Rebuild the 92 CrispBASIC gallery images for Z80/CP/M and 65C02/W65C22 with the installed compiler. Record the compiler and binary hashes and verify the load maps and all 94 wired routes.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crispbasic-device-rebuilds-for-z80-and-65c02).
-- Rebuild the remaining Uno/Nano and STC89 CrispBASIC gallery images with the installed compiler.
-  *Done when:* all 92 existing images have provenance. Verify the 141 wired routes across Uno, Nano, and STC89, including Stop and recovery. Check the ATmega328P application flash and STC89C52RC code and RAM limits. Reconcile the [separately qualified two-panel MAX7219 example](https://github.com/CrispStrobe/brickwright/pull/2814) before counting additional routes.
+- [x] Rebuild the remaining 92 Uno/Nano and STC89 CrispBASIC gallery images. Record the compiler and memory usage and verify all 141 wired routes, including Stop and recovery.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crispbasic-device-rebuilds-for-uno-nano-and-stc89).
+- Rebuild the 92 CrispLogo images for Uno/Nano and Eater 65C02 using one identified compact compiler revision.
+  *Done when:* the images have SDK and compiler revisions and binary hashes, all 141 existing wired routes pass, and the AVR flash/SRAM budgets and Eater ROM/reset vectors are checked. Review the [two-panel MAX7219 PR](https://github.com/CrispStrobe/brickwright/pull/2814) before extending the Uno/Nano route count.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.

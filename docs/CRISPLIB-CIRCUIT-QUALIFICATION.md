@@ -3795,3 +3795,49 @@ node scripts/verify-crisplib-via-l293d.mjs eater /tmp/eater/l293d/crispbasic.rom
 node scripts/verify-crisplib-native-stop.mjs z80 servo crispbasic /tmp/z80/servo-stop/crispbasic.com
 node scripts/verify-crisplib-i2c-recovery.mjs eater6502 crispbasic /tmp/eater/pcf8574/crispbasic.rom
 ```
+
+## Complete CrispBASIC device rebuilds for Uno, Nano, and STC89
+
+The installed CrispBASIC compiler `73240a9` rebuilt the native gallery
+images with CrispLib `3a7f365`. All 29 locked compiler files matched.
+The [build records](../scripts/data/crisplib-native-builds.json) give
+the toolchain, recipe, and SHA-256 for each image. Uno and classic Nano
+share the ATmega328P HEX files built with AVR GCC 7.3.0 and GNU objcopy
+2.26.20160125. The STC89C52RC Intel HEX files use SDCC 4.2.0.
+
+| Board | Images | Wired gallery routes | Flash used |
+| --- | ---: | ---: | ---: |
+| Uno and Nano | 46 shared | 94 | 2,478–7,766 bytes |
+| STC89C52RC | 46 | 47 | 2,433–8,066 bytes |
+
+Every HEX record passed its checksum. The ATmega328P images fit below
+the firmware importer's 32,256-byte application limit and use
+40–1,182 bytes of static SRAM. The largest STC89 image is the combined
+GPIO example, with 126 bytes of flash to spare. SDCC's linker reports give
+141–223 bytes of internal RAM available for the stack. The snapshot
+workbench has the highest auxiliary RAM use at 21 bytes. The gallery
+uses LF line endings for Intel HEX. After normalization, 57 images
+matched the existing bytes and 35 changed. The HEX records and
+checksums are identical before and after the line-ending conversion.
+
+The replays use bw-board `fd54331` and bw-circuit-ui `dc30669`. They
+check wired GPIO, LED PWM, motor and servo behavior, keypad, displays,
+shift registers, and SPI and I²C devices, including the combined
+workbenches. Eight device Stop cards per board check safe release and
+restart. Each board also has a PCF8574 recovery route that exercises
+held SCL and SDA using the standalone expander image. The single-panel
+MAX7219 card is part of this batch. The separately tested two-panel
+Uno/Nano card is tracked in [Brickwright PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814).
+
+The Uno, Nano, and STC89 L293D exports were built using each ZIP's
+`build.sh`. The app firmware importer accepted the results with the
+original source and wired schematic. All three imported files matched
+the raw toolchain output byte for byte and matched the packaged
+firmware after normalizing line endings.
+
+```sh
+node scripts/verify-crisplib-avr-l293d.mjs nano /tmp/avr/l293d/crispbasic.hex
+node scripts/verify-crisplib-stc89-standalone-gpio.mjs l293d /tmp/stc89/l293d/crispbasic.ihx
+node scripts/verify-crisplib-native-stop.mjs uno ssd1306 crispbasic /tmp/avr/ssd1306-stop/crispbasic.hex
+node scripts/verify-crisplib-i2c-recovery.mjs stc89c52rc crispbasic /tmp/stc89/pcf8574/crispbasic.ihx
+```
