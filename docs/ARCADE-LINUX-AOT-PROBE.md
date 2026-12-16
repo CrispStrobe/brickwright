@@ -733,6 +733,22 @@ stress tests, memory measurements and replays are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-sprite-capacity-qualification/`
 on the VPS.
 
+### Cycle 112 after animated speech
+
+Linux Arcade now reaches **305 headless smoke passes (25.4%)** across the
+1,199 archived projects. All 302 previous passes kept their sampled RGB
+hashes. Pinned MakeCode also compiled all three new passes,
+`kiddfu/hello-world`, `parkysobin/first` and `Gussewest/sep-1-lringsspil`.
+
+The five animated-speech fixtures match 68 sampled RGB frames, covering
+timing, page changes, replacement, clearing and expiration beneath a dialog
+after its opening transition. The existing speech, following and tile-handler
+fixtures match another 144 frames. All 211 unit tests passed.
+An archived `kiddfu/hello-world` replay also matches 13 sampled frames.
+
+The audit, comparison and replay receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-animated-speech-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -743,6 +759,24 @@ on the VPS.
   frames, then re-audit `GiovanniPanaino/spritekind`,
   `mjcipriano/makecode-testfourplayer`, and
   `pslib-cz/2020p2web-makecode-project-filcast019`.
+
+- **Declared documentation files.** The previous Cycle 112 audit stopped at
+  an unrecognized Markdown file in 29 projects. Verify how pinned PXT
+  handles root and nested documentation listed in `pxt.json`. Admit safe
+  relative Markdown paths while retaining manifest order and source
+  validation. Test declared root and nested Markdown, missing files and
+  parent-directory escapes. Re-audit the 29 projects and record the next
+  blocker or a smoke pass for each. Compile each new pass with pinned
+  PXT and compare the full corpus against the previous screen hashes.
+- **Versioned package gaps.** The previous audit refused 221 projects at
+  dependency validation. Group those projects by dependency ID and exact
+  version, separating unsupported packages from unqualified versions of
+  already integrated packages. For each admitted version, record its
+  resolved source and license, compare the APIs exercised by archived
+  projects against pinned PXT, and add differential fixtures for the
+  supported API. Keep other versions outside the allowlist. Re-audit the
+  projects that use the version and confirm PXT compilation for each new
+  Linux pass.
 
 ## Backend decision
 
