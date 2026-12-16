@@ -118,7 +118,7 @@ jobs:
           assert.ok(response.ok);
           const bytes = Buffer.from(await response.arrayBuffer());
           assert.equal(createHash('sha256').update(bytes).digest('hex'),
-              '0a357e6bd6488ea2013c7b6df12808af6a89a50ecbf00e6fbe99ad51e72dbcd2');
+              '67b42b0f7b1151ef65936c572721d9c8b9358fe3ef4592053cbe106125a03966');
           writeFileSync('pack.tar.gz', bytes);
           JS
           mkdir pack
