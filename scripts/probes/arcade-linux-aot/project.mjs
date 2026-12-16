@@ -18,10 +18,12 @@ const PYTHON_SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.py$/;
 const COMPANION = /\.g\.ts$/;
 const GALLERY = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.g\.jres$/;
 const BUILTIN_DEPENDENCIES = new Set(['device', 'animation', 'controller', 'multiplayer']);
+export const ARCADE_TEXT_SPEC = 'github:microsoft/arcade-text#v1.3.0';
 const STATUS_BAR_VERSIONS = new Set(['v0.4.1', 'v0.4.2',
     'efcd376357ae7215e65616a11283e03bceaa7fa2', '917b24b4a9b61b581734b2d44cd418f211a55586']);
 const supportedDependency = (name, version) => {
     if (BUILTIN_DEPENDENCIES.has(name)) return version === '*';
+    if (name === 'arcade-text') return version === ARCADE_TEXT_SPEC;
     if (name !== 'pxt-status-bar' || typeof version !== 'string') return false;
     const match = /^github:jwunderl\/pxt-status-bar#(.+)$/i.exec(version);
     return Boolean(match && STATUS_BAR_VERSIONS.has(match[1]));
@@ -161,7 +163,7 @@ export async function readArcadeProbeInput (manifestPath, readSource = path => r
     const dependencies = config.dependencies ?? {};
     if (typeof dependencies !== 'object' || Array.isArray(dependencies) ||
         Object.entries(dependencies).some(([name, version]) => !supportedDependency(name, version))) {
-        throw new Error(`${manifestPath}: The Linux Arcade probe supports only the bundled device, animation, controller and multiplayer dependencies and pinned pxt-status-bar versions.`);
+        throw new Error(`${manifestPath}: The Linux Arcade probe supports only the bundled device, animation, controller and multiplayer dependencies, pinned pxt-status-bar versions and Arcade Text v1.3.0.`);
     }
     const projectFiles = Object.create(null);
     for (const name of files) {

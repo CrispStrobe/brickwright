@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {arcadeValues, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {lowerMovementPath} from './lower-movement.mjs';
-import {arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
+import {ARCADE_TEXT_SPEC, arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
 import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-tilemap.mjs';
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
@@ -138,14 +138,16 @@ const SPRITE_KINDS = new Map([
     ['SpriteKind.Player', 1000], ['SpriteKind.Projectile', 1], ['SpriteKind.Food', 1001], ['SpriteKind.Enemy', 1002]
 ]);
 const SPRITE_CREATORS = new Set([
-    'sprites.create', 'sprites.createProjectile', 'sprites.createProjectileFromSide', 'sprites.createProjectileFromSprite', 'statusbars.create'
+    'sprites.create', 'sprites.createProjectile', 'sprites.createProjectileFromSide', 'sprites.createProjectileFromSprite', 'statusbars.create', 'textsprite.create'
 ]);
+const TEXT_SPRITE_METHODS = new Set(['setText', 'setMaxFontHeight', 'setIcon', 'setOutline', 'setBorder']);
 const MAX_SPRITE_IMAGE = 160;
 const MAX_ANIMATION_FRAME = 64;
 
 const SPRITE_FLAGS = new Map([
     ['SpriteFlag.Invisible', 'ARCADE_INVISIBLE'],
     ['SpriteFlag.GhostThroughSprites', 'ARCADE_GHOST_THROUGH_SPRITES'],
+    ['SpriteFlag.Ghost', 'ARCADE_GHOST_THROUGH_SPRITES | ARCADE_GHOST_THROUGH_WALLS | ARCADE_GHOST_THROUGH_TILES'],
     ['SpriteFlag.RelativeToCamera', 'ARCADE_RELATIVE_TO_CAMERA'],
     ['SpriteFlag.GhostThroughWalls', 'ARCADE_GHOST_THROUGH_WALLS'],
     ['SpriteFlag.GhostThroughTiles', 'ARCADE_GHOST_THROUGH_TILES'],
@@ -263,7 +265,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const namedAnimations = new Map();
     const emittedAnimations = new Map();
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'TileDirection', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment', 'statusbars', 'StatusBarKind', 'StatusBarFlag', 'StatusBarSprite', 'mp', 'MultiplayerState']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'TileDirection', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment', 'statusbars', 'StatusBarKind', 'StatusBarFlag', 'StatusBarSprite', 'mp', 'MultiplayerState', 'textsprite']);
     const sequenceSlots = [];
     const randomness = new WeakMap();
     const drawsRandom = node => {
@@ -310,7 +312,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const located = (node, statement) => {
         const location = sourceLocation(node.getStart(file));
         // These effects can synchronously invoke a user callback that ends the game.
-        const terminal = authoredFinish && /(?:^|[\s(])(?:game_info_set|game_set_player_score|game_write_status|game_(?:spawn_sprite|spawn_projectile|sprite|destroy(?:_ref)?|projectile(?:_from)?))\(/.test(statement) ?
+        const terminal = authoredFinish && /(?:^|[\s(])(?:game_info_set|game_set_player_score|game_write_status|game_(?:create_text_sprite|spawn_text_sprite|spawn_sprite|spawn_projectile|sprite|destroy(?:_ref)?|projectile(?:_from)?))\(/.test(statement) ?
             ' if (game_has_ended()) goto arcade_script_end;' : '';
         return `#line ${location.line} ${JSON.stringify(location.filename)}\n${statement}${terminal}`;
     };
@@ -399,6 +401,9 @@ game_continue_after_tile_move(${resume});`));
     const pendingSprites = new Set();
     const spriteKinds = new Map(SPRITE_KINDS);
     let nextKind = 1003;
+    const projectDependencies = projectFiles?.['pxt.json'] ? JSON.parse(projectFiles['pxt.json']).dependencies : null;
+    const arcadeText = projectDependencies?.['arcade-text'] === ARCADE_TEXT_SPEC;
+    if (arcadeText) spriteKinds.set('SpriteKind.Text', nextKind++);
     const statusKinds = new Map(['Health', 'Energy', 'Magic', 'EnemyHealth'].map((kind, index) =>
         ['StatusBarKind.' + kind, index + 1]));
     let nextStatusKind = 5;
@@ -639,6 +644,16 @@ game_continue_after_tile_move(${resume});`));
         const source = sourceLocation(initializer.getStart(file));
         const location = managed ? [JSON.stringify(source.filename), source.line] : [];
         const bind = actor?.managed ? actor.slot + ' = ' : '';
+        if (api === 'textsprite.create') {
+            requireArcadeText(initializer);
+            const [value, bg, fg] = call(initializer, Math.max(1, Math.min(3, arity)));
+            const text = textSpriteArgument(value, scope);
+            const kind = spriteKinds.get('SpriteKind.Text');
+            const invoke = orderedIntegers([bg, fg], scope, args => managed ?
+                `${bind}game_spawn_text_sprite(${[text.code, ...args, kind, ...location].join(', ')})` :
+                `game_create_text_sprite(${[slot, text.code, ...args, kind].join(', ')})`, [0, 1]) + ';';
+            return text.setup ? body([text.setup, invoke]) : invoke;
+        }
         if (api === 'statusbars.create') {
             const [width, height, kind] = call(initializer, 3);
             return bind + orderedIntegers([width, height, kind], scope, args => managed ?
@@ -1612,6 +1627,7 @@ game_continue_after_tile_move(${resume});`));
         }
         if (api === 'scene.addBackgroundLayer') refuse(form, 'Register parallax background layers at startup.');
         const target = spriteMember(form.expression, scope);
+        if (target && TEXT_SPRITE_METHODS.has(target.member)) return textSpriteCall(form, target, scope);
         if (target?.status) {
             const statusOperation = statusCall(form, target, scope);
             if (statusOperation) return statusOperation;
@@ -1758,7 +1774,7 @@ game_continue_after_tile_move(${resume});`));
             const playerLookup = isPlayerSpriteLookup(initializer);
             const initializesSprite = playerLookup || isSpriteInitializer(initializer);
             const type = declaration.type && name(declaration.type);
-            const nullSprite = ['Sprite', 'StatusBarSprite'].includes(type) && (!initializer || initializer.kind === ts.SyntaxKind.NullKeyword);
+            const nullSprite = ['Sprite', 'StatusBarSprite', 'TextSprite'].includes(type) && (!initializer || initializer.kind === ts.SyntaxKind.NullKeyword);
             if (!initializesSprite && !nullSprite) {
                 const value = values.declaration(statement, globals);
                 start.push(located(statement, `${value.symbol} = ${value.initializer};`));
@@ -1768,7 +1784,7 @@ game_continue_after_tile_move(${resume});`));
             const mutable = Boolean(flags & ts.NodeFlags.Let);
             if (statement.modifiers || (!mutable && (!(flags & ts.NodeFlags.Const) || nullSprite)) ||
                 statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(declaration.name) ||
-                (type && !['Sprite', 'StatusBarSprite'].includes(type))) refuse(statement, 'Declare one named sprite with let or const.');
+                (type && !['Sprite', 'StatusBarSprite', 'TextSprite'].includes(type))) refuse(statement, 'Declare one named sprite with let or const.');
             const sprite = declaration.name.text;
             if (reserved.has(sprite) || globals.has(sprite)) refuse(declaration, 'Declare a unique sprite name.');
             reserved.add(sprite);
@@ -2090,13 +2106,13 @@ game_continue_after_tile_move(${resume});`));
         return ts.isStringLiteralLike(node) || ts.isTemplateExpression(node) || isDialogConcatenation(node);
     }
 
-    function dialogArgument (node, scope, label, multiline, limit, optional = false) {
-        if (ts.isStringLiteralLike(node)) return {code: dialogLiteral(node, node.text, multiline, limit)};
+    function dialogArgument (node, scope, label, multiline, limit, optional = false, encode = dialogLiteral) {
+        if (ts.isStringLiteralLike(node)) return {code: encode(node, node.text, multiline, limit)};
         const data = `dialog_${label}`, buffer = data + '_buffer';
         const setup = [`char16_t ${data}[${limit + 1}] = {0};`,
             `struct arcade_dialog_buffer ${buffer} = {${data}, 0, ${limit + 1}};`];
         const appendText = code => setup.push(`game_dialog_append_text(&${buffer}, ${code}, __FILE__, __LINE__);`);
-        const appendLiteral = (literal, text) => appendText(dialogLiteral(literal, text, multiline, limit));
+        const appendLiteral = (literal, text) => appendText(encode(literal, text, multiline, limit));
         let code = data;
         function append (part, testPresence = false) {
             if (ts.isParenthesizedExpression(part)) return append(part.expression, testPresence);
@@ -2131,6 +2147,48 @@ game_continue_after_tile_move(${resume});`));
         }
         append(node, optional);
         return {code, setup: setup.join(' ')};
+    }
+
+    function requireArcadeText (node) {
+        if (!arcadeText) refuse(node, 'Declare the pinned Arcade Text v1.3.0 dependency in pxt.json.');
+    }
+
+    function textSpriteLiteral (node, text, _multiline, limit) {
+        if (text.length > limit || !/^[\t\n\r\x20-\x7e\u00a0-\ud7ff\ue000-\ufffd]*$/.test(text)) {
+            refuse(node, 'Use up to 128 basic multilingual plane characters in an Arcade text sprite.');
+        }
+        for (const char of text) if (char.charCodeAt(0) >= 32) dialogCodes.add(char.charCodeAt(0));
+        return 'u' + JSON.stringify(text).replaceAll('?', '\\?').replace(/[\u00a0-\ufffd]/g,
+            char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+    }
+
+    function textSpriteArgument (node, scope, allowNull = false) {
+        if (allowNull && node.kind === ts.SyntaxKind.NullKeyword) return {code: 'u""'};
+        if (!isDialogString(node)) refuse(node, 'Use an Arcade text literal, concatenation or template.');
+        return dialogArgument(node, scope, 'sprite_text', true, 128, false, textSpriteLiteral);
+    }
+
+    function textSpriteCall (form, {member, slot}, scope) {
+        requireArcadeText(form);
+        if (member === 'setText') {
+            const [value] = call(form, 1);
+            const text = textSpriteArgument(value, scope, true);
+            const operation = `game_text_sprite_set_text(${slot}, ${text.code});`;
+            return text.setup ? body([text.setup, operation]) : operation;
+        }
+        if (member === 'setIcon') {
+            const [image] = call(form, 1);
+            const icon = image.kind === ts.SyntaxKind.NullKeyword ? 'NULL' : imageReference(image, MAX_SPRITE_IMAGE);
+            return `game_text_sprite_set_icon(${slot}, ${icon});`;
+        }
+        if (member === 'setMaxFontHeight') {
+            const [height] = call(form, 1);
+            return `game_text_sprite_set_height(${slot}, ${integerExpression(height, scope)});`;
+        }
+        const border = member === 'setBorder';
+        const [width, color, padding] = call(form, border ? Math.max(2, Math.min(3, form.arguments.length)) : 2);
+        return orderedIntegers(border ? [width, color, padding] : [width, color], scope,
+            args => `game_text_sprite_set_${border ? 'border' : 'outline'}(${[slot, ...args].join(', ')})`, [0, 0, 0]) + ';';
     }
 
     function dialogCall (form, resume, scope) {
@@ -2271,7 +2329,7 @@ if (game_has_ended()) goto arcade_script_end;`;
                     const status = isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer);
                     if (statement.modifiers || statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(bar.name) ||
                         scope.has(bar.name.text) || reserved.has(bar.name.text) ||
-                        bar.type && name(bar.type) !== (status ? 'StatusBarSprite' : 'Sprite')) {
+                        bar.type && !['Sprite', status ? 'StatusBarSprite' : 'TextSprite'].includes(name(bar.type))) {
                         refuse(statement, 'Declare one local Arcade sprite or status bar with a unique name.');
                     }
                     const storage = {symbol: (status ? 'arcade_local_status_' : 'arcade_local_sprite_') + spriteLocalCount++};

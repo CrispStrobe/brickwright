@@ -69,6 +69,14 @@ static struct tile_contact_chain root_tile_chain;
 static struct tile_contact_chain other_tile_chains[MAX_DIALOG_DEPTH + MAX_DIALOG_WAITERS];
 static struct tile_contact_chain *tile_chain = &root_tile_chain;
 
+enum { ARCADE_TEXT_LIMIT = 128, ARCADE_TEXT_IMAGE_LIMIT = 512 };
+struct arcade_text_sprite {
+    char16_t value[ARCADE_TEXT_LIMIT + 1];
+    unsigned char *pixels;
+    const struct arcade_image *icon;
+    int bg, fg, max_height, border_width, border_color, padding, outline_width, outline_color;
+};
+
 static struct arcade_sprite {
     int width, height;
     int ink_left, ink_top, ink_right, ink_bottom;
@@ -81,6 +89,7 @@ static struct arcade_sprite {
     } controls[ARCADE_PLAYERS];
     const unsigned char *pixels;
     unsigned char *effect_image;
+    struct arcade_text_sprite *text;
     uint64_t generation;
     int32_t kind, z;
     int32_t lifespan_ms;
@@ -644,7 +653,7 @@ static unsigned find_kind_membership(const struct scene_kinds *scene, unsigned s
     return scene->count;
 }
 
-void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind) {
+static void create_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind, bool notify) {
     if (slot >= MAX_SPRITES || sprites[slot].alive || draw_count == MAX_SPRITES) {
         SDL_SetError("Arcade sprite slot cannot be reused while live");
         fail("Create Arcade sprite");
@@ -661,8 +670,14 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
     game_set_sprite_kind(slot, kind);
     game_image(slot, width, height, pixels);
     creation_order[draw_count++] = slot;
-    const struct lifecycle_handlers *events = &sprite_events[sprites[slot].dialog_depth];
-    dispatch_sprite_event(slot, events->created, events->created_count);
+    if (notify) {
+        const struct lifecycle_handlers *events = &sprite_events[sprites[slot].dialog_depth];
+        dispatch_sprite_event(slot, events->created, events->created_count);
+    }
+}
+
+void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind) {
+    create_sprite(slot, width, height, pixels, kind, true);
 }
 
 static bool live_sprite_ref(struct arcade_sprite_ref ref) {
@@ -769,9 +784,15 @@ static void retire_sprite(unsigned slot, bool notify) {
     unsigned char *status_pixels = retire_status(slot);
     unsigned char *effect_image = sprites[slot].effect_image;
     sprites[slot].effect_image = NULL;
+    struct arcade_text_sprite *text = sprite->text;
+    sprite->text = NULL;
     if (notify) {
         const struct lifecycle_handlers *events = &sprite_events[depth];
         dispatch_sprite_event(slot, events->destroyed, events->destroyed_count);
+    }
+    if (text) {
+        free(text->pixels);
+        free(text);
     }
     free(effect_image);
     free(status_pixels);
@@ -3474,6 +3495,246 @@ static const uint16_t *find_dialog_glyph(char16_t glyph, int height) {
     }
     return first < dialog_glyph_count && dialog_glyph_table[first].key == key ?
         dialog_glyph_table[first].columns : NULL;
+}
+
+/* Arcade Text v1.3.0 rendering contract.
+
+MIT License
+
+    Copyright (c) Microsoft Corporation.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
+*/
+static const struct { char16_t glyph; unsigned char columns[6]; } arcade_font5_extra[] = {
+    {0x00d3, {0x0c, 0x12, 0x13, 0x13, 0x0c, 0x00}},
+    {0x00f3, {0x0c, 0x12, 0x13, 0x0d, 0x00, 0x00}},
+    {0x0104, {0x0e, 0x05, 0x05, 0x1e, 0x10, 0x00}},
+    {0x0105, {0x06, 0x09, 0x19, 0x1f, 0x08, 0x00}},
+    {0x0106, {0x0c, 0x12, 0x13, 0x13, 0x12, 0x00}},
+    {0x0107, {0x0c, 0x12, 0x13, 0x13, 0x00, 0x00}},
+    {0x0118, {0x0f, 0x0b, 0x1b, 0x19, 0x00, 0x00}},
+    {0x0119, {0x0e, 0x15, 0x1d, 0x1a, 0x00, 0x00}},
+    {0x0141, {0x1f, 0x14, 0x12, 0x10, 0x00, 0x00}},
+    {0x0142, {0x10, 0x0f, 0x14, 0x12, 0x00, 0x00}},
+    {0x0143, {0x1f, 0x02, 0x05, 0x08, 0x1f, 0x00}},
+    {0x0144, {0x1e, 0x03, 0x03, 0x1c, 0x00, 0x00}},
+    {0x015a, {0x10, 0x14, 0x0b, 0x03, 0x02, 0x00}},
+    {0x015b, {0x10, 0x14, 0x0b, 0x03, 0x00, 0x00}},
+    {0x0179, {0x12, 0x1a, 0x17, 0x13, 0x00, 0x00}},
+    {0x017a, {0x12, 0x1a, 0x17, 0x13, 0x00, 0x00}},
+    {0x017b, {0x12, 0x1b, 0x17, 0x12, 0x00, 0x00}},
+    {0x017c, {0x12, 0x1b, 0x17, 0x12, 0x00, 0x00}},
+};
+
+static unsigned arcade_text_column(char16_t glyph, int height, int column) {
+    if (glyph >= ' ' && glyph <= '~') {
+        if (height == 5) return arcade_font5[glyph - ' '][column];
+        if (height == 8) return arcade_font8[glyph - ' '][column];
+    }
+    if (height == 8 && glyph >= 0x00a0 && glyph <= 0x017f) return arcade_latin_font8[glyph - 0x00a0][column];
+    if (height == 5) {
+        for (size_t i = 0; i < sizeof(arcade_font5_extra) / sizeof(*arcade_font5_extra); i++) {
+            if (arcade_font5_extra[i].glyph == glyph) return arcade_font5_extra[i].columns[column];
+        }
+    }
+    const uint16_t *columns = find_dialog_glyph(glyph, height);
+    return columns ? columns[column] : 0;
+}
+
+static struct arcade_text_sprite *text_sprite(unsigned slot) {
+    struct arcade_text_sprite *text = sprites[slot].text;
+    if (!text) {
+        SDL_SetError("Expected an Arcade text sprite");
+        fail("Update Arcade text");
+    }
+    return text;
+}
+
+static int text_spacing(int32_t value) {
+    if (value > ARCADE_TEXT_IMAGE_LIMIT / 2) {
+        SDL_SetError("Arcade text spacing exceeds the native image limit");
+        fail("Update Arcade text");
+    }
+    return value < 0 ? 0 : value;
+}
+
+static int text_ink(int32_t value) {
+    if (value < 0 || value > 15) {
+        SDL_SetError("Arcade text colour must be between 0 and 15");
+        fail("Update Arcade text");
+    }
+    return value;
+}
+
+static void outline_text(unsigned char *pixels, int width, int height, const struct arcade_text_sprite *text) {
+    if (!text->outline_width || !width || !height) return;
+    // Query the original foreground colour in each square without letting
+    // earlier outline pixels affect the answer.
+    const size_t stride = width + 1;
+    unsigned *prefix = calloc(stride * (height + 1), sizeof(*prefix));
+    if (!prefix) fail("Allocate Arcade text outline");
+    for (int y = 0; y < height; y++) {
+        unsigned row = 0;
+        for (int x = 0; x < width; x++) {
+            row += pixels[y * width + x] == text->fg;
+            prefix[(y + 1) * stride + x + 1] = prefix[y * stride + x + 1] + row;
+        }
+    }
+    for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+        if (pixels[y * width + x] == text->fg) continue;
+        const int radius = text->outline_width;
+        const int l = x < radius ? 0 : x - radius;
+        const int t = y < radius ? 0 : y - radius;
+        const int r = x + radius >= width ? width : x + radius + 1;
+        const int b = y + radius >= height ? height : y + radius + 1;
+        const unsigned count = prefix[b * stride + r] + prefix[t * stride + l] -
+            prefix[b * stride + l] - prefix[t * stride + r];
+        const bool transparent_edge = !text->fg && (x < radius || y < radius || x + radius >= width || y + radius >= height);
+        if (count || transparent_edge) pixels[y * width + x] = text->outline_color;
+    }
+    free(prefix);
+}
+
+static void paint_text_sprite(unsigned slot) {
+    struct arcade_text_sprite *text = text_sprite(slot);
+    int length = 0;
+    bool wide = false;
+    for (; text->value[length]; length++) wide |= text->value[length] > 0x2000;
+    const int font_height = wide ? 12 : text->max_height % 8 <= text->max_height % 5 ? 8 : 5;
+    const int font_width = wide ? 12 : 6;
+    int scale = text->max_height / font_height;
+    if (scale < 1) scale = 1;
+    const int inset = text->border_width + text->padding + text->outline_width;
+    const struct arcade_image *icon = text->icon;
+    const int icon_width = icon ? icon->width + text->padding + text->outline_width : 0;
+    const int icon_height = icon ? icon->height : 0;
+    const int glyph_height = font_height * scale;
+    const int width = icon_width + length * font_width * scale + 2 * inset;
+    const int height = (icon_height > glyph_height ? icon_height : glyph_height) + 2 * inset;
+    if (width > ARCADE_TEXT_IMAGE_LIMIT || height > ARCADE_TEXT_IMAGE_LIMIT) {
+        SDL_SetError("Arcade text raster exceeds %d by %d pixels", ARCADE_TEXT_IMAGE_LIMIT, ARCADE_TEXT_IMAGE_LIMIT);
+        fail("Render Arcade text");
+    }
+    const size_t area = (size_t)width * height;
+    unsigned char *pixels = malloc(area ? area : 1);
+    if (!pixels) fail("Allocate Arcade text raster");
+    memset(pixels, text->border_color, area);
+    const int border = text->border_width;
+    for (int y = border; y < height - border; y++) {
+        memset(pixels + y * width + border, text->bg, width - 2 * border);
+    }
+    if (icon) {
+        const int y = (height - icon_height) / 2;
+        for (int row = 0; row < icon_height; row++) for (int col = 0; col < icon->width; col++) {
+            const unsigned char color = icon->pixels[row * icon->width + col];
+            if (color) pixels[(y + row) * width + inset + col] = color;
+        }
+    }
+    const int start_x = icon_width + inset;
+    int x = start_x, y = (height - glyph_height) / 2;
+    for (int i = 0; i < length; i++) {
+        const char16_t glyph = text->value[i];
+        if (glyph == '\n') {
+            x = start_x;
+            y += glyph_height + 2;
+        }
+        if (glyph < 32) continue;
+        for (int col = 0; col < font_width; col++) {
+            const unsigned bits = arcade_text_column(glyph, font_height, col);
+            for (int row = 0; row < font_height; row++) {
+                if (!(bits & (1u << row))) continue;
+                for (int dy = 0; dy < scale && y + row * scale + dy < height; dy++) {
+                    memset(pixels + (y + row * scale + dy) * width + x + col * scale,
+                        text->fg ? text->fg : 1, scale);
+                }
+            }
+        }
+        x += font_width * scale;
+    }
+    outline_text(pixels, width, height, text);
+    unsigned char *old = text->pixels;
+    text->pixels = pixels;
+    game_image(slot, width, height, pixels);
+    free(old);
+}
+
+void game_text_sprite_set_text(unsigned slot, const char16_t *value) {
+    struct arcade_text_sprite *text = text_sprite(slot);
+    size_t i = 0;
+    for (; i < ARCADE_TEXT_LIMIT && value[i]; i++) text->value[i] = value[i];
+    if (value[i]) {
+        SDL_SetError("Arcade text exceeds %d characters", ARCADE_TEXT_LIMIT);
+        fail("Update Arcade text");
+    }
+    text->value[i] = 0;
+    paint_text_sprite(slot);
+}
+
+void game_create_text_sprite(unsigned slot, const char16_t *value, int32_t bg, int32_t fg, int32_t kind) {
+    // The pinned extension starts with a zero-size image at the screen
+    // centre. Its first raster and every resize preserve that image origin.
+    create_sprite(slot, 0, 0, NULL, -1, false);
+    struct arcade_text_sprite *text = calloc(1, sizeof(*text));
+    if (!text) fail("Allocate Arcade text sprite");
+    sprites[slot].text = text;
+    text->bg = text_ink(bg);
+    text->fg = text_ink(fg);
+    text->max_height = 8;
+    game_flag(slot, ARCADE_GHOST_THROUGH_SPRITES | ARCADE_GHOST_THROUGH_WALLS | ARCADE_GHOST_THROUGH_TILES, true);
+    game_set_sprite_kind(slot, kind);
+    game_text_sprite_set_text(slot, value);
+}
+
+struct arcade_sprite_ref game_spawn_text_sprite(const char16_t *value, int32_t bg, int32_t fg, int32_t kind,
+    const char *source, int line) {
+    const struct arcade_sprite_ref ref = reserve_sprite_slot(source, line);
+    game_create_text_sprite(ref.slot, value, bg, fg, kind);
+    return ref;
+}
+
+void game_text_sprite_set_height(unsigned slot, int32_t height) {
+    if (height < 0 || height > 64) {
+        SDL_SetError("Arcade text font height must be between 0 and 64");
+        fail("Update Arcade text");
+    }
+    text_sprite(slot)->max_height = height;
+    paint_text_sprite(slot);
+}
+
+void game_text_sprite_set_icon(unsigned slot, const struct arcade_image *icon) {
+    text_sprite(slot)->icon = icon;
+    paint_text_sprite(slot);
+}
+
+void game_text_sprite_set_outline(unsigned slot, int32_t width, int32_t color) {
+    struct arcade_text_sprite *text = text_sprite(slot);
+    text->outline_width = text_spacing(width);
+    text->outline_color = text_ink(color);
+    paint_text_sprite(slot);
+}
+
+void game_text_sprite_set_border(unsigned slot, int32_t width, int32_t color, int32_t padding) {
+    struct arcade_text_sprite *text = text_sprite(slot);
+    text->border_width = text_spacing(width);
+    text->border_color = text_ink(color);
+    text->padding = text_spacing(padding);
+    paint_text_sprite(slot);
 }
 
 static bool is_dialog_break(char16_t unit) {

@@ -113,6 +113,15 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
 void game_projectile(unsigned slot, int width, int height, const unsigned char *pixels,
         int32_t kind, int32_t vx, int32_t vy, int from);
 void game_register_sprite_event(int32_t kind, bool created, void (*callback)(unsigned));
+void game_create_text_sprite(unsigned slot, const char16_t *value, int32_t bg, int32_t fg, int32_t kind);
+struct arcade_sprite_ref game_spawn_text_sprite(const char16_t *value, int32_t bg, int32_t fg, int32_t kind,
+    const char *source, int line);
+void game_text_sprite_set_text(unsigned slot, const char16_t *value);
+void game_text_sprite_set_height(unsigned slot, int32_t height);
+void game_text_sprite_set_icon(unsigned slot, const struct arcade_image *icon);
+void game_text_sprite_set_outline(unsigned slot, int32_t width, int32_t color);
+void game_text_sprite_set_border(unsigned slot, int32_t width, int32_t color, int32_t padding);
+
 int32_t game_sprite_kind(unsigned slot);
 void game_set_sprite_kind(unsigned slot, int32_t kind);
 enum arcade_effect {

@@ -116,6 +116,30 @@ mp.onControllerEvent(ControllerEvent.Disconnected, function (player) {
         /Add one synchronous Pressed callback/);
 });
 
+test('Arcade text lowers only with the pinned extension and preserves text operations', () => {
+    const source = `let count = 0
+let caption: TextSprite = textsprite.create("Wave 1", 3, 5)
+caption.setBorder(2, 4)
+caption.setIcon(img\`7\`)
+caption.setMaxFontHeight(5)
+caption.setText("Wave " + count)
+caption.setText(null)
+caption.setOutline(2, 7)`;
+    const files = {'main.ts': source, 'pxt.json': JSON.stringify({files: ['main.ts'],
+        dependencies: {device: '*', 'arcade-text': 'github:microsoft/arcade-text#v1.3.0'}})};
+    const c = lowerArcadeProbe(source, 'main.ts', files);
+    assert.match(c, /game_create_text_sprite\(0, u"Wave 1", 3, 5, 1003\)/);
+    assert.match(c, /game_text_sprite_set_border\(0, 2, 4, 0\)/);
+    assert.match(c, /game_text_sprite_set_icon\(0, &arcade_tile_0\)/);
+    assert.match(c, /game_text_sprite_set_height\(0, 5\)/);
+    assert.match(c, /game_dialog_append_number/);
+    assert.match(c, /game_text_sprite_set_text\(0, u""\)/);
+    assert.match(c, /game_text_sprite_set_outline\(0, 2, 7\)/);
+    assert.throws(() => lowerArcadeProbe(source), /Declare the pinned Arcade Text v1.3.0 dependency/);
+    assert.throws(() => lowerArcadeProbe(source.replace('caption.setText(null)', 'caption.setText(count)'), 'main.ts', files),
+        /Use an Arcade text literal, concatenation or template/);
+});
+
 test('the Arcade probe refuses unsupported operations at the authored location', () => {
     assert.throws(() => lowerArcadeProbe(source.replace('cursor.x += 8', 'pause(100, 200)')),
         /game\.ts:12:5 Expected an Arcade call with 1 argument/);
@@ -300,12 +324,13 @@ test('Arcade composition lowers backdrop changes, layer values and independent f
     assert.match(emitted, /game_z\(0, value_0\);/);
     assert.match(emitted, /game_flag\(0, ARCADE_INVISIBLE, value_1\);/);
     assert.match(emitted, /game_flag\(0, ARCADE_GHOST_THROUGH_SPRITES, value_2\);/);
+    const ghost = lowerArcadeProbe(compositorSource.replace('SpriteFlag.GhostThroughSprites', 'SpriteFlag.Ghost'));
+    assert.match(ghost, /game_flag\(0, ARCADE_GHOST_THROUGH_SPRITES \| ARCADE_GHOST_THROUGH_WALLS \| ARCADE_GHOST_THROUGH_TILES, value_2\);/);
 });
 
 for (const [label, before, after, diagnostic] of [
     ['computed backdrop images', 'scene.setBackgroundImage(null)', 'scene.setBackgroundImage(image.create(8, 8))', /literal Arcade img image/],
     ['non-Boolean visibility', 'SpriteFlag.Invisible, hidden', 'SpriteFlag.Invisible, 1', /Expected an Arcade boolean value/],
-    ['the combined Ghost flag', 'SpriteFlag.GhostThroughSprites', 'SpriteFlag.Ghost', /supported SpriteFlag/],
     ['Boolean z assignment', 'rear.z = layer', 'rear.z = hidden', /Expected an Arcade number value/],
     ['palette indices above 15', 'scene.setBackgroundColor(12)', 'scene.setBackgroundColor(16)', /Integer must be between 0 and 15/]
 ]) {

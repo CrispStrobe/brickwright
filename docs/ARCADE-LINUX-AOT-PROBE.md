@@ -303,14 +303,37 @@ player two, releases the direction buttons, then presses A. It compares
 complete RGB frames and sprite positions in the pinned PXT simulator and
 the Linux ELF.
 
-The next dependency group starts with pinned Arcade Text `v1.3.0`.
-Use `darzu/test-arcade-text-2` to qualify `textsprite.create`, outline,
-font height, centering, text updates, and fallback glyphs. Then replay
-`miskexx/dinoverse` through a wave change and camera movement to check
-the label alongside moving sprites. Require PXT framebuffer comparisons
-before enabling this dependency. Apply the same gate to Tilemaps with
-an archived game that loads a named map, changes a tile, and crosses the
-changed region.
+#### Arcade Text v1.3.0
+
+A manifest can select the vendored package as
+`"arcade-text": "github:microsoft/arcade-text#v1.3.0"`. Text sprites use
+the existing sprite physics and render priority, with the original
+font-selection and outline rules. The admitted operations are
+`textsprite.create`, `setText`, `setMaxFontHeight`, `setBorder`,
+`setOutline`, and `setIcon` with a literal or project image, or null.
+Text arguments accept literals, templates and concatenations with
+numeric or Boolean values. Rasters are bounded to 512 × 512 pixels,
+labels to 128 basic multilingual plane characters, and maximum font
+height to 64 pixels.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-arcade-text.mjs /tmp/arcade-text
+```
+
+Set `BW_ARCADE_TEXT_ARCHIVE_PROJECT` to the Cycle 112 file map
+`projects/063acee0b2c7048d8b82fd72/files.json` to include the archived
+`darzu/test-arcade-text-2` replay. The comparisons use the same pinned
+PXT simulator and native SDL host. They cover scaled outlines, fixed and
+assigned positions, glyph fallback, live text updates, border and icon
+changes, sprite retirement, and a wave counter following the camera.
+
+The full `miskexx/dinoverse` replay still needs nullable image variables
+and image arrays, sprite following, and qualification of their use in
+callbacks. First prove storing null, assigning a literal or asset image,
+and reading a constant array element into `setImage`; then test the
+game's enemy-follow path against the pinned simulator. The next
+dependency group remains Tilemaps. Qualify an archived game that loads
+a named map, changes a tile, and crosses the changed region.
 
 ### Cycle 112 after the particle batch
 
