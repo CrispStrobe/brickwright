@@ -3405,3 +3405,33 @@ and bw-circuit-ui
 node scripts/verify-crisplib-native-stop.mjs microbit pcf8574 crispbasic
 node scripts/verify-crisplib-native-stop.mjs microbit servo ack-pascal
 ```
+
+## Native peripheral Stop on STC89C52RC
+
+The eight **Stop** cards for PCF8574, DS3231, MCP3008, BH1750, AS5600,
+SSD1306, BMP280, and servo offer STC89C52RC in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. They use the existing device schematics
+and continuous Intel HEX images. The emulator runs at 22.1184 MHz.
+
+All 40 wired runs passed. Each replay observed repeated activity, stopped
+during an actively driven I²C clock, SPI chip select, or servo pulse, and
+verified that the MCU pins were released and the simulation clock froze.
+A fresh Start completed the device operation. The ADC returned 512 at the
+fixture’s divider midpoint, the OLED retained its last framebuffer byte
+until restart, and the servo repeated both its 1 ms and 2 ms pulse trains.
+The largest image, Cowgol BMP280, occupied 8,125 of the 8,192 flash bytes.
+
+Chromium selected the matching circuit and firmware image for all 40
+STC89C52RC choices. It also checked the 40 hosted Arduino Mega choices
+across the same cards. The firmware comes from CrispLib
+[e52aaad](https://github.com/CrispStrobe/CrispLib/commit/e52aaada3a0f4012b7790b8a40d658bbd495328d).
+The replays use bw-board
+[fd54331](https://github.com/CrispStrobe/bw-board/commit/fd543317a6c01640d1dc220d23354b5a106680ab)
+and bw-circuit-ui
+[dc30669](https://github.com/CrispStrobe/bw-circuit-ui/commit/dc30669e7a91769c2ebe0df4dceebc3088332bd5).
+[Wiring, device APIs, and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-peripheral-stop.md)
+
+```sh
+node scripts/verify-crisplib-native-stop.mjs stc89c52rc pcf8574 crispbasic
+node scripts/verify-crisplib-native-stop.mjs stc89c52rc servo ack-pascal
+```

@@ -807,3 +807,5 @@ use the hosted Circuit runtime.
   [STM32 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-stm32f030-and-stm32g030)
 - The micro:bit V2 breakout has native firmware for the same eight Stop
   cards and five languages. [micro:bit V2 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-microbit-v2)
+- STC89C52RC also has eight native Stop cards and five languages, within
+  its 8 KiB program space. [STC89 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-stc89c52rc)

@@ -201,6 +201,9 @@ try {
     console.log(JSON.stringify({id, platform, stoppedAtUs: Number(time) / 1000, released: true, restarted: true}));
 } finally {
     board.offChange(observe);
-    runner.destroy();
-    if (wasmRoot) await rm(wasmRoot, {recursive: true, force: true});
+    try {
+        runner.destroy();
+    } finally {
+        if (wasmRoot) await rm(wasmRoot, {recursive: true, force: true});
+    }
 }
