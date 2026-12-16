@@ -365,9 +365,17 @@ reloading the edited map.
 The next archived milestones are `issue4th/makecode-car-racer` and
 `issue4th/on-the-run`. Their first blockers are repeated button events and
 the 16 tile-overlap registration limit respectively. Both also store maps
-in arrays. Qualify held and released input across the repeat boundary, then
-replay constructing a small array of WorldMaps and revisiting an edited
-map through a computed index. Map connections and load/unload listeners
+in arrays. Start with the four directional handlers in `makecode-car-racer`.
+Use the pinned controller's 500 ms default delay and 30 ms repeat interval
+with its per-frame elapsed-time calculation. Replay a short tap, a sustained
+hold through multiple repeats, and release followed by a new press. Check
+that independent players have independent timing and that the existing
+Pressed and Released ordering is preserved. Then replay constructing a
+small WorldMap array and revisiting an edited map through a computed index.
+For collision registration, `on-the-run` has 21 tile-overlap handlers and
+`makecode-car-racer` has 48. Set a shared compiler/host limit covering both.
+Verify matching handlers execute in registration order and retain a guard
+with a source location when a project exceeds the limit. Map connections and load/unload listeners
 need their own replay. `tiles.loadMap(null)` currently produces a positioned
 diagnostic because the pinned simulator clears the active map while
 leaving its old render layer visible.
@@ -523,6 +531,24 @@ a changing display.
 The full corpus report, previous-baseline comparison and replay receipts
 are under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-text-qualification/`
+on the VPS.
+
+### Cycle 112 after the Tilemaps extension
+
+The same 1,199 archived projects yielded **250 Linux smoke passes
+(20.9%)**. All 249 previous passes retained their sampled frame hashes.
+The new pass, `arseniIPF/test`, also compiled offline with pinned PXT and
+matched five RGB frames and sprite positions in an extended replay.
+The authored WorldMap switch test matched six more frames.
+
+Of the 13 v1.12.0 projects, four still require other extensions and eight
+stop at source-lowering gaps. Across the full corpus there are 266
+project refusals, 514 lowering refusals, 167 empty programs and the
+same two runtime failures. The replay sampled 120 passes with a changing
+display.
+
+The audit and checksummed receipts are under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-tilemaps-extension-qualification/`
 on the VPS.
 
 ## Backend decision
