@@ -147,7 +147,7 @@ void game_stop_image_animation(unsigned slot);
 struct arcade_path_node {
     char command;
     bool relative;
-    double args[6];
+    double args[7];
 };
 void game_start_movement_animation(unsigned slot, const struct arcade_path_node *path,
     unsigned count, double duration, bool loop);

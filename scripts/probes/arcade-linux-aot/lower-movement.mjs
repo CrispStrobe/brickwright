@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 
 const argumentCounts = new Map([
-    ['M', 2], ['L', 2], ['H', 1], ['V', 1], ['Q', 4], ['T', 2], ['C', 6], ['S', 4], ['Z', 0]
+    ['M', 2], ['L', 2], ['H', 1], ['V', 1], ['Q', 4], ['T', 2], ['C', 6], ['S', 4], ['A', 7], ['Z', 0]
 ]);
 const coordinate = /^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:e[+-]?[0-9]+)?$/i;
 let presets;
@@ -38,7 +38,6 @@ export function lowerMovementPath (node, ts, {name, call, refuse}) {
     for (let index = 0; index < tokens.length;) {
         const spelling = tokens[index++];
         const command = spelling.toUpperCase();
-        if (command === 'A') refuse(node, 'Arc commands are unavailable in Arcade movement animations.');
         const count = argumentCounts.get(command);
         if (count === undefined || (spelling !== command && spelling !== command.toLowerCase())) {
             refuse(node, `Unknown Arcade movement path command “${spelling}”.`);
@@ -51,7 +50,8 @@ export function lowerMovementPath (node, ts, {name, call, refuse}) {
             refuse(node, `Arcade movement command “${spelling}” requires ${count} finite coordinates.`);
         }
         commands.push(`{'${command}', ${command !== spelling}, {${args.length ? args.map(Number).join(', ') : '0'}}}`);
-        hasControl = ['Q', 'T', 'C', 'S'].includes(command);
+        // The SDK parses arc nodes but does not execute them or clear their incoming control point.
+        if (command !== 'A') hasControl = ['Q', 'T', 'C', 'S'].includes(command);
         index += count;
     }
     return commands;

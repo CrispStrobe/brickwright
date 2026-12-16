@@ -75,12 +75,12 @@ static struct arcade_sprite {
     } control;
     const unsigned char *pixels;
     unsigned char *effect_image;
-    uint64_t generation, membership;
+    uint64_t generation;
     int32_t kind, z;
     int32_t lifespan_ms;
     bool has_lifespan;
     unsigned flags, obstacles, dialog_depth;
-    bool alive, detached, clipping, destroying;
+    bool alive, detached, clipping, destroying, destroyed;
     // A scene can animate a sprite belonging to a covered scene.
     struct image_animation animations[MAX_DIALOG_DEPTH + 1];
     struct movement_animation movements[MAX_DIALOG_DEPTH + 1];
@@ -117,7 +117,12 @@ static struct lifecycle_handlers {
     struct lifecycle_handler created[MAX_LIFECYCLE_HANDLERS], destroyed[MAX_LIFECYCLE_HANDLERS];
     unsigned created_count, destroyed_count;
 } sprite_events[MAX_DIALOG_DEPTH + 1];
-static uint64_t membership_order;
+enum { MAX_KIND_MEMBERSHIPS = MAX_SPRITES * 2 };
+struct kind_membership { unsigned slot; int32_t kind; };
+static struct scene_kinds {
+    struct kind_membership entries[MAX_KIND_MEMBERSHIPS];
+    unsigned count;
+} sprite_kinds[MAX_DIALOG_DEPTH + 1];
 
 // Each substep places at most 5 × 5 distinct keys per sprite. Cells are at
 // least 8 pixels across, or the area divides into four cells on a small map.
@@ -550,6 +555,20 @@ static void dispatch_sprite_event(unsigned slot, const struct lifecycle_handler 
     }
 }
 
+static void remove_kind_membership(struct scene_kinds *scene, unsigned index) {
+    scene->count--;
+    memmove(scene->entries + index, scene->entries + index + 1,
+        (scene->count - index) * sizeof(*scene->entries));
+}
+
+static unsigned find_kind_membership(const struct scene_kinds *scene, unsigned slot, int32_t kind) {
+    for (unsigned index = 0; index < scene->count; index++) {
+        const struct kind_membership entry = scene->entries[index];
+        if (entry.slot == slot && entry.kind == kind) return index;
+    }
+    return scene->count;
+}
+
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind) {
     if (slot >= MAX_SPRITES || sprites[slot].alive || draw_count == MAX_SPRITES) {
         SDL_SetError("Arcade sprite slot cannot be reused while live");
@@ -560,11 +579,11 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
         .alive = true,
         .dialog_depth = current_dialog_depth(),
         .generation = ++sprite_generation,
-        .membership = ++membership_order,
-        .kind = kind,
+        .kind = -1,
         .x_fp = SUBPIXELS * ((WIDTH - width) / 2),
         .y_fp = SUBPIXELS * ((HEIGHT - height) / 2)
     };
+    game_set_sprite_kind(slot, kind);
     game_image(slot, width, height, pixels);
     creation_order[draw_count++] = slot;
     const struct lifecycle_handlers *events = &sprite_events[sprites[slot].dialog_depth];
@@ -630,12 +649,26 @@ int32_t game_sprite_kind(unsigned slot) {
 }
 
 void game_set_sprite_kind(unsigned slot, int32_t kind) {
-    if (sprites[slot].kind != kind) {
-        sprites[slot].kind = kind;
-        sprites[slot].membership = ++membership_order;
+    struct arcade_sprite *sprite = &sprites[slot];
+    if (sprite->kind == kind) return;
+    if (!sprite->alive || sprite->destroyed) {
+        sprite->kind = kind;
+        return;
     }
+    // MakeCode updates the active scene's kind index, even for an object
+    // whose render and physics membership belongs to a covered scene.
+    struct scene_kinds *scene = &sprite_kinds[current_dialog_depth()];
+    const unsigned previous = find_kind_membership(scene, slot, sprite->kind);
+    if (previous < scene->count) remove_kind_membership(scene, previous);
+    if (kind >= 0 && find_kind_membership(scene, slot, kind) == scene->count) {
+        if (scene->count == MAX_KIND_MEMBERSHIPS) {
+            SDL_SetError("Arcade reached its limit of sprite kind memberships in one scene");
+            fail("Set Arcade sprite kind");
+        }
+        scene->entries[scene->count++] = (struct kind_membership){slot, kind};
+    }
+    sprite->kind = kind;
 }
-
 
 static unsigned char *retire_status(unsigned slot);
 
@@ -650,6 +683,12 @@ static void retire_sprite(unsigned slot, bool notify) {
     struct arcade_sprite *sprite = &sprites[slot];
     if (!sprite->alive || sprite->destroying) return;
     const unsigned depth = sprite->detached ? current_dialog_depth() : sprite->dialog_depth;
+    for (unsigned index = 0; index <= MAX_DIALOG_DEPTH; index++) {
+        struct scene_kinds *scene = &sprite_kinds[index];
+        for (unsigned member = scene->count; member > 0; member--) {
+            if (scene->entries[member - 1].slot == slot) remove_kind_membership(scene, member - 1);
+        }
+    }
     if (!sprite->detached) unlink_sprite(slot);
     sprite->alive = sprite->detached = false;
     unsigned char *status_pixels = retire_status(slot);
@@ -663,17 +702,40 @@ static void retire_sprite(unsigned slot, bool notify) {
     free(status_pixels);
 }
 
+static void destroy_sprite_in_scene(unsigned slot) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    const unsigned depth = current_dialog_depth();
+    if (sprite->detached || sprite->dialog_depth == depth) {
+        retire_sprite(slot, true);
+        return;
+    }
+    // Destroying a covered sprite calls the active scene's handlers.
+    // The covered scene keeps its render object, with collisions disabled.
+    sprite->destroyed = true;
+    struct scene_kinds *scene = &sprite_kinds[depth];
+    const unsigned member = find_kind_membership(scene, slot, sprite->kind);
+    if (member < scene->count) remove_kind_membership(scene, member);
+    const struct lifecycle_handlers *events = &sprite_events[depth];
+    dispatch_sprite_event(slot, events->destroyed, events->destroyed_count);
+}
+
 void game_destroy(unsigned slot) {
-    retire_sprite(slot, true);
+    const struct arcade_sprite *sprite = &sprites[slot];
+    if (!sprite->alive || sprite->destroying || sprite->destroyed) return;
+    destroy_sprite_in_scene(slot);
+}
+
+static bool in_kind_set(struct kind_membership member, int32_t kind) {
+    const struct arcade_sprite *sprite = &sprites[member.slot];
+    return member.kind == kind && sprite->alive && !sprite->destroyed && !sprite->destroying;
 }
 
 unsigned game_count_sprites(int32_t kind) {
     if (kind < 0) return 0;
-    const unsigned depth = current_dialog_depth();
+    const struct scene_kinds *scene = &sprite_kinds[current_dialog_depth()];
     unsigned count = 0;
-    for (unsigned index = 0; index < draw_count; index++) {
-        const struct arcade_sprite *sprite = &sprites[creation_order[index]];
-        if (sprite->dialog_depth == depth && sprite->kind == kind) count++;
+    for (unsigned index = 0; index < scene->count; index++) {
+        if (in_kind_set(scene->entries[index], kind)) count++;
     }
     return count;
 }
@@ -681,18 +743,11 @@ unsigned game_count_sprites(int32_t kind) {
 static void destroy_sprites_of_kind(int32_t kind, bool animated, enum arcade_effect effect, int32_t duration) {
     if (kind < 0) return;
     struct arcade_sprite_ref order[MAX_SPRITES];
-    const unsigned depth = current_dialog_depth();
+    const struct scene_kinds *scene = &sprite_kinds[current_dialog_depth()];
     unsigned count = 0;
-    for (unsigned index = 0; index < draw_count; index++) {
-        const unsigned slot = creation_order[index];
-        const struct arcade_sprite *sprite = &sprites[slot];
-        if (sprite->dialog_depth != depth || sprite->kind != kind) continue;
-        unsigned position = count++;
-        while (position && sprites[order[position - 1].slot].membership > sprite->membership) {
-            order[position] = order[position - 1];
-            position--;
-        }
-        order[position] = (struct arcade_sprite_ref){.slot = slot, .generation = sprite->generation};
+    for (unsigned index = 0; index < scene->count; index++) {
+        const struct kind_membership member = scene->entries[index];
+        if (in_kind_set(member, kind)) order[count++] = game_capture_sprite(member.slot);
     }
     for (unsigned index = 0; index < count; index++) {
         if (!live_sprite_ref(order[index])) continue;
@@ -862,7 +917,7 @@ static void update_animations(struct animation_frame *frame, unsigned depth, uin
 }
 
 static bool accepts_contact(const struct arcade_sprite *sprite) {
-    return sprite->alive && !(sprite->flags & (ARCADE_GHOST_THROUGH_SPRITES | ARCADE_RELATIVE_TO_CAMERA));
+    return sprite->alive && !sprite->destroyed && !(sprite->flags & (ARCADE_GHOST_THROUGH_SPRITES | ARCADE_RELATIVE_TO_CAMERA));
 }
 
 bool game_overlaps(unsigned first, unsigned second) {
@@ -1210,7 +1265,7 @@ static bool resolve_clipping(struct arcade_sprite *sprite, const struct arcade_t
 }
 
 static bool blocks_on_wall(const struct arcade_sprite *sprite) {
-    return sprite->alive && !sprite->clipping &&
+    return sprite->alive && !sprite->destroyed && !sprite->clipping &&
         !(sprite->flags & (ARCADE_GHOST_THROUGH_WALLS | ARCADE_RELATIVE_TO_CAMERA));
 }
 
@@ -1333,7 +1388,7 @@ static void continue_tile_contacts(void) {
 static void observe_tile_overlap(unsigned slot, const struct arcade_tilemap *map) {
     if (tile_chain->suspended || !watches_tile_overlap(sprites[slot].kind)) return;
     const struct arcade_sprite *sprite = &sprites[slot];
-    if (!sprite->alive || sprite->flags & (ARCADE_RELATIVE_TO_CAMERA | ARCADE_GHOST_THROUGH_TILES)) return;
+    if (!sprite->alive || sprite->destroyed || sprite->flags & (ARCADE_RELATIVE_TO_CAMERA | ARCADE_GHOST_THROUGH_TILES)) return;
     const struct wall_bounds ink = ink_bounds(sprite);
     const int64_t x = sprite->x_fp - sprite->width * HALF_PIXEL, y = sprite->y_fp - sprite->height * HALF_PIXEL;
     const int size = SUBPIXELS * map->size;
@@ -2815,6 +2870,7 @@ static void release_dialog_scene(void) {
     missing_animation_target[depth].source = NULL;
     sprite_events[depth].created_count = 0;
     sprite_events[depth].destroyed_count = 0;
+    sprite_kinds[depth].count = 0;
     for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
         sprites[slot].animations[depth].frames = NULL;
         sprites[slot].movements[depth].path = NULL;
@@ -3458,8 +3514,10 @@ static void expire_sprites(uint64_t delta) {
         struct arcade_sprite *sprite = &sprites[slot];
         if (sprite->has_lifespan) {
             if (sprite->lifespan_ms <= 0 || delta >= (uint64_t)sprite->lifespan_ms) {
-                sprite->destroying = false;
-                game_destroy(slot);
+                const uint64_t generation = sprite->generation;
+                sprite->has_lifespan = sprite->destroying = false;
+                destroy_sprite_in_scene(slot);
+                if (sprite->alive && sprite->generation == generation) index++;
                 continue;
             }
             sprite->lifespan_ms -= (int32_t)delta;
@@ -3610,6 +3668,12 @@ static bool sprite_is_retained(unsigned slot, bool closing_dialog) {
         if (dialog_parents[index].camera.follow == (int)slot) return true;
     }
     const struct arcade_sprite_ref ref = game_capture_sprite(slot);
+    for (unsigned depth = 0; depth <= MAX_DIALOG_DEPTH; depth++) {
+        const struct scene_kinds *scene = &sprite_kinds[depth];
+        for (unsigned index = 0; index < scene->count; index++) {
+            if (scene->entries[index].slot == slot) return true;
+        }
+    }
     for (size_t index = 0; index < global_sprite_binding_count; index++) {
         if (same_sprite(*global_sprite_bindings[index], ref)) return true;
     }

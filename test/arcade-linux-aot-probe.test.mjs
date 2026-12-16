@@ -1525,7 +1525,7 @@ control.runInParallel(function () {
     assert.match(c, /game_destroy_sprites\(/);
     const changesCoveredKind = source.replace('marker.y += sprites.allOfKind(SpriteKind.Food).length',
         'marker.setKind(SpriteKind.Enemy)');
-    assert.match(lowerArcadeProbe(changesCoveredKind), /game_play_score_fiber\([^;]+, fiber, 1, false\)/);
+    assert.match(lowerArcadeProbe(changesCoveredKind), /game_play_score_fiber\([^;]+, fiber, 1, true\)/);
     const capturesLocal = source.replace('    sprites.onDestroyed', '    let amount = 6\n    sprites.onDestroyed')
         .replace('marker.x += 6', 'marker.x += amount');
     assert.throws(() => lowerArcadeProbe(capturesLocal), /Use global state or the sprite parameter in a lifecycle callback/);
@@ -1546,7 +1546,9 @@ animation.stopAnimation(animation.AnimationTypes.All, marker)
     assert.match(c, /game_start_movement_animation\(0, arcade_movement_0, 5, [^,]+, true\)/);
     assert.match(c, /game_stop_image_animation\(0\); game_stop_movement_animation\(0\);/);
     assert.match(c, /game_start_startup_script\(arcade_startup_script_0_step, NULL, arcade_resume_start_0, true\)/);
-    assert.throws(() => lowerArcadeProbe(source.replace('h 15', 'A 1 1 0 0 0 2 2')), /Arc commands are unavailable/);
+    const withArc = lowerArcadeProbe(source.replace('t 12 0', 'a 1 1 0 0 0 2 2 t 12 0'));
+    assert.match(withArc, /\{'A', true, \{1, 1, 0, 0, 0, 2, 2\}\}/);
+    assert.throws(() => lowerArcadeProbe(source.replace('h 15', 'A 1 1 0 0 0 2')), /requires 7 finite coordinates/);
     assert.throws(() => lowerArcadeProbe(source.replace('h 15', 'h')), /requires 1 finite coordinates/);
     assert.throws(() => lowerArcadeProbe(source.replace('h 15', 's 1 2 3 4')), /needs a preceding curve/);
 });

@@ -70,6 +70,9 @@ static void apply_path_node(unsigned slot, struct movement_animation *animation,
     const double interval = animation->interval;
     const bool complete = time == interval;
     switch (node->command) {
+    case 'A':
+        // Pinned MakeCode keeps the arc's time slot and does not move the sprite.
+        return;
     case 'M':
         if (complete) {
             target = path_control(node->args, base);

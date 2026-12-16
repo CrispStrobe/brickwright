@@ -62,4 +62,9 @@ const nativeControls = {260: '+a', 280: '-a', 360: '+b', 380: '-b', 520: '+right
 const controlSteps = commands(29, nativeControls);
 const simulatorControls = {250: '+a', 270: '-a', 350: '+b', 370: '-b', 510: '+right', 530: '-right'};
 const control = await replayTimeline('arcade-movement-loop-and-stop', controls, controlSteps, simulatorControls);
-await writeFile(join(output, 'receipt.json'), JSON.stringify({main, stack, control}, null, 2) + '\n');
+const arcs = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+marker.setPosition(20, 45)
+animation.runMovementAnimation(marker, "q 13 -20 26 0 a 4 8 15 1 0 17 26 t 26 0 A 12 6 55 0 1 130 60 l 18 4 z", 480, true)
+`;
+const arcTiming = await replayTimeline('arcade-path-arc-time-slots', arcs, commands(50), {});
+await writeFile(join(output, 'receipt.json'), JSON.stringify({main, stack, control, arcTiming}, null, 2) + '\n');

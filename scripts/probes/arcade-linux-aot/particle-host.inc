@@ -206,7 +206,7 @@ void game_particle_control(enum arcade_particle_action action) {
 }
 
 void game_destroy_effect(unsigned slot, enum arcade_effect kind, int32_t duration) {
-    if (slot >= MAX_SPRITES || !sprites[slot].alive || sprites[slot].destroying) return;
+    if (slot >= MAX_SPRITES || !sprites[slot].alive || sprites[slot].destroying || sprites[slot].destroyed) return;
     struct arcade_sprite *sprite = &sprites[slot];
     sprite->destroying = true;
     sprite->flags |= ARCADE_GHOST_THROUGH_SPRITES | ARCADE_GHOST_THROUGH_WALLS | ARCADE_GHOST_THROUGH_TILES;

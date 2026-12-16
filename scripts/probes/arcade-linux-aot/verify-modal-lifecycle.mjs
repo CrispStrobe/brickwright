@@ -97,4 +97,58 @@ for (const offset of [0, 22, 44]) {
     samples.push(offset + 9, offset + 11, offset + 18);
 }
 const cleanup = await replay('dialog-lifecycle-cleanup', repeated, 66, repeatedEdges, samples);
-await writeFile(join(output, 'receipt.json'), JSON.stringify({callbacks, cleanup}, null, 2) + '\n');
+const coveredPrefix = `scene.setBackgroundColor(2)
+let marker = sprites.create(img\`77\`, SpriteKind.Player)
+marker.setPosition(20, 20)
+let snack = sprites.create(img\`9999\`, SpriteKind.Food)
+snack.setPosition(70, 25)
+controller.left.onEvent(ControllerButtonEvent.Pressed, function () {
+    game.splash("Covered scene")
+})
+`;
+const reclassify = coveredPrefix + `control.runInParallel(function () {
+    music.play(music.tonePlayable(440, 200), music.PlaybackMode.UntilDone)
+    snack.setKind(SpriteKind.Enemy)
+    marker.x += 8 * sprites.allOfKind(SpriteKind.Enemy).length
+    marker.y += 4 * sprites.allOfKind(SpriteKind.Food).length
+    music.play(music.tonePlayable(440, 200), music.PlaybackMode.UntilDone)
+    snack.setKind(SpriteKind.Projectile)
+    marker.x += 5 * sprites.allOfKind(SpriteKind.Enemy).length
+    marker.x += 6 * sprites.allOfKind(SpriteKind.Projectile).length
+})
+controller.right.onEvent(ControllerButtonEvent.Pressed, function () {
+    marker.x += 10 * sprites.allOfKind(SpriteKind.Food).length
+    marker.x += 8 * sprites.allOfKind(SpriteKind.Projectile).length
+    if (snack.kind() === SpriteKind.Projectile) {
+        marker.y += 12
+    }
+})
+`;
+const destroyCovered = coveredPrefix + `sprites.onDestroyed(SpriteKind.Food, function (target) {
+    marker.y += 30
+})
+sprites.onDestroyed(SpriteKind.Enemy, function (target) {
+    marker.y += 20
+})
+control.runInParallel(function () {
+    music.play(music.tonePlayable(440, 200), music.PlaybackMode.UntilDone)
+    sprites.onDestroyed(SpriteKind.Enemy, function (target) {
+        marker.y += 7
+    })
+    snack.setKind(SpriteKind.Enemy)
+    marker.x += 8 * sprites.allOfKind(SpriteKind.Enemy).length
+    sprites.destroy(snack)
+    snack.destroy()
+    marker.x += 6 * sprites.allOfKind(SpriteKind.Enemy).length
+})
+controller.right.onEvent(ControllerButtonEvent.Pressed, function () {
+    snack.destroy()
+    marker.x += 10 * sprites.allOfKind(SpriteKind.Food).length
+    marker.x += 8 * sprites.allOfKind(SpriteKind.Enemy).length
+})
+`;
+const mutationEdges = {4: '+left', 5: '-left', 23: '+a', 24: '-a', 33: '+right', 34: '-right'};
+const mutationSamples = [0, 3, 5, 8, 11, 14, 17, 21, 25, 27, 30, 32, 35, 38];
+const kinds = await replay('covered-sprite-kind-membership', reclassify, 39, mutationEdges, mutationSamples);
+const destruction = await replay('covered-sprite-destruction', destroyCovered, 39, mutationEdges, mutationSamples);
+await writeFile(join(output, 'receipt.json'), JSON.stringify({callbacks, cleanup, kinds, destruction}, null, 2) + '\n');

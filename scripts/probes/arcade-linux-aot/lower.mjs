@@ -2125,20 +2125,11 @@ arcade_resume_${step}:;`);
                         parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(parent.left);
                     return !ts.isExpressionStatement(parent) && !initializer && !assignment;
                 }
-                if (api === 'sprites.destroyAllSpritesOfKind') return node.arguments.length !== 1;
+                if (api === 'sprites.destroyAllSpritesOfKind' || api === 'sprites.destroy') return node.arguments.length !== 1;
                 if (ts.isPropertyAccessExpression(node.expression)) {
-                    const {name: member, expression: target} = node.expression;
-                    if (member.text === 'setPosition') return false;
-                    if (member.text === 'setKind') {
-                        // A creation callback can reclassify its own scene's sprite.
-                        // A covered sprite's kind membership needs cross-scene tracking.
-                        const callback = ts.findAncestor(node, ancestor =>
-                            ts.isArrowFunction(ancestor) || ts.isFunctionExpression(ancestor));
-                        return !callback || !ts.isCallExpression(callback.parent) ||
-                            name(callback.parent.expression) !== 'sprites.onCreated' ||
-                            !ts.isIdentifier(target) || !callback.parameters[0] ||
-                            name(callback.parameters[0].name) !== target.text;
-                    }
+                    const member = node.expression.name.text;
+                    if (member === 'setPosition' || member === 'setKind') return false;
+                    if (member === 'destroy') return node.arguments.length !== 0;
                 }
                 return !isDialog(node) && !blocksOnMusic(node) && !modalCompatibleCalls.has(api);
             }

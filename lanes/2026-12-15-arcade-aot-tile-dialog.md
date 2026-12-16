@@ -415,10 +415,28 @@ The fifteen previous passes retained identical frame hashes.
 The corpus report, replay receipts and test output are under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-countdown-contacts/`.
 
+## Covered sprites and movement arc timing
+
+A covered sprite keeps its render and physics membership in the scene
+that created it. Setting its kind changes the object and updates the
+active scene's kind index. Destroying it directly marks it destroyed
+for collisions and kind queries, and dispatches the active scene's
+destruction handlers. The covered scene still draws the original
+object, as MakeCode does. Dialog-scene indexes are cleared on dismissal.
+
+The pinned SDK parses both `A` and `a` with seven numeric arguments.
+Each arc consumes its movement time slot without changing the sprite
+position or clearing the preceding curve's control point.
+
+The modal lifecycle and movement replays check these rules against the
+pinned SDK. Receipts and the original-project compiler diagnostic are
+under `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-covered-sprites/`.
+
 ## Remaining work
 
-- Model direct destruction or kind changes on sprites in covered scenes.
-- Qualify SVG arc commands in movement paths.
-- Qualify the unhandled extension calls in `elliotjangell/railcart-rush`.
 - Compare full ending effects, high-score handling and restart against
   the pinned simulator.
+- `elliotjangell/railcart-rush` is an invalid Cycle 112 source snapshot.
+  Its only main statement is `game.splash(text);`, and the pinned
+  MakeCode compiler reports `Cannot find name 'text'.` A corrected
+  upstream snapshot is required to qualify a runnable project.
