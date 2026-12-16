@@ -156,8 +156,10 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crispbasic-device-rebuilds-for-uno-nano-and-stc89).
 - [x] Rebuild the 92 CrispLogo images for Uno/Nano and Eater 65C02. Record the SDK, compiler, image hashes, and memory limits. Verify all 141 wired routes.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crisplogo-device-rebuilds-for-uno-nano-and-eater).
-- Adopt compact C89 `forever` support in CrispLogo main and rebuild the 92 STM32F030 and STM32G030 CrispLogo images.
-  *Done when:* the main compiler builds continuous lessons, all 94 wired routes pass, and the firmware records include compiler and SDK revisions, reset vectors, and flash budgets.
+- [x] Adopt compact C89 `forever` in CrispLogo main and rebuild the 92 STM32F030 and STM32G030 CrispLogo images. Verify all 94 wired routes and record the compiler, SDK, hashes, reset vectors, and memory limits.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crisplogo-device-rebuilds-for-stm32).
+- Rebuild the 92 Pico and Pico 2 CrispLogo gallery images with the adopted main compiler.
+  *Done when:* all 94 wired routes pass, including the continuous Stop and PCF8574 recovery cards. Verify the RP2040 UF2 boot layout and RP2350 ELF load and entry addresses. Record the compiler and MCU toolchain revisions and image hashes.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.

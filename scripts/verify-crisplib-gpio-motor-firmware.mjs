@@ -14,15 +14,18 @@ import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 
 import {pico2ReplayFactory} from './lib/crisplib-pico2-replay.mjs';
 
-const [path, profile] = process.argv.slice(2);
+const [path, profile, consumer] = process.argv.slice(2);
 const pico2 = profile === 'pico2';
 const picoGallery = profile === 'pico';
 const stm32g0 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || stm32g0;
 const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
 const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
-assert.ok(path && (!profile || picoGallery || stm32 || pico2),
-    'Usage: node scripts/verify-crisplib-gpio-motor-firmware.mjs FIRMWARE.uf2 [pico] | FIRMWARE.elf pico2 | FIRMWARE.bin stm32f030|stm32g030');
+assert.ok(path && (!profile || picoGallery || stm32 || pico2) && (!consumer || (stm32 && consumer === 'logo')),
+    'Usage: node scripts/verify-crisplib-gpio-motor-firmware.mjs FIRMWARE.uf2 [pico] | FIRMWARE.elf pico2 | FIRMWARE.bin stm32f030|stm32g030 [logo]');
+// This interval spans several source-level calls, including a rejected
+// command during forward motion. Compact Logo spends time checking them.
+const motorTimingToleranceMs = consumer === 'logo' ? 3 : stm32 || pico2 ? 2 : 0.1;
 const bytes = await readFile(path);
 const {image, base} = pico2 ? {} : stm32 ? {image: new Uint8Array(bytes)} : parseUF2(bytes);
 if (stm32) {
@@ -192,7 +195,7 @@ async function replay({resetDuringForward = false, holdButton = false} = {}) {
     assert.deepEqual(motorStates.filter(([state]) => state >= 4).map(([state]) => state), [6, 5, 4]);
     for (const [command, durationMs] of [[6, 200], [5, 220], [4, 80]]) {
         const at = motorStates.findIndex(([state]) => state === command);
-        assert.ok(Math.abs(motorStates[at + 1][1] - motorStates[at][1] - durationMs) < (stm32 || pico2 ? 2 : 0.1),
+        assert.ok(Math.abs(motorStates[at + 1][1] - motorStates[at][1] - durationMs) < motorTimingToleranceMs,
             JSON.stringify(motorStates));
     }
 
@@ -203,7 +206,8 @@ async function replay({resetDuringForward = false, holdButton = false} = {}) {
     const [digitalPulse, ...pwmPulses] = ledPulses;
     // The digital pulse spans several source-level calls. Its measured high
     // time includes their overhead, while PWM runs entirely inside the driver.
-    assert.ok(digitalPulse[1] >= 9.95 && digitalPulse[1] <= (stm32 || pico2 ? 12 : 10.05),
+    const digitalHighLimitMs = consumer === 'logo' ? 13 : stm32 || pico2 ? 12 : 10.05;
+    assert.ok(digitalPulse[1] >= 9.95 && digitalPulse[1] <= digitalHighLimitMs,
         JSON.stringify(digitalPulse));
     for (const [i, expectedMs] of [5, 5, 5, 20].entries())
         assert.ok(Math.abs(pwmPulses[i][1] - expectedMs) < 0.05, JSON.stringify(pwmPulses));

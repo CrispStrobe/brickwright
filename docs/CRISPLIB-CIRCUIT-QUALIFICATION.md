@@ -3885,3 +3885,44 @@ node scripts/verify-crisplib-via-l293d.mjs eater /tmp/eater/l293d/logo.rom
 node scripts/verify-crisplib-native-stop.mjs uno ssd1306 logo /tmp/avr/ssd1306-stop/logo.hex
 node scripts/verify-crisplib-i2c-recovery.mjs eater6502 logo /tmp/eater/pcf8574/logo.rom
 ```
+
+## Complete CrispLogo device rebuilds for STM32
+
+CrispLogo main includes compact C89 `forever` at `c45a2d4`. Its
+25 compact compiler tests and 141 host compiler tests passed,
+including loop counters, nested calls, `stop`, and reporter `output`.
+[Compiler commit](https://github.com/CrispStrobe/CrispLogo/commit/c45a2d43ab83d72253cf8f5320d7563746b0631e)
+
+The native gallery images use CrispLib `a42d2e1`, ARM GCC 13.2.1, and
+GNU objcopy 2.42. All 92 images were rebuilt and assigned individual
+hashes. [Native build records](../scripts/data/crisplib-native-builds.json)
+
+| Board | Images | Wired gallery routes | Flash used | Static RAM |
+| --- | ---: | ---: | ---: | ---: |
+| STM32F030F4 | 46 | 47 | 8,964–16,360 bytes | 1,736–2,840 bytes |
+| STM32G030C6 | 46 | 47 | 8,952–16,348 bytes | 1,736–2,840 bytes |
+
+Both sets passed the reset-vector and stack-pointer checks. The STM32F030
+images fit the 16 KiB flash map and start with the stack at `0x20001000`.
+The STM32G030 images fit the 32 KiB map and start at `0x20002000`. The
+linker reserves 1 KiB for stack on both boards. The largest F030 image,
+the combined GPIO, motor and servo workbench, leaves 24 bytes of flash.
+Sharing the repeated operation checks in the SPI workbench brought its
+F030 image to 16,056 bytes while preserving the original SPI and I²C
+transaction sequence.
+
+The simulator replays used bw-board `fd54331` and bw-circuit-ui `dc30669`.
+They checked the wired devices, all eight continuous Stop lessons per
+board, and the two PCF8574 recovery routes. The optional Logo mode in
+the GPIO motor verifier accounts for checked-call overhead in the
+measured motor and digital LED intervals. PWM and servo timing checks
+still measure the driver pulses. The original CrispBASIC assertion
+limits passed on both boards, and the STM32 build recipe reproduced
+both CrispBASIC source-override controls byte for byte.
+
+```sh
+node scripts/verify-crisplib-gpio-motor-firmware.mjs /tmp/f030/gpio-motor/logo.bin stm32f030 logo
+node scripts/verify-crisplib-spi-sensors-firmware.mjs /tmp/f030/spi-sensors/logo.bin stm32f030
+node scripts/verify-crisplib-native-stop.mjs stm32g030 servo logo /tmp/g030/servo-stop/logo.bin
+node scripts/verify-crisplib-i2c-recovery.mjs stm32f030 logo /tmp/f030/pcf8574/logo.bin
+```

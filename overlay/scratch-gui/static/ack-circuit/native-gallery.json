@@ -305,6 +305,42 @@
         "llvm-mos": "a40207a371b60ff787ece46817d9c0f62eada719"
       }
     },
+    "crisplogo-c45a2d4-stm32f030": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "a42d2e1a439327f1a3d23bbb209d6ddf3389f190"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/CrispLogo",
+        "revision": "c45a2d43ab83d72253cf8f5320d7563746b0631e"
+      },
+      "target": "stm32f030",
+      "recipes": [
+        "CrispLib/tools/build-stm32f030-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1",
+        "arm-none-eabi-objcopy": "2.42"
+      }
+    },
+    "crisplogo-c45a2d4-stm32g030": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "a42d2e1a439327f1a3d23bbb209d6ddf3389f190"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/CrispLogo",
+        "revision": "c45a2d43ab83d72253cf8f5320d7563746b0631e"
+      },
+      "target": "stm32g030",
+      "recipes": [
+        "CrispLib/tools/build-stm32f030-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1",
+        "arm-none-eabi-objcopy": "2.42"
+      }
+    },
     "crisplogo-mcs51-2a9b9cc": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -17105,8 +17141,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-74hc165/logo.bin": {
-      "bytes": 9108,
-      "sha256": "1b42c93e38b921c48308318c8ce5b1afa9caabe0438cf50fe462a56fc9eabc7a",
+      "bytes": 8964,
+      "sha256": "22377910014133d7b8b5a2af22fb2f1cb6b2940be8865a6251f3f972eb3cbaf0",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17114,7 +17150,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-74hc165/pascal.bin": {
       "bytes": 9684,
@@ -17166,8 +17203,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-74hc595/logo.bin": {
-      "bytes": 9388,
-      "sha256": "77d2de983c1355ab15afc4efbcf61b3684014885ba8d61dbe209419bd451fb87",
+      "bytes": 9244,
+      "sha256": "e9c90e6fcd810a2b07b0879088842fbdcad9647a4929ef3ec2f1530a03b4fa30",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17175,7 +17212,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-74hc595/pascal.bin": {
       "bytes": 9684,
@@ -17230,8 +17268,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-as5600-stop/logo.bin": {
-      "bytes": 10984,
-      "sha256": "656b70e1eba0eec97e1bcd0858c14e5615d6eb28089e0863a68946d89642dac8",
+      "bytes": 10856,
+      "sha256": "cea30c8d657763ac2806d021b03d63a58f602dbd9af55678ac7820900a9c9180",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17240,7 +17278,8 @@
           "circuit": "crisplib-stm32-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-as5600-stop/pascal.bin": {
       "bytes": 11148,
@@ -17293,8 +17332,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-as5600/logo.bin": {
-      "bytes": 11024,
-      "sha256": "6e4244db24e30996154312166688593af02085d5cc21613cd108d6689b7f7e7a",
+      "bytes": 10884,
+      "sha256": "ff0d43862463f469ebc15fedbb2e44f49eff1605c9b1619042f18fef6799b379",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17302,7 +17341,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-as5600/pascal.bin": {
       "bytes": 11148,
@@ -17354,8 +17394,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-at24c02/logo.bin": {
-      "bytes": 11884,
-      "sha256": "c13e93c6cc37fc4cd62a318826dddff48dc4e37117b4346e1352ccd2080a1206",
+      "bytes": 11740,
+      "sha256": "d5b9abdbe259137e1a2fb0a56b9b40728c8a6801af17c9d90b524869e5cd5187",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17363,7 +17403,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-at24c02/pascal.bin": {
       "bytes": 11612,
@@ -17418,8 +17459,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-bh1750-stop/logo.bin": {
-      "bytes": 11424,
-      "sha256": "a7b3eb3be821ff9b77973073dcdc85c75c6b55ba30a34fb2e0a61950c898c76d",
+      "bytes": 11296,
+      "sha256": "6561cf832aba43de1649d82236b5d6ecfac1e4cd5d11bd241618d06a873b0c61",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17428,7 +17469,8 @@
           "circuit": "crisplib-stm32-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-bh1750-stop/pascal.bin": {
       "bytes": 11148,
@@ -17481,8 +17523,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-bh1750/logo.bin": {
-      "bytes": 11464,
-      "sha256": "400bb359fb779b4d814b8558e1db7e55ae1774d8ccd96adf8afb4299507663e2",
+      "bytes": 11316,
+      "sha256": "632b92aa008895c8242ba3164533371e16ae842345696aaf329f6f6b9b9a2e76",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17490,7 +17532,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-bh1750/pascal.bin": {
       "bytes": 11148,
@@ -17545,8 +17588,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-bmp280-stop/logo.bin": {
-      "bytes": 11804,
-      "sha256": "87a53bcad6cf3409e282e1fd00d9075b26185502ebfbe4d27d5e735b05d6fa08",
+      "bytes": 11676,
+      "sha256": "83067c3b3f09342ee9cbbcb0a22fe4105c62d7ce8fb018a7def9bd23e98fd247",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17555,7 +17598,8 @@
           "circuit": "crisplib-stm32-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-bmp280-stop/pascal.bin": {
       "bytes": 11264,
@@ -17608,8 +17652,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-bmp280/logo.bin": {
-      "bytes": 11384,
-      "sha256": "4b3a96ea938fd986990ed379ac545e3f73cf18c5c5bbb2a62790ea68b37cec68",
+      "bytes": 11700,
+      "sha256": "148f198451515915b1646c7ab2856bd6f066182a3ea6d042c6159b67b8d71887",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17617,7 +17661,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-bmp280/pascal.bin": {
       "bytes": 10816,
@@ -17669,8 +17714,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-button-led/logo.bin": {
-      "bytes": 11840,
-      "sha256": "c470bc44828194a9aa2088b9d841c8e2a0e9935e02a44d7e8b279e47da3afa79",
+      "bytes": 11708,
+      "sha256": "1cdeb1a640bc6438718eead52f4c699c79a95e6afdf5058cac00f9afebc337f7",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17678,7 +17723,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-button-led/pascal.bin": {
       "bytes": 9768,
@@ -17733,8 +17779,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-ds3231-stop/logo.bin": {
-      "bytes": 11644,
-      "sha256": "c710caafba5e5054a54d851aba6031abed7cc3b20112dba7c2aa04d96b7ecea8",
+      "bytes": 11516,
+      "sha256": "84051228d6c33644c6fc8f1bef436b0935001e125b75df868adb6328255ce77f",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17743,7 +17789,8 @@
           "circuit": "crisplib-stm32-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-ds3231-stop/pascal.bin": {
       "bytes": 11608,
@@ -17796,8 +17843,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-ds3231/logo.bin": {
-      "bytes": 11688,
-      "sha256": "174947afad8d1b13cb326ffb555b2d369d74f34bdb075f1bf70534d634f369a3",
+      "bytes": 11540,
+      "sha256": "edaca4da53a75f15574640e5e31eaa414c3a32e7d1c81a5afc493c23b64bd032",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17805,7 +17852,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-ds3231/pascal.bin": {
       "bytes": 11612,
@@ -17857,8 +17905,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-gpio-input/logo.bin": {
-      "bytes": 10388,
-      "sha256": "7535dfc761abc47d2bc5b8ac296c910849570842646bcdb7323fd90ac402f7ba",
+      "bytes": 10244,
+      "sha256": "51b1af053a526420f029b69ac4d9e2578771e4b8bbd18502888d00be3de1873d",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17866,7 +17914,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-gpio-input/pascal.bin": {
       "bytes": 9768,
@@ -17918,8 +17967,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-gpio-motor/logo.bin": {
-      "bytes": 15304,
-      "sha256": "64b611df302fd090a778700ec6412948309fd797ba0d4b8900490e8328f6ac38",
+      "bytes": 16360,
+      "sha256": "145d6b52919cdc0dde9d982890488e983e08f41eb791b6434c790c1dc02c53e1",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17927,7 +17976,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-gpio-motor/pascal.bin": {
       "bytes": 9768,
@@ -17979,8 +18029,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-gpio-output/logo.bin": {
-      "bytes": 10080,
-      "sha256": "60e41b11fba87ffdc5b3cd3a3d011b625fc316d494af355601365251f00ea80a",
+      "bytes": 9936,
+      "sha256": "38a40b2f2781660bab1c06202111f8be053e31ab98a2fada3eb1af780513b4ba",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -17988,7 +18038,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-gpio-output/pascal.bin": {
       "bytes": 9768,
@@ -18041,7 +18092,7 @@
     },
     "crisplib-stm32-gpio-peripherals/logo.bin": {
       "bytes": 13888,
-      "sha256": "86481dccbcada350d17a57504dbc70fbb7ebb8b13ac4769878016fbce52af0e6",
+      "sha256": "073f5cb06c0666d7bd8b569acf5ec5c347ecbed90533764b5e0aee3e9108e81e",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18049,7 +18100,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-gpio-peripherals/pascal.bin": {
       "bytes": 9684,
@@ -18101,8 +18153,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-gpio/logo.bin": {
-      "bytes": 11872,
-      "sha256": "6cbc06e4d75753e7c65e6b5c00775e8e1e4b0f119d8f4e3ea59cb84e5506a621",
+      "bytes": 11736,
+      "sha256": "479e4cb8db22c2fb102b44334c815701ca14a7b89b3709e3ef588aaf89cb9fc1",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18110,7 +18162,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-gpio/pascal.bin": {
       "bytes": 9768,
@@ -18162,8 +18215,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-hd44780/logo.bin": {
-      "bytes": 12900,
-      "sha256": "681721a73112a056c5bf89615fdf0a56cc772a081ba5fdade31149cdc243fde3",
+      "bytes": 12752,
+      "sha256": "10515f2964027ea8b9c59c6fc7e8fc8b74799dbe0a9378bb5a787d06b4b4884c",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18171,7 +18224,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-hd44780/pascal.bin": {
       "bytes": 11676,
@@ -18223,8 +18277,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-i2c-peripherals/logo.bin": {
-      "bytes": 15068,
-      "sha256": "d661db9006db6ef757afb68706f4752f2082804ccbcce7d77ec6ebaec1d2f527",
+      "bytes": 16148,
+      "sha256": "c3faca2934ae8c57864dc0682cab49af76fbc642132aff94ccff08a1ba1d63bd",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18232,7 +18286,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-i2c-peripherals/pascal.bin": {
       "bytes": 11508,
@@ -18284,8 +18339,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-ina219/logo.bin": {
-      "bytes": 11868,
-      "sha256": "780a883200533725d47ccb9465f64a5b87703208fa5730453308cffc2450632c",
+      "bytes": 11724,
+      "sha256": "1b50a26a94bf8b7043ed251d7fc020a1fab3bbbf596531f6fb71c1d4f2f7aced",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18293,7 +18348,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-ina219/pascal.bin": {
       "bytes": 10524,
@@ -18345,8 +18401,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-keypad/logo.bin": {
-      "bytes": 9716,
-      "sha256": "0262fc8921d2bdd56f41c8a958295ddafbdab7bd4a71987406fc5ff9acfb3052",
+      "bytes": 9728,
+      "sha256": "2ff261a48b9c4292bc39fb5bd514564499fc28ac7f0625720607fd980b052208",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18354,7 +18410,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-keypad/pascal.bin": {
       "bytes": 8988,
@@ -18406,8 +18463,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-l293d/logo.bin": {
-      "bytes": 10932,
-      "sha256": "809928d41b5f89533c7e1b4b5d1b5dd52954598ea69a8fbc2bb3b443643d7d01",
+      "bytes": 11960,
+      "sha256": "30525d713c3fdf387b5c036a8331f115bd49c464cae3e472085d6f274068a3ce",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18415,7 +18472,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-l293d/pascal.bin": {
       "bytes": 10036,
@@ -18467,8 +18525,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-lcd20/logo.bin": {
-      "bytes": 11860,
-      "sha256": "dc6347ac8baba5b1a89f06d368949afeec41a4d563a2c2002193940e98407a5f",
+      "bytes": 12560,
+      "sha256": "2e41cfda2cfc26ed30ae2df650b01439dcf680891d96b26e717294e82b5c2164",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18476,7 +18534,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-lcd20/pascal.bin": {
       "bytes": 11720,
@@ -18528,8 +18587,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-max7219/logo.bin": {
-      "bytes": 13200,
-      "sha256": "bdd5bdc322019e0ca35bbb0a1cc9e5c91ce192c7cd37c0b200a99dd46aaaf8d1",
+      "bytes": 13056,
+      "sha256": "857a16f3ad6513e3fd37ee5ea516c2955dea961af55c6699b1d58d627d021900",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18537,7 +18596,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-max7219/pascal.bin": {
       "bytes": 11148,
@@ -18592,8 +18652,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-mcp3008-stop/logo.bin": {
-      "bytes": 11120,
-      "sha256": "067ba8bd963821982a566d0e295c1399653a85ae6d5d359aef4f58e331b13ddc",
+      "bytes": 10992,
+      "sha256": "af36462a17c47ded62f333b95d89616c4c6ac3e8aac1cec620eef87b4c6fadbd",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18602,7 +18662,8 @@
           "circuit": "crisplib-stm32-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-mcp3008-stop/pascal.bin": {
       "bytes": 11148,
@@ -18655,8 +18716,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-mcp3008/logo.bin": {
-      "bytes": 11160,
-      "sha256": "45945f9a8ba2adc8ac69fe7b61a22375855bcbe049c97246faa22db5c18baa84",
+      "bytes": 11020,
+      "sha256": "9da6b75f1d618e8660e3cda51d7accee4993052c34e4ed5ad337e0d18f1ca442",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18664,7 +18725,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-mcp3008/pascal.bin": {
       "bytes": 11148,
@@ -18716,8 +18778,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-mcp4725/logo.bin": {
-      "bytes": 11476,
-      "sha256": "93691e8a87cbeccbc1773cd39d16c50ef7b37593c281fb1b3bf286d1247b7299",
+      "bytes": 11328,
+      "sha256": "72893464af4067b2b098a75c9e5821f4b358d98f40b95195039f66647926f1b8",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18725,7 +18787,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-mcp4725/pascal.bin": {
       "bytes": 11612,
@@ -18777,8 +18840,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-mpu6050/logo.bin": {
-      "bytes": 12964,
-      "sha256": "c6612b1c5f112d1785a19b4d1a6c6f76fa4a9c90dc7d125058530f0c2ebd7b11",
+      "bytes": 12820,
+      "sha256": "3c92ea6a8f699935c7eecccd5b3255ac9749b41b3a90725b8cca492d1f9e962d",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18786,7 +18849,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-mpu6050/pascal.bin": {
       "bytes": 10524,
@@ -18838,8 +18902,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-oled-text/logo.bin": {
-      "bytes": 11096,
-      "sha256": "7155fd63c1bea03cbd489ae89934a6048c59d5ebb34e0920a5842cb182b0dcfb",
+      "bytes": 12024,
+      "sha256": "3c0a66d84b82d201ef5a742668db81bf13fe65e275768de51ec712c29117c805",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18847,7 +18911,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-oled-text/pascal.bin": {
       "bytes": 10916,
@@ -18902,8 +18967,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-pcf8574-stop/logo.bin": {
-      "bytes": 11436,
-      "sha256": "6ca24cbcf51f92afe4f2c4aaef30676b458d187a3074e99ae239ce2ebfb43369",
+      "bytes": 11308,
+      "sha256": "d62d58cc1656a9f13894a38ad226bfe0428d86629362515d397b955219c0b948",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18912,7 +18977,8 @@
           "circuit": "crisplib-stm32-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-pcf8574-stop/pascal.bin": {
       "bytes": 11608,
@@ -18980,8 +19046,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-pcf8574/logo.bin": {
-      "bytes": 11480,
-      "sha256": "a60ae0b1a5d8fbbc776ac9b25c957b504e12ae9062b13651570574f31799cbd8",
+      "bytes": 11332,
+      "sha256": "c26ceb89029fe0ea0b9be89114c614679b09a622e68b4d5dff074e4eb87b7f70",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -18994,7 +19060,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-pcf8574/pascal.bin": {
       "bytes": 11612,
@@ -19051,8 +19118,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-pwm-stop/logo.bin": {
-      "bytes": 10204,
-      "sha256": "f29ba962624f64d48bbfd13eb999a281930f7255d65275a8ecac1d0e066d22c7",
+      "bytes": 10064,
+      "sha256": "0b73cf1249e17513a8e17a795d20641fb0bad8ad3b41a5f6dca8f55c095e48e9",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19060,7 +19127,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-pwm-stop/pascal.bin": {
       "bytes": 9768,
@@ -19112,8 +19180,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-pwm/logo.bin": {
-      "bytes": 9540,
-      "sha256": "2ab2f0240fc4929d21d1184e6526ee54e76d350676d9ed191f5642762f735b3a",
+      "bytes": 9404,
+      "sha256": "8023c858354b8440ac9e369aba8b9fa8cfaedbf2c13baf8d4f42b0858773b784",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19121,7 +19189,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-pwm/pascal.bin": {
       "bytes": 9768,
@@ -19173,8 +19242,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-sensor-snapshots/logo.bin": {
-      "bytes": 15560,
-      "sha256": "17b9ee120c6683152687b4c5ae66da08a2e363f5aaa28fd976cf19fbac48b8ba",
+      "bytes": 16324,
+      "sha256": "56d910530ba5a0000a8dc5a8a14ce8a0c186d1de64194b3ae51ab339b2224273",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19182,7 +19251,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-sensor-snapshots/pascal.bin": {
       "bytes": 10536,
@@ -19237,8 +19307,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-servo-stop/logo.bin": {
-      "bytes": 9420,
-      "sha256": "33156b4b6dd0b2fdb26b212d9f3263b4e512d64ef644e28f8b9fc4ff4f0aa64d",
+      "bytes": 9292,
+      "sha256": "2634383b345913f6459b540357324324b6d5af02cfd7879a2620d316d69a2b41",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19247,7 +19317,8 @@
           "circuit": "crisplib-stm32-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-servo-stop/pascal.bin": {
       "bytes": 9768,
@@ -19300,8 +19371,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-servo/logo.bin": {
-      "bytes": 9448,
-      "sha256": "a190cdb15d4fb90039045788729da06920046f187c8edccaa22096a0d9931e86",
+      "bytes": 9320,
+      "sha256": "83310f9d6942477058ed30f7730d1e6d49ddecf92195dcdb9b93f0ac2d71484f",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19309,7 +19380,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-servo/pascal.bin": {
       "bytes": 9768,
@@ -19361,8 +19433,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-seven-segment/logo.bin": {
-      "bytes": 11440,
-      "sha256": "689dd93c3a3023b4f0638b4853fbcd6d24afc9b50e5c1579c58d241d2d9c5e2c",
+      "bytes": 11292,
+      "sha256": "ba87defca79b638fb1eae112af759e40adfd0e06344bf87d20f89d2d5d07e2a7",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19370,7 +19442,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-seven-segment/pascal.bin": {
       "bytes": 9684,
@@ -19422,8 +19495,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-sgp30/logo.bin": {
-      "bytes": 12064,
-      "sha256": "31d3f9bd9a8d70f9b83ca3f2ebd5c5beb9ce9bc6246a2ebf4e5461b935e28396",
+      "bytes": 11920,
+      "sha256": "7e9d8d282ae657739147b4ca2337896b5bf91e690a9495bbc162158a49091ae0",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19431,7 +19504,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-sgp30/pascal.bin": {
       "bytes": 10524,
@@ -19483,8 +19557,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-sh1106-text/logo.bin": {
-      "bytes": 11332,
-      "sha256": "cccaa9b065f3d4aa52f71a8824b063a26b78747e4343dddf6631f16698cbd4c7",
+      "bytes": 12076,
+      "sha256": "96c14c43b1923d0ae685dfea7366df936fa15e904398e3f6f14407df6188105a",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19492,7 +19566,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-sh1106-text/pascal.bin": {
       "bytes": 11092,
@@ -19544,8 +19619,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-shift-registers/logo.bin": {
-      "bytes": 11900,
-      "sha256": "dbae8ec563c072430c37dc579ebd0bf44297f949f34993bc591e7fcd124e7168",
+      "bytes": 11760,
+      "sha256": "6473a027bb4256fc78b23a91f216e9acb2362df29eac163900f4032d21129f22",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19553,7 +19628,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-shift-registers/pascal.bin": {
       "bytes": 9684,
@@ -19605,8 +19681,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-spi-sensors/logo.bin": {
-      "bytes": 15900,
-      "sha256": "e6915c86837de5a2e6a1300f9534f41a69793e0784f5a46a0fae6081ca3c9223",
+      "bytes": 16056,
+      "sha256": "430517b942f8d66d61c7b84750795d254734f1ab852360c21c8e256664e7917b",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19614,7 +19690,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-spi-sensors/pascal.bin": {
       "bytes": 11112,
@@ -19669,8 +19746,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-ssd1306-stop/logo.bin": {
-      "bytes": 13772,
-      "sha256": "c6fbce0c306578f4564b8cd30ee4b1e86fd4541261bd2bc5a447fb0583a08d00",
+      "bytes": 13644,
+      "sha256": "0ad2cbc5fb301c186e54380e225d2fee255e854235cef86ad21aa2e5af3453fa",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19679,7 +19756,8 @@
           "circuit": "crisplib-stm32-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-ssd1306-stop/pascal.bin": {
       "bytes": 11148,
@@ -19732,8 +19810,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-ssd1306/logo.bin": {
-      "bytes": 13812,
-      "sha256": "d583e4dedde2d5bb8af41e7c869af83034b9f42a04fabf84675a1c2176c12fa5",
+      "bytes": 13668,
+      "sha256": "a5001154423b22ff5dfd6c573fe5940bd052942d67a99ccbcdbea96a81fd3f1b",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19741,7 +19819,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-ssd1306/pascal.bin": {
       "bytes": 11148,
@@ -19793,8 +19872,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-tcs34725/logo.bin": {
-      "bytes": 9828,
-      "sha256": "dac5ac56a917c53196874b3610c0d71e6fcab9b31f2b0706dfdd320df1f7a967",
+      "bytes": 10592,
+      "sha256": "c576436e014672bc64be8eb4b469f4280a5ecf4b62febcb33b57aa7bb563e3d5",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19802,7 +19881,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-tcs34725/pascal.bin": {
       "bytes": 10536,
@@ -19854,8 +19934,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-tmp36/logo.bin": {
-      "bytes": 10596,
-      "sha256": "694deaa686ae574321ae40dbe23eb0067c3fe6913f441bbf7239210d3177f0d9",
+      "bytes": 10456,
+      "sha256": "46877ac3804eecdc1d4566e33f4e01adc2fb2c931e020790117ab9c82f8e7298",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19863,7 +19943,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-tmp36/pascal.bin": {
       "bytes": 9684,
@@ -19915,8 +19996,8 @@
       "build": "crispbasic-73240a9-stm32f030"
     },
     "crisplib-stm32-veml7700/logo.bin": {
-      "bytes": 11884,
-      "sha256": "02b13aa8e2c6d1d90c2f83cb217f54091c9af95773d85c244e349619788b932c",
+      "bytes": 11736,
+      "sha256": "d14df5ff32a65de7968a7929396c138e592d1428c1c7546d5a3baf972186939b",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19924,7 +20005,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-veml7700/pascal.bin": {
       "bytes": 10524,
@@ -19976,8 +20058,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-74hc165/logo.bin": {
-      "bytes": 9096,
-      "sha256": "ca87e77db9ee68b30469d38be87b186d264fe352b33b750dae22a0cc0eb154df",
+      "bytes": 8952,
+      "sha256": "f8df2be045c081d25d538e81aad96d50e34262db078af6ea5b36997291c1ba33",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -19985,7 +20067,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-74hc165/pascal.bin": {
       "bytes": 9680,
@@ -20037,8 +20120,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-74hc595/logo.bin": {
-      "bytes": 9376,
-      "sha256": "761889cd530b6aa10f3125995e275cb310388733b0ab6ccb23bde08222ed7a05",
+      "bytes": 9232,
+      "sha256": "7e1cc15645f5cd115f3212b96d8225b6dbaa198153c4bf1b575f5f9fe5df0df9",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20046,7 +20129,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-74hc595/pascal.bin": {
       "bytes": 9680,
@@ -20101,8 +20185,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-as5600-stop/logo.bin": {
-      "bytes": 10976,
-      "sha256": "36317a05df2a3ca7b699119af3d7ed63de15ecdafd6b7803baa886bbde2f0559",
+      "bytes": 10848,
+      "sha256": "3e9a0405d22193fb5d5ae2c2ee6e39284918c55cb067718938ab6cfdd19d3bab",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20111,7 +20195,8 @@
           "circuit": "crisplib-stm32g030-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-as5600-stop/pascal.bin": {
       "bytes": 11144,
@@ -20164,8 +20249,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-as5600/logo.bin": {
-      "bytes": 11016,
-      "sha256": "60a7cb8b0356765bb3ac61bb5a02b3e365d8c5b14c1816e4c3dc35b38a76ebbe",
+      "bytes": 10876,
+      "sha256": "58a576adfc142a934910610585803c19d631eb4abf924b647beca54528dcbab5",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20173,7 +20258,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-as5600/pascal.bin": {
       "bytes": 11144,
@@ -20225,8 +20311,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-at24c02/logo.bin": {
-      "bytes": 11876,
-      "sha256": "bf4132a3b4198c08881f74042abd68c0c4ed7ec6e724dda8548d41dc7e7b8c09",
+      "bytes": 11732,
+      "sha256": "080f53e9a96ea08507f2e48f23709597e2d0008fd5bc4ba4a3fd5ec278fe3c40",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20234,7 +20320,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-at24c02/pascal.bin": {
       "bytes": 11608,
@@ -20289,8 +20376,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-bh1750-stop/logo.bin": {
-      "bytes": 11416,
-      "sha256": "9f755506fd1ba12c00b957ad7f0bcd620df50dc0903c0d888920d039a355e048",
+      "bytes": 11288,
+      "sha256": "92cced9df39a54541779c7e35c7a2188ffea6882413db683f20cd3a772fcfac2",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20299,7 +20386,8 @@
           "circuit": "crisplib-stm32g030-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-bh1750-stop/pascal.bin": {
       "bytes": 11144,
@@ -20352,8 +20440,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-bh1750/logo.bin": {
-      "bytes": 11456,
-      "sha256": "6a17292c23336385e513f2037144ec32b7c6ee2900060239c7b9a992640cc93f",
+      "bytes": 11308,
+      "sha256": "715920adb591fbf9cb861870741e8883d0eeaf1bfb70aef5600c8c1355479e59",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20361,7 +20449,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-bh1750/pascal.bin": {
       "bytes": 11144,
@@ -20416,8 +20505,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-bmp280-stop/logo.bin": {
-      "bytes": 11796,
-      "sha256": "7c76a84a1d59c06fac673498721aaed28c35e583a125bd25f57a6a87f130bad8",
+      "bytes": 11668,
+      "sha256": "48873ed5812f699511e8b96cd4a1e25269ad3a1574294dfb2cb95e7b4ec8dd89",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20426,7 +20515,8 @@
           "circuit": "crisplib-stm32g030-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-bmp280-stop/pascal.bin": {
       "bytes": 11260,
@@ -20479,8 +20569,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-bmp280/logo.bin": {
-      "bytes": 11376,
-      "sha256": "5a62b84aec7c576e5319564f20a7fff47641cd2d3651f7f9967e0800b29d4fa1",
+      "bytes": 11692,
+      "sha256": "9f214056c505085aa5a2ea0dc8fae209d6c75aab3d20d0de42326014dc762fad",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20488,7 +20578,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-bmp280/pascal.bin": {
       "bytes": 10812,
@@ -20540,8 +20631,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-button-led/logo.bin": {
-      "bytes": 11828,
-      "sha256": "f8e986b376ce3b752509e912bdc3fe9a9bc3f4536e118be4d0ce7892639890b3",
+      "bytes": 11696,
+      "sha256": "c20d315c15be2337f19145b1055899a214b369b9a1677bb3f9c9a1d4fb7c610e",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20549,7 +20640,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-button-led/pascal.bin": {
       "bytes": 9764,
@@ -20604,8 +20696,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-ds3231-stop/logo.bin": {
-      "bytes": 11636,
-      "sha256": "53288c8f84d8d7ab7b5252509f8520ec41b9dd347a0247942a302035827e8fc1",
+      "bytes": 11508,
+      "sha256": "06a3d88a1100cfa04fb5110c98222bffbbe3cbb5a4d9fb71b09f4a69a7e74c4e",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20614,7 +20706,8 @@
           "circuit": "crisplib-stm32g030-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-ds3231-stop/pascal.bin": {
       "bytes": 11604,
@@ -20667,8 +20760,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-ds3231/logo.bin": {
-      "bytes": 11680,
-      "sha256": "9d7e8b7888fbda23650cbe76a45e84fba40855aa964f0c908cd0c306b24e2ed8",
+      "bytes": 11532,
+      "sha256": "b051240e82ad02527fff3428dca0ac402334dd63224a8b2597cd5af334f6731d",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20676,7 +20769,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-ds3231/pascal.bin": {
       "bytes": 11608,
@@ -20728,8 +20822,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-gpio-input/logo.bin": {
-      "bytes": 10376,
-      "sha256": "e5c9b0b1da226e970f815d70112255bff281d295bd2a23fbaba58cdba20e1830",
+      "bytes": 10232,
+      "sha256": "24f0798478a4195e8d0049644d4295c1ae04dd418f8b4f4a1ceafa0ecee78571",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20737,7 +20831,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-gpio-input/pascal.bin": {
       "bytes": 9764,
@@ -20789,8 +20884,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-gpio-motor/logo.bin": {
-      "bytes": 15292,
-      "sha256": "42958ca5ea12c449773ab10b74e72c626170f6a52d9d2f1de75539f2e2f7f35c",
+      "bytes": 16348,
+      "sha256": "1d334911cfd82bd6bf87a73de59614a8a9a0e6084e2bb6a5054f4bacccce3a7a",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20798,7 +20893,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-gpio-motor/pascal.bin": {
       "bytes": 9764,
@@ -20850,8 +20946,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-gpio-output/logo.bin": {
-      "bytes": 10068,
-      "sha256": "550e8f87f9011f3f3d2fe319060da2eafd30e28f8c95db5d665776563c9099c5",
+      "bytes": 9924,
+      "sha256": "1645d3094e19fdd0f3ae47d15369466c5001657c1cdea37b50cadea490e474b0",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20859,7 +20955,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-gpio-output/pascal.bin": {
       "bytes": 9764,
@@ -20912,7 +21009,7 @@
     },
     "crisplib-stm32g030-gpio-peripherals/logo.bin": {
       "bytes": 13876,
-      "sha256": "2e59865381177db32ac71b782f93cd9bd3f4a23278b1bfb1f0190c0611c584d9",
+      "sha256": "1b0014452f42ed6dd331c7455edd0edac52803e372c066a22242cbc3a3af80fe",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20920,7 +21017,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-gpio-peripherals/pascal.bin": {
       "bytes": 9680,
@@ -20972,8 +21070,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-gpio/logo.bin": {
-      "bytes": 11860,
-      "sha256": "21472d61a40dc4737c7cc2324d38c6095554576d06ce436a775eb92eebcb4479",
+      "bytes": 11724,
+      "sha256": "ac44e188fbac778640be63d11cf5c8b6ec507d4bff7ad4f4595f168f7aacef5d",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -20981,7 +21079,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-gpio/pascal.bin": {
       "bytes": 9764,
@@ -21033,8 +21132,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-hd44780/logo.bin": {
-      "bytes": 12892,
-      "sha256": "17b3eb15be849d7fa2abd9b56a98673244d5d35d5a334c6104633338175cd7fe",
+      "bytes": 12744,
+      "sha256": "d5d076a5e9b38a8555aef64c90f290c8496b25cab53e235d7354b2e345dfffad",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21042,7 +21141,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-hd44780/pascal.bin": {
       "bytes": 11672,
@@ -21094,8 +21194,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-i2c-peripherals/logo.bin": {
-      "bytes": 15056,
-      "sha256": "9f216843a4c5d6f8898649a7f6ab785027e3994b2d61d5aa760ccd9b29a3aa50",
+      "bytes": 16140,
+      "sha256": "c0c0c0a118b479fe8cd925921c456e64f759896197cf6bd6bfe80a11bf27f0f2",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21103,7 +21203,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-i2c-peripherals/pascal.bin": {
       "bytes": 11504,
@@ -21155,8 +21256,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-ina219/logo.bin": {
-      "bytes": 11860,
-      "sha256": "0831115c326a9d346cf8e4294be51c20b5e0280c178887f7d8b071254df5e5fe",
+      "bytes": 11716,
+      "sha256": "9931d0153d87172248eea4578ab523266e9734d99533fddef5260209427af74b",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21164,7 +21265,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-ina219/pascal.bin": {
       "bytes": 10520,
@@ -21216,8 +21318,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-keypad/logo.bin": {
-      "bytes": 9704,
-      "sha256": "242da4613500307d24b8bb883edbc105b2b089dc377be3c732d44f00a0f2206e",
+      "bytes": 9716,
+      "sha256": "fd0e9b8e8391b0a8b377247bbde74ea09d20fadf04036d288eb338b0a713b496",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21225,7 +21327,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-keypad/pascal.bin": {
       "bytes": 8984,
@@ -21277,8 +21380,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-l293d/logo.bin": {
-      "bytes": 10920,
-      "sha256": "9e24300a5ee3a3cc3dd21810f21e2970b262c3958311fb9b63379f46375a5bab",
+      "bytes": 11948,
+      "sha256": "612bc1d75deea423f15d16a00df433bcb282fe526d540ca1064be16b94f09521",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21286,7 +21389,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-l293d/pascal.bin": {
       "bytes": 10032,
@@ -21338,8 +21442,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-lcd20/logo.bin": {
-      "bytes": 11848,
-      "sha256": "eb07d888fa51567bac1f808c6c31101df06dcb1d270ce1becc332271a040e635",
+      "bytes": 12552,
+      "sha256": "e27c6e9fad1d928ba7cd10249a51c1d3c57c71faf9118a382f671b539c004614",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21347,7 +21451,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-lcd20/pascal.bin": {
       "bytes": 11716,
@@ -21399,8 +21504,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-max7219/logo.bin": {
-      "bytes": 13192,
-      "sha256": "2005325f3a0ae376555c8334b6f0ee6c08903594a80c94c5d69a330ea599eb5e",
+      "bytes": 13048,
+      "sha256": "f1432afd04c72c4edf8f83c7d85132794294b4557e7fd9081fdc0f22cdcaa05e",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21408,7 +21513,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-max7219/pascal.bin": {
       "bytes": 11144,
@@ -21463,8 +21569,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-mcp3008-stop/logo.bin": {
-      "bytes": 11112,
-      "sha256": "e457bc8e19f39b015d613800a58b55a4de0094c31d73503ced94daff184a5f18",
+      "bytes": 10984,
+      "sha256": "83ff3b493139b1bab021a7d4f7768d098ce39a8d90f182babbc4b7742433c36c",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21473,7 +21579,8 @@
           "circuit": "crisplib-stm32g030-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-mcp3008-stop/pascal.bin": {
       "bytes": 11144,
@@ -21526,8 +21633,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-mcp3008/logo.bin": {
-      "bytes": 11152,
-      "sha256": "eada7bbc9ae2bfa6c66662e2787f9436a81e0cac52b462e58507a569c4481ea2",
+      "bytes": 11012,
+      "sha256": "f20de72b37f2984e2427d679d7b83ce1864a3c3020479805a7a6434eb45f0367",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21535,7 +21642,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-mcp3008/pascal.bin": {
       "bytes": 11144,
@@ -21587,8 +21695,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-mcp4725/logo.bin": {
-      "bytes": 11468,
-      "sha256": "b49c52e4476afb9765d01f2a0285ccc3070932419dafaad686d642e442e20ad7",
+      "bytes": 11320,
+      "sha256": "fad751406fca2fc1d08a67827fc5bee1d28a054fe204025e51cd53f9ff95de18",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21596,7 +21704,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-mcp4725/pascal.bin": {
       "bytes": 11608,
@@ -21648,8 +21757,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-mpu6050/logo.bin": {
-      "bytes": 12956,
-      "sha256": "275b78abb4e66a53a55a2ab902806ca4b16ceaaacaef4b541ea4206612ec1fa6",
+      "bytes": 12812,
+      "sha256": "9769136fac23eec78abbe987f4894aac77e182d6de6277e59e3cd42ca9f5a40c",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21657,7 +21766,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-mpu6050/pascal.bin": {
       "bytes": 10520,
@@ -21709,8 +21819,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-oled-text/logo.bin": {
-      "bytes": 11088,
-      "sha256": "e5471589c0d7e7a55f1b5329be3c07a0b660643ee4a7456e6519f98ac6b1edcf",
+      "bytes": 12016,
+      "sha256": "337f9f35c1e354c1cce3df957a0c151d8f8d3ca33e2e0fc552aad4b965fc3eeb",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21718,7 +21828,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-oled-text/pascal.bin": {
       "bytes": 10912,
@@ -21773,8 +21884,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-pcf8574-stop/logo.bin": {
-      "bytes": 11428,
-      "sha256": "489c541cdf1ea88951c615871ad91254c8c8faca25d36559ec99eadde65e01f1",
+      "bytes": 11300,
+      "sha256": "cd6aae88c392f31c1a430ddfede75fa003d30dac36b3289971e310e5b1212f23",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21783,7 +21894,8 @@
           "circuit": "crisplib-stm32g030-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-pcf8574-stop/pascal.bin": {
       "bytes": 11604,
@@ -21851,8 +21963,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-pcf8574/logo.bin": {
-      "bytes": 11472,
-      "sha256": "fa14b1e1be66127e7e0791ec0b06e13b88b23cdc662914c063685a224c795d67",
+      "bytes": 11324,
+      "sha256": "4c745deab0845ec113a122569aec3af4c0e0db8719270962c49a24a70d00711a",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21865,7 +21977,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-pcf8574/pascal.bin": {
       "bytes": 11608,
@@ -21922,8 +22035,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-pwm-stop/logo.bin": {
-      "bytes": 10192,
-      "sha256": "e49cc3ebf55eca3815690deb8968e6b1b62d4e605ceee8b83d84aad94c34cc5c",
+      "bytes": 10052,
+      "sha256": "81f897e060db2993b0360d1ac0a8c7af7486524c2bff9f05a675eb332a33c2e0",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21931,7 +22044,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-pwm-stop/pascal.bin": {
       "bytes": 9764,
@@ -21983,8 +22097,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-pwm/logo.bin": {
-      "bytes": 9528,
-      "sha256": "42a200d9a8442d32468563ac270d9687f906a77cbf9b4c9eedae25b25b487795",
+      "bytes": 9392,
+      "sha256": "e2f215fd8b6f55794c92c2e4d22895379841adac8933186a622e6fd3a19cecc9",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -21992,7 +22106,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-pwm/pascal.bin": {
       "bytes": 9764,
@@ -22044,8 +22159,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-sensor-snapshots/logo.bin": {
-      "bytes": 15548,
-      "sha256": "5b86c5c63283fd002587cb4a5ccb9f367f3b074b7b322958ef9e2d374377c745",
+      "bytes": 16316,
+      "sha256": "65477f9f6be3b602348dcdca38febda0d8c478c1650ab3244857e1ecbe96d5d6",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22053,7 +22168,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-sensor-snapshots/pascal.bin": {
       "bytes": 10532,
@@ -22108,8 +22224,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-servo-stop/logo.bin": {
-      "bytes": 9408,
-      "sha256": "44f10a087ebc6a7568af75b2b7dd8f7fbd84ec7aa55a038f91880f6e69ecf6a3",
+      "bytes": 9280,
+      "sha256": "7228b2a41b0d3051f43c043808e898d1de2906748dc12a052c7294e8d3272a62",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22118,7 +22234,8 @@
           "circuit": "crisplib-stm32g030-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-servo-stop/pascal.bin": {
       "bytes": 9764,
@@ -22171,8 +22288,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-servo/logo.bin": {
-      "bytes": 9436,
-      "sha256": "c355b9fe1acf3f4e90cfa755d38b16da09856d32065a087e5a2b0073ba17e0c7",
+      "bytes": 9308,
+      "sha256": "2b2f7bb4c50534ad3eb35fb014e71fc9e9788606674c28c61a276d0d5b84bbec",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22180,7 +22297,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-servo/pascal.bin": {
       "bytes": 9764,
@@ -22232,8 +22350,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-seven-segment/logo.bin": {
-      "bytes": 11428,
-      "sha256": "64283fb9e2bacac44da91a41ee4393877777d119362b817f5bd41ddc953545eb",
+      "bytes": 11280,
+      "sha256": "ecb1a6f299f71cde047ea6e546d0d344520d21d08abf24e8ba53e5d656c5e105",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22241,7 +22359,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-seven-segment/pascal.bin": {
       "bytes": 9680,
@@ -22293,8 +22412,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-sgp30/logo.bin": {
-      "bytes": 12056,
-      "sha256": "906524a146c3b03fb1b499cb18b33cb3a288b6fad7558b16daf977280efbafab",
+      "bytes": 11912,
+      "sha256": "5e894952599bce2a3fbca1638a510dcec19007ce40608c612d6626bb5c55782b",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22302,7 +22421,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-sgp30/pascal.bin": {
       "bytes": 10520,
@@ -22354,8 +22474,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-sh1106-text/logo.bin": {
-      "bytes": 11324,
-      "sha256": "4cc78bc83c74e52f21afff5eced32c57fc502a4552233a10a526089d86921e7c",
+      "bytes": 12068,
+      "sha256": "26e12bad0a1770466843bf3705849e1a1051150dac07544645dbeba625195b26",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22363,7 +22483,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-sh1106-text/pascal.bin": {
       "bytes": 11088,
@@ -22415,8 +22536,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-shift-registers/logo.bin": {
-      "bytes": 11888,
-      "sha256": "f92d127336fb9f15b8a2ee72df2ba6bdd12f0363e165e5cf120b8f7080eb36f9",
+      "bytes": 11748,
+      "sha256": "41aa20da3d6124ff2ead4ca0918e3fd60d5661ec39df652bc7c475b755b921d5",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22424,7 +22545,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-shift-registers/pascal.bin": {
       "bytes": 9680,
@@ -22476,8 +22598,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-spi-sensors/logo.bin": {
-      "bytes": 15892,
-      "sha256": "414c1b22471469000234c413d6de893b04bc8b66ac9a6e03d69bb6c44d3c1d1b",
+      "bytes": 16048,
+      "sha256": "c4d1de6ac1fc32112a660aedb73868703878c95fe2813165aa3db6aa5ce78228",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22485,7 +22607,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-spi-sensors/pascal.bin": {
       "bytes": 11108,
@@ -22540,8 +22663,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-ssd1306-stop/logo.bin": {
-      "bytes": 13764,
-      "sha256": "9c387df67e2a95a1467dbd4c62979160953fcc473c0f52a63c7fb6fdad3b9d6a",
+      "bytes": 13636,
+      "sha256": "7398eda4758e193ecfa854f0ff21fc7ce74aa76dbf7648a817f78a67fc9b9e2f",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22550,7 +22673,8 @@
           "circuit": "crisplib-stm32g030-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-ssd1306-stop/pascal.bin": {
       "bytes": 11144,
@@ -22603,8 +22727,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-ssd1306/logo.bin": {
-      "bytes": 13804,
-      "sha256": "1cd82989aab5a989f1bf1cfda93ff4398ca590656bf347cbeff49f7b79dd172d",
+      "bytes": 13660,
+      "sha256": "a6317e72b14cd687b9e9875f085f02f81231fca9f2768e798beb7430544fb072",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22612,7 +22736,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-ssd1306/pascal.bin": {
       "bytes": 11144,
@@ -22664,8 +22789,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-tcs34725/logo.bin": {
-      "bytes": 9816,
-      "sha256": "8fcc99f26db1c44773b2d6f33f7aef0f16b699b3441175f46bd981494309054f",
+      "bytes": 10584,
+      "sha256": "33d0792eeb985e2dbb0fcdc54eb9d804e2cb935b6dee34cf364d82a9de9bd2c5",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22673,7 +22798,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-tcs34725/pascal.bin": {
       "bytes": 10532,
@@ -22725,8 +22851,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-tmp36/logo.bin": {
-      "bytes": 10584,
-      "sha256": "d59cc2c752351305aa904e230da124708311c26d831389c5c370d5780b0a8c5c",
+      "bytes": 10444,
+      "sha256": "e57f74a42f58de3ef34cdb92993a95c59179bc20519eee775dd69a1b4da68075",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22734,7 +22860,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-tmp36/pascal.bin": {
       "bytes": 9680,
@@ -22786,8 +22913,8 @@
       "build": "crispbasic-73240a9-stm32g030"
     },
     "crisplib-stm32g030-veml7700/logo.bin": {
-      "bytes": 11876,
-      "sha256": "9e105f239bfd35ed5180d2fd52a626968b3e3b1d9e6b0e495786f0924303c454",
+      "bytes": 11728,
+      "sha256": "5c8184947c489a35b040441629028b91e6305150381ad990d199492d7c8150f6",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22795,7 +22922,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-c45a2d4-stm32g030"
     },
     "crisplib-stm32g030-veml7700/pascal.bin": {
       "bytes": 10520,
