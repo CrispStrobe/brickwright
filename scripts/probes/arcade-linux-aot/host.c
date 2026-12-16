@@ -52,7 +52,7 @@ struct tile_contact { int32_t column, row; };
 struct tile_contact_chain {
     struct arcade_fiber *handler, *move_fiber;
     void (*startup_resume)(void);
-    bool suspended, in_use;
+    bool suspended, in_use, waiting_for_dialog;
     unsigned handlers;
     struct arcade_sprite_ref sprite;
     struct tile_contact current, contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
@@ -3532,6 +3532,7 @@ struct arcade_fiber {
     void (*continuation)(void);
     bool (*condition)(const struct arcade_fiber *);
     void *locals;
+    struct tile_contact_chain *tile_chain;
     size_t local_size;
     const size_t *sprite_offsets;
     size_t sprite_offset_count;
@@ -3604,9 +3605,18 @@ static void schedule_fiber(struct arcade_fiber *fiber, uint64_t due, bool after_
     fiber->order = ++fiber_order;
 }
 
+static void resume_tile_handler(struct arcade_fiber *fiber);
+
+static void suspend_tile_handler(struct arcade_fiber *fiber, bool for_dialog) {
+    if (!fiber->tile_chain) return;
+    fiber->tile_chain->suspended = true;
+    fiber->tile_chain->waiting_for_dialog = for_dialog;
+}
+
 void game_play_score_fiber(const struct arcade_score *score, bool shared, int volume,
         struct arcade_fiber *fiber, unsigned step, bool under_dialog) {
     fiber->step = step;
+    suspend_tile_handler(fiber, false);
     play_score(score, false, shared, volume, (struct arcade_music_waiter){.fiber = fiber, .under_dialog = under_dialog});
 }
 
@@ -3652,6 +3662,10 @@ static void run_independent_fiber(struct arcade_fiber *fiber) {
 }
 
 static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog) {
+    if (fiber->tile_chain) {
+        resume_tile_handler(fiber);
+        return;
+    }
     if (root_frame_in_progress() || (dialog_busy() && !under_dialog)) {
         if (fiber == &frame_script) frame_music_ready = true;
         else schedule_fiber(fiber, clock_millis, false);
@@ -3688,7 +3702,7 @@ void game_start_tile_script(void (*run)(struct arcade_fiber *), const void *loca
         fail("Start Arcade tile callback");
     }
     memcpy(copy, locals, size);
-    *fiber = (struct arcade_fiber){.run = run, .locals = copy};
+    *fiber = (struct arcade_fiber){.run = run, .locals = copy, .tile_chain = tile_chain};
     tile_chain->handler = fiber;
     run(fiber);
 }
@@ -3745,15 +3759,14 @@ bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step) {
     if (!dialog.active) return false;
     fiber->step = step;
     dialog.fiber = fiber;
-    if (fiber == tile_chain->handler) {
-        tile_chain->suspended = true;
-        dialog.tile_chain = tile_chain;
-    }
+    suspend_tile_handler(fiber, true);
+    dialog.tile_chain = fiber->tile_chain;
     return true;
 }
 
 void game_fiber_pause(struct arcade_fiber *fiber, int32_t millis, unsigned step) {
     fiber->step = step;
+    suspend_tile_handler(fiber, false);
     schedule_fiber(fiber, clock_millis + (millis > 0 ? (uint64_t)millis : 1), false);
 }
 
@@ -3805,7 +3818,10 @@ bool game_fiber_wait_until(struct arcade_fiber *fiber, bool (*condition)(const s
     fiber->condition = condition;
     fiber->timeout = timeout > 0 ? clock_millis + (uint64_t)timeout : 0;
     fiber->step = step;
-    schedule_fiber(fiber, clock_millis, true);
+    suspend_tile_handler(fiber, false);
+    // A tile handler can suspend the frame before the after-frame queue runs.
+    if (fiber->tile_chain) schedule_fiber(fiber, clock_millis + CONDITION_POLL_MS, false);
+    else schedule_fiber(fiber, clock_millis, true);
     return true;
 }
 
@@ -3822,10 +3838,11 @@ void game_wait_until(bool (*condition)(const struct arcade_fiber *), int32_t tim
 
 static void tick_fibers(uint64_t millis, bool after_frame) {
     const uint64_t ready_through = fiber_order;
-    while (!hud.game_over && !dialog.active) {
+    while (!hud.game_over) {
         struct arcade_fiber *next = NULL;
         for (unsigned index = 0; index <= MAX_FIBERS; index++) {
             struct arcade_fiber *fiber = index == MAX_FIBERS ? &startup_script : &fibers[index];
+            if (dialog.active && !fiber->tile_chain) continue;
             // Sequencer promises queued by startup continuations can settle in the same scene frame.
             const bool ready = fiber->order <= ready_through || (after_frame && fiber->continuation && !fiber->condition);
             if (fiber->after_frame == after_frame && fiber->order && ready && fiber->due <= millis &&
@@ -3841,7 +3858,8 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
             continue;
         }
         next->condition = NULL;
-        run_independent_fiber(next);
+        if (next->tile_chain) resume_tile_handler(next);
+        else run_independent_fiber(next);
     }
 }
 
@@ -3879,11 +3897,11 @@ static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta
     if (fiber_order) tick_fibers(millis, true);
 }
 
-static void resume_tile_waiter(const struct arcade_dialog_waiter *waiter) {
+static void resume_tile_handler(struct arcade_fiber *fiber) {
     struct tile_contact_chain *previous = tile_chain;
-    tile_chain = waiter->tile_chain;
+    tile_chain = fiber->tile_chain;
     tile_chain->in_use = true;
-    run_resumed_fiber(waiter->fiber);
+    fiber->run(fiber);
     if (!tile_chain->handler) {
         tile_chain->suspended = false;
         if (!hud.game_over && live_sprite_ref(tile_chain->sprite)) {
@@ -3917,7 +3935,7 @@ static void resume_dialog_waiters(uint64_t millis) {
         memmove(&dialog_waiters[index], &dialog_waiters[index + 1],
             (dialog_waiter_count - index) * sizeof(*dialog_waiters));
         last_dialog_poll = waiter.due;
-        if (waiter.tile_chain) resume_tile_waiter(&waiter);
+        if (waiter.tile_chain) resume_tile_handler(waiter.fiber);
         else if (waiter.fiber == &frame_script) run_resumed_fiber(waiter.fiber);
         else if (waiter.fiber) run_independent_fiber(waiter.fiber);
         else if (waiter.resume) waiter.resume();
@@ -3938,7 +3956,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     }
     // Timed resumes can affect the next draw. During a frame's music wait,
     // independent scripts still run while the frame retains its state.
-    if (!dialog.active && fiber_order && (tile_chain->suspended || (!root_frame_in_progress() &&
+    if (fiber_order && (dialog.active || tile_chain->suspended || (!root_frame_in_progress() &&
             (!frame_callbacks_pending || (frame_script.run && !dialog_busy()))))) tick_fibers(millis, false);
     if (dialog.active) {
         // The text bitmap is updated before the controller changes the selected page.
@@ -3960,6 +3978,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     }
     if (tile_chain->suspended || (frame_callbacks_pending && dialog_busy())) {
         frame_millis = millis;
+        if (tile_chain->suspended && !tile_chain->waiting_for_dialog) return;
         draw(renderer);
         // Keep the last dialog image until the suspended animation frame resumes.
         if (tile_chain->suspended && root_animation_frame.active) {
@@ -4003,8 +4022,10 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     if (physics.active) resume_physics();
     const uint64_t delta = physics.delta;
     if (tile_chain->suspended) {
-        advance_dialog_frame();
-        draw_dialog_frame(renderer, dialog.page);
+        if (dialog.active) {
+            advance_dialog_frame();
+            draw_dialog_frame(renderer, dialog.page);
+        }
         return;
     }
     // Probe inputs can advance the frame without advancing physics time.
@@ -4017,8 +4038,10 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     }
     update_animations(&root_animation_frame, 0, delta);
     if (tile_chain->suspended) {
-        advance_dialog_frame();
-        draw_dialog_frame(renderer, dialog.page);
+        if (dialog.active) {
+            advance_dialog_frame();
+            draw_dialog_frame(renderer, dialog.page);
+        }
         return;
     }
     arcade_tick(scene_millis);

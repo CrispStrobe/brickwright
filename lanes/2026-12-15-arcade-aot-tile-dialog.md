@@ -367,11 +367,23 @@ a controller-triggered contact, and restored physics after a timed
 background contact. Tile colors and sprite poses check that the second
 prompt opens before the first handler resumes.
 
+## Timers and music inside tile handlers
+
+Tile handlers can call `pause`, `pauseUntil` and blocking
+`music.play` as well as dialogs. Each wait retains the current handler,
+sprite, tile coordinates, locals and waiting move. A timer or a score
+can release that handler while another dialog owns the display. The
+remaining handlers for the same contact run before the move returns.
+
+Run `node scripts/probes/arcade-linux-aot/verify-tile-handler-waits.mjs
+<new-output-directory>` to check a loop with timed pauses, predicate
+success and timeout, blocking tone playback, a timed wait between
+two prompts, and a timed wait beneath an independent prompt.
+
 ## Remaining work
 
 - Model direct destruction or kind changes on sprites in covered scenes.
 - Qualify SVG arc commands in movement paths.
-- Model waits for timers or music inside tile-overlap handlers.
 - The remaining archive blockers are scoped in this audit's
   `corpus-delta.json`. In particular, qualify the countdown callback
   containing game-over configuration in `minango/mirukutyannkawaii`.

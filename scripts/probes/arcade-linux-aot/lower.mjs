@@ -283,20 +283,22 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         type: 'number', code: node ? integerExpression(node, scope) : defaults[index]
     })), emit);
     const music = arcadeMusic(ts, {name, call, integer, refuse}, projectFiles);
-    const firstTileDialog = file.statements.find(statement => {
+    const blocksOnMusic = node => ts.isCallExpression(node) && music.waits(node);
+    const waitsInTileHandler = node => isDialog(node) || isPause(node) || isPauseUntil(node) || blocksOnMusic(node);
+    const firstWaitingTileHandler = file.statements.find(statement => {
         if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) return false;
         const form = statement.expression;
         const callback = form.arguments[2];
         return name(form.expression) === 'scene.onOverlapTile' && callback &&
             (ts.isFunctionExpression(callback) || ts.isArrowFunction(callback)) && ts.isBlock(callback.body) &&
-            containsOperation(callback.body, isDialog);
+            containsOperation(callback.body, waitsInTileHandler);
     });
-    const tileDialogs = Boolean(firstTileDialog);
+    const tileWaits = Boolean(firstWaitingTileHandler);
     const startupProcedures = new Map(file.statements.filter(statement =>
         ts.isFunctionDeclaration(statement) && statement.name && statement.body)
         .map(statement => [statement.name.text, statement.body]));
     const startupProcedure = node => ts.isCallExpression(node) && startupProcedures.get(name(node.expression));
-    const afterTileRegistration = statement => firstTileDialog && statement.pos > firstTileDialog.pos;
+    const afterTileRegistration = statement => firstWaitingTileHandler && statement.pos > firstWaitingTileHandler.pos;
     const isStartupMove = (statement, form) => afterTileRegistration(statement) && isExplicitMove(form);
     const startupMotion = node => {
         if (isExplicitMove(node)) return true;
@@ -304,7 +306,6 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
         return procedure && containsOperation(procedure, isExplicitMove);
     };
     const usesStartupControl = statement => isLoop(statement) || ts.isIfStatement(statement);
-    const blocksOnMusic = node => ts.isCallExpression(node) && music.waits(node);
     const startupWait = node => isPause(node) || isPauseUntil(node) || isDialog(node) || blocksOnMusic(node);
     const startupMaySuspend = file.statements.some(statement => {
         if (usesStartupControl(statement)) {
@@ -1683,7 +1684,7 @@ game_continue_after_tile_move(${resume});`));
     for (const procedure of functions.values()) {
         procedure.scope = new Map(globals);
         procedure.parameters = procedure.definition.parameters.map(node => values.parameter(node, procedure.scope));
-        procedure.moves = tileDialogs && containsOperation(procedure.definition.body, isExplicitMove);
+        procedure.moves = tileWaits && containsOperation(procedure.definition.body, isExplicitMove);
     }
 
     function addContact (handlers, api, kind, callback, statement, image) {
@@ -1927,7 +1928,7 @@ if (game_has_ended()) goto arcade_script_end;`;
     }
 
     function explicitMove (operation, code, fiber) {
-        return fiber && tileDialogs && isExplicitMove(operation) ?
+        return fiber && tileWaits && isExplicitMove(operation) ?
             waitCheckpoint(code, fiber, 'game_fiber_wait_for_tile') : code;
     }
 
@@ -2012,12 +2013,12 @@ if (game_has_ended()) goto arcade_script_end;`;
             }
             if (ts.isCallExpression(operation)) {
                 if (isPause(operation)) {
-                    if (!fiber || fiber.frame) refuse(operation, 'Pause is supported in startup, controller and background scripts.');
+                    if (!fiber || fiber.frame) refuse(operation, 'Pause is supported in startup, controller, background and tile-overlap scripts.');
                     const step = ++fiber.steps;
                     return located(statement, `game_fiber_pause(fiber, ${pauseMillis(operation, scope)}, ${step}); goto arcade_fiber_return;
 arcade_resume_${step}:;`);
                 }
-                if (fiber?.startup && isPauseUntil(operation)) {
+                if ((fiber?.startup || fiber?.tile) && isPauseUntil(operation)) {
                     const [condition, timeout] = conditionWait(operation, scope);
                     const predicate = `${fiber.symbol}_condition_${fiber.steps + 1}`;
                     fiber.predicates.push({predicate, condition});
@@ -2138,7 +2139,7 @@ arcade_resume_${step}:;`);
     }
 
     const frameCanSuspend = [...intervals, ...updates].some(({block}) =>
-        containsOperation(block, node => isDialog(node) || blocksOnMusic(node) || (tileDialogs && maySuspendOnMotion(node))));
+        containsOperation(block, node => isDialog(node) || blocksOnMusic(node) || (tileWaits && maySuspendOnMotion(node))));
     const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true,
         musicUnderDialog: canResumeMusicUnderDialog([...intervals, ...updates].map(({block}) => block))} : null;
     const frameEffects = block => statements(block, new Map(globals), true, false, false, frameFiber);
@@ -2212,7 +2213,7 @@ arcade_resume_${step}:;`);
         const symbol = 'arcade_' + event;
         const handler = handlers.get(event);
         if (!handler) return [functionCode(symbol, [])];
-        const explicitMotion = tileDialogs && containsOperation(handler.block, maySuspendOnMotion);
+        const explicitMotion = tileWaits && containsOperation(handler.block, maySuspendOnMotion);
         if (containsPause(handler.block) || explicitMotion || containsOperation(handler.block, blocksOnMusic)) {
             const internal = symbol + '_fiber';
             return [...lowerFiber(handler.block, internal, true), functionCode(symbol, [
@@ -2313,18 +2314,15 @@ arcade_resume_${step}:;`);
         const [slot, column, row] = ['slot', 'column', 'row'].map(member => `${prefix}_${member}`);
         const header = `static void ${symbol}(unsigned ${slot}, int32_t ${column}, int32_t ${row})`;
         const block = handler.callback.body;
-        if (kind !== 'tile overlap' || !containsOperation(block, isDialog)) {
+        if (kind !== 'tile overlap' || !containsOperation(block, waitsInTileHandler)) {
             const effects = locationCallback(handler, kind, prefix, slot);
             return [header + ' ' + body(dispatch([
                 `(void)${slot};`, `(void)${column};`, `(void)${row};`, ...effects
             ]))];
         }
 
-        // Other waits have a different scheduler and cannot finish a pending tile contact.
-        if (containsOperation(block, node => isPause(node) || isPauseUntil(node) || blocksOnMusic(node))) {
-            refuse(handler.callback, 'Use dialogs as the only waits inside a tile overlap callback.');
-        }
         const fiber = {
+            tile: true, symbol, predicates: [],
             fields: ['struct arcade_sprite_ref contact_sprite;', 'int32_t contact_column;', 'int32_t contact_row;'],
             spriteFields: ['contact_sprite'],
             steps: 0

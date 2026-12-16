@@ -81,7 +81,7 @@ for (const [label, before, after, diagnostic] of [
     ['async callback', '200, function', '200, async function', /synchronous, parameterless periodic callback/],
     ['parameterized callback', '200, function ()', '200, function (count)', /synchronous, parameterless periodic callback/],
     ['expression-bodied callback', '400, () => {\n    cursor.y += -pulses\n}', '400, () => movePulse()', /synchronous, parameterless periodic callback/],
-    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /Pause is supported in startup, controller and background scripts/],
+    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /Pause is supported in startup, controller, background and tile-overlap scripts/],
     ['tone inside periodic callback', '    cursor.y += -pulses', '    music.playTone(440, 80)', /final statement of a button callback/]
 ]) {
     test(`the timing profile refuses ${label} at an authored position`, () => {
@@ -184,7 +184,7 @@ for (const [label, before, after, diagnostic] of [
     ['a parameter shadowing a sprite', 'target: Sprite, player: Sprite', 'hero: Sprite, player: Sprite', /unique sprite name/],
     ['asynchronous callback syntax', 'function (target:', 'async function (target:', /synchronous overlap callback/],
     ['rebinding an event parameter', 'player.y += 1', 'player = hero', /cannot replace its binding/],
-    ['suspension', 'player.y += 1', 'pause(100)', /Pause is supported in startup, controller and background scripts/]
+    ['suspension', 'player.y += 1', 'pause(100)', /Pause is supported in startup, controller, background and tile-overlap scripts/]
 ]) {
     test(`the event profile refuses ${label} at an authored position`, () => {
         assert.ok(overlapSource.includes(before));
@@ -442,8 +442,10 @@ test('Arcade tile contact dialogs retain sprite, location and scoped locals acro
     assert.match(result, /game_start_tile_script\(arcade_tile_overlap_0_step, &locals, sizeof locals\)/);
     assert.equal(result.match(/game_fiber_wait_for_dialog\(fiber, [12]\)/g).length, 2);
     assert.match(result, /arcade_resume_2:;[\s\S]*?locals->value_\d+/);
-    assert.throws(() => lowerArcadeProbe(withDialog.replace('game.splash("Coin")', 'pause(100)\n        game.splash("Coin")'),
-        'tile-dialog.ts'), /Use dialogs as the only waits inside a tile overlap callback/);
+    const mixed = lowerArcadeProbe(withDialog.replace('game.splash("Coin")',
+        'pause(100)\n        pauseUntil(() => award > 0)\n        game.splash("Coin")'), 'tile-waits.ts');
+    assert.match(mixed, /game_fiber_pause\(fiber, 100, 1\)/);
+    assert.match(mixed, /game_fiber_wait_until\(fiber, arcade_tile_overlap_0_condition_2, 0, 2\)/);
 });
 
 test('Arcade sends explicit tile moves through the controller fiber with scoped locals', async () => {
@@ -1177,7 +1179,7 @@ test('Arcade lowers cooperative loop waits and per-invocation locals into a resu
 
 test('Arcade guards frame callbacks from cooperative suspension at the authored line', () => {
     assert.throws(() => lowerArcadeProbe('game.onUpdate(() => { pause(20) })', 'fiber.ts'),
-        /fiber\.ts:1:23 Pause is supported in startup, controller and background scripts/);
+        /fiber\.ts:1:23 Pause is supported in startup, controller, background and tile-overlap scripts/);
 });
 
 test('Arcade resumes authored frame effects in order after tile or direct dialogs', async () => {
@@ -1193,7 +1195,7 @@ test('Arcade resumes authored frame effects in order after tile or direct dialog
     assert.match(result, /game_fiber_wait_for_tile\(fiber, 3\)/);
     assert.match(result, /game_start_frame_script\(arcade_frame_step, &locals\)/);
     assert.throws(() => lowerArcadeProbe(moving.replace('game.splash("Frame paused")', 'pause(20)'), 'frame-dialog.ts'),
-        /Pause is supported in startup, controller and background scripts/);
+        /Pause is supported in startup, controller, background and tile-overlap scripts/);
 });
 
 test('Arcade splits startup after a move with source-ordered tile registrations', async () => {
