@@ -421,6 +421,12 @@ controller queue is temporarily full. A quick click keeps its press
 and release in order.
 [Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/7d2a257333872516e78b3c255ba837d5be66e96b/packages/pc-emulator/README.md#browser-player)
 
+Version 0.35.3 keeps serial and mouse input queued when a previously
+scheduled display frame arrives after Pause. After Resume, the next
+frame attempts serial delivery and the mouse release before advancing
+the guest.
+[Portable 386 player pause and resume](https://github.com/CrispStrobe/bw-board/blob/9805b1004950b1e0d5aedbb74eea7cabbb1a9e93/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
