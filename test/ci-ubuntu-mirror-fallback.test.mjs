@@ -4,7 +4,7 @@ import {mkdtemp, readFile, writeFile, stat, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {preferUbuntuArchiveWithFallback, prepareUbuntuMirrorFallback, hasUbuntuArchiveSource, ubuntuArchiveSources,
-    ensureUbuntuArchiveSource} from '../scripts/prepare-ubuntu-mirror-fallback.mjs';
+    ensureUbuntuArchiveSource, disableUnavailableResoluteFeed} from '../scripts/prepare-ubuntu-mirror-fallback.mjs';
 import {parseJobs} from '../scripts/lib/workflow-gates.mjs';
 
 const azure = 'http://azure.archive.ubuntu.com/ubuntu/';
@@ -183,4 +183,26 @@ test('only sources apt reads count: an unreferenced mirror list or apt targets w
     } finally {
         await rm(dir, {recursive: true, force: true});
     }
+});
+
+test('only the unavailable Ubuntu 26.04 Microsoft feed is disabled, including when Ubuntu sources already work', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'bw-apt-microsoft-'));
+    try {
+        const list = path.join(dir, 'microsoft-prod.list');
+        const sources = path.join(dir, 'vendor.sources');
+        const url = 'https://packages.microsoft.com/ubuntu/26.04/prod';
+        const entry = `deb [arch=amd64 signed-by=/trusted/microsoft.gpg] ${url} resolute main`;
+        const otherEntries = `deb ${archive} resolute main\r\ndeb https://packages.microsoft.com/ubuntu/24.04/prod noble main\r\n`;
+        const stanza = `Types: deb\r\nURIs: ${url}\r\nSuites: resolute\r\nSigned-By: /trusted/microsoft.gpg\r\n`;
+        const unrelated = `Types: deb\r\nURIs: ${archive}\r\nSuites: resolute\r\nSigned-By: /trusted/ubuntu.gpg\r\n`;
+        const mixed = stanza.replace('Suites:', ` ${archive}\r\nSuites:`);
+        await writeFile(list, `${entry}\r\n${otherEntries}`);
+        await writeFile(sources, [stanza, stanza + 'Enabled: yes\r\n', unrelated, mixed].join('\r\n'));
+
+        assert.deepEqual(await disableUnavailableResoluteFeed([list, sources]), [list, sources]);
+        assert.equal(await readFile(list, 'utf8'), `# ${entry}\r\n${otherEntries}`);
+        assert.equal(await readFile(sources, 'utf8'),
+            ['Enabled: no\r\n' + stanza, stanza + 'Enabled: no\r\n', unrelated, mixed].join('\r\n'));
+        assert.deepEqual(await disableUnavailableResoluteFeed([list, sources]), []);
+    } finally {await rm(dir, {recursive: true, force: true});}
 });
