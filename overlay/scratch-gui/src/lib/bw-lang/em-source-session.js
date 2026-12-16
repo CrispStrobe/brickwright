@@ -40,17 +40,19 @@ const stepSatisfied = (step, frame, stopFrame) => step === 'into' ||
  * @param {string|Uint8Array} [options.stdin]
  * @param {string} options.file the authored file name the compiler recorded
  * @param {object} [options.source] {id, digest} of the editor text the image was built from
+ * @param {object} [options.values] optional replay readers for the current Pascal frame
  * @param {() => void} [options.onChange]
  * @param {(stop: object) => boolean} [options.isAuthored] is a line stop on the
  *   editor's text (default: in `file`)
  */
 export function createEmSourceSession ({run, artifact, stdin, file, source = null, onChange = () => {},
-    isAuthored = at => at.file === file}) {
+    isAuthored = at => at.file === file, values}) {
     if (typeof run !== 'function' || !(artifact instanceof Uint8Array) || typeof file !== 'string') {
         throw new TypeError('EM source debugging needs a runner, a load image and the authored file name');
     }
     let breakpoints = [];
     let stop = null;
+    let replayStop = null;
     let finished = null;
     let output = {stdout: new Uint8Array(), stderr: new Uint8Array()};
     let busy = false;
@@ -82,6 +84,7 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
         const mine = ++generation;
         busy = true;
         stop = null;
+        replayStop = null;
         onChange();
         try {
             let result = await run({artifact, ...(stdin === undefined ? {} : {stdin}),
@@ -99,6 +102,7 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
             output = {stdout: result.stdout, stderr: result.stderr};
             const at = result.lineStop;
             if (at) {
+                replayStop = at;
                 stop = Object.freeze({id: ++stopSeq, reason: describe(at), events: at.events,
                     executed: at.instructionsExecuted, nextPC: at.nextPC, location: location(at)});
                 finished = null;
@@ -125,7 +129,22 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
     const breakpointRun = after => breakpoints.length ?
         {after, breakpoints: [...breakpoints]} : null;
 
+    const inspect = read => async (current, name) => {
+        if (disposed || !stop || current !== stop || !stop.location.exact || busy) {
+            throw Object.assign(new Error('Inspect a value at the current authored Pascal stop.'),
+                {code: 'INVALID_DEBUG_STOP'});
+        }
+        busy = true;
+        try {
+            return await read(replayStop, name);
+        } finally {
+            busy = false;
+        }
+    };
+
     return {
+        ...(typeof values?.readLocal === 'function' && {readLocal: inspect(values.readLocal)}),
+        ...(typeof values?.readParameter === 'function' && {readParameter: inspect(values.readParameter)}),
         get busy () { return busy; },
         get stop () { return stop; },
         get finished () { return finished; },
