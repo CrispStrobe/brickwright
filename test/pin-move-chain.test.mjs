@@ -108,6 +108,9 @@ const HEX40 = /\b[0-9a-f]{40}\b/g;
 // The role is admitted only for these exact complete-file bytes; changing even
 // a comment refuses. Ordinary source and never-pinned receipt checks stay live.
 export const SEALED_STUDY_FILES = Object.freeze({
+    // Retain the supplier identities measured by the authored Controller qualification.
+    'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/inputs.json': '1d64e5be2ac399466e4e5fcf94e386b75aa5e2760007eded0853f8bd1f1c2f9c',
+    'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/qualification.json': 'e4117653fc41afa8590da17aa24c07137f3f66205d7966370f49bbfeab36b206',
     'docs/receipts/logo-wasm-admission-20261204/integration.log': '5553b94250c80dfad78b5e819cd1a0e10a4296e969076e1a0a205efb0502533e',
     'docs/receipts/project-state-publication-20261129/qualification.json': 'a91a125cb576b9bf9665b794e4faf4de4f9a168da90a1930c74abda0df31b466',
     'docs/validation/crispbasic-unit-gates-20261128/qualification.json': '41ad883476ce1b61b76bbeec4e6525ad201fc38712a40f5ea32dc120ec5b2c5c',
