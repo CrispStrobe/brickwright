@@ -45,13 +45,16 @@ try {
     // The program energizes the forward indicator only after checking the
     // mixed ACK/NO_ACK batch, the ACK payload, both pipe numbers and TX status.
     assert.equal(await page.evaluate(pin => window.__circuit.board.readPin(pin), enable), 0);
-    await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
+    await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
+    const showStage = page.getByRole('button', {name: 'Show right panel', exact: true});
+    if (await showStage.isVisible()) await showStage.click();
+    await page.locator('img[title="Go"]:visible').click();
     await page.waitForFunction(pin => {
         const board = window.__circuit?.board;
         return board?.readPin(pin) === 1 && board.ledBrightness('forward') > 0.01;
     }, enable, {timeout: 75000});
 
-    await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
+    await page.locator('img[title="Stop"]:visible').click();
     await page.waitForFunction(pin => window.__circuit?.board?.readPin(pin) === 0, enable);
 
     await page.getByRole('tab', {name: 'Code', exact: true}).click();

@@ -1,9 +1,10 @@
 # RF24 packet queue and acknowledgements
 
 Choose Arduino Uno, Raspberry Pi Pico, or ESP32 in the Gallery's Chip menu.
-Both endpoints use the selected board. Press the green flag to run the same
-packet queue on any of the three circuits.
-Open Code to inspect the program or Blocks to see the nRF24L01+ commands.
+Both endpoints use the selected board. Open Blocks and press the green flag
+to run the packet queue. If the stage is hidden, click **Show right panel**
+to reveal Go and Stop. Open Circuit to see the motor indicator or Code to
+inspect the Pseudocode.
 Set up both roles with the network block and match the channel and address width.
 The blocks use 1 Mbps and 16-bit CRC. The example opens receive pipes 1 and 2.
 On the radio, pipes 2–5 share the final address bytes of pipe 1.

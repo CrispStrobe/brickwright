@@ -21,7 +21,18 @@ The root and GUI lock metadata follow the candidate pin. The census,
 notices and static-asset provenance were regenerated against the candidate.
 The 24 assets in the existing CrispLib Circuit bundle passed its
 inventory check. These replays used the wired headless simulator.
-Editor and packaged-app runs remain pending.
 
-Brickwright requires full upstream CI evidence at the pinned revision
-before release validation. [Exact supplier CI run](https://github.com/CrispStrobe/bw-board/actions/runs/49806784261)
+The local production web build of `7459f154b2` passed the RF24 Gallery
+browser check on Arduino Uno, Raspberry Pi Pico and original ESP32.
+Chromium opened each circuit and ran the Pseudocode through Blocks. The
+forward indicator lit after the program verified both packets, their
+pipe numbers and the ACK reply. Stop cleared the motor output and the
+Code tab showed the queue program.
+
+```sh
+node scripts/verify-rf24-gallery.mjs http://127.0.0.1:8617/ arduino-uno
+node scripts/verify-rf24-gallery.mjs http://127.0.0.1:8617/ pico
+node scripts/verify-rf24-gallery.mjs http://127.0.0.1:8617/ esp32
+```
+
+The pinned supplier CI passed. [bw-board CI run](https://github.com/CrispStrobe/bw-board/actions/runs/49806784261)
