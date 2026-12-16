@@ -326,6 +326,11 @@ A failed setup restores the guest's run or pause state and retains its
 console and mounted media.
 [Replacement boot behavior](https://github.com/CrispStrobe/bw-board/blob/6c7d630f8e89f559166fb9d60da6c23ce8463c47/packages/pc-emulator/README.md#browser-player)
 
+Version 0.20 adds **Cancel boot** while the player reads boot media or
+starts the replacement Worker. The current guest returns to its prior
+run or pause state.
+[Boot cancellation usage](https://github.com/CrispStrobe/bw-board/blob/6fbc0250a4b8d52dcad7facbe33f8d73627a45a2/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
