@@ -22,7 +22,7 @@
  *      makes, ~1 s each without blobs). Unset → that half is SKIPPED by name.
  *
  * Exempt BY ROLE, and why each class is history rather than a reference:
- *   - ledgers (LANES.md and lanes/*, CI-POINTERS.md, HISTORY.md, ROADMAP.md, PLAN.md, BLOCKED.md,
+ *   - ledgers (LANES.md and lanes/*, CI-POINTERS.md, HISTORY.md, PLAN.md and notes/*, BLOCKED.md,
  *     HANDOFF.md): records of what happened; a sha there is dated.
  *   - docs prose (docs/**.md EXCEPT docs/generated/**): narrative cites the
  *     commit it discusses. docs/generated is the opposite — it is one of the
@@ -346,7 +346,7 @@ export const roleOf = file => {
     if (Object.hasOwn(SEALED_GALLERY_RUN_FILES, file)) return 'receipt';
     if (Object.hasOwn(SEALED_VALIDATION_RUN_FILES, file)) return 'receipt';
     if (Object.hasOwn(SEALED_STUDY_FILES, file) || Object.hasOwn(SOURCE_COMPARISON_RECEIPTS, file)) return 'receipt';
-    if (/^(LANES|HISTORY|ROADMAP|PLAN|BLOCKED|HANDOFF|CI-POINTERS)\.md$/.test(file) || /^lanes\/[^/]+\.(md|tsv)$/.test(file)) return 'ledger';
+    if (/^(LANES|HISTORY|ROADMAP|PLAN|BLOCKED|HANDOFF|CI-POINTERS)\.md$/.test(file) || /^lanes\/[^/]+\.(md|tsv)$/.test(file) || /^notes\/[^/]+\.md$/.test(file)) return 'ledger';
     if (/^docs\/generated\//.test(file)) return 'code';
     // A dated run receipt records the pin it was MEASURED at; moving that sha
     // on a pin bump would falsify the evidence. Its own role rather than
@@ -749,6 +749,26 @@ const studyBeforeReviewedConcurrency = text => {
     return text.replace(REVIEWED_STUDY_CONCURRENCY, PREVIOUS_STUDY_CONCURRENCY);
 };
 
+// Portable packages pin independent releases whose individual files are verified
+// by their staging scripts. Admit only the source revision in each package's
+// declared field. The global app pin still applies to every other occurrence.
+const portablePackagePinFields = new Map([
+    ['scripts/package-portable-cpu.mjs',
+        /^const source = 'https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/bw-board\/([0-9a-f]{40})\/';$/gm],
+    ['scripts/portable-pc-player-pin.json',
+        /^\{\n  "package": "@crispstrobe\/pc-emulator@[^"]+",\n  "commit": "([0-9a-f]{40})",$/gm]
+]);
+
+const portablePackagePinSpans = (file, text, known) => {
+    const field = portablePackagePinFields.get(file);
+    if (!field) return [];
+    const matches = [...text.matchAll(field)];
+    if (matches.length !== 1) return [];
+    const [match] = matches;
+    const repo = known.previous.get(match[1])?.repo || known.history.get(match[1]);
+    return repo === 'bw-board' ? [match.index + match[0].indexOf(match[1])] : [];
+};
+
 const sealedStudyBody = (file, text) => file === '.github/workflows/reference-qualified-instruments.yml' ?
     studyBeforeReviewedConcurrency(text) : text;
 
@@ -796,7 +816,7 @@ export const judgeFile = (file, text, known, frozenAdmissions = new Map()) => {
     const historical = new Set([...historicalSupplierSourceSpans(file, text, known),
         ...historicalCuiSpans(file, text, known),
         ...historicalBoardSpans(file, text, known), ...historicalV8CuiSpans(file, text, known),
-        ...historicalV10Spans(file, text, known)]);
+        ...historicalV10Spans(file, text, known), ...portablePackagePinSpans(file, text, known)]);
     const out = []; let lineAt = 0;
     body.split('\n').forEach((line, i) => {
         const offset = lineAt; lineAt += line.length + 1;
@@ -959,10 +979,25 @@ const historicalFixtureSpans = f => (file, text, known) =>
 const historicalJudgeWith = (recognize, recognizeBoard = () => [], recognizeV8 = () => [], recognizeV10 = () => []) => vm.runInNewContext(`(${judgeFile.toString()})`,
     {roleOf, PROVENANCE, COMMENT, CODE_EXT, HEX40, SEALED_STUDY_FILES, SEALED_GALLERY_RUN_FILES, SEALED_VALIDATION_RUN_FILES,
         assert, createHash, studyBeforeConcurrencyPolicy, sealedStudyBody,
-        historicalSupplierSourceSpans,
+        historicalSupplierSourceSpans, portablePackagePinSpans,
         historicalCuiSpans: recognize,
         historicalBoardSpans: recognizeBoard, historicalV8CuiSpans: recognizeV8, historicalV10Spans: recognizeV10});
 
+
+test('portable package pins are accepted only in the package source fields', () => {
+    for (const [file, field] of portablePackagePinFields) {
+        const text = readFileSync(path.join(ROOT, file), 'utf8');
+        const [[, sha]] = [...text.matchAll(field)];
+        const sample = {current: new Set(), previous: new Map(), history: new Map([[sha, 'bw-board']])};
+        assert.deepEqual(judgeFile(file, text, sample), []);
+        assert.equal(judgeFile(file, text + `
+"${sha}"
+`, sample).length, 1);
+        assert.equal(judgeFile('scripts/other-package.mjs', text, sample).length, 1);
+        const foreign = {...sample, history: new Map([[sha, 'bw-circuit-ui']])};
+        assert.equal(judgeFile(file, text, foreign).length, 1);
+    }
+});
 
 test('supplier source comparisons preserve exact evidence without admitting arbitrary never-pinned receipts', () => {
     for (const [file, rule] of Object.entries(SOURCE_COMPARISON_RECEIPTS)) {
