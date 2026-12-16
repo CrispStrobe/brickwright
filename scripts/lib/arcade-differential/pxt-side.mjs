@@ -88,6 +88,7 @@ async function recordOne(browser, port, code, schedule, {seconds, fps, seed, ent
             window.__bwSnapshot = (0, eval)(snapshotSource);
             const msg = {type: 'run', id: 'bw-differential', code, options: {}, mute: true};
             const runtime = new pxsim.Runtime(msg); window.__bwPxtRuntime = runtime;
+            runtime.postError = error => { window.__bwPxtError = String(error?.message ?? error).slice(0, 500); };
             return runtime.board.initAsync(msg).then(() => runtime.run(() => { window.__bwPxtDone = true; }));
         }, {code, seed, entropy, prng: PRNG_SOURCE, skip: PXT_PLATFORM_DRAWS, seeds: PXT_SEED_DRAWS, snapshotSource: PXT_SNAPSHOT_SOURCE, captureMusic});
         const times = sampleTimes(seconds, fps), samples = [];
@@ -101,8 +102,11 @@ async function recordOne(browser, port, code, schedule, {seconds, fps, seed, ent
                 }, {button: PXT_BUTTON[edge.button], down: edge.down, player: edge.player});
             }
             if (times[k] > now) { await page.clock.runFor(times[k] - now); now = times[k]; }
-            const snap = await page.evaluate(globals => window.__bwSnapshot(globals), globalsOf);
-            if (errors.length) { error = errors[0]; break; }
+            const observation = await page.evaluate(globals => window.__bwPxtError ?
+                {error: window.__bwPxtError} : {snap: window.__bwSnapshot(globals)}, globalsOf);
+            error = errors[0] || observation.error || null;
+            if (error) break;
+            const {snap} = observation;
             samples.push({k, t: times[k], ...snap});
             if (snap.dead) break;
         }

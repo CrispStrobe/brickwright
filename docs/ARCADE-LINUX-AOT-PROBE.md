@@ -381,10 +381,14 @@ repeated input, 48 and 21 overlap registrations respectively, and their
 WorldMap arrays. Nested procedures now preserve authored call order and
 may suspend on supported script paths. Tile-overlap callbacks can retune
 sprite velocities and controller movement speeds while the collision
-engine completes the current move. The next transition work is map
-switching and sprite placement from tile-overlap callbacks. Qualify the
-old-map contact order, a move through a portal, and the first frame on
-the new map against PXT before enabling those operations. Map connections
+engine completes the current move. `makecode-car-racer` now reaches
+`tiles.placeOnRandomTile` in a tile-overlap handler.
+`on-the-run` reaches its indexed `tiles.loadMap` from a handler's
+procedure chain. Qualify old-map contact order, a portal move with a
+single destination, and the first frame on the new map against PXT.
+Include a destination that also triggers overlap and a suspended handler
+that changes maps. Admit the operations after the replays prove their
+effect on remaining contacts and the active sprite. Map connections
 and load/unload listeners also need their own replay. `tiles.loadMap(null)` produces a positioned
 diagnostic because the pinned simulator clears the active map while
 leaving its old render layer visible.
@@ -577,6 +581,26 @@ wildcard and named handlers. The tile-contact replay exercises the
 
 The audit and checksummed receipts are under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-controller-repeat-qualification/`
+on the VPS.
+
+### Cycle 112 after nested procedures
+
+Linux Arcade now reaches **252 headless smoke passes (21.0%)** across the
+1,199 archived projects. All 250 previous passes kept their sampled RGB
+hashes. The new passes, `mrlilholt/easydif-choice-at-the-beginning` and
+`Hsu-hao-tsu/ddd`, also compiled with pinned PXT. The difficulty-choice
+replay matched seven RGB frames through the branch transition.
+
+There are 266 project refusals, 511 lowering refusals, 167 empty programs
+and three runtime failures. The new runtime verdict, `GustavLK/sep1-spil`,
+reaches a preexisting project fault. Right calls `Spiller.setVelocity`
+while `Spiller` is null before A starts the game. Pinned MakeCode reports
+the same null sprite access. The differential recorder now captures these
+simulator-reported guest exceptions as well as browser page errors.
+
+The audit, transition comparison, and RGB and exception receipts are
+under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-nested-procedure-qualification/`
 on the VPS.
 
 ## Backend decision
