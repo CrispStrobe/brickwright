@@ -1774,6 +1774,28 @@ game_continue_after_tile_move(${resume});`));
             const statusOperation = statusCall(form, target, scope);
             if (statusOperation) return statusOperation;
         }
+        if (target?.member === 'follow' || target?.member === 'unfollow') {
+            if (target.member === 'unfollow') {
+                call(form, 0);
+                return `game_follow_sprite(${target.slot}, -1, 0, 0);`;
+            }
+            const [actor, speed, turn] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
+            const slot = actor.kind === ts.SyntaxKind.NullKeyword ? -1 :
+                namedSprite(actor, 'Expected a named Arcade sprite or null to follow.', true, scope);
+            return orderedIntegers([speed, turn], scope,
+                args => `game_follow_sprite(${target.slot}, ${slot}, ${args.join(', ')})`, [100, 400]) + ';';
+        }
+        if (target?.member === 'sayText') {
+            const [value, duration, animated, foreground, background] = call(form, Math.max(1, Math.min(5, form.arguments.length)));
+            if (animated && animated.kind !== ts.SyntaxKind.FalseKeyword) {
+                refuse(animated, 'Use false for nonanimated Arcade speech.');
+            }
+            const text = value.kind === ts.SyntaxKind.NullKeyword ? {code: 'u""'} :
+                dialogArgument(value, scope, 'speech', true, 128, false, textSpriteLiteral);
+            const operation = orderedIntegers([duration, foreground, background], scope,
+                args => `game_sprite_say_text(${target.slot}, ${text.code}, ${args.join(', ')})`, [-1, 15, 1]) + ';';
+            return text.setup ? body([text.setup, operation]) : operation;
+        }
         if (target?.member === 'setKind') {
             const [kind] = call(form, 1);
             return 'game_set_sprite_kind(' + target.slot + ', ' + integerExpression(kind, scope) + ');';

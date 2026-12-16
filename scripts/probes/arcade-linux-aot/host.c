@@ -71,6 +71,13 @@ static struct tile_contact_chain other_tile_chains[MAX_DIALOG_DEPTH + MAX_DIALOG
 static struct tile_contact_chain *tile_chain = &root_tile_chain;
 
 enum { ARCADE_TEXT_LIMIT = 128, ARCADE_TEXT_IMAGE_LIMIT = 512 };
+struct arcade_sprite_speech {
+    char16_t text[ARCADE_TEXT_LIMIT + 1];
+    size_t starts[ARCADE_TEXT_LIMIT + 1], ends[ARCADE_TEXT_LIMIT + 1];
+    int width, height, font_width, font_height;
+    unsigned lines, foreground, background;
+};
+
 struct arcade_text_sprite {
     char16_t value[ARCADE_TEXT_LIMIT + 1];
     unsigned char *pixels;
@@ -91,6 +98,8 @@ static struct arcade_sprite {
     const unsigned char *pixels;
     unsigned char *effect_image;
     struct arcade_text_sprite *text;
+    struct arcade_sprite_speech *speech;
+    uint64_t speech_deadline;
     uint64_t generation;
     int32_t kind, z;
     int32_t lifespan_ms;
@@ -715,6 +724,10 @@ static bool current_sprite_ref(struct arcade_sprite_ref ref) {
     return ref.slot < MAX_SPRITES && ref.generation != 0 && sprites[ref.slot].generation == ref.generation;
 }
 
+static bool same_sprite(struct arcade_sprite_ref first, struct arcade_sprite_ref second) {
+    return first.slot == second.slot && first.generation == second.generation;
+}
+
 static bool live_sprite_ref(struct arcade_sprite_ref ref) {
     return current_sprite_ref(ref) && sprites[ref.slot].alive;
 }
@@ -836,6 +849,8 @@ static void retire_sprite(unsigned slot, bool notify) {
     sprites[slot].effect_image = NULL;
     struct arcade_text_sprite *text = sprite->text;
     sprite->text = NULL;
+    free(sprite->speech);
+    sprite->speech = NULL;
     if (notify) {
         const struct lifecycle_handlers *events = &sprite_events[depth];
         dispatch_sprite_event(slot, events->destroyed, events->destroyed_count);
@@ -2029,8 +2044,144 @@ static struct {
     int32_t vx, vy;
 } physics;
 
+struct sprite_follow {
+    struct arcade_sprite_ref follower, target;
+    int32_t speed, turn_rate;
+};
+
+struct scene_followers {
+    struct sprite_follow entries[MAX_SPRITES];
+    uint64_t millis, last_update;
+    unsigned count;
+    bool initialized;
+};
+
+static struct scene_followers followers[MAX_DIALOG_DEPTH + 1];
+
+struct follow_frame {
+    struct sprite_follow entries[MAX_SPRITES];
+    unsigned count, next;
+    uint64_t physics_delta;
+    double seconds;
+    bool active;
+    enum { FOLLOW_MOVE, FOLLOW_SNAP_Y, FOLLOW_STOP } phase;
+};
+
+static struct follow_frame root_follow_frame;
+
+static void remove_follower(struct scene_followers *scene, unsigned index) {
+    scene->count--;
+    memmove(scene->entries + index, scene->entries + index + 1,
+        (scene->count - index) * sizeof(*scene->entries));
+}
+
+static bool following_sprite_live(struct arcade_sprite_ref ref) {
+    return live_sprite_ref(ref) && !sprites[ref.slot].destroyed && !sprites[ref.slot].destroying;
+}
+
+static void prune_followers(struct scene_followers *scene) {
+    for (unsigned index = scene->count; index > 0; index--) {
+        const struct sprite_follow entry = scene->entries[index - 1];
+        if (following_sprite_live(entry.follower) && following_sprite_live(entry.target)) continue;
+        if (current_sprite_ref(entry.follower)) game_set_velocity(entry.follower.slot, 0, 0);
+        remove_follower(scene, index - 1);
+    }
+}
+
+void game_follow_sprite(unsigned slot, int target, int32_t speed, int32_t turn_rate) {
+    if (slot >= MAX_SPRITES || target == (int)slot) return;
+    if (speed < 0 || speed > POSITION_LIMIT || turn_rate < 0) {
+        SDL_SetError("Arcade follow requires a bounded nonnegative speed and turn rate");
+        fail("Set Arcade sprite following");
+    }
+    const struct arcade_sprite_ref follower = game_capture_sprite(slot);
+    struct scene_followers *scene = &followers[current_dialog_depth()];
+    if (!scene->initialized) {
+        scene->initialized = true;
+        scene->last_update = scene->millis;
+    }
+    unsigned index = 0;
+    while (index < scene->count && !same_sprite(scene->entries[index].follower, follower)) index++;
+    if (target < 0 || target >= MAX_SPRITES || !speed) {
+        if (index < scene->count) {
+            remove_follower(scene, index);
+            game_set_velocity(slot, 0, 0);
+        }
+        return;
+    }
+    if (index == scene->count) {
+        if (scene->count == MAX_SPRITES) {
+            prune_followers(scene);
+            if (scene->count == MAX_SPRITES) {
+                SDL_SetError("Arcade scene has no free follower entries");
+                fail("Set Arcade sprite following");
+            }
+            index = scene->count;
+        }
+        scene->count++;
+    }
+    scene->entries[index] = (struct sprite_follow){follower, game_capture_sprite((unsigned)target), speed, turn_rate};
+}
+
+static void begin_follow_frame(struct follow_frame *frame, unsigned depth, uint64_t delta) {
+    struct scene_followers *scene = &followers[depth];
+    scene->millis += delta;
+    frame->physics_delta = delta;
+    if (!scene->initialized) return;
+    frame->seconds = (scene->millis - scene->last_update) / 1000.0;
+    scene->last_update = scene->millis;
+    frame->count = scene->count;
+    frame->next = 0;
+    frame->phase = FOLLOW_MOVE;
+    frame->active = frame->count != 0;
+    memcpy(frame->entries, scene->entries, frame->count * sizeof(*frame->entries));
+}
+
+static void resume_follow_frame(struct follow_frame *frame, unsigned depth) {
+    const bool already_waiting = tile_chain->suspended;
+    while (frame->next < frame->count && !hud.game_over) {
+        const struct sprite_follow entry = frame->entries[frame->next];
+        const unsigned self = entry.follower.slot, target = entry.target.slot;
+        if (!following_sprite_live(entry.follower) || !following_sprite_live(entry.target)) {
+            if (current_sprite_ref(entry.follower)) game_set_velocity(self, 0, 0);
+            frame->phase = FOLLOW_MOVE;
+            frame->next++;
+            continue;
+        }
+        const int64_t dx = sprites[target].x_fp - sprites[self].x_fp;
+        const int64_t dy = sprites[target].y_fp - sprites[self].y_fp;
+        if (frame->phase == FOLLOW_MOVE && llabs(dx) < 2 * SUBPIXELS && llabs(dy) < 2 * SUBPIXELS) {
+            frame->phase = FOLLOW_SNAP_Y;
+            move_sprite(self, sprites[target].x_fp, sprites[self].y_fp);
+            if (!already_waiting && tile_chain->suspended) return;
+            continue;
+        }
+        if (frame->phase == FOLLOW_SNAP_Y) {
+            frame->phase = FOLLOW_STOP;
+            move_sprite(self, sprites[self].x_fp, sprites[target].y_fp);
+            if (!already_waiting && tile_chain->suspended) return;
+            continue;
+        }
+        if (frame->phase == FOLLOW_STOP) {
+            game_set_velocity(self, 0, 0);
+            frame->phase = FOLLOW_MOVE;
+            frame->next++;
+            continue;
+        }
+        const double change = frame->seconds * entry.turn_rate * (entry.speed / 50.0);
+        const double angle = atan2((double)dy, (double)dx);
+        const double vx = sprites[self].vx_fp / (double)SUBPIXELS;
+        const double vy = sprites[self].vy_fp / (double)SUBPIXELS;
+        game_velocity_precise(self, vx + fmax(-change, fmin(change, cos(angle) * entry.speed - vx)),
+            vy + fmax(-change, fmin(change, sin(angle) * entry.speed - vy)));
+        frame->next++;
+    }
+    frame->active = false;
+    prune_followers(&followers[depth]);
+}
+
 static bool root_frame_in_progress(void) {
-    return physics.active || root_animation_frame.active;
+    return root_follow_frame.active || physics.active || root_animation_frame.active;
 }
 
 static void begin_physics(uint64_t delta) {
@@ -3144,6 +3295,7 @@ static unsigned current_dialog_depth(void) {
 static void release_dialog_scene(void) {
     const unsigned depth = current_dialog_depth();
     missing_animation_target[depth].source = NULL;
+    followers[depth] = (struct scene_followers){0};
     for (unsigned player = 1; player <= ARCADE_PLAYERS; player++) {
         struct multiplayer_binding *binding = &multiplayer_bindings[depth][player - 1];
         if (binding->controls && live_sprite_ref(binding->sprite)) {
@@ -3952,10 +4104,157 @@ static void draw_splash_text(struct arcade_dialog *overlay, unsigned char *pixel
     }
 }
 
-static void draw_sprite(SDL_Renderer *renderer, const struct arcade_sprite *sprite, int64_t camera_x, int64_t camera_y) {
+/* Nonanimated SpriteSayRenderer and RenderText from pinned Arcade.
+   Copyright (c) Microsoft Corporation. MIT, see the Arcade text notice above. */
+static bool speech_break_character(char16_t ch) {
+    return ch <= 32 || (ch >= ':' && ch <= '@') || (ch >= '[' && ch <= '`') || (ch >= '{' && ch <= '~');
+}
+
+static bool speech_escape(const char16_t *text, size_t index, size_t length) {
+    return index + 1 < length && text[index] == '\\' && text[index + 1] == 'n';
+}
+
+static void layout_sprite_speech(struct arcade_sprite_speech *speech) {
+    const size_t length = dialog_length(speech->text);
+    const struct dialog_font font = dialog_font_for(speech->text);
+    const size_t columns = (size_t)(100 / font.width);
+    size_t breaks[ARCADE_TEXT_LIMIT], count = 0, last = 0, candidate = 0;
+    for (size_t i = 0; i < length; i++) {
+        if (speech->text[i] == '\n') {
+            breaks[count++] = i++;
+            last = i;
+        } else if (speech_escape(speech->text, i, length)) {
+            breaks[count++] = i;
+            last = i;
+            i += 2;
+        } else if (speech_break_character(speech->text[i])) {
+            candidate = i;
+        }
+        if (i - last == columns) {
+            last = candidate > last && candidate < i ? candidate : i;
+            breaks[count++] = last;
+        }
+    }
+
+    speech->font_width = font.width;
+    speech->font_height = font.height;
+    speech->lines = (unsigned)count + 1;
+    speech->height = (int)speech->lines * font.height;
+    for (unsigned line = 0; line < speech->lines; line++) {
+        const size_t previous = line ? breaks[line - 1] : 0;
+        size_t start = previous, end = line < count ? breaks[line] : length;
+        while (start < length) {
+            if (speech->text[start] <= 32) start++;
+            else if (speech_escape(speech->text, start, length)) start += 2;
+            else break;
+        }
+        const size_t original_end = end;
+        while (end > previous && end < length) {
+            if (speech->text[end] <= 32) end--;
+            else if (speech->text[end] == 'n' && end - 1 > previous && speech->text[end - 1] == '\\') end -= 2;
+            else break;
+        }
+        if (end != original_end) end++;
+        speech->starts[line] = start;
+        speech->ends[line] = end;
+        if (end > start) {
+            const int width = (int)(end - start) * font.width;
+            if (width > speech->width) speech->width = width;
+        }
+    }
+}
+
+void game_sprite_say_text(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background) {
+    if (slot >= MAX_SPRITES || !sprites[slot].alive) return;
+    if (foreground < 0 || foreground > 15 || background < 0 || background > 15) {
+        SDL_SetError("Arcade speech colors must be palette indices 0 through 15");
+        fail("Set Arcade sprite speech");
+    }
+    struct arcade_sprite *sprite = &sprites[slot];
+    free(sprite->speech);
+    sprite->speech = NULL;
+    if (!value || !*value) return;
+    const size_t length = dialog_length(value);
+    if (length > ARCADE_TEXT_LIMIT) {
+        SDL_SetError("Arcade sprite speech is longer than its text limit");
+        fail("Set Arcade sprite speech");
+    }
+    struct arcade_sprite_speech *speech = calloc(1, sizeof(*speech));
+    if (!speech) {
+        SDL_OutOfMemory();
+        fail("Set Arcade sprite speech");
+    }
+    memcpy(speech->text, value, (length + 1) * sizeof(*value));
+    speech->foreground = (unsigned)foreground;
+    speech->background = (unsigned)background;
+    layout_sprite_speech(speech);
+    sprite->speech = speech;
+    if (duration >= 0) sprite->speech_deadline = clock_millis + (uint64_t)duration + 1;
+}
+
+static void draw_speech_frame(SDL_Renderer *renderer, int x, int y, int w, int h,
+        double speaker_x, double speaker_y, unsigned color_index) {
+    hud_box(renderer, x, y, w, h, color_index);
+    hud_box(renderer, x - 1, y + 1, 1, h - 2, color_index);
+    hud_box(renderer, x + w, y + 1, 1, h - 2, color_index);
+    if (w >= 2) {
+        hud_box(renderer, x + 1, y - 1, w - 2, 1, color_index);
+        hud_box(renderer, x + 1, y + h, w - 2, 1, color_index);
+    }
+    const int horizontal = speaker_x < x ? -1 : speaker_x > x + w ? 1 : 0;
+    const int vertical = speaker_y < y ? -1 : speaker_y > y + h ? 1 : 0;
+    const double x_diff = fmax(fabs(speaker_x - x), fabs(speaker_x - (x + w)));
+    // The pinned renderer compares against the height itself for this axis.
+    const double y_diff = fmax(fabs(speaker_y - h), fabs(speaker_y - 2 * h));
+    if (horizontal && (!vertical || x_diff > y_diff)) {
+        const int tip_y = (int)fmax(fmin(speaker_y, y + h - 4), y + 5);
+        const int edge = horizontal < 0 ? x - 1 : x + w;
+        hud_box(renderer, edge + horizontal, tip_y - 2, 1, 3, color_index);
+        hud_box(renderer, edge + 2 * horizontal, tip_y - 1, 1, 1, color_index);
+    } else if (vertical) {
+        const int tip_x = (int)fmax(fmin(speaker_x, x + w - 4), x + 5);
+        const int edge = vertical < 0 ? y - 1 : y + h;
+        hud_box(renderer, tip_x - 2, edge + vertical, 3, 1, color_index);
+        hud_box(renderer, tip_x - 1, edge + 2 * vertical, 1, 1, color_index);
+    }
+}
+
+static void draw_sprite_speech(SDL_Renderer *renderer, struct arcade_sprite *sprite, int64_t x, int64_t y,
+        int64_t camera_x, int64_t camera_y) {
+    const struct arcade_sprite_speech *speech = sprite->speech;
+    if (!speech) return;
+    if (sprite->speech_deadline && clock_millis >= sprite->speech_deadline - 1) {
+        free(sprite->speech);
+        sprite->speech = NULL;
+        sprite->speech_deadline = 0;
+        return;
+    }
+    const int width = speech->width, height = speech->height;
+    x += sprite->width / 2 - width / 2;
+    y -= height + 4;
+    if (x + width < 0 || y + height < 0 || x > WIDTH || y > HEIGHT) return;
+    const double speaker_x = sprite->x_fp / (double)SUBPIXELS - camera_x;
+    const double speaker_y = sprite->y_fp / (double)SUBPIXELS - camera_y;
+    draw_speech_frame(renderer, (int)x, (int)y, width, height, speaker_x, speaker_y, speech->background);
+    color(renderer, speech->foreground);
+    for (unsigned line = 0; line < speech->lines; line++, y += speech->font_height) {
+        int glyph_x = (int)x;
+        for (size_t i = speech->starts[line]; i < speech->ends[line]; i++, glyph_x += speech->font_width) {
+            for (int col = 0; col < speech->font_width; col++) {
+                const unsigned bits = arcade_text_column(speech->text[i], speech->font_height, col);
+                for (int row = 0; row < speech->font_height; row++) {
+                    if (bits & (1u << row)) SDL_RenderDrawPoint(renderer, glyph_x + col, (int)y + row);
+                }
+            }
+        }
+    }
+}
+
+static void draw_sprite(SDL_Renderer *renderer, struct arcade_sprite *sprite, int64_t camera_x, int64_t camera_y) {
     const bool relative = (sprite->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
     const int64_t x = floor_divide(sprite->x_fp - sprite->width * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera_x);
     const int64_t y = floor_divide(sprite->y_fp - sprite->height * HALF_PIXEL, SUBPIXELS) - (relative ? 0 : camera_y);
+    draw_sprite_speech(renderer, sprite, x, y, relative ? 0 : camera_x, relative ? 0 : camera_y);
     draw_image(renderer, sprite->width, sprite->height, sprite->pixels, x, y, true);
 }
 
@@ -3999,7 +4298,7 @@ static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, u
     draw_image(renderer, bounds.w, bounds.h, pixels,
         bounds.x - overlay->camera.draw_x, bounds.y - overlay->camera.draw_y, true);
     for (unsigned index = 0; index < draw_count; index++) {
-        const struct arcade_sprite *sprite = &sprites[creation_order[index]];
+        struct arcade_sprite *sprite = &sprites[creation_order[index]];
         if (sprite->dialog_depth == depth && !(sprite->flags & ARCADE_INVISIBLE)) {
             draw_sprite(renderer, sprite, overlay->camera.draw_x, overlay->camera.draw_y);
         }
@@ -4111,7 +4410,7 @@ static void draw(SDL_Renderer *renderer) {
             if (source->generation == entry.generation) draw_effect(renderer, source);
             continue;
         }
-        const struct arcade_sprite *sprite = &sprites[entry.slot];
+        struct arcade_sprite *sprite = &sprites[entry.slot];
         if (!sprite->alive || sprite->generation != entry.generation) continue;
         draw_sprite(renderer, sprite, camera.rendered_x, camera.rendered_y);
     }
@@ -4185,6 +4484,9 @@ static void advance_dialog_frame(void) {
     const uint64_t delta = clock_millis - dialog.frame_at;
     dialog.frame_at = clock_millis;
     const unsigned depth = current_dialog_depth();
+    struct follow_frame follow = {0};
+    begin_follow_frame(&follow, depth, delta);
+    if (follow.active) resume_follow_frame(&follow, depth);
     advance_dialog_motion(depth, (int)smaller64(delta, MAX_TIME_STEP));
     struct animation_frame frame = {0};
     update_animations(&frame, depth, delta);
@@ -4242,10 +4544,6 @@ static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
 static bool frame_callbacks_pending, frame_music_ready;
 static void (*blocked_startup_resume)(void);
 static uint64_t fiber_order;
-
-static bool same_sprite(struct arcade_sprite_ref first, struct arcade_sprite_ref second) {
-    return first.slot == second.slot && first.generation == second.generation;
-}
 
 static bool overlap_script_busy(unsigned first, unsigned second) {
     const struct arcade_sprite_ref a = game_capture_sprite(first), b = game_capture_sprite(second);
@@ -4774,10 +5072,25 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
             }
         }
         update_controlled_sprites();
-        begin_overlap_grid();
-        begin_physics(delta);
+        begin_follow_frame(&root_follow_frame, 0, delta);
+        if (!root_follow_frame.active) {
+            begin_overlap_grid();
+            begin_physics(delta);
+        }
     }
     frame_millis = millis;
+    if (root_follow_frame.active) {
+        resume_follow_frame(&root_follow_frame, 0);
+        if (tile_chain->suspended) {
+            if (dialog.active) {
+                advance_dialog_frame();
+                draw_dialog_frame(renderer, dialog.page);
+            }
+            return;
+        }
+        begin_overlap_grid();
+        begin_physics(root_follow_frame.physics_delta);
+    }
     if (physics.active) resume_physics();
     const uint64_t delta = physics.delta;
     if (tile_chain->suspended) {

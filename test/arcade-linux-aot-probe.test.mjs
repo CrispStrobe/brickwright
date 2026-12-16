@@ -706,6 +706,26 @@ test('Arcade tile wall responses lower alongside ghosting and wall callbacks', a
     assert.match(result, /game_register_wall_hit\(1, arcade_wall_hit_0\)/);
 });
 
+test('Arcade follows generation-tracked targets and lowers nonanimated speech', () => {
+    const source = `
+const target = sprites.create(img\`5\`, SpriteKind.Player)
+const actor = sprites.create(img\`2\`, SpriteKind.Enemy)
+actor.follow(target)
+actor.follow(null, 0)
+actor.unfollow()
+actor.sayText("Ready", 120, false, 1, 7)
+actor.sayText(null)
+`;
+    const result = lowerArcadeProbe(source, 'follow-speech.ts');
+    assert.match(result, /game_follow_sprite\(1, 0, 100, 400\)/);
+    assert.match(result, /game_follow_sprite\(1, -1, 0, 400\)/);
+    assert.match(result, /game_follow_sprite\(1, -1, 0, 0\)/);
+    assert.match(result, /game_sprite_say_text\(1, u"Ready", 120, 1, 7\)/);
+    assert.match(result, /game_sprite_say_text\(1, u"", -1, 15, 1\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('120, false', '120, true'), 'follow-speech.ts'),
+        /follow-speech\.ts:\d+:\d+ Use false for nonanimated Arcade speech/);
+});
+
 test('Arcade acceleration and friction lower integer reads, writes and guards', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/acceleration-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'acceleration-game.ts');

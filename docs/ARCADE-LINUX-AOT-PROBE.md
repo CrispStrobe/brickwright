@@ -651,6 +651,24 @@ The full audit, comparison, and replay receipts are at
 on the VPS. The active-fire pixel differences are in
 `effect-observation.json`.
 
+### Sprite speech and following
+
+`sprite.sayText` supports nonanimated text, numeric and Boolean values,
+palette colors, and an optional duration. The bubble follows the sprite's
+viewport coordinates, wraps at the SDK's 100-pixel text width, respects
+camera-relative sprites and clears on an empty string or null. Animated
+speech is still refused at the source line.
+
+`sprite.follow` sets speed and turning rate for a named target. It runs
+between controller input and physics, keeps its target by sprite
+generation, and stops on `unfollow()`, a null target, zero speed or
+destruction. A close-range snap can trigger a tile handler and wait for
+it before completing position changes.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-follow-speech.mjs /tmp/arcade-follow-speech
+```
+
 ### Next Linux Arcade capabilities
 
 - **Sprite speech bubbles.** `issue4th/makecode-car-racer` reaches
