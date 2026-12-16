@@ -19,7 +19,7 @@ export async function runRecordedBrowserCase(record, run, {signal} = {}) {
         failures.push(failure);
     }
     record.status = failures.length ? 'failed' : 'passed';
-    if (failures.length) throw new AggregateError(failures, 'Browser case or cleanup failed');
+    if (failures.length) throw new AggregateError(failures, failures.map(String).join('\n'));
 }
 
 export async function finalizeBrowserReceipt(report, {cleanups, inspectInputs, writeReceipt, expectedTests}) {
@@ -40,5 +40,11 @@ export async function finalizeBrowserReceipt(report, {cleanups, inspectInputs, w
         report.tests.every(record => record.status === 'passed');
     // Even a browser/server cleanup failure must replace a previous receipt.
     await writeReceipt(report);
-    if (!report.passed) throw new Error('Browser qualification or cleanup failed; failed receipt saved');
+    if (!report.passed) {
+        const detail = [
+            report.inputError,
+            ...report.cleanupErrors.map(({stage, error}) => `${stage} cleanup failed: ${error}`)
+        ].filter(Boolean).join('\n');
+        throw new Error(detail || 'Browser qualification failed; failed receipt saved');
+    }
 }

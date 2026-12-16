@@ -36,23 +36,38 @@ async function runTool(executable, args, {cwd, timeoutMs, signal}, commands, Bui
             error ? reject(error) : resolve(result);
         };
         let child;
-        try { child = spawn(command.executable, command.args, {cwd, stdio: ['ignore', 'pipe', 'pipe'], signal, shell: false}); }
-        catch (error) { finish(new BuildError('toolchain-unavailable', `${executable}: ${error.message}`, {command})); return; }
-        timer = setTimeout(() => {
+        const processGroup = process.platform !== 'win32';
+        try {
+            child = spawn(command.executable, command.args, {
+                cwd, stdio: ['ignore', 'pipe', 'pipe'], signal, shell: false, detached: processGroup
+            });
+        } catch (error) { finish(new BuildError('toolchain-unavailable', `${executable}: ${error.message}`, {command})); return; }
+        const stopTool = () => {
+            // Clang and the linker inherit the driver's process group.
+            if (processGroup && child.pid) {
+                try { process.kill(-child.pid, 'SIGKILL'); return; }
+                catch (error) { if (error.code === 'ESRCH') return; }
+            }
             child.kill('SIGKILL');
+        };
+        timer = setTimeout(() => {
+            stopTool();
             finish(new BuildError('build-timeout', `${executable} exceeded ${timeoutMs} ms`, {command, stdout, stderr}));
         }, timeoutMs);
         const collect = stream => chunk => {
             bytes += chunk.length;
             if (bytes > 1024 * 1024) {
-                child.kill('SIGKILL');
+                stopTool();
                 finish(new BuildError('build-output-limit', 'C toolchain output exceeded 1 MiB', {command}));
             } else if (stream === 'stdout') stdout += chunk;
             else stderr += chunk;
         };
         child.stdout.on('data', collect('stdout')); child.stderr.on('data', collect('stderr'));
-        child.once('error', error => finish(new BuildError(error.name === 'AbortError' ? 'build-cancelled' : 'toolchain-unavailable',
-            `${executable}: ${error.message}`, {command, stdout, stderr})));
+        child.once('error', error => {
+            if (error.name === 'AbortError') stopTool();
+            finish(new BuildError(error.name === 'AbortError' ? 'build-cancelled' : 'toolchain-unavailable',
+                `${executable}: ${error.message}`, {command, stdout, stderr}));
+        });
         child.once('close', (code, signal) => code === 0 ? finish(null, {stdout, stderr}) : finish(new BuildError('build-failed',
             `${executable} failed (${signal || code})${stderr ? `\n${stderr.trim()}` : ''}`, {command, stdout, stderr, exitCode: code})));
     });

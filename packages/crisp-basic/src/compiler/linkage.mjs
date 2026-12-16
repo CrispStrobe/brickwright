@@ -116,7 +116,7 @@ function definedKeys(tokens, records) {
  * compiler's tokenizer; it runs on each library's renumbered records.
  * Returns null when the program INSTALLs nothing resolvable.
  */
-export function linkLibraries(prepared, libraries, tokenize) {
+export function linkLibraries(prepared, libraries, tokenize, {wasmTarget = false} = {}) {
     if (libraries === null || libraries === undefined) return null;
     if (typeof libraries !== 'object') throw new TypeError('libraries must be an object keyed by INSTALL path');
     const mainTokens = tokenize(prepared);
@@ -138,7 +138,8 @@ export function linkLibraries(prepared, libraries, tokenize) {
             throw new TypeError(`library ${install.key} needs filename, source and the SHA-256 of its file bytes`);
         const k = units.length;
         const own = prepareSource(entry.source, {filename: entry.filename});
-        const records = own.lines.map(record => ({...record, line: libraryLine(k, record.line),
+        const lines = wasmTarget ? wasmSortLibrary(own.lines, entry.sha256) : own.lines;
+        const records = lines.map(record => ({...record, line: libraryLine(k, record.line),
             basicLine: libraryLine(k, record.line), unit: k}));
         units.push({keys: [install.key], entry, filename: entry.filename, sha256: entry.sha256,
             numbered: own.lines.some((record, index) => record.basicLine !== index + 1),
@@ -153,6 +154,21 @@ export function linkLibraries(prepared, libraries, tokenize) {
     const programKeys = definedKeys(mainTokens, mainRecords);
     return {units, programKeys, mainTokens, installs,
         selection: selectSegments(units, programKeys, mainTokens, new Set())};
+}
+
+// The pinned sortlib's first return selects the portable interpreter sort
+// on WASM. Keep that return and the host guard. The native fallback contains
+// machine code and is outside this target. Preserve the remaining DEFs and
+// record numbers so ordinary library selection still applies.
+function wasmSortLibrary(lines, hash) {
+    if (hash !== 'e45ca1d66650025559ad24be27d1f4191d4bdaff4bfe51ae4a67a8fccb7bb7e5') return lines;
+    const header = 'DEF FN_sortinit(D%, S%) IF (@platform% AND &F) >= 5 THEN = @fn%(14 - (D% <> 0))';
+    const start = lines.findIndex(record => record.text.trim() === header);
+    if (start < 0) return lines;
+    const next = lines.findIndex((record, i) => i > start && /^\s*DEF\s+(FN|PROC)/.test(record.text));
+    if (next < 0) return lines;
+    return lines.map((record, i) => i < start || i >= next ? record : {...record,
+        text: i === start ? header + ' ELSE ERROR 0, "sortlib requires its WASM sort entries"' : ''});
 }
 
 /** Every library DEF segment reachable by name from the program, closed

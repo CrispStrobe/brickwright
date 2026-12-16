@@ -1,0 +1,17 @@
+{
+  "command": [
+    "cc",
+    "-fsanitize=address",
+    "-fno-pie",
+    "-no-pie",
+    ".build/empty-lsan.c",
+    "-o",
+    ".build/empty-lsan"
+  ],
+  "run": [
+    ".build/empty-lsan"
+  ],
+  "status": 1,
+  "stdout": "",
+  "stderr": "==11==LeakSanitizer has encountered a fatal error.\n==11==HINT: For debugging, try setting environment variable LSAN_OPTIONS=verbosity=1:log_threads=1\n==11==HINT: LeakSanitizer does not work under ptrace (strace, gdb, etc)\n"
+}

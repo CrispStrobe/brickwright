@@ -86,6 +86,7 @@ test('worker awaits each asynchronous consumer before allowing the producer to w
         async onStdout(bytes) {
             events.push(['out', bytes.slice()]);
             bytes.fill(12);
+            structuredClone(bytes.buffer, {transfer: [bytes.buffer]});
             if (events.length === 1) { entered.resolve(); await release.promise; }
         },
         async onStderr(bytes) { events.push(['err', bytes.slice()]); await delay(1); }
@@ -201,4 +202,18 @@ test('worker output protocol rejects unsolicited, out-of-order, oversized, overl
         await assert.rejects(session.run(compiledSessionFixture(), options), {code: 'worker-protocol'}, probe);
         assert.equal(session.state, 'idle');
     }
+});
+
+test('shared output from a custom worker is isolated from callbacks and captured results', {timeout: 10000}, async t => {
+    const session = new CompiledWasmSession({workerURL: new URL('./fixtures/compiled-wasm-streaming-protocol.mjs', import.meta.url)});
+    t.after(() => session.dispose());
+    const result = await session.run(compiledSessionFixture(), {
+        env: {PROBE: 'shared-output'},
+        onStdout(bytes) {
+            assert.ok(bytes.buffer instanceof ArrayBuffer);
+            assert.deepEqual(bytes, SESSION_BYTES);
+            bytes.fill(42);
+        }
+    });
+    assert.deepEqual(result.stdout, SESSION_BYTES);
 });

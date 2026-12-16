@@ -19,7 +19,8 @@ const emcc = process.env.EMCC || 'emcc';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const localSourceInputs = [
     'scripts/build-sdl-web.mjs', 'sdl/upstream.lock.json', 'sdl/patch-upstream.mjs',
-    'sdl/patch-web.mjs', 'sdl/source-loader.h', 'sdl/web-host.c', 'sdl/vdu-stream.h',
+    'sdl/patch-web.mjs', 'sdl/source-loader.h', 'sdl/web-host.c', 'sdl/web-text.h', 'sdl/web-backdrop.h', 'sdl/web-chain.c', 'sdl/vdu-stream.h', 'sdl/web-audio-lifecycle.js',
+    'sdl/web-fullscreen.js', 'sdl/web-debug.h', 'sdl/web-debug-variables.h', 'sdl/web-profile.h',
     'src/toolchain-command.mjs', 'wasm/toolchain.lock.json', 'LICENSE',
     ...toolchain.notices.map(notice => notice.path)
 ].map(path => ({path, sha256: digest(readFileSync(join(root, path)))}));
@@ -108,17 +109,20 @@ for (const name of sourceNames) {
     runCompiler([...common, '-c', join(work, 'src', name + '.c'), '-o', object]);
     objects.push(object);
 }
-const hostObject = join(work, 'web-host.o');
-runCompiler([...common, '-c', join(root, 'sdl/web-host.c'), '-o', hostObject]);
-objects.push(hostObject);
+for (const name of ['web-host', 'web-chain']) {
+    const object = join(work, name + '.o');
+    runCompiler([...common, '-c', join(root, 'sdl', name + '.c'), '-o', object]);
+    objects.push(object);
+}
 const settings = [
     '-O2', '-pthread', '-sUSE_SDL=2', '-sUSE_SDL_TTF=2', '-sUSE_SDL_NET=2',
     '-Wno-pthreads-mem-growth', '-sMODULARIZE=1', '-sEXPORT_NAME=createCrispBasicSDL',
     '-sENVIRONMENT=web,worker', '-sPTHREAD_POOL_SIZE=2', '-sALLOW_MEMORY_GROWTH=1',
     '-sINITIAL_MEMORY=134217728', '-sMAXIMUM_MEMORY=1073741824', '-sSTACK_SIZE=5242880',
     '-sASSERTIONS=1', '-sEXPORTED_RUNTIME_METHODS=["FS","ENV","HEAPU8","PThread"]',
-    '-sEXPORTED_FUNCTIONS=["_main","_crisp_sdl_output","_crisp_sdl_output_length","_crisp_sdl_output_overflow","_crisp_sdl_finished","_crisp_sdl_exit_code","_crisp_sdl_startup_failed","_crisp_sdl_write_key","_crisp_sdl_stop","_crisp_sdl_dispose","_crisp_sdl_stream_buffer","_crisp_sdl_stream_capacity","_crisp_sdl_stream_is_ready","_crisp_sdl_stream_write","_crisp_sdl_stream_close","_crisp_sdl_request_buffer","_crisp_sdl_request_state","_crisp_sdl_request_submit","_crisp_sdl_request_revision","_crisp_sdl_request_bytes_buffer","_crisp_sdl_request_bytes_capacity","_crisp_sdl_test_push_event"]',
-    '-lidbfs.js'
+    '-sEXPORTED_FUNCTIONS=["_main","_crisp_sdl_output","_crisp_sdl_output_length","_crisp_sdl_output_overflow","_crisp_sdl_finished","_crisp_sdl_exit_code","_crisp_sdl_startup_failed","_crisp_sdl_write_key","_crisp_sdl_stop","_crisp_sdl_dispose","_crisp_sdl_stream_buffer","_crisp_sdl_stream_capacity","_crisp_sdl_stream_is_ready","_crisp_sdl_stream_lifecycle_address","_crisp_sdl_stream_write","_crisp_sdl_stream_write_slice","_crisp_sdl_stream_wait_space","_crisp_sdl_stream_close","_crisp_sdl_request_buffer","_crisp_sdl_request_state","_crisp_sdl_request_state_address","_crisp_sdl_request_submit","_crisp_sdl_request_revision","_crisp_sdl_request_bytes_buffer","_crisp_sdl_request_bytes_capacity","_crisp_sdl_test_push_event"]',
+    '-lidbfs.js', '--js-library', join(root, 'sdl', 'web-audio-lifecycle.js'),
+    '--js-library', join(root, 'sdl', 'web-fullscreen.js')
 ];
 runCompiler([...objects, ...settings, '-o', join(work, 'crispbasic-sdl.js')]);
 
@@ -166,9 +170,18 @@ writeFileSync(join(work, 'build.json'), JSON.stringify({
     capabilities: {
         graphics: true, sound: true, filesystem: 'browser-virtual', sys: 'upstream-wasm-wrapper-table',
         assembler: false, box2d: false, sharedMemory: true, requiresCrossOriginIsolation: true,
+        interpreterDebug: {version: 4, enableEnvironment: 'CRISP_BASIC_DEBUG'},
+        interpreterProfile: {version: 1, enableEnvironment: 'CRISP_BASIC_PROFILE'},
         vduStream: {version: 1, queueBytes: 65536, bytePreserving: true, readback: true},
-        compiledGraphics: {version: 1, revision: 5, operations: 24, hostOSOperations: [40, 41, 42], maxArguments: 14,
-            maxTextBytes: 65536, maxResults: 4, ordered: true}
+        compiledGraphics: {version: 1, revision: 27, operations: 24, hostOSOperations: [40, 41, 42],
+            displayOriginOperations: [55, 56], audioDeviceOperations: [57, 58, 59],
+            displayTransformOperations: [60, 61], windowOperations: [62, 63],
+            vduFieldOperations: [64, 65], programTransferOperation: 66, startupOperations: [67, 68, 69],
+            paletteOperations: [70, 71], vduStatusOperation: 72, mouseCaptureOperation: 73, windowMatchOperation: 74, vduLocalOperation: 77, requestWakeup: true, maxArguments: 14,
+            keyQueueOperations: [78, 79], vduMetricScopeOperation: 81, vduSnapshotOperation: 82,
+            vduRegionOperations: [83, 84, 85], vduOriginOffsets: [0, 4],
+            textPreparationOperations: [86, 87], textTextureOperations: [88, 89], keyExpansionOperation: 90,
+            widthBatchOperation: 91, vduBackdropOperation: 92, maxTextBytes: 65536, maxResults: 4, ordered: true}
     },
     limitations: [
         'Upstream BBCSDL WebAssembly does not provide machine-code inline assembly, CALL or USR.',

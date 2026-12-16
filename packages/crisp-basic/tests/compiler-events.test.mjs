@@ -15,7 +15,7 @@ import {compileSource, CompileError} from '../src/compiler/index.mjs';
 import {buildExtendedCompiledC} from '../src/compiler-extended-targets.mjs';
 import {resolveToolCommand} from '../src/toolchain-command.mjs';
 import {runCompiledWasm} from '../src/compiled-wasm.mjs';
-import {createCompiledWasmSession} from '../src/compiled-wasm-session.mjs';
+import {createCompiledWasmSession, runCompiledWasmInWorker} from '../src/compiled-wasm-session.mjs';
 import {GRAPHICS_EVENT_KINDS, GRAPHICS_OPERATIONS, GRAPHICS_STATUS_ESCAPE, graphicsOperation,
     graphicsOperationRevision} from '../src/graphics-protocol.mjs';
 
@@ -63,15 +63,15 @@ function eventHost(script = () => {}) {
 
 async function both(bytes, script) {
     const direct = eventHost(script), directResult = await runCompiledWasm(bytes, {onGraphics: (o, a) => direct.request(o, a)});
+    const worker = eventHost(script);
     const session = createCompiledWasmSession({timeoutMs: 30000});
     try {
-        const worker = eventHost(script);
         const workerResult = await session.run(bytes, {onGraphics: async (o, a) => worker.request(o, a)});
         assert.deepEqual(text(workerResult.stdout), text(directResult.stdout));
         assert.equal(workerResult.exitCode, directResult.exitCode);
         assert.deepEqual(worker.requests.filter(([o]) => o !== 24), direct.requests.filter(([o]) => o !== 24));
     } finally { await session.dispose(); }
-    return {requests: direct.requests, stdout: text(directResult.stdout), exitCode: directResult.exitCode,
+    return {requests: direct.requests, workerRequests: worker.requests, stdout: text(directResult.stdout), exitCode: directResult.exitCode,
         stderr: text(directResult.stderr ?? [])};
 }
 // Requests without the empty polls, for exact sequence assertions.
@@ -147,6 +147,47 @@ test('events queued during WAIT run before the next statement', options, async t
     assert.equal(run.stdout, '         1\n         1\n');
 });
 
+test('LOCAL $$ restores the guarded WASM EVAL snapshot after a timer runs', options, async t => {
+    const source = lines('ON TIME PROCtimer : RETURN',
+        'IF EVAL("@platform%:PRINT 7") THEN', 'outer$=$(!332)', 'ENDIF',
+        'PRINT RIGHT$(outer$,1);RIGHT$(middle$,1);RIGHT$(inner$,1);":";ticks%', 'END',
+        'DEF PROCtimer', 'LOCAL $$!332',
+        'IF EVAL("1:PRINT 8") middle$=$(!332)', 'PROCinner(!332)', 'ticks%+=1', 'ENDPROC',
+        'DEF PROCinner(ptr%%)', 'LOCAL $$ptr%%',
+        'IF EVAL("1:PRINT 9") inner$=$(!332)', 'ENDPROC');
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {bytes} = await compile(t, source, target);
+        const clockGate = new Int32Array(new SharedArrayBuffer(4));
+        const run = await both(bytes, (operation, args, host) => {
+            if (operation === GRAPHICS_OPERATIONS.HOST_TEXT && args[0] === 6) {
+                host.fire(GRAPHICS_EVENT_KINDS.TIME, WM_TIMER);
+                // Advance the clock by a full polling interval after EVAL
+                // has begun. The timer then arrives at the guarded statement.
+                Atomics.wait(clockGate, 0, 0, 20);
+                return [4, 1, 0];
+            }
+        });
+        assert.equal(run.exitCode, 0, run.stderr);
+        assert.equal(run.stdout, '789:1\n');
+    }
+});
+
+test('a trapped error discards a WASM LOCAL accumulator frame', options, async t => {
+    const {bytes} = await compile(t, lines('ON ERROR PRINT ERR : END', 'PROCfail(!332)', 'END',
+        'DEF PROCfail(ptr%%)', 'LOCAL $$ptr%%', 'n%=EVAL("1")', 'ERROR 42,"discard"', 'ENDPROC'));
+    const run = await both(bytes);
+    assert.equal(run.exitCode, 0, run.stderr);
+    assert.equal(run.stdout.trim(), '42');
+});
+
+test('the WASM LOCAL accumulator rejects other addresses even without EVAL', options, async t => {
+    const {bytes} = await compile(t, lines('ON ERROR PRINT ;ERR : END', 'PROCtry(0)', 'PRINT "unexpected return"', 'END',
+        'DEF PROCtry(ptr%%)', 'LOCAL $$ptr%%', 'ENDPROC'));
+    const run = await both(bytes);
+    assert.equal(run.exitCode, 0, run.stderr);
+    assert.equal(run.stdout, '8\n');
+});
+
 test('a statement loop observes events without any other request', options, async t => {
     const {bytes} = await compile(t, lines('n%=0', 'ON TIME n%+=1 : RETURN', 'REPEAT UNTIL n%>=3', 'PRINT "done"'));
     const run = await both(bytes, (operation, args, host) => {
@@ -157,9 +198,14 @@ test('a statement loop observes events without any other request', options, asyn
 
 test('an idle trap polls at most about once per centisecond', options, async t => {
     const {bytes} = await compile(t, lines('ON TIME RETURN', 'T%=TIME', 'FOR I%=1 TO 300000 : NEXT', 'PRINT TIME-T%'));
-    const host = eventHost(), result = await runCompiledWasm(bytes, {onGraphics: (o, a) => host.request(o, a)});
-    const elapsed = Number(text(result.stdout).trim()), polls = host.requests.filter(([o]) => o === 24).length;
-    assert.ok(polls <= elapsed + 3, `${polls} polls in ${elapsed} cs`);
+    for (const run of [runCompiledWasm, runCompiledWasmInWorker]) {
+        const host = eventHost(), result = await run(bytes, {onGraphics: (o, a) => host.request(o, a)});
+        assert.equal(result.exitCode, 0, text(result.stderr));
+        const elapsed = Number(text(result.stdout).trim());
+        const polls = host.requests.filter(([operation]) => operation === GRAPHICS_OPERATIONS.EVENT_POLL).length;
+        assert.ok(polls > 0 && polls <= elapsed + 3, `${run.name}: ${polls} polls in ${elapsed} cs`);
+        t.diagnostic(`${run.name}: ${polls} empty polls in ${elapsed} cs`);
+    }
 });
 
 test('ON event LOCAL needs the routine frame on top of the stack (error 12)', options, async t => {
@@ -347,15 +393,22 @@ test('RESTORE LOCAL matches the native console interpreter', consoleOptions, asy
 });
 
 test('a busy timer coalesces ticks and yields to the main program on both WASM routes', options, async t => {
+    const {EVENT_POLL, EVENT_TRAP, POINT, WAIT} = GRAPHICS_OPERATIONS;
     const {bytes} = await compile(t, lines('n%=0',
         'ON TIME n%+=1 : p%=POINT(0,0) : WAIT 1 : p%=POINT(0,0) : WAIT 1 : RETURN',
-        'WAIT 77', 'PRINT "main reached"', 'ON TIME OFF', 'PRINT ;n%'));
+        'FOR i%=1 TO 3', 'WAIT 77', 'PRINT ;i%;":";n%', 'NEXT', 'ON TIME OFF', 'END'));
     const run = await both(bytes, (operation, args, host) => {
-        if ((operation === 6 && args[0] === 77) || operation === 1) host.fire(1, WM_TIMER);
+        if ((operation === WAIT && args[0] === 77) || operation === POINT) host.fire(GRAPHICS_EVENT_KINDS.TIME, WM_TIMER);
     });
     assert.equal(run.exitCode, 0, run.stderr);
-    assert.equal(run.stdout, 'main reached\n1\n');
-    assert.equal(run.requests.filter(([o]) => o === 1).length, 2);
-    const polls = run.requests.filter(([o]) => o === 24).length;
-    assert.ok(polls <= 12, `received ${polls} event polls before the program stopped the timer`);
+    assert.equal(run.stdout, '1:1\n2:2\n3:3\n');
+    const iteration = [[WAIT, 77], [POINT, 0, 0], [WAIT, 1], [POINT, 0, 0], [WAIT, 1]];
+    for (const [mode, requests] of [['direct', run.requests], ['worker', run.workerRequests]]) {
+        assert.deepEqual(requests.filter(([operation]) => operation !== EVENT_POLL),
+            [[EVENT_TRAP, GRAPHICS_EVENT_KINDS.TIME, 1], ...iteration, ...iteration, ...iteration,
+                [EVENT_TRAP, GRAPHICS_EVENT_KINDS.TIME, 0]], mode);
+        const polls = requests.filter(([operation]) => operation === EVENT_POLL).length;
+        assert.ok(polls <= 36, `${mode}: received ${polls} event polls before the program stopped the timer`);
+        t.diagnostic(`${mode}: ${polls} event polls across three iterations`);
+    }
 });

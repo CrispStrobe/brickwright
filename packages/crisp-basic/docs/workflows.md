@@ -132,6 +132,10 @@ compiler targets, and Linux/macOS native programs opting in with
 queries, keyboard/mouse input, waits and sound through the
 [typed graphics ABI](../docs/compiled-graphics-abi.md).
 
+If the SDL web renderer cannot initialize, `createSDLStream` rejects
+with a `startup-failed` error and the SDL diagnostic. The embedding app
+can display that message beside the canvas.
+
 ### Debug a compiled program
 
 On Linux or macOS with a native C99 compiler, use the interactive debugger:

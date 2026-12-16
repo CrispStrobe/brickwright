@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: BSD-3-Clause
-// Exercise a compiled IDE using real SDL events on the dummy video driver.
+// Exercise a compiled IDE using real SDL events, with the dummy display by default.
 // Usage: node headless.mjs SDLIDE|touchide EXECUTABLE RUNTIME_PACK NEW_RUN_DIR [--new-file]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {chmod, copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
-import {createNativeSDLGraphics} from '../../src/native-sdl-graphics.mjs';
+import {pathToFileURL} from 'node:url';
 import {runCompiledNativeGraphics} from '../../src/compiled-native-graphics-host.mjs';
 import {SYS_RESOLVE, SYS_CALL, SYS_ARG_INTEGER} from '../../src/compiler/sys-call.mjs';
 
@@ -49,8 +49,13 @@ const controller = new AbortController();
 const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(480000)]);
 function stop() { controller.abort(); }
 for (const signalName of ['SIGINT', 'SIGTERM']) process.on(signalName, stop);
+// Allow release comparisons to use the exact provider in the public archive.
+const providerPath = process.env.CRISPBASIC_IDE_GRAPHICS_MODULE;
+const {createNativeSDLGraphics} = await import(providerPath
+    ? pathToFileURL(resolve(providerPath)) : '../../src/native-sdl-graphics.mjs');
 const renderer = await createNativeSDLGraphics({runtimePack: pack, signal, startupTimeoutMs: 30000,
-    env: {SDL_VIDEODRIVER: 'dummy', SDL_MAC_BACKGROUND_APP: '1', SDL_RENDER_DRIVER: 'software', SDL_AUDIODRIVER: 'dummy'},
+    env: {SDL_VIDEODRIVER: process.env.CRISPBASIC_IDE_PROBE_VIDEO_DRIVER || 'dummy',
+        SDL_MAC_BACKGROUND_APP: '1', SDL_RENDER_DRIVER: 'software', SDL_AUDIODRIVER: 'dummy'},
     maxRequests: 100000});
 const tempDirectory = await mkdtemp('/tmp/crispbasic-ide-');
 const screenshot = join(work, 'chained.bmp'), starterFile = join(work, 'new-check.bbc');
@@ -63,7 +68,7 @@ const keys = name === 'SDLIDE' ? [end, edit, save, right, runMenu, runItem] : ne
     [down, enter, {text: 'new-check.bbc'}, enter] :
     [down, down, down, down, tab, down, down, enter, end, edit, escape, enter, down, down, down, down, enter];
 const operations = {}, accepted = [];
-const menuCommands = new Map(), menuRequests = new Map();
+const menuCommands = new Map(), menuRequests = new Map(), menuMemoryReads = new Map();
 const inMenuOpening = () => menuStarted !== undefined && menuMs === undefined;
 function recordMenuTiming(timings, key, start) {
     const sample = timings.get(key) ?? {calls: 0, elapsedMs: 0};
@@ -143,6 +148,10 @@ try {
         },
         async request(operation, args, context) {
             operations[operation] = (operations[operation] ?? 0) + 1;
+            if (inMenuOpening() && operation === 51) {
+                const range = args.join(',');
+                menuMemoryReads.set(range, (menuMemoryReads.get(range) ?? 0) + 1);
+            }
             // Keep IDE preferences and undo files in this run's directories.
             const hostText = operation === 41 || operation === 54;
             if (hostText && (args[0] === 3 || args[0] === 4))
@@ -236,7 +245,8 @@ try {
         'child program screenshot matches the pinned interpreter');
     const summary = {name, exitCode: result.exitCode, chained: renderer.chained, operations, firstInputMs, accepted, savedFile, bmpSha256,
         ...(reopen ? {reopenedSha256: digest(before)} : {}),
-        ...(name === 'SDLIDE' ? {menuMs, menuRequests: Object.fromEntries(menuRequests), menuCommands: Object.fromEntries(menuCommands)} : {})};
+        ...(name === 'SDLIDE' ? {menuMs, menuRequests: Object.fromEntries(menuRequests), menuCommands: Object.fromEntries(menuCommands),
+            menuMemoryReadCounts: [...menuMemoryReads.values()].sort((a, b) => b - a)} : {})};
     await writeFile(join(directory, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
     console.log(JSON.stringify(summary));
 } catch (error) {
