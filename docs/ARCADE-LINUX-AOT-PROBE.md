@@ -303,13 +303,14 @@ player two, releases the direction buttons, then presses A. It compares
 complete RGB frames and sprite positions in the pinned PXT simulator and
 the Linux ELF.
 
-The next dependency group starts with the pinned Arcade Text package.
-Inventory which archived games call text-sprite APIs, then use an archived
-game that creates a label, updates text or its colors at runtime, and
-lays it out alongside moving sprites. Qualify typography and alignment
-against PXT before admitting the version. Apply the same gate to Tilemaps
-with an archived game that loads a named map, changes a tile, and crosses
-the changed region.
+The next dependency group starts with pinned Arcade Text `v1.3.0`.
+Use `darzu/test-arcade-text-2` to qualify `textsprite.create`, outline,
+font height, centering, text updates, and fallback glyphs. Then replay
+`miskexx/dinoverse` through a wave change and camera movement to check
+the label alongside moving sprites. Require PXT framebuffer comparisons
+before enabling this dependency. Apply the same gate to Tilemaps with
+an archived game that loads a named map, changes a tile, and crosses the
+changed region.
 
 ### Cycle 112 after the particle batch
 
@@ -412,6 +413,35 @@ still meet an earlier project or lowering blocker.
 
 The audit and replay receipts are on the VPS under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-python-qualification/`.
+
+### Cycle 112 after bundled multiplayer
+
+The full 1,199-entry run and follow-up checks of all nine historical
+tilemap factories reached **244 Linux smoke replays (20.4%)**, up six.
+All six additions also compiled with pinned PXT. All 238 earlier
+passes retained their sampled RGB hashes. Every archive input hash
+matched. The replay sampled 116 passes with a changing display.
+
+Bundled multiplayer covers six new passes across its 28-entry cohort.
+The archived two-player template by MarcelRoquet matches the pinned
+simulator through movement and projectile input. A native Racquetball
+replay connects two controllers, clears the splash, moves each paddle,
+and serves the ball. A focused PXT comparison awards player two the
+explicit win while retaining both players' scores, including player
+three's higher score.
+
+Two additions contained generated factories with a legacy nonfinite
+scale on unused maps. The verifier still checks every other generated
+token against pinned PXT. Selecting either alias of an affected map
+produces a positioned diagnostic.
+
+The full corpus now has 285 project refusals, 501 lowering refusals,
+167 empty programs and the same two runtime failures. Dependencies
+still block 240 entries. Namespace members and expressions remain
+the largest source cohorts at 105 and 100 first refusals respectively.
+
+The audit and replay receipts are on the VPS under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-multiplayer-qualification/`.
 
 ## Backend decision
 
