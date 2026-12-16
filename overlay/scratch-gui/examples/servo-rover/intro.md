@@ -14,6 +14,7 @@ Mount two orange three-wire 360° servos on opposite sides of a brick chassis. F
 | ESP32 or ESP32-S3 | GPIO18 | GPIO21 |
 | ESP8266 | GPIO4 | GPIO5 |
 | STM32F030 | PA6 | PA7 |
+| STC89C52RC | P1.0 | P1.1 |
 
 ## Run the program
 
@@ -27,4 +28,4 @@ On an unloaded bench, find the stop pulse for each servo before attaching the wh
 
 For the ESP32 Wi-Fi bridge, add `connect technic servo360 via esp32` before the loop and join the rover's access point. The same rover blocks then send motion commands to the ESP32. Use the bridge's Safari controls for manual driving.
 
-[C, ACK BASIC, ACK Pascal, CrispBASIC, and MicroPython programs](https://github.com/CrispStrobe/CrispLib/tree/68ee9095e477fedff6d220e0688f08cf43fc532f/examples/circuit/servo-rover) run the same course using the pins in the table. The hardware instructions show which program to use for each MCU.
+[C, ACK BASIC, ACK Pascal, CrispBASIC, and MicroPython programs](https://github.com/CrispStrobe/CrispLib/tree/c351c761eb7767ea08315152988c811621cbc4f6/examples/circuit/servo-rover) run the same course using the pins in the table. The STC89C52RC program uses SDCC and a 22.1184 MHz crystal in 12T mode. The hardware instructions show which program to use for each MCU.

@@ -18129,7 +18129,8 @@
       "arduino-nano",
       "arduino-mega",
       "esp8266",
-      "stm32f030"
+      "stm32f030",
+      "stc89c52rc"
     ],
     "benches": {
       "arduino-uno": "servo-rover/circuit.arduino-uno.json",
@@ -18138,7 +18139,8 @@
       "arduino-nano": "servo-rover/circuit.arduino-nano.json",
       "arduino-mega": "servo-rover/circuit.arduino-mega.json",
       "esp8266": "servo-rover/circuit.esp8266.json",
-      "stm32f030": "servo-rover/circuit.stm32f030.json"
+      "stm32f030": "servo-rover/circuit.stm32f030.json",
+      "stc89c52rc": "servo-rover/circuit.stc89c52rc.json"
     },
     "programs": {
       "pico": "servo-rover/program.bw",
@@ -18148,7 +18150,8 @@
       "arduino-nano": "servo-rover/program.bw",
       "arduino-mega": "servo-rover/program.bw",
       "esp8266": "servo-rover/program.bw",
-      "stm32f030": "servo-rover/program.bw"
+      "stm32f030": "servo-rover/program.bw",
+      "stc89c52rc": "servo-rover/program.bw"
     }
   }
 ]
