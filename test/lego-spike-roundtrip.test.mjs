@@ -412,9 +412,10 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // -> f7c50205 (2026-12-11): sb3-creator main after merging #300/#302/#301; same tree as fa7ec87f.
     // -> dc97fc9a (2026-12-12): a gallery flag and the 74HC595 trace oracle. SPIKE unchanged.
     // -> 204cfc87 (2026-12-13): correct terminal declarations in flat circuit examples.
+    // -> 23f46595 (2026-12-16): adopt the calculator Controller faceplate; src/ is unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '204cfc87e4f160f7c22103ee7c1c1665297bbf39');
+        '23f465955a1de633818691dddbb822a3d1581ac6');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);
