@@ -40,9 +40,10 @@ setup. [JV8008 listing](https://brickshouse.ch/Haendlershop/Klemmbausteine/Cada/
 ## Direct from the Brickwright iPad app
 
 Power on the MK 4.0 box you want to control and leave other boxes off. Open **Settings →
-Mould King 4.0 remote…** and tap **Bind MK 4.0**. Set a low motor power and
-hold a port button to test the wiring. The app transmits a bind signal, then
-motor updates using Core Bluetooth in the foreground. This is connectionless,
+Mould King 4.0 remote…** and approve Bluetooth access if iPadOS asks. Tap
+**Bind MK 4.0**, set a low motor power, and hold a port button to test the wiring.
+The app transmits a bind signal, then motor updates using Core Bluetooth in the
+foreground. This is connectionless,
 so the box does not appear in the LEGO or micro:bit device chooser. Rebind
 after leaving the app or powering the box off.
 

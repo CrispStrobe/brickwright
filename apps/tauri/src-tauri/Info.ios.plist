@@ -56,11 +56,11 @@
   <key>ITSAppUsesNonExemptEncryption</key>
   <false/>
 
-  <!-- CoreBluetooth (btleplug / tauri-plugin-blec) permission prompt. -->
+  <!-- CoreBluetooth permission for hub connections and MK 4.0 advertising. -->
   <key>NSBluetoothAlwaysUsageDescription</key>
-  <string>Brickwright uses Bluetooth to connect to LEGO hubs (SPIKE, Boost, WeDo, Powered-Up, and more).</string>
+  <string>Brickwright uses Bluetooth to connect to LEGO hubs and control Mould King 4.0 motor boxes.</string>
   <key>NSBluetoothPeripheralUsageDescription</key>
-  <string>Brickwright uses Bluetooth to connect to LEGO hubs (SPIKE, Boost, WeDo, Powered-Up, and more).</string>
+  <string>Brickwright uses Bluetooth to connect to LEGO hubs and control Mould King 4.0 motor boxes.</string>
 
   <!-- getUserMedia: Video Sensing (camera), the loudness/sound blocks and
        "record a sound" (microphone), and the Speech-to-Text extension. wry's
