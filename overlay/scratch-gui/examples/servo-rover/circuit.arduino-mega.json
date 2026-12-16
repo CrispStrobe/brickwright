@@ -1,0 +1,129 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "MCU",
+      "kind": "arduino_mega",
+      "params": {},
+      "terminals": [
+        "d11",
+        "d12",
+        "gnd"
+      ],
+      "x": 120,
+      "y": 240,
+      "rotation": 0
+    },
+    {
+      "id": "servo-5v",
+      "kind": "vcc",
+      "params": {
+        "volts": 5
+      },
+      "terminals": [
+        "vcc"
+      ],
+      "x": 335,
+      "y": 90,
+      "rotation": 0
+    },
+    {
+      "id": "return",
+      "kind": "gnd",
+      "params": {},
+      "terminals": [
+        "gnd"
+      ],
+      "x": 335,
+      "y": 385,
+      "rotation": 0
+    },
+    {
+      "id": "left-wheel",
+      "kind": "servo",
+      "params": {
+        "mode": "continuous",
+        "neutralPulseUs": 1500,
+        "minPulseUs": 1000,
+        "maxPulseUs": 2000
+      },
+      "terminals": [
+        "signal",
+        "vcc",
+        "gnd"
+      ],
+      "x": 535,
+      "y": 165,
+      "rotation": 0
+    },
+    {
+      "id": "right-wheel",
+      "kind": "servo",
+      "params": {
+        "mode": "continuous",
+        "neutralPulseUs": 1500,
+        "minPulseUs": 1000,
+        "maxPulseUs": 2000
+      },
+      "terminals": [
+        "signal",
+        "vcc",
+        "gnd"
+      ],
+      "x": 535,
+      "y": 305,
+      "rotation": 0
+    }
+  ],
+  "wires": [
+    {
+      "from": "MCU",
+      "fromTerminal": "gnd",
+      "to": "return",
+      "toTerminal": "gnd",
+      "color": "black"
+    },
+    {
+      "from": "MCU",
+      "fromTerminal": "d11",
+      "to": "left-wheel",
+      "toTerminal": "signal",
+      "color": "orange"
+    },
+    {
+      "from": "servo-5v",
+      "fromTerminal": "vcc",
+      "to": "left-wheel",
+      "toTerminal": "vcc",
+      "color": "red"
+    },
+    {
+      "from": "return",
+      "fromTerminal": "gnd",
+      "to": "left-wheel",
+      "toTerminal": "gnd",
+      "color": "black"
+    },
+    {
+      "from": "MCU",
+      "fromTerminal": "d12",
+      "to": "right-wheel",
+      "toTerminal": "signal",
+      "color": "orange"
+    },
+    {
+      "from": "servo-5v",
+      "fromTerminal": "vcc",
+      "to": "right-wheel",
+      "toTerminal": "vcc",
+      "color": "red"
+    },
+    {
+      "from": "return",
+      "fromTerminal": "gnd",
+      "to": "right-wheel",
+      "toTerminal": "gnd",
+      "color": "black"
+    }
+  ]
+}

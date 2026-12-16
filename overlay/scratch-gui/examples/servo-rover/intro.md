@@ -9,12 +9,15 @@ Mount two orange three-wire 360° servos on opposite sides of a brick chassis. F
 | Controller | Left signal | Right signal |
 | --- | --- | --- |
 | Raspberry Pi Pico | GP16 | GP17 |
-| Arduino Uno | D9 | D10 |
+| Arduino Uno or classic Nano | D9 | D10 |
+| Arduino Mega 2560 | D11 | D12 |
 | ESP32 or ESP32-S3 | GPIO18 | GPIO21 |
+| ESP8266 | GPIO4 | GPIO5 |
+| STM32F030 | PA6 | PA7 |
 
 ## Run the program
 
-Press the green flag. The rover program drives both wheels forward, pauses, pivots, and repeats four times. In Circuit, watch each shaft rotate. Switch to Code to edit the speeds and timings, then convert back to Blocks. You can also use `spin servo "left-wheel" at 25% for 0.5 seconds` to test one wheel.
+Choose an MCU in **Circuit → Examples** to load its wiring with the same program. Press the green flag. The rover drives both wheels forward, pauses, pivots, and repeats four times. In Circuit, watch each shaft rotate. Switch to Code to edit the speeds and timings, then convert back to Blocks. You can also use `spin servo "left-wheel" at 25% for 0.5 seconds` to test one wheel.
 
 For a new circuit, add **Motors → 360° Continuous Servo** in the Parts palette. Double-click the part to tune its neutral and pulse limits. Use the part's ID in the spin block.
 
@@ -24,4 +27,4 @@ On an unloaded bench, find the stop pulse for each servo before attaching the wh
 
 For the ESP32 Wi-Fi bridge, add `connect technic servo360 via esp32` before the loop and join the rover's access point. The same rover blocks then send motion commands to the ESP32. Use the bridge's Safari controls for manual driving.
 
-[C, ACK BASIC, ACK Pascal, CrispBASIC, LLVM Uno, and MicroPython programs](https://github.com/CrispStrobe/CrispLib/tree/c590133300071083dcf640792ed1752757c8ae2b/examples/circuit/servo-rover) run the same course using the pins in the table.
+[C, ACK BASIC, ACK Pascal, CrispBASIC, and MicroPython programs](https://github.com/CrispStrobe/CrispLib/tree/68ee9095e477fedff6d220e0688f08cf43fc532f/examples/circuit/servo-rover) run the same course using the pins in the table. The hardware instructions show which program to use for each MCU.

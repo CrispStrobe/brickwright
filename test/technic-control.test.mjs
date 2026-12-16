@@ -126,9 +126,18 @@ test('continuous servo blocks round-trip and stop the mirrored rover wheels on e
     assert.ok(projectOpcodes(rebuilt).some(block => block.opcode === 'technic_driverobot'));
     assert.ok(projectOpcodes(rebuilt).some(block => block.opcode === 'technic_spinservo'));
 
+    const {circuitGalleryExample, exampleProgramForDevice, resolveExampleBench} =
+        await import('../overlay/scratch-gui/src/lib/example-bench.js');
+    const catalog = JSON.parse(await readFile(example('index.json'), 'utf8'));
+    const rover = catalog.find(entry => entry.id === 'servo-rover');
+    const gallery = circuitGalleryExample(rover);
+    assert.deepEqual(gallery.targets, rover.devices);
     const {Circuit} = await loadCircuitModel(new URL('..', import.meta.url).pathname);
-    for (const device of ['pico', 'arduino-uno', 'esp32', 'esp32-s3']) {
-        const data = JSON.parse(await readFile(example(`servo-rover/circuit.${device}.json`), 'utf8'));
+    for (const device of gallery.targets) {
+        assert.equal(exampleProgramForDevice(rover, device), rover.files.program, device);
+        const bench = resolveExampleBench(rover, device, rover.authored);
+        assert.ok(bench.path && !bench.error, device);
+        const data = JSON.parse(await readFile(example(bench.path), 'utf8'));
         const circuit = Circuit.fromJSON(data);
         assert.equal(circuit.netlistError || '', '', device);
         circuit.setPower(true);

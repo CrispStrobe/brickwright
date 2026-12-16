@@ -18125,18 +18125,30 @@
       "pico",
       "arduino-uno",
       "esp32",
-      "esp32-s3"
+      "esp32-s3",
+      "arduino-nano",
+      "arduino-mega",
+      "esp8266",
+      "stm32f030"
     ],
     "benches": {
       "arduino-uno": "servo-rover/circuit.arduino-uno.json",
       "esp32": "servo-rover/circuit.esp32.json",
-      "esp32-s3": "servo-rover/circuit.esp32-s3.json"
+      "esp32-s3": "servo-rover/circuit.esp32-s3.json",
+      "arduino-nano": "servo-rover/circuit.arduino-nano.json",
+      "arduino-mega": "servo-rover/circuit.arduino-mega.json",
+      "esp8266": "servo-rover/circuit.esp8266.json",
+      "stm32f030": "servo-rover/circuit.stm32f030.json"
     },
     "programs": {
       "pico": "servo-rover/program.bw",
       "arduino-uno": "servo-rover/program.bw",
       "esp32": "servo-rover/program.bw",
-      "esp32-s3": "servo-rover/program.bw"
+      "esp32-s3": "servo-rover/program.bw",
+      "arduino-nano": "servo-rover/program.bw",
+      "arduino-mega": "servo-rover/program.bw",
+      "esp8266": "servo-rover/program.bw",
+      "stm32f030": "servo-rover/program.bw"
     }
   }
 ]
