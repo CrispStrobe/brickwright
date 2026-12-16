@@ -66,10 +66,11 @@ test('the installed compiler physically advertises v1 or refuses C89 without a s
         assert.equal(result.stderr.length, 0);
         return [hash(artifact), new TextDecoder().decode(result.stdout)];
     };
-    assert.deepEqual(await run(source), ['2280d30fd7c8608e5cc149b7f37eec5ccc8d293794e43876d24e558f00a9c31b', '10673\n']);
+    // Native ACK at 5423311 produces these same EM44 images.
+    assert.deepEqual(await run(source), ['3169cf4e1acbfa30972f3fd6467ea79c3471ea0bdeb3dbdbd0350d54fb0e3fa2', '10673\n']);
     const edited = doc.code.replace('123456789', '123456788');
     const saved = readCodeDocument(JSON.parse(serializeCodeDocument(editCodeDocument(doc, {lang: 'pascal', code: edited}))));
     assert.equal(saved.pascal.provider, mixed);
-    assert.deepEqual(await run(saved.code), ['b08ca8fbe316b9014c5e719ab09543e7d43e2ffd50efc979219691e0d55f4915', '14736\n']);
+    assert.deepEqual(await run(saved.code), ['ad17c3927f9d33c488b706e9f3e497940c85b8a3c185d57a7929ab00092571c3', '14736\n']);
     await assert.rejects(compileAck(source.replace("'123456789'", ''), route, options), /checksum\.p/);
 });
