@@ -5,17 +5,25 @@ import {chromium} from 'playwright';
 import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
 
 const url = process.argv[2] || process.env.PROOF_URL || 'http://localhost:8617/';
+const id = 'rf24-arduino-network';
 const title = 'RF24 packet queue and acknowledgements';
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1600, height: 980}, serviceWorkers: 'block'});
     page.setDefaultTimeout(25000);
+    page.on('dialog', dialog => dialog.accept());
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     await page.goto(url, {waitUntil: 'domcontentloaded'});
 
-    const card = await findCircuitGalleryExample(page, 'rf24-arduino-network', title);
-    await card.click();
+    const cardTitle = await findCircuitGalleryExample(page, id, title);
+    const card = page.locator(`[data-example-id=${JSON.stringify(id)}]:visible`);
+    await card.getByTestId('bw-example-intro-toggle').click();
+    const intro = page.getByRole('dialog', {name: title, exact: true});
+    await intro.getByText(/opens receive pipes 1 and 2/).waitFor();
+    await intro.getByRole('button', {name: 'Close', exact: true}).click();
+    await cardTitle.click();
     const chooser = page.getByRole('dialog', {name: `Open “${title}”?`});
+    assert.match(await chooser.locator('[data-example-authored-device]').innerText(), /\bUno\b/);
     await chooser.getByRole('button', {name: 'OK', exact: true}).click();
     await page.waitForFunction(() => {
         const parts = window.__circuit?.board?.getParts();

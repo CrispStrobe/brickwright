@@ -18078,8 +18078,8 @@
     "files": {
       "program": "rf24-arduino-motor/network.bw",
       "circuit": "rf24-arduino-motor/circuit.json",
-      "intro": "rf24-arduino-motor/network-intro.md",
-      "expected": "rf24-arduino-motor/network-expected.md"
+      "intro": "rf24-arduino-network/intro.md",
+      "expected": "rf24-arduino-network/EXPECTED.md"
     },
     "authored": "arduino-uno",
     "devices": [
