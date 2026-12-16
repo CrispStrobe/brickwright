@@ -37,6 +37,48 @@
       "crisplib-avr-ssd1306-stop/ack-pascal.hex": "13ffca2888aa316ff5ce94cc52cc00a96dc7c08f6f46065ce275f60a03d3d82a"
     }
   },
+  "ack-avr-9d377c8-standalone": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "18863254d8a19d89b3d3b0d43d8a512df9f1372c"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "9d377c85326fb50e0194d81d3a62c42b79a94cb2"
+    },
+    "target": "atmega328p",
+    "recipes": [
+      "CrispLib/tools/build-atmega328p-ack-circuit.sh"
+    ],
+    "images": {
+      "crisplib-avr-button-led/ack-basic.hex": "cff3929130dea3bfde4b54ee71bdebdd5256ed269c5826c0bbfbf50c7eebbb2a",
+      "crisplib-avr-button-led/ack-pascal.hex": "7930a5294e9aca5196990da55d234549d247952bc773c347e20c31098291f5ab",
+      "crisplib-avr-gpio-input/ack-basic.hex": "87292832af669019aa83fcb4975528cc0a30adc947192d51e1f8cd8febebc970",
+      "crisplib-avr-gpio-input/ack-pascal.hex": "a2f409e1c4fc57874b1b6bb325bbb155a66b694dae12221c433181e266148257",
+      "crisplib-avr-gpio-output/ack-basic.hex": "4bd03fe7bc42d832e539597a972602afb4c4ceffaf695026130844b9770c8043",
+      "crisplib-avr-gpio-output/ack-pascal.hex": "53e653c4c1076da091a159602477dfd8b127264be80fcfee5370f1f570797299",
+      "crisplib-avr-gpio/ack-basic.hex": "631174a52ceb7b5822ba1a1ba5cfac16738411a1c1c21c03f02b3b26f6ae0b28",
+      "crisplib-avr-gpio/ack-pascal.hex": "c7e9bb01e16e5d42140312843b5206044384a4d222e8ef3eac9a656232a3637e",
+      "crisplib-avr-hd44780/ack-basic.hex": "c63c7a05e8895c295c9bc22ca3daf47d225625b2ba054137c61a0fd6f4a7014a",
+      "crisplib-avr-hd44780/pascal.hex": "542b7088868ff809d95fe04e34ff1524ad83a41be7344b255520c525edca4fd6",
+      "crisplib-avr-ina219/ack-basic.hex": "ff62b0e2ff04b79aab6c3a74ca7513da8f9300bbec395691032f1af2899b4256",
+      "crisplib-avr-ina219/pascal.hex": "b4655c5770e834f399e933b14efef7dfe97a012bd713ed62b0320e2b20e74591",
+      "crisplib-avr-lcd20/ack-basic.hex": "b15048b122655b89a34e2d1b23f541b3d119407890b72a00564a5c574cc2fe8e",
+      "crisplib-avr-lcd20/ack-pascal.hex": "268cab204b12349700d1d314c416f40c45d376567db4fd322ac0e85f9d4d60f1",
+      "crisplib-avr-oled-text/ack-basic.hex": "3c67e0c145da262ddf4c1880df673e827948006acfa92cbf2df49f56682f4f43",
+      "crisplib-avr-oled-text/ack-pascal.hex": "31ebbc2427ec2f4df6e68b95809d2a440a5587bd3b40eceee91308b13a246bc3",
+      "crisplib-avr-pwm-stop/ack-basic.hex": "b9eb5ab0f5b8338bcf1eb4845109c75e86197f40ef9d17e5aaa70b2e9e67a154",
+      "crisplib-avr-pwm-stop/ack-pascal.hex": "5320b377b5e7bfe941d52a9fd11ccfbdde72d1f049d292304ea7088b07df1cec",
+      "crisplib-avr-pwm/ack-basic.hex": "89581d2786e60bd71d483bc8670e9b6841ed6bf1512c0ee84cb04b2dd5d79e69",
+      "crisplib-avr-pwm/ack-pascal.hex": "d3e056615c374fd81a163a3b8306c47d1e444092844296ea7638e94f9d6fcb7f",
+      "crisplib-avr-sh1106-text/ack-basic.hex": "7d6ef93f851bf6651aad4106db41d2a6019f1a9fe8b6a9a88cb4b637dee5d29d",
+      "crisplib-avr-sh1106-text/ack-pascal.hex": "5acba6691a5872c98f29b6c11858ff95b135af5df27d3c2b567578934e2a0a9c",
+      "crisplib-avr-tcs34725/ack-basic.hex": "ea2063588fce6792bcd7a4b2b5e5d20b48acddc7048b38e866ae8fd4aa2a15b2",
+      "crisplib-avr-tcs34725/pascal.hex": "f790521dc2ba42d9cfbad168df8f15b0853c3068aaf5fa12259a0c2db7e7f6f8",
+      "crisplib-avr-veml7700/ack-basic.hex": "a9525f64f64cc1ae142f7f54dc30455589123a33b25fcaf3f1f535082236e448",
+      "crisplib-avr-veml7700/pascal.hex": "ad1afaa0f726e89a08bcc63e21a9500cfda6bbf55b1ad92f1a5ea53c81ab2cf5"
+    }
+  },
   "crisplogo-mcs51-2a9b9cc": {
     "sdk": {
       "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -63,6 +105,39 @@
       "crisplib-stc89-pcf8574-stop/logo.ihx": "65127d3fa4d735e0b2a7be09bf90de74daadebe744cc14e23f1dd5f13b0aae44",
       "crisplib-stc89-servo-stop/logo.ihx": "986795d55c32fd450e393c2bb7ff4f489792a39091173baaeff6922b53cfdd6f",
       "crisplib-stc89-ssd1306-stop/logo.ihx": "de11d07d08e9a9b06c91abca7325c2d832cada78057a346b68a71211ff92db44"
+    }
+  },
+  "crisplogo-mcs51-2a9b9cc-standalone": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "18863254d8a19d89b3d3b0d43d8a512df9f1372c"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/CrispLogo",
+      "revision": "2a9b9ccd0935401f4ec0e994d11b7b19f9901b03"
+    },
+    "target": "stc89c52rc",
+    "recipes": [
+      "CrispLib/tools/build-stc89-circuit.sh"
+    ],
+    "supportTools": {
+      "sdcc": "4.2.0 #13081"
+    },
+    "images": {
+      "crisplib-stc89-button-led/logo.ihx": "8a5cdc4067c8168d132fa04540f30382e67441845e2f4a5db5c8c7dd7f475507",
+      "crisplib-stc89-gpio-input/logo.ihx": "989b7b3ccae28a16c56e52561a3a1dbd7190d70f7f84bb4ff97cdf025d32a1fc",
+      "crisplib-stc89-gpio-output/logo.ihx": "183b614974035eb03b060e5c3c162d9de2d1effeeb9c1a07ba7b3eca340a53f2",
+      "crisplib-stc89-gpio/logo.ihx": "459307b24189182f6233f2540da74597fcce3e13978e850ed66ec0b0f4c4824f",
+      "crisplib-stc89-hd44780/logo.ihx": "fdec9d5b91fa9e5d5714b0bbe7153b4dfb6698cdf74f7e2613bb7a01830cdaa3",
+      "crisplib-stc89-ina219/logo.ihx": "5a66b91aa5cca7ef20d4aec0c00e0af498c022596c14b8f2bb5bd696e505a6b5",
+      "crisplib-stc89-l293d/logo.ihx": "a29f598e1fdf5242f67767e2847d74e48d8e1bcf13e9a0179c67425c1950a685",
+      "crisplib-stc89-lcd20/logo.ihx": "5f5295664fbdffee3d90976e071cdc7b69137687aa1800cd25c993b73a1dfb35",
+      "crisplib-stc89-oled-text/logo.ihx": "98b5bde0e097c29e6104c0a85374c9df41f43aa91a83e77e0b699d796bae1c57",
+      "crisplib-stc89-pwm-stop/logo.ihx": "67a4848c214717c5af136848e6cdd48dae585d90e0898c27548bee9bb9cb8bfe",
+      "crisplib-stc89-pwm/logo.ihx": "c0634d201e8587fc2589b7168108a9228e97a425a1ca603e3e858223f066f966",
+      "crisplib-stc89-sh1106-text/logo.ihx": "f03abc6eb50ce7f3a4806718faef63ba73537040a98bdbcec0e0ed2253bbbd66",
+      "crisplib-stc89-tcs34725/logo.ihx": "8dffe8df137786724f5ad54770c06883e98aba90e33358595ced3086d13c9b9b",
+      "crisplib-stc89-veml7700/logo.ihx": "552d0b87ca7cede9c22f0a70e92cfb3d7416da10e7117ff284bdcd66fa7ef2b4"
     }
   }
 }

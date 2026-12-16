@@ -3556,3 +3556,40 @@ the gallery schematic before replacing any shipped images.
 node scripts/verify-crisplib-native-stop.mjs nano ssd1306 ack-pascal /tmp/avr-ssd1306/ack-pascal.hex
 node scripts/verify-crisplib-native-stop.mjs stc89c52rc ssd1306 logo /tmp/stc89-ssd1306/logo/ssd1306.ihx
 ```
+
+## Standalone GPIO, display, and sensor rebuilds
+
+The second native build batch uses CrispLib `1886325`, ACK `9d377c8`,
+and CrispLogo `2a9b9cc`. The [build records](../scripts/data/crisplib-native-builds.json)
+add 40 images and their SHA-256 values. Twenty-five images reproduced
+the existing bytes. Fifteen changed and were replaced after replay.
+
+Both ACK EM BASIC and ACK Pascal passed each of the 13 cards on Uno R3
+and classic Nano. The same 13 cards and the standalone L293D card passed
+with CrispLogo on STC89C52RC.
+
+| Cards | Wired checks |
+| --- | --- |
+| GPIO input, GPIO output, GPIO, button and LED, LED PWM, PWM Stop | Button transitions, LED current, PWM pulse widths, and disconnected-wire cases |
+| HD44780, LCD20, SSD1306 text, SH1106 text | Display text or framebuffer bytes and bus fault cases |
+| TCS34725, INA219, VEML7700 | Sensor values, bus traffic, and device-specific error paths |
+| STC89 L293D | Forward and reverse shaft motion, brake timing, and a final coast state |
+
+The 66 wired board-and-language replays ran with bw-board `fd54331`
+and bw-circuit-ui `dc30669`. The STC89 runs used the installed emu8052
+WASM, SHA-256 `a8bb1ae23866bdf6dc0d8b1edd922a11823f59bddb045ec577712881cd60ff95`.
+
+The new STC89 headless command also passed the standalone button and
+LED and L293D gallery schematics in the four other languages, bringing
+the two standalone cards to five consumers each. It uses two cold boots,
+injects a short contact bounce before a sustained press, and checks
+the LED current and motor phases on the loaded gallery schematic.
+The rebuilt CrispLogo images use 5,240 and 5,309 bytes of flash and
+two bytes of auxiliary RAM each. SDCC places the internal stack at
+`0x21`, with 223 bytes available according to its link report.
+
+```sh
+node scripts/verify-crisplib-stc89-standalone-gpio.mjs button-led overlay/scratch-gui/native-examples/crisplib-stc89-button-led/logo.ihx
+node scripts/verify-crisplib-stc89-standalone-gpio.mjs l293d overlay/scratch-gui/native-examples/crisplib-stc89-l293d/logo.ihx
+node scripts/verify-crisplib-display-sensor-servo.mjs nano sh1106-text overlay/scratch-gui/native-examples/crisplib-avr-sh1106-text/ack-pascal.hex
+```
