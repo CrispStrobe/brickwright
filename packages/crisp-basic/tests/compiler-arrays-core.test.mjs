@@ -42,13 +42,20 @@ test('programs without aliasing keep the plain array path', () => {
     assert.doesNotMatch(c, /#define CB_ARRAY_REFERENCES|#define CB_HAS_RAW_MEMORY|cb_raw_array_repoint\(&/);
 });
 
-test('array aliasing is refused off profile 1 and for forms outside the contract', () => {
+test('array aliasing rejects unavailable native memory and unsupported binding forms', () => {
     refuses('DIM a%(3)\nPTR(a%()) = 0\n', {target: 'native', numericProfile: 'binary64'}, 'unsupported-memory-profile', 2);
-    refuses('DIM a%(3)\nPTR(a%()) = 0\n', {target: 'wasm32-wasi'}, 'unsupported-memory-profile', 2);
-    refuses('DIM a%(3)\nPRINT ^a%()\n', {target: 'wasm32-wasi'}, 'unsupported-memory-profile', 2);
     refuses('a$ = "x"\nPTR(a$) = 0\n', {target: 'native'}, 'unsupported-raw-memory', 2);
     refuses('DIM a%(3)\nPTR(a%(1)) = 0\n', {target: 'native'}, 'unsupported-raw-memory', 2, /whole array/);
-    refuses('DIM a%(3)\nPROCp(a%())\nEND\nDEF PROCp(RETURN p%%) : ENDPROC\n', {target: 'wasm32-wasi'}, 'unsupported-array-argument', 2);
+    // Both WASM targets now support whole-array PTR rebinding and RETURN
+    // scalars through logical handles (executed in the wide-integer WASM
+    // target suite). Raw descriptor addresses, indexed PTR targets and
+    // whole arrays given to ordinary scalar parameters remain refused.
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        refuses('DIM a%(3)\nPRINT ^a%()\n', {target}, 'unsupported-memory-profile', 2, /address-of \^/);
+        refuses('DIM a%(3)\nPTR(a%(1)) = 0\n', {target}, 'unsupported-raw-memory', 2, /whole array/);
+        refuses('DIM a%(3)\nPROCp(a%())\nEND\nDEF PROCp(p%%) : ENDPROC\n',
+            {target}, 'unsupported-array-argument', 2, /whole arrays require an array parameter/);
+    }
 });
 
 async function run(t, source, sanitize) {

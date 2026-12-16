@@ -1,0 +1,695 @@
+{
+  "schemaVersion": 1,
+  "kind": "crispbasic-compiled-app-sdl-line-input-qualification-summary",
+  "date": "2026-12-14",
+  "scope": "Linux x64 SDL2 synthetic events and software display; no physical input/IME, restart or package qualification",
+  "host": {
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.24.0"
+  },
+  "display": {
+    "SDL_VIDEODRIVER": "dummy",
+    "SDL_RENDER_DRIVER": "software",
+    "SDL_AUDIODRIVER": "dummy"
+  },
+  "applicationTestCounts": {
+    "topLevel": 11,
+    "referenceSubtests": 8,
+    "total": 19,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0
+  },
+  "receipts": {
+    "application": {
+      "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/qualification.json",
+      "bytes": 826377,
+      "sha256": "eef7c04a670da39eb5e1c4c091262b29ecb77f05006bceed86310ae113081cc2"
+    },
+    "editor": {
+      "path": ".build/native-sdl-qualification/compiled-app-sdl-line-map/qualification.json",
+      "bytes": 2392,
+      "sha256": "95b08cb1b5272ca9e22f7531c7418995d17374641a9c92e16664d318d67294f8"
+    },
+    "testLog": {
+      "path": "validation/compiled-app-sdl-line-input-20261214/native-tests.log",
+      "bytes": 2779,
+      "sha256": "60b586dcec2f61961ba214b1a353ddc60b169dd26196711fed76a7aee17365f4"
+    }
+  },
+  "provider": {
+    "target": "linux-x64",
+    "profile": "bbc-aot-v1",
+    "name": "sdl2-renderer-input-v3",
+    "compiledEntry": "crispbasic_app_run_with_input",
+    "hostABI": 1,
+    "controlABI": 1,
+    "inputABI": 1,
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "runtimeVersions": {
+      "SDL2": "2.32.4",
+      "SDL2_ttf": "2.24.0"
+    },
+    "readiness": {
+      "nativeExecutable": true,
+      "nativePackage": false,
+      "desktopWindowQualified": false,
+      "resourceDelivery": false,
+      "reusableInstances": false
+    },
+    "limitations": [
+      "Development executable with system SDL dependencies; no distribution package",
+      "INPUT history, screen copy, clipboard commands, audio and resource delivery are unavailable",
+      "Physical keyboard layouts, IME composition and desktop input remain unqualified",
+      "Single invocation per process; BASIC allocations are reclaimed only by process exit",
+      "A successful build does not establish display, pixel, cancellation or desktop execution evidence"
+    ]
+  },
+  "reference": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "executableSha256": "88de13185617a0da9422059dad797a28a88aa426896a9c6e896add75af6dedf8",
+    "runtimeReceiptSha256": "f1763d8fefd54d8f742f08d800e27e2881a1dd079db67632f8da3aa665d43af5",
+    "expectedCount": 8,
+    "executedCount": 8,
+    "complete": true
+  },
+  "applicationSourceInputs": {
+    "tests/compiled-app-sdl-line-input.test.mjs": "1a280580e12b8e882738d3a3ab980085529c8776a985d54766ef9da4b8a86cdd",
+    "tests/fixtures/compiled-app-sdl-line-input-driver.c": "6b9070a862ad209f47af7a7df3a81ad1849244d0947af1fd3d62c34aa506ea1c",
+    "examples/compiler/compiled-app-line-input.bas": "74b0678d7b2c6d2160b5ac8d88d382c2c669db7e711f32053b2097e82238a8c7",
+    "examples/compiler/compiled-app-line-input.json": "326b7461b1a440a3eb459557e080f415b3f01c87edc149a4ef13d1aeefb5c395",
+    "sdl/app/line-input.c": "0ef82eb89648968c991474d4be4c3dd8c043e8c458f67f48aae91ac05e012ef3",
+    "sdl/app/line-input.h": "ab1262416ec462aadcf931f469ba6dab199fe1b68c904b75af1511c560b62924",
+    "sdl/app/renderer.c": "e607eb55242c992f2ac86a232b9b95caee5522ee8b360f18729be0d805d3b8f3",
+    "sdl/app/renderer.h": "9570da6aeaa19af184ed0d18c675653b54875591b6813e8dd1ee4325c03bf35c",
+    "sdl/app/host.c": "a3e17a3c633be86cc5f1681da7395cbbb37886cefde101a2ef2490b2461eb868",
+    "sdl/app/host.h": "5483718c6afe71df1f3c05b88718f22b11b56b39cb866e11da4de6a6ba8c9664",
+    "sdl/app/input.c": "7cd1bd87ee66f025e211b641be8e10e2fe94b89fdd08fc28c527998ebdff844c",
+    "sdl/app/input.h": "bfa555386b110778c9f70a6207b21f3dca49a00a89e0c8355dd44bd6cee3413a",
+    "src/compiler/app-host.mjs": "3150a3155011b0baf6d3b2a04bac550ad85fc683c98968d18d9fcf6cbfc3e63f",
+    "scripts/compiled-app-sdl-build.mjs": "746070aaef95d35524965202e3bd51350dba0783efedfd4d68ea3917766cf46e"
+  },
+  "editor": {
+    "scope": "Pinned osline/copkey/VDU byte-framing comparison under ASan and UBSan; no device/window execution",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "sourceInputs": [
+      {
+        "path": "src/bbcmos.c",
+        "sha256": "e5cf8f4009f0b62ffcf6370cc63947be9ebf10fa4ee5741ef7587d23ba68b406"
+      },
+      {
+        "path": "src/bbcvdu.c",
+        "sha256": "4104a4086ef65261e21bf9c2ad32d15547859dfa6d50c702ea2edd383c5cb085"
+      },
+      {
+        "path": "include/bbcsdl.h",
+        "sha256": "e8074ea35917a89f3b3c7241209d46312cd977e108b8337e32e2f83f097faa6b"
+      },
+      {
+        "path": "licence.txt",
+        "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+      }
+    ],
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "providerInputs": [
+      {
+        "path": "sdl/app/line-input.c",
+        "sha256": "0ef82eb89648968c991474d4be4c3dd8c043e8c458f67f48aae91ac05e012ef3"
+      },
+      {
+        "path": "sdl/app/line-input.h",
+        "sha256": "ab1262416ec462aadcf931f469ba6dab199fe1b68c904b75af1511c560b62924"
+      },
+      {
+        "path": "tests/compiled-app-sdl-line-map.test.mjs",
+        "sha256": "cd22dc9a9880a749869bad99427973cb168e874badf2bde30278b2622432f9a1"
+      }
+    ],
+    "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-map/run-P3hkFB",
+    "harnessSha256": "46aef73d3711509be2a32ed6a36fe644c9655849b876dde68abb9f74f37e3c24",
+    "executableSha256": "cafca2e4cc934e1ff09891afe1ef118e6d122ce1c6d75e110098aa1afb85b3f6",
+    "result": {
+      "comparisons": 12348,
+      "echoBytes": 23764168,
+      "boundedOrUnsupported": 8,
+      "ioFailures": 24
+    }
+  },
+  "shippedForm": {
+    "source": {
+      "path": "examples/compiler/compiled-app-line-input.bas",
+      "bytes": 459,
+      "sha256": "74b0678d7b2c6d2160b5ac8d88d382c2c669db7e711f32053b2097e82238a8c7"
+    },
+    "descriptor": {
+      "path": "examples/compiler/compiled-app-line-input.json",
+      "bytes": 357,
+      "sha256": "326b7461b1a440a3eb459557e080f415b3f01c87edc149a4ef13d1aeefb5c395"
+    },
+    "productionExecutable": {
+      "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/example-gfqpxd/build/app",
+      "bytes": 159072,
+      "sha256": "ae9c7a5bec03d8dec48bb1683ed030d45250e6d65a56d2b190912f99428f7f89"
+    },
+    "relocatedProductionExecutable": {
+      "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/example-gfqpxd/relocated/production-app",
+      "bytes": 159072,
+      "sha256": "ae9c7a5bec03d8dec48bb1683ed030d45250e6d65a56d2b190912f99428f7f89"
+    },
+    "executedProbeSha256": "11af284b98c99d20f6ce670b0cbbe55896c4a506297c0852f97943d65914524c",
+    "completedFields": {
+      "name": "Chris",
+      "count": 3,
+      "caption": "Native form",
+      "finalGetByte": 88
+    },
+    "points": [
+      {
+        "x": 130,
+        "y": 400,
+        "colour": 2
+      },
+      {
+        "x": 260,
+        "y": 400,
+        "colour": 2
+      },
+      {
+        "x": 390,
+        "y": 400,
+        "colour": 2
+      },
+      {
+        "x": 520,
+        "y": 400,
+        "colour": 0
+      }
+    ],
+    "emptyPathDirectory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/example-gfqpxd/no commands",
+    "emptyPathEntries": [],
+    "normalExitStatus": 0,
+    "productionCloseProcessStatus": 130,
+    "productionCloseEntryStatus": -3,
+    "workerJoinedBeforeRendererShutdown": true,
+    "normalVduSha256": "ca170ae81ea46ccd85f99bba4ada7c2e4b781fb5e330aafc0836f3c408ffbbc7",
+    "normalVduBytes": 637
+  },
+  "cases": [
+    {
+      "name": "INPUT parses shared numeric and quoted fields, preserves prompts and leaves later GET bytes queued",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/fields-mKTCvu",
+      "sourceSha256": "c80024a59b08944d44cd6992e5ca7491a8178ed3910b54bb39d30f1d42c1fed5",
+      "productionExecutableSha256": "ef2f01c2ae6720b8aaf2f3fef27204fa8195138fbf0b54cdebf44e6fe22077c7",
+      "executedExecutableSha256": "56c4d2bacd36057c9062bb278fa6776bd77be1f3df50225255103a7ba6416790",
+      "testHook": true,
+      "sanitized": false,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/fields-mKTCvu/build/build-receipt.json",
+        "bytes": 50702,
+        "sha256": "5c8927dc4998c042343aae6749d79c006c98aba6b84d436454cb60fc9419a6fd"
+      },
+      "runs": [
+        {
+          "scenario": "fields",
+          "status": 0,
+          "testHook": true,
+          "executableSha256": "56c4d2bacd36057c9062bb278fa6776bd77be1f3df50225255103a7ba6416790",
+          "vduBytes": 583,
+          "vduSha256": "0cc0babed96829fc3a52171182009cca02b836f088177efb95f1a8ac78f6969b",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/fields-mKTCvu/fields.requests.jsonl",
+            "bytes": 2300,
+            "sha256": "bbfa695b9fcac35db5e63304dd6fdff73ffe33b1c699cef2cb8a2bc0aef4fc87"
+          },
+          "requestCount": 28,
+          "readResultCount": 26,
+          "nonzeroStatuses": []
+        }
+      ],
+      "reference": {
+        "executed": true,
+        "input": "matching SDL events",
+        "sourceSha256": "46e1f1d1f51121f17a770bc2c0cd5d43f876e5a0169524536a02b8dc6031f14b",
+        "inputSha256": null,
+        "vduSha256": "0cc0babed96829fc3a52171182009cca02b836f088177efb95f1a8ac78f6969b"
+      }
+    },
+    {
+      "name": "editable INPUT LINE matches the pinned insertion, deletion, cursor and Ctrl-U behavior",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/edits-hvSKtW",
+      "sourceSha256": "3f9777d2ed038236779eca3660ddcce7942fe93a6a55ca00a7b390abbb99cad7",
+      "productionExecutableSha256": "305aa78c95739db1c9cad4f92a067de16bd8e5f6214ee70008db7065b0c032f3",
+      "executedExecutableSha256": "c5d7417451d2dff13f19aba81d1cee2755e37615e581f6bd61e4c89603d61f11",
+      "testHook": true,
+      "sanitized": false,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/edits-hvSKtW/build/build-receipt.json",
+        "bytes": 50617,
+        "sha256": "4632ca0c87be5bc0f3078a662449fd745f4f10a1b3829e730b7c0fa13367c5d4"
+      },
+      "runs": [
+        {
+          "scenario": "edits",
+          "status": 0,
+          "testHook": true,
+          "executableSha256": "c5d7417451d2dff13f19aba81d1cee2755e37615e581f6bd61e4c89603d61f11",
+          "vduBytes": 1056,
+          "vduSha256": "21c8dce11e6d57dc5bf55e7ed8595795b94a050866549eba8c0692b416ea36a7",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/edits-hvSKtW/edits.requests.jsonl",
+            "bytes": 1392,
+            "sha256": "910c4554353ed8ba11558aa17e2c540c831ca57faf7aa9aac426546e1c49626b"
+          },
+          "requestCount": 17,
+          "readResultCount": 17,
+          "nonzeroStatuses": []
+        }
+      ],
+      "reference": {
+        "executed": true,
+        "input": "matching SDL events",
+        "sourceSha256": "5897d0a7dc41d00eb1316f455cb589758084e14ec44564621176c48b65f4ce24",
+        "inputSha256": null,
+        "vduSha256": "21c8dce11e6d57dc5bf55e7ed8595795b94a050866549eba8c0692b416ea36a7"
+      }
+    },
+    {
+      "name": "line input ignores LF, commits each Enter once and preserves empty lines and subsequent GET",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/termination-L6WtVS",
+      "sourceSha256": "c1da40209341ad0b3a9ca4e81020424bdbcc78a3affa14598f658c8047b3c7ca",
+      "productionExecutableSha256": "1e0896be11a828f687de76d81748522a27d3dceb0c2a258da004482d9025ee0c",
+      "executedExecutableSha256": "f6400ba8ac7f7c31e22727924f0d74428f01f51cf43bc4679d851de5e67dae27",
+      "testHook": true,
+      "sanitized": false,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/termination-L6WtVS/build/build-receipt.json",
+        "bytes": 51122,
+        "sha256": "33bfecd0d30ef3f79e7612dadfda3f4e6bdd09bc3b0e349fe369fdb267c4a55c"
+      },
+      "runs": [
+        {
+          "scenario": "termination",
+          "status": 0,
+          "testHook": true,
+          "executableSha256": "f6400ba8ac7f7c31e22727924f0d74428f01f51cf43bc4679d851de5e67dae27",
+          "vduBytes": 331,
+          "vduSha256": "64dba91da9282240e438184c3fd8b8aebe2e507b677539e88a626e6d5c48178b",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/termination-L6WtVS/termination.requests.jsonl",
+            "bytes": 1312,
+            "sha256": "cf45fc78d88b88aecce87735697e0bb6b49b0a6514c9ed30a01cbf224eecce76"
+          },
+          "requestCount": 16,
+          "readResultCount": 14,
+          "nonzeroStatuses": []
+        }
+      ],
+      "reference": {
+        "executed": true,
+        "input": "matching SDL events",
+        "sourceSha256": "76d14da2807c1da0795642e459fe671036281d9798494d498fa792bf86fb8d20",
+        "inputSha256": null,
+        "vduSha256": "64dba91da9282240e438184c3fd8b8aebe2e507b677539e88a626e6d5c48178b"
+      }
+    },
+    {
+      "name": "Insert toggles overtype and insertion using renderer state and matches the pinned editor",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/overtype-40UE1i",
+      "sourceSha256": "a4b7b3ebe6066f100cb7f45af488165bee66a06130fb57b0d115d8223c88ec4d",
+      "productionExecutableSha256": "081f73b69a4a1f86e6cab374df59f6b9b124c40d2e7ac180a8d9b2c49f4874e1",
+      "executedExecutableSha256": "034a74d4d57862ae0960a9339a0696f405e7f0ffa0adc2509dd8dfca66193537",
+      "testHook": true,
+      "sanitized": false,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/overtype-40UE1i/build/build-receipt.json",
+        "bytes": 50869,
+        "sha256": "54bde4750b15f9e9902e2ca41bdad565855d75a69bda3af022e9a5370e71ac06"
+      },
+      "runs": [
+        {
+          "scenario": "overtype",
+          "status": 0,
+          "testHook": true,
+          "executableSha256": "034a74d4d57862ae0960a9339a0696f405e7f0ffa0adc2509dd8dfca66193537",
+          "vduBytes": 342,
+          "vduSha256": "c1b8ed5df4d6bdf974948a7cc90632fd5ff12eee200b2e8d535d06f18c00191a",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/overtype-40UE1i/overtype.requests.jsonl",
+            "bytes": 650,
+            "sha256": "ff58f951faef9bfec774a2cd969e4fa8d7b105b1d5c3a830053bc0746eded194"
+          },
+          "requestCount": 8,
+          "readResultCount": 8,
+          "nonzeroStatuses": []
+        }
+      ],
+      "reference": {
+        "executed": true,
+        "input": "matching SDL events",
+        "sourceSha256": "5f5d2aa09094bb257b4483af86bb5d21283f0aef0aecf90a816624f3d2d1fdd1",
+        "inputSha256": null,
+        "vduSha256": "c1b8ed5df4d6bdf974948a7cc90632fd5ff12eee200b2e8d535d06f18c00191a"
+      }
+    },
+    {
+      "name": "UTF-8 cursor and deletion operate on characters while compiled INPUT retains exact bytes",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/utf8-uQ9Boy",
+      "sourceSha256": "12a331672240e78748de9a1f9661841b8fd34c192a6a49f64c7c9bc9b6fc33c4",
+      "productionExecutableSha256": "6eb5e5c5942256fc1b5840d2f78fe11675a09642f6b76d8c7e4b9fc941cc5123",
+      "executedExecutableSha256": "18cb4b45723d1afaa559257fa0bbfff24e330ac3c692539131778433c1a47dbe",
+      "testHook": true,
+      "sanitized": false,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/utf8-uQ9Boy/build/build-receipt.json",
+        "bytes": 50534,
+        "sha256": "12774a13b7868fbc43d39aedd588761384111336f2ae4a4b59cd8da0278cefe1"
+      },
+      "runs": [
+        {
+          "scenario": "utf8",
+          "status": 0,
+          "testHook": true,
+          "executableSha256": "18cb4b45723d1afaa559257fa0bbfff24e330ac3c692539131778433c1a47dbe",
+          "vduBytes": 237,
+          "vduSha256": "9511994eb041dd7583ae578f4afc3eb6fc936f2aea32c27e975b44e0dd55708d",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/utf8-uQ9Boy/utf8.requests.jsonl",
+            "bytes": 407,
+            "sha256": "131495718e50b39cf8b2ff69a5d7d5e7d71968316fafb033ee9259cab22b6792"
+          },
+          "requestCount": 5,
+          "readResultCount": 5,
+          "nonzeroStatuses": []
+        }
+      ],
+      "reference": {
+        "executed": true,
+        "input": "matching SDL events",
+        "sourceSha256": "5a1411bede29aed67c7faa8b22f9568ba26413621e2d86bddfc5902eb3e2acf0",
+        "inputSha256": null,
+        "vduSha256": "9511994eb041dd7583ae578f4afc3eb6fc936f2aea32c27e975b44e0dd55708d"
+      }
+    },
+    {
+      "name": "the 255-byte line bound ignores end overflow and preserves pinned insertion at a full line",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/limit-CySurM",
+      "sourceSha256": "6e1be9acbdd2f022eef16557bac83b03ab88ae0163653bd95f03d959cc46dd4c",
+      "productionExecutableSha256": "cde58665fd832c08a0ceb4370e16e36c12b696927abedf0b6ad1836d92f6ba9b",
+      "executedExecutableSha256": "588dbd5bb45d0d8886f08480df74ad527c609c4d6b28fb42385c9efe862ff209",
+      "testHook": true,
+      "sanitized": true,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/limit-CySurM/build/build-receipt.json",
+        "bytes": 52914,
+        "sha256": "2befd083d5121909a0f1a09bdbe95d2f0756993eeccc81b0cf063a1e4f8cf073"
+      },
+      "runs": [
+        {
+          "scenario": "limit",
+          "status": 0,
+          "testHook": true,
+          "executableSha256": "588dbd5bb45d0d8886f08480df74ad527c609c4d6b28fb42385c9efe862ff209",
+          "vduBytes": 7006,
+          "vduSha256": "f9f0d0667ed67f15cb14136e56b57e81fd0fa8e156810bb89a4deb917eba60f5",
+          "workerJoined": true,
+          "stderrSha256": "d0286ce504de6ac8fa9a3db869efd12b0363f7dd0986884e725bceed302a1571",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/limit-CySurM/limit.requests.jsonl",
+            "bytes": 21479,
+            "sha256": "65a267eb15d6ec170fb5694f802f09eac75bf5451f37cc9e26fc8ab5c4561a52"
+          },
+          "requestCount": 257,
+          "readResultCount": 256,
+          "nonzeroStatuses": []
+        }
+      ],
+      "reference": {
+        "executed": true,
+        "input": "binary EXEC script",
+        "sourceSha256": "22cd7f0289fe2f23df5e58ab74f57c50119d88424942aaeac825d4442a4cd9b4",
+        "inputSha256": "dd30e1bd0b9a84cbbcd67495af3215fad2baf181cbfb744f075dc73745fd7e79",
+        "vduSha256": "f9f0d0667ed67f15cb14136e56b57e81fd0fa8e156810bb89a4deb917eba60f5"
+      }
+    },
+    {
+      "name": "Escape abandons a partially edited line, flushes stale input and permits fresh input in the BASIC handler",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/escape-MDDNjZ",
+      "sourceSha256": "735a1da2c57e1bf5cf729aed9be426d2f144493b8df58a4ae589c5c60b47cb87",
+      "productionExecutableSha256": "ef3dd237daebc89be03214633c83b50d8da799acc552a235ea499bb27028cb9a",
+      "executedExecutableSha256": "4c1e3c953c81c5cc7d9009b4499550185372eceefce2a1f84e4d3e67c11a149a",
+      "testHook": true,
+      "sanitized": true,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/escape-MDDNjZ/build/build-receipt.json",
+        "bytes": 52999,
+        "sha256": "53b9fe1c3ccd7bec6abd1650af9e3d2050ab437ab40810eafbfb8f77310ba965"
+      },
+      "runs": [
+        {
+          "scenario": "escape",
+          "status": 0,
+          "testHook": true,
+          "executableSha256": "4c1e3c953c81c5cc7d9009b4499550185372eceefce2a1f84e4d3e67c11a149a",
+          "vduBytes": 278,
+          "vduSha256": "97ec3a14430943511c554a9741cab5eed00378af1737f840e71463524439b0ba",
+          "workerJoined": true,
+          "stderrSha256": "8bdc74255f563e60321ebbeaaa7f5fc227f6b9a9a4ce1042bb317e4b8c355899",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/escape-MDDNjZ/escape.requests.jsonl",
+            "bytes": 813,
+            "sha256": "65c530f291fff58b0884813a3c95bf42be05d076cf75d79e09aca3bfb999c636"
+          },
+          "requestCount": 10,
+          "readResultCount": 6,
+          "nonzeroStatuses": [
+            {
+              "sequence": 1,
+              "operation": -1,
+              "status": 17,
+              "results": []
+            }
+          ]
+        }
+      ],
+      "reference": {
+        "executed": true,
+        "input": "SDL timer and recovery events",
+        "sourceSha256": "c53d4489be1a26480f18036bd45523826b2071faabdbb60e663673a867abc91f",
+        "inputSha256": null,
+        "vduSha256": "97ec3a14430943511c554a9741cab5eed00378af1737f840e71463524439b0ba"
+      },
+      "referenceHelperSha256": "8189ddfcd66bd1e5a1cb465a4de571b306130b37eb79f03ea8732ec08f097423"
+    },
+    {
+      "name": "unhandled Escape during INPUT exits with BASIC failure after joining the worker",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/unhandled-4K7s73",
+      "sourceSha256": "1682b9a4be097aa577a29d63a3f91694e582b5dbd0a2688238435c509dcd1d4d",
+      "productionExecutableSha256": "c2aa85e3d7f7f922d0455b27f7bc5282abf9e23c7172be2f981e669226269d4f",
+      "executedExecutableSha256": "bfa73b017cb84a41caecc07bc408167dbcb43a89f1183c7c9df66d6f2cd39ac7",
+      "testHook": true,
+      "sanitized": false,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/unhandled-4K7s73/build/build-receipt.json",
+        "bytes": 50953,
+        "sha256": "d1c613764b8976d805f8cce2f929d20731015b81434e9e1b6e45aea812e06937"
+      },
+      "runs": [
+        {
+          "scenario": "escape",
+          "status": 1,
+          "testHook": true,
+          "executableSha256": "bfa73b017cb84a41caecc07bc408167dbcb43a89f1183c7c9df66d6f2cd39ac7",
+          "vduBytes": 147,
+          "vduSha256": "60520ca3f76009e7168408c30b99c57ac83dbdab89866cd58a82e81e4ab2cb58",
+          "workerJoined": true,
+          "stderrSha256": "40ad635ef1a85bb370614292b425b66e3105d1020889626d3c29044eac51aa28",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/unhandled-4K7s73/escape.requests.jsonl",
+            "bytes": 80,
+            "sha256": "4bc2a7a057e1e76856d0957c938ab182d40969066799d88331416768080938f5"
+          },
+          "requestCount": 1,
+          "readResultCount": 0,
+          "nonzeroStatuses": [
+            {
+              "sequence": 1,
+              "operation": -1,
+              "status": 17,
+              "results": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "window close cancels active INPUT without committing a partial line or entering BASIC error recovery",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/close-FTznkP",
+      "sourceSha256": "9fb9604995cdf7c4d6ea02b73ce5d49c0412033aa2ae2bbe5ef0007bdb47285b",
+      "productionExecutableSha256": "e0fcda9ea4f834255a75943bb71e2eb470be5c082791b2c2579e1e788c7cc232",
+      "executedExecutableSha256": "9089c3bc7a2ea6a64a17a40b4ccc777f31d24532adf2e4424210659dda2d51eb",
+      "testHook": true,
+      "sanitized": true,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/close-FTznkP/build/build-receipt.json",
+        "bytes": 52914,
+        "sha256": "3411438ec7123285af3ab6c7416fb3228580c031d95459d2fd81f509a062b7ce"
+      },
+      "runs": [
+        {
+          "scenario": "close",
+          "status": 130,
+          "testHook": true,
+          "executableSha256": "9089c3bc7a2ea6a64a17a40b4ccc777f31d24532adf2e4424210659dda2d51eb",
+          "vduBytes": 215,
+          "vduSha256": "3aced817d9531f1fcb9c7038bc9871e0ad6fef353f178a66a565420fc44590bf",
+          "workerJoined": true,
+          "stderrSha256": "73347861a0fca02c81cce0b13de0b3ab5e1ce03cc819f2ad84b7ebba42fe6fbe",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/close-FTznkP/close.requests.jsonl",
+            "bytes": 80,
+            "sha256": "ed10c3b7771b6275417d92f04ea983fc207435e22284f3c4362dfcd2d13c5ee0"
+          },
+          "requestCount": 1,
+          "readResultCount": 0,
+          "nonzeroStatuses": [
+            {
+              "sequence": 1,
+              "operation": -1,
+              "status": -3,
+              "results": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the shipped form descriptor completes with edited fields and its production executable relocates and closes at INPUT",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/example-gfqpxd",
+      "sourceSha256": "74b0678d7b2c6d2160b5ac8d88d382c2c669db7e711f32053b2097e82238a8c7",
+      "productionExecutableSha256": "ae9c7a5bec03d8dec48bb1683ed030d45250e6d65a56d2b190912f99428f7f89",
+      "executedExecutableSha256": "11af284b98c99d20f6ce670b0cbbe55896c4a506297c0852f97943d65914524c",
+      "testHook": true,
+      "sanitized": false,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/example-gfqpxd/build/build-receipt.json",
+        "bytes": 50802,
+        "sha256": "e86301772fc9e43686ae0d9961564ac8519daf9c550cc40e9ede4d98119c8a04"
+      },
+      "runs": [
+        {
+          "scenario": "form",
+          "status": 0,
+          "testHook": true,
+          "executableSha256": "11af284b98c99d20f6ce670b0cbbe55896c4a506297c0852f97943d65914524c",
+          "vduBytes": 637,
+          "vduSha256": "ca170ae81ea46ccd85f99bba4ada7c2e4b781fb5e330aafc0836f3c408ffbbc7",
+          "workerJoined": true,
+          "stderrSha256": "5b53a2f499db6e79f8cea2e0c345390038c1dd0b84d6adbe4c482f2015dac9c6",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/example-gfqpxd/form.requests.jsonl",
+            "bytes": 1805,
+            "sha256": "0012a342aa8fa947351f77045d85a4ca181c99d88f7d36c736422c517e221df6"
+          },
+          "requestCount": 22,
+          "readResultCount": 20,
+          "nonzeroStatuses": []
+        },
+        {
+          "scenario": "close-production",
+          "status": 130,
+          "testHook": false,
+          "executableSha256": "ae9c7a5bec03d8dec48bb1683ed030d45250e6d65a56d2b190912f99428f7f89",
+          "vduBytes": 69,
+          "vduSha256": "b35056cd95c0e56fef3ad6e7c090ee32e2f53a157113d517cb1cc3936193bcaf",
+          "workerJoined": true,
+          "stderrSha256": "0fe6c28c8608e677f3a58bf0b6966355ec741ce07b707f5ec5cad316c22c221d",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/example-gfqpxd/close-production.requests.jsonl",
+            "bytes": 79,
+            "sha256": "d2ca8d5991399fd97aec4372f4c47527d7f9eba83324215f0b318e3e366a0cfe"
+          },
+          "requestCount": 1,
+          "readResultCount": 0,
+          "nonzeroStatuses": [
+            {
+              "sequence": 1,
+              "operation": -1,
+              "status": -3,
+              "results": []
+            }
+          ]
+        }
+      ],
+      "reference": {
+        "executed": true,
+        "input": "matching SDL events",
+        "sourceSha256": "067791df26facecf90f1d21a7880fa43266d5af727e5ea4f512e9c2ecbc3d37d",
+        "inputSha256": null,
+        "vduSha256": "ca170ae81ea46ccd85f99bba4ada7c2e4b781fb5e330aafc0836f3c408ffbbc7"
+      }
+    },
+    {
+      "name": "unsupported screen-copy input stops the provider explicitly without BASIC recovery or interpreter fallback",
+      "status": "passed",
+      "directory": ".build/native-sdl-qualification/compiled-app-sdl-line-input/unsupported-rCs2e8",
+      "sourceSha256": "88e6e5306785a4227e0fbbd4e11e05ec6f3cda6a8612584b183fb0c668763c64",
+      "productionExecutableSha256": "98ea719ce90d369ef70aaee113bba38999c7460f7c69a979f8ca6954c404c1f2",
+      "executedExecutableSha256": "94060bd9659ce51b78482c600de80b8e0f8de68107b38a53efa1de46595620ff",
+      "testHook": true,
+      "sanitized": false,
+      "buildReceipt": {
+        "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/unsupported-rCs2e8/build/build-receipt.json",
+        "bytes": 51121,
+        "sha256": "c022f5c9e4ba2b974f2d16a79e777d7a628f87988d7714e9209af935b0045be0"
+      },
+      "runs": [
+        {
+          "scenario": "unsupported",
+          "status": 70,
+          "testHook": true,
+          "executableSha256": "94060bd9659ce51b78482c600de80b8e0f8de68107b38a53efa1de46595620ff",
+          "vduBytes": 0,
+          "vduSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "workerJoined": true,
+          "stderrSha256": "50f83ec5de543e69a6e9f637fa7dc10c536b7ef053b1d7e1427bdabfa845c84a",
+          "requestTrace": {
+            "path": ".build/native-sdl-qualification/compiled-app-sdl-line-input/unsupported-rCs2e8/unsupported.requests.jsonl",
+            "bytes": 79,
+            "sha256": "0480dd9a2381d46705d5014b8e5d4ec79f8c6e9c8fe085e9f9ac1c0b0f290151"
+          },
+          "requestCount": 1,
+          "readResultCount": 0,
+          "nonzeroStatuses": [
+            {
+              "sequence": 1,
+              "operation": -1,
+              "status": 255,
+              "results": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

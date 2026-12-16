@@ -287,6 +287,50 @@ can be removed without rebooting, and the guest sees an empty drive.
 Reset cancels unfinished floppy I/O and keeps the current media.
 [Floppy eject and reset usage](https://github.com/CrispStrobe/bw-board/blob/b40a384387bca8a984d7028c953c13befc0907c4/packages/pc-emulator/README.md#browser-player)
 
+Version 0.13 adds **Write-protect floppy** to the boot form and **Change
+floppy** controls. The guest sees a write-protected disk for the selected
+mount, including after reset. The standalone CLI exposes the same option
+as `--floppy-read-only`.
+[Floppy write-protection usage](https://github.com/CrispStrobe/bw-board/blob/4d8334253ac4f3b15e3adb5c4c894684ecad23ba/packages/pc-emulator/README.md#browser-player)
+
+Version 0.14 adds **New FAT12 floppy** under **Change floppy**. Pick a
+capacity of 360, 1200 or 1440 KiB to mount an empty DOS data disk. Use
+**Save floppy** to export it. The CLI accepts `--blank-floppy KIB`.
+[Blank floppy usage](https://github.com/CrispStrobe/bw-board/blob/4ecd5bb8a93c2d10c119746834cb5b9d339f7d0d/packages/pc-emulator/README.md#browser-player)
+
+Version 0.15 adds **Files for new floppy**. Pick local files with DOS
+8.3 names before creating the FAT12 disk. The guest sees them in the root
+directory under uppercase names. The CLI accepts repeatable
+`--floppy-file FILE` with `--blank-floppy KIB`.
+[Floppy file import usage](https://github.com/CrispStrobe/bw-board/blob/93448110214583fe8d55d24ecdab5863c11fd814/packages/pc-emulator/README.md#browser-player)
+
+Version 0.16 adds **Browse files** and **Download file** in **Change
+floppy**. The player reads the idle FAT12 disk into a snapshot and lets you
+download individual root files with ASCII DOS short names. Browse again
+after the guest saves to see the new contents.
+[Floppy file download usage](https://github.com/CrispStrobe/bw-board/blob/90858748de18963b3e6d1e3d89fffbf08bce9185/packages/pc-emulator/README.md#browser-player)
+
+Version 0.17 protects guest floppy writes during disk changes and new
+boots. Use **Save floppy** to download the current revision or select
+**Allow discarding unsaved floppy writes** before changing disks. The
+permission applies to the displayed revision.
+[Floppy write guard usage](https://github.com/CrispStrobe/bw-board/blob/1c1fef6e5a097ef41b48d97cd31f41988bfc82f3/packages/pc-emulator/README.md#browser-player)
+
+Version 0.18 protects pending or unsaved ATA hard-disk writes when
+starting another guest. Finish the guest's disk activity and use
+**Save hard disk**, or explicitly allow the hard-disk writes to be discarded.
+[Hard-disk write guard usage](https://github.com/CrispStrobe/bw-board/blob/7534ad01d5f3d2921ef8f8309b3a376754817096/packages/pc-emulator/README.md#browser-player)
+
+Version 0.19 keeps the current guest until a replacement Worker starts.
+A failed setup restores the guest's run or pause state and retains its
+console and mounted media.
+[Replacement boot behavior](https://github.com/CrispStrobe/bw-board/blob/6c7d630f8e89f559166fb9d60da6c23ce8463c47/packages/pc-emulator/README.md#browser-player)
+
+Version 0.20 adds **Cancel boot** while the player reads boot media or
+starts the replacement Worker. The current guest returns to its prior
+run or pause state.
+[Boot cancellation usage](https://github.com/CrispStrobe/bw-board/blob/6fbc0250a4b8d52dcad7facbe33f8d73627a45a2/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions

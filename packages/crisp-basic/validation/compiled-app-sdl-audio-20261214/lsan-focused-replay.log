@@ -1,0 +1,11 @@
+✔ compiled debug session supports breakpoints, step, next, stepOut, inspect, and clean exit under ASan/UBSan (844.820194ms)
+✔ EVAL under ASan and UBSan: the tokeniser and evaluator stay inside their buffers (5336.293006ms)
+✔ *LOWERCASE under ASan and UBSan: EVAL tokenising, READ and VAL stay inside their buffers (7208.55785ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13887.324526

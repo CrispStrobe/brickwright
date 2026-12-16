@@ -11,15 +11,17 @@ import {parseArgs} from 'node:util';
 import {decodeInterpreterSource} from '../src/detokenize.mjs';
 import {prepareSource, SourceError} from '../src/source.mjs';
 import {compileSource, CompileError} from '../src/compiler/index.mjs';
+import {compileTokenizedSource} from '../src/tokenized-compile.mjs';
 import {listCompilerTargets} from '../src/compiler-target-catalog.mjs';
 import {loadLockedLibraries} from '../src/library-lock.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const {values} = parseArgs({options: {upstream: {type: 'string'}, help: {type: 'boolean'}}});
+const {values} = parseArgs({options: {upstream: {type: 'string'}, 'browser-file-io': {type: 'boolean'}, help: {type: 'boolean'}}});
 if (values.help) {
-    console.log('Usage: node scripts/audit-ide.mjs [--upstream BBCSDL_CHECKOUT]\n' +
+    console.log('Usage: node scripts/audit-ide.mjs [--upstream BBCSDL_CHECKOUT] [--browser-file-io]\n' +
         'Read the exact locked IDE blobs, prepare interpreter input, and attempt C generation\n' +
         'for every catalog target plus native binary64. JSON goes to stdout.\n' +
+        '--browser-file-io enables the existing virtual file I/O profile on both WASM targets.\n' +
         'A completed audit may contain compiler refusals; it does not build or run an IDE.\n' +
         'Default checkout: CRISP_BASIC_UPSTREAM or .build/BBCSDL (created by build:sdl:native).');
 } else {
@@ -42,7 +44,9 @@ if (values.help) {
         column: error.column, ...(error.basicLine !== undefined ? {basicLine: error.basicLine} : {})});
     const targets = listCompilerTargets();
     const routes = targets.map(target => ({target: target.id, numericProfile: target.numericProfile,
-        ...(target.id === 'native' ? {allowFileIO: true, allowNativeGraphics: true} : {})}));
+        ...(target.id === 'native' ? {allowFileIO: true, allowNativeGraphics: true} : {}),
+        ...(values['browser-file-io'] && ['wasm32-wasi', 'wasm32-brickwright'].includes(target.id) ?
+            {allowFileIO: true} : {})}));
     routes.push({target: 'native', numericProfile: 'binary64', allowFileIO: true, allowNativeGraphics: true});
     const programs = lock.bbcSDL.files.map(file => {
         const bytes = git(['show', lock.bbcSDL.commit + ':' + file.path]);
@@ -60,7 +64,9 @@ if (values.help) {
         }
         const compilation = routes.map(options => {
             try {
-                const result = compileSource(source, {...options, filename: file.path, libraries});
+                const browser = ['wasm32-wasi', 'wasm32-brickwright'].includes(options.target);
+                const result = browser ? compileTokenizedSource(bytes, {...options, filename: file.path, libraries})
+                    : compileSource(source, {...options, filename: file.path, libraries});
                 return {...options, status: 'emitted-c', cBytes: Buffer.byteLength(result.c), cSha256: sha256(result.c),
                     ...(result.metadata.libraries ? {libraries: result.metadata.libraries} : {})};
             } catch (error) {
@@ -71,7 +77,8 @@ if (values.help) {
         return {...file, decodedUtf8Sha256: sha256(source), preparation, compilation};
     });
     const sourcePaths = ['scripts/audit-ide.mjs', 'ide/upstream.lock.json', 'ide/libraries.lock.json', 'sdl/upstream.lock.json',
-        'src/source.mjs', 'src/file-source.mjs', 'src/detokenize.mjs', 'src/compiler-target-catalog.mjs', 'src/library-lock.mjs'];
+        'src/source.mjs', 'src/file-source.mjs', 'src/detokenize.mjs', 'src/compiler-target-catalog.mjs',
+        'src/graphics-protocol.mjs', 'src/library-lock.mjs', 'src/tokenized-compile.mjs'];
     function compilerInputs(directory) {
         for (const entry of readdirSync(directory, {withFileTypes: true})) {
             const path = join(directory, entry.name);

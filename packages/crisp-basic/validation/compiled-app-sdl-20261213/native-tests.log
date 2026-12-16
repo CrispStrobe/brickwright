@@ -1,0 +1,32 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.11 test:compiled-app:sdl
+> node --test --test-concurrency=1 tests/compiled-app-sdl-fonts.test.mjs tests/compiled-app-sdl-build.test.mjs tests/compiled-app-sdl.test.mjs
+
+✔ renderer/readback admission accepts graphics and clock but refuses unimplemented services (28.211519ms)
+✔ renderer/readback admission refuses resources until package delivery is implemented (1.298735ms)
+✔ pkg-config flags preserve spaces and metacharacters as literal argument bytes (0.851699ms)
+✔ font data uses exact little-endian canonical words and ignores comments only (1.795946ms)
+✔ font extraction refuses altered data, count, markers, widths and NASM expressions (0.874002ms)
+✔ font C extraction requires original notices before considering the tables (0.226116ms)
+▶ compiled SDL app preserves ordered readback, exact pixels and its separate ELF linkage
+  ✔ matches the actual pinned BBCSDL interpreter (222.275712ms)
+✔ compiled SDL app preserves ordered readback, exact pixels and its separate ELF linkage (7317.649122ms)
+▶ compiled SDL text queries preserve binary strings, decoder state and mode changes
+  ✔ matches the actual pinned BBCSDL interpreter (223.356813ms)
+✔ compiled SDL text queries preserve binary strings, decoder state and mode changes (7243.634556ms)
+▶ compiled SDL keeps deferred bottom-right wrap ordered across graphics and cursor queries
+  ✔ matches the actual pinned BBCSDL interpreter (206.445678ms)
+✔ compiled SDL keeps deferred bottom-right wrap ordered across graphics and cursor queries (6109.373228ms)
+✔ SDL_QUIT cancels a compute-only compiled loop and joins its worker (6227.636998ms)
+✔ SDL_QUIT wakes pending readback before worker join and renderer destruction (6743.653643ms)
+✔ AddressSanitizer checks renderer lifetime after completion and both SDL_QUIT paths (24656.804746ms)
+✔ missing tools leave no runnable output and existing output stays intact (12.62518ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58724.650618

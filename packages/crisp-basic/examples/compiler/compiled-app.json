@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "org.crispbasic.graphics",
+  "name": "Compiled graphics example",
+  "entry": "interactive-readback.bas",
+  "profile": "bbc-aot-v1",
+  "target": "linux-x64",
+  "numericProfile": "binary64",
+  "encoding": "latin1",
+  "capabilities": ["bbc.vdu"],
+  "resources": [],
+  "build": {"optimization": "2"}
+}

@@ -43,6 +43,31 @@ compatibility and acknowledge the original implementation. The upstream README
 states that its permission to use the BBC BASIC name is not transferable to a
 derived or forked work. No endorsement by the BBC or upstream author is claimed.
 
+## Compiled SDL renderer development host
+
+The [compiled SDL development builder](docs/compiled-app-sdl.md) selects the
+pinned BBCSDL VDU/teletext, flood-fill and SDL graphics/rotozoom sources from
+`sdl/upstream.lock.json`. It applies the existing Linux renderer patches and
+extracts only the two built-in bitmap font tables, with canonical digest
+checks. The interpreter core and its combined assembly data object are not
+linked on this route. Font data and upstream sources retain their original
+notices; the new adapter identifies its adaptations of BBCSDL framing,
+readback and initialization and carries the complete Zlib notice alongside
+the BSD-3-Clause license of the original integration code.
+
+The builder copies the original selected sources and BBCSDL/CrispBASIC
+licenses into `notices/`, along with the development machine's SDL2 and
+SDL2_ttf notices. `bbcmos.c` and `bbcsdl.c` are reference-only inputs for the
+adapter and are recorded separately from compiled upstream sources.
+The build receipt records whether the embedded `stb_image` and `dr_mp3`
+implementations survive section garbage collection; their original notices
+remain preserved either way.
+
+The development executable uses system SDL libraries. It inventories the
+actual resolved shared-library closure and hashes, but does not redistribute
+those libraries or qualify a package. Future package delivery must inventory
+and meet the terms of every redistributed dependency and platform component.
+
 ## Optional SDLIDE resource stage
 
 `npm run stage:ide` reads the exact resources recorded in

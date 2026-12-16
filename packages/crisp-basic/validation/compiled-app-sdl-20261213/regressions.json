@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "51c4dba870bddcb1c9a1df328037167425d8848f",
+  "sourceTree": "94e6c8a0c993b6541b9273c2197d577bb8bd4ede",
+  "date": "2026-12-13",
+  "runs": [
+    {
+      "name": "source",
+      "command": "All files from package.json scripts.test; node --max-old-space-size=512 --test --test-reporter=tap --test-concurrency=1",
+      "total": 879,
+      "passed": 875,
+      "failed": 0,
+      "skipped": 4,
+      "completeLogSha256": "337d85478490997a0d608eb9ebb5d41ae83d59e45cb06e4db257ca9386d6d25b"
+    },
+    {
+      "name": "direct-native-app",
+      "command": "npm run test:compiled-app:native",
+      "total": 52,
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0,
+      "completeLogSha256": "45470dab48e28ac89822cf536f96c3e0c8dcb2e86d3f43bbc6507083dce76689"
+    },
+    {
+      "name": "workflow-contracts",
+      "command": "node --test .github/tests/*.test.mjs",
+      "total": 122,
+      "passed": 122,
+      "failed": 0,
+      "skipped": 0,
+      "completeLogSha256": "50609af88c08bec5833eedeebf3f7dae3ab86d44eed407a6d73ab9f22b1c71a8"
+    }
+  ],
+  "notes": [
+    "Four source skips: external ACK and bw-board probes, two macOS-native cases.",
+    "Earlier concurrent source test processes failed without an identified cause; all affected cases passed independently, then the full source suite passed with one worker and a 512 MiB V8 heap limit.",
+    "Local qualification does not replace required hosted PR checks."
+  ]
+}

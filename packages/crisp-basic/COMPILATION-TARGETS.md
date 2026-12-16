@@ -1,5 +1,9 @@
 # Independent compilation targets
 
+## Planned NES and Amiga profiles (not yet supported)
+
+See [NES-04 and AMIGA-07](PLAN.md#nes-and-amiga-native-compilation--14-december-2026) and the [shared roadmap](https://github.com/CrispStrobe/brickwright/blob/main/docs/NES-AMIGA-ROADMAP.md). Reuse compact C89 and original-68000 legacy target support, with actual NROM and base-68000 guest runtimes, qualified compiler suppliers, relocated maps and strict memory/profile admission. Rich C99 graphics on Amiga is a separate measured extension. Existing `amigacpm` targets CP/M-68K, not AmigaOS; neither it nor Linux m68k is a HUNK or Amiga boot profile. Existing target table and counts remain unchanged until actual guest gates pass.
+
 CrispBASIC's own parser and code generators compile BASIC directly to C and
 then to each machine's normal executable or firmware format. The compiler
 does not invoke Cowgol, translate BASIC into Cowgol, or link a Cowgol runtime.

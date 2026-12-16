@@ -77,6 +77,42 @@ so a raw count is not deterministic for either side.
 Escape during an event poll is error 17 at the statement boundary (unit
 test). Operation 23 never reports Escape.
 
+## Timer progress and polling
+
+The timer fixture waits for a new tick in each of three main-loop iterations.
+Each handler reads two pixels and tracks its nesting depth. The pinned
+BBCSDL interpreter and compiled runs all reported `1:0:1`, `2:0:1` and
+`3:0:1`. Each main-loop iteration completed outside the handler, and
+the deepest observed handler was one frame.
+
+A subsequent headless Chromium run under load completed all three
+iterations with depth zero between ticks. The reference reached nesting
+depth four in the WASI comparison and two in the Brickwright comparison.
+Both compiled runs kept a peak depth of one. The browser check now
+requires three completed iterations in both runs and verifies the
+compiled depth separately. The other event cases still compare exact
+output bytes with the reference. Both focused event cases passed in
+headless Chromium 149 on Linux x86-64 against a fresh SDL web pack.
+
+| Renderer and compiled target | Pixel reads | Delivered ticks | Empty polls | Observation window |
+|---|---:|---:|---:|---:|
+| Native SDL pipe on macOS ARM64, dummy display | 6 | 3 | 0 | — |
+| SDL web mailbox in headless Chromium, `wasm32-wasi` | 6 | 3 | 50 | 797 ms |
+| SDL web mailbox in headless Chromium, `wasm32-brickwright` | 6 | 3 | 24 | 791 ms |
+
+The browser intervals cover the first trap request through the final
+poll reply. All 26 Chromium cases passed. The retained Emscripten 3.1.64
+runtime matched its receipt hashes. The native-only patch change since
+that build produced byte-identical patched web source for the affected
+file. [Retained CI artifacts](https://github.com/CrispStrobe/crispbasic/actions/runs/48785873230#artifacts)
+
+The scripted WASM test adds a timer tick at each pixel read while the
+handler is active. The direct and worker hosts both made progress through
+all three iterations and issued 17 polls each in the initial run. The
+idle check on both hosts allows roughly one empty poll per centisecond.
+These measurements cover the fixtures. Installed-editor timing under
+sustained desktop load remains open.
+
 ## Inventory delta (`scripts/inventory-ide.mjs`, all 37 routes)
 
 | Program | Refusals before | After |
