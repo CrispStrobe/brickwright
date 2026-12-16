@@ -243,6 +243,13 @@ verified that an active transfer produces no download and that a completed
 guest write is present in the exported image. CLI output requires a new file.
 [ATA disk export usage](https://github.com/CrispStrobe/bw-board/blob/7ef13daeb27a461a9b26c5ea412e8cce26872699/docs/PORTABLE-386-PC-RUNNER.md)
 
+Version 0.6 accepts an explicit heads-by-sectors layout for raw ATA disks
+and derives cylinders from the image size. In VGA mode the BIOS receives
+that geometry. Custom-layout downloads record the layout in the filename.
+Bochs BIOS booted and read sectors with 8x32 and 16x63 layouts and booted
+the exported 8x32 image again.
+[ATA layout usage and BIOS fixture](https://github.com/CrispStrobe/bw-board/blob/2391dc3ad7b1ae54cdf2f07af4a150627939bafa/docs/PORTABLE-386-PC-RUNNER.md#bios-layout-check)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
