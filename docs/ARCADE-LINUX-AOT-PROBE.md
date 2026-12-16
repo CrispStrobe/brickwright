@@ -204,30 +204,62 @@ The corpus report and per-project transition report are under
 
 ### Corpus follow-up
 
-- **Package and source authority.** Use the per-project report to rank bundled
-  dependencies and choose recurrent pinned extensions. Keep the offline
-  dependency policy. For each enabled package, qualify a project using its
-  actual APIs against pinned PXT and prove that an unsupported API keeps its
-  authored diagnostic. Classify `main.py` projects by the active editor and
-  recorded generated-source identity before choosing an Arcade Python
-  lowering path. Prove a matching Python project and a stale companion case.
-- **Generated project files.** Reproduce observed project file and companion
-  failures using the precise archived `pxt.json`, target version and JRES.
-  Qualify art and tile output from each accepted format, including stale
-  companion rejection. Preserve the existing source and asset ownership.
-- **Language and sprite coverage.** Turn recurring source errors into small
-  fixtures. Prioritize dynamic sprite allocation and collections, function
-  results, typed arrays and fractional coordinates. Compare callback order
-  and sprite positions as well as RGB, then rerun the same corpus and report
-  previous and current first blockers for affected entries.
-- **Game services.** Extend the qualified startup and button dialogs to
-  timed callbacks and nested control flow. Preserve locals across suspension,
-  and qualify dismissal, cancellation and repeated opening against pinned
-  PXT.
-  Extension-owned services need a project with exact dependency identity
-  and a repeatable input schedule before they count as qualified.
+Use the fixed Cycle 112 manifest for every comparison. The manifest marks
+all 1,199 Arcade entries as unclassified, so report archive entries until
+we have checked which ones are standalone games. A smoke pass records
+startup and input handling. A separate differential replay establishes
+behavior on an authored input schedule.
 
+1. **Keep the count reproducible.** Run the native audit with one headless
+   worker and compare it to the last full audit with
+   `compare-corpus.mjs before.json after.json delta.json`. Preserve the input
+   hashes and commands. Review every lost pass and changed frame before
+   advancing the baseline. Compile newly admitted applications with pinned
+   PXT and retain the audit and comparison receipts.
+2. **Qualify common dependencies by version and actual API usage.** Start
+   with the bundled multiplayer services, then Arcade Text and Tilemaps.
+   Inventory the calls in projects blocked solely by each dependency.
+   Extend the existing controller, score, life, font and tile implementations
+   where they match the pinned contracts. A dependency qualifies when
+   archived programs that call it reproduce the relevant PXT input, output
+   and lifecycle behavior and the full audit records the attributable gains.
+3. **Establish Python source authority.** Classify the projects with
+   `main.py` by active editor and companion identity. Test the pinned
+   Arcade Python conversion against an authored Python game and an
+   intentionally stale companion. Admit the route only when it builds the
+   active source and passes a differential execution check. Track projects
+   that require additional Python semantics as a separate cohort.
+4. **Reduce source-lowering gaps by construct.** Separate reusable
+   libraries and generated asset namespaces from actual application
+   helpers. Use archived examples to qualify namespace members, typed
+   arrays and function results, then the remaining expression and callback
+   families. Preserve authored locations for refusals and measure how many
+   records reach a new stage after each group lands.
+5. **Raise the gameplay bar.** For newly passing interactive games, replay
+   an intentional input sequence through meaningful gameplay, including
+   transitions or an ending when feasible. Compare pixels, positions and
+   event order against PXT. Record smoke coverage and verified gameplay
+   coverage separately, with input scripts and receipts that another
+   contributor can reproduce.
 
+#### First dependency batch
+
+Start with the exact bundled `multiplayer: "*"` contract. Select
+archived projects whose only additional dependency blocker is
+`multiplayer`. Record which actually call `mp` and which carry the
+dependency without calling it. Reuse the runner's player IDs,
+controller events and score and life state. Implement the player selector
+and sprite binding used by `mp.setPlayerSprite`, `mp.getPlayerSprite`
+and `mp.moveWithButtons` first. Use sprite references that invalidate when
+their original sprite is destroyed. Then cover the player score, life and
+button calls observed in those same projects.
+
+The batch qualifies when an archived project exercises those bindings
+and second-player controls in both PXT and Linux, ended games preserve
+the correct winner and score, and the comparison names every new run and
+changed blocker. Keep authored diagnostics for any multiplayer API that
+the runner still lacks. Treat games that declare several unimplemented
+extensions as separate follow-up cohorts.
 
 ### Cycle 112 after the particle batch
 
@@ -260,6 +292,42 @@ Every previous pass retained its sampled RGB hashes. All five additions
 compiled with pinned MakeCode. The remaining verdicts were 452 project
 or asset refusals, 454 source-lowering refusals, 156 empty programs and
 one runtime failure. These are bounded smoke checks.
+
+### Cycle 112 rebaseline
+
+The full Linux run at `cb5be56b` passed **200 of 1,199 archived
+entries (16.7%)**, up from 170 in the previous December 15 full audit.
+Every source hash matched. All 170 earlier passes still complete the
+smoke run. Of the 200 passes, 95 changed their sampled display and 105
+kept it static. The comparison flags one earlier pass whose sampled
+pixels changed. That project immediately calls `game.gameOver(true)`
+and still completes the smoke run. Its frame parity remains unverified.
+
+| Outcome | Previous audit | Current audit |
+| --- | ---: | ---: |
+| Completed Linux smoke replay | 170 | 200 |
+| Project admission refusal | 439 | 439 |
+| Source lowering refusal | 432 | 402 |
+| Empty program | 157 | 157 |
+| Runtime failure | 1 | 1 |
+
+The largest admission blockers are dependency policy (258) and the
+presence of `main.py` (141). Of the latter, 44 report Python as the
+preferred editor and 97 report Blocks or TypeScript. Eighty-nine of those
+97 carry nonempty TypeScript. Check the source of truth before accepting
+any companion. Among source refusals, 103 first hit namespace-member
+restrictions, 75 hit expressions, and 43 hit variable types.
+
+Twenty-eight entries declare bundled multiplayer. An offline admission
+probe removed just that declaration in memory to find the next blocker.
+Sixteen still hit a project refusal, ten hit lowering, one lowered without
+calling the multiplayer API, and one was empty. Prioritize a game that
+actually uses player bindings, such as `TimTheEnchanter/racquetball`.
+Its collision registration also needs dynamic player-kind selection.
+That is an explicit part of qualifying the first multiplayer game.
+
+Full evidence is on the VPS under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-corpus-rebaseline/`.
 
 ## Backend decision
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -22,6 +23,59 @@ test('the Arcade probe lowers the authored image, position, movement and tone to
     assert.match(changed, /game_move\(0, 13, 0\)/);
     assert.match(changed, /game_tone\(660, 45\)/);
     assert.equal(lowerArcadeProbe(source), c);
+});
+
+test('the Arcade corpus screen keeps source-specific score IDs out of empty-program counts', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'arcade-corpus-empty-program-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    await writeFile(join(directory, 'empty.ts'), '// A project comment changes its score ID');
+    await writeFile(join(directory, 'game.ts'), 'info.setScore(7)');
+    const manifest = join(directory, 'manifest.json'), output = join(directory, 'report.json');
+    await writeFile(manifest, JSON.stringify({entries: ['empty.ts', 'game.ts'].map(file => ({file, target: 'arcade'}))}));
+    const audit = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/audit-corpus.mjs', import.meta.url));
+    execFileSync(process.execPath, [audit, manifest, output, '--screen'], {stdio: 'pipe'});
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    assert.deepEqual(report.native, {'empty-program': 1, lowered: 1});
+});
+
+test('corpus comparison separates new runs, lost runs, frame changes and first blockers', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'arcade-corpus-delta-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    const digest = marker => marker.repeat(64);
+    const pass = (a, b) => ({stage: 'smoke-passed', frames: [digest(a), digest(b)]});
+    const lowered = diagnostic => ({stage: 'lowering', diagnostic});
+    const stages = [
+        [pass('1', '1'), pass('1', '1')],
+        [pass('1', '2'), pass('1', '3')],
+        [lowered('main.ts:4:1 Unsupported callback.'), pass('1', '2')],
+        [pass('1', '2'), {stage: 'runtime', diagnostic: 'Could not load test sprite.'}],
+        [lowered('main.ts:4:1 Unsupported callback.'), lowered('game.ts:6:2 Unsupported image operation.')],
+        [lowered('main.ts:6:2 Unsupported image operation.'), lowered('main.ts:6:2 Unsupported image operation.')]
+    ];
+    const report = side => ({
+        manifestSha256: digest('a'), commands: ['right'], count: stages.length, hashMismatches: 0,
+        records: stages.map((entry, index) => ({
+            file: `project-${index}/files.json`, sha256: digest(String(index)),
+            expectedSha256: digest(String(index)), native: entry[side]
+        }))
+    });
+    const before = join(directory, 'before.json'), after = join(directory, 'after.json'), delta = join(directory, 'delta.json');
+    await writeFile(before, JSON.stringify(report(0)));
+    await writeFile(after, JSON.stringify(report(1)));
+    const script = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/compare-corpus.mjs', import.meta.url));
+    execFileSync(process.execPath, [script, before, after, delta], {stdio: 'pipe'});
+    const comparison = JSON.parse(await readFile(delta, 'utf8'));
+    assert.deepEqual(comparison.outcomes, {
+        staticPasses: 1, changingPasses: 2, unchangedPasses: 1, newPasses: 1,
+        lostPasses: 1, changedFrames: 1, changedBlockers: 1
+    });
+    assert.deepEqual(comparison.changedFrames, [{file: 'project-1/files.json', frameIndices: [1]}]);
+    assert.deepEqual(comparison.firstBlockers[0], {
+        stage: 'lowering', message: 'Unsupported image operation.', count: 2
+    });
+    await writeFile(after, JSON.stringify({...report(1), commands: ['left']}));
+    assert.throws(() => execFileSync(process.execPath, [script, before, after, delta], {stdio: 'pipe'}),
+        /requires the same manifest and input schedule/);
 });
 
 test('the Arcade probe refuses unsupported operations at the authored location', () => {

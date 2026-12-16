@@ -40,7 +40,9 @@ async function readEntry (name) {
     return readFile(path);
 }
 
-const emptyProgram = lowerArcadeProbe('');
+// Score IDs identify persisted records. They do not make a program executable.
+const programBody = c => c.replace(/^const char arcade_score_id\[65\] = "[a-f0-9]{64}";\n\n/m, '');
+const emptyProgram = programBody(lowerArcadeProbe(''));
 async function nativeRun (source, row, archiveFiles, preparedHost) {
     let files, readSource;
     const manifestName = row.file + '/pxt.json';
@@ -60,7 +62,7 @@ async function nativeRun (source, row, archiveFiles, preparedHost) {
         }
     }
     try {
-        if (lowerArcadeProbe(source, name, files) === emptyProgram) return {stage: 'empty-program'};
+        if (programBody(lowerArcadeProbe(source, name, files)) === emptyProgram) return {stage: 'empty-program'};
     } catch (error) {
         return {stage: 'lowering', diagnostic: error.message};
     }
