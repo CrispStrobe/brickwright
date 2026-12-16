@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "technic-ios",
-  "description": "Open the foreground Mould King remote on iOS.",
+  "description": "Control the foreground Mould King advertiser on iOS.",
   "platforms": ["iOS"],
   "webviews": ["main"],
-  "permissions": ["allow-open-technic-remote"]
+  "permissions": ["allow-open-technic-remote", "allow-technic-ipad"]
 }

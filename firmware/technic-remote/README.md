@@ -9,7 +9,7 @@ handsets still transmit using their original protocols.
 
 | Model | Factory hardware and control path | Direct iPad |
 | --- | --- | --- |
-| Mould King 18001 (MOC-1812) | The set instructions identify the new MK 4.0 four-output module. Its handset uses the factory 2.4 GHz link. App commands use connectionless BLE advertising, with a bind telegram followed by A–D motor updates. The ESP32 firmware uses MouldKingino's MK 4.0 profile, including manufacturer ID `0xFFF0`. | In the installed Brickwright app, open **Settings → Mould King 4.0 remote…**. The iPad broadcasts commands as 16-bit service UUIDs. Yuxing also supplies an iPad app. Safari uses the ESP32’s local page over Wi-Fi. |
+| Mould King 18001 (MOC-1812) | The set instructions identify the new MK 4.0 four-output module. Its handset uses the factory 2.4 GHz link. App commands use connectionless BLE advertising, with a bind telegram followed by A–D motor updates. The ESP32 firmware uses MouldKingino's MK 4.0 profile, including manufacturer ID `0xFFF0`. | In the installed Brickwright app, use **Settings → Mould King 4.0 remote…** or **Technic Remote → iPad Bluetooth**. The iPad broadcasts commands as 16-bit service UUIDs. Yuxing also supplies an iPad app. Safari uses the ESP32’s local page over Wi-Fi. |
 | CaDA C61051W Telehandler | The stock electronics list includes the JV1031 Pro receiver/battery box and JV8011 and JV8008 handsets. CaDA describes two paths, 2.4 GHz radio and a separate infrared receiver. The stock RF packet format, transceiver, and BLE compatibility of the JV1031 are unverified. The CaDASMART Racecar protocol describes other hardware. | The original telehandler has no verified direct iPad path. Use the ESP32 with the handset contacts below. |
 
 Sources for the 18001 and its app are the [set's 2023 MK 4.0 assembly manual](https://device.report/m/b43c1a26fb8e9f3d2e0e98298c02fc38cfccac6b756492f1f277ec3fdfea62c8),
@@ -45,6 +45,25 @@ hold a port button to test the wiring. The app transmits a bind signal, then
 motor updates using Core Bluetooth in the foreground. This is connectionless,
 so the box does not appear in the LEGO or micro:bit device chooser. Rebind
 after leaving the app or powering the box off.
+
+To use the iPad radio from Blocks or Code, close the Settings remote,
+load **Technic Remote**, and choose **iPad Bluetooth** with the
+**Mould King 4.0** profile. Keep the app in the foreground. The connect
+block sends the same bind signal as the Settings remote. Ports A–D
+follow the first four values, and the fifth value is unused for this box.
+
+```text
+SPRITE Controller:
+  WHEN flag clicked:
+    connect technic mk40 via ipad
+    technic outputs 3, 0, 0, 0, 0 for 0.5 seconds
+    stop technic motors
+```
+
+The native advertiser sends neutral when an active move goes 400 ms
+without a refresh. It also requests a neutral advertisement when the app
+leaves the foreground. In either case, connect again before moving.
+CaDA uses the original handset with the ESP32 bridge.
 
 The [LabWired BLE replay](examples/labwired-mk40/README.md) provides two ESP32-C3
 firmware roles to exercise the MK 4.0 advertising sequence in simulation.

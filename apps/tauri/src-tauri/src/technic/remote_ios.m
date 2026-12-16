@@ -5,7 +5,18 @@
 
 #include "mk40_packet.h"
 
+enum {
+    BWTechnicForegroundRequired = -1,
+    BWTechnicManualActive = -2,
+    BWTechnicBluetoothUnavailable = -3,
+    BWTechnicBindRequired = -4,
+    BWTechnicPending = 0,
+    BWTechnicReady = 1,
+};
+
 @interface BWTechnicRemote : UIViewController <CBPeripheralManagerDelegate>
+- (BOOL)beginManual;
+- (int32_t)programAction:(int32_t)action outputs:(const int8_t *)outputs;
 @end
 
 @implementation BWTechnicRemote {
@@ -22,6 +33,8 @@
     NSData *_requestedPacket;
     NSData *_startingPacket;
     NSUInteger _bindAttempt;
+    BOOL _manual;
+    NSTimer *_watchdog;
 }
 
 - (UIButton *)button:(NSString *)title action:(SEL)action {
@@ -106,13 +119,18 @@
     }
     [controls addArrangedSubview:[self button:@"Stop all" action:@selector(stopAll)]];
 
+    [self prepareRadio];
+    [self peripheralManagerDidUpdateState:_radio];
+}
+
+- (void)prepareRadio {
+    if (_radio) return;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     _transmitter = (uint16_t)[defaults integerForKey:@"BWTechnicTransmitter"];
     if (!_transmitter) {
         _transmitter = (uint16_t)(1 + arc4random_uniform(UINT16_MAX));
         [defaults setInteger:_transmitter forKey:@"BWTechnicTransmitter"];
     }
-    [self refreshControls];
     _radio = [[CBPeripheralManager alloc] initWithDelegate:self queue:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resignActive:)
                                                name:UIApplicationWillResignActiveNotification object:nil];
@@ -150,7 +168,11 @@
 }
 
 - (void)bindBox {
-    if (!_bindButton.enabled) return;
+    if (_bindButton.enabled) [self beginBind];
+}
+
+- (void)beginBind {
+    [self stopAll];
     _bound = NO;
     _binding = YES;
     [_pressed removeAllObjects];
@@ -220,17 +242,81 @@
         int8_t value = (int8_t)lroundf(_power.value);
         desired[button.tag / 2] = (button.tag % 2) ? -value : value;
     }
-    if (memcmp(_outputs, desired, sizeof(desired)) == 0) return;
-    memcpy(_outputs, desired, sizeof(desired));
+    [self advertiseOutputs:desired];
+}
+
+- (void)advertiseOutputs:(const int8_t *)desired {
+    if (memcmp(_outputs, desired, sizeof(_outputs)) == 0) return;
+    memcpy(_outputs, desired, sizeof(_outputs));
     [self advertiseBind:NO];
 }
 
+- (void)cancelWatchdog {
+    [_watchdog invalidate];
+    _watchdog = nil;
+}
+
 - (void)stopAll {
+    [self cancelWatchdog];
     [_pressed removeAllObjects];
     [self updateOutputs];
 }
 
+- (void)programTimedOut:(NSTimer *)timer {
+    if (timer != _watchdog) return;
+    [self stopAll];
+    _bound = NO;
+}
+
+- (BOOL)beginManual {
+    if (_manual) return NO;
+    if (_bound) [self stopAll];
+    else [self resetRadio];
+    _bound = NO;
+    _binding = NO;
+    _manual = YES;
+    [self prepareRadio];
+    [self peripheralManagerDidUpdateState:_radio];
+    return YES;
+}
+
+- (int32_t)programAction:(int32_t)action outputs:(const int8_t *)outputs {
+    if (_manual) return BWTechnicManualActive;
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
+        return BWTechnicForegroundRequired;
+    }
+    [self prepareRadio];
+    CBManagerState state = _radio.state;
+    if (action == 0) {
+        if (state == CBManagerStateUnknown || state == CBManagerStateResetting) return BWTechnicPending;
+        if (state != CBManagerStatePoweredOn) return BWTechnicBluetoothUnavailable;
+        [self beginBind];
+        return BWTechnicReady;
+    }
+    if (action == 1) {
+        if (state != CBManagerStatePoweredOn) return BWTechnicBluetoothUnavailable;
+        if (_binding) return BWTechnicPending;
+        return _bound ? BWTechnicReady : BWTechnicBindRequired;
+    }
+
+    if (action != 2 || !outputs) return BWTechnicBindRequired;
+    const int8_t neutral[4] = {0};
+    if (memcmp(outputs, neutral, sizeof(neutral)) == 0) {
+        [self stopAll];
+        return BWTechnicReady;
+    }
+    if (state != CBManagerStatePoweredOn) return BWTechnicBluetoothUnavailable;
+    if (!_bound) return BWTechnicBindRequired;
+    [self cancelWatchdog];
+    _watchdog = [NSTimer timerWithTimeInterval:0.4 target:self
+                                     selector:@selector(programTimedOut:) userInfo:nil repeats:NO];
+    [NSRunLoop.mainRunLoop addTimer:_watchdog forMode:NSRunLoopCommonModes];
+    [self advertiseOutputs:outputs];
+    return BWTechnicReady;
+}
+
 - (void)resetRadio {
+    [self cancelWatchdog];
     _bound = NO;
     _binding = NO;
     [_pressed removeAllObjects];
@@ -255,14 +341,26 @@
     [self stopAll];
     _bound = NO;
     _binding = NO;
-    [NSNotificationCenter.defaultCenter removeObserver:self];
-    // Give the neutral advertisement time on air before releasing the manager.
+    // Give the neutral advertisement time on air before relinquishing the panel.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         [self resetRadio];
+        self->_manual = NO;
     });
     [self dismissViewControllerAnimated:YES completion:nil];
 }
 @end
+
+// The Settings panel and the program route own the same foreground advertiser.
+static BWTechnicRemote *sharedRemote(void) {
+    static BWTechnicRemote *remote;
+    if (!remote) remote = [[BWTechnicRemote alloc] init];
+    return remote;
+}
+
+// Main-thread bridge: 0 starts binding, 1 polls it, 2 updates the four ports.
+int32_t bw_technic_program(int32_t action, const int8_t *outputs) {
+    return [sharedRemote() programAction:action outputs:outputs];
+}
 
 bool bw_show_technic_remote(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -276,8 +374,9 @@ bool bw_show_technic_remote(void) {
                 [((UINavigationController *)presenter).topViewController isKindOfClass:BWTechnicRemote.class]) {
                 return true;
             }
-            UINavigationController *panel = [[UINavigationController alloc]
-                initWithRootViewController:[[BWTechnicRemote alloc] init]];
+            BWTechnicRemote *remote = sharedRemote();
+            if (![remote beginManual]) return false;
+            UINavigationController *panel = [[UINavigationController alloc] initWithRootViewController:remote];
             panel.modalPresentationStyle = UIModalPresentationFormSheet;
             panel.modalInPresentation = YES;
             [presenter presentViewController:panel animated:YES completion:nil];

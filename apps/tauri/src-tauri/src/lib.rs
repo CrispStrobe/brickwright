@@ -218,6 +218,8 @@ pub fn run_with_context(context: tauri::Context<tauri::Wry>) {
             scratchlink::bridge::scratchlink_bridge_close,
             #[cfg(target_os = "ios")]
             technic::open_technic_remote,
+            #[cfg(target_os = "ios")]
+            technic::technic_ipad,
             technic_bridge::technic_bridge,
             #[cfg(feature = "peers")]
             peer::peer_status,

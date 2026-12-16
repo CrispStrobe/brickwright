@@ -122,3 +122,55 @@ test('ESP32 extension route binds and sends a neutral motor frame through the na
         else globalThis.window = savedWindow;
     }
 });
+
+test('iPad Mould King Pseudocode round-trips and uses the native four-port advertiser', async () => {
+    const creator = new SB3Creator();
+    creator.parse('SPRITE Controller:\n  WHEN flag clicked:\n    connect technic mk40 via ipad\n' +
+        '    technic outputs 3, 0, 0, -1, 0 for 0.02 seconds\n    stop technic motors');
+    const rebuilt = new SB3Creator();
+    rebuilt.parse(creator.decompile());
+    const [connect] = projectOpcodes(rebuilt);
+    assert.deepEqual(connect.fields, {PROFILE: ['mk40', null], ROUTE: ['ipad', null]});
+
+    const calls = [];
+    const savedWindow = globalThis.window;
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, args) => calls.push({method, ...args})}}};
+    try {
+        const ext = new Technic(new EventEmitter());
+        await assert.rejects(ext.connect({PROFILE: 'cada', ROUTE: 'ipad'}), /Mould King 4\.0/);
+        assert.deepEqual(calls, []);
+        await ext.connect({PROFILE: 'mk40', ROUTE: 'ipad'});
+        await ext.drive({A: 3, D: -1, E: 7, SECONDS: 0.02});
+        assert.deepEqual(calls.map(call => call.command), [null, 'HHHH', 'HHHH', 'KHHG', 'HHHH']);
+        assert.ok(calls.every(call => call.method === 'technic_ipad' && !('profile' in call)));
+    } finally {
+        if (savedWindow === undefined) delete globalThis.window;
+        else globalThis.window = savedWindow;
+    }
+});
+
+test('Stop during an iPad bind discards the connection and any subsequent motion', async () => {
+    const calls = [];
+    const runtime = new EventEmitter();
+    let releaseBind;
+    const pending = new Promise(resolve => { releaseBind = resolve; });
+    const savedWindow = globalThis.window;
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, args) => {
+        assert.equal(method, 'technic_ipad');
+        calls.push(args.command);
+        await pending;
+    }}}};
+    try {
+        const ext = new Technic(runtime);
+        const binding = ext.connect({PROFILE: 'mk40', ROUTE: 'ipad'});
+        await new Promise(resolve => setImmediate(resolve));
+        runtime.emit('PROJECT_STOP_ALL');
+        releaseBind();
+        await binding;
+        await assert.rejects(ext.drive({A: 7, SECONDS: 1}), /Connect Technic/);
+        assert.deepEqual(calls, [null]);
+    } finally {
+        if (savedWindow === undefined) delete globalThis.window;
+        else globalThis.window = savedWindow;
+    }
+});

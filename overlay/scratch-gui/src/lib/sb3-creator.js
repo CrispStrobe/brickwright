@@ -7222,7 +7222,7 @@ class SB3Creator {
             block[id].inputs.VALUE = val(match[1]);
             return ret(block);
         }
-        if ((match = /^connect\s+technic\s+(mk40|cada)\s+via\s+(circuit|esp32)\s*$/i.exec(line))) {
+        if ((match = /^connect\s+technic\s+(mk40|cada)\s+via\s+(circuit|esp32|ipad)\s*$/i.exec(line))) {
             const { id, block } = cmd('technic_connect');
             block[id].fields.PROFILE = [match[1].toLowerCase(), null];
             block[id].fields.ROUTE = [match[2].toLowerCase(), null];

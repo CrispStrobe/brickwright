@@ -53,15 +53,22 @@ class Technic {
                 },
                 routes: {
                     acceptReporters: false,
-                    items: [{text: 'Circuit simulation', value: 'circuit'}, {text: 'ESP32 Wi-Fi bridge', value: 'esp32'}]
+                    items: [
+                        {text: 'Circuit simulation', value: 'circuit'},
+                        {text: 'ESP32 Wi-Fi bridge', value: 'esp32'},
+                        {text: 'iPad Bluetooth', value: 'ipad'}
+                    ]
                 }
             }
         };
     }
 
     async connect ({PROFILE, ROUTE}) {
-        if (!['mk40', 'cada'].includes(PROFILE) || !['circuit', 'esp32'].includes(ROUTE)) {
+        if (!['mk40', 'cada'].includes(PROFILE) || !['circuit', 'esp32', 'ipad'].includes(ROUTE)) {
             throw new Error('Choose a Technic profile and connection.');
+        }
+        if (ROUTE === 'ipad' && PROFILE !== 'mk40') {
+            throw new Error('The iPad Bluetooth route supports Mould King 4.0.');
         }
         const stopping = this.stop();
         const generation = this.generation;
@@ -69,11 +76,19 @@ class Technic {
         if (generation !== this.generation) return;
         this.connection = null;
         let send;
-        if (ROUTE === 'esp32') {
+        if (ROUTE === 'esp32' || ROUTE === 'ipad') {
             const invoke = globalThis.window?.__TAURI__?.core?.invoke;
-            if (typeof invoke !== 'function') throw new Error('Use the installed Brickwright app for the ESP32 bridge.');
-            await invoke('technic_bridge', {profile: PROFILE, command: null});
-            send = command => invoke('technic_bridge', {profile: PROFILE, command});
+            if (typeof invoke !== 'function') {
+                throw new Error(ROUTE === 'ipad' ? 'Use the installed Brickwright iPad app for direct Bluetooth.' :
+                    'Use the installed Brickwright app for the ESP32 bridge.');
+            }
+            send = ROUTE === 'ipad' ? command => invoke('technic_ipad', {command}) :
+                command => invoke('technic_bridge', {profile: PROFILE, command});
+            const bind = this.requests.catch(() => {}).then(() => {
+                if (generation === this.generation) return send(null);
+            });
+            this.requests = bind;
+            await bind;
         } else {
             const board = this.runtime.circuitBoard;
             if (!board || typeof board.setPin !== 'function') throw new Error('Open the Technic circuit bench.');
@@ -95,7 +110,7 @@ class Technic {
         }
         const connection = {send, count: PROFILE === 'mk40' ? 4 : 5};
         if (generation !== this.generation) return;
-        await connection.send(neutral.slice(0, connection.count));
+        await this.queue(connection, neutral.slice(0, connection.count));
         if (generation === this.generation) this.connection = connection;
     }
 
