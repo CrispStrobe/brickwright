@@ -160,8 +160,10 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crisplogo-device-rebuilds-for-stm32).
 - [x] Rebuild the 92 Pico and Pico 2 CrispLogo images with the main compiler. Verify all 94 wired routes, the RP2040 UF2 boot layout, and RP2350 ELF load and entry addresses. Record build revisions and image hashes.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crisplogo-device-rebuilds-for-pico-and-pico-2).
-- Rebuild the remaining 92 CrispLogo gallery images for micro:bit V2 and Z80 CP/M with the main compiler.
-  *Done when:* all 94 wired routes pass, including Stop and recovery. Verify the nRF52833 Intel HEX load map and the CP/M `.COM` load address and port map. Record the compiler, SDK, target tools, and image hashes.
+- [x] Rebuild the remaining 92 CrispLogo gallery images for micro:bit V2 and Z80 CP/M. Verify all 94 wired routes, the HEX and COM load maps, and the Z80 port assignments. Record build revisions and hashes.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-crisplogo-device-rebuilds-for-microbit-v2-and-z80).
+- Rebuild the 92 Cowgol gallery images for Uno/Nano and STC89C52RC from a pinned compiler revision.
+  *Done when:* all 141 wired routes pass, including Stop and I²C recovery. Record compiler, target tools, SDK, and image hashes. Check the ATmega328P application flash/SRAM budgets and STC89 internal/code memory limits. Review the [two-panel MAX7219 PR](https://github.com/CrispStrobe/brickwright/pull/2814) before adding its routes.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.

@@ -3965,3 +3965,47 @@ node scripts/verify-crisplib-pico-spi-devices.mjs max7219 /tmp/pico2/max7219/log
 node scripts/verify-crisplib-native-stop.mjs pico2 servo logo /tmp/pico2/servo-stop/logo.elf
 node scripts/verify-crisplib-i2c-recovery.mjs pico logo /tmp/pico/pcf8574/logo.uf2
 ```
+
+## Complete CrispLogo device rebuilds for micro:bit V2 and Z80
+
+All 92 images use CrispLogo main `c45a2d4` and CrispLib `e583c38`.
+The micro:bit builds use ARM GCC 13.2.1 and GNU objcopy 2.42. The Z80
+builds link with ACK CP/M `5423311`, built from current ACK main.
+[Per-image build revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Board | Images | Wired gallery routes | Format | Payload |
+| --- | ---: | ---: | --- | ---: |
+| micro:bit V2 nRF52833 | 46 | 47 | Intel HEX | 9,148–23,728 bytes |
+| Z80 CP/M | 46 | 47 | COM | 16,131–52,806 bytes |
+
+The micro:bit HEX records passed their checksums and load within
+the 512 KiB flash map. The vector table starts at flash address zero,
+with the initial stack at `0x20020000` and the Thumb reset handler
+inside the image. Linked static RAM ranges from 1,728 to 2,828
+bytes. Packaging normalizes HEX line endings. Two images matched the
+previous bytes after normalization and 44 changed. The Z80 COM files
+load at `$0100`, fit below the simulator's BDOS entry at `$FE00`
+and use the latch at port `$40` and input buffer at port `$41` when
+the schematic includes one. All 46 COM images changed.
+
+The micro:bit builder records stable Logo source names. The Z80
+builders support `CRISPLIB_LOGO_ONLY=1`. Z80 L293D and HD44780
+default builds produced all five language images, and their Logo
+files matched independent Logo-only builds. A separate micro:bit
+L293D build reproduced its HEX byte for byte. The micro:bit
+PCF8574 and Z80 L293D and PCF8574 CrispBASIC source-override builds
+also matched the existing gallery bytes.
+
+The wired replays use bw-board `fd54331`, bw-circuit-ui `dc30669`,
+and LabWired `2edfa4d6` for micro:bit. They cover GPIO, motor, display,
+keypad, sensor, and bus workbenches, including eight continuous
+device Stop routes and one separate PCF8574 recovery route on each
+board. These build records complete the 414 CrispLogo images and 470
+routes in the current qualification gallery.
+
+```sh
+node scripts/verify-crisplib-microbit-standalone-gpio.mjs l293d /tmp/microbit/l293d/logo.hex
+node scripts/verify-crisplib-motor-firmware.mjs z80-gallery /tmp/z80/l293d/logo.com logo
+node scripts/verify-crisplib-native-stop.mjs microbit bmp280 logo /tmp/microbit/bmp280-stop/logo.hex
+node scripts/verify-crisplib-i2c-recovery.mjs z80 logo /tmp/z80/pcf8574/logo.com
+```
