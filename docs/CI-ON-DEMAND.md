@@ -32,7 +32,7 @@ Everything else waits for a label.
 | `ci:service-worker` | service-worker browser scenarios |
 | `ci:tauri` | tauri `test` and `e2e` |
 | `ci:robot-model` | Robot model WebKit comparison |
-| `ci:spike` | SPIKE Linux package exercise |
+| `ci:spike` | SPIKE Linux package exercise; SPIKE runtime release build (no publish) |
 
 Adding a label starts its workflow for the current head; a label that is
 already present also applies to later pushes. Only the label just added runs,

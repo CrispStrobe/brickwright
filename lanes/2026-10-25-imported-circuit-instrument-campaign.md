@@ -133,5 +133,5 @@ Earlier intermittent mode-publication/rearm causes remain open. The current
 success does not prove a causal product fix, compiled-artifact provenance,
 physical part/ADC calibration, release or deployment. See the
 [result handoff](../docs/CIRCUIT-INSTRUMENT-REGRESSION.md) and
-[unclaimed follow-ons](../ROADMAP.md#scoped-follow-ons-after-consumer-acceptance).
+[unclaimed follow-ons](../notes/circuits.md#scoped-follow-ons-after-consumer-acceptance).
 The fifth-item endpoint is reached; ask for the next priority and stop.
