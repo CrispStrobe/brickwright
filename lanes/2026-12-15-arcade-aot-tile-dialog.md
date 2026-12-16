@@ -353,13 +353,25 @@ a move from either a controller handler or a frame callback. The replay
 compares both prompts, local values, subsequent handler order and the
 covered map against pinned MakeCode.
 
+## Contacts after restoring the scene
+
+A controller or background script that opens a tile dialog owns its own
+pending move. When the dialog closes, the root scene can run its first
+zero-delta frame while the previous contact waits for its condition
+poll. Any new contact has a separate continuation. If the root frame
+itself opened the dialog, that frame keeps its cursor until its own
+handler returns.
+
+The concurrent-dialog replay includes a restored frame callback after
+a controller-triggered contact, and restored physics after a timed
+background contact. Tile colors and sprite poses check that the second
+prompt opens before the first handler resumes.
+
 ## Remaining work
 
 - Model direct destruction or kind changes on sprites in covered scenes.
 - Qualify SVG arc commands in movement paths.
 - Model waits for timers or music inside tile-overlap handlers.
-- Qualify contacts initiated by independently resumed scene workers.
-  The timer-triggered contact path is covered by the replay above.
 - The remaining archive blockers are scoped in this audit's
   `corpus-delta.json`. In particular, qualify the countdown callback
   containing game-over configuration in `minango/mirukutyannkawaii`.

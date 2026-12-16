@@ -52,7 +52,7 @@ struct tile_contact { int32_t column, row; };
 struct tile_contact_chain {
     struct arcade_fiber *handler, *move_fiber;
     void (*startup_resume)(void);
-    bool suspended;
+    bool suspended, in_use;
     unsigned handlers;
     struct arcade_sprite_ref sprite;
     struct tile_contact current, contacts[MAX_CONTACT_AXIS * MAX_CONTACT_AXIS];
@@ -3620,13 +3620,45 @@ static void run_resumed_fiber(struct arcade_fiber *fiber) {
     }
 }
 
+static void release_fiber(struct arcade_fiber *fiber) {
+    free(fiber->locals);
+    *fiber = (struct arcade_fiber){0};
+}
+
+static struct tile_contact_chain *available_tile_chain(void) {
+    for (size_t index = 0; index < sizeof other_tile_chains / sizeof *other_tile_chains; index++) {
+        struct tile_contact_chain *chain = &other_tile_chains[index];
+        if (chain->suspended || chain->in_use) continue;
+        *chain = (struct tile_contact_chain){.in_use = true};
+        return chain;
+    }
+    SDL_SetError("Arcade reached its limit of suspended tile contact chains");
+    fail("Resume Arcade script");
+    return NULL;
+}
+
+static void run_independent_fiber(struct arcade_fiber *fiber) {
+    // A controller or background move can pause independently of the scene's frame.
+    struct tile_contact_chain *previous = tile_chain;
+    tile_chain = available_tile_chain();
+    if (fiber->run) fiber->run(fiber);
+    else {
+        void (*resume)(void) = fiber->continuation;
+        release_fiber(fiber);
+        resume();
+    }
+    tile_chain->in_use = false;
+    tile_chain = previous;
+}
+
 static void resume_music_fiber(struct arcade_fiber *fiber, bool under_dialog) {
     if (root_frame_in_progress() || (dialog_busy() && !under_dialog)) {
         if (fiber == &frame_script) frame_music_ready = true;
         else schedule_fiber(fiber, clock_millis, false);
         return;
     }
-    run_resumed_fiber(fiber);
+    if (fiber == &frame_script) run_resumed_fiber(fiber);
+    else run_independent_fiber(fiber);
 }
 
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void),
@@ -3679,7 +3711,7 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
     }
     if (immediate) {
         game_button_event_enter(&fiber->queue);
-        run(fiber);
+        run_independent_fiber(fiber);
     } else schedule_fiber(fiber, clock_millis, true);
 }
 
@@ -3723,11 +3755,6 @@ bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step) {
 void game_fiber_pause(struct arcade_fiber *fiber, int32_t millis, unsigned step) {
     fiber->step = step;
     schedule_fiber(fiber, clock_millis + (millis > 0 ? (uint64_t)millis : 1), false);
-}
-
-static void release_fiber(struct arcade_fiber *fiber) {
-    free(fiber->locals);
-    *fiber = (struct arcade_fiber){0};
 }
 
 void game_fiber_complete(struct arcade_fiber *fiber) {
@@ -3793,18 +3820,6 @@ void game_wait_until(bool (*condition)(const struct arcade_fiber *), int32_t tim
     schedule_fiber(fiber, clock_millis, true);
 }
 
-static struct tile_contact_chain *available_tile_chain(void) {
-    for (size_t index = 0; index < sizeof other_tile_chains / sizeof *other_tile_chains; index++) {
-        struct tile_contact_chain *chain = &other_tile_chains[index];
-        if (chain->suspended) continue;
-        *chain = (struct tile_contact_chain){0};
-        return chain;
-    }
-    SDL_SetError("Arcade reached its limit of suspended tile contact chains");
-    fail("Resume Arcade background script");
-    return NULL;
-}
-
 static void tick_fibers(uint64_t millis, bool after_frame) {
     const uint64_t ready_through = fiber_order;
     while (!hud.game_over && !dialog.active) {
@@ -3826,15 +3841,7 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
             continue;
         }
         next->condition = NULL;
-        struct tile_contact_chain *previous = tile_chain;
-        if (tile_chain->suspended) tile_chain = available_tile_chain();
-        if (next->run) next->run(next);
-        else {
-            void (*resume)(void) = next->continuation;
-            release_fiber(next);
-            resume();
-        }
-        tile_chain = previous;
+        run_independent_fiber(next);
     }
 }
 
@@ -3875,6 +3882,7 @@ static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta
 static void resume_tile_waiter(const struct arcade_dialog_waiter *waiter) {
     struct tile_contact_chain *previous = tile_chain;
     tile_chain = waiter->tile_chain;
+    tile_chain->in_use = true;
     run_resumed_fiber(waiter->fiber);
     if (!tile_chain->handler) {
         tile_chain->suspended = false;
@@ -3890,6 +3898,7 @@ static void resume_tile_waiter(const struct arcade_dialog_waiter *waiter) {
             if (!hud.game_over) continue_startup();
         }
     }
+    tile_chain->in_use = false;
     tile_chain = previous;
 }
 
@@ -3909,7 +3918,8 @@ static void resume_dialog_waiters(uint64_t millis) {
             (dialog_waiter_count - index) * sizeof(*dialog_waiters));
         last_dialog_poll = waiter.due;
         if (waiter.tile_chain) resume_tile_waiter(&waiter);
-        else if (waiter.fiber) run_resumed_fiber(waiter.fiber);
+        else if (waiter.fiber == &frame_script) run_resumed_fiber(waiter.fiber);
+        else if (waiter.fiber) run_independent_fiber(waiter.fiber);
         else if (waiter.resume) waiter.resume();
     }
 }
