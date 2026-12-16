@@ -1,13 +1,13 @@
 {
-  "package": "@crispstrobe/pc-emulator@0.35.0",
-  "commit": "de22e514a6c1a104cfaa6a0fb604bfc62cdd133f",
+  "package": "@crispstrobe/pc-emulator@0.35.1",
+  "commit": "00ca6c7205f3c9926b3d758b79e11cfacde8a722",
   "files": {
     "LICENSE": "e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d",
     "NOTICE.md": "7faeb57533c07b9a21d2bc18cafdae8332b44648a7061f7d94c203d686d6ae04",
     "player/index.html": "5c7c6f2008af8b25e4f0b0f43f3dec73d3c1844cb40d168fdcc73244fdf4f9d5",
     "player/keyboard.js": "fbbe151d066ce6a5728de2d023d517a674d440048d0d18f4aec7a7008994d47d",
     "player/player.js": "fe5fea43353cbffefe8687ab21e23882a6cb05628e78a4946345434ab5851f19",
-    "player/pointer.js": "daba86652db3057c5e2f718c71b348f49d529b0627d41597a5f4984f069134e0",
+    "player/pointer.js": "a8cee0d98fd7aa420d1408d561eaf86a74a35f0a058f9c2acf3ce96273fc4a14",
     "player/style.css": "92e71a80e84a0c5ada86a96daa97c73069e0a93a86ca03ce897deebc18ea47d4",
     "src/adc0809.js": "92926d8bd4315fa837d6cce7bc3770148960d181802eb52ba5d9aa013e5f64af",
     "src/at-8042-a20.js": "6141a4f7da2c8dedd421e3e1d2c621500d353156aa6a9e22806fe203a9080332",
