@@ -800,6 +800,139 @@
       "crisplib-stm32g030-veml7700/crispbasic.bin": "f55d483297b00be83f53890d203677ad4210e822d295176ec5280a63314d069e"
     }
   },
+  "crisplogo-a99d452-atmega328p": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "ceef3f295289890a0c6041d9863305a6adcf0d80"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/CrispLogo",
+      "revision": "a99d45209d19061ae7804a2566294b3a3226340c"
+    },
+    "target": "atmega328p",
+    "recipes": [
+      "CrispLib/tools/build-atmega328p-circuit.sh"
+    ],
+    "supportTools": {
+      "avr-gcc": "7.3.0",
+      "avr-objcopy": "2.26.20160125"
+    },
+    "images": {
+      "crisplib-avr-74hc165/logo.hex": "0e5ccd2993b90f9f99bb4dd7a4a6e7235ac330a650ca6e82e1e3dbb26fa580cf",
+      "crisplib-avr-74hc595/logo.hex": "2baa1095d16f744ea828e7736f38dd4e150fa9784fc438c9c7004f5ab2e5a963",
+      "crisplib-avr-as5600-stop/logo.hex": "c103e5033640b150ceb6242fbab15552b2905d254af89e8727e099798accdaf7",
+      "crisplib-avr-as5600/logo.hex": "6dcc78b9f545c2fe85d5e40a141e808c563f50651bbcd1c01988874dbad65c07",
+      "crisplib-avr-at24c02/logo.hex": "c97d52b75efe8837c679e3a07f02f2f242aefdb8c0cc990c2849b344246d78df",
+      "crisplib-avr-bh1750-stop/logo.hex": "f89c9a04b973481d21bd9dd3db771dc3d9726082340157e5320263e15ef4a6dc",
+      "crisplib-avr-bh1750/logo.hex": "f3308d1bc927fc4d5198e8e9765d27d2e8b1f612ce5eb427ceb3c577342443a0",
+      "crisplib-avr-bmp280-stop/logo.hex": "1e361c187d43f4ffde00e03922b9da16ed21d7c01c5458bd6e071b934ce69039",
+      "crisplib-avr-bmp280/logo.hex": "6ed6d385a2cf944d943f539196c7768dd14697471c04d5a247727b9fe8f15328",
+      "crisplib-avr-button-led/logo.hex": "d669a533375e174cd48de264947ede9dba7010811764b5486c841926a9d5875f",
+      "crisplib-avr-ds3231-stop/logo.hex": "ac085f6f48ed604292a80743bd4ab85b7591a2cf2495433d2b910d1592069516",
+      "crisplib-avr-ds3231/logo.hex": "a6650cf0c2038a52c5a3c40d18fd76f180357b05add2ec0a9cc58c59776c978f",
+      "crisplib-avr-gpio-input/logo.hex": "731aaf7c1768d9dd9ac1596a2bbfb21892eea938c4e7ed963d996d1842c9f29c",
+      "crisplib-avr-gpio-motor/logo.hex": "f5c9b91e663ba057cf9a0d573ad9f6e0077ef3089f7ce8620484f4a0fab57132",
+      "crisplib-avr-gpio-output/logo.hex": "b7155629b9aea9f1ba537855ab523000a7414cd1764712da510cabc16a3841f5",
+      "crisplib-avr-gpio-peripherals/logo.hex": "a70e606f5adb43baf759b28a4eeb17460ae53c6cd6c6e94461684daafe8d38f9",
+      "crisplib-avr-gpio/logo.hex": "53770cd2693605f06e264d09534c83ed945b04296a847f59b15003c9d4bb852f",
+      "crisplib-avr-hd44780/logo.hex": "d19ad0fbcee310ad8ec0b5c1d662410d37cd87de5b645b2c15523d15394222e9",
+      "crisplib-avr-i2c-peripherals/logo.hex": "fc67354fec573553439fda6be51487cdaa26b29f43ff6a32d5b3441521a13944",
+      "crisplib-avr-ina219/logo.hex": "52d5ecd88d149756bc9f1ab032b674cfae9663c0020ed8fa519b0ab22f937ba2",
+      "crisplib-avr-keypad/logo.hex": "4d098e946cb17d592e36c23e139fd845475cd4c6a9d1a29967baa9f5e13e6285",
+      "crisplib-avr-l293d/logo.hex": "748e87838cf2f3abab6d343c286f0ac55fe873a81947a5d0fc9ac76fe816b1e3",
+      "crisplib-avr-lcd20/logo.hex": "f32bf4ca62f301e2ce66492755d9bf55a7470fed92bb10ac8c37f049a7fc4aa7",
+      "crisplib-avr-max7219/logo.hex": "107ca04cac6e54d3e54cc000be89b5e8c4f65975ade16a7964e876e5995cd888",
+      "crisplib-avr-mcp3008-stop/logo.hex": "669648fa76fe7e1207e43a36d8b8ba08a767d5f46a07470afa956c4216a77e74",
+      "crisplib-avr-mcp3008/logo.hex": "dd520c4e624c051f67b026f2df3a90ed0157d0636cd4defd548205c739f63ba8",
+      "crisplib-avr-mcp4725/logo.hex": "63337461cadb229967fe48fbfa3a11f8f1dd6c28665b11bd7f518234558f64a1",
+      "crisplib-avr-mpu6050/logo.hex": "2159f40aceef75e5324a2c2acaf68f7668df101aced356305d6e0a839cbb9e3e",
+      "crisplib-avr-oled-text/logo.hex": "6a33e6f160363512a721d9d540bf801fe7f3761e677c223aa9f68588377aa2be",
+      "crisplib-avr-pcf8574-stop/logo.hex": "898e073acbd2db1caf2203560000485b8fb116576a619895fde36566ed1b0f81",
+      "crisplib-avr-pcf8574/logo.hex": "a915d50f5c35bbeae7883f7a435d89deb0488f4489a4a6f340a14fba071660bc",
+      "crisplib-avr-pwm-stop/logo.hex": "c7f157ecb06409d9dbe2b1d0a13d503ec914f7e16100ab61a38912afa6fd4334",
+      "crisplib-avr-pwm/logo.hex": "5453d29696daac93bb08d94627945ecc13a33f5f05abcce43087128f5e8003eb",
+      "crisplib-avr-sensor-snapshots/logo.hex": "4e0e97237a4c965e122f4fc824bab44e78926c2cf644a866593c78af4220e281",
+      "crisplib-avr-servo-stop/logo.hex": "62bf9e5025a8f7005545bfd9dcc7a217a99aeaeceb7e08a64dfe6d767698ea7c",
+      "crisplib-avr-servo/logo.hex": "d4a342308ae0f3e3b08064e24be68ead5dcf7e01a8c45d642041570167616554",
+      "crisplib-avr-seven-segment/logo.hex": "d2ee8c8b9d0443b9428ebc2aad2f70a68561035f2d72a587f586f9d6a84cba3f",
+      "crisplib-avr-sgp30/logo.hex": "e39242b2e32104c3a714ef82f23212535ec8f26d56ecc18c52830f089d25b3b3",
+      "crisplib-avr-sh1106-text/logo.hex": "94f527cdc750fea61c100b894e9697d1ddc67bc5c36cb0e03340345f14503a30",
+      "crisplib-avr-shift-registers/logo.hex": "512dd8525499296b81219418cb20a280c1d02cb58c2a579b928921d1a15b666e",
+      "crisplib-avr-spi-sensors/logo.hex": "dafe126dfd61da4956af56cb0220a7d68b30bb15b83456c8062485c8ecf11cfa",
+      "crisplib-avr-ssd1306-stop/logo.hex": "69ec1ab8fa05771bdbeb9bdeaa6a634989658c512d14c01ed43940ee1741e335",
+      "crisplib-avr-ssd1306/logo.hex": "fd3d59054727c9905809f5e4b6b0eed6e67101bc5f0ef841b67f37e5429adec0",
+      "crisplib-avr-tcs34725/logo.hex": "4a85a7c5de96c93d5fa1ea67d6fc900a3e24bf2a39d096def8895f026aadcef2",
+      "crisplib-avr-tmp36/logo.hex": "db7f377d739b3e39b51e66e9b557b3d6bd8b37dbb8d06170869e1b6f182aaef2",
+      "crisplib-avr-veml7700/logo.hex": "021ae7c53d3ab368bfadeb5eea6f52c8c426af5b141f1b9cb570c89e84db6c64"
+    }
+  },
+  "crisplogo-a99d452-eater6502": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "ceef3f295289890a0c6041d9863305a6adcf0d80"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/CrispLogo",
+      "revision": "a99d45209d19061ae7804a2566294b3a3226340c"
+    },
+    "target": "eater6502",
+    "recipes": [
+      "CrispLib/tools/build-w65c22-l293d.sh",
+      "CrispLib/tools/build-w65c22-gpio-peripherals.sh",
+      "CrispLib/tools/build-w65c22-i2c-examples.sh"
+    ],
+    "supportTools": {
+      "llvm-mos": "a40207a371b60ff787ece46817d9c0f62eada719"
+    },
+    "images": {
+      "crisplib-via-74hc165/logo.bin": "4bc3ddd04e795be59573b1a71a89917c35a53ccb281edd2dd4832f1b660564a3",
+      "crisplib-via-74hc595/logo.bin": "4ee29a9c8305006007e0abea3dd91e4d68b3198535c2cc85d83ce4abea1fa92f",
+      "crisplib-via-as5600-stop/logo.bin": "efcf7cb50a2c346bda6493e6ef5b4cdf334058b3ba7bec62e7e8daae9d318f7d",
+      "crisplib-via-as5600/logo.bin": "44d6a92f0967b5a8b085d3c7d176dd0ee6cc4b1d2abb119fe6384d3168814d23",
+      "crisplib-via-at24c02/logo.bin": "eeba5ac5601f6dc720617f452f5226ab7a54f43c82a147ce1344fa1892df21ce",
+      "crisplib-via-bh1750-stop/logo.bin": "f2e8863a299433ca878492fb41d6e121fb003c65a21aacff91248bf35e50c1e5",
+      "crisplib-via-bh1750/logo.bin": "d9f07caf3b1c1251a53fc20afbec0e3cd19dd72fe883b75282bd119cb9c0693c",
+      "crisplib-via-bmp280-stop/logo.bin": "f90469d62c71eab7f072dec1e869e88aed87e16cb1358edaaea4f7ef5eaa5fb7",
+      "crisplib-via-bmp280/logo.bin": "deecac5eec42426cb0c3b2caeac3a9f4f1e62071a611ed7f01b6a09107c5bde3",
+      "crisplib-via-button-led/logo.bin": "d272566ada8b27783c9836e54d10a9a5d82ab837b8cf9388584beda55304e521",
+      "crisplib-via-ds3231-stop/logo.bin": "dcda4fe60414a95f5a413d2c83d52976d110cb528dce6f6423853d5d29341497",
+      "crisplib-via-ds3231/logo.bin": "835da2eec2bd61afae3c92ed6f1feda6605a4b14f4d088c58103511ed2b74599",
+      "crisplib-via-gpio-input/logo.bin": "3ac0ae2be7a1340f4b5a7bfd25a0d3bd6326876db782b7b11e783384a2a5fea4",
+      "crisplib-via-gpio-motor/logo.bin": "4cfc75dba95a23696ac220d3292901607affb2c6c873e530270afaa9634ebaf1",
+      "crisplib-via-gpio-output/logo.bin": "06469e097284e8bf8450bc76b395112613baf09f82e6e89610451ba94a56b8d6",
+      "crisplib-via-gpio-peripherals/logo.bin": "cd8b5d77e25ccba6eacfa43832ee2a07b87e030da09b93d6a0c66c07e43be96a",
+      "crisplib-via-gpio/logo.bin": "dc8649175b3f523aa84a3aac6daf59504915da2af869413d127bbb3c6c6bd141",
+      "crisplib-via-hd44780/logo.bin": "ce4a726fd59b6b17022bb7105494f4d7607d2beda721f54b63fd58ef36fe160c",
+      "crisplib-via-i2c-peripherals/logo.bin": "1b159fcf0178a522336c9dc0e5930dca79ae255f932697bd80da42e1ab730c12",
+      "crisplib-via-ina219/logo.bin": "ffb3210e6f3de11b75f7b83b36d783f66388f77d9f6ce27659627c845455ad08",
+      "crisplib-via-keypad/logo.bin": "2f936112327519076ec4b44ea920a62fe703620135dd646bd54cc8d52a16be79",
+      "crisplib-via-l293d/logo.bin": "afda71b672546d3adc0e791fa8d3c9badbdffb9f9afe88f87d967c74aba1a98d",
+      "crisplib-via-lcd20/logo.bin": "faca01bc79d87b97a6cd100d800d055fd3268ececc409a1ed1c4c442647e974d",
+      "crisplib-via-max7219/logo.bin": "157926d5342e418a40d71443fb479947409c07181a4a8ebd5aa2c983a95be6a7",
+      "crisplib-via-mcp3008-stop/logo.bin": "3ab4de615c95e1b4905087a4fd1623cc5f99a36103749fdd7c7baa45ff155068",
+      "crisplib-via-mcp3008/logo.bin": "c520b6ba60b77946582650d807eff600cae1e76c17fe8a5b48256efd67dd2ae9",
+      "crisplib-via-mcp4725/logo.bin": "040a6c1be4cc95e574ebdb7777f079f9172c1320e655e465f2194f9039bd1a54",
+      "crisplib-via-mpu6050/logo.bin": "31d419c5e17ef5ecab32933ad64c8907b29523e7db03af651a94fad22de6f843",
+      "crisplib-via-oled-text/logo.bin": "d73121ca9fbafb8d877a33eee79c5e6a71123a1c29ee1ec944ea99aeafc26f44",
+      "crisplib-via-pcf8574-stop/logo.bin": "0b45d035efda7c1902b45dcfc17a1552b7669bf2d65024dbf4d90444719d617c",
+      "crisplib-via-pcf8574/logo.bin": "9b860dabaa4ee24ebef5a0eeed10b9ffc63c935c8cf5a8d10f9185277474bc91",
+      "crisplib-via-pwm-stop/logo.bin": "7aac9662b580798b8b60af5571e09b49fb1bb2c15fc1319cfa2d17474778a031",
+      "crisplib-via-pwm/logo.bin": "bb277b8ebba05bb8dd284710b04882b1c41c92029506a4f0aa4f73607545126f",
+      "crisplib-via-sensor-snapshots/logo.bin": "0769a86b8c4641ae88e6aad0d0dfd99a6306a1f9d8cd3a1a0cc680e2b177f440",
+      "crisplib-via-servo-stop/logo.bin": "c3f27186c15ad44c0046c50c0f458d1f7cfedf97f3032c86d2c4e3a3253d0275",
+      "crisplib-via-servo/logo.bin": "954503316a4e9b056854aaaad855d1b9d8109ae87783ac3e2b82f0efb031d9e3",
+      "crisplib-via-seven-segment/logo.bin": "8fc11f4aea0c562c8eac22c29a8f8591ae311ca07c94045784b70b45f2358da8",
+      "crisplib-via-sgp30/logo.bin": "445496d6024cdc9463a50716c9140d50eac44d768dcf0f0c788c13c287c830c4",
+      "crisplib-via-sh1106-text/logo.bin": "3268d6f1a55e2cf9cba11199cc0b037b06cc06c83ca61d164f5dcab1e9e3ee52",
+      "crisplib-via-shift-registers/logo.bin": "6bda499dbc31fde1cbd5ae282c75a114ae9059bdbfceb669edec6b36ba946927",
+      "crisplib-via-spi-sensors/logo.bin": "cff0227c49b7508a800924d28b5c2c181b36b3d94af9afe97716bfb6eae829df",
+      "crisplib-via-ssd1306-stop/logo.bin": "15c72c98ab623faf050b10eeb0537e06145dbe09ef7176954b5298e0e3d029cb",
+      "crisplib-via-ssd1306/logo.bin": "a44e4fd8e5fdbf1bf572a499e1aca9c12112cfb3eb11cf4395c68e11fdbb12ea",
+      "crisplib-via-tcs34725/logo.bin": "9520118b03cf86633d2ae14fa36e6d9b4ee0d28b60be8a3cb0113a0925aae2de",
+      "crisplib-via-tmp36/logo.bin": "f248d39fa44f20ae4d7950f49630460daccbf4f1e197b2e396c735137bd044ba",
+      "crisplib-via-veml7700/logo.bin": "697f0c3c83b1c441da781eebb2a18f3a16e7b2668de3e55327cf2ef3fcf6bf01"
+    }
+  },
   "crisplogo-mcs51-2a9b9cc": {
     "sdk": {
       "repository": "https://github.com/CrispStrobe/CrispLib",

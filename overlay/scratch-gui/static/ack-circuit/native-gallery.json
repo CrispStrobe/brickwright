@@ -268,6 +268,43 @@
         "arm-none-eabi-gcc": "13.2.1"
       }
     },
+    "crisplogo-a99d452-atmega328p": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "ceef3f295289890a0c6041d9863305a6adcf0d80"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/CrispLogo",
+        "revision": "a99d45209d19061ae7804a2566294b3a3226340c"
+      },
+      "target": "atmega328p",
+      "recipes": [
+        "CrispLib/tools/build-atmega328p-circuit.sh"
+      ],
+      "supportTools": {
+        "avr-gcc": "7.3.0",
+        "avr-objcopy": "2.26.20160125"
+      }
+    },
+    "crisplogo-a99d452-eater6502": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "ceef3f295289890a0c6041d9863305a6adcf0d80"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/CrispLogo",
+        "revision": "a99d45209d19061ae7804a2566294b3a3226340c"
+      },
+      "target": "eater6502",
+      "recipes": [
+        "CrispLib/tools/build-w65c22-l293d.sh",
+        "CrispLib/tools/build-w65c22-gpio-peripherals.sh",
+        "CrispLib/tools/build-w65c22-i2c-examples.sh"
+      ],
+      "supportTools": {
+        "llvm-mos": "a40207a371b60ff787ece46817d9c0f62eada719"
+      }
+    },
     "crisplogo-mcs51-2a9b9cc": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -401,8 +438,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-74hc165/logo.hex": {
-      "bytes": 23656,
-      "sha256": "527b2cdd8199cd6879a358e422e05ad9a984cf65f39996fda1da73e81319d50f",
+      "bytes": 25036,
+      "sha256": "0e5ccd2993b90f9f99bb4dd7a4a6e7235ac330a650ca6e82e1e3dbb26fa580cf",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -417,7 +454,8 @@
           "circuit": "crisplib-avr-74hc165/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-74hc595/ack-basic.hex": {
       "bytes": 61910,
@@ -499,8 +537,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-74hc595/logo.hex": {
-      "bytes": 26148,
-      "sha256": "d4c4ada05683686133de19e6f33db0ae210f573bd97e7665e91011d55db385c1",
+      "bytes": 27528,
+      "sha256": "2baa1095d16f744ea828e7736f38dd4e150fa9784fc438c9c7004f5ab2e5a963",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -515,7 +553,8 @@
           "circuit": "crisplib-avr-74hc595/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-as5600-stop/ack-basic.hex": {
       "bytes": 65540,
@@ -623,7 +662,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-as5600/ack-basic.hex": {
       "bytes": 65832,
@@ -701,7 +741,8 @@
           "circuit": "crisplib-avr-as5600/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-as5600/pascal.hex": {
       "bytes": 57172,
@@ -783,8 +824,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-at24c02/logo.hex": {
-      "bytes": 32512,
-      "sha256": "03660194bbd3667b0df46245190da5d8d89c95b013eb5df7a0057e0138c0bef5",
+      "bytes": 32480,
+      "sha256": "c97d52b75efe8837c679e3a07f02f2f242aefdb8c0cc990c2849b344246d78df",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -799,7 +840,8 @@
           "circuit": "crisplib-avr-at24c02/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-at24c02/pascal.hex": {
       "bytes": 68212,
@@ -927,7 +969,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-bh1750/ack-basic.hex": {
       "bytes": 66424,
@@ -1005,7 +1048,8 @@
           "circuit": "crisplib-avr-bh1750/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-bh1750/pascal.hex": {
       "bytes": 57360,
@@ -1133,7 +1177,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-bmp280/ack-basic.hex": {
       "bytes": 53404,
@@ -1215,8 +1260,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-bmp280/logo.hex": {
-      "bytes": 31248,
-      "sha256": "5f0a4c6439223f5f6806822c25dad04c5dcb8b6b2e8f432c32c6eb82015a6644",
+      "bytes": 30420,
+      "sha256": "6ed6d385a2cf944d943f539196c7768dd14697471c04d5a247727b9fe8f15328",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -1231,7 +1276,8 @@
           "circuit": "crisplib-avr-bmp280/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-button-led/ack-basic.hex": {
       "bytes": 34610,
@@ -1329,7 +1375,8 @@
           "circuit": "crisplib-avr-gpio/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-ds3231-stop/ack-basic.hex": {
       "bytes": 76252,
@@ -1437,7 +1484,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-ds3231/ack-basic.hex": {
       "bytes": 76532,
@@ -1499,8 +1547,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-ds3231/logo.hex": {
-      "bytes": 29804,
-      "sha256": "f820f170758419788187eb2ab9caee5b9f663999d1943dd46773c23875078390",
+      "bytes": 29772,
+      "sha256": "a6650cf0c2038a52c5a3c40d18fd76f180357b05add2ec0a9cc58c59776c978f",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -1515,7 +1563,8 @@
           "circuit": "crisplib-avr-ds3231/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-ds3231/pascal.hex": {
       "bytes": 68164,
@@ -1633,7 +1682,8 @@
           "circuit": "crisplib-avr-gpio-input/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-gpio-motor/ack-basic.hex": {
       "bytes": 44586,
@@ -1731,7 +1781,8 @@
           "circuit": "crisplib-avr-gpio-motor/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-gpio-output/ack-basic.hex": {
       "bytes": 31950,
@@ -1829,7 +1880,8 @@
           "circuit": "crisplib-avr-gpio-output/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-gpio-peripherals/ack-basic.hex": {
       "bytes": 72308,
@@ -1911,8 +1963,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-gpio-peripherals/logo.hex": {
-      "bytes": 52512,
-      "sha256": "78b9fc0460f37471a7392f2856545613841439f01cd097747d93c329c56bab23",
+      "bytes": 54000,
+      "sha256": "a70e606f5adb43baf759b28a4eeb17460ae53c6cd6c6e94461684daafe8d38f9",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -1927,7 +1979,8 @@
           "circuit": "crisplib-avr-gpio-peripherals/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-gpio/ack-basic.hex": {
       "bytes": 34854,
@@ -2025,7 +2078,8 @@
           "circuit": "crisplib-avr-gpio/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-hd44780/ack-basic.hex": {
       "bytes": 78596,
@@ -2087,8 +2141,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-hd44780/logo.hex": {
-      "bytes": 34720,
-      "sha256": "760a6735ef224293b08d4dd2af3103e8f759818b104dc7478cffed06e7fbbaf5",
+      "bytes": 34688,
+      "sha256": "d19ad0fbcee310ad8ec0b5c1d662410d37cd87de5b645b2c15523d15394222e9",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -2103,7 +2157,8 @@
           "circuit": "crisplib-avr-hd44780/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-hd44780/pascal.hex": {
       "bytes": 69060,
@@ -2205,8 +2260,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-i2c-peripherals/logo.hex": {
-      "bytes": 61586,
-      "sha256": "bc66bc96013afb8eb63792c8eab4b26b8291284acae198edee7e1ffbc8aef429",
+      "bytes": 60044,
+      "sha256": "fc67354fec573553439fda6be51487cdaa26b29f43ff6a32d5b3441521a13944",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -2221,7 +2276,8 @@
           "circuit": "crisplib-avr-i2c-peripherals/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-ina219/ack-basic.hex": {
       "bytes": 64912,
@@ -2299,7 +2355,8 @@
           "circuit": "crisplib-avr-ina219/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-ina219/pascal.hex": {
       "bytes": 54572,
@@ -2401,8 +2458,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-keypad/logo.hex": {
-      "bytes": 27044,
-      "sha256": "866f52f78979cfb0edd40536ac76fae001f3f7b7228e97c43b6c1df9a56a04b1",
+      "bytes": 28424,
+      "sha256": "4d098e946cb17d592e36c23e139fd845475cd4c6a9d1a29967baa9f5e13e6285",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -2417,7 +2474,8 @@
           "circuit": "crisplib-avr-keypad/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-l293d/ack-basic.hex": {
       "bytes": 31874,
@@ -2499,8 +2557,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-l293d/logo.hex": {
-      "bytes": 30504,
-      "sha256": "ce2c5934e1ea34798d1d8fe075d1397e9b8c2436d4d5383d8c637f4538d84bb0",
+      "bytes": 31596,
+      "sha256": "748e87838cf2f3abab6d343c286f0ac55fe873a81947a5d0fc9ac76fe816b1e3",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -2515,7 +2573,8 @@
           "circuit": "crisplib-avr-l293d/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-lcd20/ack-basic.hex": {
       "bytes": 73440,
@@ -2597,8 +2656,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-lcd20/logo.hex": {
-      "bytes": 34408,
-      "sha256": "c8e2c415216d5a7caa2d8e7be4f44ba2ed741a42535703cd3430530265e620b1",
+      "bytes": 34076,
+      "sha256": "f32bf4ca62f301e2ce66492755d9bf55a7470fed92bb10ac8c37f049a7fc4aa7",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -2613,7 +2672,8 @@
           "circuit": "crisplib-avr-lcd20/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-max7219/ack-basic.hex": {
       "bytes": 69020,
@@ -2691,7 +2751,8 @@
           "circuit": "crisplib-avr-max7219/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-max7219/pascal.hex": {
       "bytes": 58608,
@@ -2819,7 +2880,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-mcp3008/ack-basic.hex": {
       "bytes": 66072,
@@ -2897,7 +2959,8 @@
           "circuit": "crisplib-avr-mcp3008/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-mcp3008/pascal.hex": {
       "bytes": 57340,
@@ -2979,8 +3042,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-mcp4725/logo.hex": {
-      "bytes": 28856,
-      "sha256": "8970c92d507c8a0d5db2c402cc9e156b235a41995188606966da076e80344bfc",
+      "bytes": 28836,
+      "sha256": "63337461cadb229967fe48fbfa3a11f8f1dd6c28665b11bd7f518234558f64a1",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -2995,7 +3058,8 @@
           "circuit": "crisplib-avr-mcp4725/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-mcp4725/pascal.hex": {
       "bytes": 68140,
@@ -3093,7 +3157,8 @@
           "circuit": "crisplib-avr-mpu6050/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-mpu6050/pascal.hex": {
       "bytes": 46916,
@@ -3211,7 +3276,8 @@
           "circuit": "crisplib-avr-oled-text/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-pcf8574-stop/ack-basic.hex": {
       "bytes": 76212,
@@ -3319,7 +3385,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-pcf8574/ack-basic.hex": {
       "bytes": 76492,
@@ -3417,8 +3484,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-pcf8574/logo.hex": {
-      "bytes": 28848,
-      "sha256": "e9d339b742187345e189c7aa05fdf521015899fa2506ad5376db352bcef6b508",
+      "bytes": 28828,
+      "sha256": "a915d50f5c35bbeae7883f7a435d89deb0488f4489a4a6f340a14fba071660bc",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -3445,7 +3512,8 @@
           "circuit": "crisplib-avr-i2c-recovery/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-pcf8574/pascal.hex": {
       "bytes": 68140,
@@ -3575,7 +3643,8 @@
           "circuit": "crisplib-avr-pwm-stop/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-pwm/ack-basic.hex": {
       "bytes": 31206,
@@ -3673,7 +3742,8 @@
           "circuit": "crisplib-avr-pwm/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-sensor-snapshots/ack-basic.hex": {
       "bytes": 73624,
@@ -3755,8 +3825,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-sensor-snapshots/logo.hex": {
-      "bytes": 85628,
-      "sha256": "67955dcd3e79e09d7f6ccf505f94c47f032cc67c46480e9c612a54b65991f3b1",
+      "bytes": 83728,
+      "sha256": "4e0e97237a4c965e122f4fc824bab44e78926c2cf644a866593c78af4220e281",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -3771,7 +3841,8 @@
           "circuit": "crisplib-avr-sensor-snapshots/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-servo-stop/ack-basic.hex": {
       "bytes": 29974,
@@ -3879,7 +3950,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-servo/ack-basic.hex": {
       "bytes": 30206,
@@ -3961,8 +4033,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-servo/logo.hex": {
-      "bytes": 18596,
-      "sha256": "9f76caa1d9a43f9fe5f8049d2e805000736dff44e268a3522a6ca5797778f5f6",
+      "bytes": 19976,
+      "sha256": "d4a342308ae0f3e3b08064e24be68ead5dcf7e01a8c45d642041570167616554",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -3977,7 +4049,8 @@
           "circuit": "crisplib-avr-servo/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-seven-segment/ack-basic.hex": {
       "bytes": 63490,
@@ -4059,8 +4132,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-seven-segment/logo.hex": {
-      "bytes": 32452,
-      "sha256": "67145fb747a94bdaa0222f9ed164c03d46ffccb82295051e1bf5db5761b18985",
+      "bytes": 33832,
+      "sha256": "d2ee8c8b9d0443b9428ebc2aad2f70a68561035f2d72a587f586f9d6a84cba3f",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -4075,7 +4148,8 @@
           "circuit": "crisplib-avr-seven-segment/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-sgp30/ack-basic.hex": {
       "bytes": 64832,
@@ -4153,7 +4227,8 @@
           "circuit": "crisplib-avr-sgp30/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-sgp30/pascal.hex": {
       "bytes": 54340,
@@ -4271,7 +4346,8 @@
           "circuit": "crisplib-avr-sh1106-text/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-shift-registers/ack-basic.hex": {
       "bytes": 63730,
@@ -4369,7 +4445,8 @@
           "circuit": "crisplib-avr-shift-registers/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-spi-sensors/ack-basic.hex": {
       "bytes": 87260,
@@ -4451,8 +4528,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-spi-sensors/logo.hex": {
-      "bytes": 64220,
-      "sha256": "15ddf86907db0de1fb71d4ce1a460ea340950b33b5b1f77d83292bb7a6705e09",
+      "bytes": 64180,
+      "sha256": "dafe126dfd61da4956af56cb0220a7d68b30bb15b83456c8062485c8ecf11cfa",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -4467,7 +4544,8 @@
           "circuit": "crisplib-avr-spi-sensors/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-ssd1306-stop/ack-basic.hex": {
       "bytes": 70404,
@@ -4575,7 +4653,8 @@
           "firmwareChip": "atmega328p",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-ssd1306/ack-basic.hex": {
       "bytes": 70684,
@@ -4653,7 +4732,8 @@
           "circuit": "crisplib-avr-ssd1306/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-ssd1306/pascal.hex": {
       "bytes": 58628,
@@ -4751,7 +4831,8 @@
           "circuit": "crisplib-avr-tcs34725/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-tcs34725/pascal.hex": {
       "bytes": 54576,
@@ -4853,8 +4934,8 @@
       "build": "crispbasic-73240a9-atmega328p"
     },
     "crisplib-avr-tmp36/logo.hex": {
-      "bytes": 28944,
-      "sha256": "f026095505347f2e502896ca99892c36f148a5289ae590c9f44f496dcc447d6d",
+      "bytes": 30336,
+      "sha256": "db7f377d739b3e39b51e66e9b557b3d6bd8b37dbb8d06170869e1b6f182aaef2",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -4869,7 +4950,8 @@
           "circuit": "crisplib-avr-tmp36/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-veml7700/ack-basic.hex": {
       "bytes": 64912,
@@ -4947,7 +5029,8 @@
           "circuit": "crisplib-avr-veml7700/nano.json",
           "firmwareChip": "atmega328p"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-atmega328p"
     },
     "crisplib-avr-veml7700/pascal.hex": {
       "bytes": 54576,
@@ -22774,7 +22857,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-74hc165/pascal.bin": {
       "bytes": 32768,
@@ -22837,7 +22921,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-74hc595/pascal.bin": {
       "bytes": 32768,
@@ -22895,7 +22980,7 @@
     },
     "crisplib-via-as5600-stop/logo.bin": {
       "bytes": 32768,
-      "sha256": "3353a078fa199c5976913cf0a69aec8a89bb9381adcaef6906b20b43e928adb1",
+      "sha256": "efcf7cb50a2c346bda6493e6ef5b4cdf334058b3ba7bec62e7e8daae9d318f7d",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22904,7 +22989,8 @@
           "circuit": "crisplib-via-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-as5600-stop/pascal.bin": {
       "bytes": 32768,
@@ -22960,7 +23046,7 @@
     },
     "crisplib-via-as5600/logo.bin": {
       "bytes": 32768,
-      "sha256": "d430283f38e1b9b0d9f33dfa829abb18dd53d950bacd8ba6f0e05f611ae7b05a",
+      "sha256": "44d6a92f0967b5a8b085d3c7d176dd0ee6cc4b1d2abb119fe6384d3168814d23",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -22968,7 +23054,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-as5600/pascal.bin": {
       "bytes": 32768,
@@ -23023,7 +23110,7 @@
     },
     "crisplib-via-at24c02/logo.bin": {
       "bytes": 32768,
-      "sha256": "ff2c666251b0da29a91d733c5b3f558f61e33cdd021562185285cc3054fecbfe",
+      "sha256": "eeba5ac5601f6dc720617f452f5226ab7a54f43c82a147ce1344fa1892df21ce",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23031,7 +23118,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-at24c02/pascal.bin": {
       "bytes": 32768,
@@ -23089,7 +23177,7 @@
     },
     "crisplib-via-bh1750-stop/logo.bin": {
       "bytes": 32768,
-      "sha256": "c8cfdfa6f939a093100565639da22ec8e1bf544fec91d960b5d90297bc8c107f",
+      "sha256": "f2e8863a299433ca878492fb41d6e121fb003c65a21aacff91248bf35e50c1e5",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23098,7 +23186,8 @@
           "circuit": "crisplib-via-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-bh1750-stop/pascal.bin": {
       "bytes": 32768,
@@ -23154,7 +23243,7 @@
     },
     "crisplib-via-bh1750/logo.bin": {
       "bytes": 32768,
-      "sha256": "236767ed0626d75dc689ece4725444c8f7200b2e4e47c714bc4793de602c39a1",
+      "sha256": "d9f07caf3b1c1251a53fc20afbec0e3cd19dd72fe883b75282bd119cb9c0693c",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23162,7 +23251,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-bh1750/pascal.bin": {
       "bytes": 32768,
@@ -23220,7 +23310,7 @@
     },
     "crisplib-via-bmp280-stop/logo.bin": {
       "bytes": 32768,
-      "sha256": "5efee12c83c236a5a0c6c85656759d92c1b80cc0426d483d5ce9b77d8ddba9f1",
+      "sha256": "f90469d62c71eab7f072dec1e869e88aed87e16cb1358edaaea4f7ef5eaa5fb7",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23229,7 +23319,8 @@
           "circuit": "crisplib-via-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-bmp280-stop/pascal.bin": {
       "bytes": 32768,
@@ -23285,7 +23376,7 @@
     },
     "crisplib-via-bmp280/logo.bin": {
       "bytes": 32768,
-      "sha256": "6c167767202183be23968a3a915ad37c12b1561f6b7c542db301823ac47c9309",
+      "sha256": "deecac5eec42426cb0c3b2caeac3a9f4f1e62071a611ed7f01b6a09107c5bde3",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23293,7 +23384,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-bmp280/pascal.bin": {
       "bytes": 32768,
@@ -23356,7 +23448,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-button-led/pascal.bin": {
       "bytes": 32768,
@@ -23414,7 +23507,7 @@
     },
     "crisplib-via-ds3231-stop/logo.bin": {
       "bytes": 32768,
-      "sha256": "1118f107e7bd7a5bce3249cd3214155a36c6d3493e4ff735611ca2c74ae48c75",
+      "sha256": "dcda4fe60414a95f5a413d2c83d52976d110cb528dce6f6423853d5d29341497",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23423,7 +23516,8 @@
           "circuit": "crisplib-via-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-ds3231-stop/pascal.bin": {
       "bytes": 32768,
@@ -23479,7 +23573,7 @@
     },
     "crisplib-via-ds3231/logo.bin": {
       "bytes": 32768,
-      "sha256": "d23da07efcb2ea5471c6f56b7ba7d01f557c48d9d603169be4b9c5accd879171",
+      "sha256": "835da2eec2bd61afae3c92ed6f1feda6605a4b14f4d088c58103511ed2b74599",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23487,7 +23581,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-ds3231/pascal.bin": {
       "bytes": 32768,
@@ -23550,7 +23645,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-gpio-input/pascal.bin": {
       "bytes": 32768,
@@ -23613,7 +23709,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-gpio-motor/pascal.bin": {
       "bytes": 32768,
@@ -23676,7 +23773,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-gpio-output/pascal.bin": {
       "bytes": 32768,
@@ -23739,7 +23837,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-gpio-peripherals/pascal.bin": {
       "bytes": 32768,
@@ -23802,7 +23901,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-gpio/pascal.bin": {
       "bytes": 32768,
@@ -23857,7 +23957,7 @@
     },
     "crisplib-via-hd44780/logo.bin": {
       "bytes": 32768,
-      "sha256": "9702f5d7e08883e1f55ae335f75005c34403ed51f408e98be46aa3bccd515831",
+      "sha256": "ce4a726fd59b6b17022bb7105494f4d7607d2beda721f54b63fd58ef36fe160c",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23865,7 +23965,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-hd44780/pascal.bin": {
       "bytes": 32768,
@@ -23920,7 +24021,7 @@
     },
     "crisplib-via-i2c-peripherals/logo.bin": {
       "bytes": 32768,
-      "sha256": "4d709c5c278606a29c188da3e29e5cfe7d896093d79edb9c3d9a42a109132062",
+      "sha256": "1b159fcf0178a522336c9dc0e5930dca79ae255f932697bd80da42e1ab730c12",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23928,7 +24029,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-i2c-peripherals/pascal.bin": {
       "bytes": 32768,
@@ -23983,7 +24085,7 @@
     },
     "crisplib-via-ina219/logo.bin": {
       "bytes": 32768,
-      "sha256": "c0d5708846df12c5d1990de1d99c0d693fff5aece09d32b5c782bda82fdcfb48",
+      "sha256": "ffb3210e6f3de11b75f7b83b36d783f66388f77d9f6ce27659627c845455ad08",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -23991,7 +24093,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-ina219/pascal.bin": {
       "bytes": 32768,
@@ -24054,7 +24157,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-keypad/pascal.bin": {
       "bytes": 32768,
@@ -24116,7 +24220,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-l293d/pascal.bin": {
       "bytes": 32768,
@@ -24170,7 +24275,7 @@
     },
     "crisplib-via-lcd20/logo.bin": {
       "bytes": 32768,
-      "sha256": "9e3ceffbdd352fe575675a6952e9b25ed268d4c4d998124c6cd46da1eab900ab",
+      "sha256": "faca01bc79d87b97a6cd100d800d055fd3268ececc409a1ed1c4c442647e974d",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24178,7 +24283,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-lcd20/pascal.bin": {
       "bytes": 32768,
@@ -24233,7 +24339,7 @@
     },
     "crisplib-via-max7219/logo.bin": {
       "bytes": 32768,
-      "sha256": "dafccf417be730550393f4c345f2f7c1a953212f0d6100cf6bb8684a4f3d86aa",
+      "sha256": "157926d5342e418a40d71443fb479947409c07181a4a8ebd5aa2c983a95be6a7",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24241,7 +24347,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-max7219/pascal.bin": {
       "bytes": 32768,
@@ -24299,7 +24406,7 @@
     },
     "crisplib-via-mcp3008-stop/logo.bin": {
       "bytes": 32768,
-      "sha256": "60c2919b7dce59415cc26d27186bb1bc372b9fd22a493187f80d542eabab19ea",
+      "sha256": "3ab4de615c95e1b4905087a4fd1623cc5f99a36103749fdd7c7baa45ff155068",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24308,7 +24415,8 @@
           "circuit": "crisplib-via-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-mcp3008-stop/pascal.bin": {
       "bytes": 32768,
@@ -24364,7 +24472,7 @@
     },
     "crisplib-via-mcp3008/logo.bin": {
       "bytes": 32768,
-      "sha256": "a025ee887467e0eef53cf3e8cfe33d24a59b0fcf0846c164e8e06ee2391a8ce8",
+      "sha256": "c520b6ba60b77946582650d807eff600cae1e76c17fe8a5b48256efd67dd2ae9",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24372,7 +24480,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-mcp3008/pascal.bin": {
       "bytes": 32768,
@@ -24427,7 +24536,7 @@
     },
     "crisplib-via-mcp4725/logo.bin": {
       "bytes": 32768,
-      "sha256": "392dc1feac785d782407be7f8e2a9a76fab884688f05c2f6e0507d3940e254f9",
+      "sha256": "040a6c1be4cc95e574ebdb7777f079f9172c1320e655e465f2194f9039bd1a54",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24435,7 +24544,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-mcp4725/pascal.bin": {
       "bytes": 32768,
@@ -24490,7 +24600,7 @@
     },
     "crisplib-via-mpu6050/logo.bin": {
       "bytes": 32768,
-      "sha256": "9bfad87ea7a700ecd418005b4000f3186cefedd62920d819fec5e779c1b2290a",
+      "sha256": "31d419c5e17ef5ecab32933ad64c8907b29523e7db03af651a94fad22de6f843",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24498,7 +24608,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-mpu6050/pascal.bin": {
       "bytes": 32768,
@@ -24553,7 +24664,7 @@
     },
     "crisplib-via-oled-text/logo.bin": {
       "bytes": 32768,
-      "sha256": "cb7f060b1d51bf6042fc4a5fd7ddd6c9ce75847ba2525f624ff56c67a7a34e52",
+      "sha256": "d73121ca9fbafb8d877a33eee79c5e6a71123a1c29ee1ec944ea99aeafc26f44",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24561,7 +24672,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-oled-text/pascal.bin": {
       "bytes": 32768,
@@ -24619,7 +24731,7 @@
     },
     "crisplib-via-pcf8574-stop/logo.bin": {
       "bytes": 32768,
-      "sha256": "55f58eee92399588101acbbd9e0038e9da669a11dd706e0a83887640d84a9d40",
+      "sha256": "0b45d035efda7c1902b45dcfc17a1552b7669bf2d65024dbf4d90444719d617c",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24628,7 +24740,8 @@
           "circuit": "crisplib-via-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-pcf8574-stop/pascal.bin": {
       "bytes": 32768,
@@ -24700,7 +24813,7 @@
     },
     "crisplib-via-pcf8574/logo.bin": {
       "bytes": 32768,
-      "sha256": "37e33bd37b322fee56e314f95ec5a40ff74fabfc5c0b608fde7f94ee9342eecc",
+      "sha256": "9b860dabaa4ee24ebef5a0eeed10b9ffc63c935c8cf5a8d10f9185277474bc91",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24713,7 +24826,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-pcf8574/pascal.bin": {
       "bytes": 32768,
@@ -24782,7 +24896,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-pwm-stop/pascal.bin": {
       "bytes": 32768,
@@ -24845,7 +24960,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-pwm/pascal.bin": {
       "bytes": 32768,
@@ -24900,7 +25016,7 @@
     },
     "crisplib-via-sensor-snapshots/logo.bin": {
       "bytes": 32768,
-      "sha256": "332cf5c1b37901855b73b13b4d0b0ac71e7cea161d4c2dd6bd49ad688c949756",
+      "sha256": "0769a86b8c4641ae88e6aad0d0dfd99a6306a1f9d8cd3a1a0cc680e2b177f440",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -24908,7 +25024,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-sensor-snapshots/pascal.bin": {
       "bytes": 32768,
@@ -24975,7 +25092,8 @@
           "circuit": "crisplib-via-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-servo-stop/pascal.bin": {
       "bytes": 32768,
@@ -25039,7 +25157,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-servo/pascal.bin": {
       "bytes": 32768,
@@ -25102,7 +25221,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-seven-segment/pascal.bin": {
       "bytes": 32768,
@@ -25157,7 +25277,7 @@
     },
     "crisplib-via-sgp30/logo.bin": {
       "bytes": 32768,
-      "sha256": "5dfe8a78caca6218fdf91ede5e2a6d4ef5de79729ec30cc899f051f0acc0c195",
+      "sha256": "445496d6024cdc9463a50716c9140d50eac44d768dcf0f0c788c13c287c830c4",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -25165,7 +25285,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-sgp30/pascal.bin": {
       "bytes": 32768,
@@ -25220,7 +25341,7 @@
     },
     "crisplib-via-sh1106-text/logo.bin": {
       "bytes": 32768,
-      "sha256": "069d323f96dbd1e8ca26633e173b9da01abe41d466d173239ed1bf7a1a3ee230",
+      "sha256": "3268d6f1a55e2cf9cba11199cc0b037b06cc06c83ca61d164f5dcab1e9e3ee52",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -25228,7 +25349,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-sh1106-text/pascal.bin": {
       "bytes": 32768,
@@ -25291,7 +25413,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-shift-registers/pascal.bin": {
       "bytes": 32768,
@@ -25346,7 +25469,7 @@
     },
     "crisplib-via-spi-sensors/logo.bin": {
       "bytes": 32768,
-      "sha256": "797d91af1aadd2e746ab465542443e26e66ab47d1c0a361b4aac503be83ae706",
+      "sha256": "cff0227c49b7508a800924d28b5c2c181b36b3d94af9afe97716bfb6eae829df",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -25354,7 +25477,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-spi-sensors/pascal.bin": {
       "bytes": 32768,
@@ -25412,7 +25536,7 @@
     },
     "crisplib-via-ssd1306-stop/logo.bin": {
       "bytes": 32768,
-      "sha256": "22a0e584aa9eea937eedcd4edf1c05628772e1a9c970487221d19cdc259fa623",
+      "sha256": "15c72c98ab623faf050b10eeb0537e06145dbe09ef7176954b5298e0e3d029cb",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -25421,7 +25545,8 @@
           "circuit": "crisplib-via-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-ssd1306-stop/pascal.bin": {
       "bytes": 32768,
@@ -25477,7 +25602,7 @@
     },
     "crisplib-via-ssd1306/logo.bin": {
       "bytes": 32768,
-      "sha256": "798e25a05eeb07004e5b75c1f7c6a3cd13a17a1af2317d5fec3084b3e20b923c",
+      "sha256": "a44e4fd8e5fdbf1bf572a499e1aca9c12112cfb3eb11cf4395c68e11fdbb12ea",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -25485,7 +25610,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-ssd1306/pascal.bin": {
       "bytes": 32768,
@@ -25540,7 +25666,7 @@
     },
     "crisplib-via-tcs34725/logo.bin": {
       "bytes": 32768,
-      "sha256": "8f480e6d8382194933106c1b8d05a90ce45569063c0af12d1e7ded09bcdd5744",
+      "sha256": "9520118b03cf86633d2ae14fa36e6d9b4ee0d28b60be8a3cb0113a0925aae2de",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -25548,7 +25674,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-tcs34725/pascal.bin": {
       "bytes": 32768,
@@ -25611,7 +25738,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-tmp36/pascal.bin": {
       "bytes": 32768,
@@ -25666,7 +25794,7 @@
     },
     "crisplib-via-veml7700/logo.bin": {
       "bytes": 32768,
-      "sha256": "9c080a23c3425bab8ca355c87d5162f3931feb69b887f33db18686e549411f1e",
+      "sha256": "697f0c3c83b1c441da781eebb2a18f3a16e7b2668de3e55327cf2ef3fcf6bf01",
       "consumer": "CrispLogo",
       "routes": [
         {
@@ -25674,7 +25802,8 @@
           "board": "eater6502",
           "circuit": "crisplib-via-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "crisplogo-a99d452-eater6502"
     },
     "crisplib-via-veml7700/pascal.bin": {
       "bytes": 32768,

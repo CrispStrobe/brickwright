@@ -3841,3 +3841,47 @@ node scripts/verify-crisplib-stc89-standalone-gpio.mjs l293d /tmp/stc89/l293d/cr
 node scripts/verify-crisplib-native-stop.mjs uno ssd1306 crispbasic /tmp/avr/ssd1306-stop/crispbasic.hex
 node scripts/verify-crisplib-i2c-recovery.mjs stc89c52rc crispbasic /tmp/stc89/pcf8574/crispbasic.ihx
 ```
+
+## Complete CrispLogo device rebuilds for Uno, Nano, and Eater
+
+This batch uses CrispLib `ceef3f2` and the compact CrispLogo compiler
+at `a99d452`, built with `LOGO_ENABLE_CIRCUIT=ON`. The pinned compiler
+supports `forever` in compact C89. CrispLogo main at `2a9b9cc` rejected
+those continuous programs with that profile.
+[Compiler change](https://github.com/CrispStrobe/CrispLogo/commit/a99d45209d19061ae7804a2566294b3a3226340c)
+
+| Board | Images | Wired gallery routes | Flash used |
+| --- | ---: | ---: | ---: |
+| Uno and Nano | 46 shared | 94 | 5,508–30,440 bytes |
+| Eater 65C02 with W65C22 | 46 | 47 | 32,768 bytes |
+
+The AVR images use AVR GCC 7.3.0 and GNU objcopy 2.26.20160125.
+They fit the firmware importer's 32,256-byte application limit and
+use 1,148–1,576 bytes of static SRAM. The Eater images use LLVM-MOS
+`a40207a` with ROM at `$8000–$FFFF`, reset vectors inside ROM, and
+the W65C22 at `$6000`. After normalizing AVR Intel HEX line endings,
+45 packaged images matched the existing bytes and 47 changed.
+[Per-image toolchain revisions and hashes](../scripts/data/crisplib-native-builds.json)
+
+The CrispLib recipes accept `CRISPLIB_LOGO_ONLY=1` for the stock Logo
+lessons. The Logo compiler receives stable source filenames, so
+generated program diagnostics and ROM hashes are independent of
+the temporary directory. Default and Logo-only builds produced
+identical Logo images for AVR L293D and for Eater L293D, GPIO, and
+PCF8574. Edited-source CrispBASIC controls reproduced the existing
+gallery bytes for all four builders. The Eater I²C builder also
+preserves the ACK BASIC license comment in a form the older lexer
+can parse.
+
+The wired replays use bw-board `fd54331` and bw-circuit-ui `dc30669`.
+They verify LED PWM, motor and servo behavior, keypad, displays,
+shift registers, combined workbenches, individual SPI and I²C
+devices, eight Stop cards per board, and three PCF8574 recovery
+schematics. [Two-panel Uno/Nano MAX7219 qualification](https://github.com/CrispStrobe/brickwright/pull/2814)
+
+```sh
+node scripts/verify-crisplib-avr-l293d.mjs nano /tmp/avr/l293d/logo.hex
+node scripts/verify-crisplib-via-l293d.mjs eater /tmp/eater/l293d/logo.rom
+node scripts/verify-crisplib-native-stop.mjs uno ssd1306 logo /tmp/avr/ssd1306-stop/logo.hex
+node scripts/verify-crisplib-i2c-recovery.mjs eater6502 logo /tmp/eater/pcf8574/logo.rom
+```
