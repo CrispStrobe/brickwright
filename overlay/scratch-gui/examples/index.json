@@ -18065,5 +18065,28 @@
     "programs": {
       "arduino-uno": "rf24-arduino-motor/program.bw"
     }
+  },
+  {
+    "id": "rf24-arduino-network",
+    "title": {
+      "en": "RF24 packet queue and acknowledgements",
+      "de": "RF24-Paketwarteschlange und Empfangsbestätigungen"
+    },
+    "kind": "full",
+    "category": "basics",
+    "difficulty": 3,
+    "files": {
+      "program": "rf24-arduino-motor/network.bw",
+      "circuit": "rf24-arduino-motor/circuit.json",
+      "intro": "rf24-arduino-motor/network-intro.md",
+      "expected": "rf24-arduino-motor/network-expected.md"
+    },
+    "authored": "arduino-uno",
+    "devices": [
+      "arduino-uno"
+    ],
+    "programs": {
+      "arduino-uno": "rf24-arduino-motor/network.bw"
+    }
   }
 ]

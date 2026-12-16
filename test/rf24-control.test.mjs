@@ -87,12 +87,13 @@ test('RF24 network Blocks round-trip through Pseudocode and exchange queued pack
     rebuilt.parse(creator.decompile());
     assert.deepEqual(rf24Opcodes(rebuilt), [
         'rf24_abortQueue', 'rf24_ackPacket', 'rf24_configureNetwork', 'rf24_destination',
-        'rf24_openPipe', 'rf24_queue', 'rf24_queueReply', 'rf24_receivePacket',
+        'rf24_motor', 'rf24_openPipe', 'rf24_queue', 'rf24_queueReply', 'rf24_receivePacket',
         'rf24_receivedPipe', 'rf24_startQueue', 'rf24_txStatus'
     ]);
     assert.ok(rebuilt.project.extensions.includes('rf24'));
 
-    const {board} = await makeCircuit();
+    const circuit = await makeCircuit();
+    const {board} = circuit;
     const run = await runCreatedProgram(rebuilt, {frames: 24, circuitBoard: board});
     try {
         assert.deepEqual(run.errors, []);
@@ -104,6 +105,9 @@ test('RF24 network Blocks round-trip through Pseudocode and exchange queued pack
         assert.equal(variables.firstPipe, 2);
         assert.equal(variables.secondPacket, '0F01');
         assert.equal(variables.secondPipe, 2);
+        settle(circuit);
+        assert.equal(board.readPin('rf24rx.d4'), 1);
+        assert.ok(board.ledBrightness('forward') > 0.01);
     } finally {
         run.vm.stopAll();
     }

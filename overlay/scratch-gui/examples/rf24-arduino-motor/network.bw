@@ -19,3 +19,5 @@ SPRITE Controller:
     set secondPacket to received rf24 packet
     set secondPipe to rf24 received pipe
     abort rf24 queue
+    if txStatus = 1 and reply = "2A2B2C" and firstPacket = "0E" and firstPipe = 2 and secondPacket = "0F01" and secondPipe = 2 then:
+      set rf24 receiver motor direction to 1

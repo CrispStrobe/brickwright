@@ -62,6 +62,12 @@ const behaviors = {
         durationMs: 700,
         checks: [{at: 100, lit: true}, {at: 650, lit: false}]
     },
+    'rf24-arduino-network': {
+        led: 'forward',
+        sampleMs: 50,
+        durationMs: 950,
+        checks: [{until: 950, rises: 1, falls: 0}, {at: 950, lit: true}]
+    },
     '03-night-light': {
         sampleMs: 20,
         durationMs: 660,
