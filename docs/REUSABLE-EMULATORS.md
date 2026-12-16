@@ -364,6 +364,12 @@ to the corresponding code page. CPU stores and native string copies both
 allow replacement instructions to enter WASM on the next visit.
 [Portable 386 code replacement and measurements](https://github.com/CrispStrobe/bw-board/blob/9df4f717f869ee72a7f8e85d4a31f9a9508f1f24/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.27 retries cached WASM decode misses when the guest remaps code
+and clears mapped misses on reset. Simultaneous native starts share the
+machine's WASM RAM. An asset read or compile failure can be retried after
+the asset is repaired.
+[Portable 386 remap and startup behavior](https://github.com/CrispStrobe/bw-board/blob/d0bffd522f7fc0a3274302d9f50350f92b29f59c/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
