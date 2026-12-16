@@ -95,9 +95,10 @@ int32_t game_info_best_score(void) {
     return best_score;
 }
 
-static bool record_arcade_best(int32_t candidate) {
+static bool record_arcade_best(int32_t candidate, int32_t *previous) {
     if (!arcade_scores_persist()) {
         score_needs_session = true;
+        *previous = best_score;
         return update_session_best(candidate);
     }
     const int directory = open_arcade_score_directory();
@@ -115,6 +116,7 @@ static bool record_arcade_best(int32_t candidate) {
     } else if (loaded && stored) {
         update_session_best(saved);
     }
+    *previous = best_score;
     const bool improved = update_session_best(candidate);
     const bool persisted = loaded && ((stored && best_score == saved) ||
         save_arcade_best(directory, name, best_score));

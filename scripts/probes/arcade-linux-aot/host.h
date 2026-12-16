@@ -241,9 +241,11 @@ bool game_has_ended(void);
 extern const char arcade_score_id[65];
 enum arcade_scoring { ARCADE_SCORE_HIGH, ARCADE_SCORE_LOW, ARCADE_SCORE_NONE };
 void game_finish(bool win);
+void game_finish_player(int32_t player);
 void game_finish_legacy(bool win, enum arcade_effect effect);
 void game_set_finish_effect(bool win, enum arcade_effect effect);
 void game_set_finish_scoring(enum arcade_scoring scoring);
+void game_set_default_finish_score(bool win, const struct arcade_score *score);
 void game_set_finish_score(bool win, const struct arcade_score *score, int volume, bool loop);
 void game_set_finish_message(bool win, const char16_t *message);
 struct arcade_dialog_buffer {
@@ -265,6 +267,11 @@ void game_dialog_text(const char16_t *text, enum arcade_dialog_layout layout, vo
 
 void game_info_set(enum arcade_info_field field, int32_t amount, bool relative);
 void game_info_on_score(int32_t threshold, void (*callback)(void));
+int32_t game_player_score(unsigned player);
+bool game_player_has_score(unsigned player);
+void game_player_show(unsigned player, bool marker, bool visible);
+void game_set_player_score(unsigned player, int32_t amount, bool relative);
+void game_player_on_score(unsigned player, int32_t threshold, void (*callback)(void));
 void game_info_on_end(bool countdown, void (*callback)(void));
 void game_info_show(enum arcade_info_field field, bool visible);
 void game_info_color(enum arcade_info_color target, int32_t ink);

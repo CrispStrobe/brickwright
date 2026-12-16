@@ -1011,6 +1011,29 @@ test('Arcade score identity follows authored inputs and can be read in gameplay'
         identity(lowerArcadeProbe(source, 'main.ts', equivalent)));
 });
 
+test('Arcade lowers multiplayer score reads, writes, visibility and terminal winners', () => {
+    const source = `
+        info.player2.onScore(10, () => { game.gameOverPlayerWin(info.player2.id()) })
+        info.player3.showScore = false
+        info.player3.showPlayer = false
+        if (info.player3.hasScore()) info.player3.changeScoreBy(1)
+        let winner = info.player4.number
+        controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
+            game.gameOverPlayerWin(winner)
+            info.player3.setScore(99)
+        })
+    `;
+    const generated = lowerArcadeProbe(source);
+    assert.match(generated, /game_player_on_score\(2, 10,/);
+    assert.match(generated, /game_finish_player\(2\); goto arcade_script_end;/);
+    assert.match(generated, /game_player_show\(3, false, false\)/);
+    assert.match(generated, /game_player_show\(3, true, false\)/);
+    assert.match(generated, /game_player_has_score\(3\)/);
+    assert.match(generated, /game_set_player_score\(3, 1, true\)/);
+    assert.doesNotMatch(generated, /game_set_player_score\(3, 99, false\)/);
+    assert.throws(() => lowerArcadeProbe('game.gameOverPlayerWin(5)'), /Integer must be between 1 and 4/);
+});
+
 test('Arcade countdown callbacks stop lowering after an unconditional game over', () => {
     const source = `
         info.onCountdownEnd(function () {

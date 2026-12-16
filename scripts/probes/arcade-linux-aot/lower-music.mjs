@@ -347,7 +347,7 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
     }
     function finishDefaults (form) {
         return ['wawawawaa', 'powerUp'].map((id, win) =>
-            'game_set_finish_score(' + win + ', &' + declare(form, preset(form, id), false) + ', -1, false);');
+            'game_set_default_finish_score(' + win + ', &' + declare(form, preset(form, id), false) + ');');
     }
     function emit (form, resume, fiberStep, underDialog) {
         const recipe = playback(form);

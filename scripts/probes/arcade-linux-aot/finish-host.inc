@@ -59,47 +59,110 @@ static void ending_center_text(unsigned char *pixels, SDL_Rect bounds, const cha
     dialog_glyphs(pixels, bounds, (struct dialog_line){value, length}, x, y, ink, 0, narrow_dialog_font);
 }
 
-static void ending_center_number(unsigned char *pixels, SDL_Rect bounds, const char *label, int32_t number, int y) {
-    char text[32];
-    snprintf(text, sizeof(text), "%s%" PRId32, label, number);
-    char16_t glyphs[sizeof(text)];
+static void ending_text_ascii(unsigned char *pixels, SDL_Rect bounds, const char *text, int x, int y,
+        unsigned ink, struct dialog_font font) {
+    char16_t glyphs[32];
     size_t index = 0;
     for (; text[index]; index++) glyphs[index] = (unsigned char)text[index];
-    glyphs[index] = 0;
-    ending_center_text(pixels, bounds, glyphs, y, 1);
+    dialog_glyphs(pixels, bounds, (struct dialog_line){glyphs, index}, x, y, ink, 0, font);
+}
+
+static void ending_center_number(unsigned char *pixels, SDL_Rect bounds, const char *label, int32_t number,
+        int y, unsigned ink) {
+    char text[32];
+    const int length = snprintf(text, sizeof(text), "%s%" PRId32, label, number);
+    ending_text_ascii(pixels, bounds, text, (bounds.w - length * HUD_CHARACTER_WIDTH) / 2, y, ink, narrow_dialog_font);
+}
+
+static void resolve_ending_title(char16_t *out, const char16_t *message) {
+    static const struct { const char16_t *token, *text; } variants[] = {
+        {u"${WINNER}", u"PLAYER "}, {u"${Winner}", u"Player "},
+        {u"${winner}", u"player "}, {u"${winner_short}", u"P"}
+    };
+    while (*message) {
+        bool replaced = false;
+        if (*message == '$' && finish_title_player) {
+            for (unsigned index = 0; index < sizeof(variants) / sizeof(*variants); index++) {
+                const char16_t *token = variants[index].token;
+                size_t match = 0;
+                while (token[match] && token[match] == message[match]) match++;
+                if (token[match]) continue;
+                for (const char16_t *text = variants[index].text; *text; text++) *out++ = *text;
+                *out++ = (char16_t)('0' + finish_title_player);
+                message += match;
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) *out++ = *message++;
+    }
+    *out = 0;
+}
+
+static void draw_multiplayer_scores(unsigned char *pixels, SDL_Rect bounds) {
+    const struct dialog_font font = {HUD_CHARACTER_WIDTH, 5};
+    char lines[ARCADE_PLAYERS][16];
+    int widths[ARCADE_PLAYERS], left_width = 0;
+    for (unsigned i = 0; i < finish_score_count; i++) {
+        const struct arcade_result_score *score = &finish_scores[i];
+        widths[i] = snprintf(lines[i], sizeof(lines[i]), "P%u:%" PRId32, score->player, score->value) * font.width;
+        if (!(i % 2) && widths[i] > left_width) left_width = widths[i];
+    }
+    for (unsigned i = 0; i < finish_score_count; i++) {
+        const bool right = i % 2;
+        const int center = bounds.w / 2;
+        const int x = finish_score_count == 1 ? center - widths[i] / 2 :
+            right ? center + 3 : center - left_width - 3;
+        const int y = font.height + 16 + (int)(i / 2) * (font.height + 2);
+        if (finish_scores[i].player == finish_winner) {
+            const int trophy_x = right ? x + widths[i] + 2 : x - ending_trophy_sm.width - 3;
+            dialog_pixels(&ending_trophy_sm, pixels, bounds, trophy_x, y - 2, true);
+        }
+        ending_text_ascii(pixels, bounds, lines[i], x, y, 1, font);
+    }
 }
 
 static void draw_ending_panel(SDL_Renderer *renderer, uint64_t elapsed) {
-    const SDL_Rect bounds = {0, (HEIGHT - 47) / 2, WIDTH, 47};
-    unsigned char pixels[WIDTH * 47];
-    memset(pixels, 15, sizeof(pixels));
+    enum { RESULT_HEIGHT = 47, EXTRA_SCORE_ROW = 5 };
+    const int height = RESULT_HEIGHT + (finish_score_count > 2 ? EXTRA_SCORE_ROW : 0);
+    const SDL_Rect bounds = {0, (HEIGHT - height) / 2, WIDTH, height};
+    unsigned char pixels[WIDTH * (RESULT_HEIGHT + EXTRA_SCORE_ROW)];
+    memset(pixels, 15, (size_t)WIDTH * height);
     memset(pixels, 1, WIDTH);
     memset(pixels + WIDTH * (bounds.h - 1), 1, WIDTH);
+    const char16_t *win_title = finish_multiplayer_message ? u"${WINNER} WINS!" : u"YOU WIN!";
     const char16_t *message = finish_message_set[finish_win] ? finish_messages[finish_win] :
-        finish_win ? u"YOU WIN!" : u"GAME OVER";
-    ending_center_text(pixels, bounds, message, 5, 5);
-    if (finish_score_set) {
-        ending_center_number(pixels, bounds, "Score:", finish_score, 20);
+        finish_win ? win_title : u"GAME OVER";
+    char16_t title[MAX_FINISH_TEXT + 1];
+    resolve_ending_title(title, message);
+    ending_center_text(pixels, bounds, title, 5, 5);
+    if (finish_score_count && finish_multiplayer) {
+        draw_multiplayer_scores(pixels, bounds);
+    } else if (finish_score_count) {
+        ending_center_number(pixels, bounds, "Score:", finish_scores[0].value, 20, 1);
     } else {
         const struct arcade_image *icon = finish_win ? &ending_trophy_lg : &ending_sleepy_sim;
         dialog_pixels(icon, pixels, bounds, (WIDTH - icon->width) / 2, 19, true);
     }
     if (finish_show_best) {
         const int row = bounds.h - HUD_CHARACTER_HEIGHT - 5;
-        if (finish_new_best) {
+        if (finish_panel_new_best) {
             const char16_t *label = u"New Best Score!";
             const int half = (int)dialog_length(label) * HUD_CHARACTER_WIDTH / 2;
             ending_center_text(pixels, bounds, label, row, 9);
-            dialog_pixels(&ending_trophy_sm, pixels, bounds, WIDTH / 2 - half - ending_trophy_sm.width - 2, row, true);
-            dialog_pixels(&ending_trophy_sm, pixels, bounds, WIDTH / 2 + half, row, true);
+            if (!finish_multiplayer) {
+                dialog_pixels(&ending_trophy_sm, pixels, bounds, WIDTH / 2 - half - ending_trophy_sm.width - 2, row, true);
+                dialog_pixels(&ending_trophy_sm, pixels, bounds, WIDTH / 2 + half, row, true);
+            }
         } else {
-            ending_center_number(pixels, bounds, "Best:", best_score, row);
+            ending_center_number(pixels, bounds, "Best:", finish_panel_best, row, 9);
         }
     }
     if (elapsed >= ENDING_INPUT_MS) {
-        const int x = WIDTH - 3 - default_dialog_cursor.width + (finish_cursor_frame > 20);
-        const int y = bounds.h - 2 - default_dialog_cursor.height;
-        dialog_pixels(&default_dialog_cursor, pixels, bounds, x, y, true);
+        const struct arcade_image *cursor = dialog_cursor ? dialog_cursor : &default_dialog_cursor;
+        const int x = WIDTH - 3 - cursor->width + (finish_cursor_frame > 20);
+        const int y = bounds.h - 2 - cursor->height;
+        dialog_pixels(cursor, pixels, bounds, x, y, true);
         finish_cursor_frame = (finish_cursor_frame + 1) % 40;
     }
     draw_image(renderer, bounds.w, bounds.h, pixels, bounds.x, bounds.y, true);

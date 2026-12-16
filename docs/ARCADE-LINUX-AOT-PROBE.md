@@ -223,7 +223,7 @@ The corpus report and per-project transition report are under
 - **Game services.** Extend the qualified startup and button dialogs to
   timed callbacks and nested control flow. Preserve locals across suspension,
   and qualify dismissal, cancellation and repeated opening against pinned
-  PXT. Qualify multiplayer ranking and result panels.
+  PXT.
   Extension-owned services need a project with exact dependency identity
   and a repeatable input schedule before they count as qualified.
 
@@ -617,7 +617,21 @@ directory. Moving or rebuilding an unchanged game retains its score.
 Source or asset changes start a new score record. The runner locks and
 replaces each record atomically so concurrent wins keep the better score.
 If storage is unavailable, the best score remains available during the
-session. Multiplayer result panels remain open for qualification.
+session.
+
+Use `info.player1` through `info.player4` to set, change and read scores
+or register a score threshold. Scores for players 2 through 4 activate
+the corner score banners. `showScore` and
+`showPlayer` control the banner and marker separately. Hidden scores
+still take part in the results.
+
+The result panel shows up to four scores in player order. For a ranked
+win, equal scores go to the lowest-numbered player. The winner's score
+updates the saved best. `game.gameOverPlayerWin(player)` gives the
+trophy to the selected player, even without a score, and leaves the
+saved best unchanged. Win messages can use the SDK's winner tokens.
+These APIs cover scores and results. The native runner's input still
+uses its existing one-controller contract.
 
 Run the dedicated proofs with the SDL2 and pinned Chromium environment
 used by the other replays:
@@ -627,6 +641,7 @@ node scripts/probes/arcade-linux-aot/verify-dialogs.mjs /tmp/arcade-linux-dialog
 node scripts/probes/arcade-linux-aot/verify-ending.mjs /tmp/arcade-linux-ending-proof
 node scripts/probes/arcade-linux-aot/verify-ending-effects.mjs /tmp/arcade-linux-ending-effects-proof
 node scripts/probes/arcade-linux-aot/verify-persistent-scores.mjs /tmp/arcade-linux-scores-proof
+node scripts/probes/arcade-linux-aot/verify-multiplayer-results.mjs /tmp/arcade-linux-multiplayer-proof
 ```
 
 ## Periodic updates

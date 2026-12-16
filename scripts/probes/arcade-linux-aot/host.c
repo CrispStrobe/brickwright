@@ -191,18 +191,24 @@ static int last_hz;
 static uint64_t frame_millis, clock_millis, scene_millis;
 static uint32_t random_state;
 
-enum { HUD_Z = 100, MAX_SCORE_HANDLERS = 16, MAX_SCORE_CALLBACK_DEPTH = 32 };
+enum { HUD_Z = 100, MAX_SCORE_HANDLERS = 16, MAX_SCORE_CALLBACK_DEPTH = 32, ARCADE_PLAYERS = 4 };
+struct arcade_player_score {
+    int32_t value;
+    bool set, score_hidden, marker_set, marker_visible;
+};
 static struct arcade_hud {
     uint64_t generation;
     int64_t deadline;
-    int32_t score, life;
-    bool score_set, life_set, life_expired, timer_active, game_over;
+    int32_t life;
+    struct arcade_player_score scores[ARCADE_PLAYERS];
+    bool multiplayer, life_set, life_expired, timer_active, game_over;
     bool visible[3], visibility_set[2];
     int32_t colors[3];
     const struct arcade_image *heart;
     void (*life_zero)(void);
     void (*countdown_end)(void);
     struct score_handler {
+        unsigned player;
         int32_t threshold;
         void (*callback)(void);
     } score_handlers[MAX_SCORE_HANDLERS];
@@ -240,12 +246,35 @@ static int32_t wrap_int32(int64_t value) {
     return (int32_t)(bits <= INT32_MAX ? bits : (int64_t)bits - INT64_C(4294967296));
 }
 
+static struct arcade_player_score *player_score(unsigned player) {
+    init_hud();
+    if (player > 1) hud.multiplayer = true;
+    return &hud.scores[player - 1];
+}
+
+int32_t game_player_score(unsigned player) {
+    struct arcade_player_score *score = player_score(player);
+    score->set = true;
+    return score->value;
+}
+
+bool game_player_has_score(unsigned player) {
+    return player_score(player)->set;
+}
+
+void game_player_show(unsigned player, bool marker, bool visible) {
+    struct arcade_player_score *score = player_score(player);
+    if (marker) {
+        score->marker_set = true;
+        score->marker_visible = visible;
+    } else {
+        score->score_hidden = !visible;
+    }
+}
+
 int32_t game_info_value(enum arcade_info_field field) {
     init_hud();
-    if (field == ARCADE_INFO_SCORE) {
-        hud.score_set = true;
-        return hud.score;
-    }
+    if (field == ARCADE_INFO_SCORE) return game_player_score(1);
     if (!hud.life_set && !hud.life_expired) {
         hud.life = 3;
         hud.life_set = true;
@@ -255,39 +284,47 @@ int32_t game_info_value(enum arcade_info_field field) {
 
 bool game_info_has(enum arcade_info_field field) {
     init_hud();
-    return field == ARCADE_INFO_SCORE ? hud.score_set : hud.life_set;
+    return field == ARCADE_INFO_SCORE ? game_player_has_score(1) : hud.life_set;
 }
 
-void game_info_set(enum arcade_info_field field, int32_t amount, bool relative) {
-    init_hud();
-    if (!hud.visibility_set[field]) hud.visible[field] = true;
-    const int32_t before = game_info_value(field);
-    const int32_t next = relative ? wrap_int32((int64_t)before + amount) : amount;
-    if (field == ARCADE_INFO_LIFE) {
-        hud.life_set = true;
-        hud.life_expired = false;
-        hud.life = next;
-        return;
-    }
-    hud.score = next;
+void game_set_player_score(unsigned player, int32_t amount, bool relative) {
+    struct arcade_player_score *score = player_score(player);
+    if (!hud.visibility_set[ARCADE_INFO_SCORE]) hud.visible[ARCADE_INFO_SCORE] = true;
+    const int32_t before = score->value;
+    score->set = true;
+    score->value = relative ? wrap_int32((int64_t)before + amount) : amount;
     if (hud.score_depth++ == MAX_SCORE_CALLBACK_DEPTH) {
         SDL_SetError("Arcade score callbacks exceeded the nesting limit");
         fail("Dispatch Arcade score event");
     }
-    for (unsigned index = 0; index < hud.score_count; index++) {
+    for (unsigned index = 0; index < hud.score_count && !hud.game_over; index++) {
         const struct score_handler *entry = &hud.score_handlers[index];
         const int32_t target = entry->threshold;
-        if ((before < target && hud.score >= target) || (before > target && hud.score <= target)) {
+        if (entry->player == player &&
+                ((before < target && score->value >= target) || (before > target && score->value <= target))) {
             entry->callback();
         }
     }
     hud.score_depth--;
 }
 
-void game_info_on_score(int32_t threshold, void (*callback)(void)) {
+void game_info_set(enum arcade_info_field field, int32_t amount, bool relative) {
+    if (field == ARCADE_INFO_SCORE) {
+        game_set_player_score(1, amount, relative);
+        return;
+    }
     init_hud();
+    if (!hud.visibility_set[field]) hud.visible[field] = true;
+    const int32_t before = game_info_value(field);
+    hud.life = relative ? wrap_int32((int64_t)before + amount) : amount;
+    hud.life_set = true;
+    hud.life_expired = false;
+}
+
+void game_player_on_score(unsigned player, int32_t threshold, void (*callback)(void)) {
+    player_score(player);
     for (unsigned index = 0; index < hud.score_count; index++) {
-        if (hud.score_handlers[index].threshold == threshold) {
+        if (hud.score_handlers[index].player == player && hud.score_handlers[index].threshold == threshold) {
             hud.score_handlers[index].callback = callback;
             return;
         }
@@ -296,7 +333,11 @@ void game_info_on_score(int32_t threshold, void (*callback)(void)) {
         SDL_SetError("Too many Arcade score thresholds");
         fail("Register Arcade score event");
     }
-    hud.score_handlers[hud.score_count++] = (struct score_handler){threshold, callback};
+    hud.score_handlers[hud.score_count++] = (struct score_handler){player, threshold, callback};
+}
+
+void game_info_on_score(int32_t threshold, void (*callback)(void)) {
+    game_player_on_score(1, threshold, callback);
 }
 
 void game_info_on_end(bool countdown, void (*callback)(void)) {
@@ -2712,10 +2753,14 @@ static const unsigned char hud_multiplier[] = {
     1, 0, 0, 0, 1
 };
 
-static void hud_rect(SDL_Renderer *renderer, int x, int width, int height, unsigned ink) {
-    SDL_Rect rect = {x, 0, width, height};
+static void hud_box(SDL_Renderer *renderer, int x, int y, int width, int height, unsigned ink) {
+    SDL_Rect rect = {x, y, width, height};
     color(renderer, ink);
     if (SDL_RenderFillRect(renderer, &rect) < 0) fail("Draw Arcade HUD rectangle");
+}
+
+static void hud_rect(SDL_Renderer *renderer, int x, int width, int height, unsigned ink) {
+    hud_box(renderer, x, 0, width, height, ink);
 }
 
 static void hud_text(SDL_Renderer *renderer, const char *text, int x, int y, bool small, unsigned ink) {
@@ -2737,12 +2782,63 @@ static void hud_text(SDL_Renderer *renderer, const char *text, int x, int y, boo
 }
 
 static void draw_score(SDL_Renderer *renderer) {
-    const bool small = hud.score >= 1000000;
+    const int32_t score = hud.scores[0].value;
+    const bool small = score >= 1000000;
     char text[16];
-    const int width = HUD_CHARACTER_WIDTH * snprintf(text, sizeof(text), "%" PRId32, hud.score);
+    const int width = HUD_CHARACTER_WIDTH * snprintf(text, sizeof(text), "%" PRId32, score);
     hud_rect(renderer, WIDTH - width - 2, width + 2, HUD_CHARACTER_HEIGHT + 3, hud.colors[ARCADE_INFO_BORDER]);
     hud_rect(renderer, WIDTH - width - 1, width + 1, HUD_CHARACTER_HEIGHT + 2, hud.colors[ARCADE_INFO_BACKGROUND]);
     hud_text(renderer, text, WIDTH - width, small ? 2 : 1, small, hud.colors[ARCADE_INFO_FONT]);
+}
+
+static void draw_multiplayer_hud(SDL_Renderer *renderer) {
+    static const unsigned inks[ARCADE_PLAYERS] = {2, 8, 4, 7};
+    static const unsigned char heart_pixels[] = {
+        0, 0, 1, 0, 1, 0, 0, 0, 1, 2, 1, 4, 1, 0, 0, 1, 2, 4, 2, 1, 0,
+        0, 0, 1, 2, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0
+    };
+    static const unsigned char times_pixels[] = {1, 0, 1, 0, 1, 0, 1, 0, 1};
+    static const struct arcade_image default_multi_heart = {7, 5, heart_pixels};
+    const struct arcade_image *heart = hud.heart ? hud.heart : &default_multi_heart;
+    enum { FONT_HEIGHT = 5, MARKER_WIDTH = HUD_CHARACTER_WIDTH + 1, TIMES_WIDTH = 3 };
+    for (unsigned index = 0; index < ARCADE_PLAYERS; index++) {
+        const struct arcade_player_score *score = &hud.scores[index];
+        const bool show_score = score->set && !score->score_hidden;
+        const bool show_life = index == 0 && hud.life_set;
+        const bool show_marker = score->marker_set ? score->marker_visible :
+            score->set || (index == 0 && (hud.life_set || hud.life_expired));
+        if (!show_score && !show_life && !show_marker) continue;
+        char value[16], life[16], marker[] = {(char)('1' + index), 0};
+        const int score_width = show_score ? snprintf(value, sizeof(value), "%" PRId32, score->value) *
+            HUD_CHARACTER_WIDTH + 3 : 0;
+        const int life_width = show_life ? snprintf(life, sizeof(life), "%" PRId32, hud.life) *
+            HUD_CHARACTER_WIDTH + heart->width + TIMES_WIDTH + 3 : 0;
+        const int width = score_width > life_width ? score_width : life_width;
+        const int height = 4 + (show_score ? FONT_HEIGHT : 0) +
+            (show_life ? heart->height + show_score : 0);
+        const bool right = index % 2, bottom = index >= 2;
+        const int x = right ? WIDTH - width : 0;
+        const int y = bottom ? HEIGHT - height : 0;
+        if (width) {
+            hud_box(renderer, x, y, width, height, 1);
+            hud_box(renderer, x + 1, y + 1, width - 2, height - 2, inks[index]);
+        }
+        if (show_score) hud_text(renderer, value, x + 2 + (right ? width - score_width : 0), y + 2, true, 1);
+        if (show_life) {
+            const int life_x = x + 1;
+            const int life_y = y + 2 + (show_score ? FONT_HEIGHT + 1 : 0);
+            draw_image(renderer, heart->width, heart->height, heart->pixels, life_x, life_y, true);
+            draw_image(renderer, TIMES_WIDTH, 3, times_pixels, life_x + heart->width, life_y + 1, true);
+            hud_text(renderer, life, life_x + heart->width + TIMES_WIDTH + 1, life_y, true, 1);
+        }
+        if (show_marker) {
+            const int marker_x = right ? x - MARKER_WIDTH + (width > 0) : x + width - (width > 0);
+            const int marker_y = y - (!width && bottom ? 3 : 0);
+            const int marker_height = height > FONT_HEIGHT + 2 ? height : FONT_HEIGHT + 2;
+            hud_box(renderer, marker_x, marker_y, MARKER_WIDTH, marker_height, 1);
+            hud_text(renderer, marker, marker_x + 1, marker_y + marker_height / 2 - FONT_HEIGHT / 2, true, inks[index]);
+        }
+    }
 }
 
 static void draw_lives(SDL_Renderer *renderer) {
@@ -2957,16 +3053,23 @@ enum { ENDING_PANEL_MS = 400, ENDING_INPUT_MS = 900 };
 static char16_t finish_messages[2][MAX_FINISH_TEXT + 1];
 static bool finish_message_set[2];
 static enum arcade_effect finish_effects[2] = {ARCADE_EFFECT_MELT, ARCADE_EFFECT_CONFETTI};
-static bool finish_effect_set;
+static bool finish_effect_set, finish_music_set;
 static enum arcade_scoring finish_scoring;
 static struct arcade_finish_music {
     const struct arcade_score *score;
     int volume;
     bool loop;
 } finish_music[2];
-static bool show_finish, finish_win, finish_score_set, finish_new_best, finish_show_best;
+static bool show_finish, finish_win, finish_new_best, finish_show_best, finish_multiplayer;
+static bool finish_panel_new_best;
+static unsigned finish_winner, finish_title_player, finish_score_count;
+static bool finish_multiplayer_message;
+static struct arcade_result_score {
+    unsigned player;
+    int32_t value;
+} finish_scores[ARCADE_PLAYERS];
 static bool best_score_set, restart_requested;
-static int32_t finish_score, best_score;
+static int32_t best_score, finish_panel_best;
 static uint64_t finish_opened_at;
 static unsigned finish_cursor_frame;
 
@@ -2988,19 +3091,45 @@ void game_set_finish_scoring(enum arcade_scoring scoring) {
     finish_scoring = scoring;
 }
 
-void game_set_finish_score(bool win, const struct arcade_score *score, int volume, bool loop) {
-    finish_music[win] = (struct arcade_finish_music){score, volume, loop};
+void game_set_default_finish_score(bool win, const struct arcade_score *score) {
+    finish_music[win] = (struct arcade_finish_music){score, -1, false};
 }
 
-void game_finish(bool win) {
+void game_set_finish_score(bool win, const struct arcade_score *score, int volume, bool loop) {
+    finish_music[win] = (struct arcade_finish_music){score, volume, loop};
+    finish_music_set = true;
+}
+
+static void snapshot_results(bool win, unsigned winner_override) {
+    const bool judged = !winner_override && finish_scoring != ARCADE_SCORE_NONE;
+    struct arcade_result_score winner = {0};
+    for (unsigned index = 0; index < ARCADE_PLAYERS; index++) {
+        if (!hud.scores[index].set) continue;
+        const struct arcade_result_score score = {index + 1, hud.scores[index].value};
+        finish_scores[finish_score_count++] = score;
+        if (index) finish_multiplayer = true;
+        if (win && judged && (!winner.player || better_arcade_score(score.value, winner.value))) winner = score;
+    }
+    finish_multiplayer |= winner_override != 0;
+    finish_multiplayer_message = winner_override || (judged && finish_multiplayer);
+    finish_winner = winner_override ? winner_override : winner.player;
+    finish_title_player = finish_winner;
+    if (win && !finish_title_player && finish_score_count == 1) finish_title_player = finish_scores[0].player;
+    finish_show_best = winner.player != 0;
+    if (finish_show_best) {
+        finish_new_best = record_arcade_best(winner.value, &finish_panel_best);
+        // The SDK feeds the previous highScore() to its result panel. A
+        // missing record reads as zero even when the new score is saved.
+        finish_panel_new_best = better_arcade_score(winner.value, finish_panel_best);
+    }
+}
+
+static void finish_game(bool win, unsigned winner_override) {
     if (hud.game_over) return;
     show_finish = true;
     finish_win = win;
     finish_opened_at = clock_millis;
-    finish_score_set = hud.score_set;
-    finish_score = hud.score;
-    finish_show_best = win && finish_score_set && finish_scoring != ARCADE_SCORE_NONE;
-    if (finish_show_best) finish_new_best = record_arcade_best(finish_score);
+    snapshot_results(win, winner_override);
     begin_ending_effect(finish_effects[win]);
     memset(music_voices, 0, sizeof(music_voices));
     music_ready_count = 0;
@@ -3009,6 +3138,24 @@ void game_finish(bool win) {
     const struct arcade_finish_music *ending = &finish_music[win];
     if (ending->score) game_play_score(ending->score, ending->loop, false, ending->volume, NULL);
     end_arcade_run();
+}
+
+void game_finish(bool win) {
+    finish_game(win, 0);
+}
+
+void game_finish_player(int32_t player) {
+    if (player < 1 || player > ARCADE_PLAYERS) {
+        SDL_SetError("Expected Arcade winner number 1 through 4");
+        fail("Finish Arcade game");
+    }
+    finish_game(true, (unsigned)player);
+}
+
+static void finish_after_hud_loss(void) {
+    if (!finish_effect_set) finish_effects[false] = ARCADE_EFFECT_NONE;
+    if (!finish_music_set) finish_music[false].score = NULL;
+    game_finish(false);
 }
 
 void game_finish_legacy(bool win, enum arcade_effect effect) {
@@ -3323,7 +3470,9 @@ static void dialog_glyphs(unsigned char *pixels, SDL_Rect bounds, struct dialog_
     for (size_t index = 0; index < line.length; index++, x += font.width) {
         const char16_t glyph = line.text[index];
         const unsigned char *narrow = NULL;
-        if (font.height == HUD_CHARACTER_HEIGHT) {
+        if (font.height == 5 && glyph >= ' ' && glyph <= '~') {
+            narrow = arcade_font5[glyph - ' '];
+        } else if (font.height == HUD_CHARACTER_HEIGHT) {
             if (glyph >= ' ' && glyph <= '~') narrow = arcade_font8[glyph - ' '];
             else if (glyph >= 0x00a0 && glyph <= 0x017f) narrow = arcade_latin_font8[glyph - 0x00a0];
         }
@@ -3447,14 +3596,17 @@ static void end_arcade_run(void) {
 }
 
 static void draw_hud(SDL_Renderer *renderer) {
-    if (hud.score_set && hud.visible[ARCADE_INFO_SCORE]) draw_score(renderer);
-    if (hud.life_set && hud.visible[ARCADE_INFO_LIFE]) draw_lives(renderer);
+    if (hud.multiplayer) draw_multiplayer_hud(renderer);
+    else {
+        if (hud.scores[0].set && hud.visible[ARCADE_INFO_SCORE]) draw_score(renderer);
+        if (hud.life_set && hud.visible[ARCADE_INFO_LIFE]) draw_lives(renderer);
+    }
     if (!dialog.active && !hud.game_over && hud.life_set && hud.life <= 0) {
         remember_frame(renderer);
         hud.life_set = false;
         hud.life_expired = true;
         if (hud.life_zero) hud.life_zero();
-        else game_finish(false);
+        else if (!hud.multiplayer) finish_after_hud_loss();
     }
     if (hud.timer_active && hud.visible[ARCADE_INFO_COUNTDOWN]) {
         const uint64_t display_time = hud.game_over ? frame_millis : clock_millis;
@@ -3464,7 +3616,7 @@ static void draw_hud(SDL_Renderer *renderer) {
             remember_frame(renderer);
             hud.timer_active = false;
             if (hud.countdown_end) hud.countdown_end();
-            else game_finish(false);
+            else finish_after_hud_loss();
         }
     }
 }
@@ -4453,7 +4605,15 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     if (hud.game_over) fputs(",\"gameOver\":true", stdout);
     if (show_finish) {
         printf(",\"win\":%s", finish_win ? "true" : "false");
-        if (finish_score_set) printf(",\"score\":%" PRId32, finish_score);
+        if (finish_score_count == 1) printf(",\"score\":%" PRId32, finish_scores[0].value);
+        if (finish_multiplayer) {
+            printf(",\"winner\":%u,\"playerScores\":[", finish_winner);
+            for (unsigned i = 0; i < finish_score_count; i++) {
+                printf("%s{\"player\":%u,\"score\":%" PRId32 "}", i ? "," : "",
+                    finish_scores[i].player, finish_scores[i].value);
+            }
+            fputs("]", stdout);
+        }
         if (finish_show_best) printf(",\"bestScore\":%" PRId32 ",\"newBest\":%s",
             best_score, finish_new_best ? "true" : "false");
         if (restart_requested) fputs(",\"restartRequested\":true", stdout);

@@ -481,9 +481,26 @@ exercises concurrent wins, unreadable storage and invalid records.
 Evidence is under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-persistent-scores/`.
 
+## Multiplayer scoring and results
+
+The Linux host tracks scores for players 1 through 4 and draws the
+MakeCode corner banners and result grid. The ranked trophy goes to the
+lowest-numbered tied player and the winner supplies the persistent score.
+Explicit winners override ranking, including players who never scored.
+The result panel also honors winner tokens and the custom cursor.
+Individual score and marker visibility affect the HUD while recorded
+scores remain eligible for ranking.
+
+The pinned simulator fixtures reference all four player definitions to
+avoid sparse initialization of its lazy player array. The native host
+keeps its four score slots available from startup. The headless replay
+checks high and low ranking, ties, losses, unranked runs, explicit wins
+and score thresholds. Evidence is under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-multiplayer-results/`.
+
 ## Remaining work
 
-- Qualify multiplayer result panels.
+- Qualify multiple physical player controllers and distinct player life APIs.
 - `elliotjangell/railcart-rush` is an invalid Cycle 112 source snapshot.
   Its only main statement is `game.splash(text);`, and the pinned
   MakeCode compiler reports `Cannot find name 'text'.` A corrected
