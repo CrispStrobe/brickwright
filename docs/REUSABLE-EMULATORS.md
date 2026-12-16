@@ -396,6 +396,11 @@ pages for later loads in a 386 WASM block. The dispatcher verifies the
 actual read address when the block runs.
 [Portable 386 mask and shift batching measurements](https://github.com/CrispStrobe/bw-board/blob/0b38e3ee0a80199617f7f18ca1d99f0bfbb6fc49/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.33 checks a shared RAM read guard once per 386 WASM batch when
+multiple loads use the same linear page and segment. Each load keeps its
+own address and width checks.
+[Portable 386 guard reuse and measurements](https://github.com/CrispStrobe/bw-board/blob/ec0cc63ee25865496af6696e712fa7bfead7b496/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
