@@ -662,9 +662,12 @@ void game_register_sprite_event(int32_t kind, bool created, void (*callback)(uns
 
 static void dispatch_sprite_event(unsigned slot, const struct lifecycle_handler *handlers, unsigned count) {
     const int32_t kind = sprites[slot].kind;
+    const uint64_t previous_borrows = borrowed_overlap_slots;
+    borrowed_overlap_slots |= UINT64_C(1) << slot;
     for (unsigned index = 0; index < count; index++) {
         if (handlers[index].kind == kind) handlers[index].callback(slot);
     }
+    borrowed_overlap_slots = previous_borrows;
 }
 
 static void remove_kind_membership(struct scene_kinds *scene, unsigned index) {
@@ -708,9 +711,12 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
     create_sprite(slot, width, height, pixels, kind, true);
 }
 
+static bool current_sprite_ref(struct arcade_sprite_ref ref) {
+    return ref.slot < MAX_SPRITES && ref.generation != 0 && sprites[ref.slot].generation == ref.generation;
+}
+
 static bool live_sprite_ref(struct arcade_sprite_ref ref) {
-    return ref.slot < MAX_SPRITES && ref.generation != 0 &&
-        sprites[ref.slot].alive && sprites[ref.slot].generation == ref.generation;
+    return current_sprite_ref(ref) && sprites[ref.slot].alive;
 }
 
 struct arcade_sprite_ref game_capture_sprite(unsigned slot) {
@@ -723,6 +729,12 @@ unsigned game_resolve_sprite(struct arcade_sprite_ref ref, const char *source, i
         fail("Read Arcade sprite");
     }
     return ref.slot;
+}
+
+unsigned game_resolve_contact_sprite(struct arcade_sprite_ref ref, const char *source, int line) {
+    // A tile handler can still read the original object after destroying it.
+    if (current_sprite_ref(ref)) return ref.slot;
+    return game_resolve_sprite(ref, source, line);
 }
 
 int game_optional_sprite(struct arcade_sprite_ref ref) {
@@ -741,12 +753,22 @@ void game_track_sprite_bindings(const struct arcade_sprite_ref *const *bindings,
 
 static void retire_sprite(unsigned slot, bool notify);
 
+static bool suspended_tile_contact_keeps_slot(unsigned slot) {
+    if (root_tile_chain.suspended && root_tile_chain.sprite.slot == slot) return true;
+    for (size_t index = 0; index < sizeof other_tile_chains / sizeof *other_tile_chains; index++) {
+        const struct tile_contact_chain *chain = &other_tile_chains[index];
+        if (chain->suspended && chain->sprite.slot == slot) return true;
+    }
+    return false;
+}
+
 static struct arcade_sprite_ref reserve_sprite_slot(const char *source, int line) {
     // Reclaim detached objects once their binding or runtime references are gone.
     for (unsigned slot = ARCADE_NAMED_SPRITES; slot < MAX_SPRITES; slot++) {
         if (sprites[slot].detached && !sprite_is_retained(slot, false)) retire_sprite(slot, false);
         if (!sprites[slot].alive && !(borrowed_overlap_slots & (UINT64_C(1) << slot)) &&
-                (!waiting_overlap_scripts || !overlap_script_keeps_slot(slot))) {
+                (!waiting_overlap_scripts || !overlap_script_keeps_slot(slot)) &&
+                !suspended_tile_contact_keeps_slot(slot)) {
             return (struct arcade_sprite_ref){slot, sprite_generation + 1};
         }
     }
@@ -844,6 +866,7 @@ static void destroy_sprite_in_scene(unsigned slot) {
 }
 
 void game_destroy(unsigned slot) {
+    if (slot >= MAX_SPRITES) return;
     const struct arcade_sprite *sprite = &sprites[slot];
     if (!sprite->alive || sprite->destroying || sprite->destroyed) return;
     destroy_sprite_in_scene(slot);
@@ -1187,9 +1210,10 @@ static void dispatch_overlaps(void) {
             second->generation == event->second_generation) {
             // The callback can destroy either argument and allocate a new body.
             // Keep the borrowed objects addressable until the callback returns.
-            borrowed_overlap_slots = (UINT64_C(1) << event->first) | (UINT64_C(1) << event->second);
+            const uint64_t previous_borrows = borrowed_overlap_slots;
+            borrowed_overlap_slots |= (UINT64_C(1) << event->first) | (UINT64_C(1) << event->second);
             overlap_handlers[event->handler].callback(event->first, event->second);
-            borrowed_overlap_slots = 0;
+            borrowed_overlap_slots = previous_borrows;
         }
     }
     overlap_queue_count = 0;
@@ -1510,7 +1534,7 @@ static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row) {
 
 static void continue_tile_contacts(void) {
     while (tile_chain->next < tile_chain->count && !tile_chain->suspended && !hud.game_over) {
-        if (!live_sprite_ref(tile_chain->sprite)) break;
+        if (!current_sprite_ref(tile_chain->sprite)) break;
         const struct tile_contact contact = tile_chain->contacts[tile_chain->next++];
         dispatch_tile_overlaps(tile_chain->sprite.slot, contact.column, contact.row);
     }
@@ -4626,7 +4650,10 @@ static void resume_tile_handler(struct arcade_fiber *fiber) {
     tile_chain->suspended = false;
     tile_chain->waiting_for_dialog = false;
     tile_chain->inside_callback = true;
+    const uint64_t previous_borrows = borrowed_overlap_slots;
+    borrowed_overlap_slots |= UINT64_C(1) << tile_chain->sprite.slot;
     fiber->run(fiber);
+    borrowed_overlap_slots = previous_borrows;
     if (tile_chain->child && !tile_chain->suspended) {
         SDL_SetError("Arcade tile callback has a suspended move without a continuation");
         fail("Resume Arcade tile callback");
@@ -4634,7 +4661,7 @@ static void resume_tile_handler(struct arcade_fiber *fiber) {
     tile_chain->inside_callback = false;
     if (!tile_chain->handler) {
         tile_chain->suspended = false;
-        if (!hud.game_over && live_sprite_ref(tile_chain->sprite)) {
+        if (!hud.game_over && current_sprite_ref(tile_chain->sprite)) {
             const struct tile_contact contact = tile_chain->current;
             run_tile_handlers(tile_chain->handlers, tile_chain->sprite.slot, contact.column, contact.row);
             if (!tile_chain->suspended) continue_tile_contacts();

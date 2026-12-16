@@ -252,8 +252,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const tileOverlaps = [];
     const wallHits = [];
     let contact;
-    const callbackSprites = new Map();
-    const statusCallbackNames = new Set();
+    let callbackSprites = new Map();
+    let statusCallbackNames = new Set();
+    let inSpriteCallback = false;
     let inDeferredOverlap = false;
     let tileLoopCount = 0;
     let spriteLocalCount = 0;
@@ -318,7 +319,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const located = (node, statement) => {
         const location = sourceLocation(node.getStart(file));
         // These effects can synchronously invoke a user callback that ends the game.
-        const terminal = authoredFinish && /(?:^|[\s(])(?:game_info_set|game_set_player_score|game_write_status|game_(?:create_text_sprite|spawn_text_sprite|spawn_sprite|spawn_projectile|sprite|destroy(?:_ref)?|projectile(?:_from)?))\(/.test(statement) ?
+        const terminal = authoredFinish && /(?:^|[\s(])(?:game_info_set|game_set_player_score|game_write_status|game_(?:create_text_sprite|spawn_text_sprite|spawn_sprite|spawn_projectile|sprite|destroy(?:_ref|_effect)?|projectile(?:_from)?))\(/.test(statement) ?
             ' if (game_has_ended()) goto arcade_script_end;' : '';
         return `#line ${location.line} ${JSON.stringify(location.filename)}\n${statement}${terminal}`;
     };
@@ -360,13 +361,19 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     }
     for (const id of procedureBodies.keys()) analyzeProcedure(id, procedureBodies.get(id));
     const nestedProcedureWait = node => ts.isCallExpression(node) && procedureEffect.get(name(node.expression))?.waits;
-    const firstWaitingTileHandler = file.statements.find(statement => {
-        if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) return false;
+    const tileHandlerBodies = new Map();
+    for (const statement of file.statements) {
+        if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) continue;
         const form = statement.expression;
         const callback = form.arguments[2];
-        return name(form.expression) === 'scene.onOverlapTile' && callback &&
-            (ts.isFunctionExpression(callback) || ts.isArrowFunction(callback)) && ts.isBlock(callback.body) &&
-            containsOperation(callback.body, node => waitsInTileHandler(node) || nestedProcedureWait(node));
+        if (name(form.expression) === 'scene.onOverlapTile' && callback &&
+            (ts.isFunctionExpression(callback) || ts.isArrowFunction(callback)) && ts.isBlock(callback.body)) {
+            tileHandlerBodies.set(statement, callback.body);
+        }
+    }
+    const firstWaitingTileHandler = file.statements.find(statement => {
+        const block = tileHandlerBodies.get(statement);
+        return block && containsOperation(block, node => waitsInTileHandler(node) || nestedProcedureWait(node));
     });
     const tileWaits = Boolean(firstWaitingTileHandler);
     const startupProcedure = node => ts.isCallExpression(node) && procedureBodies.has(name(node.expression));
@@ -583,7 +590,23 @@ game_continue_after_tile_move(${resume});`));
         if (!statement || !ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) return false;
         return name(statement.expression.expression) === key + '.destroy';
     };
-    function classifySpriteWrites (node) {
+    const tileSpriteBodies = new Set();
+    function collectTileSpriteBodies (block) {
+        if (tileSpriteBodies.has(block)) return;
+        tileSpriteBodies.add(block);
+        function visit (node) {
+            if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+                const callee = procedureBodies.get(node.expression.text);
+                if (callee) collectTileSpriteBodies(callee);
+            }
+            ts.forEachChild(node, visit);
+        }
+        visit(block);
+    }
+    for (const block of tileHandlerBodies.values()) collectTileSpriteBodies(block);
+
+    function classifySpriteWrites (node, inTileCallback = false) {
+        inTileCallback ||= tileSpriteBodies.has(node);
         if (ts.isBinaryExpression(node) && ts.isIdentifier(node.left) &&
             node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
             const key = node.left.text;
@@ -596,11 +619,11 @@ game_continue_after_tile_move(${resume});`));
                     startupSpriteWrites.add(key);
                 } else {
                     const list = container && ts.isBlock(container) ? container.statements : [];
-                    if (!precedingDestroy(list[list.indexOf(statement) - 1], key)) managedSpriteNames.add(key);
+                    if (inTileCallback || !precedingDestroy(list[list.indexOf(statement) - 1], key)) managedSpriteNames.add(key);
                 }
             }
         }
-        ts.forEachChild(node, classifySpriteWrites);
+        ts.forEachChild(node, child => { classifySpriteWrites(child, inTileCallback); });
     }
     classifySpriteWrites(file);
 
@@ -1369,6 +1392,8 @@ game_continue_after_tile_move(${resume});`));
         return orderedIntegers([duration, rate], scope,
             args => `game_start_effect(${kind}, 0, ${args.join(', ')}, true)`, [0, 0]) + ';';
     };
+    const canCreateInCallback = initializer => !inSpriteCallback || inDeferredOverlap ||
+        (contact?.kind === 'tile overlap' && name(initializer.expression) === 'sprites.create');
     const timedDestroy = (slot, kind, duration, scope) => orderedIntegers([duration], scope,
         args => `game_destroy_effect(${slot}, ${effectKind(kind)}, ${args[0]})`, [0]) + ';';
     const statusFlags = new Map([
@@ -1420,7 +1445,7 @@ game_continue_after_tile_move(${resume});`));
         return null;
     };
     function lifecycleRegistration (form, scope) {
-        if (callbackSprites.size) refuse(form, 'Register sprite lifecycle callbacks outside sprite callbacks.');
+        if (inSpriteCallback) refuse(form, 'Register sprite lifecycle callbacks outside sprite callbacks.');
         const [kind, callback] = call(form, 2);
         if (!syncCallback(callback, 1)) refuse(callback, 'Expected a synchronous lifecycle callback with one sprite parameter.');
         const parameter = name(callback.parameters[0].name);
@@ -1628,7 +1653,7 @@ game_continue_after_tile_move(${resume});`));
             const [player, sprite] = call(form, 2);
             const id = selectedPlayer(player, scope);
             if (isSpriteInitializer(sprite)) {
-                if (callbackSprites.size && !inDeferredOverlap) refuse(sprite, 'Create Arcade sprites outside synchronous contact callbacks.');
+                if (inSpriteCallback && !inDeferredOverlap) refuse(sprite, 'Create Arcade sprites outside synchronous contact callbacks.');
                 const ref = 'arcade_player_binding_' + spriteLocalCount++;
                 return body([`struct arcade_sprite_ref ${ref};`, createSprite(sprite, {managed: true, slot: ref}, scope),
                     `game_mp_bind_sprite(${id}, ${ref});`]);
@@ -1754,25 +1779,19 @@ game_continue_after_tile_move(${resume});`));
             return 'game_set_sprite_kind(' + target.slot + ', ' + integerExpression(kind, scope) + ');';
         }
         if (isSpriteInitializer(form)) {
-            if (callbackSprites.size && !inDeferredOverlap) refuse(form, 'Create Arcade sprites outside lifecycle, tile and wall callbacks.');
+            if (!canCreateInCallback(form)) refuse(form, 'This sprite creation is outside the callback subset.');
             return createSprite(form, null, scope);
         }
         if (api === 'sprites.destroy') {
             const [sprite, kind, duration] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
-            if (contact?.kind === 'tile overlap' &&
-                (contact.waits || kind || !ts.isIdentifier(sprite) || !callbackSprites.has(sprite.text))) {
-                refuse(form, 'Only destroy the contacting sprite without an effect in a synchronous tile overlap callback.');
-            }
             if (sprite.kind === ts.SyntaxKind.NullKeyword) {
                 if (kind) effectKind(kind);
                 return '(void)0;';
             }
-            const ref = ts.isIdentifier(sprite) && scope.get(sprite.text)?.ref;
-            namedSprite(sprite, 'Destroy a named Arcade sprite.', true, scope);
-            if (ref) return kind ? timedDestroy(`game_optional_sprite(${ref})`, kind, duration, scope) :
-                `game_destroy_ref(${ref}, true, __FILE__, __LINE__);`;
-            if (kind) return timedDestroy(optionalSpriteSlot(sprite.text), kind, duration, scope);
-            return destroySprite(sprite.text, true);
+            const slot = namedSprite(sprite, 'Destroy a named Arcade sprite.', true, scope);
+            if (kind) return timedDestroy(slot, kind, duration, scope);
+            const ref = managedSpriteRef(sprite, scope);
+            return ref ? `game_destroy_ref(${ref}, true, __FILE__, __LINE__);` : `game_destroy(${slot});`;
         }
         if (target?.member === 'setVelocity') {
             if (contact?.kind === 'wall') refuse(form, 'Change sprite velocity outside the synchronous wall callback.');
@@ -1810,9 +1829,6 @@ game_continue_after_tile_move(${resume});`));
         }
         if (target?.member === 'destroy') {
             const [kind, duration] = call(form, Math.min(2, form.arguments.length));
-            if (contact?.kind === 'tile overlap' && (contact.waits || kind || !callbackSprites.has(target.key))) {
-                refuse(form, 'Only destroy the contacting sprite without an effect in a synchronous tile overlap callback.');
-            }
             if (kind) return timedDestroy(target.slot, kind, duration, scope);
             return target.local || !target.key ? `game_destroy(${target.slot});` : destroySprite(target.key, false);
         }
@@ -2437,11 +2453,23 @@ if (game_has_ended()) goto arcade_script_end;`;
     let procedureReturn;
     function procedureStatements (procedure, scope, fiber, end) {
         const previous = procedureReturn;
+        const callerSprites = callbackSprites, callerStatus = statusCallbackNames, callerContact = contact;
+        const callerParameters = [...callerSprites.keys()];
+        if (callerContact?.name) callerParameters.push(callerContact.name);
+        // Inline the C body in the caller's continuation, preserving the procedure's lexical scope.
+        for (const key of callerParameters) reserved.delete(key);
+        callbackSprites = new Map();
+        statusCallbackNames = new Set();
+        if (contact) contact = {...contact, name: null};
         procedureReturn = end ? `goto ${end};` : 'return;';
         try {
             return statements(procedure.definition.body, scope, false, false, false, fiber);
         } finally {
             procedureReturn = previous;
+            contact = callerContact;
+            statusCallbackNames = callerStatus;
+            callbackSprites = callerSprites;
+            for (const key of callerParameters) reserved.add(key);
         }
     }
 
@@ -2485,8 +2513,8 @@ if (game_has_ended()) goto arcade_script_end;`;
                     if (fiber) persistFiberValue(fiber, storage, 'struct arcade_sprite_ref');
                     const id = storage.symbol;
                     const lookup = playerLookup || isStatusLookup(bar.initializer);
-                    if (!lookup && callbackSprites.size && !inDeferredOverlap) {
-                        refuse(statement, 'Create Arcade sprites outside lifecycle, tile and wall callbacks.');
+                    if (!lookup && !canCreateInCallback(bar.initializer)) {
+                        refuse(statement, 'This sprite creation is outside the callback subset.');
                     }
                     const symbol = `game_resolve_sprite(${id}, __FILE__, __LINE__)`;
                     const init = lookup ? `${id} = ${playerLookup ? playerSprite(bar.initializer, scope) : statusLookup(bar.initializer, scope)};` :
@@ -2527,8 +2555,11 @@ if (game_has_ended()) goto arcade_script_end;`;
                 if (ts.isIdentifier(operation.left)) {
                     if (operation.left.text === contact?.name) refuse(operation.left, 'Keep the callback tile location binding unchanged.');
                     const actor = sprites.get(operation.left.text);
+                    const tileRebind = contact?.kind === 'tile overlap' &&
+                        (operation.right.kind === ts.SyntaxKind.NullKeyword ||
+                            (isSpriteInitializer(operation.right) && canCreateInCallback(operation.right)));
                     if (callbackSprites.has(operation.left.text) ||
-                        (actor && callbackSprites.size && !(actor.managed && inDeferredOverlap))) {
+                        (actor && inSpriteCallback && !(actor.managed && (inDeferredOverlap || tileRebind)))) {
                         refuse(operation, 'A collision callback can change a sprite in place but cannot replace its binding.');
                     }
                     if (actor) {
@@ -2581,7 +2612,7 @@ arcade_resume_${step}:;`);
                         const type = procedure.parameters[position].type;
                         return {type, code: values.requireType(argument, values.expression(argument, scope), type)};
                     });
-                    if (procedure.waits || callbackSprites.size || (fiber && procedure.moves)) {
+                    if (procedure.waits || inSpriteCallback || (fiber && procedure.moves)) {
                         return located(statement, inlineProcedure(procedure, nodes, args, fiber));
                     }
                     const invocation = sequence(nodes, args, ordered => `${procedure.symbol}(${ordered.join(', ')})`);
@@ -2829,9 +2860,11 @@ arcade_resume_${step}:;`);
             if (status) statusCallbackNames.add(id.text);
             return slot;
         });
+        inSpriteCallback = true;
         inDeferredOverlap = deferred;
         const effects = statements(definition.body, new Map(globals), true, false, false, fiber);
         inDeferredOverlap = false;
+        inSpriteCallback = false;
         for (const key of callbackSprites.keys()) reserved.delete(key);
         callbackSprites.clear();
         statusCallbackNames.clear();
@@ -2859,10 +2892,12 @@ arcade_resume_${step}:;`);
             }
             reserved.add(id.text);
             if (index === 0) callbackSprites.set(id.text, slot);
-            else contact = {name: id.text, kind, prefix, waits: Boolean(fiber)};
+            else contact = {name: id.text, kind, prefix};
         }
+        inSpriteCallback = true;
         const scope = new Map(globals);
         const effects = statements(handler.callback.body, scope, true, false, false, fiber);
+        inSpriteCallback = false;
         reserved.delete(contact.name);
         for (const key of callbackSprites.keys()) reserved.delete(key);
         callbackSprites.clear();
@@ -2890,7 +2925,7 @@ arcade_resume_${step}:;`);
             spriteFields: ['contact_sprite'],
             steps: 0
         };
-        const actor = 'game_resolve_sprite(locals->contact_sprite, __FILE__, __LINE__)';
+        const actor = 'game_resolve_contact_sprite(locals->contact_sprite, __FILE__, __LINE__)';
         const effects = locationCallback(handler, kind, 'locals->contact', actor, fiber);
         const locals = `${symbol}_locals`;
         return [

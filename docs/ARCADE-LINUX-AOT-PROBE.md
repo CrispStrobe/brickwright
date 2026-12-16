@@ -395,6 +395,14 @@ destination, and map switches before and after a wait.
 node scripts/probes/arcade-linux-aot/verify-tile-transitions.mjs /tmp/arcade-tile-transitions
 ```
 
+Tile-overlap callbacks can destroy the contacting sprite or another
+named sprite and create a replacement with `sprites.create`. This also
+works in a procedure called from the callback. The callback keeps its
+original sprite argument across a pause and across later handlers already
+selected for that contact. Procedures keep their declaration scope when
+inlined, including when a local tile variable has the same name as a
+callback parameter.
+
 WorldMap connections and load/unload listeners still need dedicated
 qualification. `tiles.loadMap(null)` produces a positioned diagnostic
 because the pinned simulator clears the active map while leaving its old

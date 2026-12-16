@@ -568,8 +568,8 @@ test('Arcade tile overlap binds the watched image and callback location to nativ
     for (const destroy of ['sprites.destroy(player)', 'player.destroy()']) {
         assert.match(lowerArcadeProbe(source.replace('points += 1', destroy)), /game_destroy\(tile_slot\)/);
     }
-    assert.throws(() => lowerArcadeProbe(source.replace('points += 1', 'hero.destroy()'), 'tile-contact-game.ts'),
-        /Only destroy the contacting sprite/);
+    assert.match(lowerArcadeProbe(source.replace('points += 1', 'hero.destroy()'), 'tile-contact-game.ts'),
+        /game_destroy\(0\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('location.column >= 2', 'location.address >= 2'), 'tile-contact-game.ts'),
         /tile-contact-game\.ts:\d+:\d+ Use column or row/);
 });
@@ -586,7 +586,7 @@ test('Arcade tile contact dialogs retain sprite, location and scoped locals acro
     if (location.row`);
     const result = lowerArcadeProbe(withDialog, 'tile-dialog.ts');
     assert.match(result, /game_capture_sprite\(tile_slot\)/);
-    assert.match(result, /game_resolve_sprite\(locals->contact_sprite, __FILE__, __LINE__\)/);
+    assert.match(result, /game_resolve_contact_sprite\(locals->contact_sprite, __FILE__, __LINE__\)/);
     assert.match(result, /locals->contact_column/);
     assert.match(result, /struct arcade_tile_overlap_0_locals/);
     assert.match(result, /game_start_tile_script\(arcade_tile_overlap_0_step, &locals, sizeof locals\)/);
@@ -616,10 +616,10 @@ test('Arcade sends explicit tile moves through the controller fiber with scoped 
     assert.doesNotMatch(lowerArcadeProbe(withoutDialogs), /game_fiber_wait_for_tile/);
 });
 
-test('Arcade keeps tile callback restrictions after a modal resumes', async () => {
+test('Arcade tile callbacks can destroy the captured sprite after a modal resumes', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/tile-frame-dialog-game.ts', import.meta.url), 'utf8');
-    assert.throws(() => lowerArcadeProbe(source.replace('points += 10', 'player.destroy()')),
-        /Only destroy the contacting sprite/);
+    const lowered = lowerArcadeProbe(source.replace('points += 10', 'player.destroy()'));
+    assert.match(lowered, /game_destroy\(game_resolve_contact_sprite\(locals->contact_sprite, __FILE__, __LINE__\)\)/);
 });
 
 test('Arcade image animation lowers named and literal frames with positioned profile checks', async () => {
@@ -1372,10 +1372,10 @@ test('Arcade admits the complete byte-indexed inline tileset and rejects one exc
     assert.throws(() => lowerArcadeProbe(source([...images, 'img`0`'])), /1 through 256 literal tile images/);
 });
 
-test('Arcade rejects creation inside inline wall, tile and lifecycle dispatch', () => {
+test('Arcade rejects unqualified creation inside a lifecycle callback', () => {
     assert.throws(() => lowerArcadeProbe(
         'sprites.onCreated(SpriteKind.Food, actor => { sprites.create(img`2`, SpriteKind.Player) })'),
-    /Create Arcade sprites outside lifecycle, tile and wall callbacks/);
+    /This sprite creation is outside the callback subset/);
 });
 
 test('Arcade uses the current binding for controller movement and image animation', () => {

@@ -90,3 +90,55 @@ const switchRoom = (name, wait) => {
 const mapSwitch = await switchRoom('map-switch-in-overlap', false);
 const suspendedSwitch = await switchRoom('map-switch-after-paused-overlap', true);
 await writeFile(join(output, 'receipt.json'), JSON.stringify({near, far, suspended, mapSwitch, suspendedSwitch}, null, 2) + '\n');
+
+const spriteLifetime = (destroy, wait, recreateInProcedure = false) => `${tiles}
+const course = ${map([empty, [1, 2, 0, 0, 0, 0, 0, 0], empty])}
+tiles.setCurrentTilemap(course)
+let runner = sprites.create(img\`222222\`, SpriteKind.Player)
+runner.setPosition(6, 2)
+let marker = sprites.create(img\`4\`, SpriteKind.Food)
+marker.setPosition(28, 12)
+sprites.onDestroyed(SpriteKind.Player, old => {
+    marker.y = old.x + 10
+})
+function reenter() {
+    const location = tiles.getTileLocation(0, 0)
+    runner.destroy()
+    runner = sprites.create(img\`777\`, SpriteKind.Food)
+    runner.setPosition(40 + location.column, 26)
+}
+scene.onOverlapTile(SpriteKind.Player, entry, (actor, location) => {
+    tiles.setTileAt(location, clear)
+    ${recreateInProcedure ? 'reenter()' : `\n    ${destroy}
+    runner = sprites.create(img\`777\`, SpriteKind.Food)
+    runner.setPosition(40, 26)`}
+    ${wait ? 'pause(100)' : ''}
+    marker.x = actor.x + 10
+})
+scene.onOverlapTile(SpriteKind.Player, entry, (actor, location) => {
+    marker.x += actor.x
+})
+scene.onOverlapTile(SpriteKind.Player, exitTile, (actor, location) => {
+    marker.x += actor.x
+    scene.setBackgroundColor(8)
+})
+controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
+    runner.setPosition(6, 6)
+    if (marker.x === 28) runner.x += 8
+})
+controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
+    const intruder = sprites.create(img\`3\`, SpriteKind.Food)
+    intruder.setPosition(72, 39)
+})
+`;
+
+const replacement = await replay('destroy-and-replace-during-tile-overlap',
+    spriteLifetime('', false, true), 12, inputs);
+const waitingReplacement = await replay('destroy-and-replace-during-paused-tile-overlap',
+    spriteLifetime('sprites.destroy(actor)', true), 16,
+    {...inputs, 6: '+b', 8: '-b'}, [0, 3, 4, 5, 6, 10, 11, 13, 15]);
+// Disable emission so the replay isolates the destroyed sprite's timed lifetime.
+const decoratedReplacement = await replay('timed-destroy-and-replace-during-tile-overlap',
+    spriteLifetime('actor.destroy(effects.fire, 100)\n    particles.disableAll()', false), 17, inputs, [0, 3, 4, 5, 10, 12, 14, 16]);
+await writeFile(join(output, 'sprite-lifetime-receipt.json'),
+    JSON.stringify({replacement, waitingReplacement, decoratedReplacement}, null, 2) + '\n');
