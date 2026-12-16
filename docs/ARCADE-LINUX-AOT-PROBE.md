@@ -1743,9 +1743,9 @@ with `moveSprite` and `stopControllingSprite`. Named buttons also support
 Repeated handlers with the pinned MakeCode defaults of 500 ms delay and
 30 ms interval. Each player's controls time repeats independently. The
 repeat replay covers a short tap, staged holds, release, and re-press
-through the standard named-button and `onButtonEvent` entry points.
-Custom repeat timings and repeated `anyButton` handlers remain outside
-the native profile. Multiple players can steer
+through the named-button and `onButtonEvent` entry points. Simultaneous
+repeats notify `anyButton` before running the named callbacks. Custom
+repeat timings remain outside the native profile. Multiple players can steer
 the same sprite in player order. Player 1 dismisses shared dialogs. Any
 player can request a restart from the result panel.
 

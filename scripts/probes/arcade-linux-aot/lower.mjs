@@ -2101,7 +2101,6 @@ game_continue_after_tile_move(${resume});`));
             const button = direct?.button || controllerButtonMember(member);
             label = /^ControllerButtonEvent\.(Pressed|Released|Repeated)$/.exec(name(event))?.[1];
             if (!label) refuse(event, 'Use a Pressed, Released or Repeated controller event.');
-            if (label === 'Repeated' && button === 'any_button') refuse(event, 'Use a named button for a Repeated controller event.');
             const suffix = label === 'Pressed' ? '' : '_' + label.toLowerCase();
             registration = (player === 1 ? '' : `player${player}_`) + button + suffix;
             handler = callback;
@@ -2736,7 +2735,7 @@ arcade_resume_${step}:;`);
     };
     const primaryEvents = [...BUTTONS.values()].flatMap(button => [button, button + '_released']);
     const playerEvents = [...handlers.keys()].filter(event => event.startsWith('player'));
-    const primaryRepeats = [...CONTROLLER_BUTTONS.values()].map(button => button + '_repeated')
+    const primaryRepeats = [...BUTTONS.values()].map(button => button + '_repeated')
         .filter(event => handlers.has(event));
     const controllerHandlers = [...primaryEvents, ...primaryRepeats, ...playerEvents].flatMap(lowerButton);
     const playerRows = [];
@@ -2749,6 +2748,7 @@ arcade_resume_${step}:;`);
             if (events.length) fields.push(`.${field} = {${events.map(button =>
                 `[ARCADE_BUTTON_${button.toUpperCase()}] = arcade_${buttonPrefix + button + suffix}`).join(', ')}}`);
         }
+        if (player === 1 && handlers.has('any_button_repeated')) fields.push('.any_repeated = arcade_any_button_repeated');
         for (const event of ['connected', 'disconnected']) {
             if (handlers.has(prefix + event)) fields.push(`.${event} = arcade_${prefix + event}`);
         }

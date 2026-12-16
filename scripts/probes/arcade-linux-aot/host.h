@@ -356,6 +356,7 @@ struct arcade_player_input {
     void (*pressed[ARCADE_BUTTON_COUNT])(void);
     void (*released[ARCADE_BUTTON_COUNT])(void);
     void (*repeated[ARCADE_BUTTON_COUNT])(void);
+    void (*any_repeated)(void);
     void (*connected)(void);
     void (*disconnected)(void);
 };

@@ -140,6 +140,17 @@ caption.setOutline(2, 7)`;
         /Use an Arcade text literal, concatenation or template/);
 });
 
+test('Arcade button repeats register wildcard, primary and player-specific callbacks independently', () => {
+    const input = [
+        'controller.anyButton.onEvent(ControllerButtonEvent.Repeated, () => { scene.setBackgroundColor(8) })',
+        'controller.A.onEvent(ControllerButtonEvent.Repeated, () => { scene.setBackgroundColor(9) })',
+        'controller.player2.onButtonEvent(ControllerButton.A, ControllerButtonEvent.Repeated, () => { scene.setBackgroundColor(10) })'
+    ].join('\n');
+    const result = lowerArcadeProbe(input);
+    assert.match(result, /\[0\] = \{\.repeated = \{\[ARCADE_BUTTON_A\] = arcade_a_repeated\}, \.any_repeated = arcade_any_button_repeated\}/);
+    assert.match(result, /\[1\] = \{\.repeated = \{\[ARCADE_BUTTON_A\] = arcade_player2_a_repeated\}\}/);
+});
+
 test('the Arcade probe refuses unsupported operations at the authored location', () => {
     assert.throws(() => lowerArcadeProbe(source.replace('cursor.x += 8', 'pause(100, 200)')),
         /game\.ts:12:5 Expected an Arcade call with 1 argument/);

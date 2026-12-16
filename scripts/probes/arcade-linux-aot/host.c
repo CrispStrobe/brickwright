@@ -4774,12 +4774,15 @@ static void dispatch_button_repeats(uint64_t delta) {
         ARCADE_BUTTON_LEFT, ARCADE_BUTTON_UP, ARCADE_BUTTON_RIGHT,
         ARCADE_BUTTON_DOWN, ARCADE_BUTTON_A, ARCADE_BUTTON_B
     };
+    void (*wildcard)(void) = arcade_player_inputs[0].any_repeated;
+    void (*callbacks[ARCADE_PLAYERS * ARCADE_BUTTON_COUNT])(void);
+    unsigned occurrences = 0;
     for (unsigned player = 0; player < ARCADE_PLAYERS; player++) {
         const unsigned held = input_mask(player);
         for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
             const enum arcade_button button = order[index];
             void (*callback)(void) = arcade_player_inputs[player].repeated[button];
-            if (!callback || !(held & (1u << button))) continue;
+            if ((!callback && !wildcard) || !(held & (1u << button))) continue;
             struct button_repeat *state = &button_repeats[player][button];
             state->elapsed += delta;
             if (state->elapsed < REPEAT_DELAY_MS) continue;
@@ -4787,9 +4790,19 @@ static void dispatch_button_repeats(uint64_t delta) {
             const uint64_t count = 1 + (state->elapsed - REPEAT_DELAY_MS) / REPEAT_INTERVAL_MS;
             if (count == state->count) continue;
             state->count = count;
-            callback();
+            callbacks[occurrences++] = callback;
+        }
+    }
+    // The pinned event bus wakes the wildcard queue before the named queues.
+    if (wildcard) {
+        for (unsigned index = 0; index < occurrences; index++) {
+            wildcard();
             if (hud.game_over || dialog_busy()) return;
         }
+    }
+    for (unsigned index = 0; index < occurrences; index++) {
+        if (callbacks[index]) callbacks[index]();
+        if (hud.game_over || dialog_busy()) return;
     }
 }
 

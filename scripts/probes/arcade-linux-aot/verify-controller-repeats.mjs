@@ -8,10 +8,19 @@ const source = `
 scene.setBackgroundColor(8)
 let first = sprites.create(img\`22\`, SpriteKind.Player)
 let second = sprites.create(img\`55\`, SpriteKind.Player)
+let activity = sprites.create(img\`77\`, SpriteKind.Food)
 first.setPosition(30, 30)
 second.setPosition(75, 55)
+activity.setPosition(10, 70)
 controller.A.onEvent(ControllerButtonEvent.Pressed, () => { first.y += 2 })
-controller.A.onEvent(ControllerButtonEvent.Repeated, () => { first.x += 3 })
+controller.anyButton.onEvent(ControllerButtonEvent.Repeated, () => {
+    activity.x += 3
+    scene.setBackgroundColor(7)
+})
+controller.A.onEvent(ControllerButtonEvent.Repeated, () => {
+    first.x += 3
+    scene.setBackgroundColor(8)
+})
 controller.A.onEvent(ControllerButtonEvent.Released, () => { first.y += 4 })
 controller.player2.onButtonEvent(ControllerButton.A, ControllerButtonEvent.Repeated, () => { second.x += 5 })
 controller.player2.A.onEvent(ControllerButtonEvent.Released, () => { second.y += 7 })
