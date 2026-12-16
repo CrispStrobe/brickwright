@@ -4155,3 +4155,33 @@ node scripts/verify-crisplib-motor-firmware.mjs z80-gallery /tmp/z80/l293d/cowgo
 node scripts/verify-crisplib-native-stop.mjs microbit bmp280 cowgol /tmp/microbit/bmp280-stop/cowgol.hex
 node scripts/verify-crisplib-i2c-recovery.mjs z80 cowgol /tmp/z80/pcf8574/cowgol.com
 ```
+
+## Complete Cowgol device rebuilds for Eater 65C02
+
+The 46 ROMs use Cowgol master `c73d0ef`, its Cgen bootstrap built
+with GCC 13.3.0, CrispLib `fdcdb54`, and LLVM-MOS Eater Clang
+`a40207a`.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+Each 32 KiB ROM covers `$8000–$FFFF`. The NMI, reset, and IRQ
+vectors are in the last six bytes and point to populated locations
+in ROM. The reset vectors range from `$8000` to `$8035` and start
+the expected LLVM-MOS initialization code. The W65C22 is decoded
+at `$6000` in the Eater fixture. 6 ROMs changed bytes.
+
+The default L293D, GPIO, and PCF8574 builds produced all five
+firmware variants and reproduced the Cowgol-only ROMs. The
+PCF8574 CrispBASIC source override matched the gallery ROM.
+The wired replays use bw-board `fd54331` and bw-circuit-ui
+`dc30669`. All 47 routes passed, including the continuous Stop
+examples and the separate PCF8574 recovery route.
+
+These build records complete 414 Cowgol images across 470 wired
+routes on the qualification branch.
+
+```sh
+node scripts/verify-crisplib-via-l293d.mjs eater /tmp/eater/l293d/cowgol.rom
+node scripts/verify-crisplib-via-i2c-device.mjs eater hd44780 /tmp/eater/hd44780/cowgol.rom
+node scripts/verify-crisplib-native-stop.mjs eater6502 bmp280 cowgol /tmp/eater/bmp280-stop/cowgol.rom
+node scripts/verify-crisplib-i2c-recovery.mjs eater6502 cowgol /tmp/eater/pcf8574/cowgol.rom
+```

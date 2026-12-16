@@ -170,8 +170,10 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-cowgol-device-rebuilds-for-pico-and-pico-2).
 - [x] Rebuild the 92 Cowgol gallery images for micro:bit V2 and Z80 CP/M. Verify 94 wired routes, including Stop and I²C recovery. Record build revisions, the nRF52833 reset vector, Z80 load bounds and I/O port map, and hashes.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-cowgol-device-rebuilds-for-microbit-v2-and-z80).
-- Rebuild the remaining 46 Cowgol gallery ROMs for Eater 65C02 and W65C22.
-  *Done when:* all 47 wired routes pass, including Stop and I²C recovery. Record the compiler and SDK revisions, the 32 KiB ROM and reset-vector maps, the W65C22 I/O map, and firmware hashes.
+- [x] Rebuild the remaining 46 Cowgol gallery ROMs for Eater 65C02 and W65C22. Verify all 47 wired routes, including Stop and I²C recovery. Record compiler and SDK revisions, the 32 KiB ROM and interrupt vectors, the W65C22 decode, and firmware hashes.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#complete-cowgol-device-rebuilds-for-eater-65c02).
+- Rebuild 92 ACK EM BASIC and ACK Pascal ROMs for 65C02 and W65C22 using the G-Pascal fixture.
+  *Done when:* all 94 wired routes pass, including Stop and I²C recovery, with the current ACK compiler. Record compiler, SDK and binary revisions, reset vectors, the ROM/RAM decode, and the W65C22 at `$7FF0`.
 - Qualify the separate two-panel MAX7219 example on Uno/Nano.
   *Done when:* [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814)'s schematic and firmware run on both chips and show the expected contents on both displays.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
