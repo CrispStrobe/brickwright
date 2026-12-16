@@ -104,8 +104,8 @@
     },
     {
       "path": "native-gallery.json",
-      "bytes": 963283,
-      "sha256": "bda7c749b27a52a2d5e533ce463e36caf2d67479e3efd4d4d061cfc00d940f74"
+      "bytes": 967494,
+      "sha256": "6e28882dee579e1b4b54654168d5138d39f742c595e906dc447b975ba803b666"
     },
     {
       "path": "provider.json",

@@ -142,8 +142,10 @@ Rules for this file (read before editing):
   *Evidence:* [27 image build records and 45 wired replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-compiler-rebuilds-for-stop-and-motor-examples).
 - [x] Rebuild the standalone Uno/Nano ACK and STC89 CrispLogo GPIO, display, and first sensor batch.
   *Evidence:* [Firmware build records and standalone wired replay commands](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-gpio-display-and-sensor-rebuilds).
-- Extend per-image build records to the remaining Uno/Nano ACK and STC89 CrispLogo examples. Start with the shift registers, seven-segment digit, keypad, and remaining standalone SPI and I²C devices.
-  *Done when:* each rebuilt image passes the matching wired device check and its package record points to the exact compiler, CrispLib revision, and artifact hash.
+- [x] Record and replay the remaining Uno/Nano ACK and STC89 CrispLogo GPIO, SPI, and I²C examples, including the shared I²C recovery fixtures.
+  *Evidence:* [Native device firmware rebuilds and replay commands](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#remaining-avr-and-stc89-native-device-firmware).
+- Rebuild the Pico/Pico 2 and micro:bit V2 Circuit examples with the installed CrispBASIC compiler pin. Start with shared GPIO, motor, LED PWM, and mixed-bus cards.
+  *Done when:* the rebuilt images pass their device-specific simulator checks and the gallery records the compiler, CrispLib revision, and payload hash for each image.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.

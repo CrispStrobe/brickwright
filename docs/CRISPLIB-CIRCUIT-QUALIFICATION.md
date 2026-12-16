@@ -3593,3 +3593,38 @@ node scripts/verify-crisplib-stc89-standalone-gpio.mjs button-led overlay/scratc
 node scripts/verify-crisplib-stc89-standalone-gpio.mjs l293d overlay/scratch-gui/native-examples/crisplib-stc89-l293d/logo.ihx
 node scripts/verify-crisplib-display-sensor-servo.mjs nano sh1106-text overlay/scratch-gui/native-examples/crisplib-avr-sh1106-text/ack-pascal.hex
 ```
+
+## Remaining AVR and STC89 native device firmware
+
+This batch rebuilt the remaining native ACK Uno/Nano and CrispLogo
+STC89 gallery images using CrispLib `771f728`, ACK `9d377c8`, and
+CrispLogo `2a9b9cc`. The supporting tools were AVR GCC
+7.3.0 for the BMP280 compensation code and SDCC 4.2.0 for STC89.
+Thirty-five images reproduced the existing bytes. Thirty-six changed
+and were replaced after replay. [Build records](../scripts/data/crisplib-native-builds.json)
+
+| Target and consumers | Added image records | Replayed gallery routes |
+| --- | ---: | ---: |
+| Uno R3 and classic Nano, ACK EM BASIC and ACK Pascal | 48 | 100 |
+| STC89C52RC, CrispLogo | 23 | 24 |
+
+The shared cards cover both shift register directions, the seven-segment
+digit, keypad, TMP36, GPIO peripherals, MAX7219, MCP3008, BH1750, AS5600,
+SSD1306, PCF8574, AT24C02, DS3231, MCP4725, MPU6050, SGP30, BMP280, and
+servo. The combined GPIO, bus, sensor and motor benches used the same
+wired replay commands as their gallery fixtures. Five recovery routes
+reuse the PCF8574 images and have separate schematics. Those replays
+held and released SCL and SDA separately and checked that transfers
+resumed successfully.
+
+The package now carries native compiler build records for all 92
+Uno/Nano ACK images and 46 STC89 CrispLogo images in this catalog.
+The wiring and firmware checks ran in the simulator. The installed
+CrispBASIC compiler update came from merged Brickwright
+[PR #2816](https://github.com/CrispStrobe/brickwright/pull/2816).
+
+```sh
+node scripts/verify-crisplib-gpio-devices.mjs nano keypad overlay/scratch-gui/native-examples/crisplib-avr-keypad/ack-pascal.hex
+node scripts/verify-crisplib-stc89-spi-sensors.mjs spi-sensors overlay/scratch-gui/native-examples/crisplib-stc89-spi-sensors/logo.ihx
+node scripts/verify-crisplib-i2c-recovery.mjs arduino-uno ack-basic /tmp/rebuilt-pcf8574/ack-basic.hex
+```

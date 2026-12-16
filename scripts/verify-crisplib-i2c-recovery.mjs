@@ -7,7 +7,7 @@ import {assertStandardMode} from './lib/crisplib-i2c-trace.mjs';
 
 const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
 const catalog = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
-const [device, language] = process.argv.slice(2);
+const [device, language, firmwarePath] = process.argv.slice(2);
 const boardPrefixes = new Map([
     ['arduino-uno', 'avr'], ['arduino-nano', 'avr'], ['microbit', 'microbit-v2'],
     ['pico', 'pico'], ['pico2', 'pico2'], ['stm32f030', 'stm32'], ['stm32g030', 'stm32g030'],
@@ -15,7 +15,7 @@ const boardPrefixes = new Map([
 ]);
 const languages = ['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal'];
 assert.ok(boardPrefixes.has(device) && languages.includes(language),
-    'Usage: node scripts/verify-crisplib-i2c-recovery.mjs CHIP ack-basic|crispbasic|logo|cowgol|pascal');
+    'Usage: node scripts/verify-crisplib-i2c-recovery.mjs CHIP ack-basic|crispbasic|logo|cowgol|pascal [FIRMWARE]');
 const prefix = boardPrefixes.get(device);
 const id = `crisplib-${prefix}-i2c-recovery-${language}`;
 const entry = catalog.find(row => row.id === id);
@@ -25,7 +25,7 @@ assert.equal(entry.files.rom, original.files.rom);
 assert.equal(entry.machinePreset, original.machinePreset);
 const circuit = entry.benches?.[device] ?? entry.files.circuit;
 const fixture = JSON.parse(await readFile(new URL(circuit, root), 'utf8'));
-const firmware = await readFile(new URL(entry.files.rom, root));
+const firmware = await readFile(firmwarePath || new URL(entry.files.rom, root));
 
 async function replayFactory() {
     switch (prefix) {
