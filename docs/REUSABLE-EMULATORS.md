@@ -310,6 +310,12 @@ download individual root files with ASCII DOS short names. Browse again
 after the guest saves to see the new contents.
 [Floppy file download usage](https://github.com/CrispStrobe/bw-board/blob/90858748de18963b3e6d1e3d89fffbf08bce9185/packages/pc-emulator/README.md#browser-player)
 
+Version 0.17 protects guest floppy writes during disk changes and new
+boots. Use **Save floppy** to download the current revision or select
+**Allow discarding unsaved floppy writes** before changing disks. The
+permission applies to the displayed revision.
+[Floppy write guard usage](https://github.com/CrispStrobe/bw-board/blob/1c1fef6e5a097ef41b48d97cd31f41988bfc82f3/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
