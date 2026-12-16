@@ -225,6 +225,12 @@ Machines dialog using a fixture machine store and a timer for display
 refresh. Native installers remain open.
 [386 browser player and test commands](https://github.com/CrispStrobe/bw-board/blob/fe4793ecbbbb049c38fe9de44020c56eabb02753/packages/pc-emulator/README.md#browser-player)
 
+Version 0.3 adds ASCII line input to the standalone player's COM1 panel.
+The Worker refuses a byte while the UART buffer is full so the browser can
+retry without overwriting unread input. A windowless WebKit probe verified
+full-buffer retry, pause, discard and reset. Brickwright pins the same revision.
+[COM1 input and test instructions](https://github.com/CrispStrobe/bw-board/blob/eda40ad5e3c12325eeb1c02f8f44b4b2d6aee385/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
