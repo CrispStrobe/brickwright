@@ -171,10 +171,10 @@ test('ESP32 extension route binds and sends a neutral motor frame through the na
     }
 });
 
-test('servo rover Pseudocode can drive the two-channel ESP32 bridge and stop', async () => {
+test('servo rover Pseudocode sends equal opposite power for a half-speed pivot and stops', async () => {
     const creator = new SB3Creator();
     creator.parse('SPRITE Rover:\n  WHEN flag clicked:\n    connect technic servo360 via esp32\n' +
-        '    drive servo robot left 40% right -30% for 0.02 seconds\n');
+        '    drive servo robot left 50% right -50% for 0.1 seconds\n');
     const [connect] = projectOpcodes(creator);
     assert.deepEqual(connect.fields, {PROFILE: ['servo360', null], ROUTE: ['esp32', null]});
 
@@ -184,11 +184,11 @@ test('servo rover Pseudocode can drive the two-channel ESP32 bridge and stop', a
     try {
         const ext = new Technic(new EventEmitter());
         await ext.connect({PROFILE: 'servo360', ROUTE: 'esp32'});
-        await ext.driverobot({LEFT: 40, RIGHT: -30, SECONDS: 0.02});
+        await ext.driverobot({LEFT: 50, RIGHT: -50, SECONDS: 0.1});
         const commands = calls.map(call => call.command);
         assert.deepEqual(commands.slice(0, 3), [null, 'HH', 'HH']);
         assert.equal(commands.at(-1), 'HH');
-        assert.ok(commands.length > 4 && commands.slice(3, -1).every(command => command === 'KF'));
+        assert.deepEqual([...new Set(commands.slice(3, -1))], ['LD']);
         assert.ok(calls.every(call => call.method === 'technic_bridge' && call.profile === 'servo360'));
     } finally {
         if (savedWindow === undefined) delete globalThis.window;

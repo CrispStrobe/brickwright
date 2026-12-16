@@ -6,6 +6,10 @@ const axes = ['A', 'B', 'C', 'D', 'E'];
 const neutral = 'HHHHH';
 const profileCounts = {mk40: 4, cada: 5, servo360: 2};
 const percent = value => Math.max(-100, Math.min(100, Cast.toNumber(value)));
+const servoAxis = value => {
+    const power = percent(value) * 7 / 100;
+    return Math.sign(power) * Math.round(Math.abs(power));
+};
 const pinsByBoard = {
     'esp32-s3': Array.from({length: 10}, (_, i) => `gpio${i + 4}`),
     esp32: [4, 5, 13, 14, 16, 17, 18, 19, 21, 22].map(pin => `gpio${pin}`),
@@ -221,8 +225,7 @@ class Technic {
 
     driverobot (args) {
         if (this.connection?.profile === 'servo360') {
-            return this.drive({A: Math.round(percent(args.LEFT) * 7 / 100),
-                B: Math.round(percent(args.RIGHT) * 7 / 100), SECONDS: args.SECONDS});
+            return this.drive({A: servoAxis(args.LEFT), B: servoAxis(args.RIGHT), SECONDS: args.SECONDS});
         }
         // The two wheels are mounted on opposite sides of the chassis.
         return this.spinServos([['left-wheel', args.LEFT], ['right-wheel', -Cast.toNumber(args.RIGHT)]], args.SECONDS);
