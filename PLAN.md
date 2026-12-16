@@ -178,7 +178,9 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-z80-cpm).
 - [x] Rebuild 92 ACK EM BASIC and ACK Pascal HEX images for micro:bit V2. Verify all 94 wired routes, including Stop and I²C recovery. Record build revisions, image hashes, the nRF52833 reset vector, and the flash and SRAM map.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-microbit-v2).
-- Rebuild 92 ACK EM BASIC and ACK Pascal images for STM32F030.
+- [x] Rebuild 92 ACK EM BASIC and ACK Pascal images for STM32F030. Verify all 94 wired routes, including Stop and I²C recovery. Record build revisions, hashes, reset vectors, the flash and RAM bounds, and the Thumb peripheral provider map.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-stm32f030).
+- Rebuild 92 ACK EM BASIC and ACK Pascal images for STM32G030.
   *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record build revisions, hashes, reset vectors, the flash and RAM bounds, and the Thumb peripheral provider map.
 - Qualify the separate two-panel MAX7219 example on Uno/Nano.
   *Done when:* [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814)'s schematic and firmware run on both chips and show the expected contents on both displays.

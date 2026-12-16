@@ -14,8 +14,8 @@
     },
     {
       "path": "basic-firmware.json",
-      "bytes": 458298,
-      "sha256": "9017df5c417a3249bc9c8d74b5b522cc2876e6c11c7e47c753375749e8049b4c"
+      "bytes": 458475,
+      "sha256": "5cc07b9e4ab580c61f65495a8a015a8938c83ca2fe3e244d1fc873a3ea25a8fe"
     },
     {
       "path": "compiler-runtime.mjs",
@@ -104,8 +104,8 @@
     },
     {
       "path": "native-gallery.json",
-      "bytes": 1055626,
-      "sha256": "b7139f71e0f6072a5dcf25cf568b84228ee1435508f81715980eb41ee5a4ce2e"
+      "bytes": 1061297,
+      "sha256": "f0115dc36a8a36848d860bf699d3663f623b1dca1ca0e25c5145ad128f6dffb3"
     },
     {
       "path": "provider.json",

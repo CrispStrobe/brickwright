@@ -4290,3 +4290,41 @@ node scripts/verify-crisplib-microbit-i2c-device.mjs hd44780 /tmp/microbit/hd447
 node scripts/verify-crisplib-native-stop.mjs microbit bmp280 ack-pascal /tmp/microbit/bmp280-stop/pascal.hex
 node scripts/verify-crisplib-i2c-recovery.mjs microbit ack-basic /tmp/microbit/pcf8574/ack-basic.hex
 ```
+
+## ACK EM BASIC and ACK Pascal rebuilds for STM32F030
+
+All 92 binaries use ACK main `179fe09` and CrispLib `9a8ff54`.
+ACK was built for the `rp2040` target to supply its Thumb compiler
+and descriptor. Arm GNU GCC 13.2.1 and objcopy 2.42 build the
+STM32F030 peripheral provider.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Consumer | Images | Wired gallery routes | Flash image including padding | ACK application RAM | Provider RAM |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ACK EM BASIC | 46 | 47 | 9,000–11,672 bytes | 108–168 bytes | 8–1,092 bytes |
+| ACK Pascal | 46 | 47 | 9,000–11,672 bytes | 2,140–2,168 bytes | 8–1,092 bytes |
+
+Each application loads at `0x08000000`, with the provider at
+`0x08002000`. The two regions each fit within 8 KiB. The
+initial stack pointer is `0x20001000`, and the Thumb reset
+address is inside the application. The ACK application data
+and BSS fit before the provider SRAM window. That window begins
+at `0x20000A00` and reserves 512 bytes, or begins at
+`0x20000880` and reserves 1104 bytes for the buffered OLED cards.
+The provider's linked data and BSS fit within those bounds.
+
+The ACK-only build selects both ACK languages. Pascal diagnostics
+use relative source filenames. The default L293D, HD44780, and
+PCF8574 Stop builds produced all five firmware variants and
+reproduced both ACK binaries.
+
+All 94 wired routes passed with bw-board `fd54331`, bw-circuit-ui
+`dc30669`, and LabWired `2edfa4d6`, including Stop, the separate
+PCF8574 recovery fixture, and TCS34725 live color and fault checks.
+
+```sh
+node scripts/verify-crisplib-l293d-firmware.mjs /tmp/f030/l293d/ack-basic.bin stm32f030
+node scripts/verify-crisplib-stm32-i2c-device.mjs stm32f030 hd44780 /tmp/f030/hd44780/pascal.bin
+node scripts/verify-crisplib-native-stop.mjs stm32f030 bmp280 ack-pascal /tmp/f030/bmp280-stop/pascal.bin
+node scripts/verify-crisplib-i2c-recovery.mjs stm32f030 ack-basic /tmp/f030/pcf8574/ack-basic.bin
+```

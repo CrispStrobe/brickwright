@@ -41,6 +41,44 @@
         "arm-none-eabi-objcopy": "2.42"
       }
     },
+    "ack-179fe09-stm32f030-ack-basic": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "9a8ff5471b3ae5f185614f9d4215c906127e3c99"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "179fe09a784592477a0f47beec7431979ff30422"
+      },
+      "target": "stm32f030",
+      "recipes": [
+        "CrispLib/tools/build-stm32f030-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "rp2040",
+        "arm-none-eabi-gcc": "13.2.1",
+        "arm-none-eabi-objcopy": "2.42"
+      }
+    },
+    "ack-179fe09-stm32f030-pascal": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "9a8ff5471b3ae5f185614f9d4215c906127e3c99"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "179fe09a784592477a0f47beec7431979ff30422"
+      },
+      "target": "stm32f030",
+      "recipes": [
+        "CrispLib/tools/build-stm32f030-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "rp2040",
+        "arm-none-eabi-gcc": "13.2.1",
+        "arm-none-eabi-objcopy": "2.42"
+      }
+    },
     "ack-2540187-gpascal-ack-basic": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -17936,7 +17974,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-74hc165/cowgol.bin": {
       "bytes": 4776,
@@ -17979,7 +18018,7 @@
     },
     "crisplib-stm32-74hc165/pascal.bin": {
       "bytes": 9684,
-      "sha256": "c4dda27e5eaf0c6d360893740352695d0835d3f82774392a040d47ccfb1da47e",
+      "sha256": "738f9e5f7555d5daab9eabcd0e52eb2b7c52afa4e6ae168e24f08493010c5d92",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -17987,7 +18026,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-74hc595/ack-basic.bin": {
       "bytes": 9684,
@@ -17999,7 +18039,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-74hc595/cowgol.bin": {
       "bytes": 4876,
@@ -18042,7 +18083,7 @@
     },
     "crisplib-stm32-74hc595/pascal.bin": {
       "bytes": 9684,
-      "sha256": "48dbfe96b3d5c2a0e1e607180ac46d3b683635d34334a1930aaffeb97f7d6d4f",
+      "sha256": "30bd22298a23a736821a1cefb06be49ff7584b8c6ce699e76a40999997ba22ea",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18050,7 +18091,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-as5600-stop/ack-basic.bin": {
       "bytes": 11148,
@@ -18063,7 +18105,8 @@
           "circuit": "crisplib-stm32-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-as5600-stop/cowgol.bin": {
       "bytes": 7332,
@@ -18109,7 +18152,7 @@
     },
     "crisplib-stm32-as5600-stop/pascal.bin": {
       "bytes": 11148,
-      "sha256": "810a6e07c25b2fa400da826580d568d2d1487aa37f855e3c9c5539e99ba4b85b",
+      "sha256": "ce961485dd151cdd7d65eb9c0a8b98339950d0accbd79791f03db16909f4e524",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18118,7 +18161,8 @@
           "circuit": "crisplib-stm32-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-as5600/ack-basic.bin": {
       "bytes": 11148,
@@ -18130,7 +18174,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-as5600/cowgol.bin": {
       "bytes": 7364,
@@ -18173,7 +18218,7 @@
     },
     "crisplib-stm32-as5600/pascal.bin": {
       "bytes": 11148,
-      "sha256": "2d4ad370376b507b20429d6613f7fed6106295a7c6ea4c76842af895b4c754fa",
+      "sha256": "28e6922aeaec9f7a62a3e1f01590a430e7ed13a9d4ebc3988b761d2ddb20b99f",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18181,11 +18226,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-at24c02/ack-basic.bin": {
-      "bytes": 11612,
-      "sha256": "453bfce52daf63257876bed300b34193ec3784f1f11f79cd26aea1b997fed6a8",
+      "bytes": 11608,
+      "sha256": "34b69a21908f25feb19cb3a3ccb77c48c3e11fbbc32c241bdbc5db33f1b78008",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -18193,7 +18239,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-at24c02/cowgol.bin": {
       "bytes": 7764,
@@ -18235,8 +18282,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-at24c02/pascal.bin": {
-      "bytes": 11612,
-      "sha256": "58bd52f56148b74e3f26bb115b7335db43803c9dfd2d9beef5ecc60f10d70b1d",
+      "bytes": 11608,
+      "sha256": "a6bbf6806b8a7844f18caa211457fbc643cfa7388a29675cf6ecb254c8147cbf",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18244,7 +18291,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-bh1750-stop/ack-basic.bin": {
       "bytes": 11148,
@@ -18257,7 +18305,8 @@
           "circuit": "crisplib-stm32-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-bh1750-stop/cowgol.bin": {
       "bytes": 7416,
@@ -18303,7 +18352,7 @@
     },
     "crisplib-stm32-bh1750-stop/pascal.bin": {
       "bytes": 11148,
-      "sha256": "6ff71afb0ad2df28ff8a93fe13befad8a3a399628d5b524c4ea3d3651100395e",
+      "sha256": "246295c1b63a45edf18880f8f5cb5898e9737ab75e8a0faa9df8b3754adef072",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18312,7 +18361,8 @@
           "circuit": "crisplib-stm32-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-bh1750/ack-basic.bin": {
       "bytes": 11148,
@@ -18324,7 +18374,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-bh1750/cowgol.bin": {
       "bytes": 7444,
@@ -18367,7 +18418,7 @@
     },
     "crisplib-stm32-bh1750/pascal.bin": {
       "bytes": 11148,
-      "sha256": "66010481d6992d71a517b4acd111135f6b38e4d05be2e967ab7e76bb6ee9dfd1",
+      "sha256": "66ca3ecc346406cee89d0d88a98668f8eb0c9b0de56da678f7ff186d214f9e84",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18375,7 +18426,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-bmp280-stop/ack-basic.bin": {
       "bytes": 11264,
@@ -18388,7 +18440,8 @@
           "circuit": "crisplib-stm32-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-bmp280-stop/cowgol.bin": {
       "bytes": 7752,
@@ -18434,7 +18487,7 @@
     },
     "crisplib-stm32-bmp280-stop/pascal.bin": {
       "bytes": 11264,
-      "sha256": "7d09fc1974bd903bba4ea772d9947452c31dee7555d9d6ba6ab2a1f2983d6bee",
+      "sha256": "0277606fc1fcae3947358966244254a40d382300e9d1404cbb951a9a415eceb6",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18443,11 +18496,12 @@
           "circuit": "crisplib-stm32-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-bmp280/ack-basic.bin": {
-      "bytes": 10816,
-      "sha256": "5029a61c7856a4d6fbaafb1dbc359ef1313985f40e7629b869b6a8f4a31efa20",
+      "bytes": 11264,
+      "sha256": "83ee54bdd20959361552ca1696814ea02d74d5787914785225028f4bcf99937b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -18455,7 +18509,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-bmp280/cowgol.bin": {
       "bytes": 7780,
@@ -18497,8 +18552,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-bmp280/pascal.bin": {
-      "bytes": 10816,
-      "sha256": "4e127cad50dd8227b8da698073f0819bdab563de807802d1d1c17dc438af852d",
+      "bytes": 11264,
+      "sha256": "d72e6bacb8fa2e5cc658da740942220beb4f8fcbbbf66eb1cb1a2e758ce7ea3e",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18506,7 +18561,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-button-led/ack-basic.bin": {
       "bytes": 9768,
@@ -18518,7 +18574,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-button-led/cowgol.bin": {
       "bytes": 6264,
@@ -18561,7 +18618,7 @@
     },
     "crisplib-stm32-button-led/pascal.bin": {
       "bytes": 9768,
-      "sha256": "d3a55814a4f3a40bd7ea428cc5c325f90c15831cf3c8bbe9978c0a103a467b12",
+      "sha256": "a4b0d1b2631b6ad9eb6b25aec8d328367d3f40440174af7f8f37d02179525455",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18569,7 +18626,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-ds3231-stop/ack-basic.bin": {
       "bytes": 11608,
@@ -18582,7 +18640,8 @@
           "circuit": "crisplib-stm32-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-ds3231-stop/cowgol.bin": {
       "bytes": 7732,
@@ -18628,7 +18687,7 @@
     },
     "crisplib-stm32-ds3231-stop/pascal.bin": {
       "bytes": 11608,
-      "sha256": "efb5965b16da62ba0a58acf76d221b2e09f64722654743634e51918e66fd71e3",
+      "sha256": "f3fbdc1c402ec685da255aa574de1a0f27e72ddec49c29ef36d5065cb83acbb2",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18637,11 +18696,12 @@
           "circuit": "crisplib-stm32-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-ds3231/ack-basic.bin": {
-      "bytes": 11612,
-      "sha256": "2b20a5bd39c52ce1dd72a284f6fb59bb231d742c97df8ee17bf63166feacfa19",
+      "bytes": 11608,
+      "sha256": "ec01bd60603886a18eb575ad34cf159728e8eb36c46ba01ae5186604efe8d25e",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -18649,7 +18709,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-ds3231/cowgol.bin": {
       "bytes": 7752,
@@ -18691,8 +18752,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-ds3231/pascal.bin": {
-      "bytes": 11612,
-      "sha256": "eecde2d9d77236537e31e57458d044cf5e67d64824c41bb57ede76000eae8ca3",
+      "bytes": 11608,
+      "sha256": "d1f840df9f9d91db1f9a4bb6176255db79a43f6060318284711ad09ca5592b99",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18700,7 +18761,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-gpio-input/ack-basic.bin": {
       "bytes": 9768,
@@ -18712,7 +18774,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-gpio-input/cowgol.bin": {
       "bytes": 6028,
@@ -18755,7 +18818,7 @@
     },
     "crisplib-stm32-gpio-input/pascal.bin": {
       "bytes": 9768,
-      "sha256": "1466e49c95165317a8308d8c43b3a379c442f860fa911dc16240f8388f916b9f",
+      "sha256": "8ca787b60d955a5bd42bf1838774dc0b771e4b0268c9452fa67eacb3bd459c36",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18763,11 +18826,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-gpio-motor/ack-basic.bin": {
       "bytes": 9768,
-      "sha256": "9937e2a621e5ba69540298d2c2ce4df11a7d63aa54a1e6fabe45b3507f51be06",
+      "sha256": "441c9d27d7ba61ca6daa43a6a5dd1283f20ad30e47af183063ce999b83e89d3d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -18775,7 +18839,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-gpio-motor/cowgol.bin": {
       "bytes": 7664,
@@ -18818,7 +18883,7 @@
     },
     "crisplib-stm32-gpio-motor/pascal.bin": {
       "bytes": 9768,
-      "sha256": "28061a949eb6e2dac8f9c6fcb12937578b7aacb4028cc9b0a88b8c3cffce02e2",
+      "sha256": "3bdee33baaeb53119c5ff99c66d8db610ddecdeec2257b6b18661717e6f41b3d",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18826,7 +18891,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-gpio-output/ack-basic.bin": {
       "bytes": 9768,
@@ -18838,7 +18904,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-gpio-output/cowgol.bin": {
       "bytes": 5952,
@@ -18881,7 +18948,7 @@
     },
     "crisplib-stm32-gpio-output/pascal.bin": {
       "bytes": 9768,
-      "sha256": "0f9a8c5b5c88f769404fcada22d8a57569bd35875676793a0475e817d0abae2e",
+      "sha256": "7b87faead6da4aa704611f42c2c5b8e1b3b311cfada90569980505200f1684ff",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18889,7 +18956,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-gpio-peripherals/ack-basic.bin": {
       "bytes": 9684,
@@ -18901,7 +18969,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-gpio-peripherals/cowgol.bin": {
       "bytes": 6496,
@@ -18944,7 +19013,7 @@
     },
     "crisplib-stm32-gpio-peripherals/pascal.bin": {
       "bytes": 9684,
-      "sha256": "32c16d68f99b1ce62f37af30a73564b0aa3b7f2369e6009e83032b8e119e3410",
+      "sha256": "e73899cfbbbc912e097eb7859435ad6a6591cd21be667cd7134bde4f23fdce39",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18952,7 +19021,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-gpio/ack-basic.bin": {
       "bytes": 9768,
@@ -18964,7 +19034,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-gpio/cowgol.bin": {
       "bytes": 6296,
@@ -19007,7 +19078,7 @@
     },
     "crisplib-stm32-gpio/pascal.bin": {
       "bytes": 9768,
-      "sha256": "7289a0f3b0be4617e54d6e7b24be8bc04bf5e14620f8748cba73bd7536f8b8c4",
+      "sha256": "2e4d3cacee520516fcfa8217b1f59d674634562e00e5bdf30bd6b71a4baefab4",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19015,11 +19086,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-hd44780/ack-basic.bin": {
-      "bytes": 11676,
-      "sha256": "b9813fa7110f3620336448ff3127fba9cc2710698963ca0a81bc03b1860c21f8",
+      "bytes": 11672,
+      "sha256": "f32e894f0993520a4e5beb3f8bd06a914902281292353779e509ea2ff9b7c526",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -19027,7 +19099,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-hd44780/cowgol.bin": {
       "bytes": 8120,
@@ -19069,8 +19142,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-hd44780/pascal.bin": {
-      "bytes": 11676,
-      "sha256": "ed434874e459ded9942e7f973d9f4446251a018cca9b9dcd86b96e331e1da6a9",
+      "bytes": 11672,
+      "sha256": "5a373816504623f9d68e87d942bfdac9c5af3d4626d71aa1657dd8598c98e2d8",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19078,11 +19151,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-i2c-peripherals/ack-basic.bin": {
-      "bytes": 11508,
-      "sha256": "795d1ee2e6d0c011693d370692ec6a371b04d7393f55a56d6d4a496727899ac5",
+      "bytes": 11608,
+      "sha256": "e712a290b5524cf55464a7ecf0bdda4f9c4581e1e2cb44c39c28a1bbad5dc89b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -19090,7 +19164,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-i2c-peripherals/cowgol.bin": {
       "bytes": 8516,
@@ -19132,8 +19207,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-i2c-peripherals/pascal.bin": {
-      "bytes": 11508,
-      "sha256": "42f5820b35634772206cf6f3d00ac5a7ada8bf82a63f551398749ede670f5788",
+      "bytes": 11608,
+      "sha256": "6000a521797fffd4f00e7b319e43ab0784530853e43e8eb784267e73141a1f09",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19141,7 +19216,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-ina219/ack-basic.bin": {
       "bytes": 10524,
@@ -19153,7 +19229,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-ina219/cowgol.bin": {
       "bytes": 7036,
@@ -19196,7 +19273,7 @@
     },
     "crisplib-stm32-ina219/pascal.bin": {
       "bytes": 10524,
-      "sha256": "52e67edd24ea94298f8a900ae4a900b1321dda79b7575ca70810e707373d63cc",
+      "sha256": "e558d4fcdfc765c23edab50761340b07a59200afe33d1958a8bf489f1b295c7f",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19204,11 +19281,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-keypad/ack-basic.bin": {
-      "bytes": 8988,
-      "sha256": "3f11946d1d1d3076d6f4518271ec71777693d95ac68b4f7ac148fe2394128a2c",
+      "bytes": 9000,
+      "sha256": "359c3eee09d70835905450b0a55c975a4155d059e28b993a0286b37c26c71d92",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -19216,7 +19294,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-keypad/cowgol.bin": {
       "bytes": 5280,
@@ -19258,8 +19337,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-keypad/pascal.bin": {
-      "bytes": 8988,
-      "sha256": "bdae59d1caf31ff4ad9ed655b69a29d67f59f92d6a0b028711860c5c8ee3fdce",
+      "bytes": 9000,
+      "sha256": "2aba27e9ee31ae45165f7f5a7a22961ab1b50a2960caac3dfa8112fba3ff0c45",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19267,11 +19346,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-l293d/ack-basic.bin": {
-      "bytes": 10036,
-      "sha256": "253b2169e28f2b8f980024fd7b8936b9a7210ce2daf25c87d34df491fe85fa09",
+      "bytes": 10012,
+      "sha256": "39a51bd2e7dadb54183fd8172840a92187422b653a0051c1cd46c75dbf36c73e",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -19279,7 +19359,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-l293d/cowgol.bin": {
       "bytes": 6236,
@@ -19321,8 +19402,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-l293d/pascal.bin": {
-      "bytes": 10036,
-      "sha256": "a50ac71f61519eaa5a285da0ef0b6b2faba57bfd1088a61c46f6fd20dd1b64bb",
+      "bytes": 10012,
+      "sha256": "2908645ec04d3aa4a5edcb32b3c75814b2d3032ed2f82a0cbca8c5ff4fb9a63b",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19330,11 +19411,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-lcd20/ack-basic.bin": {
-      "bytes": 11720,
-      "sha256": "a3273ebd096db5f84b64583de677391a81dda170d62210d2c3568cae49daeb25",
+      "bytes": 11672,
+      "sha256": "dd4c21e1a3e2f2ec657bf5932cf100af838685d212257e6063bbf5361a29998a",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -19342,7 +19424,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-lcd20/cowgol.bin": {
       "bytes": 7776,
@@ -19384,8 +19467,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-lcd20/pascal.bin": {
-      "bytes": 11720,
-      "sha256": "35891db0db4731210d79ee9a7457472c7cc2c907615d948e808188717fbd43bc",
+      "bytes": 11672,
+      "sha256": "61efcaf90a8c9e8e8a4b848c6a1f7af13b20d6c5744b66019f43a79fec076eeb",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19393,7 +19476,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-max7219/ack-basic.bin": {
       "bytes": 11148,
@@ -19405,7 +19489,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-max7219/cowgol.bin": {
       "bytes": 7656,
@@ -19448,7 +19533,7 @@
     },
     "crisplib-stm32-max7219/pascal.bin": {
       "bytes": 11148,
-      "sha256": "cbfe3ead98908a96c872c4a1fd9ea8e46d3432ad9f7ee2367ba091e293a56b11",
+      "sha256": "5e172dc5818e7669ed6bbd51352ff4b981318b78bfb043d41458f5e9e2622510",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19456,7 +19541,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-mcp3008-stop/ack-basic.bin": {
       "bytes": 11148,
@@ -19469,7 +19555,8 @@
           "circuit": "crisplib-stm32-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-mcp3008-stop/cowgol.bin": {
       "bytes": 7372,
@@ -19515,7 +19602,7 @@
     },
     "crisplib-stm32-mcp3008-stop/pascal.bin": {
       "bytes": 11148,
-      "sha256": "bf69cb73a11ea1530938cd28dea0d333067538201259cf0e02b915efd1f09646",
+      "sha256": "57c851780f1e714f6100a8347684efb44d5417b064861765ce6aac6daf65da9c",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19524,7 +19611,8 @@
           "circuit": "crisplib-stm32-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-mcp3008/ack-basic.bin": {
       "bytes": 11148,
@@ -19536,7 +19624,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-mcp3008/cowgol.bin": {
       "bytes": 7400,
@@ -19579,7 +19668,7 @@
     },
     "crisplib-stm32-mcp3008/pascal.bin": {
       "bytes": 11148,
-      "sha256": "352cae596a79def60f8cfb81556b5afd96a5eb9aff80fecb958902f799e1ed3f",
+      "sha256": "ad0757f585fd0eedb0e2075fcfd247513cc33c591e430488646095b3c99c8e2f",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19587,11 +19676,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-mcp4725/ack-basic.bin": {
-      "bytes": 11612,
-      "sha256": "6e227d388a538020e3c479166e96a15005021404ee5a234b400d826576798bbb",
+      "bytes": 11608,
+      "sha256": "ceccfdeb1f81e14af532fddd6a42d5a6382c83b8a0b44e71bcc10fa1d178c605",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -19599,7 +19689,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-mcp4725/cowgol.bin": {
       "bytes": 7740,
@@ -19641,8 +19732,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-mcp4725/pascal.bin": {
-      "bytes": 11612,
-      "sha256": "fe140d4daa1e0e526e679b2a1124945c001a56297dfbd69cd73eb69efafd758c",
+      "bytes": 11608,
+      "sha256": "3864e7d78c37d6fafed08fbd0ec1e7f9da33a92f1c0ad16823c35ddeb6f053fd",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19650,7 +19741,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-mpu6050/ack-basic.bin": {
       "bytes": 10524,
@@ -19662,7 +19754,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-mpu6050/cowgol.bin": {
       "bytes": 7108,
@@ -19705,7 +19798,7 @@
     },
     "crisplib-stm32-mpu6050/pascal.bin": {
       "bytes": 10524,
-      "sha256": "240d54beb126110e18cd92b0e2123a004ba46d23dc7f2367a28772e4e8de7aa0",
+      "sha256": "99b3374b80f0e48c309603713e3bac91a27230fb7ed121355150df33579da1d2",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19713,11 +19806,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-oled-text/ack-basic.bin": {
-      "bytes": 10916,
-      "sha256": "70234c51c9f43e45a8b0dce3ad003eac6be4b759d33ed5e0490d0acf6cae1104",
+      "bytes": 11076,
+      "sha256": "6ade5fb1280a323a18aba2403d03205bae604d0acc0f963e5e4eeb7dd9fbd376",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -19725,7 +19819,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-oled-text/cowgol.bin": {
       "bytes": 7232,
@@ -19767,8 +19862,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-oled-text/pascal.bin": {
-      "bytes": 10916,
-      "sha256": "e19aeee4834241baaa8b325f95f729712ae7cbddbb58229b0004797594776590",
+      "bytes": 11076,
+      "sha256": "6aca300a906f9501152d90b3204431db9fdabd7e2af757ec28e590ac00ff0f7f",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19776,7 +19871,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-pcf8574-stop/ack-basic.bin": {
       "bytes": 11608,
@@ -19789,7 +19885,8 @@
           "circuit": "crisplib-stm32-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-pcf8574-stop/cowgol.bin": {
       "bytes": 7704,
@@ -19835,7 +19932,7 @@
     },
     "crisplib-stm32-pcf8574-stop/pascal.bin": {
       "bytes": 11608,
-      "sha256": "a63f9934e0332239608214ce1a2e44b356098af120f829b68134a26fbe40a9a5",
+      "sha256": "866175988ac933b502c4b83ace672a84837f5a6ce1f5b2662da915594cc2e825",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19844,11 +19941,12 @@
           "circuit": "crisplib-stm32-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-pcf8574/ack-basic.bin": {
-      "bytes": 11612,
-      "sha256": "043a15590b2ec9576fabb3ba876bf997f1fe72c81a7208bcfcafcd70eb282278",
+      "bytes": 11608,
+      "sha256": "f7508d9d01a1c90bab326fbbe1bb39c9c802e394b7efc2434cabe0f7a49f3c4f",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -19861,7 +19959,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-pcf8574/cowgol.bin": {
       "bytes": 7732,
@@ -19918,8 +20017,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-pcf8574/pascal.bin": {
-      "bytes": 11612,
-      "sha256": "e69b840205adf70b55aba8821d71bbbefb3b043a4c69938db7071bc968fc8766",
+      "bytes": 11608,
+      "sha256": "2b6b09c161da0f28b05911e5826048809f1adfd83b07b7688e6741b77349f8ef",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19932,7 +20031,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-pwm-stop/ack-basic.bin": {
       "bytes": 9768,
@@ -19944,7 +20044,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-pwm-stop/cowgol.bin": {
       "bytes": 5936,
@@ -19987,7 +20088,7 @@
     },
     "crisplib-stm32-pwm-stop/pascal.bin": {
       "bytes": 9768,
-      "sha256": "5acf94eeb5d745c4f7fa7eda9fa62e398e6c382755a12630b29b5283f594fbb7",
+      "sha256": "e2ac669523f1fb25f0cdb8c1b5f545cddd825c8ea7f993f399852ab8bc324321",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -19995,7 +20096,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-pwm/ack-basic.bin": {
       "bytes": 9768,
@@ -20007,7 +20109,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-pwm/cowgol.bin": {
       "bytes": 5872,
@@ -20050,7 +20153,7 @@
     },
     "crisplib-stm32-pwm/pascal.bin": {
       "bytes": 9768,
-      "sha256": "f6f46de89f7f643ac75dd8fff8d63d1ac1ef84989c64df54b541ff86b9b18741",
+      "sha256": "8e561e42ec1a0ad890d6ff6b31d87fb6f4072da3ef3247e718e58e11ed51b429",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20058,11 +20161,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-sensor-snapshots/ack-basic.bin": {
-      "bytes": 10536,
-      "sha256": "c8ccd6d1ece83174cdf178215590a862165032e9eeef0bd5515dad746fc16de7",
+      "bytes": 10524,
+      "sha256": "0b5cc7a8d95131cc3e9a3f04a1d4eeeb50db21c31b3fcd517039f660a5c55fc9",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -20070,7 +20174,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-sensor-snapshots/cowgol.bin": {
       "bytes": 9320,
@@ -20112,8 +20217,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-sensor-snapshots/pascal.bin": {
-      "bytes": 10536,
-      "sha256": "0fd6f0793b2d231f75be0946344dd70134bffc33125c3c9abdb413c1e9a015df",
+      "bytes": 10524,
+      "sha256": "98d014a08ba3157755d7aa98667d36bb0993b4d89461072044f1f5c0dcc98a09",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20121,7 +20226,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-servo-stop/ack-basic.bin": {
       "bytes": 9768,
@@ -20134,7 +20240,8 @@
           "circuit": "crisplib-stm32-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-servo-stop/cowgol.bin": {
       "bytes": 5428,
@@ -20180,7 +20287,7 @@
     },
     "crisplib-stm32-servo-stop/pascal.bin": {
       "bytes": 9768,
-      "sha256": "7a09c3a7ef1a0c5ccf35f2ab47b3aff948fa3a7d4bb17ebcef708ed8dbbf07d1",
+      "sha256": "27348189c890e48440b9f9bdf479d2fff2a45e4d1baaa4a26b635558dbfec877",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20189,7 +20296,8 @@
           "circuit": "crisplib-stm32-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-servo/ack-basic.bin": {
       "bytes": 9768,
@@ -20201,7 +20309,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-servo/cowgol.bin": {
       "bytes": 5460,
@@ -20244,7 +20353,7 @@
     },
     "crisplib-stm32-servo/pascal.bin": {
       "bytes": 9768,
-      "sha256": "b3df3d410f0515c6d86720d5779e1771419113fdb855937a40d9f9ceeb6108e1",
+      "sha256": "2e7a409ed36f89cb0eae7ee99dbcbd593b53d227099621ca37fc7e1b354d2200",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20252,7 +20361,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-seven-segment/ack-basic.bin": {
       "bytes": 9684,
@@ -20264,7 +20374,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-seven-segment/cowgol.bin": {
       "bytes": 6044,
@@ -20307,7 +20418,7 @@
     },
     "crisplib-stm32-seven-segment/pascal.bin": {
       "bytes": 9684,
-      "sha256": "a66bde4fa9384f669fed3ba161c38b5eae12b84b542447fad266b5ea935a8869",
+      "sha256": "06032d00492b5a3da31bc216d5c9258b370a63ab14461698a9f5e04c3b3fc8d2",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20315,7 +20426,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-sgp30/ack-basic.bin": {
       "bytes": 10524,
@@ -20327,7 +20439,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-sgp30/cowgol.bin": {
       "bytes": 6976,
@@ -20370,7 +20483,7 @@
     },
     "crisplib-stm32-sgp30/pascal.bin": {
       "bytes": 10524,
-      "sha256": "e8c41aee984ef074cea502c7ec77c3833f3954a8ea47a0ca4ec741ce6123fefb",
+      "sha256": "ac1c929ca7dfe3204047f47ccce1d5fbb4d88d3395ba3fd4e828e66155444f54",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20378,11 +20491,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-sh1106-text/ack-basic.bin": {
-      "bytes": 11092,
-      "sha256": "3e4b969a105ba62f6872b556f32d58350c5d60bdc6e5cb934163aff2a8e4d526",
+      "bytes": 11076,
+      "sha256": "cea01ea551ef254e8e31a141980cc1e13c69122cd775672e0aad4886e9a7197a",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -20390,7 +20504,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-sh1106-text/cowgol.bin": {
       "bytes": 7220,
@@ -20432,8 +20547,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-sh1106-text/pascal.bin": {
-      "bytes": 11092,
-      "sha256": "483d5b2de34e11e91af059da015b9d07884c7d7e82d99ae5a7741a4dff74ead0",
+      "bytes": 11076,
+      "sha256": "58ca67e8260f9f70a99db9177e57c0d4490b58732b97d7de33217f2d5be5cd8a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20441,7 +20556,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-shift-registers/ack-basic.bin": {
       "bytes": 9684,
@@ -20453,7 +20569,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-shift-registers/cowgol.bin": {
       "bytes": 5996,
@@ -20496,7 +20613,7 @@
     },
     "crisplib-stm32-shift-registers/pascal.bin": {
       "bytes": 9684,
-      "sha256": "815497fa7a85bc22afc30fb9ead7734f607e4da071404e6b307aaf061440c6a6",
+      "sha256": "34b12b73d19398253bf20093dd3d98e9bdee5e008b5520227704a8d22c5e91c2",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20504,11 +20621,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-spi-sensors/ack-basic.bin": {
-      "bytes": 11112,
-      "sha256": "9b053468ab41265b5566cc5ae5c64ce48f37d3c2a2235fe4e57b860bf3193034",
+      "bytes": 11148,
+      "sha256": "01c74eadeb3719588aeecd09dd818a5c14194dddf977fa51a176f163ca47771d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -20516,7 +20634,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-spi-sensors/cowgol.bin": {
       "bytes": 9084,
@@ -20558,8 +20677,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-spi-sensors/pascal.bin": {
-      "bytes": 11112,
-      "sha256": "e6502db3e28066c1157d5176823e8e2d1d3495b2cab739c1cbffcda50125f462",
+      "bytes": 11148,
+      "sha256": "a71894b94e1d245ff8e9a967a9b122fff0811eb7414261fd65617ce130c3cb3d",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20567,7 +20686,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-ssd1306-stop/ack-basic.bin": {
       "bytes": 11148,
@@ -20580,7 +20700,8 @@
           "circuit": "crisplib-stm32-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-ssd1306-stop/cowgol.bin": {
       "bytes": 7548,
@@ -20626,7 +20747,7 @@
     },
     "crisplib-stm32-ssd1306-stop/pascal.bin": {
       "bytes": 11148,
-      "sha256": "39727d8e1bb0204ed4b1672c11583af0569ff59ed75ff6fa7863bd8a59e1b048",
+      "sha256": "674592fcf7b9bc03f6bd5840d5fb657c009281d5b3b4fdff735936020e149fea",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20635,7 +20756,8 @@
           "circuit": "crisplib-stm32-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-ssd1306/ack-basic.bin": {
       "bytes": 11148,
@@ -20647,7 +20769,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-ssd1306/cowgol.bin": {
       "bytes": 7576,
@@ -20690,7 +20813,7 @@
     },
     "crisplib-stm32-ssd1306/pascal.bin": {
       "bytes": 11148,
-      "sha256": "62492b4551bb8ee47e5efc018cdb121ea71029cbdd208fabb61b0c9a943035fa",
+      "sha256": "55c6ce895ca2b36fce85898b4f83af72dd031bfd63607f43de5e0e7cdca0d6c4",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20698,11 +20821,12 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-tcs34725/ack-basic.bin": {
-      "bytes": 10536,
-      "sha256": "ea357e3c0733bf1cc4c838a504f6036130d4bd6646c7007ae59455ded2364475",
+      "bytes": 10524,
+      "sha256": "bf99126a5883200ac8bfbd0737ef44a1b7362346b6e67d359aa1f62837c00a3e",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -20710,7 +20834,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-tcs34725/cowgol.bin": {
       "bytes": 6812,
@@ -20752,8 +20877,8 @@
       "build": "crisplogo-c45a2d4-stm32f030"
     },
     "crisplib-stm32-tcs34725/pascal.bin": {
-      "bytes": 10536,
-      "sha256": "a55c2c053e009fafcef8431ced6d0554334cc2ca6678810b02cb390273a20be4",
+      "bytes": 10524,
+      "sha256": "8ab815a7e98fd03576f7a68c8e070f546a56c291d024ad6c93f3c492a9a03fa1",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20761,7 +20886,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-tmp36/ack-basic.bin": {
       "bytes": 9684,
@@ -20773,7 +20899,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-tmp36/cowgol.bin": {
       "bytes": 6068,
@@ -20816,7 +20943,7 @@
     },
     "crisplib-stm32-tmp36/pascal.bin": {
       "bytes": 9684,
-      "sha256": "8b6d5fac2a78b2bae2b1cde1da24df8b8c5da91481f951f7a461bc59afa1b472",
+      "sha256": "fccbe599a556020e33799603a28f71a2a3d5567f6f47f2ff41a91e22426691a3",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20824,7 +20951,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32-veml7700/ack-basic.bin": {
       "bytes": 10524,
@@ -20836,7 +20964,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-ack-basic"
     },
     "crisplib-stm32-veml7700/cowgol.bin": {
       "bytes": 7040,
@@ -20879,7 +21008,7 @@
     },
     "crisplib-stm32-veml7700/pascal.bin": {
       "bytes": 10524,
-      "sha256": "8054a4baf3fb214368d69d1956d0a7bdb414815176c10b2e260ca4973785a311",
+      "sha256": "325de94510d6eab7f8dd6e622eef325bf0060fdab8108eb50f62529b10ddc97a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -20887,7 +21016,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-179fe09-stm32f030-pascal"
     },
     "crisplib-stm32g030-74hc165/ack-basic.bin": {
       "bytes": 9680,
