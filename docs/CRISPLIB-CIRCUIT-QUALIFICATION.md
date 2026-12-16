@@ -4044,3 +4044,37 @@ node scripts/verify-crisplib-stc89-standalone-gpio.mjs l293d /tmp/stc89/l293d/co
 node scripts/verify-crisplib-stc89-i2c.mjs i2c-peripherals /tmp/stc89/i2c-peripherals/cowgol.ihx --compact
 node scripts/verify-crisplib-i2c-recovery.mjs stc89c52rc cowgol /tmp/stc89/pcf8574/cowgol.ihx
 ```
+
+## Complete Cowgol device rebuilds for STM32F030 and STM32G030
+
+Both sets use Cowgol master `c73d0ef`, its Cgen bootstrap built with
+GCC 13.3.0, and CrispLib `2425ef1`. The target tools are Arm GNU GCC
+13.2.1 and objcopy 2.42.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Target | Images | Wired gallery routes | Flash image | Static RAM |
+| --- | ---: | ---: | ---: | ---: |
+| STM32F030F4P6 | 46 | 47 | 4,776–9,320 bytes | 1,512–2,608 bytes |
+| STM32G030F6P6 | 46 | 47 | 4,764–9,316 bytes | 1,512–2,608 bytes |
+
+Both raw images load at `0x08000000`. F030 resets with an initial
+stack pointer of `0x20001000` and fits within 16 KiB flash and
+4 KiB SRAM. G030 uses `0x20002000` and fits within 32 KiB flash
+and 8 KiB SRAM. Each Thumb reset vector lands in its own image.
+The linker leaves 1 KiB for stack on each target. Seventeen images
+changed on each board.
+
+The L293D and HD44780 default builds produced all five firmware
+variants on both boards. Their Cowgol bytes matched Cowgol-only
+builds. PCF8574 CrispBASIC source overrides reproduced the existing
+gallery bytes. The wired replays use bw-board `fd54331`,
+bw-circuit-ui `dc30669`, and LabWired `2edfa4d6`. Both boards
+passed the continuous Stop examples, a separate PCF8574 recovery
+fixture, and the TCS34725 live color and fault checks.
+
+```sh
+node scripts/verify-crisplib-l293d-firmware.mjs /tmp/f030/l293d/cowgol.bin stm32f030
+node scripts/verify-crisplib-stm32-i2c-device.mjs stm32g030 hd44780 /tmp/g030/hd44780/cowgol.bin
+node scripts/verify-crisplib-native-stop.mjs stm32g030 bmp280 cowgol /tmp/g030/bmp280-stop/cowgol.bin
+node scripts/verify-crisplib-i2c-recovery.mjs stm32f030 cowgol /tmp/f030/pcf8574/cowgol.bin
+```

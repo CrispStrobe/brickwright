@@ -279,6 +279,140 @@
       "crisplib-stc89-veml7700/cowgol.ihx": "7ccc37174df2fd83e0a7470f92cbb97ab909f75ded4133fad8bdb680cdf138f3"
     }
   },
+  "cowgol-c73d0ef-stm32f030": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "2425ef10e2609b308a831919e73b5232fb2de1c8"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/cowgol",
+      "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+    },
+    "target": "stm32f030",
+    "recipes": [
+      "CrispLib/tools/build-stm32f030-circuit.sh"
+    ],
+    "supportTools": {
+      "arm-none-eabi-gcc": "13.2.1",
+      "arm-none-eabi-objcopy": "2.42",
+      "Cgen bootstrap GCC": "13.3.0"
+    },
+    "images": {
+      "crisplib-stm32-74hc165/cowgol.bin": "1c3f1c40025e7602e26b6e5b11378c7c2ee4b0b62d6be1a2f0c454d8d5e3f5d9",
+      "crisplib-stm32-74hc595/cowgol.bin": "0ebc7d061522f033b5c293e9797a4c2cbf587a71410e4d9b03fb449848f03f97",
+      "crisplib-stm32-as5600-stop/cowgol.bin": "aa1d0008ed493fb6203e55e97b60a9bc4c434cc0045bde44fb955ea5a0453dc9",
+      "crisplib-stm32-as5600/cowgol.bin": "a5d350e262cc4461ea7a85d83dfa9b56605261652f6f40d556ce6089fe0d75b2",
+      "crisplib-stm32-at24c02/cowgol.bin": "364f57784efff53bc98113b511dc612b0ecc689c0cb33a61375b6aa30f501a71",
+      "crisplib-stm32-bh1750-stop/cowgol.bin": "82c14cca8202be45d79b4c89abd4fad6ef5e35f62d98de745f7be321c29b23a6",
+      "crisplib-stm32-bh1750/cowgol.bin": "877e9a1668f28929d56fa319ea1df3169b6e681b6f62e111515bdcbba99c516d",
+      "crisplib-stm32-bmp280-stop/cowgol.bin": "5b3e459f2df808262b42cdf3e280e91238537461133b9ee07ef10dbe94aee93f",
+      "crisplib-stm32-bmp280/cowgol.bin": "706df8971f6865efef0b3b7b67643db4703dcb2e5fce242cd2d50648440aa2e6",
+      "crisplib-stm32-button-led/cowgol.bin": "149a5ef5103543c95efc384faec3236613a17f39e73a249e10871db1cc3289c5",
+      "crisplib-stm32-ds3231-stop/cowgol.bin": "1b2ddc44ec3ae2295d5bf6f816836b848f704707ffc5ea792ccb40d272c961f1",
+      "crisplib-stm32-ds3231/cowgol.bin": "7bea809a9be428f43fd0368effb998167ce8ecdd7e8b9042967196423fa055be",
+      "crisplib-stm32-gpio-input/cowgol.bin": "61051b971449988f07e1fc7ac8cf5da296f164fbd52e0095d68ccaa7b9cb49da",
+      "crisplib-stm32-gpio-motor/cowgol.bin": "3338d97c614257963fa298da64450ad19f8a0761f4cb9037bf4f669416beb3dd",
+      "crisplib-stm32-gpio-output/cowgol.bin": "731556147865e646cda82b928508dcf94514eb6de09624503215e31835481549",
+      "crisplib-stm32-gpio-peripherals/cowgol.bin": "3ee62a8caa49e6b8bdbd09efce7b0c2638148ac05b3159414d63c728b579ca5c",
+      "crisplib-stm32-gpio/cowgol.bin": "1711268e2ce738054114b0eeb4c4c83b3ac50ad5c8a5bc98b2363d7953f416c4",
+      "crisplib-stm32-hd44780/cowgol.bin": "34efcc5ae57632952990b3d7e7cc7caff1f7c9f397b8a36f07b24d0066719040",
+      "crisplib-stm32-i2c-peripherals/cowgol.bin": "487b5ca3fc287745a8c81c769d5490b63c39cf85ec89a4e9fe8525ee6bb16c4b",
+      "crisplib-stm32-ina219/cowgol.bin": "5f997cd0bb16c7dc8d2783c0f32ce7d12aece349493c7c5945f045c575190ab6",
+      "crisplib-stm32-keypad/cowgol.bin": "27839b4dd8bf01046f9472cd66663336ac408050651fb782ff4703c7037bfafb",
+      "crisplib-stm32-l293d/cowgol.bin": "284ce4471dbd91e30237b63db799968576f54e3d9695f25445aa7f940a586d8d",
+      "crisplib-stm32-lcd20/cowgol.bin": "d724993c0dd6c6035e3dd0db49024d7ac0dd1088f35e919c7fc06de981999e7c",
+      "crisplib-stm32-max7219/cowgol.bin": "aa0551251dac438ae9fb5f3e3c3a290c3c34e2b730ee9b504cca018ba3389c65",
+      "crisplib-stm32-mcp3008-stop/cowgol.bin": "124da8ee0e4d48cff7f6933387f1e8f97157a7fb14112ebc2bb72343d54527fa",
+      "crisplib-stm32-mcp3008/cowgol.bin": "e9f8e949082bd3b5d20b5201dc88ae47f511f6136eb746e7a16ba7fef2597d9f",
+      "crisplib-stm32-mcp4725/cowgol.bin": "9f752068c21465c54a1efe3e4ab52fb03bdce234081bef5b6c29c469c9ee5ca6",
+      "crisplib-stm32-mpu6050/cowgol.bin": "05ccc4e5811dfb2f7bcafadb85eaec862cbdaa688c1c9ea52f5543cb6de7f5f6",
+      "crisplib-stm32-oled-text/cowgol.bin": "9ff8e56953909392028a5a2cba112906a4738a10b3c3db8cdaa2c2af537ced36",
+      "crisplib-stm32-pcf8574-stop/cowgol.bin": "74e5c35cbf38724bd19955536f8f4e9fa21e28a3fc944d0cfe3095c2c2b798bd",
+      "crisplib-stm32-pcf8574/cowgol.bin": "b75d30f97ed14a647efc7ac8716804a1ae322f83c5012113abe3189279bb95db",
+      "crisplib-stm32-pwm-stop/cowgol.bin": "32b67d5c43e3556461d995dfa9e2b0aa951b59ce0fa14cc52557673431e81ba1",
+      "crisplib-stm32-pwm/cowgol.bin": "7442231297b37a01bbc55f41f21777ccefe47adb3c042344b810b9e702dc04e5",
+      "crisplib-stm32-sensor-snapshots/cowgol.bin": "b2a1ef75610114e3b9b5e98ebcf1dd76ba540e841234f9422bf2ff578f815d74",
+      "crisplib-stm32-servo-stop/cowgol.bin": "5490fbf3aff8a4ff904ea537dd949515c44b2aaf50107efb09cb8b9a4b0e12ac",
+      "crisplib-stm32-servo/cowgol.bin": "a70b8d904983c639f13f3aa143cfd8f59272080cf6a6744a4649e623207515fa",
+      "crisplib-stm32-seven-segment/cowgol.bin": "cbdf0504daeff4201904ea57fc940d9d725e94c01eebf6d86cf72f33e73596ae",
+      "crisplib-stm32-sgp30/cowgol.bin": "aa722fb813d2466ed434e7a1e5641cbca77517edff4666b2d8218904bb3c2a3f",
+      "crisplib-stm32-sh1106-text/cowgol.bin": "053dd214e99f2fdb0066199dfbafb485602c659a6df67b29285fed77e22b5708",
+      "crisplib-stm32-shift-registers/cowgol.bin": "45b2bda63159ca633cb5ceb18945418557e77290cf3f7353b534ea255d1cee52",
+      "crisplib-stm32-spi-sensors/cowgol.bin": "95fec291acbe36188ca30efb84b12ef8d3ece3d6c787c18c2f951e397be7913f",
+      "crisplib-stm32-ssd1306-stop/cowgol.bin": "8a174483fafc696fa4886879f18c24dbb91adf6b19e765bf268e27f00559c07f",
+      "crisplib-stm32-ssd1306/cowgol.bin": "e974ca30a6d77924945afbcaa5f2bbebc950696d1a7f15c5cac1a7e06698f7cd",
+      "crisplib-stm32-tcs34725/cowgol.bin": "5f731edbdaedc53b61a1f141944142c54da2a64a301fe5276da8f74fc8d95136",
+      "crisplib-stm32-tmp36/cowgol.bin": "6876abac904783bbfd42c2e6881363905cf38305c77520467ac8a62e4e6ac377",
+      "crisplib-stm32-veml7700/cowgol.bin": "b3e0bf5f91289a7630c4d2ebc2dc2dd69cd7b29e696debf675b9414be74d4b8d"
+    }
+  },
+  "cowgol-c73d0ef-stm32g030": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "2425ef10e2609b308a831919e73b5232fb2de1c8"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/cowgol",
+      "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+    },
+    "target": "stm32g030",
+    "recipes": [
+      "CrispLib/tools/build-stm32f030-circuit.sh"
+    ],
+    "supportTools": {
+      "arm-none-eabi-gcc": "13.2.1",
+      "arm-none-eabi-objcopy": "2.42",
+      "Cgen bootstrap GCC": "13.3.0"
+    },
+    "images": {
+      "crisplib-stm32g030-74hc165/cowgol.bin": "fc43a3d5c25c7ceffd2b671169ab54d7eb3f520e013b61be7fee0b22a0c07d57",
+      "crisplib-stm32g030-74hc595/cowgol.bin": "45ec9b53a1bb846598f78f33194b4b028879274df5071c7165a2686e5055256e",
+      "crisplib-stm32g030-as5600-stop/cowgol.bin": "7cbb8df38118d99831d2090761cbda69d43580ac07246e026a9b1c650764edd7",
+      "crisplib-stm32g030-as5600/cowgol.bin": "447a41432d3eb5034945d9c444f87fb0a7fd032c96b7368bc5ffc03fc772d366",
+      "crisplib-stm32g030-at24c02/cowgol.bin": "3412933d14cdf5d1e0bc19c500660a84aba06ae67b70d9acd4ccbf678f199f0b",
+      "crisplib-stm32g030-bh1750-stop/cowgol.bin": "c2ac43ead386314fe1ce2ac76265a21e9a874e3641890642fac6bd16e5ae78bb",
+      "crisplib-stm32g030-bh1750/cowgol.bin": "70a83a82966267c248b37db91e5c563056e18940e77852e9cb818718fa00276b",
+      "crisplib-stm32g030-bmp280-stop/cowgol.bin": "61e8e72ec2450191565d89972eb694fff3640f250f057e1fb33b675a82d11bc1",
+      "crisplib-stm32g030-bmp280/cowgol.bin": "eac38737187937fa3632f683c2a9c8f1f525350a8f92d075187e2d68bc468ae7",
+      "crisplib-stm32g030-button-led/cowgol.bin": "202d032c0e5a362673c9f916b0793da5b56e6be22109bb99789b84533a39b308",
+      "crisplib-stm32g030-ds3231-stop/cowgol.bin": "6d3f8ac2613d6445f206eddac673579d21281f16c51e2bc55625e79634443f85",
+      "crisplib-stm32g030-ds3231/cowgol.bin": "037892ee94973f61548af88d693bae46b359d6329af05b25517c0ddc048e3087",
+      "crisplib-stm32g030-gpio-input/cowgol.bin": "f17660112e49bcc9888462a9ac98e1b23c1fb86d8ff7954612e139b0ad60c881",
+      "crisplib-stm32g030-gpio-motor/cowgol.bin": "214ce11f63a6131c8683cc9ab635a6b5a295cf69ae1e9096bab3bf13766bd932",
+      "crisplib-stm32g030-gpio-output/cowgol.bin": "3b440124fcb18772dc7d201bb5b3e0177edfe578930d44ab452f89b120dc5399",
+      "crisplib-stm32g030-gpio-peripherals/cowgol.bin": "4c42c8b3fd8b510bde6e6a51fdd547386fa0ad416fb587b73f10323d5ddb5d4f",
+      "crisplib-stm32g030-gpio/cowgol.bin": "64856f919a00851d7fbbdb7218e41076fc4446359edbb178da24e3bbc4792cbc",
+      "crisplib-stm32g030-hd44780/cowgol.bin": "8f71a51975dff6f69148a277606b4ebf539e8f2fd2194492e7890a12e6ae7a05",
+      "crisplib-stm32g030-i2c-peripherals/cowgol.bin": "87c8f978884d85c2989d32473ffd07bbe8b95680da66edf168ba3f329f420ffc",
+      "crisplib-stm32g030-ina219/cowgol.bin": "a3730679d0c1c929ebadc6e5caba427bb6b89372c629814852196d51068db902",
+      "crisplib-stm32g030-keypad/cowgol.bin": "09f2bf2b631932b3f2f4ee100c358bc0e536d2fe7dfc8e2d43b352e23eb1607b",
+      "crisplib-stm32g030-l293d/cowgol.bin": "eeca71ab542b9d6302a153178a049fed59cb1136b46ab720a4236af3b8c05454",
+      "crisplib-stm32g030-lcd20/cowgol.bin": "94174f7296760821d8e4c129e7e440056d321f42c8791b77360e39a40a0c977d",
+      "crisplib-stm32g030-max7219/cowgol.bin": "d89234c742bb6b735f10b75fefc54c441e52487669cad8719874ee2bacba90e4",
+      "crisplib-stm32g030-mcp3008-stop/cowgol.bin": "e51d59ea3eb56b2973279748bde66f389fe3842b3b79826818ab6dd51770063a",
+      "crisplib-stm32g030-mcp3008/cowgol.bin": "db83b35e2d7638f1d0cb1a377a3fefd9a25b00dccffe06677fabe62fc799ed37",
+      "crisplib-stm32g030-mcp4725/cowgol.bin": "9d3a8ba64fc43d2e69d7072e6edba3274847d44f21279029168887ace8c32bdd",
+      "crisplib-stm32g030-mpu6050/cowgol.bin": "7bcaaef28566d2b1ba3404d38d7a0eaf6269a17f8cbbda4bd24f6465cba42d4a",
+      "crisplib-stm32g030-oled-text/cowgol.bin": "1c83d4a4070487fa3e15efeec71ddaca07946734f11b00ad9253b614f2d5653a",
+      "crisplib-stm32g030-pcf8574-stop/cowgol.bin": "4b8e156fe5dac2633bfebaa9d2f2b818dd4f2083c959e5f8c4c2e28263c6db27",
+      "crisplib-stm32g030-pcf8574/cowgol.bin": "cf0a5bcd3fbcdf713c4310d44a61fe76a7766055097afb6889c23f6028999126",
+      "crisplib-stm32g030-pwm-stop/cowgol.bin": "0e676705a5ee48b55f6c1efe23ae6e3b72e7bd3b5f3b164b63fc163a972c2e7d",
+      "crisplib-stm32g030-pwm/cowgol.bin": "a1c54d07bf204eaca9a4d8fefdf00e77f428252972eddcaea641463e6ef539f3",
+      "crisplib-stm32g030-sensor-snapshots/cowgol.bin": "cbe06ee2052a6a5aec25531e333db6fd1a60e77c2b9d5623fa2efc5668f4d535",
+      "crisplib-stm32g030-servo-stop/cowgol.bin": "b04118e5578c30075e48a89418199b9103570e8d3752dd5b4db7eae7b6e5d238",
+      "crisplib-stm32g030-servo/cowgol.bin": "5af1a975242377c1773b70cf443edc912b5aa9ee03d03d596ac66eecac58e791",
+      "crisplib-stm32g030-seven-segment/cowgol.bin": "f2c61048e7fa9b58b11c5ac7933f65f2b28622ca327f357ec97260a13677cf54",
+      "crisplib-stm32g030-sgp30/cowgol.bin": "3c3a9114d813caf6a38d9fea923338f6888ecf964852f43ab3e640e0677422a9",
+      "crisplib-stm32g030-sh1106-text/cowgol.bin": "89bce0d9b3cf61e42af5681e5f8fd49c305551020a93b8dfca15c0cd542c8681",
+      "crisplib-stm32g030-shift-registers/cowgol.bin": "f6f60ae990cf3de4526b5e6f55d4dd7ccbc8e386422f0a3f1bb4f9565b5f6e46",
+      "crisplib-stm32g030-spi-sensors/cowgol.bin": "f3f2870a343ec75333e009ae3ca6716cd969d957b272e19cbad20a29878040ac",
+      "crisplib-stm32g030-ssd1306-stop/cowgol.bin": "b7d6706afdb0540cdb3432dee776647624e038d506d211e92edf871bff611c82",
+      "crisplib-stm32g030-ssd1306/cowgol.bin": "0184cdb0374c50bde14f7eee9085f88e5dcc034b2bc14c3ec113dd854ace5ace",
+      "crisplib-stm32g030-tcs34725/cowgol.bin": "dc7d5516326f5f562029a53a3b4f8b0bb7f17adfb1c465764eda85d62ce59e46",
+      "crisplib-stm32g030-tmp36/cowgol.bin": "677694cb8b6d7c8e753ad5229f8256702f3e65e7bc3db775c05bc72a22406134",
+      "crisplib-stm32g030-veml7700/cowgol.bin": "f98615c096c8ab9781e7942b82d73dd398ec7f774e50b2ee9fb0498b0f857b59"
+    }
+  },
   "crispbasic-73240a9-atmega328p": {
     "sdk": {
       "repository": "https://github.com/CrispStrobe/CrispLib",

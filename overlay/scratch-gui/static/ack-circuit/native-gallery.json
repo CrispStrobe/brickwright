@@ -89,6 +89,44 @@
         "Cgen bootstrap GCC": "13.3.0"
       }
     },
+    "cowgol-c73d0ef-stm32f030": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "2425ef10e2609b308a831919e73b5232fb2de1c8"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/cowgol",
+        "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+      },
+      "target": "stm32f030",
+      "recipes": [
+        "CrispLib/tools/build-stm32f030-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1",
+        "arm-none-eabi-objcopy": "2.42",
+        "Cgen bootstrap GCC": "13.3.0"
+      }
+    },
+    "cowgol-c73d0ef-stm32g030": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "2425ef10e2609b308a831919e73b5232fb2de1c8"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/cowgol",
+        "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+      },
+      "target": "stm32g030",
+      "recipes": [
+        "CrispLib/tools/build-stm32f030-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1",
+        "arm-none-eabi-objcopy": "2.42",
+        "Cgen bootstrap GCC": "13.3.0"
+      }
+    },
     "crispbasic-73240a9-atmega328p": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -17468,7 +17506,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-74hc165/crispbasic.bin": {
       "bytes": 4620,
@@ -17530,7 +17569,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-74hc595/crispbasic.bin": {
       "bytes": 4660,
@@ -17594,7 +17634,8 @@
           "circuit": "crisplib-stm32-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-as5600-stop/crispbasic.bin": {
       "bytes": 5724,
@@ -17659,7 +17700,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-as5600/crispbasic.bin": {
       "bytes": 5760,
@@ -17712,8 +17754,8 @@
       ]
     },
     "crisplib-stm32-at24c02/cowgol.bin": {
-      "bytes": 7768,
-      "sha256": "cc9434bb29da855995bca2e7a6f5085ae3bf32038d297bf11341c108702810c1",
+      "bytes": 7764,
+      "sha256": "364f57784efff53bc98113b511dc612b0ecc689c0cb33a61375b6aa30f501a71",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -17721,7 +17763,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-at24c02/crispbasic.bin": {
       "bytes": 5692,
@@ -17785,7 +17828,8 @@
           "circuit": "crisplib-stm32-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-bh1750-stop/crispbasic.bin": {
       "bytes": 6184,
@@ -17850,7 +17894,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-bh1750/crispbasic.bin": {
       "bytes": 6228,
@@ -17914,7 +17959,8 @@
           "circuit": "crisplib-stm32-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-bmp280-stop/crispbasic.bin": {
       "bytes": 7272,
@@ -17970,8 +18016,8 @@
       ]
     },
     "crisplib-stm32-bmp280/cowgol.bin": {
-      "bytes": 7340,
-      "sha256": "16c56da01e205a710dc09d0ce110b03d5e222b80a9a554be274ab82c7327d8bf",
+      "bytes": 7780,
+      "sha256": "706df8971f6865efef0b3b7b67643db4703dcb2e5fce242cd2d50648440aa2e6",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -17979,7 +18025,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-bmp280/crispbasic.bin": {
       "bytes": 7320,
@@ -18041,7 +18088,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-button-led/crispbasic.bin": {
       "bytes": 4792,
@@ -18105,7 +18153,8 @@
           "circuit": "crisplib-stm32-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-ds3231-stop/crispbasic.bin": {
       "bytes": 6404,
@@ -18161,8 +18210,8 @@
       ]
     },
     "crisplib-stm32-ds3231/cowgol.bin": {
-      "bytes": 7756,
-      "sha256": "bf352c60b8abf8220ed0bebda713b2393d0a0fbc81601b41086bcd6a57ba722a",
+      "bytes": 7752,
+      "sha256": "7bea809a9be428f43fd0368effb998167ce8ecdd7e8b9042967196423fa055be",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -18170,7 +18219,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-ds3231/crispbasic.bin": {
       "bytes": 6436,
@@ -18232,7 +18282,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-gpio-input/crispbasic.bin": {
       "bytes": 4592,
@@ -18285,8 +18336,8 @@
       ]
     },
     "crisplib-stm32-gpio-motor/cowgol.bin": {
-      "bytes": 6800,
-      "sha256": "b04df4cb68283888a82b02a603c5b3e7c4fb4ab145884d83839200ce662c6716",
+      "bytes": 7664,
+      "sha256": "3338d97c614257963fa298da64450ad19f8a0761f4cb9037bf4f669416beb3dd",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -18294,7 +18345,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-gpio-motor/crispbasic.bin": {
       "bytes": 6768,
@@ -18356,7 +18408,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-gpio-output/crispbasic.bin": {
       "bytes": 4560,
@@ -18410,7 +18463,7 @@
     },
     "crisplib-stm32-gpio-peripherals/cowgol.bin": {
       "bytes": 6496,
-      "sha256": "90dcd5f67cdf8308cbed06af3c4f0f5e7caf8059e2be9a23d9c7057de521bfc1",
+      "sha256": "3ee62a8caa49e6b8bdbd09efce7b0c2638148ac05b3159414d63c728b579ca5c",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -18418,7 +18471,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-gpio-peripherals/crispbasic.bin": {
       "bytes": 5504,
@@ -18480,7 +18534,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-gpio/crispbasic.bin": {
       "bytes": 4808,
@@ -18533,8 +18588,8 @@
       ]
     },
     "crisplib-stm32-hd44780/cowgol.bin": {
-      "bytes": 8124,
-      "sha256": "d562ce414eee073405682dafa08cb36267313a0cba3771cc470667257badd7d6",
+      "bytes": 8120,
+      "sha256": "34efcc5ae57632952990b3d7e7cc7caff1f7c9f397b8a36f07b24d0066719040",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -18542,7 +18597,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-hd44780/crispbasic.bin": {
       "bytes": 6432,
@@ -18595,8 +18651,8 @@
       ]
     },
     "crisplib-stm32-i2c-peripherals/cowgol.bin": {
-      "bytes": 7600,
-      "sha256": "79571715e0c5eacc4bc80c0834e5097e773aaee571cbff3c1d720610bed9c13f",
+      "bytes": 8516,
+      "sha256": "487b5ca3fc287745a8c81c769d5490b63c39cf85ec89a4e9fe8525ee6bb16c4b",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -18604,7 +18660,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-i2c-peripherals/crispbasic.bin": {
       "bytes": 8604,
@@ -18666,7 +18723,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-ina219/crispbasic.bin": {
       "bytes": 5800,
@@ -18719,8 +18777,8 @@
       ]
     },
     "crisplib-stm32-keypad/cowgol.bin": {
-      "bytes": 5244,
-      "sha256": "1ddf6188ac893fb7d2fae34608dae3427918f380b928bdeb5f6511feae718898",
+      "bytes": 5280,
+      "sha256": "27839b4dd8bf01046f9472cd66663336ac408050651fb782ff4703c7037bfafb",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -18728,7 +18786,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-keypad/crispbasic.bin": {
       "bytes": 4904,
@@ -18781,8 +18840,8 @@
       ]
     },
     "crisplib-stm32-l293d/cowgol.bin": {
-      "bytes": 5400,
-      "sha256": "7adba7782e60dcdb9fe87db8f7452d40929c7e611b8085e5d7ad33856d23a9e6",
+      "bytes": 6236,
+      "sha256": "284ce4471dbd91e30237b63db799968576f54e3d9695f25445aa7f940a586d8d",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -18790,7 +18849,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-l293d/crispbasic.bin": {
       "bytes": 6132,
@@ -18843,8 +18903,8 @@
       ]
     },
     "crisplib-stm32-lcd20/cowgol.bin": {
-      "bytes": 5724,
-      "sha256": "f3e1394c71db36ecc85141e9725420fb48972fadbe29fe0c0f51658c91c2bd66",
+      "bytes": 7776,
+      "sha256": "d724993c0dd6c6035e3dd0db49024d7ac0dd1088f35e919c7fc06de981999e7c",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -18852,7 +18912,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-lcd20/crispbasic.bin": {
       "bytes": 6408,
@@ -18914,7 +18975,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-max7219/crispbasic.bin": {
       "bytes": 6256,
@@ -18978,7 +19040,8 @@
           "circuit": "crisplib-stm32-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-mcp3008-stop/crispbasic.bin": {
       "bytes": 6224,
@@ -19043,7 +19106,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-mcp3008/crispbasic.bin": {
       "bytes": 6256,
@@ -19096,8 +19160,8 @@
       ]
     },
     "crisplib-stm32-mcp4725/cowgol.bin": {
-      "bytes": 7744,
-      "sha256": "7d42b08fa6afed5768ab407e2dcae6726a73890a2f60ecf5677b4284dd79db70",
+      "bytes": 7740,
+      "sha256": "9f752068c21465c54a1efe3e4ab52fb03bdce234081bef5b6c29c469c9ee5ca6",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -19105,7 +19169,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-mcp4725/crispbasic.bin": {
       "bytes": 5692,
@@ -19167,7 +19232,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-mpu6050/crispbasic.bin": {
       "bytes": 5956,
@@ -19220,8 +19286,8 @@
       ]
     },
     "crisplib-stm32-oled-text/cowgol.bin": {
-      "bytes": 6380,
-      "sha256": "31c74ecd28d113f5d4242bf6ca33b81a01c01605f42e5c43dc2b5dc17d41bac4",
+      "bytes": 7232,
+      "sha256": "9ff8e56953909392028a5a2cba112906a4738a10b3c3db8cdaa2c2af537ced36",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -19229,7 +19295,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-oled-text/crispbasic.bin": {
       "bytes": 7040,
@@ -19293,7 +19360,8 @@
           "circuit": "crisplib-stm32-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-pcf8574-stop/crispbasic.bin": {
       "bytes": 5604,
@@ -19354,8 +19422,8 @@
       ]
     },
     "crisplib-stm32-pcf8574/cowgol.bin": {
-      "bytes": 7736,
-      "sha256": "9ccb530bd3ac2bd70bd765638fd8f7d6cc52ad22c2bf804f39b25ff08333e3e8",
+      "bytes": 7732,
+      "sha256": "b75d30f97ed14a647efc7ac8716804a1ae322f83c5012113abe3189279bb95db",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -19368,7 +19436,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-pcf8574/crispbasic.bin": {
       "bytes": 5632,
@@ -19445,7 +19514,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-pwm-stop/crispbasic.bin": {
       "bytes": 4596,
@@ -19507,7 +19577,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-pwm/crispbasic.bin": {
       "bytes": 4664,
@@ -19560,8 +19631,8 @@
       ]
     },
     "crisplib-stm32-sensor-snapshots/cowgol.bin": {
-      "bytes": 8504,
-      "sha256": "8c74827bb5f321d0f7f20f99713bdee6eeb4584919d09bcf66aec3e4140b6699",
+      "bytes": 9320,
+      "sha256": "b2a1ef75610114e3b9b5e98ebcf1dd76ba540e841234f9422bf2ff578f815d74",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -19569,7 +19640,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-sensor-snapshots/crispbasic.bin": {
       "bytes": 8236,
@@ -19633,7 +19705,8 @@
           "circuit": "crisplib-stm32-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-servo-stop/crispbasic.bin": {
       "bytes": 4572,
@@ -19698,7 +19771,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-servo/crispbasic.bin": {
       "bytes": 4620,
@@ -19760,7 +19834,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-seven-segment/crispbasic.bin": {
       "bytes": 4800,
@@ -19822,7 +19897,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-sgp30/crispbasic.bin": {
       "bytes": 5924,
@@ -19875,8 +19951,8 @@
       ]
     },
     "crisplib-stm32-sh1106-text/cowgol.bin": {
-      "bytes": 6416,
-      "sha256": "6785114daca3cb7a550e38a16fbd31c4ee6381175020d63c63d882575a605ade",
+      "bytes": 7220,
+      "sha256": "053dd214e99f2fdb0066199dfbafb485602c659a6df67b29285fed77e22b5708",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -19884,7 +19960,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-sh1106-text/crispbasic.bin": {
       "bytes": 7040,
@@ -19946,7 +20023,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-shift-registers/crispbasic.bin": {
       "bytes": 4972,
@@ -19999,8 +20077,8 @@
       ]
     },
     "crisplib-stm32-spi-sensors/cowgol.bin": {
-      "bytes": 8260,
-      "sha256": "88f3866769c6c0f684242ac03fb86c8c9aef501cac4e0be9fce106af50be04a8",
+      "bytes": 9084,
+      "sha256": "95fec291acbe36188ca30efb84b12ef8d3ece3d6c787c18c2f951e397be7913f",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -20008,7 +20086,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-spi-sensors/crispbasic.bin": {
       "bytes": 8544,
@@ -20072,7 +20151,8 @@
           "circuit": "crisplib-stm32-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-ssd1306-stop/crispbasic.bin": {
       "bytes": 5960,
@@ -20137,7 +20217,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-ssd1306/crispbasic.bin": {
       "bytes": 6004,
@@ -20190,8 +20271,8 @@
       ]
     },
     "crisplib-stm32-tcs34725/cowgol.bin": {
-      "bytes": 5976,
-      "sha256": "0c214484e71f2966402fe3e5822cb6dd9f39c1dc6cb2efe992d46e97762f9117",
+      "bytes": 6812,
+      "sha256": "5f731edbdaedc53b61a1f141944142c54da2a64a301fe5276da8f74fc8d95136",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -20199,7 +20280,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-tcs34725/crispbasic.bin": {
       "bytes": 6628,
@@ -20261,7 +20343,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-tmp36/crispbasic.bin": {
       "bytes": 4952,
@@ -20323,7 +20406,8 @@
           "board": "stm32f030",
           "circuit": "crisplib-stm32-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32f030"
     },
     "crisplib-stm32-veml7700/crispbasic.bin": {
       "bytes": 5828,
@@ -20385,7 +20469,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-74hc165/crispbasic.bin": {
       "bytes": 4608,
@@ -20447,7 +20532,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-74hc595/crispbasic.bin": {
       "bytes": 4652,
@@ -20511,7 +20597,8 @@
           "circuit": "crisplib-stm32g030-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-as5600-stop/crispbasic.bin": {
       "bytes": 5716,
@@ -20576,7 +20663,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-as5600/crispbasic.bin": {
       "bytes": 5752,
@@ -20629,8 +20717,8 @@
       ]
     },
     "crisplib-stm32g030-at24c02/cowgol.bin": {
-      "bytes": 7760,
-      "sha256": "c4b1c38ed11030cddbd720e2459ebc1d56d89e194205415c322850c1925a537f",
+      "bytes": 7756,
+      "sha256": "3412933d14cdf5d1e0bc19c500660a84aba06ae67b70d9acd4ccbf678f199f0b",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -20638,7 +20726,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-at24c02/crispbasic.bin": {
       "bytes": 5684,
@@ -20702,7 +20791,8 @@
           "circuit": "crisplib-stm32g030-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-bh1750-stop/crispbasic.bin": {
       "bytes": 6176,
@@ -20767,7 +20857,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-bh1750/crispbasic.bin": {
       "bytes": 6208,
@@ -20831,7 +20922,8 @@
           "circuit": "crisplib-stm32g030-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-bmp280-stop/crispbasic.bin": {
       "bytes": 7264,
@@ -20887,8 +20979,8 @@
       ]
     },
     "crisplib-stm32g030-bmp280/cowgol.bin": {
-      "bytes": 7328,
-      "sha256": "5ca87735f6b9e5d5bfe6768e73671e387cfdef94f99bc617cc58b6fecdfcc981",
+      "bytes": 7768,
+      "sha256": "eac38737187937fa3632f683c2a9c8f1f525350a8f92d075187e2d68bc468ae7",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -20896,7 +20988,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-bmp280/crispbasic.bin": {
       "bytes": 7312,
@@ -20958,7 +21051,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-button-led/crispbasic.bin": {
       "bytes": 4784,
@@ -21022,7 +21116,8 @@
           "circuit": "crisplib-stm32g030-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-ds3231-stop/crispbasic.bin": {
       "bytes": 6392,
@@ -21078,8 +21173,8 @@
       ]
     },
     "crisplib-stm32g030-ds3231/cowgol.bin": {
-      "bytes": 7748,
-      "sha256": "0265a4302fb5b9de4ab669251f3c37ff7d9efd50e2d9d00dace9f37f1331c9d5",
+      "bytes": 7744,
+      "sha256": "037892ee94973f61548af88d693bae46b359d6329af05b25517c0ddc048e3087",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -21087,7 +21182,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-ds3231/crispbasic.bin": {
       "bytes": 6428,
@@ -21149,7 +21245,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-gpio-input/crispbasic.bin": {
       "bytes": 4584,
@@ -21202,8 +21299,8 @@
       ]
     },
     "crisplib-stm32g030-gpio-motor/cowgol.bin": {
-      "bytes": 6796,
-      "sha256": "1f0d3f6325dfa804c31d0fcdce84cd4ca1efdf6406fe8fdd64eb1cedd71397ad",
+      "bytes": 7656,
+      "sha256": "214ce11f63a6131c8683cc9ab635a6b5a295cf69ae1e9096bab3bf13766bd932",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -21211,7 +21308,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-gpio-motor/crispbasic.bin": {
       "bytes": 6756,
@@ -21273,7 +21371,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-gpio-output/crispbasic.bin": {
       "bytes": 4556,
@@ -21327,7 +21426,7 @@
     },
     "crisplib-stm32g030-gpio-peripherals/cowgol.bin": {
       "bytes": 6496,
-      "sha256": "65315106fb4a7dd259bc8257d1f8f2f55cae9465653658592a1fb3ccc53e3f75",
+      "sha256": "4c42c8b3fd8b510bde6e6a51fdd547386fa0ad416fb587b73f10323d5ddb5d4f",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -21335,7 +21434,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-gpio-peripherals/crispbasic.bin": {
       "bytes": 5496,
@@ -21397,7 +21497,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-gpio/crispbasic.bin": {
       "bytes": 4800,
@@ -21450,8 +21551,8 @@
       ]
     },
     "crisplib-stm32g030-hd44780/cowgol.bin": {
-      "bytes": 8112,
-      "sha256": "e8799d977dcb42dbcc8fe5eae82b2553cfa3a0d550ac7c16dca94a062b304aa5",
+      "bytes": 8108,
+      "sha256": "8f71a51975dff6f69148a277606b4ebf539e8f2fd2194492e7890a12e6ae7a05",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -21459,7 +21560,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-hd44780/crispbasic.bin": {
       "bytes": 6420,
@@ -21512,8 +21614,8 @@
       ]
     },
     "crisplib-stm32g030-i2c-peripherals/cowgol.bin": {
-      "bytes": 7588,
-      "sha256": "e9cf461bc2040bac067eaa9905d97ebeb30609a04ef4d0e1fbc91d497e4dcdf9",
+      "bytes": 8500,
+      "sha256": "87c8f978884d85c2989d32473ffd07bbe8b95680da66edf168ba3f329f420ffc",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -21521,7 +21623,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-i2c-peripherals/crispbasic.bin": {
       "bytes": 8600,
@@ -21583,7 +21686,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-ina219/crispbasic.bin": {
       "bytes": 5792,
@@ -21636,8 +21740,8 @@
       ]
     },
     "crisplib-stm32g030-keypad/cowgol.bin": {
-      "bytes": 5236,
-      "sha256": "22ba0c28c5deec123b1239d326277ede81a8d8690bbf5ccc9e69094e96c7b9cf",
+      "bytes": 5272,
+      "sha256": "09f2bf2b631932b3f2f4ee100c358bc0e536d2fe7dfc8e2d43b352e23eb1607b",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -21645,7 +21749,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-keypad/crispbasic.bin": {
       "bytes": 4900,
@@ -21698,8 +21803,8 @@
       ]
     },
     "crisplib-stm32g030-l293d/cowgol.bin": {
-      "bytes": 5388,
-      "sha256": "d47a036a9cdeac3a4f7e7273a4685bd1189d10912afcb6e93f6e96c0730597fe",
+      "bytes": 6228,
+      "sha256": "eeca71ab542b9d6302a153178a049fed59cb1136b46ab720a4236af3b8c05454",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -21707,7 +21812,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-l293d/crispbasic.bin": {
       "bytes": 6124,
@@ -21760,8 +21866,8 @@
       ]
     },
     "crisplib-stm32g030-lcd20/cowgol.bin": {
-      "bytes": 5716,
-      "sha256": "d77b55d34b0120451169db31a969d305fdd6ad29885b589f02d4a3f32a9e1ffd",
+      "bytes": 7772,
+      "sha256": "94174f7296760821d8e4c129e7e440056d321f42c8791b77360e39a40a0c977d",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -21769,7 +21875,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-lcd20/crispbasic.bin": {
       "bytes": 6400,
@@ -21831,7 +21938,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-max7219/crispbasic.bin": {
       "bytes": 6244,
@@ -21895,7 +22003,8 @@
           "circuit": "crisplib-stm32g030-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-mcp3008-stop/crispbasic.bin": {
       "bytes": 6212,
@@ -21960,7 +22069,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-mcp3008/crispbasic.bin": {
       "bytes": 6248,
@@ -22013,8 +22123,8 @@
       ]
     },
     "crisplib-stm32g030-mcp4725/cowgol.bin": {
-      "bytes": 7736,
-      "sha256": "adc7674f54fdc6fee2af288ddf54a7782b8d276a04f592b8605f494390de38dd",
+      "bytes": 7732,
+      "sha256": "9d3a8ba64fc43d2e69d7072e6edba3274847d44f21279029168887ace8c32bdd",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -22022,7 +22132,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-mcp4725/crispbasic.bin": {
       "bytes": 5680,
@@ -22084,7 +22195,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-mpu6050/crispbasic.bin": {
       "bytes": 5948,
@@ -22137,8 +22249,8 @@
       ]
     },
     "crisplib-stm32g030-oled-text/cowgol.bin": {
-      "bytes": 6372,
-      "sha256": "b7c387b705740d684ee6ba99319876a85950acc60fe4bc910c3ab3b00214d554",
+      "bytes": 7224,
+      "sha256": "1c83d4a4070487fa3e15efeec71ddaca07946734f11b00ad9253b614f2d5653a",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -22146,7 +22258,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-oled-text/crispbasic.bin": {
       "bytes": 7032,
@@ -22210,7 +22323,8 @@
           "circuit": "crisplib-stm32g030-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-pcf8574-stop/crispbasic.bin": {
       "bytes": 5592,
@@ -22271,8 +22385,8 @@
       ]
     },
     "crisplib-stm32g030-pcf8574/cowgol.bin": {
-      "bytes": 7728,
-      "sha256": "76174fc314a3b67c007cdae30b9c69b9438e3a7d1d75ea04b6bff04b86c3a7c4",
+      "bytes": 7724,
+      "sha256": "cf0a5bcd3fbcdf713c4310d44a61fe76a7766055097afb6889c23f6028999126",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -22285,7 +22399,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-pcf8574/crispbasic.bin": {
       "bytes": 5624,
@@ -22362,7 +22477,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-pwm-stop/crispbasic.bin": {
       "bytes": 4588,
@@ -22424,7 +22540,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-pwm/crispbasic.bin": {
       "bytes": 4656,
@@ -22477,8 +22594,8 @@
       ]
     },
     "crisplib-stm32g030-sensor-snapshots/cowgol.bin": {
-      "bytes": 8496,
-      "sha256": "2cd15f46c0c4bc0307b8d490a79c25a90b2417678cc43999b3df08005f281245",
+      "bytes": 9316,
+      "sha256": "cbe06ee2052a6a5aec25531e333db6fd1a60e77c2b9d5623fa2efc5668f4d535",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -22486,7 +22603,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-sensor-snapshots/crispbasic.bin": {
       "bytes": 8228,
@@ -22550,7 +22668,8 @@
           "circuit": "crisplib-stm32g030-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-servo-stop/crispbasic.bin": {
       "bytes": 4564,
@@ -22615,7 +22734,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-servo/crispbasic.bin": {
       "bytes": 4612,
@@ -22677,7 +22797,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-seven-segment/crispbasic.bin": {
       "bytes": 4792,
@@ -22739,7 +22860,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-sgp30/crispbasic.bin": {
       "bytes": 5912,
@@ -22792,8 +22914,8 @@
       ]
     },
     "crisplib-stm32g030-sh1106-text/cowgol.bin": {
-      "bytes": 6404,
-      "sha256": "be6d7660656becec0dbd8a97ee77a1ea6a7ad05fcc217a2f73aec3d5440bf326",
+      "bytes": 7212,
+      "sha256": "89bce0d9b3cf61e42af5681e5f8fd49c305551020a93b8dfca15c0cd542c8681",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -22801,7 +22923,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-sh1106-text/crispbasic.bin": {
       "bytes": 7028,
@@ -22863,7 +22986,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-shift-registers/crispbasic.bin": {
       "bytes": 4964,
@@ -22916,8 +23040,8 @@
       ]
     },
     "crisplib-stm32g030-spi-sensors/cowgol.bin": {
-      "bytes": 8252,
-      "sha256": "998b15bf27ae72d7a9a706ec485f9663937ff8a914cb0b0dd964a09e975d6171",
+      "bytes": 9076,
+      "sha256": "f3f2870a343ec75333e009ae3ca6716cd969d957b272e19cbad20a29878040ac",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -22925,7 +23049,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-spi-sensors/crispbasic.bin": {
       "bytes": 8536,
@@ -22989,7 +23114,8 @@
           "circuit": "crisplib-stm32g030-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-ssd1306-stop/crispbasic.bin": {
       "bytes": 5948,
@@ -23054,7 +23180,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-ssd1306/crispbasic.bin": {
       "bytes": 5996,
@@ -23107,8 +23234,8 @@
       ]
     },
     "crisplib-stm32g030-tcs34725/cowgol.bin": {
-      "bytes": 5968,
-      "sha256": "cf4a22c0e38bf88169d160391c2e9e8296e4a082c5f97d595f7fc273f67b3881",
+      "bytes": 6800,
+      "sha256": "dc7d5516326f5f562029a53a3b4f8b0bb7f17adfb1c465764eda85d62ce59e46",
       "consumer": "Cowgol",
       "routes": [
         {
@@ -23116,7 +23243,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-tcs34725/crispbasic.bin": {
       "bytes": 6628,
@@ -23178,7 +23306,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-tmp36/crispbasic.bin": {
       "bytes": 4944,
@@ -23240,7 +23369,8 @@
           "board": "stm32g030",
           "circuit": "crisplib-stm32g030-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "cowgol-c73d0ef-stm32g030"
     },
     "crisplib-stm32g030-veml7700/crispbasic.bin": {
       "bytes": 5820,
