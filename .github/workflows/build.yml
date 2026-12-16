@@ -99,7 +99,6 @@ on:
       - '!PLAN.md'
       - '!README.md'
       # per-lane planning notes behind PLAN.md (ROADMAP.md was folded into these 2026-12-15)
-      - '!notes/*.md'
       # lane claims, one file each since 2026-10-20 (LANES.md is their header)
       - '!lanes/*'
       - '!docs/*.md'
