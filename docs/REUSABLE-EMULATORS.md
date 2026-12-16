@@ -128,10 +128,32 @@ CPU build can still be useful as an independently installable CLI.
 | EMBED-9 | Package the embeddable browser GUI and Tauri player. Keep firmware packs separately versioned and build releases on demand. | Screen, input, and optional sound match the CLI/API session. Target checks cover signing, notices, checksums and installation. Add macOS x86-64, Linux arm64, Windows arm64 and mobile only after their own checks. |
 | EMBED-10 | Compare runtime and emulator changes on FreeDOS boot and DIR, TOPBENCH and Whetstone. Observe CPU-owned worker boundaries and report simulated time per wall second. | Repeated paired runs agree on the guest state and work completed. Publish raw timings and separate cold startup from sustained guest CPU use before picking a default. |
 
+The EMBED-5 package candidate, `@crispstrobe/cpu-cores`, now builds as a
+16.3 kB local npm tarball with no runtime dependencies. A separate offline
+installation reproduced both CPU probe traces and resolved the packaged
+TypeScript declarations. Version 0.2.0 adds the installed `bw-cpu-run`
+command for bounded W65C02, NMOS 6502 and Z80 raw ROM execution. Its
+offline install checks covered guest stop states, instruction budgets,
+RAM inspection and invalid inputs. Version 0.3.0 adds a module Worker
+with bounded run requests, snapshots and reset. The Worker and CLI share
+raw ROM execution. Deno ran the Worker from a fresh tarball install
+and resolved the message types. Deno and a windowless macOS WebKit
+view reproduced the CLI's Z80 result. Other browser engines and a
+registry release remain open.
+Version 0.4.0 adds the EMBED-9 static browser ROM runner for the
+same Worker. It ships built-in CPU demos, local ROM loading, step
+and batch run controls, reset, register and cycle output, and a RAM
+inspector. The installed page passed desktop and narrow viewport
+checks in macOS WebKit. Brickwright exposes this package in **Machines → CPU ROM runner**.
+The app stages the pinned static files during integration and GUI builds.
+After staging, the runner loads its Worker and ROM locally. The macOS WebKit
+smoke test exercised the staged runner in an iframe. Desktop installation and
+additional browser engines remain open.
+[Package interface, CLI, Worker and browser runner](https://github.com/CrispStrobe/bw-board/blob/f19506a8648d6d8dbeed190ebde606b2a18267cc/docs/PORTABLE-CPU-PACKAGE.md)
+
 The EMBED-5/6 CPU fixture now matches on Node and Deno and in relocated
 macOS arm64 standalone binaries built with both runtimes. This is the first
-target receipt. Linux, Windows, the external package API and the Brickwright
-consumer are still open.
+target receipt for this fixture. Linux and Windows qualification remain open.
 [Portable 6502 fixture and build commands](https://github.com/CrispStrobe/bw-board/blob/532bccec7fd715b97c95a75d6403e14459b1e148/docs/PORTABLE-6502-PROBE.md)
 
 The Z80 CPU fixture produced identical traces on Node, Deno and Bun.
@@ -148,10 +170,66 @@ has PE32+ build evidence. Its runtime and installation checks remain open
 under EMBED-6.
 [Cross-build commands and Linux execution evidence](https://github.com/CrispStrobe/bw-board/blob/d9e029e5760e3f4068d870dcd426970b4590689c/docs/PORTABLE-CPU-TARGETS.md)
 
+The EMBED-8 macOS arm64 pilot now builds both CPU probes with Porffor alpha
+27. The relocated 6502 and Z80 executables matched the Node traces. Two
+emissions of each C file were identical, and a direct Clang build of that C
+also matched. Native executable sizes were 697,088 bytes and 548,128 bytes
+respectively. This covers the authored CPU fixtures. Wider conformance,
+throughput and more platforms remain open.
+[Porffor build commands and trace evidence](https://github.com/CrispStrobe/bw-board/blob/3e699ef422c1ea704d6f0ad8336cb6c76f626bac/docs/PORTABLE-CPU-PORFFOR.md)
+
+For EMBED-7, both QuickJS CPU probes now match the reference traces as
+relocated macOS arm64 standalone executables of about 1.05 MB each. Three
+runs of fixed W65C02 and Z80 instruction loops matched final state and work
+across Node, Porffor and QuickJS. Median whole-process CPU time was 211 ms
+for Node, 577 ms for Porffor and 4,230 ms for QuickJS. These measurements
+cover the fixed loops. Real guest throughput and input responsiveness
+remain open.
+[QuickJS builds and runtime comparison](https://github.com/CrispStrobe/bw-board/blob/472e2fd284f870832281736121ec601759114aa1/docs/PORTABLE-CPU-QUICKJS.md)
+
+EMBED-6 now has a manually triggered Windows x64 check that builds and
+executes both standalone binaries with their runtime dependencies off PATH.
+The first run is pending.
+[Windows probe run](https://github.com/CrispStrobe/bw-board/actions/runs/49640643845)
+
 The initial FreeDOS byte-immediate comparison matched all four guest results.
 Its two timing pairs disagreed on whether the candidate saved CPU under a
 changing host load. Use the same probe for the quiet-host follow-up.
 [FreeDOS comparison and probe](https://github.com/CrispStrobe/bw-board/commit/944c79aa77ec86a511d0fb0c19c7f8730ff332ba)
+
+The first EMBED-3 CLI runs the functional 386 Worker from a bw-board checkout.
+It accepts local BIOS, floppy and ATA media, schedules raw keyboard and COM1
+input, streams serial output, and saves the display, floppy and final state.
+The Bochs legacy BIOS booted an authored floppy in the VGA profile and emitted
+its marker. All 15 focused CLI and Worker tests passed on macOS arm64 with
+Node 22.
+[386 PC runner usage](https://github.com/CrispStrobe/bw-board/blob/76bc444ce0c803758e62501959b531be0918982a/docs/PORTABLE-386-PC-RUNNER.md)
+
+The independent functional package `@crispstrobe/pc-emulator@0.1.0`
+builds as a 610 kB tarball with browser and Node Worker APIs, TypeScript
+declarations, the same CLI and two optional WASM modules with their sources.
+A clean offline Node 22 installation matched UART, registers and RAM across
+the CLI and API fixture runs. Windowless macOS WebKit ran the installed
+Worker with and without WASM initialization. Deno resolved both type exports.
+Registry publishing and standalone binaries remain open.
+[386 PC package and installation commands](https://github.com/CrispStrobe/bw-board/blob/21717f13149fdce46f0e8a5a0f79d50fde0a628c/packages/pc-emulator/README.md)
+
+Version 0.2 adds a static 386 player to the installed package. It uses
+the functional Worker for local BIOS and disk boot, CGA/VGA display,
+keyboard input, serial output and floppy export. Brickwright opens the same player
+from **Machines → 386 PC player**. Integration and GUI builds stage its
+digest-verified files from the exact bw-board revision. Once staged, the
+player loads its Worker and locally selected media without a network request.
+The windowless WebKit probe exercised the staged player in the rendered
+Machines dialog using a fixture machine store and a timer for display
+refresh. Native installers remain open.
+[386 browser player and test commands](https://github.com/CrispStrobe/bw-board/blob/fe4793ecbbbb049c38fe9de44020c56eabb02753/packages/pc-emulator/README.md#browser-player)
+
+Version 0.3 adds ASCII line input to the standalone player's COM1 panel.
+The Worker refuses a byte while the UART buffer is full so the browser can
+retry without overwriting unread input. A windowless WebKit probe verified
+full-buffer retry, pause, discard and reset. Brickwright pins the same revision.
+[COM1 input and test instructions](https://github.com/CrispStrobe/bw-board/blob/eda40ad5e3c12325eeb1c02f8f44b4b2d6aee385/packages/pc-emulator/README.md#browser-player)
 
 ## Licensing and release evidence
 

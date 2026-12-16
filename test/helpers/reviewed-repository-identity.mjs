@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {hddBeforeCrispBasicNoticeControl} from './reviewed-basic-oracle-notice.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {workflowBeforeDraftGuard} from './reviewed-draft-guard.mjs';
 
 // The repository rename changed four complete guards, not their event, actor,
 // attempt or retirement policy. Their exact inverse retains the historical
@@ -35,6 +36,7 @@ const invert = (text, changes, label) => {
 
 export const hddWorkflowBeforeRepositoryIdentity = (file, text) => {
     assert.equal(file, review.workflow.file, 'explicit reviewed HDD workflow scope');
+    text = workflowBeforeDraftGuard(file, text);
     assert.equal((text.match(/\bgithub\.repository_id\b/g) || []).length, 4,
         'four exact reviewed repository identity guards, no surplus positions');
     assert.equal(text.split(previousIdentity).length, 1, 'no obsolete live repository-name guard');
