@@ -256,6 +256,13 @@ renders a keyboard scan-code display and echoes COM1 input. The browser
 probe verified that reset boots the same demo again.
 [Built-in 386 demo usage](https://github.com/CrispStrobe/bw-board/blob/91e14dcd4540795bdb6e56eec8e56e31430584a8/packages/pc-emulator/README.md#browser-player)
 
+Version 0.8 adds a boot-order selector for the VGA profile and the CLI's
+`--boot-order` flag. Real Bochs BIOS runs covered both orders with both
+drives mounted, plus fallback from an absent floppy or unbootable hard
+disk. The browser probe verified the guest saw the selected order after
+boot and reset.
+[Boot priority usage and BIOS checks](https://github.com/CrispStrobe/bw-board/blob/cb7880e356059e9b02afe01946f5e435b1e2bebf/docs/PORTABLE-386-PC-RUNNER.md#boot-priority-check)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
