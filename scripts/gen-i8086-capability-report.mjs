@@ -105,7 +105,7 @@ export function buildI8086CapabilityReport() {
     const [wallBudgetMs, maxQuantumNs] = capture(runner,
         // DOS fast-start may raise program-time speed without overriding the
         // callback's wall budget or maximum execution quantum.
-        /targetKind === 'i8086' \? \{wallBudgetMs: (\d+), maxQuantumNs: ([\d_]+)(?:,\s*\.\.\.\(bootMedia\?\.dosFastStart \? \{speed: \d+\} : \{\}\))?\}/,
+        /targetKind === 'i8086'(?:\s*\|\|\s*targetKind === 'i80386')?\s*\?\s*\{wallBudgetMs: (\d+), maxQuantumNs: ([\d_]+)(?:,\s*\.\.\.\(bootMedia\?\.dosFastStart \? \{speed: \d+\} : \{\}\))?\}/,
         '8086 adaptive pump budget');
     const [snapshotMs] = capture(runner, /DEBUG_LIVE_SNAPSHOT_MS = (\d+)/,
         'debug live-snapshot interval');
