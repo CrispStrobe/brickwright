@@ -275,6 +275,18 @@ keyboard scan codes, with optional Enter and on-screen navigation keys.
 The installed browser test verified the bytes received by the guest.
 [Guest keyboard usage](https://github.com/CrispStrobe/bw-board/blob/f739d8993ff0d85ea7ec0973705c971bd401ea68/packages/pc-emulator/README.md#browser-player)
 
+Version 0.11 adds **Change floppy** to the standalone player and the
+player in Brickwright's Machines dialog. Use **Save floppy** first to
+keep guest writes, then choose a new image and select **Mount in A:**.
+The guest continues from its current state and sees the drive's disk-change
+signal. The player refuses a swap while the floppy controller is busy.
+[Live floppy usage](https://github.com/CrispStrobe/bw-board/blob/49cceadfb5cf9268e62c126000195cc35cfdc7ab/packages/pc-emulator/README.md#browser-player)
+
+Version 0.12 adds **Eject floppy** under **Change floppy**. An idle floppy
+can be removed without rebooting, and the guest sees an empty drive.
+Reset cancels unfinished floppy I/O and keeps the current media.
+[Floppy eject and reset usage](https://github.com/CrispStrobe/bw-board/blob/b40a384387bca8a984d7028c953c13befc0907c4/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
