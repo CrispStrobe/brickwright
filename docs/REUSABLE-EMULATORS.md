@@ -380,6 +380,12 @@ trailing read becomes eligible and preceding instructions preserve the
 address registers. Refreshing a block keeps other entries in a full cache.
 [Portable 386 block recovery and measurements](https://github.com/CrispStrobe/bw-board/blob/a68b08cf7a10588383130c011a4d246d9bf6276e/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.30 keeps loads in the same 386 WASM block when earlier MOVs
+establish their address registers. The dispatcher selects each RAM page
+from the known MOV values, and WASM checks the address when it executes
+the load.
+[Portable 386 MOV and load benchmarks](https://github.com/CrispStrobe/bw-board/blob/073455c58f7b3f152fb88cdf49317824362a5b78/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
