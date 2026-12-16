@@ -677,3 +677,129 @@ written down — which is the whole reason this file and `PLAN.md` must stay tru
 item marked with an agent name is being worked on.
 
 ---
+
+## Native CrispLib board coverage
+
+#### Extend the standalone button, LED, and PWM cards
+
+**Scope.** Keep the five lessons on shared gallery cards. Provide matching
+schematics, named CrispLib calls, and native firmware for each chip choice.
+Extend board coverage in batches that can be replayed independently.
+
+- Qualify Pico and Pico 2, STM32F030 and STM32G030, and Uno R3 and classic
+  Nano across all five lessons and consumers. For each new route, confirm the
+  picker opens the matching schematic and image, cold-boot the firmware, and
+  measure GPIO state and LED current. Rebuild and replay an edited CrispBASIC
+  ZIP for each board and lesson.
+  [Uno and Nano results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-uno-r3-and-classic-nano)
+- Qualify micro:bit V2 for all five lessons with the LabWired breakout
+  fixture. Check active-low input, simulated bounce and live release, LED
+  current, PWM duty and period, and a low output after the last pulse.
+  Verified 25 new picker routes, 75 wired runs, and five edited ZIPs.
+  [Micro:bit V2 results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-microbit-v2)
+- Qualify the 65C02/W65C22 lessons with both the Eater and G-Pascal
+  memory maps. Check the external pull-up, LED current, Timer 1 ticks,
+  PWM waveforms and final low state. Verified 25 picker routes, 75 wired
+  runs, and five edited ZIPs.
+  [65C02 results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-65c02-with-w65c22)
+- Qualify the Z80/CP/M lessons with the port 0x41 input buffer and
+  port 0x40 output latch. Verify 25 picker routes, 75 wired runs, and five
+  edited ZIPs. Measure the PWM waveform and check invalid arguments and
+  the 0% and 100% duty cases.
+  [Z80 results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-z80cpm)
+- Qualify all five lessons on STC89C52RC. Verify 25 picker routes, 75
+  wired runs, and five edited ZIPs. Check button transitions, inverter and
+  LED current, PWM timing, and stable output after the program completes.
+  [STC89 results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#standalone-basic-gpio-and-led-pwm-on-stc89c52rc)
+
+#### Finish the standalone servo and pressure sensor board choices
+
+**Scope.** Keep RC servo and BMP280 on shared cards. Add the separate
+native images and schematics for 65C02 with W65C22 and Z80/CP/M.
+
+- Add both RC servo routes and all five languages. Verify ten
+  picker paths, 30 wired runs, five W65C22 timer-stall runs, and two
+  edited CrispBASIC project round trips.
+  [Servo results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#rc-servo-on-65c02-and-z80cpm)
+- Add both BMP280 routes. Verified ten chip and language choices,
+  60 wired runs, and two edited CrispBASIC ZIPs. The reference firmware
+  reads address 0x77. The edited projects also run at address 0x76.
+  [BMP280 results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#bmp280-on-65c02-and-z80cpm)
+
+#### Extend the seven lessons that combine peripherals or run continuously
+
+**Scope.** The 31 standalone native cards have all five languages on
+the ten current board profiles. Apply the same picker and schematic
+checks to the continuous button and combined lessons. Each combination
+needs a compatible wiring, pin budget, and firmware image.
+
+- Extend the continuous button and LED to all ten board choices.
+  Verified 200 wired cases across the eight new boards and five
+  languages, all 50 chip and language picker choices, and eight
+  edited CrispBASIC export round trips. The replay measured LED current
+  and verified power-off while the LED was lit.
+  [Continuous button results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#continuous-button-and-led-across-ten-board-choices)
+- Extend the digital and analog workbench to all ten board choices.
+  Verified 25 wired STC89 runs across five languages, all five new
+  picker routes, and an edited CrispBASIC export round trip.
+  [Combined workbench results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-shift-registers-display-and-tmp36-on-stc89c52rc)
+- Extend the shift-register and display workbench to all ten board
+  choices. Verified normal and wrong-input replays for all 50
+  chip-and-language combinations, all 50 Chromium picker routes, and
+  nine edited CrispBASIC firmware projects.
+  [Shift-register results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#shift-registers-and-seven-segment-digit-across-ten-board-choices)
+- Add Uno, classic Nano and 65C02 to the combined GPIO and motor
+  workbench. All 15 new board and language routes have a wired replay,
+  including held-button, PWM-timer and motor-timer tests.
+  [GPIO and motor results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#gpio-and-motor-timing-on-uno-nano-and-65c02)
+- Extend the combined GPIO and motor workbench to micro:bit V2,
+  STC89C52RC and Z80/CP/M. The shared card now has all ten board
+  choices in five languages. The 15 added routes passed normal and
+  held-button wired replays, with three edited CrispBASIC ZIPs.
+  [GPIO and motor results for the three boards](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#gpio-and-motor-timing-across-ten-board-choices)
+- Add the W65C22 routes to the combined I²C peripherals and I²C
+  sensor snapshots cards. Use the actual gallery schematics for two cold
+  boots and four fault cases in each language.
+- Finish the shared 65C02 route for the mixed SPI/I²C workbench.
+  Select the ACK machine preset for the two ACK languages. Recheck all
+  five ROMs and their picker routes. Export, build, and reimport an edited
+  CrispBASIC project from each of the three workbenches.
+  [65C02 workbench results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-i²c-and-spi-workbenches-on-65c02)
+- Add the three combined workbenches to RP2040 Pico. Keep the 5 V
+  device bench behind a level shifter. Qualify all five native languages
+  per card, power-up output and fault cases, picker launches, schematic
+  previews, and edited CrispBASIC builds. The Pico and Pico 2 snapshot
+  lessons use named sensor calls and a separate 1.8 V SGP30 branch.
+  [Pico workbench results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-i²c-and-spi-workbenches-on-rp2040-pico)
+- Add STC89C52RC to the three combined workbenches. All three
+  cards now offer ten board choices in five languages. The 15 STC89
+  images fit in 8 KiB and pass the simulated bus, device, and fault
+  checks. The picker routes, schematics, and three edited CrispBASIC
+  projects passed.
+  [STC89 workbench results](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#combined-i²c-and-spi-workbenches-on-stc89c52rc)
+
+#### Qualify continuous peripherals and fault lessons across board choices
+
+The shared gallery has 39 cards with native firmware in five languages
+on all ten boards. The eight peripheral Stop cards also have native Uno
+and Nano routes as well as native Pico and Pico 2 routes. The missing-pull-up fault and ACK instruction limit
+use the hosted Circuit runtime.
+
+- Add an explicit held-bus and recovery lesson. Replay SCL and SDA
+  separately and verify a valid transfer on a fresh run after release
+  for every native language and board choice. Offer editable Code in
+  the five languages and verify the hosted Uno and Pico routes.
+- Explain the ACK instruction-limit lesson in the card and test the
+  visible limit status and released outputs.
+- Recheck hosted Stop on Uno and Pico for PCF8574, DS3231, MCP3008,
+  BH1750, AS5600, SSD1306, BMP280, and servo. Require observed pin
+  activity before Stop and verify that the clock, power, and pins are
+  released afterward.
+- Add native Uno and Nano routes for all eight Stop cards in all
+  five languages. Replay an active bus or servo pulse, verify AVR pin
+  release and a frozen firmware clock, and start again from a fresh
+  simulated circuit. Check the OLED framebuffer before restart.
+  [AVR Stop qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-uno-and-nano)
+
+- The eight Stop cards also have Pico and Pico 2 routes in all five
+  languages. [Pico and Pico 2 qualification](../docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-pico-and-pico-2)

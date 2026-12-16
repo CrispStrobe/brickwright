@@ -5,6 +5,11 @@ moves here from [PLAN.md](PLAN.md) in the same commit that deletes it there; lan
 detail stays in `notes/`. Detailed commit, CI and ownership evidence remains in Git
 and `LANES.md`.
 
+## 2026-12-16
+
+- Native peripheral Stop for Pico and Pico 2 across eight cards and five languages ([a2e322f30](https://github.com/CrispStrobe/brickwright/commit/a2e322f30), [qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-peripheral-stop-on-pico-and-pico-2)). Uno and classic Nano were qualified in [50c1d273d](https://github.com/CrispStrobe/brickwright/commit/50c1d273d).
+- Continuous button, standalone GPIO and PWM, servo, BMP280, and the combined I²C/SPI workbenches have native routes throughout the ten-profile gallery. The I²C recovery lesson adds independent SCL and SDA fault switches ([e1e985769](https://github.com/CrispStrobe/brickwright/commit/e1e985769)). [Board and language evidence](notes/circuits.md#native-crisplib-board-coverage)
+
 ## 2026-12-15
 
 - Reusable emulators EMBED-10: FreeDOS functional parity across the x86 runtime candidates is recorded (docs/REUSABLE-EMULATORS.md).

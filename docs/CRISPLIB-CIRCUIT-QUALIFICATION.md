@@ -3306,3 +3306,41 @@ an interrupted transfer cannot prevent the first new START.
 Chromium checked 80 native selections and also checked the five
 hosted Pico language choices on each of the eight shared cards.
 [Device APIs, build commands, and replay](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-peripheral-stop.md)
+
+## Native peripheral Stop on Pico and Pico 2
+
+The Circuits Editor's eight **Stop** cards for PCF8574, DS3231,
+MCP3008, BH1750, AS5600, SSD1306, BMP280, and servo offer **Pico**
+and **Pico 2** alongside Uno and classic Nano. The Pico image is an
+RP2040 UF2 booted by rp2040js. The Pico 2 image is an RP2350 ELF
+booted by LabWired. Each choice uses the authored circuit and artwork
+for that board. Each device offers ACK EM BASIC, CrispBASIC, CrispLogo,
+Cowgol, and ACK Pascal.
+
+The wired replay loads the catalog image through Brickwright's debugger
+and watches repeated device activity. It stops while an I²C clock, SPI
+chip select, or servo output is driven. It checks all MCU pin modes,
+the stopped clock, and a complete device operation on restart. The ADC
+reads 512 from the fixture's midpoint divider, the servo produces both
+1 ms and 2 ms pulses, and the OLED retains its last framebuffer byte
+until the fresh run. The Circuits Editor additionally powers off the
+bench at Stop. All 80 native runs passed in simulation.
+
+The Chromium picker replay checked the circuit path and firmware image
+for all 80 Pico and Pico 2 choices. It also checked the 40 hosted
+micro:bit V2 choices across the same cards. The hosted routes open
+editable source.
+
+The firmware was built from CrispLib
+[201cd61](https://github.com/CrispStrobe/CrispLib/commit/201cd61b44d8674562d18b6f6529be0e11d133fa)
+using Pico SDK 2.2. The replay used Brickwright's bw-board
+[fd54331](https://github.com/CrispStrobe/bw-board/commit/fd543317a6c01640d1dc220d23354b5a106680ab)
+and bw-circuit-ui
+[dc30669](https://github.com/CrispStrobe/bw-circuit-ui/commit/dc30669e7a91769c2ebe0df4dceebc3088332bd5)
+pins. For the wiring, APIs, and build commands, see the
+[CrispLib Stop guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-peripheral-stop.md).
+
+```sh
+node scripts/verify-crisplib-native-stop.mjs pico servo crispbasic
+node scripts/verify-crisplib-native-stop.mjs pico2 pcf8574 ack-pascal
+```
