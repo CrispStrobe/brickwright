@@ -714,6 +714,15 @@ const CENSUS = [
            + 'a binary that does not match.'
     },
     {
+        file: 'scripts/fetch-spike-runtime.mjs',
+        kind: 'release',
+        text: 'github.com/${repo}/releases/download/${tag}/${name}',
+        class: 'waived',
+        why: 'The SPIKE release tag keys the pinned build inputs and recipe, while the publisher '
+           + 'provides the archive digests. The downloader checks the manifest and SHA256SUMS '
+           + 'before unpacking, but the release itself supplies both records.'
+    },
+    {
         file: 'scripts/sync-labwired-wasm.mjs',
         kind: 'release',
         text: 'github.com/${REPO}/releases/download/${TAG}/${name}',
@@ -1466,9 +1475,7 @@ describe('fetch pinning: every fetch that decides what ships names an immutable 
         assert.deepEqual(producer[0], currentJoltFetchPin());
     });
 
-    test('every waived row states a reason, and the waived set is the three known ones', () => {
-        // Two graph-only clones (ancestry and pin history) plus the library
-        // pack. The absent-file proof now uses the existing exact-pin tree.
+    test('every waived row states a reason, and the waived set is explicit', () => {
         const waived = CENSUS.filter((r) => r.class === 'waived');
         for (const r of waived) {
             assert.ok((r.why || '').length > 80,
@@ -1477,7 +1484,8 @@ describe('fetch pinning: every fetch that decides what ships names an immutable 
         assert.deepEqual(waived.map((r) => `${r.file} :: ${r.text.slice(0, 60)}`).sort(), [
             '.github/workflows/build.yml :: git clone --bare --filter=blob:none https://github.com/Crisp',
             '.github/workflows/build.yml :: git clone --quiet --bare --filter=blob:none "https://github.',
-            'overlay/scratch-gui/src/lib/offline-assets.js :: github.com/CrispStrobe/brickwright-lite/releases/download/li'
+            'overlay/scratch-gui/src/lib/offline-assets.js :: github.com/CrispStrobe/brickwright-lite/releases/download/li',
+            'scripts/fetch-spike-runtime.mjs :: github.com/${repo}/releases/download/${tag}/${name}'
         ], 'the set of fetch sites that cannot be sha-addressed changed. That is either a '
          + 'new hole or a closed one — say which in docs/FETCH-PINNING.md.');
     });

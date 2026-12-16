@@ -17,6 +17,7 @@ for (const change of ['machine switch', 'trainer extraction', 'project load', 'p
         f.startKeyboard();
         f.startAudio();
         f.window.bwMirrorMachineTerminal({title: 'Old machine'});
+        f.update('wiredCOM1')(true);
         if (change === 'machine switch') send(f.window, MACHINE_CHANGE_EVENT);
         else if (change === 'trainer extraction') send(f.window, 'bw-machine-extracted', {kind: 'cardiac'});
         else if (change === 'project load') f.vm.emit('PROJECT_LOADED');
@@ -24,6 +25,7 @@ for (const change of ['machine switch', 'trainer extraction', 'project load', 'p
         else routeChange(f);
         assert.equal(f.state.video, null);
         assert.equal(f.state.terminal, null);
+        assert.equal(f.state.wiredCOM1, false);
         assert.deepEqual(f.stops, ['video', 'keyboard', 'audio']);
     });
 }
@@ -86,7 +88,7 @@ for (const [method, key, session] of [
 
 test('machine retirement leaves the mounted simulator serial available', context => {
     const f = controllerFixture(context);
-    const register = useProduction('    const mountSimulatorTerminal =', '    const [codeDisplay,', {
+    const register = useProduction('    const mountSimulatorTerminal =', '    const [wiredCOM1Selected,', {
         React: {useCallback: callback => callback},
         controllerPanel: f.panel, setSimulatorTerminal: f.update('simulator')
     }, '\nreturn mountSimulatorTerminal;');

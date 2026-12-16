@@ -8,79 +8,55 @@ on:
 permissions:
   contents: write
 
-# SPIKE runtime for the macOS app (docs/SPIKE-MACOS.md): exact sources of the
-# own NuttX guest and of the Renode Runtime that the macOS leg bundles.
-env:
-  SPIKE_FIRMWARE_SHA: 91cf0c07784441ac114b85a1705737327db2d9f8
-  SPIKE_RUNTIME_SHA: 961a01f5c0fa9dd7f004df03dfbb37e1a5c55a67
-
 jobs:
-  # Own source-built NuttX guest (TI-free simulation profile only), staged by the
-  # existing package producer. No reference or original LEGO firmware.
-  spike-guest:
+  # SPIKE runtime for the macOS app (docs/SPIKE-MACOS.md): the own NuttX guest and
+  # the SPIKE Renode, from the inputs in spike-runtime-pins.json. First the
+  # pre-built release `spike-runtime-<key>` (spike-runtime-release.yml), verified
+  # against its SHA256SUMS and manifest and re-exposed as the same artifacts the
+  # build produces; only when it is missing, spike-build builds them here.
+  spike-runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      hit: ${{ steps.fetch.outputs.hit }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Check out own firmware
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: CrispStrobe/brickwright-spike-prime-fw
-          ref: 91cf0c07784441ac114b85a1705737327db2d9f8
-          path: .spike/firmware
-          persist-credentials: false
-      - name: Check out the bundled SPIKE Runtime (platforms, state service)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: CrispStrobe/renode-spike-prime
-          ref: 961a01f5c0fa9dd7f004df03dfbb37e1a5c55a67
-          path: .spike/runtime
-          persist-credentials: false
-      - name: Build own NuttX simulation firmware
-        working-directory: .spike/firmware
-        run: |
-          set -o pipefail
-          git -C ../runtime submodule update --init --depth 1 src/Infrastructure
-          git submodule update --init nuttx nuttx-apps
-          python3 tools/apply_nuttx_backports.py
-          docker build --pull -t nuttx-builder -f docker/Dockerfile.nuttx docker
-          make nuttx BOARD_CONFIG=simulation V=1 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 20
-          python3 tools/check_ti_free_image.py \
-            nuttx/nuttx.bin nuttx/nuttx_user.bin nuttx/nuttx nuttx/nuttx_user.elf \
-            --build-log "$RUNNER_TEMP/build.log" \
-            --build-root nuttx --build-root nuttx-apps --build-root apps \
-            --config nuttx/.config --elf nuttx/nuttx_user.elf
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Stage the own NuttX package (compiled models)
+      - name: Download and verify the pre-built SPIKE runtime
+        id: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get update -q
-          sudo apt-get install --no-install-recommends -y -q binutils-arm-none-eabi
-          printf 'placeholder\n' > "$RUNNER_TEMP/runtime-placeholder"
-          node scripts/prepare-spike-nuttx-package.mjs .spike/firmware .spike/runtime .spike/runtime/src/Infrastructure \
-            "$RUNNER_TEMP/runtime-placeholder" "$RUNNER_TEMP/spike-nuttx" --compiled-models
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+          node scripts/fetch-spike-runtime.mjs --platform macos-arm64 --out "$RUNNER_TEMP/spike-release" \
+            --repo "$GITHUB_REPOSITORY" --allow-missing --github-output "$GITHUB_OUTPUT"
+      - if: steps.fetch.outputs.hit == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: spike-nuttx-package
-          path: ${{ runner.temp }}/spike-nuttx
+          path: ${{ runner.temp }}/spike-release/nuttx
+          if-no-files-found: error
+          retention-days: 7
+      - if: steps.fetch.outputs.hit == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: renode-spike-macos-osx-arm64
+          path: ${{ runner.temp }}/spike-release/download/renode-spike-macos-osx-arm64.tar.gz
           if-no-files-found: error
           retention-days: 7
 
-  # Multi-file SPIKE Renode for macOS (separate signable files, shipped tlib,
-  # .NET notices, no Packet.Net/pip), built from the exact Runtime commit.
-  spike-renode-macos:
-    # Workflow file pinned separately from the Runtime source (runtime_ref): 86a58f1b
-    # only moves its osx-arm64 leg from the retired macos-14 image to macos-15.
-    uses: CrispStrobe/renode-spike-prime/.github/workflows/macos-spike-renode.yml@86a58f1bb4640bfd0bd987395a684a6a2c69a04c
+  # Fallback: the same build the release workflow publishes (TI-free gate included).
+  spike-build:
+    needs: spike-runtime
+    if: ${{ needs.spike-runtime.outputs.hit != 'true' }}
+    uses: ./.github/workflows/spike-runtime-build.yml
     permissions:
       contents: read
-    with:
-      runtime_ref: 961a01f5c0fa9dd7f004df03dfbb37e1a5c55a67
 
   # Build the web bundle once (it is identical across OSes) and share it, so the
   # per-platform Tauri jobs don't each rebuild scratch-gui (and hit its OOM 3×).
@@ -112,7 +88,9 @@ jobs:
           retention-days: 3
 
   tauri:
-    needs: [build-web, spike-guest, spike-renode-macos]
+    needs: [build-web, spike-runtime, spike-build]
+    # spike-build is skipped when the pre-built release was used.
+    if: ${{ !cancelled() && !failure() }}
     strategy:
       fail-fast: false
       matrix:
@@ -181,19 +159,6 @@ jobs:
         with:
           name: spike-nuttx-package
           path: ${{ runner.temp }}/spike-nuttx
-      - name: Freeze SPIKE resources and compile-time pins (macOS)
-        if: matrix.os == 'xcode-27'
-        run: |
-          set -eu
-          tar -xzf "$RUNNER_TEMP/spike-renode/renode-spike-macos-osx-arm64.tar.gz" -C "$RUNNER_TEMP/spike-renode"
-          cat "$RUNNER_TEMP/spike-renode/provenance.json"
-          node scripts/stage-spike-macos-resources.mjs "$RUNNER_TEMP/spike-renode/renode" "$RUNNER_TEMP/spike-nuttx" "$GITHUB_WORKSPACE/.spike-macos"
-          node -e 'const p=require(process.argv[1]);for(const[k,v]of Object.entries(p))console.log(`${k}=${v}`)' "$GITHUB_WORKSPACE/.spike-macos/compile-pins.json" >> "$GITHUB_ENV"
-          echo "SPIKE_TAURI_CONFIG=$GITHUB_WORKSPACE/.spike-macos/tauri-config.json" >> "$GITHUB_ENV"
-      - name: Native SPIKE child-environment test (macOS)
-        if: matrix.os == 'xcode-27'
-        run: cargo test --manifest-path apps/tauri/src-tauri/Cargo.toml --lib renode_child_env
-
       # Mac App Store provisioning profile: not part of tauri-action's own
       # keychain setup, so install it to the standard Xcode lookup path
       # ourselves before the build.
@@ -243,6 +208,22 @@ jobs:
           fi
           echo "MACOS_APP_SIGN_ID=$APP_ID" >> "$GITHUB_ENV"
           echo "MACOS_PKG_SIGN_ID=$PKG_ID" >> "$GITHUB_ENV"
+
+      - name: Freeze SPIKE resources and compile-time pins (macOS)
+        if: matrix.os == 'xcode-27'
+        run: |
+          set -eu
+          tar -xzf "$RUNNER_TEMP/spike-renode/renode-spike-macos-osx-arm64.tar.gz" -C "$RUNNER_TEMP/spike-renode"
+          cat "$RUNNER_TEMP/spike-renode/provenance.json"
+          # Signing changes the Mach-O bytes that the Rust supervisor hashes.
+          bash scripts/macos/sign-spike-renode.sh "$RUNNER_TEMP/spike-renode/renode" \
+            "$RUNNER_TEMP/brickwright-ci.keychain-db" "$MACOS_APP_SIGN_ID"
+          node scripts/stage-spike-macos-resources.mjs "$RUNNER_TEMP/spike-renode/renode" "$RUNNER_TEMP/spike-nuttx" "$GITHUB_WORKSPACE/.spike-macos"
+          node -e 'const p=require(process.argv[1]);for(const[k,v]of Object.entries(p))console.log(`${k}=${v}`)' "$GITHUB_WORKSPACE/.spike-macos/compile-pins.json" >> "$GITHUB_ENV"
+          echo "SPIKE_TAURI_CONFIG=$GITHUB_WORKSPACE/.spike-macos/tauri-config.json" >> "$GITHUB_ENV"
+      - name: Native SPIKE child-environment test (macOS)
+        if: matrix.os == 'xcode-27'
+        run: cargo test --manifest-path apps/tauri/src-tauri/Cargo.toml --lib renode_child_env
 
       - name: Build the Tauri app (+ draft release on tags)
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
@@ -294,35 +275,10 @@ jobs:
           cp apps/tauri/src-tauri/entitlements.plist /tmp/merged-entitlements.plist
           /usr/libexec/PlistBuddy -c "Merge /tmp/profile-entitlements.plist" /tmp/merged-entitlements.plist
 
-          codesign --force --deep --strict --timestamp --options runtime \
-            --entitlements /tmp/merged-entitlements.plist \
-            --sign "$MACOS_APP_SIGN_ID" \
-            "$APP_PATH"
-
-          # SPIKE runtime under Contents/Resources/renode: --deep does not cover
-          # Resources, so sign every nested Mach-O there individually, then the
-          # Renode host as an app-sandbox + inherit child, then re-seal the app
-          # (without --deep, so the child keeps its own entitlements).
+          # Restore the pre-signed runtime bytes before sealing the parent bundle.
           RENODE_DIR="$APP_PATH/Contents/Resources/renode"
-          test -x "$RENODE_DIR/renode"
-          # Mac App Store validation requires app-sandbox on EVERY executable
-          # (90296; 0.1.29's .NET `createdump` helper failed it), so helper
-          # executables get the same sandbox + inherit child entitlements as the
-          # host; libraries are signed without entitlements, as before.
-          find "$RENODE_DIR" -type f ! -path "$RENODE_DIR/renode" -print0 | while IFS= read -r -d '' f; do
-            kind=$(file -b "$f")
-            case "$kind" in
-              Mach-O*executable*)
-                codesign --force --timestamp --options runtime \
-                  --entitlements apps/tauri/src-tauri/entitlements-renode-child.plist \
-                  --sign "$MACOS_APP_SIGN_ID" "$f" ;;
-              Mach-O*)
-                codesign --force --timestamp --options runtime --sign "$MACOS_APP_SIGN_ID" "$f" ;;
-            esac
-          done
-          codesign --force --timestamp --options runtime \
-            --entitlements apps/tauri/src-tauri/entitlements-renode-child.plist \
-            --sign "$MACOS_APP_SIGN_ID" "$RENODE_DIR/renode"
+          ditto "$GITHUB_WORKSPACE/.spike-macos/resources/renode" "$RENODE_DIR"
+          printf '%s  %s\n' "$BW_RENODE_SHA256" "$RENODE_DIR/renode" | shasum -a 256 -c -
           codesign --force --strict --timestamp --options runtime \
             --entitlements /tmp/merged-entitlements.plist \
             --sign "$MACOS_APP_SIGN_ID" \

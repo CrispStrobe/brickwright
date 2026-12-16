@@ -932,6 +932,8 @@ test('closing Machines cancels a library guest’s manifest and source downloads
         let launch;
         act(() => { launch = run.props.onClick(); });
         // The whole pinned path: the cpm-software manifest, then its source.
+        assert.equal(pending.length, 1);
+        await act(async () => { pending[0].finish(); });
         assert.equal(pending.length, 2);
         assert.match(pending[0].path, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/cpm-software\/brickwright-media\.json$/);
         assert.match(pending[1].path, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/cpm-software\/src\/sieve\.c$/);
@@ -944,9 +946,12 @@ test('closing Machines cancels a library guest’s manifest and source downloads
         assert.ok(pending.every(request => request.signal?.aborted));
 
         pending.length = 0;
+        act(() => { launch = run.props.onClick(); });
+        assert.equal(pending.length, 1);
+        await act(async () => { pending[0].finish(); });
+        assert.equal(pending.length, 2);
         await act(async () => {
-            launch = run.props.onClick();
-            pending.forEach(request => request.finish());
+            pending[1].finish();
             await launch;
         });
         assert.equal(runs.length, 1);
