@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {execFileSync} from 'node:child_process';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
-import {basename, dirname, join, resolve} from 'node:path';
+import {basename, dirname, extname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {lowerArcadeProbe} from './lower.mjs';
 import {readArcadeProbeProject} from './project.mjs';
@@ -49,13 +49,22 @@ export async function buildArcadeProbe (source, outputDirectory, filename, proje
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const [input, output] = process.argv.slice(2);
     if (!input || !output || process.argv.length !== 4) {
-        console.error('Usage: node build.mjs <input.ts|pxt.json> output-directory');
+        console.error('Usage: node build.mjs <input.ts|input.py|pxt.json> output-directory');
         process.exitCode = 2;
     } else {
         try {
-            const projectFiles = basename(input) === 'pxt.json' ? await readArcadeProbeProject(input) : null;
+            let projectFiles;
+            let filename = input;
+            if (basename(input) === 'pxt.json') {
+                projectFiles = await readArcadeProbeProject(input);
+                filename = join(dirname(input), 'main.ts');
+            } else if (extname(input) === '.py') {
+                const manifestPath = join(dirname(input), 'pxt.json');
+                const manifest = JSON.stringify({name: 'arcade-python', dependencies: {device: '*'},
+                    files: ['main.py'], preferredEditor: 'pyprj'});
+                projectFiles = await readArcadeProbeProject(manifestPath, path => path === manifestPath ? manifest : readFile(input, 'utf8'));
+            }
             const source = projectFiles ? projectFiles['main.ts'] : await readFile(input, 'utf8');
-            const filename = projectFiles ? join(dirname(input), 'main.ts') : input;
             const result = await buildArcadeProbe(source, output, filename, projectFiles);
             console.log(result.elfPath);
         } catch (error) {

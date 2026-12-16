@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {basename, dirname, join, relative, resolve, sep} from 'node:path';
 import {buildArcadeProbe, compileArcadeProbeHost} from './build.mjs';
 import {lowerArcadeProbe} from './lower.mjs';
-import {readArcadeProbeInput, readArcadeProbeProject} from './project.mjs';
+import {readArcadeProbeInput, verifyArcadeProbeCompanions} from './project.mjs';
 
 const [manifestPath, outputPath, ...flags] = process.argv.slice(2);
 const screen = flags.includes('--screen');
@@ -44,11 +44,11 @@ async function readEntry (name) {
 const programBody = c => c.replace(/^const char arcade_score_id\[65\] = "[a-f0-9]{64}";\n\n/m, '');
 const emptyProgram = programBody(lowerArcadeProbe(''));
 async function nativeRun (source, row, archiveFiles, preparedHost) {
-    let files, readSource;
+    let files;
     const manifestName = row.file + '/pxt.json';
     const name = archiveFiles ? row.file + '/main.ts' : row.file;
     if (archiveFiles) {
-        readSource = path => {
+        const readSource = path => {
             const key = basename(path);
             if (!Object.hasOwn(archiveFiles, key) || typeof archiveFiles[key] !== 'string') {
                 throw new Error(`${path}: Missing declared source in the corpus project.`);
@@ -57,7 +57,9 @@ async function nativeRun (source, row, archiveFiles, preparedHost) {
         };
         try {
             files = await readArcadeProbeInput(manifestName, readSource);
+            source = files['main.ts'];
         } catch (error) {
+            if (error.prerequisite === 'CLI_INTEGRATED_GUI_REQUIRED' || error.code === 'NO_RUNTIME') throw error;
             return {stage: 'project', diagnostic: error.message};
         }
     }
@@ -69,10 +71,10 @@ async function nativeRun (source, row, archiveFiles, preparedHost) {
     if (screen) return {stage: 'lowered'};
     if (archiveFiles) {
         try {
-            files = await readArcadeProbeProject(manifestName, readSource);
+            await verifyArcadeProbeCompanions(manifestName, files);
         } catch (error) {
             // A stale local integration invalidates the run, including earlier results.
-            if (error.prerequisite === 'CLI_INTEGRATED_GUI_REQUIRED') throw error;
+            if (error.prerequisite === 'CLI_INTEGRATED_GUI_REQUIRED' || error.code === 'NO_RUNTIME') throw error;
             return {stage: 'project', diagnostic: error.message};
         }
     }

@@ -13,6 +13,8 @@ const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.
 const ts = requireGui('typescript');
 
 const SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.ts$/;
+const pythonLocation = Symbol('pythonLocation');
+const PYTHON_SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.py$/;
 const COMPANION = /\.g\.ts$/;
 const GALLERY = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.g\.jres$/;
 const BUILTIN_DEPENDENCIES = new Set(['device', 'animation', 'controller']);
@@ -105,8 +107,11 @@ export async function readArcadeProbeInput (manifestPath, readSource = path => r
     const raw = await readSource(manifestPath);
     const config = readRecord(raw, manifestPath);
     const files = config.files;
-    if (!Array.isArray(files) || !files.includes('main.ts') || new Set(files).size !== files.length) {
-        throw new Error(`${manifestPath}: List main.ts and each project file exactly once.`);
+    const activePython = config.preferredEditor === 'pyprj';
+    const inactivePython = config.preferredEditor === 'tsprj' || config.preferredEditor === 'blocksprj';
+    const entry = activePython ? 'main.py' : 'main.ts';
+    if (!Array.isArray(files) || !files.includes(entry) || new Set(files).size !== files.length) {
+        throw new Error(`${manifestPath}: List ${entry} and each project file exactly once.`);
     }
     const dependencies = config.dependencies ?? {};
     if (typeof dependencies !== 'object' || Array.isArray(dependencies) ||
@@ -115,23 +120,65 @@ export async function readArcadeProbeInput (manifestPath, readSource = path => r
     }
     const projectFiles = Object.create(null);
     for (const name of files) {
-        const imageResource = typeof name === 'string' && GALLERY.test(name);
-        const authoredSource = typeof name === 'string' && SOURCE.test(name) && !name.endsWith('.d.ts');
-        if (!imageResource && !authoredSource && !PROJECT_METADATA.has(name)) {
+        const validName = typeof name === 'string';
+        const imageResource = validName && GALLERY.test(name);
+        const authoredSource = validName && SOURCE.test(name) && !name.endsWith('.d.ts');
+        const pythonSource = validName && PYTHON_SOURCE.test(name) &&
+            (inactivePython || (activePython && name === 'main.py'));
+        if (!imageResource && !authoredSource && !pythonSource && !PROJECT_METADATA.has(name)) {
             throw new Error(`${manifestPath}: Unsupported Linux Arcade project file ${JSON.stringify(name)}.`);
         }
         if (name === 'pxt.json') continue;
         const path = join(dirname(manifestPath), name);
+        if ((authoredSource || pythonSource) && config.fileDependencies && Object.hasOwn(config.fileDependencies, name)) {
+            throw new Error(`${path}: Conditional project source requires resolved package file dependencies.`);
+        }
         const text = await readSource(path);
         if (imageResource) readRecord(text, path);
         projectFiles[name] = text;
     }
     projectFiles['pxt.json'] = raw;
+    if (activePython) {
+        const pythonConfig = {...config, testFiles: [], files: files.includes('main.ts') ? files : [...files, 'main.ts']};
+        const {compile} = await import('../../lib/pxt-node.mjs');
+        // PXT overwrites the placeholder. The saved TypeScript companion may
+        // describe a different program and must never reach the native backend.
+        const python = projectFiles['main.py'].replace(/\r\n?/g, '\n');
+        const result = await compile('arcade', {...projectFiles, 'pxt.json': JSON.stringify(pythonConfig),
+            'main.py': python, 'main.ts': ''});
+        if (!result.success || typeof result.outfiles?.['main.ts'] !== 'string') {
+            const details = (result.diagnostics || []).map(({file, line, column, message}) =>
+                `${file || 'main.py'}${Number.isInteger(line) ? `:${line + 1}:${(column ?? 0) + 1}` : ''}: ${message}`);
+            throw new Error(`${manifestPath}: Pinned Arcade Python translation failed.${details.length ? '\n' + details.join('\n') : ''}`);
+        }
+        const generated = result.outfiles['main.ts'];
+        projectFiles['main.ts'] = generated;
+        const validRange = (range, length) => Number.isInteger(range?.startPos) && Number.isInteger(range.endPos) &&
+            range.startPos >= 0 && range.startPos < range.endPos && range.endPos <= length;
+        const mappings = (Array.isArray(result.sourceMap) ? result.sourceMap : [])
+            .filter(mapping => validRange(mapping?.py, python.length) && validRange(mapping.ts, generated.length))
+            .sort((a, b) => (a.ts.endPos - a.ts.startPos) - (b.ts.endPos - b.ts.startPos));
+        const sourceFile = ts.createSourceFile('main.py', python, ts.ScriptTarget.Latest);
+        const sourcePath = join(dirname(manifestPath), 'main.py');
+        projectFiles[pythonLocation] = (offset, filename = sourcePath) => {
+            const match = mappings.find(({ts: range}) => range.startPos <= offset && offset < range.endPos);
+            if (!match) return null;
+            const {line, character} = sourceFile.getLineAndCharacterOfPosition(match.py.startPos);
+            return {filename, line: line + 1, column: character + 1};
+        };
+        projectFiles['pxt.json'] = JSON.stringify({...pythonConfig, preferredEditor: 'tsprj',
+            files: pythonConfig.files.filter(name => name !== 'main.py')});
+    }
     return projectFiles;
 }
 
 export async function readArcadeProbeProject (manifestPath, readSource) {
     const projectFiles = await readArcadeProbeInput(manifestPath, readSource);
+    await verifyArcadeProbeCompanions(manifestPath, projectFiles);
+    return projectFiles;
+}
+
+export async function verifyArcadeProbeCompanions (manifestPath, projectFiles) {
     const config = JSON.parse(projectFiles['pxt.json']);
     const files = config.files;
     const companions = files.filter(name => COMPANION.test(name));
@@ -157,7 +204,6 @@ export async function readArcadeProbeProject (manifestPath, readSource) {
             }
         }
     }
-    return projectFiles;
 }
 
 export function arcadeProjectSources (source, filename, projectFiles) {
@@ -165,7 +211,12 @@ export function arcadeProjectSources (source, filename, projectFiles) {
     const {files} = JSON.parse(projectFiles['pxt.json'] || '{"files":["main.ts"]}');
     // The pinned Arcade compiler places main.ts after the helper scripts.
     const helpers = files.filter(name => name !== 'main.ts' && SOURCE.test(name) && !COMPANION.test(name));
-    return [...helpers.map(name => ({source: projectFiles[name], filename: name})), {source, filename}];
+    const python = projectFiles[pythonLocation];
+    const barePython = python && filename.endsWith('.py');
+    return [...helpers.map(name => ({source: projectFiles[name], filename: name})), {
+        source, filename: barePython ? filename + ' (generated TypeScript)' : filename,
+        authoredLocation: barePython ? offset => python(offset, filename) : python
+    }];
 }
 
 export function arcadeProjectAssetLookup (projectFiles) {

@@ -172,14 +172,16 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     for (const entry of arcadeProjectSources(source, filename, projectFiles)) {
         const firstLine = segments.length ? segments.at(-1).nextLine : 0;
         const text = entry.source.replace(/\r\n?/g, '\n');
-        segments.push({filename: entry.filename, firstLine, nextLine: firstLine + text.split('\n').length + 1});
+        segments.push({filename: entry.filename, authoredLocation: entry.authoredLocation, firstOffset: combined.length,
+            firstLine, nextLine: firstLine + text.split('\n').length + 1});
         combined += text + '\n;\n';
     }
     const file = ts.createSourceFile(filename, combined, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const sourceLocation = position => {
         const {line, character} = file.getLineAndCharacterOfPosition(position);
         const segment = segments.findLast(entry => entry.firstLine <= line);
-        return {filename: segment.filename, line: line - segment.firstLine + 1, column: character + 1};
+        return segment.authoredLocation?.(position - segment.firstOffset) ??
+            {filename: segment.filename, line: line - segment.firstLine + 1, column: character + 1};
     };
     const at = position => {
         const {filename, line, column} = sourceLocation(position);
@@ -1392,10 +1394,13 @@ game_continue_after_tile_move(${resume});`));
                 ['animation.AnimationTypes.All', ['image', 'movement']]
             ]).get(name(type));
             if (!kinds) refuse(type, 'Use ImageAnimation, MovementAnimation or All to stop an Arcade animation.');
-            const ref = managedSpriteRef(sprite, scope);
+            const ref = sprite.kind === ts.SyntaxKind.NullKeyword ? '(struct arcade_sprite_ref){0}' : managedSpriteRef(sprite, scope);
             const slot = ref ?? namedSprite(sprite, 'Expected a named Arcade sprite to stop animating.', false, scope);
-            return kinds.map(kind => ref ? `game_stop_ref_${kind}_animation(${ref}, __FILE__, __LINE__);` :
-                `game_stop_${kind}_animation(${slot});`).join(' ');
+            return kinds.map(kind => {
+                if (!ref) return `game_stop_${kind}_animation(${slot});`;
+                const source = kind === 'image' ? ', __FILE__, __LINE__' : '';
+                return `game_stop_ref_${kind}_animation(${ref}${source});`;
+            }).join(' ');
         }
         const controllerMove = /^controller(?:\.player([1-4]))?\.moveSprite$/.exec(api);
         if (controllerMove) {
@@ -1995,8 +2000,9 @@ game_continue_after_tile_move(${resume});`));
 
     function syncCallback (node, parameterCount = 0) {
         return (ts.isFunctionExpression(node) || ts.isArrowFunction(node)) &&
-            !node.name && node.parameters.length === parameterCount && !node.modifiers && !node.asteriskToken &&
-            !node.typeParameters && !node.type && ts.isBlock(node.body);
+            node.parameters.length === parameterCount && !node.modifiers && !node.asteriskToken &&
+            !node.typeParameters && !node.type && ts.isBlock(node.body) &&
+            (!node.name || !containsOperation(node.body, child => ts.isIdentifier(child) && child.text === node.name.text));
     }
 
     function isLoop (statement) {

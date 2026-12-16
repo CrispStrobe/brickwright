@@ -29,8 +29,7 @@ void game_stop_movement_animation(unsigned slot) {
     sprites[slot].movements[current_dialog_depth()].path = NULL;
 }
 
-void game_stop_ref_movement_animation(struct arcade_sprite_ref ref, const char *source, int line) {
-    if (!ref.generation) game_resolve_sprite(ref, source, line);
+void game_stop_ref_movement_animation(struct arcade_sprite_ref ref) {
     if (live_sprite_ref(ref)) game_stop_movement_animation(ref.slot);
 }
 

@@ -57,6 +57,35 @@ This command writes the C and Linux ELF from the supplied listing. Its build dep
 the tone from 440 Hz for 80 ms to 660 Hz for 45 ms changed the result in
 the rebuilt ELF, using the same SDL host.
 
+For MakeCode Python, pass a standalone listing or a project manifest:
+
+```sh
+node scripts/probes/arcade-linux-aot/build.mjs main.py /tmp/my-arcade-python
+node scripts/probes/arcade-linux-aot/build.mjs path/to/pxt.json /tmp/my-arcade-project
+node scripts/probes/arcade-linux-aot/verify-python.mjs /tmp/arcade-python-replay
+```
+
+With `preferredEditor: "pyprj"`, the probe compiles the declared `main.py`
+with pinned PXT and feeds its fresh TypeScript into the same C backend.
+The standalone form uses the bundled `device` package. A project can use
+the probe's supported dependencies and asset files. The loader preserves
+the Python text, ignores a saved TypeScript companion when compiling
+Python, and uses the selected TypeScript while retaining Python attachments
+in explicit Blocks and TypeScript projects. Unresolved conditional files
+and additional active Python modules produce a diagnostic.
+
+Named synchronous SDK callbacks lower when they do not reference their own
+binding. PXT source spans map generated-C line directives and lowering errors
+back to `main.py` where a span exists. Unmapped locations use the generated
+TypeScript. The replay compares an authored Python project with stale
+TypeScript against the original PXT simulator, including A-button press
+and release. Application archive packaging still accepts standalone
+TypeScript.
+
+For `animation.stopAnimation`, pinned MakeCode allows a null sprite in the
+movement-only mode. The `ImageAnimation` and `All` modes write the sprite's
+action field and fail on null. The native runner matches that distinction.
+
 ## Corpus qualification
 
 The corpus audit accepts the local documentation manifest and the Cycle 112
@@ -223,18 +252,26 @@ behavior on an authored input schedule.
    where they match the pinned contracts. A dependency qualifies when
    archived programs that call it reproduce the relevant PXT input, output
    and lifecycle behavior and the full audit records the attributable gains.
-3. **Establish Python source authority.** Classify the projects with
-   `main.py` by active editor and companion identity. Test the pinned
-   Arcade Python conversion against an authored Python game and an
-   intentionally stale companion. Admit the route only when it builds the
-   active source and passes a differential execution check. Track projects
-   that require additional Python semantics as a separate cohort.
+3. **Qualify Python coverage.** The compiler uses the selected editor and
+   the pinned Python frontend. Retain the stale-companion replay and split
+   the corpus by explicit editor. Record separate stage counts for PXT
+   translation failures, generated TypeScript lowering failures, and
+   native runtime failures. For projects with multiple active Python
+   files, qualify PXT source order, per-file mapping and a test where helpers
+   collide with saved TypeScript companions. A native package should
+   preserve the authored Python, source map and generated TypeScript as
+   distinct payloads, with an independently rebuildable ELF and updated
+   verifier provenance.
 4. **Reduce source-lowering gaps by construct.** Separate reusable
    libraries and generated asset namespaces from actual application
-   helpers. Use archived examples to qualify namespace members, typed
-   arrays and function results, then the remaining expression and callback
-   families. Preserve authored locations for refusals and measure how many
-   records reach a new stage after each group lands.
+   helpers. Of the prior 103 namespace blockers, 36 first occurred in
+   `main.ts`; the other 67 need screening for reusable packages and
+   generated code. For actual application helpers, qualify namespaced
+   calls, return values and init order with a real game. In the 75-expression
+   cohort, 41 first-blocked lines contain an array declaration. Split by
+   element type and qualify empty creation, append, indexing and bounds
+   behavior through PXT replays. Preserve authored locations for refusals
+   and measure stage changes after each group lands.
 5. **Raise the gameplay bar.** For newly passing interactive games, replay
    an intentional input sequence through meaningful gameplay, including
    transitions or an ending when feasible. Compare pixels, positions and

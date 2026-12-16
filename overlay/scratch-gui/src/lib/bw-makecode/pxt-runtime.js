@@ -342,6 +342,7 @@ var bwMakeCode = {
         return {
             success: !!res.success,
             outfiles: res.outfiles || {},
+            sourceMap: res.sourceMap,
             generatedRootFiles: generatedRootFiles, generatedRootProvenance: generatedRootProvenance,
             diagnostics: (res.diagnostics || []).map(function (d) {
                 var m = d.messageText;

@@ -26,11 +26,11 @@ export async function createGameplayReplay (script) {
             ...(player && {player: Number(player)})};
     }
 
-    function replay (name, source, frameCount, events = {}, sampleFrames = null, projectFiles = null) {
+    function replay (name, source, frameCount, events = {}, sampleFrames = null, projectFiles = null, originalFiles = projectFiles) {
         const steps = Array.from({length: frameCount - 1}, (_, index) =>
             events[index + 1] ? events[index + 1] + '@20' : 'wait=20');
         const edges = new Map(Object.entries(events).map(([frame, input]) => [Number(frame) * 2 - 1, buttonEdge(input)]));
-        return compareReplay(name, source, steps, edges, sampleFrames, projectFiles);
+        return compareReplay(name, source, steps, edges, sampleFrames, projectFiles, false, originalFiles);
     }
 
     function replayTimeline (name, source, steps, events) {
@@ -39,7 +39,7 @@ export async function createGameplayReplay (script) {
         return compareReplay(name, source, steps, edges, null, null, true);
     }
 
-    async function compareReplay (name, source, steps, edges, sampleFrames, projectFiles, matchFrameTime = false) {
+    async function compareReplay (name, source, steps, edges, sampleFrames, projectFiles, matchFrameTime = false, originalFiles = projectFiles) {
         const files = projectFiles || {'main.ts': source, 'pxt.json': JSON.stringify({name, files: ['main.ts'], dependencies: {device: '*'}})};
         const build = await buildArcadeProbe(source, join(output, name), name + '.ts', files, host);
         const trace = execFileSync(build.elfPath, ['--probe', build.work, ...steps], {env, encoding: 'utf8', timeout: 5000})
@@ -47,7 +47,7 @@ export async function createGameplayReplay (script) {
         assert.equal(trace.length, steps.length + 1);
         let pxt;
         await recordOriginal(source, [{name, edgesAt: index => edges.has(index) ? [edges.get(index)] : []}],
-            {fps: 100, seconds: (trace.at(-1).ms + 60) / 1000, files}, (_name, result) => { pxt = result; });
+            {fps: 100, seconds: (trace.at(-1).ms + 60) / 1000, files: originalFiles || files}, (_name, result) => { pxt = result; });
         assert.equal(pxt.status, 'ok', JSON.stringify(pxt).slice(0, 1000));
         const frames = [];
         for (const index of sampleFrames || trace.keys()) {

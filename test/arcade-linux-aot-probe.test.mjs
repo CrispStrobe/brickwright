@@ -749,6 +749,40 @@ test('Arcade project loader requires manifest-scoped local files', async t => {
     await assert.rejects(read(['main.ts', 'images.g.jres']), /images\.g\.jres:/);
 });
 
+test('Arcade projects honor the active editor when both Python and TypeScript are present', async () => {
+    const arcade = {
+        'main.ts': 'scene.setBackgroundColor(8)',
+        'main.py': [
+            'def on_a_pressed():',
+            '    scene.set_background_color(7)',
+            '',
+            'scene.set_background_color(2)',
+            'controller.A.on_event(ControllerButtonEvent.PRESSED, on_a_pressed)'
+        ].join('\n')
+    };
+    const read = (preferredEditor, files = ['main.py', 'main.ts']) => {
+        const manifest = JSON.stringify({name: 'python-colors', dependencies: {device: '*'}, preferredEditor, files});
+        return readArcadeProbeProject('pxt.json', path => path === 'pxt.json' ? manifest : arcade[path]);
+    };
+    for (const editor of ['blocksprj', 'tsprj']) {
+        const original = await read(editor);
+        assert.equal(original['main.ts'], arcade['main.ts']);
+        assert.equal(original['main.py'], arcade['main.py']);
+    }
+    await assert.rejects(read(undefined), /Unsupported Linux Arcade project file "main.py"/);
+    const compiled = await read('pyprj');
+    assert.equal(compiled['main.py'], arcade['main.py']);
+    assert.match(compiled['main.ts'], /scene.setBackgroundColor\(2\)/);
+    assert.doesNotMatch(compiled['main.ts'], /scene.setBackgroundColor\(8\)/);
+    assert.match(compiled['main.ts'], /function on_a_pressed\(/);
+    const c = lowerArcadeProbe(compiled['main.ts'], 'main.ts', compiled);
+    assert.match(c, /arcade_a\(void\) \{[\s\S]*?#line 2 "main.py"\s+game_background\(7\)/);
+    const pythonOnly = await read('pyprj', ['main.py']);
+    assert.equal(pythonOnly['main.ts'], compiled['main.ts']);
+    const recursive = compiled['main.ts'].replace('scene.setBackgroundColor(7)', 'on_a_pressed()');
+    assert.throws(() => lowerArcadeProbe(recursive), /synchronous Pressed callback/);
+});
+
 test('Arcade project maps use the pinned gallery names and generate fresh inline loads', async () => {
     const manifest = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/project-tilemaps/pxt.json', import.meta.url));
     const files = await readArcadeProbeProject(manifest);

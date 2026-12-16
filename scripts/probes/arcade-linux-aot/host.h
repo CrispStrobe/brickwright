@@ -154,7 +154,7 @@ void game_start_movement_animation(unsigned slot, const struct arcade_path_node 
 void game_start_ref_movement_animation(struct arcade_sprite_ref ref, const struct arcade_path_node *path,
     unsigned count, double duration, bool loop, const char *source, int line);
 void game_stop_movement_animation(unsigned slot);
-void game_stop_ref_movement_animation(struct arcade_sprite_ref ref, const char *source, int line);
+void game_stop_ref_movement_animation(struct arcade_sprite_ref ref);
 bool game_overlaps(unsigned first, unsigned second);
 void game_register_overlap(int32_t first, int32_t second, void (*callback)(unsigned, unsigned));
 enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND, ARCADE_EXACT, ARCADE_TRUNC };
