@@ -69,6 +69,23 @@
         "arm-none-eabi-gcc": "13.2.1"
       }
     },
+    "crispbasic-73240a9-microbit-v2-devices": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "0aa700288e24df4d76c0c67f43bdbdd1316ccdf0"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/crispbasic",
+        "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+      },
+      "target": "nrf52833",
+      "recipes": [
+        "CrispLib/tools/build-microbit-v2-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1"
+      }
+    },
     "crispbasic-73240a9-pico": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -88,10 +105,48 @@
         "picotool": "2.2.0"
       }
     },
+    "crispbasic-73240a9-pico-devices": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "0aa700288e24df4d76c0c67f43bdbdd1316ccdf0"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/crispbasic",
+        "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+      },
+      "target": "rp2040",
+      "recipes": [
+        "CrispLib/tools/build-pico-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1",
+        "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+        "picotool": "2.2.0"
+      }
+    },
     "crispbasic-73240a9-pico2": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
         "revision": "a1c32d3ff6e82f20848286cef4b8cbbb809e35d4"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/crispbasic",
+        "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+      },
+      "target": "rp2350",
+      "recipes": [
+        "CrispLib/tools/build-pico-circuit.sh"
+      ],
+      "supportTools": {
+        "arm-none-eabi-gcc": "13.2.1",
+        "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+        "picotool": "2.2.0"
+      }
+    },
+    "crispbasic-73240a9-pico2-devices": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "0aa700288e24df4d76c0c67f43bdbdd1316ccdf0"
       },
       "compiler": {
         "repository": "https://github.com/CrispStrobe/crispbasic",
@@ -4799,7 +4854,8 @@
           "circuit": "crisplib-microbit-v2-74hc165/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-74hc165/logo.hex": {
       "bytes": 29548,
@@ -4864,7 +4920,8 @@
           "circuit": "crisplib-microbit-v2-74hc595/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-74hc595/logo.hex": {
       "bytes": 30984,
@@ -4932,7 +4989,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-as5600-stop/logo.hex": {
       "bytes": 29628,
@@ -4999,7 +5057,8 @@
           "circuit": "crisplib-microbit-v2-as5600/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-as5600/logo.hex": {
       "bytes": 29788,
@@ -5055,7 +5114,7 @@
     },
     "crisplib-microbit-v2-at24c02/crispbasic.hex": {
       "bytes": 19252,
-      "sha256": "9a20d3df60f1fe802666a9adc8f0f9ad96a533a2283357b7a24cd9d555c07f54",
+      "sha256": "6922c7dd51e33a833d45c39f41a6ce2aee3d8f93f733d3df5d5517e375d1e271",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -5064,7 +5123,8 @@
           "circuit": "crisplib-microbit-v2-at24c02/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-at24c02/logo.hex": {
       "bytes": 34460,
@@ -5132,7 +5192,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-bh1750-stop/logo.hex": {
       "bytes": 30404,
@@ -5199,7 +5260,8 @@
           "circuit": "crisplib-microbit-v2-bh1750/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-bh1750/logo.hex": {
       "bytes": 30544,
@@ -5267,7 +5329,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-bmp280-stop/logo.hex": {
       "bytes": 30412,
@@ -5324,8 +5387,8 @@
       ]
     },
     "crisplib-microbit-v2-bmp280/crispbasic.hex": {
-      "bytes": 16156,
-      "sha256": "19697dd120110a2bfd707dc21eb7867683acf4abfa51d236c2436193024cad2f",
+      "bytes": 16120,
+      "sha256": "8315daf411fb9c7ad3423c90737ae439ed0e94f37d5eed8f3aef9669de1a83bc",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -5334,7 +5397,8 @@
           "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-bmp280/logo.hex": {
       "bytes": 30676,
@@ -5468,7 +5532,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-ds3231-stop/logo.hex": {
       "bytes": 31476,
@@ -5526,7 +5591,7 @@
     },
     "crisplib-microbit-v2-ds3231/crispbasic.hex": {
       "bytes": 19244,
-      "sha256": "e1246f2da46e5cb2604eb0a7765226cee87af36ef13a8b55cb069a24b8177531",
+      "sha256": "e6495ad74a63fcf12f99712b1edcd16fdc3a9dfda15c227fd70cffd919640769",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -5535,7 +5600,8 @@
           "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-ds3231/logo.hex": {
       "bytes": 31548,
@@ -5798,7 +5864,8 @@
           "circuit": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-gpio-peripherals/logo.hex": {
       "bytes": 46744,
@@ -5920,7 +5987,7 @@
     },
     "crisplib-microbit-v2-hd44780/crispbasic.hex": {
       "bytes": 19544,
-      "sha256": "d280e1fb6488c043f7fcdee140baf5a6e52ddb8741c2acb3457834a51bdf7a13",
+      "sha256": "760cb96456bf384c12abe9597a3099db0394e089173021126cdbd49c0456d162",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -5929,7 +5996,8 @@
           "circuit": "crisplib-microbit-v2-hd44780/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-hd44780/logo.hex": {
       "bytes": 34996,
@@ -6060,7 +6128,8 @@
           "circuit": "crisplib-microbit-v2-ina219/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-ina219/logo.hex": {
       "bytes": 33696,
@@ -6125,7 +6194,8 @@
           "circuit": "crisplib-microbit-v2-keypad/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-keypad/logo.hex": {
       "bytes": 35392,
@@ -6247,7 +6317,7 @@
     },
     "crisplib-microbit-v2-lcd20/crispbasic.hex": {
       "bytes": 19772,
-      "sha256": "832a5e49db9578e0c316ac3059eb70b64e0a36cabd93cfca1fb751c3a4f5b497",
+      "sha256": "d18d376dbed822fe2060a2c32a5c49fdfb80895e004c1299ca0c1719c07a733e",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -6256,7 +6326,8 @@
           "circuit": "crisplib-microbit-v2-lcd20/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-lcd20/logo.hex": {
       "bytes": 33324,
@@ -6321,7 +6392,8 @@
           "circuit": "crisplib-microbit-v2-max7219/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-max7219/logo.hex": {
       "bytes": 33500,
@@ -6389,7 +6461,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-mcp3008-stop/logo.hex": {
       "bytes": 29796,
@@ -6456,7 +6529,8 @@
           "circuit": "crisplib-microbit-v2-mcp3008/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-mcp3008/logo.hex": {
       "bytes": 29936,
@@ -6512,7 +6586,7 @@
     },
     "crisplib-microbit-v2-mcp4725/crispbasic.hex": {
       "bytes": 19192,
-      "sha256": "b2717dfe7307d330442f4e745fb866b8d0fc6c232da5c833127c3beda8993338",
+      "sha256": "56237e6da9815e9f46caad88b2e328da9f442a505c66b6a3864588d502e8f4dd",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -6521,7 +6595,8 @@
           "circuit": "crisplib-microbit-v2-mcp4725/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-mcp4725/logo.hex": {
       "bytes": 31168,
@@ -6586,7 +6661,8 @@
           "circuit": "crisplib-microbit-v2-mpu6050/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-mpu6050/logo.hex": {
       "bytes": 34856,
@@ -6651,7 +6727,8 @@
           "circuit": "crisplib-microbit-v2-oled-text/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-oled-text/logo.hex": {
       "bytes": 32928,
@@ -6719,7 +6796,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-pcf8574-stop/logo.hex": {
       "bytes": 31144,
@@ -6789,7 +6867,7 @@
     },
     "crisplib-microbit-v2-pcf8574/crispbasic.hex": {
       "bytes": 19172,
-      "sha256": "c0b673f3746ac2b1dbe25c305501ec67d5f7249865400302fbb2b74782f578dc",
+      "sha256": "3235f08733d759bdac6a3751f56a7da63b3912d451076321a12d286888b834e6",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -6804,7 +6882,8 @@
           "circuit": "crisplib-microbit-v2-i2c-recovery/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-pcf8574/logo.hex": {
       "bytes": 31284,
@@ -7150,7 +7229,8 @@
           "circuit": "crisplib-microbit-v2-servo/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-servo/logo.hex": {
       "bytes": 25464,
@@ -7215,7 +7295,8 @@
           "circuit": "crisplib-microbit-v2-seven-segment/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-seven-segment/logo.hex": {
       "bytes": 35752,
@@ -7280,7 +7361,8 @@
           "circuit": "crisplib-microbit-v2-sgp30/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-sgp30/logo.hex": {
       "bytes": 31496,
@@ -7345,7 +7427,8 @@
           "circuit": "crisplib-microbit-v2-sh1106-text/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-sh1106-text/logo.hex": {
       "bytes": 33140,
@@ -7410,7 +7493,8 @@
           "circuit": "crisplib-microbit-v2-shift-registers/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-shift-registers/logo.hex": {
       "bytes": 39880,
@@ -7612,7 +7696,8 @@
           "circuit": "crisplib-microbit-v2-ssd1306/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-ssd1306/logo.hex": {
       "bytes": 35788,
@@ -7677,7 +7762,8 @@
           "circuit": "crisplib-microbit-v2-tcs34725/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-tcs34725/logo.hex": {
       "bytes": 35112,
@@ -7742,7 +7828,8 @@
           "circuit": "crisplib-microbit-v2-tmp36/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-tmp36/logo.hex": {
       "bytes": 33596,
@@ -7807,7 +7894,8 @@
           "circuit": "crisplib-microbit-v2-veml7700/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-microbit-v2-devices"
     },
     "crisplib-microbit-v2-veml7700/logo.hex": {
       "bytes": 33740,
@@ -7861,7 +7949,7 @@
     },
     "crisplib-pico-74hc165/crispbasic.uf2": {
       "bytes": 32256,
-      "sha256": "861925de1af1f4bd0cb340079dd156286ab6f1ab9eed53a9287b3bd8a100052d",
+      "sha256": "4a4f51eacb5e4f73172f761a99e6733ca247e7e4c3eec0997627c88bf29c574d",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -7869,7 +7957,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-74hc165/logo.uf2": {
       "bytes": 56320,
@@ -7921,7 +8010,7 @@
     },
     "crisplib-pico-74hc595/crispbasic.uf2": {
       "bytes": 32768,
-      "sha256": "221b5c2987dd7a0d53ccb06dd5634d3edf87bddc3041b853fa211a0a0bd02fc5",
+      "sha256": "af97a01b19476a6f701b6f51fff71154b26c5f7b2cd31ca212abf0aaa37783a0",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -7929,7 +8018,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-74hc595/logo.uf2": {
       "bytes": 57344,
@@ -7992,7 +8082,8 @@
           "circuit": "crisplib-pico-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-as5600-stop/logo.uf2": {
       "bytes": 58880,
@@ -8046,7 +8137,7 @@
     },
     "crisplib-pico-as5600/crispbasic.uf2": {
       "bytes": 34816,
-      "sha256": "bac0fb1dd8afefbfefae7c047a3b41e884cbc552b593c0ea02ecb8da6e974922",
+      "sha256": "e30304330b0c23531ff48dbfdace21d3a78d78daab044fe9c7dccda5394d91c3",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -8054,7 +8145,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-as5600/logo.uf2": {
       "bytes": 58880,
@@ -8106,7 +8198,7 @@
     },
     "crisplib-pico-at24c02/crispbasic.uf2": {
       "bytes": 34816,
-      "sha256": "ecc7e7b74f016474d484e61f9f253c56bccf4aa279580c06bafad8c4e7191328",
+      "sha256": "8542ecdb73c3fecfdedfb6102bc020f9da22097bc091305366a260564e3a3d02",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -8114,7 +8206,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-at24c02/logo.uf2": {
       "bytes": 60928,
@@ -8177,7 +8270,8 @@
           "circuit": "crisplib-pico-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-bh1750-stop/logo.uf2": {
       "bytes": 59392,
@@ -8231,7 +8325,7 @@
     },
     "crisplib-pico-bh1750/crispbasic.uf2": {
       "bytes": 35328,
-      "sha256": "99c9472dc3deb7300e9a01b8503fcbbc167a5103531f127253cd3e63efa6115b",
+      "sha256": "aa5146945c7f96196ec6082b6cd437f8005dc90c2885bda184d9c99f6d819747",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -8239,7 +8333,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-bh1750/logo.uf2": {
       "bytes": 59392,
@@ -8302,7 +8397,8 @@
           "circuit": "crisplib-pico-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-bmp280-stop/logo.uf2": {
       "bytes": 60416,
@@ -8356,7 +8452,7 @@
     },
     "crisplib-pico-bmp280/crispbasic.uf2": {
       "bytes": 35328,
-      "sha256": "e751da8f86c15c661c3ed0d79cf80e81efd8c917e0f6388719443cf77a8fb874",
+      "sha256": "744c3b34b73c94b7b42b78d1de67d3e608cce028095780d35eeac1a6a536a751",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -8364,7 +8460,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-bmp280/logo.uf2": {
       "bytes": 60416,
@@ -8488,7 +8585,8 @@
           "circuit": "crisplib-pico-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-ds3231-stop/logo.uf2": {
       "bytes": 58880,
@@ -8542,7 +8640,7 @@
     },
     "crisplib-pico-ds3231/crispbasic.uf2": {
       "bytes": 34816,
-      "sha256": "e576b648448052a0dd3c69e164e894fdcd217b7201e643b6e6a331da0b013f29",
+      "sha256": "e98fb207cc147583cf12802d3557ce71138996c751f1d50eab32e2dc8483adca",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -8550,7 +8648,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-ds3231/logo.uf2": {
       "bytes": 58880,
@@ -8785,7 +8884,7 @@
     },
     "crisplib-pico-gpio-peripherals/crispbasic.uf2": {
       "bytes": 33792,
-      "sha256": "70cb469696e7318b98f83a5c2061c7fcb2bb923183d737f3d6d620f203bb7363",
+      "sha256": "55d2dbd930aa8d27949e8bb6b32fb07769ae5470bdce928cd7b59d8f9f532072",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -8793,7 +8892,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-gpio-peripherals/logo.uf2": {
       "bytes": 70656,
@@ -8906,7 +9006,7 @@
     },
     "crisplib-pico-hd44780/crispbasic.uf2": {
       "bytes": 35840,
-      "sha256": "e92b93290c145b39aded0e61139fd5e8511f6699b6040ff952949386716d2efe",
+      "sha256": "7d8a1eb01743714294e6870e83662a3ac1b8470093ab5a559e21e78d14f822cd",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -8914,7 +9014,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-hd44780/logo.uf2": {
       "bytes": 61952,
@@ -9032,7 +9133,7 @@
     },
     "crisplib-pico-ina219/crispbasic.uf2": {
       "bytes": 35328,
-      "sha256": "8ce368564c73fcdb9b437958021e2f8f4b52bb16636d1dc40ef49df0c4cd0a87",
+      "sha256": "c92f160521d253a86dd0ef748532aa5fcab84cce7be2218deaaba8670c0e2ae4",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -9040,7 +9141,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-ina219/logo.uf2": {
       "bytes": 62464,
@@ -9092,7 +9194,7 @@
     },
     "crisplib-pico-keypad/crispbasic.uf2": {
       "bytes": 32768,
-      "sha256": "98c42442ffd4e300266eaef52eb830c44a4773ca91c59fc9b5c2223350e39d47",
+      "sha256": "cb41ca467e357686f5b3b6b33d4d4c9a88cfd06480bdefa097e183efbc756608",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -9100,7 +9202,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-keypad/logo.uf2": {
       "bytes": 57344,
@@ -9212,8 +9315,8 @@
       ]
     },
     "crisplib-pico-lcd20/crispbasic.uf2": {
-      "bytes": 33792,
-      "sha256": "98446233dbe5709e8ca09709946aabcadbd3c84ef0a25f4bae8022e15df32d09",
+      "bytes": 35840,
+      "sha256": "587278d8ddf4cf7c4785db86a7371496c4b82ac2ba451e683d8ee95574e9f840",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -9221,7 +9324,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-lcd20/logo.uf2": {
       "bytes": 58368,
@@ -9273,7 +9377,7 @@
     },
     "crisplib-pico-max7219/crispbasic.uf2": {
       "bytes": 32768,
-      "sha256": "d849fd6cc924affea1ec31da7a3b3d4afa5c50dc6fae5e21652fefc686110de3",
+      "sha256": "caa7ce6e80c7e2dd0a518f019e8ef93ec192c4b9b0b8043b8fae29803bea2f97",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -9281,7 +9385,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-max7219/logo.uf2": {
       "bytes": 59392,
@@ -9344,7 +9449,8 @@
           "circuit": "crisplib-pico-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-mcp3008-stop/logo.uf2": {
       "bytes": 56832,
@@ -9398,7 +9504,7 @@
     },
     "crisplib-pico-mcp3008/crispbasic.uf2": {
       "bytes": 32768,
-      "sha256": "283f97d06307fea9b8a07457574a1a4bb39b4e20522465105900d58a9330a49c",
+      "sha256": "ee6a9279cc1f1f63a5edacf8c36949dce8fcf9eecd5cda486a6544e6c69505c3",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -9406,7 +9512,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-mcp3008/logo.uf2": {
       "bytes": 56832,
@@ -9458,7 +9565,7 @@
     },
     "crisplib-pico-mcp4725/crispbasic.uf2": {
       "bytes": 34816,
-      "sha256": "21ac6a9cf7b653dbb97f9ee10addd203a4e86753aa420e792a437a85e42aa6d0",
+      "sha256": "80bc8ce15531f350f34b2a4c3fa0f640d41ad03a40aaa41bbab6f900530b90a5",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -9466,7 +9573,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-mcp4725/logo.uf2": {
       "bytes": 58880,
@@ -9518,7 +9626,7 @@
     },
     "crisplib-pico-mpu6050/crispbasic.uf2": {
       "bytes": 35328,
-      "sha256": "7bdbb87711bf166808fd79574d622f3456830d2996c253070d2b02f2229aca4b",
+      "sha256": "33ef8a5a662fedec15cdedda79774823247a5f3af5e05f3e5ca92f360e3df594",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -9526,7 +9634,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-mpu6050/logo.uf2": {
       "bytes": 63488,
@@ -9578,7 +9687,7 @@
     },
     "crisplib-pico-oled-text/crispbasic.uf2": {
       "bytes": 38912,
-      "sha256": "58a1074bbec28e74feb253c464d657d6522851d94958dd41bd7a26177be5f6a6",
+      "sha256": "e261b0754724a4018e4ab4ffccd1bc7f322e9ea3cb6669a122f401035bb6ae35",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -9586,7 +9695,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-oled-text/logo.uf2": {
       "bytes": 63488,
@@ -9649,7 +9759,8 @@
           "circuit": "crisplib-pico-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-pcf8574-stop/logo.uf2": {
       "bytes": 58368,
@@ -9713,7 +9824,7 @@
     },
     "crisplib-pico-pcf8574/crispbasic.uf2": {
       "bytes": 34816,
-      "sha256": "99a5aabe8dbb731f42f4443bc8eb75e4b5474d60a1b9df26b4175774dddd79a0",
+      "sha256": "f5d5a859bad3661b4b0da51a762ae2f348b36e38050fd676b02920725569c4ea",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -9726,7 +9837,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-pcf8574/logo.uf2": {
       "bytes": 58880,
@@ -10042,7 +10154,7 @@
     },
     "crisplib-pico-servo/crispbasic.uf2": {
       "bytes": 32768,
-      "sha256": "78c6004b65b7c1c2381279776c5ded58406788a86fb829ca5d452927f9f733e5",
+      "sha256": "8e95b340962efb33134f14083f1560d7ea5578e67b3604b5effd904c90d7560c",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10050,7 +10162,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-servo/logo.uf2": {
       "bytes": 55808,
@@ -10102,7 +10215,7 @@
     },
     "crisplib-pico-seven-segment/crispbasic.uf2": {
       "bytes": 32768,
-      "sha256": "52e8db6d01e4d825c3302fdce98ff85997fdb1c7e74f5d181adb9ad0470a3554",
+      "sha256": "0cb4b70de0a1f01d265a50ba97b2ec7a76e19f44051deaa04e77a68ef824b28d",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10110,7 +10223,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-seven-segment/logo.uf2": {
       "bytes": 60416,
@@ -10162,7 +10276,7 @@
     },
     "crisplib-pico-sgp30/crispbasic.uf2": {
       "bytes": 35328,
-      "sha256": "e92a56ff7a2c6d4fdd5ea677b3d213dbb53fb64bc97f11903226c432b8f8b40c",
+      "sha256": "cb19b38b1d5c7a3ec425ff0d4d17995d3715b8d180239ee62a793aff62c109f3",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10170,7 +10284,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-sgp30/logo.uf2": {
       "bytes": 60928,
@@ -10222,7 +10337,7 @@
     },
     "crisplib-pico-sh1106-text/crispbasic.uf2": {
       "bytes": 38912,
-      "sha256": "a4886812ffcefacc70bcce01c48b2d9c555ea5489da1fb99890df5fa7ef41da0",
+      "sha256": "88a181555c9cba518b636a148df6b8f5aa198c4d86da2d124fda1488d252b9cb",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10230,7 +10345,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-sh1106-text/logo.uf2": {
       "bytes": 63488,
@@ -10282,7 +10398,7 @@
     },
     "crisplib-pico-shift-registers/crispbasic.uf2": {
       "bytes": 32768,
-      "sha256": "8f43c51967f5858e9fe8a8e67ac243ca0bc015e3f29eccd1aa04924aef27ee37",
+      "sha256": "b8ed97417ce29e76dee1626ffe280882da1d9528697d52453ee2b5520ae91b09",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10290,7 +10406,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-shift-registers/logo.uf2": {
       "bytes": 63488,
@@ -10474,7 +10591,7 @@
     },
     "crisplib-pico-ssd1306/crispbasic.uf2": {
       "bytes": 35328,
-      "sha256": "974af1ed9299e052e4df5ad0f5b18d7541d093c687912e78e19b9c62f65da7b8",
+      "sha256": "bb6f95985f224a6d779932cc9092c94f70357c734b1ab9d1bfbe79f0bbcd7c91",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10482,7 +10599,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-ssd1306/logo.uf2": {
       "bytes": 63488,
@@ -10534,7 +10652,7 @@
     },
     "crisplib-pico-tcs34725/crispbasic.uf2": {
       "bytes": 35328,
-      "sha256": "efcefe71141364c3627bd4bb7ef66641e6f3918f0f1a19245d07b8314c6d2853",
+      "sha256": "be36a07762e537b44425f0e7d03f37fc4d1af1245a70f82f89ac570b71cfb99d",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10542,7 +10660,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-tcs34725/logo.uf2": {
       "bytes": 63488,
@@ -10594,7 +10713,7 @@
     },
     "crisplib-pico-tmp36/crispbasic.uf2": {
       "bytes": 32768,
-      "sha256": "a940b2b9b8b7e1ef919872a41a64c3dd2d00f309c9cc692eb963b771e62c5e7c",
+      "sha256": "9218408800f619a471d0abfb2dd63f309d6747b8551eef0aaad2dc984b793b41",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10602,7 +10721,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-tmp36/logo.uf2": {
       "bytes": 58880,
@@ -10654,7 +10774,7 @@
     },
     "crisplib-pico-veml7700/crispbasic.uf2": {
       "bytes": 35328,
-      "sha256": "88612c42e62f17ea2a2cdfbadc939cae2c1f2171821469106ff99b65c6fc94f0",
+      "sha256": "c7d4ae1b327268cc626a6865363b1d51aaa21e548cd0f4b7980ace7a62126940",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10662,7 +10782,8 @@
           "board": "pico",
           "circuit": "crisplib-pico-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico-devices"
     },
     "crisplib-pico-veml7700/logo.uf2": {
       "bytes": 62464,
@@ -10716,7 +10837,7 @@
     },
     "crisplib-pico2-74hc165/crispbasic.elf": {
       "bytes": 44088,
-      "sha256": "4e88079eb53a039b9a562470402c2d5451adc972853a57506880926335d034a5",
+      "sha256": "2d49806837bd6d8d7f07e02fbc2d398651000447bc885dd625490932123a5e88",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10725,7 +10846,8 @@
           "circuit": "crisplib-pico2-74hc165/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-74hc165/logo.elf": {
       "bytes": 61240,
@@ -10781,7 +10903,7 @@
     },
     "crisplib-pico2-74hc595/crispbasic.elf": {
       "bytes": 44132,
-      "sha256": "147be0a50f040aec632f57d993ff847fda2b3f0c7884f24aee4ca66a0d24be00",
+      "sha256": "09a6e7d3733e7aa58a84ba0b04e007ec2abdc03c5cede96fcf054440122db364",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10790,7 +10912,8 @@
           "circuit": "crisplib-pico2-74hc595/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-74hc595/logo.elf": {
       "bytes": 61848,
@@ -10858,7 +10981,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-as5600-stop/logo.elf": {
       "bytes": 63164,
@@ -10916,7 +11040,7 @@
     },
     "crisplib-pico2-as5600/crispbasic.elf": {
       "bytes": 46000,
-      "sha256": "515239142868c01e0d10cef8519d5bf4bb04f80e29606f7a713ec29d79d7e9d6",
+      "sha256": "987520f5f213fd60ef2c5615fe12a6bb4dc2391812c1c2673127499faaf465a8",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10925,7 +11049,8 @@
           "circuit": "crisplib-pico2-as5600/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-as5600/logo.elf": {
       "bytes": 63196,
@@ -10981,7 +11106,7 @@
     },
     "crisplib-pico2-at24c02/crispbasic.elf": {
       "bytes": 45968,
-      "sha256": "be9d6b7740266de1abe071ca455d2e1772cc548b772a45e5e14b12ab67aecaa1",
+      "sha256": "eb4382600633f3379c65d6c869259ea40167420515691b281395352cac5ca856",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -10990,7 +11115,8 @@
           "circuit": "crisplib-pico2-at24c02/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-at24c02/logo.elf": {
       "bytes": 64204,
@@ -11058,7 +11184,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-bh1750-stop/logo.elf": {
       "bytes": 63548,
@@ -11116,7 +11243,7 @@
     },
     "crisplib-pico2-bh1750/crispbasic.elf": {
       "bytes": 46084,
-      "sha256": "e3275ba3e72b8cc6582ed1f3930c539cbd71bf1a7e37dec2fa99544b7d86415c",
+      "sha256": "71f35757e5b209f95bced06134298314773b780a2f7b791ce23adc499daa8084",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -11125,7 +11252,8 @@
           "circuit": "crisplib-pico2-bh1750/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-bh1750/logo.elf": {
       "bytes": 63612,
@@ -11193,7 +11321,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-bmp280-stop/logo.elf": {
       "bytes": 64072,
@@ -11251,7 +11380,7 @@
     },
     "crisplib-pico2-bmp280/crispbasic.elf": {
       "bytes": 46120,
-      "sha256": "474bec201b27cfde52e7527724131b6aa9d60b9cbf1dd6b657abb91539fc17f6",
+      "sha256": "cf43e981c35f229a3926440ec22cd97eb63ef1c84264c96d5efc19952c9ea452",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -11260,7 +11389,8 @@
           "circuit": "crisplib-pico2-bmp280/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-bmp280/logo.elf": {
       "bytes": 64172,
@@ -11394,7 +11524,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-ds3231-stop/logo.elf": {
       "bytes": 63132,
@@ -11452,7 +11583,7 @@
     },
     "crisplib-pico2-ds3231/crispbasic.elf": {
       "bytes": 45988,
-      "sha256": "50c8789f150656d91f441f0065822d1f3f4419cb7f8d3195bd900cb4af90b9aa",
+      "sha256": "bd3794de9bb5af21d72d11af294560852a8e1947fdc613243993e38b0a608413",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -11461,7 +11592,8 @@
           "circuit": "crisplib-pico2-ds3231/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-ds3231/logo.elf": {
       "bytes": 63156,
@@ -11715,7 +11847,7 @@
     },
     "crisplib-pico2-gpio-peripherals/crispbasic.elf": {
       "bytes": 45392,
-      "sha256": "153826cd7db2087489f2b7e747754de941c8dc5f4161d27618c61e62920f12dd",
+      "sha256": "54cfee5cfcbe8244c249b88685394ed9894cfca7af51a6e103013034c2c632e0",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -11724,7 +11856,8 @@
           "circuit": "crisplib-pico2-gpio-peripherals/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-gpio-peripherals/logo.elf": {
       "bytes": 69332,
@@ -11846,7 +11979,7 @@
     },
     "crisplib-pico2-hd44780/crispbasic.elf": {
       "bytes": 46972,
-      "sha256": "78d8eb0262e19a04d93d4042087af4d85108c5532a22bca99ea66ca46f85547d",
+      "sha256": "124e413026faed779c70121f4a1752b84449e5cd5868709d379909de3c449da3",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -11855,7 +11988,8 @@
           "circuit": "crisplib-pico2-hd44780/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-hd44780/logo.elf": {
       "bytes": 65416,
@@ -11977,7 +12111,7 @@
     },
     "crisplib-pico2-ina219/crispbasic.elf": {
       "bytes": 46248,
-      "sha256": "702aea5f9b4734812efd9dfe888684e83cb83d75fb50ee540ed7ecedfb1ec4fd",
+      "sha256": "b16908571a0fa25a861b462a303a754c9d7001dfb9f6525499acf56be02f7ae6",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -11986,7 +12120,8 @@
           "circuit": "crisplib-pico2-ina219/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-ina219/logo.elf": {
       "bytes": 65228,
@@ -12042,7 +12177,7 @@
     },
     "crisplib-pico2-keypad/crispbasic.elf": {
       "bytes": 44188,
-      "sha256": "fd91a8bf1d6c7f8d6db41614c2344eb05cf662f0dadb097025f8a2a939481417",
+      "sha256": "65ff05c431698e911998ca5bfc6497ae1c3a8feea9e194d3319f4c07d02e774a",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -12051,7 +12186,8 @@
           "circuit": "crisplib-pico2-keypad/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-keypad/logo.elf": {
       "bytes": 61912,
@@ -12173,7 +12309,7 @@
     },
     "crisplib-pico2-lcd20/crispbasic.elf": {
       "bytes": 47144,
-      "sha256": "dd57d78866e872b600cb7ecd8a572088f32c279544048a34ae43a21de99bb63d",
+      "sha256": "4768d1e48f8fa1342775a160947ab0dd420695ab40b6b35a3ac2ac8d14b021e8",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -12182,7 +12318,8 @@
           "circuit": "crisplib-pico2-lcd20/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-lcd20/logo.elf": {
       "bytes": 64828,
@@ -12238,7 +12375,7 @@
     },
     "crisplib-pico2-max7219/crispbasic.elf": {
       "bytes": 44324,
-      "sha256": "b9b13ab5dbbeda85ee18cf6a8b44648f4c2f09ef3d4ad7472ba7f06329612bc8",
+      "sha256": "e2cb1071079b700108189f22c12079429d33a57e455665fceac2cd500defb6b6",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -12247,7 +12384,8 @@
           "circuit": "crisplib-pico2-max7219/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-max7219/logo.elf": {
       "bytes": 62948,
@@ -12315,7 +12453,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-mcp3008-stop/logo.elf": {
       "bytes": 61496,
@@ -12373,7 +12512,7 @@
     },
     "crisplib-pico2-mcp3008/crispbasic.elf": {
       "bytes": 44276,
-      "sha256": "263e58506b3c3fc804d295e4c4211ef0586ed9f34910778e1adbd1adf96c5a56",
+      "sha256": "4a3f0cfa6105b153bbd32f25aa76ab1c1e9829c11d3cb1f4472f237019734c3a",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -12382,7 +12521,8 @@
           "circuit": "crisplib-pico2-mcp3008/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-mcp3008/logo.elf": {
       "bytes": 61544,
@@ -12438,7 +12578,7 @@
     },
     "crisplib-pico2-mcp4725/crispbasic.elf": {
       "bytes": 45920,
-      "sha256": "bec9090307cd7a40f48108a28732d401065f18696ed814214485c9cff1145b59",
+      "sha256": "175c71d460bfbf9c2b20e1f923aa8aec61f1219692dc5aeb96abebc846b4a673",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -12447,7 +12587,8 @@
           "circuit": "crisplib-pico2-mcp4725/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-mcp4725/logo.elf": {
       "bytes": 63004,
@@ -12503,7 +12644,7 @@
     },
     "crisplib-pico2-mpu6050/crispbasic.elf": {
       "bytes": 46476,
-      "sha256": "14a185f461fd86be0ef2fb2d64cc6e6e31b6ffd62f15d619bc30db6f868451b5",
+      "sha256": "e4558a06fb50fca137320d4769abf9828c007f7a4365477d7bb34668cb11ca9b",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -12512,7 +12653,8 @@
           "circuit": "crisplib-pico2-mpu6050/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-mpu6050/logo.elf": {
       "bytes": 65620,
@@ -12568,7 +12710,7 @@
     },
     "crisplib-pico2-oled-text/crispbasic.elf": {
       "bytes": 49428,
-      "sha256": "57884b86eb5f47b3f2a24e1729c9b9da493d492cc7e0a7c1c20c5c9e0fb1e5cf",
+      "sha256": "2c1c7ef20b48d1f7d1c9db34299ffe1a3c34589c97d953b7b349b11a1064bd3e",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -12577,7 +12719,8 @@
           "circuit": "crisplib-pico2-oled-text/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-oled-text/logo.elf": {
       "bytes": 66856,
@@ -12645,7 +12788,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-pcf8574-stop/logo.elf": {
       "bytes": 62980,
@@ -12715,7 +12859,7 @@
     },
     "crisplib-pico2-pcf8574/crispbasic.elf": {
       "bytes": 45928,
-      "sha256": "7d7ed1ee63e479cd70a2c00f0b3fa7087e83c7130f77857f0dee677d40af379b",
+      "sha256": "1aee0f05c6c55804ed95f91bb7c7cef504ca30ce46f5cf0a4b18d8cb3165da82",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -12730,7 +12874,8 @@
           "circuit": "crisplib-pico2-i2c-recovery/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-pcf8574/logo.elf": {
       "bytes": 63012,
@@ -13067,7 +13212,7 @@
     },
     "crisplib-pico2-servo/crispbasic.elf": {
       "bytes": 44124,
-      "sha256": "60b7ed58eea3b381ca0be1085c023141cbeabd52ddbcc521546ce9e38ee4673e",
+      "sha256": "79aa68a16e39a82a01893b3db6b836596744b89779ff68b45428e7a668f38c81",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -13076,7 +13221,8 @@
           "circuit": "crisplib-pico2-servo/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-servo/logo.elf": {
       "bytes": 61144,
@@ -13132,7 +13278,7 @@
     },
     "crisplib-pico2-seven-segment/crispbasic.elf": {
       "bytes": 44312,
-      "sha256": "41378a263db34c1eb496fab7cfac589487d1652c15e806ab25eaf9fe925159cf",
+      "sha256": "e620037fd7cc7b3bc9e90a5703bf1ecbdeb725dc7faf9cbf4f0030fec40a1016",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -13141,7 +13287,8 @@
           "circuit": "crisplib-pico2-seven-segment/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-seven-segment/logo.elf": {
       "bytes": 63644,
@@ -13197,7 +13344,7 @@
     },
     "crisplib-pico2-sgp30/crispbasic.elf": {
       "bytes": 46240,
-      "sha256": "dea9564ce182b183b1920eaafa3cecae69c686a8291fae780bad14830d9df576",
+      "sha256": "dd1b6bc64936cf8b21433adcd8d0eee905e917ce51880e0b381fa99053dc840a",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -13206,7 +13353,8 @@
           "circuit": "crisplib-pico2-sgp30/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-sgp30/logo.elf": {
       "bytes": 64468,
@@ -13262,7 +13410,7 @@
     },
     "crisplib-pico2-sh1106-text/crispbasic.elf": {
       "bytes": 49424,
-      "sha256": "f1f45186b8c8971fb9745129d83666b16e86826721d535cdf4c2d3772e623fac",
+      "sha256": "b666712036e6174c0dfbb7ee4a0dfbe0dcb9cf475f252cab8d13729fd10aa61d",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -13271,7 +13419,8 @@
           "circuit": "crisplib-pico2-sh1106-text/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-sh1106-text/logo.elf": {
       "bytes": 66912,
@@ -13327,7 +13476,7 @@
     },
     "crisplib-pico2-shift-registers/crispbasic.elf": {
       "bytes": 44496,
-      "sha256": "d0e7a9e2a9cd9f9da3f34449642b498dc3a668064090170d21835474268cffb4",
+      "sha256": "7d904bdddaa6bc94b599ca50886d673aa05b9640306b88f5324c1dfd4d11caaa",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -13336,7 +13485,8 @@
           "circuit": "crisplib-pico2-shift-registers/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-shift-registers/logo.elf": {
       "bytes": 65104,
@@ -13529,7 +13679,7 @@
     },
     "crisplib-pico2-ssd1306/crispbasic.elf": {
       "bytes": 46076,
-      "sha256": "b7a62d6b1f7e73afa3fab6481457bccfe1d6cad8ad1e915f8659bfb18290df84",
+      "sha256": "e5bc0702d917330c2cf22b9d566db1060e4e1fd2338b4556a3831dcc1537cfe5",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -13538,7 +13688,8 @@
           "circuit": "crisplib-pico2-ssd1306/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-ssd1306/logo.elf": {
       "bytes": 65492,
@@ -13594,7 +13745,7 @@
     },
     "crisplib-pico2-tcs34725/crispbasic.elf": {
       "bytes": 46320,
-      "sha256": "30ff7728709817903cbb43851a54b2008880e3bdf4a169409fc059b86a67ace9",
+      "sha256": "2d49cf95cfab4717ec60dd13001951653337ee6b4d5603425467cba3d6eed5ff",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -13603,7 +13754,8 @@
           "circuit": "crisplib-pico2-tcs34725/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-tcs34725/logo.elf": {
       "bytes": 65740,
@@ -13659,7 +13811,7 @@
     },
     "crisplib-pico2-tmp36/crispbasic.elf": {
       "bytes": 44292,
-      "sha256": "fc8771c20d72e52ecc305f034d450b4893e5ff1e9f046081f03ebf18b0a7078e",
+      "sha256": "2c9569eb980b3cef56c87f2847538b81a3dbd1c6e1f90af56bae1aa358080cfd",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -13668,7 +13820,8 @@
           "circuit": "crisplib-pico2-tmp36/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-tmp36/logo.elf": {
       "bytes": 62836,
@@ -13724,7 +13877,7 @@
     },
     "crisplib-pico2-veml7700/crispbasic.elf": {
       "bytes": 46260,
-      "sha256": "c38593d294ef46d986b2a050302020982f5e5c96245b8141e65a4cb15fc974b6",
+      "sha256": "97cdde135726ed75e4e8acef90d388390ec2bb5ed18471c794033ab54318b82b",
       "consumer": "CrispBASIC",
       "routes": [
         {
@@ -13733,7 +13886,8 @@
           "circuit": "crisplib-pico2-veml7700/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "crispbasic-73240a9-pico2-devices"
     },
     "crisplib-pico2-veml7700/logo.elf": {
       "bytes": 65244,

@@ -3669,3 +3669,44 @@ node scripts/verify-crisplib-gpio-motor-firmware.mjs /tmp/pico2/crispbasic.elf p
 node scripts/verify-crisplib-microbit-standalone-gpio.mjs button-led /tmp/microbit/crispbasic/button-led.hex
 node scripts/verify-crisplib-spi-sensors-firmware.mjs /tmp/microbit/crispbasic/spi-sensors.hex microbit-v2 --cold-boot
 ```
+
+## Complete CrispBASIC device rebuilds for Pico and micro:bit
+
+The remaining standalone firmware uses CrispLib `0aa7002`, the installed
+CrispBASIC compiler `73240a9`, and ARM GCC 13.2.1. The two Pico targets
+use Pico SDK `a1438df` and picotool 2.2.0. All 29 locked compiler files
+matched. The Pico builds reused CMake build folders by board and build
+options. Both folders reproduced the previous qualified PWM image byte
+for byte before compiling the device batch. Thirty-eight images
+reproduced the existing bytes. Sixty-one changed and were replaced
+after replay. The recorded micro:bit Intel HEX files use LF line
+endings. All 33 decoded to the same machine bytes as the compiler
+output. [Build records](../scripts/data/crisplib-native-builds.json)
+
+| Board | Added image records | Gallery routes replayed |
+| --- | ---: | ---: |
+| Pico RP2040 | 33 | 34 |
+| Pico 2 RP2350 | 33 | 34 |
+| micro:bit V2 nRF52833 | 33 | 34 |
+
+The simulator checks cover shift-register input and output, seven-segment
+display, keypad, TMP36, LCD and OLED text, servo, and standalone SPI and
+I²C devices. Each device used its own gallery schematic. The replays
+check the device output and include selected disconnected-signal and
+wrong-input cases. Six additional Stop cards per board checked that the
+simulator released the active output and restarted the same circuit.
+The PCF8574 image on each board also ran its separate recovery
+schematic with SCL and SDA held, then released.
+
+The gallery now carries build records for all 46 native CrispBASIC
+images on each of the three boards, covering 141 board-and-example
+routes. The runs used bw-board `fd54331`, bw-circuit-ui `dc30669`,
+rp2040js 1.3.3 on Pico, and LabWired `2edfa4d6` on Pico 2 and
+micro:bit V2.
+
+```sh
+node scripts/verify-crisplib-gpio-devices.mjs pico 74hc165 /tmp/pico/crispbasic.uf2
+node scripts/verify-crisplib-pico-spi-devices.mjs max7219 /tmp/pico2/crispbasic.elf
+node scripts/verify-crisplib-native-stop.mjs microbit bmp280 crispbasic /tmp/microbit/crispbasic/bmp280.hex
+node scripts/verify-crisplib-i2c-recovery.mjs microbit crispbasic /tmp/microbit/crispbasic/pcf8574.hex
+```
