@@ -413,6 +413,15 @@ retired instruction and REP iteration counts from each WASM batch.
 Acceleration stays available past the former 32-bit cycle cutoff.
 [Portable 386 long-running cycle accounting and measurements](https://github.com/CrispStrobe/bw-board/blob/de22e514a6c1a104cfaa6a0fb604bfc62cdd133f/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.35.1 retains newer PS/2 mouse motion and button events when
+the guest refuses a sample already in flight.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/00ca6c7205f3c9926b3d758b79e11cfacde8a722/packages/pc-emulator/README.md#browser-player)
+
+Version 0.35.2 retries PS/2 pointer packets when the guest's keyboard
+controller queue is temporarily full. A quick click keeps its press
+and release in order.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/7d2a257333872516e78b3c255ba837d5be66e96b/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
