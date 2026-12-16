@@ -16,6 +16,7 @@ export const EM_LIMITS = Object.freeze({
   maximumInstructions: 1e12,
   breakpoints: 64,
   breakpointFileBytes: 240,
+  frameLocalBytes: 64,
 });
 
 const STEP_MODES = Object.freeze({into: 'i', over: 'o', out: 'u'});
@@ -59,7 +60,21 @@ function normalizeBreakpoint(point) {
   return {file, line};
 }
 
-/* {after, breakpoints, step, frame}: stop at the first line event (one
+function normalizeFrameLocals(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      !Object.hasOwn(value, 'offset') || !Object.hasOwn(value, 'length') ||
+      Object.keys(value).some(key => key !== 'offset' && key !== 'length')) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop.locals must be an {offset, length} pair');
+  }
+  const {offset, length} = value;
+  integer(length, EM_LIMITS.frameLocalBytes, 'lineStop.locals.length');
+  if (!Number.isSafeInteger(offset) || offset < -0xffffffff || offset > -length) {
+    throw failure('RangeError', 'INVALID_REQUEST', 'lineStop.locals requires a negative offset and a span below the frame base');
+  }
+  return {offset, length};
+}
+
+/* {after, breakpoints, step, frame, locals}: stop at the first line event (one
  * executed LIN or LNI; an immediate repeat of the same line is not a new
  * event) after `after` events that is a breakpoint line or
  * satisfies the step: into any frame, over the same or an outer frame, out of
@@ -70,7 +85,7 @@ function lineStopOptions(value) {
     throw failure('TypeError', 'INVALID_REQUEST', 'lineStop must be an object');
   }
   for (const key of Object.keys(value)) {
-    if (!['after', 'breakpoints', 'step', 'frame'].includes(key)) {
+    if (!['after', 'breakpoints', 'step', 'frame', 'locals'].includes(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported lineStop option: ${key}`);
     }
   }
@@ -96,17 +111,19 @@ function lineStopOptions(value) {
   }
   const points = [];
   for (let i = 0; i < breakpoints.length; i++) points.push(normalizeBreakpoint(breakpoints[i]));
-  return {after, breakpoints: points, step, frame};
+  const locals = value.locals === undefined ? null : normalizeFrameLocals(value.locals);
+  return {after, breakpoints: points, step, frame, locals};
 }
 
 /** em_int options for a normalized lineStop. */
 export function lineStopArguments(lineStop) {
   if (!lineStop) return [];
-  const {after, breakpoints, step, frame} = lineStop;
+  const {after, breakpoints, step, frame, locals} = lineStop;
   const points = breakpoints.map(point =>
     typeof point === 'number' ? '-B' + point : `-B${point.line}:${point.file}`);
   return ['-E' + after, ...new Set(points),
-    ...(step ? ['-S' + STEP_MODES[step] + (frame ?? '')] : [])];
+    ...(step ? ['-S' + STEP_MODES[step] + (frame ?? '')] : []),
+    ...(locals ? [`-V${-locals.offset}:${locals.length}`] : [])];
 }
 
 function deadline(value) {
@@ -204,9 +221,15 @@ function normalize(request) {
  * instructions have run), interpreter failures and cancellation are errors. Error
  * stdout/stderr, when present, are Uint8Array values like result streams.
  */
-export function createEmRunner({baseURL = new URL('./', import.meta.url), timeoutMs = EM_LIMITS.defaultTimeoutMs} = {}) {
+export function createEmRunner({
+  baseURL = new URL('./', import.meta.url), timeoutMs = EM_LIMITS.defaultTimeoutMs, expectedManifestSha256,
+} = {}) {
   const packageURL = new URL(baseURL, import.meta.url);
   deadline(timeoutMs);
+  if (expectedManifestSha256 !== undefined && (typeof expectedManifestSha256 !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(expectedManifestSha256))) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'expectedManifestSha256 must be a lowercase SHA-256 digest');
+  }
   let active = null;
   let disposed = false;
   return {
@@ -278,7 +301,8 @@ export function createEmRunner({baseURL = new URL('./', import.meta.url), timeou
               });
             }
             if (settled) { void worker.terminate(); return; }
-            worker.postMessage({type: 'run', request: normalized, baseURL: packageURL.href, streamStdout: Boolean(onStdout)});
+            worker.postMessage({type: 'run', request: {...normalized, expectedManifestSha256},
+              baseURL: packageURL.href, streamStdout: Boolean(onStdout)});
           } catch (error) { finish(failure('Error', 'WORKER_ERROR', error.message)); }
         };
         void start();

@@ -1,29 +1,33 @@
 /* Internal isolated worker host for ACK's full checked EM interpreter. */
-import {EM_FILE_NAME, EM_LIMITS, lineStopArguments} from './em.mjs';
+import {EM_FILE_NAME, EM_LIMITS, EM_LOAD_IMAGE_VERSION, lineStopArguments} from './em.mjs';
 import {assetURL, loadFactory, readBytes, sha256, verifiedAsset} from './cpm-runtime.mjs';
 
 const INTERPRETER = '/ack/lib/ack/em_int';
 const IMAGE = 'program.out';
+const STANDALONE_KIND = 'ack-full-em-runner-wasm';
 
 function failure(code, message, details = {}) {
   return Object.assign(new Error(message), {name: 'EmHostError', code}, details);
 }
 
-function snapshotFiles(FS) {
-  const files = Object.create(null);
-  let total = 0;
+export function snapshotFiles(FS) {
   const names = FS.readdir('/work').filter(name => name !== '.' && name !== '..' && name !== IMAGE).sort();
-  if (names.length > EM_LIMITS.files + 1) throw failure('FILE_LIMIT', 'EM working directory exceeds 128 files');
+  if (names.length - Number(names.includes('int.mess')) > EM_LIMITS.files) {
+    throw failure('FILE_LIMIT', 'EM working directory exceeds 128 files');
+  }
+  // Validate the entire inventory before copying file data out of guest storage.
+  let total = 0;
   for (const name of names) {
-    const path = '/work/' + name;
-    if (!FS.isFile(FS.stat(path).mode)) throw failure('FILE_PATH', 'EM program created a non-regular file');
     if (!EM_FILE_NAME.test(name)) throw failure('FILE_PATH', 'EM program created an unsupported filename');
-    files[name] = FS.readFile(path);
-    total += files[name].length;
-    if (total > EM_LIMITS.fileBytes + EM_LIMITS.maximumOutputBytes) {
+    const {mode, size} = FS.lstat('/work/' + name);
+    if (!FS.isFile(mode)) throw failure('FILE_PATH', 'EM program created a non-regular file');
+    if (!Number.isSafeInteger(size) || size < 0 || size > EM_LIMITS.fileBytes + EM_LIMITS.maximumOutputBytes - total) {
       throw failure('FILE_LIMIT', 'EM working directory exceeds its storage limit');
     }
+    total += size;
   }
+  const files = Object.create(null);
+  for (const name of names) files[name] = FS.readFile('/work/' + name);
   return files;
 }
 
@@ -33,6 +37,10 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
   const started = performance.now();
   const baseURL = new URL(base);
   const manifestBytes = await readBytes(new URL('manifest.json', baseURL));
+  const manifestSha256 = await sha256(manifestBytes);
+  if (request.expectedManifestSha256 !== undefined && manifestSha256 !== request.expectedManifestSha256) {
+    throw failure('PACKAGE_MISMATCH', 'The EM runner manifest does not match the requested SHA-256');
+  }
   let manifest;
   try { manifest = JSON.parse(new TextDecoder().decode(manifestBytes)); }
   catch { throw failure('PACKAGE_ERROR', 'Invalid runner package manifest'); }
@@ -40,11 +48,20 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
   if (manifest?.schemaVersion !== 1 || !stage || !Array.isArray(manifest.files)) {
     throw failure('PACKAGE_ERROR', 'Package does not provide the full EM interpreter');
   }
+  if (manifest.kind !== undefined || Object.hasOwn(manifest, 'parentManifestSha256') ||
+      Object.hasOwn(manifest, 'parentArchiveSha256')) {
+    const profile = manifest.runner;
+    if (manifest.kind !== STANDALONE_KIND || profile?.runtimeVersion !== 1 ||
+        profile.apiVersion !== 1 || profile.profileVersion !== 1 ||
+        profile.imageVersion !== EM_LOAD_IMAGE_VERSION || !Array.isArray(profile.models) ||
+        !profile.models.includes(request.model)) {
+      throw failure('UNSUPPORTED_RUNNER_PROFILE', 'The standalone EM runner does not declare a compatible profile');
+    }
+  }
   onProgress({event: 'loading', stage: 'em_int'});
-  const [moduleBytes, wasmBinary, manifestSha256] = await Promise.all([
+  const [moduleBytes, wasmBinary] = await Promise.all([
     verifiedAsset(stage.module, manifest, baseURL),
     verifiedAsset(stage.wasm, manifest, baseURL),
-    sha256(manifestBytes),
   ]);
   const factory = await loadFactory(moduleBytes);
   const stdout = [];
@@ -113,7 +130,8 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
     // Called by em_int itself (never by the guest) at a requested -E/-B/-S stop.
     onLineStop(stop) {
       lineStop = {events: stop.events, instructionsExecuted: stop.instructionsExecuted, line: stop.line,
-        file: stop.file, frame: stop.frame, nextPC: stop.nextPC};
+        file: stop.file, frame: stop.frame, nextPC: stop.nextPC,
+        ...(stop.locals ? {locals: stop.locals} : {})};
     },
     preRun: [instance => {
       // Do not expose host environment values to the guest program.
@@ -122,6 +140,9 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
     }],
   });
   if (!initialized) throw failure('PACKAGE_ERROR', 'EM interpreter did not initialize');
+  if (request.lineStop?.locals && module._em_frame_local_inspection?.() !== 1) {
+    throw failure('UNSUPPORTED_OPTION', 'The EM interpreter does not support frame local inspection');
+  }
   module.FS.mkdir('/work');
   module.FS.chdir('/work');
   module.FS.writeFile('/work/' + IMAGE, request.artifact);

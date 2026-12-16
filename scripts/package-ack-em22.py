@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-REVISION = "919090f403c49f2df89ef40c3eafe16fbccf7ced"
+REVISION = "9d377c85326fb50e0194d81d3a62c42b79a94cb2"
 REPOSITORY = "https://github.com/CrispStrobe/ack"
 ROOT = Path(__file__).resolve().parent
 PATCH = ROOT / "patches/ack-em22-console.patch"
@@ -35,7 +35,7 @@ def build(checkout, output):
             subprocess.run(["tar", "-xf", "-"], stdin=archive.stdout, cwd=work, check=True)
             if archive.wait():
                 raise RuntimeError("Could not extract the pinned ACK source.")
-        subprocess.run(["git", "apply", "--unidiff-zero", str(PATCH)], cwd=work, check=True)
+        subprocess.run(["git", "apply", str(PATCH)], cwd=work, check=True)
         makefile = work / "Makefile"
         makefile.write_text(makefile.read_text().replace("PLATS = all\n", "PLATS = em22\n", 1))
         subprocess.run(["gmake", "OBJ=.obj", "NINJA=ninja -j3", "+em-interpreter"], cwd=work, check=True)

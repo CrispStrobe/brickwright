@@ -1,27 +1,54 @@
 diff --git a/util/int/do_comp.c b/util/int/do_comp.c
-index 2042b4bba..dc9ec0543 100644
+index b4855ab..e1db418 100644
 --- a/util/int/do_comp.c
 +++ b/util/int/do_comp.c
-@@ -6,0 +7,2 @@
+@@ -4,6 +4,8 @@
+ 
+ /* $Id$ */
+ 
 +#include <stdio.h>
 +
-@@ -10,0 +13 @@
+ #include "em_abs.h"
+ #include "logging.h"
+ #include "nofloat.h"
+@@ -16,6 +18,7 @@
+ #include "text.h"
+ #include "fra.h"
+ #include "stack.h"
 +#include "io.h"
-@@ -40,0 +44,6 @@ void DoCMF(size l)
+ #include "switch.h"
+ 
+ static void compare_obj(size);
+@@ -55,6 +58,12 @@ void DoCMF(size l)
+ #ifndef NOFLOAT
+ 	double t = fpop(arg_wf(l));
+ 	double s = fpop(l);
 +	if (t != t || s != s)
 +	{
 +		fprintf(stderr, "ACK EM console does not support unordered floating-point comparison.\n");
 +		close_down(1);
 +		return;
 +	}
+ 
+ 	LOG(("@T6 DoCMF(%ld)", l));
+ 	spoilFRA();
 diff --git a/util/int/moncalls.c b/util/int/moncalls.c
-index 0f9efc229..a800c63ac 100644
+index 1002550..1b3f655 100644
 --- a/util/int/moncalls.c
 +++ b/util/int/moncalls.c
-@@ -30 +30 @@ extern int fd_limit; /* from io.c */
+@@ -27,7 +27,7 @@
+ extern int running; /* from main.c */
+ extern int fd_limit; /* from io.c */
+ 
 -#define good_fd(fd) (fd >= 0 && fd < fd_limit ? 1 : (errno = EBADF, 0))
 +#define good_fd(fd) (fd >= 0 && fd <= 2 ? 1 : (errno = EBADF, 0))
-@@ -196 +196,20 @@ void moncall(void)
+ 
+ #ifdef BSD_X /* from system.h */
+ #include <sys/timeb.h>
+@@ -220,7 +220,26 @@ void moncall(void)
+ 	ptr addr;
+ 	int rc;
+ 
 -	switch (pop_int())
 +	int monitor = pop_int();
 +	switch (monitor)
@@ -43,3 +70,6 @@ index 0f9efc229..a800c63ac 100644
 +	}
 +
 +	switch (monitor)
+ 	{
+ 
+ 		case 1: /* Exit */

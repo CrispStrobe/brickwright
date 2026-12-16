@@ -43,9 +43,9 @@ function canonicalFilesystemEntries(entries) {
 
 // Web Crypto is unavailable on ordinary HTTP LAN origins. Compilation has
 // always supported those hosts, so descriptor integrity cannot depend on a
-// secure context. This bounded-byte SHA-256 fallback hashes public descriptors;
-// it supplies the same digest, without adding a network or package dependency.
-function descriptorSha256Fallback(bytes) {
+// secure context. This SHA-256 fallback also checks the bounded MINIX runtime
+// archive without adding a network or package dependency.
+function sha256Fallback(bytes) {
   const constants = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -91,6 +91,9 @@ function descriptorSha256Fallback(bytes) {
   return [...state].map(value => value.toString(16).padStart(8, '0')).join('');
 }
 
+const MINIX_SOFT_FLOAT_ARCHIVE = '/ack/share/ack/minix68k/libem-softfloat.a';
+const MINIX_SOFT_FLOAT_PROFILE = 'm68000-soft-float-v1';
+
 /** Validate actual source-bound descriptor payloads before installing them. */
 export async function verifyDataModelFiles(filesystem, model) {
   if (filesystem?.schemaVersion !== 1) throw manifestError('Unsupported compiler filesystem bundle');
@@ -108,7 +111,7 @@ export async function verifyDataModelFiles(filesystem, model) {
     const hex = globalThis.crypto?.subtle
       ? [...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes))]
         .map(byte => byte.toString(16).padStart(2, '0')).join('')
-      : descriptorSha256Fallback(bytes);
+      : sha256Fallback(bytes);
     if (hex !== model[field].sha256) throw manifestError('Declared data model descriptor bytes differ from metadata');
   }
 }
@@ -117,7 +120,7 @@ export async function verifyDataModelFiles(filesystem, model) {
 function dataModelContract(model, target, inventory) {
   const invalid = () => { throw manifestError('Invalid declared data model: ' + target); };
   const architectures = ['em22', 'em24', 'em44', 'i386', 'i51', 'i80', 'i86',
-    'm68020', 'm68k2', 'm68k4', 'mips', 'pdp', 'powerpc', 'vc4'];
+    'm68020', 'm68k2', 'm68k4', 'mips', 'mos6500', 'pdp', 'powerpc', 'vc4', 'z80'];
   const typeWidths = {short: [2], int: [2, 4], long: [4], longLong: [8], pointer: [2, 4],
     float: [4], double: [4, 8], longDouble: [4, 8]};
   if (!exactKeys(model, ['schemaVersion', 'profile', 'architecture', 'em', 'c', 'descriptor', 'frontend']) ||
@@ -221,21 +224,41 @@ export function compilerCapabilities(manifest) {
       throw manifestError('Invalid compiler target details: ' + target);
     }
     const hasPascalProfile = Object.hasOwn(detail, 'pascalConsoleProfile');
+    const pascalExecution = detail.runner === 'em' && detail.extension === '.out' &&
+      detail.optimization.includes(1) && detail.languages.includes('pascal') &&
+      ['/ack/lib/ack/em_pc', '/ack/lib/ack/em_opt', '/ack/lib/ack/em_ass'].every(path =>
+        detail.stages.includes(path));
     if (hasPascalProfile && (detail.pascalConsoleProfile !== 'classical-console-v1' ||
-        target !== 'em44' || detail.runner !== 'em' || detail.extension !== '.out' ||
-        !detail.optimization.includes(1) || !detail.stages.includes('/ack/lib/ack/em_opt') ||
-        !detail.languages.includes('pascal') || !detail.stages.includes('/ack/lib/ack/em_pc') ||
-        !detail.stages.includes('/ack/lib/ack/em_ass'))) {
+        target !== 'em44' || !pascalExecution)) {
       throw manifestError('Invalid Pascal console profile for ' + target);
     }
+    if (Object.hasOwn(detail, 'dataModel') !== hasDataModels) {
+      throw manifestError('Compiler package omits or mixes declared data models');
+    }
+    const dataModel = hasDataModels ? dataModelContract(detail.dataModel, target, manifest.filesystemInventory) : null;
+    const cpmPascalExecution = target === 'cpm' && detail.runner === 'cpm' && detail.extension === '.com' &&
+      detail.optimization.includes(1) && detail.languages.includes('pascal') &&
+      dataModel?.architecture === 'i80' && dataModel.em.wordBytes === 2 && dataModel.em.pointerBytes === 2 &&
+      ['/ack/lib/ack/em_pc', '/ack/lib/ack/em_opt', '/ack/lib/ack/cpm/ncg', '/ack/lib/ack/cpm/as',
+        '/ack/lib/ack/em_led', '/ack/bin/aslod'].every(path => detail.stages.includes(path));
     const hasProvider = Object.hasOwn(detail, 'pascalCProviderVersion');
-    if (hasProvider && (detail.pascalCProviderVersion !== 1 || !hasPascalProfile ||
+    if (hasProvider && (detail.pascalCProviderVersion !== 1 ||
+        !(cpmPascalExecution || (pascalExecution && (target === 'em22' || hasPascalProfile))) ||
         !detail.languages.includes('c') || !detail.stages.includes('/ack/lib/ack/cpp.ansi') ||
         !detail.stages.includes('/ack/lib/ack/em_cemcom.ansi'))) {
       throw manifestError('Invalid Pascal C provider declaration for ' + target);
     }
-    if (Object.hasOwn(detail, 'dataModel') !== hasDataModels) {
-      throw manifestError('Compiler package omits or mixes declared data models');
+    const hasAlgolRuntime = Object.hasOwn(detail, 'algolRuntimeProfile');
+    if (hasAlgolRuntime && (target !== 'minix68k' ||
+        detail.algolRuntimeProfile !== MINIX_SOFT_FLOAT_PROFILE ||
+        !detail.languages.includes('algol68') ||
+        !['/ack/lib/ack/em_a68s24', '/ack/lib/ack/em_led', '/ack/lib/ack/minix68k/cv']
+          .every(path => detail.stages.includes(path)) ||
+        !Array.isArray(manifest.filesystemInventory) ||
+        !manifest.filesystemInventory.some(entry => entry?.path === MINIX_SOFT_FLOAT_ARCHIVE &&
+          Number.isSafeInteger(entry.bytes) && entry.bytes > 0 &&
+          typeof entry.sha256 === 'string' && /^[a-f0-9]{64}$/.test(entry.sha256)))) {
+      throw manifestError('Invalid Algol runtime profile for ' + target);
     }
     targetDetails[target] = {
       label: detail.label, languages: [...detail.languages], extension: detail.extension,
@@ -243,8 +266,9 @@ export function compilerCapabilities(manifest) {
       runner: detail.runner, stages: [...detail.stages],
       ...(hasProvider ? {pascalCProviderVersion: 1} : {}),
       ...(hasPascalProfile ? {pascalConsoleProfile: detail.pascalConsoleProfile} : {}),
+      ...(hasAlgolRuntime ? {algolRuntimeProfile: MINIX_SOFT_FLOAT_PROFILE} : {}),
       note: detail.note ?? '', languageProfiles: {...(detail.languageProfiles ?? {})},
-      ...(hasDataModels ? {dataModel: dataModelContract(detail.dataModel, target, manifest.filesystemInventory)} : {}),
+      ...(dataModel ? {dataModel} : {}),
     };
   }
   const defaultTarget = caps.defaultTarget ?? (caps.targets.includes('cpm') ? 'cpm' : caps.targets[0]);
@@ -454,6 +478,18 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     readJSON(assetURL(manifest.filesystem, baseURL)),
   ]);
   await verifyDataModelFiles(filesystem, detail.dataModel);
+  const minixSoftFloat = request.language === 'algol68' &&
+    detail.algolRuntimeProfile === MINIX_SOFT_FLOAT_PROFILE;
+  if (minixSoftFloat) {
+    const archived = filesystem.files.find(entry => entry.path === MINIX_SOFT_FLOAT_ARCHIVE);
+    const expected = manifest.filesystemInventory.find(entry => entry.path === MINIX_SOFT_FLOAT_ARCHIVE);
+    let bytes;
+    try { if (typeof archived?.data === 'string') bytes = decodeBase64(archived.data); }
+    catch { throw manifestError('Invalid MINIX68K software floating-point archive encoding'); }
+    if (!bytes || bytes.byteLength !== expected.bytes || sha256Fallback(bytes) !== expected.sha256) {
+      throw manifestError('MINIX68K software floating-point archive differs from the manifest');
+    }
+  }
   const executables = new Map(stagePairs);
   const stdout = [];
   const stderr = [];
@@ -551,6 +587,7 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     // External EM names its runtime explicitly: ACK otherwise selects startup
     // code and libraries only from a source-language suffix.
     exitCode = runMain(driver, ['-m' + target, '-O' + request.optimize,
+      ...(minixSoftFloat ? ['-soft-float'] : []),
       ...(request.lineNumbers ? ['-NL'] : []),
       ...(request.language === 'em' ? ['-.' + request.runtime] : []),
       ...(request.pascalProvider ? ['-.p', '-Iprovider/include'] : []),
