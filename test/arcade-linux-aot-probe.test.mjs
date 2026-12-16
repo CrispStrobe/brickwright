@@ -989,7 +989,7 @@ test('Arcade game over terminates callbacks and propagates through authored proc
     ].join('\n');
     const generated = lowerArcadeProbe(source, 'finish.ts');
     assert.match(generated, /game_finish\(true\); goto arcade_script_end;/);
-    assert.match(generated, /game_finish\(false\); goto arcade_script_end;/);
+    assert.match(generated, /game_finish_legacy\(false, ARCADE_EFFECT_NONE\); goto arcade_script_end;/);
     assert.match(generated, /game_set_finish_message\(false, u"Try again"\)/);
     assert.match(generated, /if \(game_has_ended\(\)\) goto arcade_script_end;/);
 });
@@ -1013,7 +1013,8 @@ test('Arcade countdown callbacks stop lowering after an unconditional game over'
     const reachable = lowerArcadeProbe(source.replace('game.gameOver(true)', 'info.setScore(0)'));
     assert.match(reachable, /game_set_finish_effect\(true, ARCADE_EFFECT_SMILES\)/);
     assert.doesNotMatch(c, /game_set_finish_effect\(/);
-    assert.throws(() => lowerArcadeProbe('game.setGameOverEffect(true, effects.melt)'), /admitted MakeCode ending screen effect/);
+    assert.match(lowerArcadeProbe('game.setGameOverEffect(true, effects.melt)'), /game_set_finish_effect\(true, ARCADE_EFFECT_MELT\)/);
+    assert.match(lowerArcadeProbe('game.over(false, effects.melt)'), /game_finish_legacy\(false, ARCADE_EFFECT_MELT\)/);
 });
 
 for (const [source, expected] of [
@@ -1022,7 +1023,7 @@ for (const [source, expected] of [
     ['game.setDialogFrame(img`12`)', /square dialog frame/],
     ['game.onUpdate(() => { game.showLongText("Wait", 2) })', /DialogLayout member/],
     ['controller.A.onEvent(ControllerButtonEvent.Pressed, () => { let x = 1; game.splash("Wait") })', /locals after a blocking dialog/],
-    ['game.over(false, effects.melt)', /Expected an Arcade call with 1 argument/]
+    ['game.over(false, effects.slash)', /admitted MakeCode ending screen effect/]
 ]) {
     test('Arcade rejects unsupported dialog or game over input at its source', () => {
         assert.throws(() => lowerArcadeProbe(source, 'dialog-boundary.ts'), error =>

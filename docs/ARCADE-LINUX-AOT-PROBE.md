@@ -223,8 +223,7 @@ The corpus report and per-project transition report are under
 - **Game services.** Extend the qualified startup and button dialogs to
   timed callbacks and nested control flow. Preserve locals across suspension,
   and qualify dismissal, cancellation and repeated opening against pinned
-  PXT. Compare the default ending particle effects and multiplayer ranking
-  against the pinned simulator, then qualify best-score storage across launches.
+  PXT. Qualify multiplayer ranking and best-score storage across launches.
   Extension-owned services need a project with exact dependency identity
   and a repeatable input schedule before they count as qualified.
 
@@ -596,12 +595,20 @@ result message. `game.setGameOverPlayable` selects an inline melody, tone,
 song or supported sound effect and can loop it until restart. Pass
 `null` to silence that outcome. `game.setGameOverSound` also accepts
 the pinned melody presets. The default win and loss melodies play
-automatically. `game.setGameOverEffect` selects a supported screen
-particle effect or `effects.none`.
+automatically. Modern wins default to confetti and modern losses melt
+the captured screen in 15 passes. `game.setGameOverEffect` selects an
+admitted screen effect, `effects.melt` or `effects.none`. The legacy
+`game.over([win[, effect]])` uses its optional effect, or a static
+background if it was omitted. An explicit `game.setGameOverEffect`
+setting takes precedence over that legacy argument.
+
+Previous-scene particles stop when the ending begins. Only their pixels
+from the captured frame remain visible. Ending effects run in screen
+coordinates, independent of the previous scene's camera.
 
 The best score persists through in-app restarts within the current
-session. Cross-launch persistence, multiplayer result panels and the
-default confetti and melt animations are open qualification gaps.
+session. Cross-launch persistence and multiplayer result panels remain
+open qualification gaps.
 
 Run the dedicated proofs with the SDL2 and pinned Chromium environment
 used by the other replays:
@@ -609,6 +616,7 @@ used by the other replays:
 ```sh
 node scripts/probes/arcade-linux-aot/verify-dialogs.mjs /tmp/arcade-linux-dialogs-proof
 node scripts/probes/arcade-linux-aot/verify-ending.mjs /tmp/arcade-linux-ending-proof
+node scripts/probes/arcade-linux-aot/verify-ending-effects.mjs /tmp/arcade-linux-ending-effects-proof
 ```
 
 ## Periodic updates

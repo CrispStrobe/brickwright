@@ -2951,7 +2951,8 @@ void game_parallax(int width, int height, const unsigned char *pixels, int32_t d
 enum { ENDING_PANEL_MS = 400, ENDING_INPUT_MS = 900 };
 static char16_t finish_messages[2][MAX_FINISH_TEXT + 1];
 static bool finish_message_set[2];
-static enum arcade_effect finish_effects[2];
+static enum arcade_effect finish_effects[2] = {ARCADE_EFFECT_MELT, ARCADE_EFFECT_CONFETTI};
+static bool finish_effect_set;
 static enum arcade_scoring finish_scoring;
 static struct arcade_finish_music {
     const struct arcade_score *score;
@@ -2965,6 +2966,7 @@ static uint64_t finish_opened_at;
 static unsigned finish_cursor_frame;
 
 static void end_arcade_run(void);
+static void begin_ending_effect(enum arcade_effect effect);
 
 bool game_has_ended(void) {
     return hud.game_over;
@@ -2972,6 +2974,7 @@ bool game_has_ended(void) {
 
 void game_set_finish_effect(bool win, enum arcade_effect effect) {
     finish_effects[win] = effect;
+    finish_effect_set = true;
 }
 
 void game_set_finish_scoring(enum arcade_scoring scoring) {
@@ -2996,9 +2999,7 @@ void game_finish(bool win) {
         if (finish_new_best) best_score = finish_score;
         best_score_set = true;
     }
-    game_particle_control(ARCADE_PARTICLES_CLEAR);
-    game_particle_control(ARCADE_PARTICLES_ENABLE);
-    game_start_effect(finish_effects[win], 0, 0, 0, true);
+    begin_ending_effect(finish_effects[win]);
     memset(music_voices, 0, sizeof(music_voices));
     music_ready_count = 0;
     music_legacy_tone.length = 0;
@@ -3006,6 +3007,11 @@ void game_finish(bool win) {
     const struct arcade_finish_music *ending = &finish_music[win];
     if (ending->score) game_play_score(ending->score, ending->loop, false, ending->volume, NULL);
     end_arcade_run();
+}
+
+void game_finish_legacy(bool win, enum arcade_effect effect) {
+    if (!finish_effect_set) finish_effects[win] = effect;
+    game_finish(win);
 }
 
 static void remember_frame(SDL_Renderer *renderer) {
@@ -4024,7 +4030,7 @@ static void finish_frame_state(uint64_t delta) {
     expire_sprites(delta);
     destroy_offscreen_sprites(0, camera.rendered_x, camera.rendered_y);
     update_status_bars();
-    update_effects();
+    if (!hud.game_over) update_effects(clock_millis);
 }
 
 static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta) {

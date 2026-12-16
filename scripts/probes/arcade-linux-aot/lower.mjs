@@ -1071,6 +1071,13 @@ game_continue_after_tile_move(${resume});`));
         ['starField', 'STARS'], ['bubbles', 'BUBBLES'], ['clouds', 'CLOUDS']
     ]);
     const screenEffects = new Set(['none', 'confetti', 'hearts', 'smiles', 'blizzard', 'starField', 'bubbles', 'clouds']);
+    const finishEffect = effect => {
+        if (!effect || effect.kind === ts.SyntaxKind.NullKeyword) return 'ARCADE_EFFECT_NONE';
+        const key = /^effects\.([a-zA-Z]+)$/.exec(name(effect))?.[1];
+        if (key === 'melt') return 'ARCADE_EFFECT_MELT';
+        if (!screenEffects.has(key)) refuse(effect, 'Use an admitted MakeCode ending screen effect.');
+        return 'ARCADE_EFFECT_' + effectKinds.get(key);
+    };
     const particleActions = new Map([['particles.clearAll', 'CLEAR'], ['particles.disableAll', 'DISABLE'],
         ['particles.enableAll', 'ENABLE']]);
     const effectKind = node => {
@@ -1189,8 +1196,11 @@ game_continue_after_tile_move(${resume});`));
         const played = music.emit(form);
         if (played) return played;
         if (api === 'game.gameOver' || api === 'game.over') {
-            const [win] = call(form, api === 'game.over' && form.arguments.length === 0 ? 0 : 1);
-            return `game_finish(${win ? booleanCondition(win, scope) : 'false'}); goto arcade_script_end;`;
+            const legacy = api === 'game.over';
+            const [win, effect] = call(form, legacy ? Math.min(form.arguments.length, 2) : 1);
+            const outcome = win ? booleanCondition(win, scope) : 'false';
+            return (legacy ? `game_finish_legacy(${outcome}, ${finishEffect(effect)});` : `game_finish(${outcome});`) +
+                ' goto arcade_script_end;';
         }
         if (api === 'game.setGameOverPlayable' || api === 'game.setGameOverSound') {
             const legacy = api === 'game.setGameOverSound';
@@ -1204,9 +1214,7 @@ game_continue_after_tile_move(${resume});`));
         }
         if (api === 'game.setGameOverEffect') {
             const [win, effect] = call(form, 2);
-            const key = /^effects\.([a-zA-Z]+)$/.exec(name(effect))?.[1];
-            if (!screenEffects.has(key)) refuse(effect, 'Use an admitted MakeCode ending screen effect.');
-            return `game_set_finish_effect(${booleanCondition(win, scope)}, ARCADE_EFFECT_${effectKinds.get(key)});`;
+            return `game_set_finish_effect(${booleanCondition(win, scope)}, ${finishEffect(effect)});`;
         }
         if (api === 'game.setGameOverScoringType') {
             const [type] = call(form, 1);

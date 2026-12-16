@@ -451,10 +451,24 @@ application archive includes the runtime source needed to rebuild it.
 Evidence is under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-ending-presentation/`.
 
+## Default ending effects
+
+The single-player Linux runner uses the default confetti for modern wins
+and the 15-pass screen melt for modern losses. Legacy `game.over` accepts
+an optional ending effect. Omitting it leaves the captured frame static
+unless an explicit effect configuration takes precedence. Entering the
+ending releases the old particle sources and starts the ending effect in
+screen coordinates. The result panel draws over both effects.
+
+The headless replay compares modern and legacy endings, explicit
+overrides and old-particle cleanup against PXT at 16 points per fixture.
+Evidence is under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-default-ending-effects/`.
+
 ## Remaining work
 
-- Qualify the default confetti and melt animations, multiplayer result
-  panels and best-score storage across separate launches.
+- Qualify multiplayer result panels and best-score storage across
+  separate launches.
 - `elliotjangell/railcart-rush` is an invalid Cycle 112 source snapshot.
   Its only main statement is `game.splash(text);`, and the pinned
   MakeCode compiler reports `Cannot find name 'text'.` A corrected

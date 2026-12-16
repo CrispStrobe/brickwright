@@ -210,6 +210,7 @@ for (const [name, finish, win] of [
 scene.setBackgroundColor(7)
 info.setScore(42)
 game.setGameOverMessage(${win}, "Final score")
+game.setGameOverEffect(${win}, effects.none)
 info.onScore(43, () => { game.gameOver(false) })
 function finishGame() {
     ${finish}

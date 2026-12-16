@@ -120,7 +120,7 @@ enum arcade_effect {
     ARCADE_EFFECT_FIRE, ARCADE_EFFECT_WARM_RADIAL, ARCADE_EFFECT_COOL_RADIAL, ARCADE_EFFECT_HALO,
     ARCADE_EFFECT_ASHES, ARCADE_EFFECT_DISINTEGRATE, ARCADE_EFFECT_RINGS, ARCADE_EFFECT_CONFETTI,
     ARCADE_EFFECT_HEARTS, ARCADE_EFFECT_SMILES, ARCADE_EFFECT_BLIZZARD, ARCADE_EFFECT_STARS,
-    ARCADE_EFFECT_BUBBLES, ARCADE_EFFECT_CLOUDS
+    ARCADE_EFFECT_BUBBLES, ARCADE_EFFECT_CLOUDS, ARCADE_EFFECT_MELT
 };
 enum arcade_particle_action {ARCADE_PARTICLES_CLEAR, ARCADE_PARTICLES_DISABLE, ARCADE_PARTICLES_ENABLE};
 void game_start_effect(enum arcade_effect kind, unsigned slot, int32_t duration, int32_t rate, bool screen);
@@ -239,6 +239,7 @@ bool game_info_has(enum arcade_info_field field);
 bool game_has_ended(void);
 enum arcade_scoring { ARCADE_SCORE_HIGH, ARCADE_SCORE_LOW, ARCADE_SCORE_NONE };
 void game_finish(bool win);
+void game_finish_legacy(bool win, enum arcade_effect effect);
 void game_set_finish_effect(bool win, enum arcade_effect effect);
 void game_set_finish_scoring(enum arcade_scoring scoring);
 void game_set_finish_score(bool win, const struct arcade_score *score, int volume, bool loop);

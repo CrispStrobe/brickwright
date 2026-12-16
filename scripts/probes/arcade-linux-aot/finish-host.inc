@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Icons from PXT Arcade 4.2.1 textDialogs.ts (Microsoft Corporation, MIT).
+// Icons and melt algorithm from PXT Arcade 4.2.1 textDialogs.ts and effects.ts (Microsoft Corporation, MIT).
 // The pinned MIT notice is reproduced in host.c.
 
 static const unsigned char ending_trophy_sm_pixels[] = {
@@ -105,19 +105,58 @@ static void draw_ending_panel(SDL_Renderer *renderer, uint64_t elapsed) {
     draw_image(renderer, bounds.w, bounds.h, pixels, bounds.x, bounds.y, true);
 }
 
+enum { MELT_STEPS = 15, MELT_INTERVAL_MS = 125, RGB_PIXEL_SIZE = 3 };
+static unsigned melt_steps;
+static uint16_t melt_random;
+
+static void begin_ending_effect(enum arcade_effect effect) {
+    for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
+        clear_effect_source(&effect_sources[index]);
+        effect_sources[index] = (struct effect_source){0};
+    }
+    effect_clock_started = false;
+    if (effect == ARCADE_EFFECT_MELT) {
+        melt_random = effect_seed;
+    } else {
+        game_start_effect(effect, 0, 0, 0, true);
+        next_effect_prune = 0;
+    }
+}
+
+static void melt_ending_frame(void) {
+    for (unsigned index = 0; index < (WIDTH * HEIGHT) / 32; index++) {
+        const int x = effect_range(&melt_random, 0, WIDTH - 1);
+        const int y = effect_range(&melt_random, 0, HEIGHT - 3);
+        unsigned char *pixel = last_frame + (y * WIDTH + x) * RGB_PIXEL_SIZE;
+        memcpy(pixel + WIDTH * RGB_PIXEL_SIZE, pixel, RGB_PIXEL_SIZE);
+        memcpy(pixel + 2 * WIDTH * RGB_PIXEL_SIZE, pixel, RGB_PIXEL_SIZE);
+    }
+}
+
 static void draw_ending(SDL_Renderer *renderer) {
-    if (!ending_background) {
-        ending_background = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STATIC, WIDTH, HEIGHT);
-        if (!ending_background || SDL_UpdateTexture(ending_background, NULL, last_frame, WIDTH * 3) < 0) {
-            fail("Freeze Arcade ending background");
+    const uint64_t elapsed = clock_millis - finish_opened_at;
+    // The replacement scene presents its first effect step before its first draw.
+    const uint64_t effect_clock = clock_millis + FRAME_PERIOD_MS;
+    bool refresh = !ending_background;
+    if (finish_effects[finish_win] == ARCADE_EFFECT_MELT) {
+        while (melt_steps < MELT_STEPS && effect_clock - finish_opened_at >= melt_steps * MELT_INTERVAL_MS) {
+            melt_ending_frame();
+            melt_steps++;
+            refresh = true;
         }
     }
+    if (!ending_background) {
+        ending_background = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STATIC, WIDTH, HEIGHT);
+        if (!ending_background) fail("Create Arcade ending background");
+    }
+    if (refresh && SDL_UpdateTexture(ending_background, NULL, last_frame, WIDTH * RGB_PIXEL_SIZE) < 0) {
+        fail("Update Arcade ending background");
+    }
     if (SDL_RenderCopy(renderer, ending_background, NULL, NULL) < 0) fail("Draw Arcade ending background");
-    update_effects();
+    update_effects(effect_clock);
     for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
         struct effect_source *source = &effect_sources[index];
         if (source->generation) draw_effect(renderer, source);
     }
-    const uint64_t elapsed = clock_millis - finish_opened_at;
     if (elapsed >= ENDING_PANEL_MS) draw_ending_panel(renderer, elapsed);
 }

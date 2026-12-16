@@ -83,8 +83,8 @@ static bool earlier_effect(const struct effect_source *a, const struct effect_so
 
 static void refresh_effect_anchor(struct effect_source *source) {
     if (source->screen) {
-        source->x = (int)camera.x + WIDTH / 2;
-        source->y = (int)camera.y + HEIGHT / 2;
+        source->x = (show_finish ? 0 : (int)camera.x) + WIDTH / 2;
+        source->y = (show_finish ? 0 : (int)camera.y) + HEIGHT / 2;
         source->x_fp = source->x * (int64_t)SUBPIXELS;
         source->y_fp = source->y * (int64_t)SUBPIXELS;
         return;
@@ -405,14 +405,15 @@ static bool create_effect_particle(struct effect_source *source, struct effect_p
     return true;
 }
 
-static void update_effects(void) {
+static void update_effects(uint64_t millis) {
     if (!effect_clock_started) return;
     // The pinned particle updater samples the wall clock on active scene frames.
-    const uint64_t delta = clock_millis - last_effect_update;
-    last_effect_update = clock_millis;
+    const uint64_t delta = millis - last_effect_update;
+    last_effect_update = millis;
     const int dt = delta > 1000 ? 1000 : (int)delta;
-    const bool prune = scene_millis >= next_effect_prune;
-    if (prune) next_effect_prune = scene_millis + 250;
+    const uint64_t effect_time = show_finish ? millis - finish_opened_at : scene_millis;
+    const bool prune = effect_time >= next_effect_prune;
+    if (prune) next_effect_prune = effect_time + 250;
     const int fixed_dt = dt / 4;
     struct effect_source *ordered[MAX_EFFECT_SOURCES];
     unsigned count = 0;
@@ -501,8 +502,9 @@ static void draw_effect(SDL_Renderer *renderer, struct effect_source *source) {
     static const char *const stars[] = {"1", "1.1/.1./1.1", ".1./111/.1."};
     for (struct effect_particle *particle = source->particles; particle; particle = particle->next) {
         if (particle->lifespan <= 0) continue;
-        int x = (int)floor_divide(particle->x + HALF_PIXEL, SUBPIXELS) - (source->relative ? 0 : (int)camera.rendered_x);
-        int y = (int)floor_divide(particle->y + HALF_PIXEL, SUBPIXELS) - (source->relative ? 0 : (int)camera.rendered_y);
+        const bool absolute = !source->relative && !show_finish;
+        int x = (int)floor_divide(particle->x + HALF_PIXEL, SUBPIXELS) - (absolute ? (int)camera.rendered_x : 0);
+        int y = (int)floor_divide(particle->y + HALF_PIXEL, SUBPIXELS) - (absolute ? (int)camera.rendered_y : 0);
         const char *shape = "1";
         switch (source->kind) {
         case ARCADE_EFFECT_BUBBLES:
