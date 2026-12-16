@@ -1010,8 +1010,10 @@ test('Arcade countdown callbacks stop lowering after an unconditional game over'
     assert.match(c, /game_finish\(true\)/);
     assert.match(c, /game_set_finish_message\(false, u"Try again"\)/);
     assert.match(c, /game_finish\(false\)/);
-    assert.throws(() => lowerArcadeProbe(source.replace('game.gameOver(true)', 'info.setScore(0)')),
-        /outside the value subset/);
+    const reachable = lowerArcadeProbe(source.replace('game.gameOver(true)', 'info.setScore(0)'));
+    assert.match(reachable, /game_set_finish_effect\(true, ARCADE_EFFECT_SMILES\)/);
+    assert.doesNotMatch(c, /game_set_finish_effect\(/);
+    assert.throws(() => lowerArcadeProbe('game.setGameOverEffect(true, effects.melt)'), /admitted MakeCode ending screen effect/);
 });
 
 for (const [source, expected] of [

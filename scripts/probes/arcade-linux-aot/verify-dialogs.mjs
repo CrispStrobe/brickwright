@@ -223,27 +223,29 @@ controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
     scene.setBackgroundColor(2)
 })
 `;
-    const {trace, frames} = await replay(name, source, ['+a@20', '-a@20', '+b@20', 'wait=20']);
-    assert.deepEqual(trace.map(state => state.gameOver), [undefined, true, true, true, true]);
-    assert.deepEqual(trace.map(state => state.win), [undefined, win, win, win, win]);
-    assert.ok(frames.slice(2).every(bytes => bytes.equals(frames[1])));
-    assert.notEqual(sha256(frames[0]), sha256(frames[1]));
-    assert.deepEqual(frames[1].subarray(0, 3), frames[0].subarray(0, 3), 'Game-over must skip remaining operations');
-    outcomes.push({name, win, sha256: sha256(frames[1])});
+    const {trace, frames} = await replay(name, source, ['+a@20', '-a@20', '+b@20', 'wait=360', 'wait=40']);
+    assert.deepEqual(trace.map(state => state.gameOver), [undefined, true, true, true, true, true]);
+    assert.deepEqual(trace.map(state => state.win), [undefined, win, win, win, win, win]);
+    assert.ok(frames.slice(1, 4).every(bytes => bytes.equals(frames[0])));
+    assert.notEqual(sha256(frames[0]), sha256(frames[4]));
+    assert.deepEqual(frames[4], frames[5]);
+    assert.deepEqual(frames[4].subarray(0, 3), frames[0].subarray(0, 3), 'Game-over must skip remaining operations');
+    outcomes.push({name, win, sha256: sha256(frames[4])});
 }
+
 for (const [mode, source, commands] of [
     ['life', `scene.setBackgroundColor(7)
 info.setLife(1)
 controller.A.onEvent(ControllerButtonEvent.Pressed, () => { info.changeLifeBy(-1) })`,
-    ['+a@20', '-a@20', 'wait=20']],
-    ['countdown', 'scene.setBackgroundColor(7)\ninfo.startCountdown(0.02)', ['wait=20', '+a@20', '-a@20']]
+    ['+a@20', '-a@20', 'wait=380']],
+    ['countdown', 'scene.setBackgroundColor(7)\ninfo.startCountdown(0.02)', ['wait=20', '+a@20', '-a@380']]
 ]) {
     const {trace, frames} = await replay('default-' + mode, source, commands);
     assert.deepEqual(trace.map(state => state.win), [undefined, false, false, false]);
     const panelAt = (60 * 160 + 5) * 3;
-    assert.notDeepEqual(frames[1].subarray(panelAt, panelAt + 3), frames[0].subarray(panelAt, panelAt + 3));
-    assert.deepEqual(frames[1], frames[3]);
-    outcomes.push({name: 'default-' + mode, win: false, sha256: sha256(frames[1])});
+    assert.notDeepEqual(frames[3].subarray(panelAt, panelAt + 3), frames[0].subarray(panelAt, panelAt + 3));
+    assert.deepEqual(frames[1], frames[2]);
+    outcomes.push({name: 'default-' + mode, win: false, sha256: sha256(frames[3])});
 }
 await writeFile(join(output, 'receipt.json'), JSON.stringify({startupFrames, pagedFrames, layoutFrames, splashFrames, resumeFrames, redrawFrames, controllerFrames, countdownFrames, outcomes}, null, 2) + '\n');
 console.log(`${startupFrames.length + pagedFrames.length + layoutFrames.length + controllerFrames.length + [...splashFrames, ...resumeFrames, ...redrawFrames].reduce((total, entry) => total + entry.frames.length, 0)} exact PXT frame comparisons and ${outcomes.length} native game-over traces passed.`);

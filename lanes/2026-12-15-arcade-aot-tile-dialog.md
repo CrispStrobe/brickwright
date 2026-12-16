@@ -432,10 +432,29 @@ The modal lifecycle and movement replays check these rules against the
 pinned SDK. Receipts and the original-project compiler diagnostic are
 under `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-covered-sprites/`.
 
+## Native result panel and restart
+
+The SDL runner retains the last 160 × 120 frame while the ending runs.
+The single-player result panel opens at 400 ms and takes a fresh controller
+press after 900 ms. Winning runs update the high or low session best when
+ranking is enabled. Restart launches the original executable again and
+carries the best score into the fresh game. The win and loss melodies can
+be overridden, looped or silenced. Configured screen effects animate over
+the frozen scene.
+
+The ending differential compares scored and unscored wins and losses and
+a win with ranking disabled against the pinned MakeCode simulator.
+Separate native checks exercise input gating, high and low score
+retention, default and custom sound, and configured particles. The Linux
+application archive includes the runtime source needed to rebuild it.
+
+Evidence is under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-ending-presentation/`.
+
 ## Remaining work
 
-- Compare full ending effects, high-score handling and restart against
-  the pinned simulator.
+- Qualify the default confetti and melt animations, multiplayer result
+  panels and best-score storage across separate launches.
 - `elliotjangell/railcart-rush` is an invalid Cycle 112 source snapshot.
   Its only main statement is `game.splash(text);`, and the pinned
   MakeCode compiler reports `Cannot find name 'text'.` A corrected

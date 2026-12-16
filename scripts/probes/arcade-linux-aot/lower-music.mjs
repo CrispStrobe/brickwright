@@ -321,16 +321,11 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
         const [volume] = call(form, form.arguments.length ? 1 : 0);
         return {...preset(form, direct[1]), mode, volume: volume ? integer(volume, 0, 255) : 255};
     }
-    function emit (form, resume, fiberStep, underDialog) {
-        const recipe = playback(form);
-        if (!recipe) return null;
-        if (recipe.mode === 'once' && !resume && !fiberStep) {
-            refuse(form, 'Use blocking Arcade music in startup, controller or background scripts.');
-        }
+    function declare (form, recipe, mayLoop) {
         let symbol = recipe.preset && presetSymbols.get(recipe.preset);
         if (!symbol) {
             const {spans, duration, end, stopPoints} = recipe.score();
-            if (recipe.mode === 'loop' && end > duration * 8) refuse(form, 'The Arcade loop release overlaps too many repetitions.');
+            if (mayLoop && end > duration * 8) refuse(form, 'The Arcade loop release overlaps too many repetitions.');
             symbol = 'arcade_score_' + declarations.length;
             if (spans.length) {
                 const rows = spans.map(span => '    {' + span.map(value => Number(value.toFixed(7))).join(', ') + '}');
@@ -343,6 +338,24 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
             declarations.push(`static const struct arcade_score ${symbol} = {${duration}, ${end}, ${spans.length}, ${spans.length ? symbol + '_spans' : 'NULL'}, ${stopPoints?.length || 0}, ${stopPoints?.length ? symbol + '_stops' : 'NULL'}, ${Boolean(recipe.melody)}};`);
             if (recipe.preset) presetSymbols.set(recipe.preset, symbol);
         }
+        return symbol;
+    }
+    function finishScore (form, item, mayLoop, legacy = false) {
+        if (item.kind === ts.SyntaxKind.NullKeyword) return ['NULL', -1];
+        const recipe = legacy ? preset(item, name(item).replace(/^music\./, '')) : score(item);
+        return ['&' + declare(form, recipe, mayLoop), recipe.volume ?? -1];
+    }
+    function finishDefaults (form) {
+        return ['wawawawaa', 'powerUp'].map((id, win) =>
+            'game_set_finish_score(' + win + ', &' + declare(form, preset(form, id), false) + ', -1, false);');
+    }
+    function emit (form, resume, fiberStep, underDialog) {
+        const recipe = playback(form);
+        if (!recipe) return null;
+        if (recipe.mode === 'once' && !resume && !fiberStep) {
+            refuse(form, 'Use blocking Arcade music in startup, controller or background scripts.');
+        }
+        const symbol = declare(form, recipe, recipe.mode === 'loop');
         if (fiberStep) return `game_play_score_fiber(&${symbol}, ${Boolean(recipe.preset)}, ${recipe.volume ?? '-1'}, fiber, ${fiberStep}, ${underDialog});`;
         return `game_play_score(&${symbol}, ${recipe.mode === 'loop'}, ${Boolean(recipe.preset)}, ${recipe.volume ?? '-1'}, ${resume || 'NULL'});`;
     }
@@ -352,5 +365,5 @@ export function arcadeMusic (ts, {name, call, integer, refuse}, projectFiles) {
         return ts.isCallExpression(item) && name(item.expression) === 'music.createSong' && playback(form, true) !== 'once';
     }
 
-    return {declarations, emit, preparesBackgroundSong, waits: form => playback(form, true) === 'once'};
+    return {declarations, emit, finishScore, finishDefaults, preparesBackgroundSong, waits: form => playback(form, true) === 'once'};
 }

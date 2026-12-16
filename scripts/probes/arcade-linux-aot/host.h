@@ -237,7 +237,11 @@ enum arcade_info_color { ARCADE_INFO_BORDER, ARCADE_INFO_BACKGROUND, ARCADE_INFO
 int32_t game_info_value(enum arcade_info_field field);
 bool game_info_has(enum arcade_info_field field);
 bool game_has_ended(void);
+enum arcade_scoring { ARCADE_SCORE_HIGH, ARCADE_SCORE_LOW, ARCADE_SCORE_NONE };
 void game_finish(bool win);
+void game_set_finish_effect(bool win, enum arcade_effect effect);
+void game_set_finish_scoring(enum arcade_scoring scoring);
+void game_set_finish_score(bool win, const struct arcade_score *score, int volume, bool loop);
 void game_set_finish_message(bool win, const char16_t *message);
 struct arcade_dialog_buffer {
     char16_t *data;

@@ -39,8 +39,8 @@ async function build (name, source) {
 
 async function finishFrame (name, source) {
     const game = await build(name, source);
-    execFileSync(game.elfPath, ['--probe', game.work, '+b@20', '-b@20', '+a@20'], {env, timeout: 5000});
-    return readFile(join(game.work, 'frame-3.rgb'));
+    execFileSync(game.elfPath, ['--probe', game.work, '+b@20', '-b@20', '+a@20', 'wait=400'], {env, timeout: 5000});
+    return readFile(join(game.work, 'frame-4.rgb'));
 }
 
 const finish = `scene.setBackgroundColor(7)

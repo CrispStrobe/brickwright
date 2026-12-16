@@ -223,8 +223,8 @@ The corpus report and per-project transition report are under
 - **Game services.** Extend the qualified startup and button dialogs to
   timed callbacks and nested control flow. Preserve locals across suspension,
   and qualify dismissal, cancellation and repeated opening against pinned
-  PXT. Reproduce pinned game-over animations, score ranking and restart in a
-  separate fixture with a deterministic clock and a temporary score store.
+  PXT. Compare the default ending particle effects and multiplayer ranking
+  against the pinned simulator, then qualify best-score storage across launches.
   Extension-owned services need a project with exact dependency identity
   and a repeatable input schedule before they count as qualified.
 
@@ -583,19 +583,32 @@ The default font, art and all six layouts are checked against the pinned
 PXT renderer at the fixture sample points. Splash marquee timing for long
 titles and cursor animation between samples remain unqualified.
 
-`game.gameOver(win)` and the older `game.over([win])` stop the Linux
-simulation. It retains the final scene with a result panel, including the
-current score when present. Use `game.setGameOverMessage(win, message)` for a
-literal message of up to 120 characters. The same loss panel appears when
-life or the countdown reaches zero with no registered handler. The result
-panel uses the Linux presentation. The MakeCode transition effects, ranking,
-saved high score and restart flow remain pending.
+`game.gameOver(win)` and the older `game.over([win])` freeze the last
+composited scene. The result panel appears after 400 ms and accepts a new
+button press after 900 ms. That press restarts the Linux application.
+A countdown or life reaching zero uses the same loss sequence when no
+handler is registered.
 
-Run the dedicated proof with the same SDL2 and pinned Chromium environment
-as the preceding replay:
+The panel shows the current score when present and also shows the session
+best score on a scored win. `game.setGameOverScoringType` selects high
+score, low score or no ranking. `game.setGameOverMessage` customizes the
+result message. `game.setGameOverPlayable` selects an inline melody, tone,
+song or supported sound effect and can loop it until restart. Pass
+`null` to silence that outcome. `game.setGameOverSound` also accepts
+the pinned melody presets. The default win and loss melodies play
+automatically. `game.setGameOverEffect` selects a supported screen
+particle effect or `effects.none`.
+
+The best score persists through in-app restarts within the current
+session. Cross-launch persistence, multiplayer result panels and the
+default confetti and melt animations are open qualification gaps.
+
+Run the dedicated proofs with the SDL2 and pinned Chromium environment
+used by the other replays:
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-dialogs.mjs /tmp/arcade-linux-dialogs-proof
+node scripts/probes/arcade-linux-aot/verify-ending.mjs /tmp/arcade-linux-ending-proof
 ```
 
 ## Periodic updates

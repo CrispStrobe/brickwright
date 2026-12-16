@@ -9,7 +9,7 @@ import {gzipSync} from 'node:zlib';
 import {captureBuildInputs, compilerIdentity, elfMetadata, fileIdentity, glibcRequirement, inspectLinuxDependencies,
     run, sha256, sorted} from './package-support.mjs';
 
-import {legacyRuntimeFiles, packagePaths, runtimeFiles} from './package-layout.mjs';
+import {legacyRuntimeFiles, packagePaths, previousRuntimeFiles, runtimeFiles} from './package-layout.mjs';
 
 export {inspectLinuxDependencies};
 const here = dirname(fileURLToPath(import.meta.url));
@@ -20,8 +20,14 @@ const profile = 'arcade-typescript-probe';
 const expectedPaths = packagePaths();
 const legacyCompilerPaths = ['build.mjs', 'host.c', 'host.h', 'lower.mjs', 'lower-tilemap.mjs', 'lower-values.mjs',
     'package.mjs', 'package-support.mjs', 'values.h'].sort();
-const compilerPaths = [...new Set([...legacyCompilerPaths, ...runtimeFiles,
+const previousCompilerPaths = [...new Set([...legacyCompilerPaths, ...previousRuntimeFiles,
     'lower-music.mjs', 'package-layout.mjs', 'project.mjs'])].sort();
+const compilerPaths = [...new Set([...previousCompilerPaths, ...runtimeFiles, 'lower-movement.mjs'])].sort();
+const packageLayouts = [
+    {runtime: runtimeFiles, compiler: compilerPaths},
+    {runtime: previousRuntimeFiles, compiler: previousCompilerPaths},
+    {runtime: legacyRuntimeFiles, compiler: legacyCompilerPaths}
+].map(layout => ({...layout, paths: packagePaths(layout.runtime)}));
 // Node caches imported compiler modules. Bind their identities when this entry
 // module loads so a later build cannot attest new file bytes while executing
 // an earlier cached implementation. Verifier-only use needs no TypeScript.
@@ -55,7 +61,8 @@ Extract this archive, then open a terminal in arcade-app and run:
     ./arcade-probe
 
 Left, Right and Space send the admitted controller events. Escape closes the
-window. The program executes native compiled code; running it needs neither
+window. When a game ends, wait for the restart prompt, then press a controller
+button to begin a fresh run. The program executes native compiled code; running it needs neither
 Brickwright, Node.js, TypeScript, Python nor a compiler.
 If the program uses extra MakeCode dialog glyphs, generated/game.c includes
 their font notices and records the source digest.
@@ -125,9 +132,9 @@ export async function verifyArcadePackageDirectory (directory) {
     }
     await walk();
     const inventory = found.sort();
-    const legacy = same(inventory, [...packagePaths(legacyRuntimeFiles), 'manifest.json'].sort());
-    const paths = legacy ? packagePaths(legacyRuntimeFiles) : expectedPaths;
-    if (!same(inventory, [...paths, 'manifest.json'].sort())) throw new Error('Package files do not match the fixed payload.');
+    const layout = packageLayouts.find(candidate => same(inventory, [...candidate.paths, 'manifest.json'].sort()));
+    if (!layout) throw new Error('Package files do not match the fixed payload.');
+    const {paths} = layout;
     const manifestStat = await lstat(join(root, 'manifest.json'));
     if ((manifestStat.mode & 0o7777) !== 0o644 || manifestStat.size > 1024 * 1024) throw new Error('Invalid manifest size or mode.');
     const manifest = JSON.parse(await readFile(join(root, 'manifest.json'), 'utf8'));
@@ -150,7 +157,7 @@ export async function verifyArcadePackageDirectory (directory) {
         manifest.generated?.path !== 'generated/game.c' || manifest.generated.source !== manifest.source.path ||
         manifest.generated.sha256 !== files.get('generated/game.c').sha256 ||
         !Array.isArray(manifest.compilerInputs?.files) ||
-        !same(manifest.compilerInputs.files.map(item => item.path), legacy ? legacyCompilerPaths : compilerPaths) ||
+        !same(manifest.compilerInputs.files.map(item => item.path), layout.compiler) ||
         !manifest.compilerInputs.files.every(identity) || !identity(manifest.compilerInputs.typescript) ||
         manifest.compilerInputs.typescript.name !== 'typescript' ||
         manifest.compilerInputs.typescript.file !== 'lib/typescript.js' ||
@@ -158,7 +165,7 @@ export async function verifyArcadePackageDirectory (directory) {
         !identity(manifest.compiler) || !manifest.compiler.version || !manifest.compiler.target) {
         throw new Error('Package source or compiler input binding is invalid.');
     }
-    for (const name of legacy ? legacyRuntimeFiles : runtimeFiles) {
+    for (const name of layout.runtime) {
         const input = manifest.compilerInputs.files.find(item => item.path === name);
         if (input.sha256 !== files.get(`runtime/${name}`).sha256 || input.bytes !== files.get(`runtime/${name}`).bytes) {
             throw new Error(`Runtime input binding mismatch: ${name}`);

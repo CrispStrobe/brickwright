@@ -272,6 +272,9 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const hasFinishCall = node => isFinishCall(node) ||
         Boolean(ts.forEachChild(node, child => hasFinishCall(child) || undefined));
     const authoredFinish = hasFinishCall(file);
+    const implicitFinishCalls = new Set(['info.setLife', 'info.changeLifeBy', 'info.startCountdown', 'info.changeCountdownBy']);
+    const hasImplicitFinish = node => (ts.isCallExpression(node) && implicitFinishCalls.has(name(node.expression))) ||
+        Boolean(ts.forEachChild(node, child => hasImplicitFinish(child) || undefined));
     const located = (node, statement) => {
         const location = sourceLocation(node.getStart(file));
         // These effects can synchronously invoke a user callback that ends the game.
@@ -1188,6 +1191,30 @@ game_continue_after_tile_move(${resume});`));
         if (api === 'game.gameOver' || api === 'game.over') {
             const [win] = call(form, api === 'game.over' && form.arguments.length === 0 ? 0 : 1);
             return `game_finish(${win ? booleanCondition(win, scope) : 'false'}); goto arcade_script_end;`;
+        }
+        if (api === 'game.setGameOverPlayable' || api === 'game.setGameOverSound') {
+            const legacy = api === 'game.setGameOverSound';
+            const [win, item, loop] = call(form, legacy ? 2 : 3);
+            const [score, volume] = music.finishScore(form, item, loop && loop.kind !== ts.SyntaxKind.FalseKeyword, legacy);
+            const flags = [win, loop].map(argument => ({
+                type: 'boolean', code: argument ? booleanCondition(argument, scope) : 'false'
+            }));
+            return sequence([win, loop], flags, ([outcome, looping]) =>
+                'game_set_finish_score(' + [outcome, score, volume, looping].join(', ') + ');');
+        }
+        if (api === 'game.setGameOverEffect') {
+            const [win, effect] = call(form, 2);
+            const key = /^effects\.([a-zA-Z]+)$/.exec(name(effect))?.[1];
+            if (!screenEffects.has(key)) refuse(effect, 'Use an admitted MakeCode ending screen effect.');
+            return `game_set_finish_effect(${booleanCondition(win, scope)}, ARCADE_EFFECT_${effectKinds.get(key)});`;
+        }
+        if (api === 'game.setGameOverScoringType') {
+            const [type] = call(form, 1);
+            const modes = new Map([['game.ScoringType.HighScore', 'HIGH'], ['game.ScoringType.LowScore', 'LOW'],
+                ['game.ScoringType.None', 'NONE']]);
+            const mode = modes.get(name(type));
+            if (!mode) refuse(type, 'Use a MakeCode game-over scoring mode.');
+            return `game_set_finish_scoring(ARCADE_SCORE_${mode});`;
         }
         if (api === 'game.setGameOverMessage') {
             const [win, message] = call(form, 2);
@@ -2390,7 +2417,10 @@ arcade_resume_${step}:;`);
     const trackSpriteBindings = spriteBindingRoots.length ?
         [`static const struct arcade_sprite_ref *const sprite_bindings[] = {${spriteBindingRoots.join(', ')}};`,
             `game_track_sprite_bindings(sprite_bindings, ${spriteBindingRoots.length});`] : [];
-    startup.push(functionCode('arcade_start', dispatch([...trackSpriteBindings, ...registerGlyphs, ...start.slice(0, startupWaits[0]?.next)])));
+    const finishDefaults = authoredFinish || hasImplicitFinish(file) ? music.finishDefaults(file) : [];
+    startup.push(functionCode('arcade_start', dispatch([
+        ...trackSpriteBindings, ...registerGlyphs, ...finishDefaults, ...start.slice(0, startupWaits[0]?.next)
+    ])));
     return ['#include "host.h"\n#include "values.h"', ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,

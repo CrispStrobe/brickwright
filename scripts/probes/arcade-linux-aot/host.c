@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = ARCADE_AUDIO_RATE, FRAME_PERIOD_MS = 20 };
 enum { CONDITION_POLL_MS = 50, MAX_DIALOG_DEPTH = 8, MAX_DIALOG_WAITERS = 16 };
@@ -178,6 +179,8 @@ static unsigned tile_overlap_count;
 static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
 static bool probe_input;
+static SDL_Texture *canvas, *ending_background;
+static unsigned char last_frame[WIDTH * HEIGHT * 3];
 static unsigned tone_count, last_samples, last_crossings, last_peak;
 static int last_hz;
 static uint64_t frame_millis, clock_millis, scene_millis;
@@ -2087,7 +2090,7 @@ static void mix_music_span(double *mix, const struct arcade_audio_span *span, ui
 }
 
 static void render_music(uint64_t millis) {
-    if (!music_used || hud.game_over) return;
+    if (!music_used) return;
     const uint64_t cursor = millis * (AUDIO_RATE / 1000);
     const uint64_t first = music_output_end > cursor ? music_output_end : cursor, last = cursor + MUSIC_BLOCK;
     if (first >= last) return;
@@ -2945,9 +2948,21 @@ void game_parallax(int width, int height, const unsigned char *pixels, int32_t d
     background->layers[index] = (struct arcade_layer){width, height, pixels, distance, alignment};
 }
 
+enum { ENDING_PANEL_MS = 400, ENDING_INPUT_MS = 900 };
 static char16_t finish_messages[2][MAX_FINISH_TEXT + 1];
 static bool finish_message_set[2];
-static bool show_finish, finish_win;
+static enum arcade_effect finish_effects[2];
+static enum arcade_scoring finish_scoring;
+static struct arcade_finish_music {
+    const struct arcade_score *score;
+    int volume;
+    bool loop;
+} finish_music[2];
+static bool show_finish, finish_win, finish_score_set, finish_new_best, finish_show_best;
+static bool best_score_set, restart_requested;
+static int32_t finish_score, best_score;
+static uint64_t finish_opened_at;
+static unsigned finish_cursor_frame;
 
 static void end_arcade_run(void);
 
@@ -2955,11 +2970,48 @@ bool game_has_ended(void) {
     return hud.game_over;
 }
 
+void game_set_finish_effect(bool win, enum arcade_effect effect) {
+    finish_effects[win] = effect;
+}
+
+void game_set_finish_scoring(enum arcade_scoring scoring) {
+    finish_scoring = scoring;
+}
+
+void game_set_finish_score(bool win, const struct arcade_score *score, int volume, bool loop) {
+    finish_music[win] = (struct arcade_finish_music){score, volume, loop};
+}
+
 void game_finish(bool win) {
     if (hud.game_over) return;
     show_finish = true;
     finish_win = win;
+    finish_opened_at = clock_millis;
+    finish_score_set = hud.score_set;
+    finish_score = hud.score;
+    finish_show_best = win && finish_score_set && finish_scoring != ARCADE_SCORE_NONE;
+    if (finish_show_best) {
+        const bool better = finish_scoring == ARCADE_SCORE_LOW ? finish_score < best_score : finish_score > best_score;
+        finish_new_best = !best_score_set || better;
+        if (finish_new_best) best_score = finish_score;
+        best_score_set = true;
+    }
+    game_particle_control(ARCADE_PARTICLES_CLEAR);
+    game_particle_control(ARCADE_PARTICLES_ENABLE);
+    game_start_effect(finish_effects[win], 0, 0, 0, true);
+    memset(music_voices, 0, sizeof(music_voices));
+    music_ready_count = 0;
+    music_legacy_tone.length = 0;
+    music_output_end = 0;
+    const struct arcade_finish_music *ending = &finish_music[win];
+    if (ending->score) game_play_score(ending->score, ending->loop, false, ending->volume, NULL);
     end_arcade_run();
+}
+
+static void remember_frame(SDL_Renderer *renderer) {
+    if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB24, last_frame, WIDTH * 3) < 0) {
+        fail("Capture Arcade ending background");
+    }
 }
 
 void game_dialog_append_text(struct arcade_dialog_buffer *buffer, const char16_t *value, const char *source, int line) {
@@ -3378,36 +3430,6 @@ static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, u
     }
 }
 
-static void draw_finish(SDL_Renderer *renderer) {
-    const char16_t *message = finish_messages[finish_win];
-    if (!finish_message_set[finish_win]) message = finish_win ? u"You win!" : u"Game over";
-    const int length = (int)dialog_length(message);
-    const struct dialog_font font = dialog_font_for(message);
-    const int row_height = font.height + 1;
-    const int columns = (WIDTH - 10) / font.width - 2;
-    const int lines = (length + columns - 1) / columns;
-    const int content_height = 14 + lines * row_height + (hud.score_set ? HUD_CHARACTER_HEIGHT + 1 : 0);
-    const int height = content_height > HEIGHT ? HEIGHT : content_height;
-    const SDL_Rect panel = {5, (HEIGHT - height) / 2, WIDTH - 10, height};
-    unsigned char pixels[WIDTH * HEIGHT];
-    memset(pixels, 15, (size_t)panel.w * panel.h);
-    for (int row = 0; row < lines; row++) {
-        const int remaining = length - row * columns;
-        const int chars = remaining < columns ? remaining : columns;
-        dialog_glyphs(pixels, panel, (struct dialog_line){message + row * columns, (size_t)chars},
-            (panel.w - chars * font.width) / 2, 7 + row * row_height, 1, 0, font);
-    }
-    if (hud.score_set) {
-        char score[32];
-        const int count = snprintf(score, sizeof(score), "Score: %" PRId32, hud.score);
-        char16_t glyphs[sizeof(score)];
-        for (int index = 0; index < count; index++) glyphs[index] = (unsigned char)score[index];
-        dialog_glyphs(pixels, panel, (struct dialog_line){glyphs, (size_t)count},
-            (panel.w - count * HUD_CHARACTER_WIDTH) / 2, 7 + lines * row_height, 1, 0, narrow_dialog_font);
-    }
-    draw_image(renderer, panel.w, panel.h, pixels, panel.x, panel.y, true);
-}
-
 static void update_dialog_input(void);
 
 
@@ -3420,6 +3442,7 @@ static void draw_hud(SDL_Renderer *renderer) {
     if (hud.score_set && hud.visible[ARCADE_INFO_SCORE]) draw_score(renderer);
     if (hud.life_set && hud.visible[ARCADE_INFO_LIFE]) draw_lives(renderer);
     if (!dialog.active && !hud.game_over && hud.life_set && hud.life <= 0) {
+        remember_frame(renderer);
         hud.life_set = false;
         hud.life_expired = true;
         if (hud.life_zero) hud.life_zero();
@@ -3430,6 +3453,7 @@ static void draw_hud(SDL_Renderer *renderer) {
         const int64_t remaining = hud.deadline - (int64_t)display_time;
         draw_countdown(renderer, remaining > 0 ? (int32_t)remaining : 0);
         if (!dialog.active && !hud.game_over && remaining <= 0) {
+            remember_frame(renderer);
             hud.timer_active = false;
             if (hud.countdown_end) hud.countdown_end();
             else game_finish(false);
@@ -3439,6 +3463,7 @@ static void draw_hud(SDL_Renderer *renderer) {
 
 #include "particle-host.inc"
 #include "status-bar-host.inc"
+#include "finish-host.inc"
 
 static void draw(SDL_Renderer *renderer) {
     // Dialog scenes are see-through. They own their background values,
@@ -4010,19 +4035,11 @@ static void finish_frame(SDL_Renderer *renderer, uint64_t millis, uint64_t delta
         physics.restart_at = millis + CONDITION_POLL_MS - elapsed % CONDITION_POLL_MS;
         physics.restored = false;
     }
-    if (hud.game_over) {
-        draw(renderer);
-        if (show_finish) draw_finish(renderer);
-        return;
-    }
+    if (hud.game_over) return;
     finish_frame_state(delta);
     draw(renderer);
     // PXT queues overlap effects after the frame. The next draw presents them.
     if (!hud.game_over) dispatch_overlaps();
-    if (hud.game_over && show_finish) {
-        draw(renderer);
-        draw_finish(renderer);
-    }
     if (fiber_order) tick_fibers(millis, true);
 }
 
@@ -4072,6 +4089,7 @@ static void resume_dialog_waiters(uint64_t millis) {
 }
 
 static void update(SDL_Renderer *renderer, uint64_t millis) {
+    if (hud.game_over) return;
     tick_music(millis);
     resume_dialog_waiters(millis);
     if (blocked_startup_resume && !dialog_busy() && !hud.game_over) {
@@ -4100,11 +4118,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         }
         // The restored scene renders immediately with zero scene-time delta.
     }
-    if (hud.game_over) {
-        draw(renderer);
-        if (show_finish) draw_finish(renderer);
-        return;
-    }
+    if (hud.game_over) return;
     if (tile_chain->suspended || (frame_callbacks_pending && dialog_busy())) {
         frame_millis = millis;
         if (tile_chain->suspended && !tile_chain->waiting_for_dialog) return;
@@ -4270,7 +4284,12 @@ static void update_dialog_input(void) {
 static void set_button(unsigned index, bool *held, bool down) {
     const bool was_pressed = raw_button_pressed(index);
     held[index] = down;
-    if (was_pressed == raw_button_pressed(index) || hud.game_over || dialog_busy()) return;
+    if (was_pressed == raw_button_pressed(index)) return;
+    if (hud.game_over) {
+        if (down && show_finish && clock_millis - finish_opened_at >= ENDING_INPUT_MS) restart_requested = true;
+        return;
+    }
+    if (dialog_busy()) return;
     // The pinned event bus dispatches a wildcard value before a specific button value.
     if (down) {
         arcade_any_button();
@@ -4380,10 +4399,19 @@ static void queue_probe_pad(SDL_GameControllerButton button, bool down) {
     SDL_JoystickUpdate();
 }
 
+static void present_arcade_frame(SDL_Renderer *renderer) {
+    if (SDL_SetRenderTarget(renderer, NULL) < 0) fail("Present Arcade frame");
+    color(renderer, 15);
+    if (SDL_RenderClear(renderer) < 0 || SDL_RenderCopy(renderer, canvas, NULL, NULL) < 0) fail("Present Arcade frame");
+    SDL_RenderPresent(renderer);
+    if (SDL_SetRenderTarget(renderer, canvas) < 0) fail("Render Arcade frame");
+}
+
 static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, uint64_t millis) {
     clock_millis = millis;
     if (!dispatch()) fail("Probe window closed");
     update(renderer, millis);
+    if (show_finish) draw_ending(renderer);
     render_music(millis);
     unsigned char rgb[WIDTH * HEIGHT * 3];
     if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB24, rgb, WIDTH * 3) < 0) fail("Read Arcade frame");
@@ -4393,7 +4421,8 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     FILE *file = fopen(path, "wb");
     if (!file) fail("Open Arcade frame");
     if (fwrite(rgb, 1, sizeof(rgb), file) != sizeof(rgb) || fclose(file) != 0) fail("Write Arcade frame");
-    SDL_RenderPresent(renderer);
+    if (!hud.game_over) memcpy(last_frame, rgb, sizeof(rgb));
+    present_arcade_frame(renderer);
     printf("{\"frame\":%u,\"ms\":%llu,\"x\":%.8f,\"y\":%.8f,\"tones\":%u,"
         "\"pitch\":%d,\"samples\":%u,\"crossings\":%u,\"peak\":%u,\"queuedBytes\":%u,"
         "\"cameraX\":%lld,\"cameraY\":%lld,\"sprites\":[",
@@ -4414,7 +4443,11 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     }
     fputs("]", stdout);
     if (hud.game_over) fputs(",\"gameOver\":true", stdout);
-    if (show_finish) printf(",\"win\":%s", finish_win ? "true" : "false");
+    if (show_finish) {
+        printf(",\"win\":%s", finish_win ? "true" : "false");
+        if (finish_show_best) printf(",\"bestScore\":%" PRId32, best_score);
+        if (restart_requested) fputs(",\"restartRequested\":true", stdout);
+    }
     if (music_used) {
         printf(",\"music\":{\"starts\":%u,\"completions\":%u,\"stops\":%u,\"peak\":%u,"
             "\"frames\":%llu,\"hash\":%u,\"volume\":%d}", music_starts, music_completions, music_stops,
@@ -4466,6 +4499,10 @@ int main(int argc, char **argv) {
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
     if (!renderer) fail("Open SDL renderer");
     if (SDL_RenderSetLogicalSize(renderer, WIDTH, HEIGHT) < 0) fail("Set Arcade logical size");
+    canvas = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, WIDTH, HEIGHT);
+    if (!canvas || SDL_SetRenderTarget(renderer, canvas) < 0) fail("Create Arcade framebuffer");
+    color(renderer, 15);
+    if (SDL_RenderClear(renderer) < 0) fail("Clear Arcade framebuffer");
     SDL_AudioSpec format = {.freq = AUDIO_RATE, .format = AUDIO_S16SYS, .channels = 1, .samples = 512};
     audio = SDL_OpenAudioDevice(NULL, 0, &format, NULL, 0);
     if (!audio) fail("Open SDL audio");
@@ -4476,6 +4513,16 @@ int main(int argc, char **argv) {
     effect_seed = (uint16_t)(1 + (unsigned)(65535 * random_from_state(&effect_state)));
     spray_random = effect_seed;
     dissolve_random = effect_seed;
+    const char *inherited_score = SDL_getenv("BW_ARCADE_RESTART_BEST");
+    if (inherited_score && *inherited_score) {
+        char *end;
+        const long value = strtol(inherited_score, &end, 10);
+        if (!*end && value >= INT32_MIN && value <= INT32_MAX) {
+            best_score_set = true;
+            best_score = (int32_t)value;
+        }
+    }
+    char **restart_args = NULL;
     arcade_start();
     if (probe) {
         uint64_t millis = 0;
@@ -4490,6 +4537,14 @@ int main(int argc, char **argv) {
         }
         for (int index = 3; index < argc; index++) {
             const char *command = argv[index];
+            if (strncmp(command, "restart:", 8) == 0) {
+                if (!restart_requested || !command[8]) fail("Restart Arcade probe before the ending accepts input");
+                argv[index - 2] = argv[0];
+                argv[index - 1] = "--probe";
+                argv[index] = (char *)command + 8;
+                restart_args = argv + index - 2;
+                break;
+            }
             if (strncmp(command, "wait=", 5) == 0) {
                 millis += parse_probe_wait(command + 5, command);
             } else if (strcmp(command, "pad:disconnect") == 0) {
@@ -4530,9 +4585,15 @@ int main(int argc, char **argv) {
             const uint64_t frame_start = SDL_GetTicks64();
             clock_millis = frame_start - start;
             if (!dispatch()) break;
+            if (restart_requested) {
+                restart_args = argv;
+                break;
+            }
             update(renderer, clock_millis);
+            if (show_finish) draw_ending(renderer);
+            else remember_frame(renderer);
             render_music(clock_millis);
-            SDL_RenderPresent(renderer);
+            present_arcade_frame(renderer);
             const uint64_t spent = SDL_GetTicks64() - frame_start;
             SDL_Delay(spent < FRAME_PERIOD_MS ? (Uint32)(FRAME_PERIOD_MS - spent) : 1);
         }
@@ -4544,5 +4605,15 @@ int main(int argc, char **argv) {
     SDL_CloseAudioDevice(audio);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+    if (restart_args) {
+        char saved_score[32] = "";
+        if (best_score_set) snprintf(saved_score, sizeof(saved_score), "%" PRId32, best_score);
+        if (SDL_setenv("BW_ARCADE_RESTART_BEST", saved_score, 1) != 0) fail("Keep Arcade session best score");
+        fflush(stdout);
+        SDL_Quit();
+        execv("/proc/self/exe", restart_args);
+        perror("Restart Arcade application");
+        return EXIT_FAILURE;
+    }
     return EXIT_SUCCESS;
 }
