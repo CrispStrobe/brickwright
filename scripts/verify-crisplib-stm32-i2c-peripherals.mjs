@@ -28,8 +28,8 @@ const pico = device === 'pico';
 const microbit = device === 'microbit-v2';
 const avr = device === 'uno' || device === 'nano';
 const g030 = device === 'stm32g030';
-assert.ok(path && (device === 'stm32f030' || g030 || avr || z80 || microbit || pico || pico2) && (!option || option === '--faults'),
-    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE stm32f030|stm32g030|uno|nano|z80|microbit-v2|pico|pico2 [--faults]');
+assert.ok(path && (device === 'stm32f030' || g030 || avr || z80 || microbit || pico || pico2) && (!option || option === '--faults' || option === '--cold-boot'),
+    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE stm32f030|stm32g030|uno|nano|z80|microbit-v2|pico|pico2 [--faults|--cold-boot]');
 const firmware = await readFile(path);
 const picoImage = pico ? parseUF2(firmware) : null;
 if (picoImage) assert.equal(picoImage.base, 0x10000000);
@@ -248,10 +248,11 @@ async function replay(pin, release = false) {
     return {frames: frames.length, repeatedStarts: repeated.length, dacVolts};
 }
 
-const coldBoots = option ? [] : [await replay(), await replay()];
+const coldBoots = option === '--faults' ? [] : [await replay()];
+if (!option) coldBoots.push(await replay());
 const held = [];
 const recovered = [];
-for (const pin of pins) {
+for (const pin of option === '--cold-boot' ? [] : pins) {
     held.push(await replay(pin));
     recovered.push(await replay(pin, true));
 }

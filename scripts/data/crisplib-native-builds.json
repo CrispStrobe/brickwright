@@ -146,6 +146,106 @@
       "crisplib-avr-veml7700/pascal.hex": "ad1afaa0f726e89a08bcc63e21a9500cfda6bbf55b1ad92f1a5ea53c81ab2cf5"
     }
   },
+  "crispbasic-73240a9-microbit-v2": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "a1c32d3ff6e82f20848286cef4b8cbbb809e35d4"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/crispbasic",
+      "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+    },
+    "target": "nrf52833",
+    "recipes": [
+      "CrispLib/tools/build-microbit-v2-circuit.sh"
+    ],
+    "supportTools": {
+      "arm-none-eabi-gcc": "13.2.1"
+    },
+    "images": {
+      "crisplib-microbit-v2-button-led/crispbasic.hex": "a61fcf4f159edd4f88c038ac0cae2ddbc3b16e4008d0086b4c691b1e812de0fa",
+      "crisplib-microbit-v2-gpio-input/crispbasic.hex": "4f5eb9cbada8836907707b02e8946e83b084573128a57eb262733f786332db81",
+      "crisplib-microbit-v2-gpio-motor/crispbasic.hex": "8d4b015ce2035bddc45686c96b9bc9b387f82c2834e97fc73342ea01c20af039",
+      "crisplib-microbit-v2-gpio-output/crispbasic.hex": "ba030962fc8f297387a420867020a65924d69038952a7f7ca54b9bddb069e631",
+      "crisplib-microbit-v2-gpio/crispbasic.hex": "b3563a57e315cec80ce5e56466726cf18abf9d48663bac9a61cdddd5f9c34d75",
+      "crisplib-microbit-v2-i2c-peripherals/crispbasic.hex": "84f8114c1b6d33cd7f0ea55252886798df32c11cf32d82b9be8fc827c8d048eb",
+      "crisplib-microbit-v2-l293d/crispbasic.hex": "b7f4bc13f2393e03a32f95f038eaa2923dbea11f73a1d6049f4bd9d0c8aeab89",
+      "crisplib-microbit-v2-pwm-stop/crispbasic.hex": "1f7bd4739c8511dc0341bc89a458bad9ac8fd2786caf066dab5af85be1df773e",
+      "crisplib-microbit-v2-pwm/crispbasic.hex": "8fc7bbe56970257ae5f26513bd85b944f1be7164374be5034e0e9f7f5d701316",
+      "crisplib-microbit-v2-sensor-snapshots/crispbasic.hex": "d2fe0922d3f7071280fea3199102704c96f41cdad9cebe8842c3a8e17fb91490",
+      "crisplib-microbit-v2-servo-stop/crispbasic.hex": "f0dfc898e5013016e1e77b6309289124b9a46dc0fab2f8cc9dc01e965939a18d",
+      "crisplib-microbit-v2-spi-sensors/crispbasic.hex": "7bbd8498f216f6d58df7b090f069e5d23f833b5d7d173d82968e9b240bb50af6",
+      "crisplib-microbit-v2-ssd1306-stop/crispbasic.hex": "c49f56410fb5f1bd5794ad57d2c7fde738efb14876d57a976ea3687ce033aa09"
+    }
+  },
+  "crispbasic-73240a9-pico": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "a1c32d3ff6e82f20848286cef4b8cbbb809e35d4"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/crispbasic",
+      "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+    },
+    "target": "rp2040",
+    "recipes": [
+      "CrispLib/tools/build-pico-circuit.sh"
+    ],
+    "supportTools": {
+      "arm-none-eabi-gcc": "13.2.1",
+      "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+      "picotool": "2.2.0"
+    },
+    "images": {
+      "crisplib-pico-button-led/crispbasic.uf2": "b4af0dce524704646238fe7c4b4f1c1dda7900fd704149d8a7aa137ef0e096b8",
+      "crisplib-pico-gpio-input/crispbasic.uf2": "29de7d781a47df770ea20364ee0a509bff4d84169f188c7429c1d011497ca04c",
+      "crisplib-pico-gpio-motor/crispbasic.uf2": "a38a7bae2b391eeb54506d48f6f8a46e0bbeb9e27dd91f99f69528b14dc68909",
+      "crisplib-pico-gpio-output/crispbasic.uf2": "00844dc5926c2752a0882d9f73d1f068339d0b9a0d807507bbdfada45e8a5903",
+      "crisplib-pico-gpio/crispbasic.uf2": "150a6362fbd335e202b88682457195add4a6a27504ee653a7e6e02296971ed8d",
+      "crisplib-pico-i2c-peripherals/crispbasic.uf2": "a6adc401e02c645942d83c58d2af46b6250b96e31924f075ebbe506319e56565",
+      "crisplib-pico-l293d/crispbasic.uf2": "a551b867c57e5647962a82a66f991f2c4b13d419a27f1cb2233803d8d55dfe2f",
+      "crisplib-pico-pwm-stop/crispbasic.uf2": "edf287d5984ab239f3c35b998d4c7594513322d5aa1456f4d80ce32dcddc9c8f",
+      "crisplib-pico-pwm/crispbasic.uf2": "9c064406dfeeee820e05d1ed2b9d1f0ac9e89343e1922445ade0c611b3f5391d",
+      "crisplib-pico-sensor-snapshots/crispbasic.uf2": "1df694ac7df1164b3ebb617a5deca698c2a8b0c946d47f146f7f9615839c41ea",
+      "crisplib-pico-servo-stop/crispbasic.uf2": "101ed988b64c05173b456def8048ac7ac2a4ecd3ef5de4182eeb4e34b175af35",
+      "crisplib-pico-spi-sensors/crispbasic.uf2": "d560fe5799c13986da871a2c175df998c9b9d8123806eac5a3df739797fd2f40",
+      "crisplib-pico-ssd1306-stop/crispbasic.uf2": "cb602e00407fab38283804d1c4a14a1a19cfbbc5863413bf1efa598b6102f1bb"
+    }
+  },
+  "crispbasic-73240a9-pico2": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "a1c32d3ff6e82f20848286cef4b8cbbb809e35d4"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/crispbasic",
+      "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+    },
+    "target": "rp2350",
+    "recipes": [
+      "CrispLib/tools/build-pico-circuit.sh"
+    ],
+    "supportTools": {
+      "arm-none-eabi-gcc": "13.2.1",
+      "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+      "picotool": "2.2.0"
+    },
+    "images": {
+      "crisplib-pico2-button-led/crispbasic.elf": "7b2b2059607944047f07765bcf86541390f90a1736d95379c25b6c804152e370",
+      "crisplib-pico2-gpio-input/crispbasic.elf": "4de8d526561c79d42f19ff5984ee482dfe2c295dea4edeb6e40739f5984b7c8a",
+      "crisplib-pico2-gpio-motor/crispbasic.elf": "4defad3ac913565e571b0393bed714c733bf40763952ec996bd0a084dd42a993",
+      "crisplib-pico2-gpio-output/crispbasic.elf": "7494ffd8843d9304bfe2635f4144017b624d88a3a44dca98c4be4b414d61c0d9",
+      "crisplib-pico2-gpio/crispbasic.elf": "cddf2f0c49f85809e1e812c49120a6039c11d75f1fbff792cade96c0367bb19e",
+      "crisplib-pico2-i2c-peripherals/crispbasic.elf": "27feac448a2e8e4a61026c66a8f59f7fd2748c10020fd374cb7025e4df4c10d6",
+      "crisplib-pico2-l293d/crispbasic.elf": "f37878a1cde714df166fa92003f77b36fb020004b49b291936f1901b410e3fc0",
+      "crisplib-pico2-pwm-stop/crispbasic.elf": "154ffb3ffa7f6c95db19f56b820d9229924134d585122ad8bdcf320b8bb736b2",
+      "crisplib-pico2-pwm/crispbasic.elf": "c7ba2e0b110f05ef05d404bb1bb31adacdeceff2e20cb7287aec451d6f3ec7ab",
+      "crisplib-pico2-sensor-snapshots/crispbasic.elf": "1ad62a0d6196a2092cfd5e90ec041a796aff5dccf2d2d9f92e0f6f9e0f788e00",
+      "crisplib-pico2-servo-stop/crispbasic.elf": "a9b6400b5cbdd1c5f3846e09df4e5bd756f21fd1819e6252fa980ed4ab21f0b1",
+      "crisplib-pico2-spi-sensors/crispbasic.elf": "64af580d2cd124b0c6066270f762ba444b218b4a4b9de9c257ccf43ac216a5a4",
+      "crisplib-pico2-ssd1306-stop/crispbasic.elf": "ad3a3f3798d5ec37e55210e19d0e4d2ccc979e66cc56b4add96f7e53e207d512"
+    }
+  },
   "crisplogo-mcs51-2a9b9cc": {
     "sdk": {
       "repository": "https://github.com/CrispStrobe/CrispLib",

@@ -3628,3 +3628,44 @@ node scripts/verify-crisplib-gpio-devices.mjs nano keypad overlay/scratch-gui/na
 node scripts/verify-crisplib-stc89-spi-sensors.mjs spi-sensors overlay/scratch-gui/native-examples/crisplib-stc89-spi-sensors/logo.ihx
 node scripts/verify-crisplib-i2c-recovery.mjs arduino-uno ack-basic /tmp/rebuilt-pcf8574/ack-basic.hex
 ```
+
+## CrispBASIC rebuilds for Pico, Pico 2, and micro:bit V2
+
+The first refresh uses CrispLib `a1c32d3` and the installed CrispBASIC
+compiler pin `73240a9`. All 29 packaged compiler files matched the lock.
+The firmware uses ARM GCC 13.2.1, with Pico SDK `a1438df`
+and picotool 2.2.0 for the two Pico profiles.
+[Compiler pin](https://github.com/CrispStrobe/crispbasic/commit/73240a9488f759f2489c3e99c6f2b21321e36940) ·
+[Build records](../scripts/data/crisplib-native-builds.json)
+
+Each board ran 13 CrispBASIC gallery choices. The batch covers GPIO
+input and output, GPIO, button and LED, LED PWM, PWM Stop, L293D, the
+combined GPIO and motor workbench, SPI and I²C peripherals, 5 V I²C
+peripherals, I²C sensor snapshots, SSD1306 Stop, and servo Stop.
+Twenty-seven payloads changed and were replaced after replay. Twelve
+matched the existing gallery bytes.
+
+The wired replays used bw-board `fd54331`, bw-circuit-ui `dc30669`,
+rp2040js 1.3.3 on Pico, and LabWired `2edfa4d6` on Pico 2 and micro:bit.
+The GPIO cases included disconnected wires or power loss as applicable.
+The bus workbenches used cold starts with device-state and data checks.
+The two peripheral Stop cases checked output release and a fresh start
+on each board. The micro:bit button replay rejected contact bounce and
+observed about 4.3 mA through the LED during a held press. The standalone
+motor replay measured both directions, brake, and final coast.
+
+For each board, the GPIO and motor firmware also passed the export and
+import round trip. The ZIP preserved the CrispBASIC source and gallery
+schematic. The result importer returned the exact rebuilt UF2, ELF, or
+Intel HEX bytes.
+
+The CLI can replay the newly built image against its native gallery
+schematic before the payload is updated. The bus replay commands can
+also run their full fault suites by omitting `--cold-boot`.
+
+```sh
+node scripts/verify-crisplib-gpio-motor-firmware.mjs /tmp/pico/crispbasic.uf2 pico
+node scripts/verify-crisplib-gpio-motor-firmware.mjs /tmp/pico2/crispbasic.elf pico2
+node scripts/verify-crisplib-microbit-standalone-gpio.mjs button-led /tmp/microbit/crispbasic/button-led.hex
+node scripts/verify-crisplib-spi-sensors-firmware.mjs /tmp/microbit/crispbasic/spi-sensors.hex microbit-v2 --cold-boot
+```

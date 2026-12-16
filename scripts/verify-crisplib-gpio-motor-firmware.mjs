@@ -16,12 +16,13 @@ import {pico2ReplayFactory} from './lib/crisplib-pico2-replay.mjs';
 
 const [path, profile] = process.argv.slice(2);
 const pico2 = profile === 'pico2';
+const picoGallery = profile === 'pico';
 const stm32g0 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || stm32g0;
 const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
 const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
-assert.ok(path && (!profile || stm32 || pico2),
-    'Usage: node scripts/verify-crisplib-gpio-motor-firmware.mjs FIRMWARE.uf2 | FIRMWARE.elf pico2 | FIRMWARE.bin stm32f030|stm32g030');
+assert.ok(path && (!profile || picoGallery || stm32 || pico2),
+    'Usage: node scripts/verify-crisplib-gpio-motor-firmware.mjs FIRMWARE.uf2 [pico] | FIRMWARE.elf pico2 | FIRMWARE.bin stm32f030|stm32g030');
 const bytes = await readFile(path);
 const {image, base} = pico2 ? {} : stm32 ? {image: new Uint8Array(bytes)} : parseUF2(bytes);
 if (stm32) {
@@ -31,7 +32,8 @@ if (stm32) {
     assert.equal(base, 0x10000000);
 }
 const fixturePath = stm32 ? `native-examples/crisplib-${stm32Fixture}-gpio-motor/circuit.json` :
-    pico2 ? 'native-examples/crisplib-pico2-gpio-motor/circuit.json' : 'static/code-examples/crisplib-pico-gpio-motor-bench.json';
+    pico2 || picoGallery ? `native-examples/crisplib-${profile}-gpio-motor/circuit.json` :
+        'static/code-examples/crisplib-pico-gpio-motor-bench.json';
 const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
 const [button, led, enable, first, second, servo] = stm32 ?
     ['PA2', 'PA7', 'PA6', 'PA4', 'PA5', 'PA3'] : ['GP2', 'GP13', 'GP9', 'GP4', 'GP5'];

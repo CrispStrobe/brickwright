@@ -25,7 +25,7 @@ import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
 import {createDebugTarget} from 'bw-board/debug-target-factory.js';
 import {labwiredFirmwareImage} from '../overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js';
 
-const [path, profile, option] = process.argv.slice(2);
+const [path, profile, ...options] = process.argv.slice(2);
 const preset = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const avr = profile === 'uno' || profile === 'nano';
 const z80 = profile === 'z80';
@@ -36,10 +36,11 @@ const stm32g0 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || stm32g0;
 const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
 const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
-const gallery = option === '--gallery';
+const gallery = options.includes('--gallery');
+const coldOnly = options.includes('--cold-boot');
 const viaGallery = Boolean(preset) && gallery;
-assert.ok(path && (!profile || preset || avr || z80 || stm32 || microbit || pico || pico2) && (!option || (gallery && (preset || avr))),
-    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 [pico] | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030 | FIRMWARE.hex microbit-v2 | FIRMWARE.elf pico2');
+assert.ok(path && (!profile || preset || avr || z80 || stm32 || microbit || pico || pico2) && options.every(option => option === '--cold-boot' || (option === '--gallery' && (preset || avr))),
+    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 [pico] | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030 | FIRMWARE.hex microbit-v2 | FIRMWARE.elf pico2 [--cold-boot]');
 const firmware = await readFile(path);
 let image;
 if (z80 || stm32) {
@@ -332,10 +333,15 @@ async function replay(disconnectMiso = false, hold, release = false) {
     };
 }
 
-const first = await replay(), second = await replay();
-assert.deepEqual(first, second);
-const disconnectedMiso = await replay(true);
-const held = microbit ? [await replay(false, pins.scl), await replay(false, pins.sda)] : undefined;
-const restoredClock = microbit ? await replay(false, pins.scl, true) : undefined;
-const restoredData = microbit ? await replay(false, pins.sda, true) : undefined;
-console.log(JSON.stringify({coldBoots: [first, second], disconnectedMiso, held, restoredClock, restoredData}, null, 2));
+const first = await replay();
+if (coldOnly) {
+    console.log(JSON.stringify({coldBoots: [first]}, null, 2));
+} else {
+    const second = await replay();
+    assert.deepEqual(first, second);
+    const disconnectedMiso = await replay(true);
+    const held = microbit ? [await replay(false, pins.scl), await replay(false, pins.sda)] : undefined;
+    const restoredClock = microbit ? await replay(false, pins.scl, true) : undefined;
+    const restoredData = microbit ? await replay(false, pins.sda, true) : undefined;
+    console.log(JSON.stringify({coldBoots: [first, second], disconnectedMiso, held, restoredClock, restoredData}, null, 2));
+}
