@@ -182,8 +182,8 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-stm32f030).
 - [x] Rebuild 92 ACK EM BASIC and ACK Pascal images for STM32G030. Verify all 94 wired routes, including Stop and I²C recovery. Record build revisions, hashes, reset vectors, the flash and RAM bounds, and the Thumb peripheral provider map.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-stm32g030).
-- Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for Pico.
-  *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record compiler and SDK revisions, the RP2040 UF2 boot layout, memory bounds, and image hashes.
+- [x] Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for Pico. All 94 wired routes passed, including Stop and I²C recovery. The records cover the ROM boot stage, flash and SRAM bounds, compiler revisions, and image hashes.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-pico-rp2040).
 - Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for Pico 2.
   *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record compiler and SDK revisions, the RP2350 ELF load and entry addresses, memory bounds, and image hashes.
 - Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for STC89C52RC.

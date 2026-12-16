@@ -4366,3 +4366,46 @@ node scripts/verify-crisplib-stm32-i2c-device.mjs stm32g030 hd44780 /tmp/g030/hd
 node scripts/verify-crisplib-native-stop.mjs stm32g030 bmp280 ack-pascal /tmp/g030/bmp280-stop/pascal.bin
 node scripts/verify-crisplib-i2c-recovery.mjs stm32g030 ack-basic /tmp/g030/pcf8574/ack-basic.bin
 ```
+
+## ACK EM BASIC and ACK Pascal rebuilds for Pico RP2040
+
+The 92 UF2s use [ACK `d5360da`](https://github.com/CrispStrobe/ack/commit/d5360da3cff54f16ae11ca272adb1e23cd9c7236)
+and [CrispLib `5beaa92`](https://github.com/CrispStrobe/CrispLib/commit/5beaa923dcd4542dd86b2e558264b286f2739611).
+The standalone ACK recipe uses the `rp2040` Thumb target and its UF2
+writer without the Pico SDK. The Pico SDK was used as the independent
+boot block reference.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Consumer | Images | Wired routes | Flash span with UF2 padding | UF2 file size | Initialized data and BSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ACK EM BASIC | 46 | 47 | 60,160–80,640 bytes | 120,320–161,280 bytes | 1,912–5,984 bytes |
+| ACK Pascal | 46 | 47 | 46,848–60,672 bytes | 93,696–121,344 bytes | 2,488–4,304 bytes |
+
+Each UF2 has contiguous 256-byte flash blocks tagged for RP2040. The boot
+stage occupies `0x10000000` to `0x100000ff`, followed at
+`0x10000100` by the application vector table. Each reset entry is
+Thumb code inside the application. Initialized data and BSS fit below the
+initial stack at `0x20040000`. Packed images fit the Pico's 2 MiB flash.
+
+The ACK boot stage matches the Pico SDK's generic 03h stage for Pico,
+including the ROM checksum, with SHA-256 `fe26df86b0c1af0b68c29bf26542655bf2bc7fd4961cf7a818cc6ec602e0ed14`. The SDK
+reference was built at `a1438dff1d38bd9c65dbd693f0e5db4b9ae91779`.
+Both L293D images entered the application through the boot stage copied
+into simulated SRAM and loaded the expected VTOR and stack.
+ACK's writer rejected a deliberately corrupted boot block. The C,
+Pascal, BASIC, UF2, HEX, and independent CRC-vector checks passed in
+ACK's RP2040 suite. Regular ACK invocations reproduced both UF2s for
+L293D, HD44780, and PCF8574 Stop.
+
+All 94 wired routes passed with bw-board `fd54331`, bw-circuit-ui
+`dc30669`, and LabWired `2edfa4d6`, including Stop and the
+separate PCF8574 recovery fixture. The shared ACK-only recipe also
+built and replayed the two Pico 2 L293D ELF variants. Physical board
+testing is pending.
+
+```sh
+node scripts/verify-crisplib-l293d-firmware.mjs /tmp/pico/l293d/ack-basic.uf2 pico
+node scripts/verify-crisplib-pico-i2c-device.mjs hd44780 /tmp/pico/hd44780/pascal.uf2 --pico cold-boot-1
+node scripts/verify-crisplib-native-stop.mjs pico bmp280 ack-pascal /tmp/pico/bmp280-stop/pascal.uf2
+node scripts/verify-crisplib-i2c-recovery.mjs pico ack-basic /tmp/pico/pcf8574/ack-basic.uf2
+```
