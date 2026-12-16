@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "firmware": "91cf0c07784441ac114b85a1705737327db2d9f8",
+  "runtime": "961a01f5c0fa9dd7f004df03dfbb37e1a5c55a67",
+  "renodeResources": "14b80cde0a136b684f316eb7f6a31aeaae0684bf",
+  "macosRenodeWorkflow": "86a58f1bb4640bfd0bd987395a684a6a2c69a04c",
+  "recipe": [
+    ".github/workflows/spike-runtime-build.yml",
+    ".github/workflows/spike-runtime-release.yml",
+    "scripts/prepare-spike-nuttx-package.mjs",
+    "scripts/data/renode-notices/mono-unix-pinned-license"
+  ]
+}

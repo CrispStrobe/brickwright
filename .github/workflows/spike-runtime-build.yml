@@ -1,0 +1,208 @@
+name: SPIKE runtime build
+
+# Reusable build of the SPIKE runtime from spike-runtime-pins.json (the single
+# source of its inputs; scripts/spike-runtime-key.mjs validates and prints them):
+#   spike-nuttx-package           own source-built NuttX guest (TI-free simulation
+#                                 profile only), staged by prepare-spike-nuttx-package
+#   renode-spike-macos-osx-arm64  multi-file SPIKE Renode for macOS (also osx-x64),
+#                                 from renode-spike-prime's macos-spike-renode.yml
+#   renode-spike-linux-x64        portable .NET SPIKE Renode for Linux (input
+#                                 `linux`), same Runtime and renode-resources commits
+# Called by spike-runtime-release.yml (publishes them as a release) and by
+# release.yml as the fallback when that release is missing. No reference or
+# original LEGO firmware is read, fetched or bundled.
+on:
+  workflow_call:
+    inputs:
+      linux:
+        description: 'Also build the Linux x64 Renode runtime'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      runtime: ${{ steps.spike_pins.outputs.runtime }}
+      resources: ${{ steps.spike_pins.outputs.resources }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Read and validate the SPIKE runtime pins
+        id: spike_pins
+        run: node scripts/spike-runtime-key.mjs | tee -a "$GITHUB_OUTPUT"
+      - name: The macOS build workflow pin matches spike-runtime-pins.json
+        env:
+          MACOS_WORKFLOW: ${{ steps.spike_pins.outputs.macos_workflow }}
+        run: grep -q "macos-spike-renode.yml@$MACOS_WORKFLOW\$" .github/workflows/spike-runtime-build.yml
+
+  # Own source-built NuttX guest (TI-free simulation profile only), staged by the
+  # existing package producer. No reference or original LEGO firmware.
+  nuttx:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Read and validate the SPIKE runtime pins
+        id: spike_pins
+        run: node scripts/spike-runtime-key.mjs >> "$GITHUB_OUTPUT"
+      - name: Check out own firmware
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: CrispStrobe/brickwright-spike-prime-fw
+          ref: ${{ steps.spike_pins.outputs.firmware }}
+          path: .spike/firmware
+          persist-credentials: false
+      - name: Check out the bundled SPIKE Runtime (platforms, state service)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: CrispStrobe/renode-spike-prime
+          ref: ${{ steps.spike_pins.outputs.runtime }}
+          path: .spike/runtime
+          persist-credentials: false
+      - name: Build own NuttX simulation firmware
+        working-directory: .spike/firmware
+        run: |
+          set -o pipefail
+          git -C ../runtime submodule update --init --depth 1 src/Infrastructure
+          git submodule update --init nuttx nuttx-apps
+          python3 tools/apply_nuttx_backports.py
+          docker build --pull -t nuttx-builder -f docker/Dockerfile.nuttx docker
+          make nuttx BOARD_CONFIG=simulation V=1 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 20
+          python3 tools/check_ti_free_image.py \
+            nuttx/nuttx.bin nuttx/nuttx_user.bin nuttx/nuttx nuttx/nuttx_user.elf \
+            --build-log "$RUNNER_TEMP/build.log" \
+            --build-root nuttx --build-root nuttx-apps --build-root apps \
+            --config nuttx/.config --elf nuttx/nuttx_user.elf
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Stage the own NuttX package (compiled models)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install --no-install-recommends -y -q binutils-arm-none-eabi
+          printf 'placeholder\n' > "$RUNNER_TEMP/runtime-placeholder"
+          node scripts/prepare-spike-nuttx-package.mjs .spike/firmware .spike/runtime .spike/runtime/src/Infrastructure \
+            "$RUNNER_TEMP/runtime-placeholder" "$RUNNER_TEMP/spike-nuttx" --compiled-models
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: spike-nuttx-package
+          path: ${{ runner.temp }}/spike-nuttx
+          if-no-files-found: error
+          retention-days: 7
+
+  # Multi-file SPIKE Renode for macOS (separate signable files, shipped tlib,
+  # .NET notices, no Packet.Net/pip), built from the exact Runtime commit.
+  renode-macos:
+    needs: pins
+    # Workflow file pinned separately from the Runtime source (runtime_ref); the pin
+    # must equal macosRenodeWorkflow in spike-runtime-pins.json (checked by `pins`).
+    uses: CrispStrobe/renode-spike-prime/.github/workflows/macos-spike-renode.yml@86a58f1bb4640bfd0bd987395a684a6a2c69a04c
+    permissions:
+      contents: read
+    with:
+      runtime_ref: ${{ needs.pins.outputs.runtime }}
+      resources_sha: ${{ needs.pins.outputs.resources }}
+
+  # Portable .NET SPIKE Renode for Linux x64, upstream packaging
+  # (tools/packaging/make_linux_portable_dotnet.sh): the `renode` host, the 14
+  # native libraries and the notice closure that scripts/build-spike-linux-desktop.mjs
+  # takes as its runtime input. Unsigned; same source pins as the macOS leg.
+  renode-linux:
+    if: ${{ inputs.linux }}
+    name: SPIKE Renode linux-x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Read and validate the SPIKE runtime pins
+        id: spike_pins
+        run: node scripts/spike-runtime-key.mjs >> "$GITHUB_OUTPUT"
+      - name: Check out exact Runtime
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: CrispStrobe/renode-spike-prime
+          ref: ${{ steps.spike_pins.outputs.runtime }}
+          path: .spike/renode
+          submodules: recursive
+          persist-credentials: false
+      - name: Pin the reviewed support libraries
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: renode/renode-resources
+          ref: ${{ steps.spike_pins.outputs.resources }}
+          path: .spike/renode/lib/resources
+          persist-credentials: false
+      - name: Verify exact source pins
+        working-directory: .spike/renode
+        env:
+          RUNTIME_REF: ${{ steps.spike_pins.outputs.runtime }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$RUNTIME_REF"
+          git submodule foreach --recursive 'test "$(git rev-parse HEAD)" = "$sha1"'
+          grep -q 'class ShippedTranslationLibraries' src/Infrastructure/src/Emulator/Main/Utilities/ShippedTranslationLibraries.cs
+          grep -q RENODE_SERVER_BIND_ADDRESS src/Infrastructure/src/Emulator/Main/Utilities/SocketServerProvider.cs
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the portable .NET Renode
+        working-directory: .spike/renode
+        run: |
+          set -o pipefail
+          ./build.sh --net --no-gui -t --skip-fetch 2>&1 | tail -n 30
+          ls output/packages
+      - name: Assemble the SPIKE Linux layout
+        working-directory: .spike/renode
+        env:
+          RESOURCES_SHA: ${{ steps.spike_pins.outputs.resources }}
+        run: |
+          set -eu
+          out="$RUNNER_TEMP/spike"; mkdir -p "$out/unpack"
+          tar -xzf output/packages/renode-*.linux-portable-dotnet.tar.gz -C "$out/unpack"
+          mv "$out"/unpack/renode_*-dotnet_portable "$out/renode"
+          L="$out/renode"
+          # .NET runtime notices from the runtime pack, when upstream packaging lacks them.
+          dn="${DOTNET_ROOT:-$(dirname "$(command -v dotnet)")}"
+          test -e "$L/licenses/dotnet-runtime-0-license" || cp "$dn/LICENSE.txt" "$L/licenses/dotnet-runtime-0-license"
+          test -e "$L/licenses/dotnet-runtime-1-license" || cp "$dn/ThirdPartyNotices.txt" "$L/licenses/dotnet-runtime-1-license"
+          test -x "$L/renode" && test -f "$L/.renode-root"
+          # The Mono.Unix 7.1.0-final.1.21458.1 NuGet manifest names
+          # mono/mono.posix@58686c26e7f5b6234a87ccd05ca0448015933564 as its source.
+          cp "$GITHUB_WORKSPACE/scripts/data/renode-notices/mono-unix-pinned-license" "$L/licenses/"
+          node --input-type=module - "$L/licenses" output/bin/Release/linux-x64/Renode.deps.json <<'NODE'
+          import {readFileSync, readdirSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          const [notices, manifest] = process.argv.slice(2);
+          const deps = JSON.parse(readFileSync(manifest, 'utf8'));
+          if (!Object.hasOwn(deps.libraries, 'Mono.Unix/7.1.0-final.1.21458.1')) {
+              throw new Error('Review the pinned Mono.Unix notice for the published dependency version');
+          }
+          const {requireRuntimeNotices} = await import(pathToFileURL(join(process.env.GITHUB_WORKSPACE, 'scripts/lib/spike-linux-notices.mjs')));
+          requireRuntimeNotices(readdirSync(notices));
+          NODE
+          ( cd "$L" && find . -type f | LC_ALL=C sort | while read -r f; do
+              printf '%s\t%s\t%s\n' "$(sha256sum "$f" | cut -d' ' -f1)" "$(stat -c %s "$f")" "$f"; done ) > "$out/inventory.tsv"
+          ls "$L/licenses" > "$out/licenses.txt"
+          printf '{"rid":"linux-x64","runtime":"%s","infrastructure":"%s","tlib":"%s","resources":"%s","missingNotices":""}\n' \
+            "$(git rev-parse HEAD)" "$(git -C src/Infrastructure rev-parse HEAD)" \
+            "$(git -C src/Infrastructure/src/Emulator/Cores/tlib rev-parse HEAD)" "$RESOURCES_SHA" > "$out/provenance.json"
+          cat "$out/provenance.json"; wc -l "$out/inventory.tsv"
+          tar -C "$out" -czf "$RUNNER_TEMP/renode-spike-linux-x64.tar.gz" renode inventory.tsv licenses.txt provenance.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: renode-spike-linux-x64
+          path: ${{ runner.temp }}/renode-spike-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
