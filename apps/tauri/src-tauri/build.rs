@@ -35,6 +35,7 @@ fn main() {
             .compile("technic_ios");
         println!("cargo:rerun-if-changed=src/technic/remote_ios.m");
         println!("cargo:rerun-if-changed=src/technic/mk40_packet.h");
+        println!("cargo:rerun-if-changed=src/technic/mk40_program_lease.h");
         println!("cargo:rustc-link-lib=framework=UIKit");
         // iOS BTC via MFi ExternalAccessory (EV3/NXT).
         cc::Build::new()

@@ -3,6 +3,10 @@ name: mobile
 on:
   workflow_dispatch:
     inputs:
+      ios_only:
+        description: Skip the Android job for an iOS verification run.
+        type: boolean
+        default: false
       sign_ios:
         description: >-
           Also build a SIGNED iOS IPA. Off by default because it talks to
@@ -810,6 +814,7 @@ jobs:
           retention-days: 3
 
   android:
+    if: github.event_name != 'workflow_dispatch' || inputs.ios_only != true
     needs: build-web
     runs-on: ubuntu-latest
     steps:
@@ -917,6 +922,12 @@ jobs:
         run: |
           node scripts/gen-scratchlink-swift.mjs --check
           node --test test/scratchlink-vendor-integrity.test.mjs
+
+      - name: Test Mould King packet vectors and motion timeout
+        run: |
+          clang -std=c99 -Wall -Wextra -Werror \
+            apps/tauri/src-tauri/src/technic/mk40_packet_test.c -o "$RUNNER_TEMP/mk40-packet-test"
+          "$RUNNER_TEMP/mk40-packet-test"
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:

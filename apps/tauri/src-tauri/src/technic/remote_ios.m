@@ -4,6 +4,7 @@
 #include <math.h>
 
 #include "mk40_packet.h"
+#include "mk40_program_lease.h"
 
 enum {
     BWTechnicForegroundRequired = -1,
@@ -35,6 +36,7 @@ enum {
     NSUInteger _bindAttempt;
     BOOL _manual;
     NSTimer *_watchdog;
+    MK40ProgramLease _programLease;
 }
 
 - (UIButton *)button:(NSString *)title action:(SEL)action {
@@ -254,6 +256,7 @@ enum {
 - (void)cancelWatchdog {
     [_watchdog invalidate];
     _watchdog = nil;
+    mk40_program_clear(&_programLease);
 }
 
 - (void)stopAll {
@@ -262,10 +265,13 @@ enum {
     [self updateOutputs];
 }
 
-- (void)programTimedOut:(NSTimer *)timer {
-    if (timer != _watchdog) return;
+- (void)expireProgram {
     [self stopAll];
     _bound = NO;
+}
+
+- (void)programTimedOut:(NSTimer *)timer {
+    if (timer == _watchdog) [self expireProgram];
 }
 
 - (BOOL)beginManual {
@@ -301,17 +307,27 @@ enum {
 
     if (action != 2 || !outputs) return BWTechnicBindRequired;
     const int8_t neutral[4] = {0};
-    if (memcmp(outputs, neutral, sizeof(neutral)) == 0) {
-        [self stopAll];
-        return BWTechnicReady;
+    BOOL moving = memcmp(outputs, neutral, sizeof(neutral)) != 0;
+    if (moving && state != CBManagerStatePoweredOn) return BWTechnicBluetoothUnavailable;
+    if (moving && !_bound) return BWTechnicBindRequired;
+
+    uint64_t now = (uint64_t)(NSProcessInfo.processInfo.systemUptime * 1000.0);
+    switch (mk40_program_command(&_programLease, now, moving)) {
+        case MK40_PROGRAM_EXPIRED:
+            [self expireProgram];
+            return moving ? BWTechnicBindRequired : BWTechnicReady;
+        case MK40_PROGRAM_STOP:
+            [self stopAll];
+            return BWTechnicReady;
+        case MK40_PROGRAM_REFRESH:
+            [_watchdog invalidate];
+            _watchdog = [NSTimer timerWithTimeInterval:MK40_PROGRAM_TIMEOUT_MS / 1000.0
+                                               target:self selector:@selector(programTimedOut:)
+                                             userInfo:nil repeats:NO];
+            [NSRunLoop.mainRunLoop addTimer:_watchdog forMode:NSRunLoopCommonModes];
+            [self advertiseOutputs:outputs];
+            break;
     }
-    if (state != CBManagerStatePoweredOn) return BWTechnicBluetoothUnavailable;
-    if (!_bound) return BWTechnicBindRequired;
-    [self cancelWatchdog];
-    _watchdog = [NSTimer timerWithTimeInterval:0.4 target:self
-                                     selector:@selector(programTimedOut:) userInfo:nil repeats:NO];
-    [NSRunLoop.mainRunLoop addTimer:_watchdog forMode:NSRunLoopCommonModes];
-    [self advertiseOutputs:outputs];
     return BWTechnicReady;
 }
 

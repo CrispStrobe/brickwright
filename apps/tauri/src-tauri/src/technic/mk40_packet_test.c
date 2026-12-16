@@ -1,8 +1,25 @@
 #include "mk40_packet.h"
+#include "mk40_program_lease.h"
 
 #include <assert.h>
 
+static void check_program_lease(void) {
+    MK40ProgramLease lease = {0};
+    assert(mk40_program_command(&lease, 100, true) == MK40_PROGRAM_REFRESH);
+    assert(mk40_program_command(&lease, 499, true) == MK40_PROGRAM_REFRESH);
+    assert(mk40_program_command(&lease, 899, true) == MK40_PROGRAM_EXPIRED);
+    assert(mk40_program_command(&lease, 900, false) == MK40_PROGRAM_EXPIRED);
+
+    mk40_program_clear(&lease);
+    assert(mk40_program_command(&lease, 901, false) == MK40_PROGRAM_STOP);
+    assert(mk40_program_command(&lease, 902, true) == MK40_PROGRAM_REFRESH);
+    assert(mk40_program_command(&lease, 1301, false) == MK40_PROGRAM_STOP);
+    assert(mk40_program_command(&lease, 1400, true) == MK40_PROGRAM_REFRESH);
+    assert(mk40_program_command(&lease, 1800, false) == MK40_PROGRAM_EXPIRED);
+}
+
 int main(void) {
+    check_program_lease();
     // MouldKingino 1.5.0 encoder at iOS offset 13, with BrickController2 padding.
     const uint8_t motion[] = {
         0xF9, 0x08, 0x49, 0x22, 0x47, 0xBA, 0xC4, 0xBC, 0x13, 0xA0, 0xAC, 0x75, 0x6C,
