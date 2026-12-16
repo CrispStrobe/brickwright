@@ -610,6 +610,30 @@ under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-nested-procedure-qualification/`
 on the VPS.
 
+### Cycle 112 after tile transitions
+
+Linux Arcade now reaches **261 headless smoke passes (21.8%)** across the
+1,199 archived projects. All 252 prior passes kept their sampled RGB
+hashes. The nine new passes, including `issue4th/on-the-run`, also
+compiled with pinned MakeCode. Ten transition and wait replays matched 96
+sampled RGB frames and their sprite positions. There are 502 lowering
+refusals, 266 project refusals, 167 empty programs and three runtime
+failures. The runtime failure set is unchanged.
+
+The audited manifest, comparison and replay receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-tile-transition-qualification/`
+on the VPS.
+
+`issue4th/makecode-car-racer` now reaches destruction of a named sprite
+in its level-start procedure. `TOpGAmes-one/One_game` and
+`Leeme42/-coding-project-maze-chase` reach sprite binding replacement
+inside a collision callback. Qualify those operations together. Replay a
+callback that destroys a sprite and replaces its binding, with a second
+callback from the same contact and another following a pause. Compare
+sprite identity, destruction effects and dispatch order with pinned
+MakeCode. Recheck all three archived projects and record their first
+remaining blockers or runtime receipts.
+
 ## Backend decision
 
 Retain direct lowering as the first AOT implementation candidate and use
