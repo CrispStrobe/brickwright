@@ -596,6 +596,7 @@ class DebugPanel extends React.Component {
             wiredCircuitCurrent: e.detail?.wiredCircuitCurrent,
             wired6502Board: kind === 'eater6502' ? e.detail?.wired6502Board : null,
             wiredRp2040Board: kind === 'rp2040js' ? e.detail?.wiredRp2040Board : null,
+            restartCircuitOnStart: kind === 'rp2040js' && e.detail?.restartCircuitOnStart === true,
             machineConfigZ80: kind === 'z80' ? e.detail?.machineConfigZ80 : null,
             wiredZ80Board: kind === 'z80' ? e.detail?.wiredZ80Board : null,
             // HARDWARE THE PROGRAM ASKED FOR, and it has to be listed here

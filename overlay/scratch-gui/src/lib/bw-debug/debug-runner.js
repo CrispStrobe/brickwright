@@ -1743,6 +1743,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // labwired refusal still shown after the user switched back to the
         // light tier would be a warning about a limit that no longer applies.
         engineNotes = [];
+        restartFirmwareCircuit = false;
+        releaseAvrFirmwarePins = null;
         // A source map belongs to the image it was built with. Paths that
         // bind one (8051, AVR, LabWired) install it again; every other engine
         // starts without one.
@@ -2039,7 +2041,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     let releaseAvrFirmwarePins;
-    let restartAvrLesson = false;
+    let restartFirmwareCircuit = false;
 
     // ── AVR attach path ─────────────────────────────────────────────────
     // avr8js is pure JS — no WASM, no callback-pointer gymnastics. The
@@ -2085,15 +2087,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // 2026-08-25). Cleared in stop(), announced so the epoch bumps.
         if (!publishRunBoard()) return null;
 
-        restartAvrLesson = Boolean(wiredBoard && restartCircuitOnStart);
-        if (restartAvrLesson) {
-            // An interrupted slave can hold SDA low after all MCU pins are
-            // released. Reconstruct the simulated devices for a fresh run.
-            board.reset();
-            if (runBoardUnavailable()) return null;
-            board.setNetlist(board.getParts(), board.getNets());
-            if (runBoardUnavailable()) return null;
-        }
+        if (!prepareRestartableFirmwareCircuit(wiredBoard, restartCircuitOnStart)) return null;
 
         // The factory creates the adapter, attaches the board, parses the
         // Intel HEX into Uint16Array words, loads the program, and — if
@@ -2362,6 +2356,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         board.setPower(true);
         if (!publishRunBoard()) return null;
 
+        if (!prepareRestartableFirmwareCircuit(wiredBoard, bootMedia.restartCircuitOnStart)) return null;
+
         // Boot from flash: stage 2 first, exactly as silicon does. resetToProgram
         // restores THIS entry (bootFromFlash sets entryPC = FLASH_BASE), so the
         // panel's Reset re-boots the image rather than jumping into SRAM.
@@ -2556,6 +2552,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         board.setPower(true);
         if (!publishRunBoard()) return null;
 
+        if (!prepareRestartableFirmwareCircuit(wiredBoard, userFirmware?.restartCircuitOnStart)) return null;
+
         const program = isAvr
             ? (typeof built.hex === 'string'
                 ? avrWordsToFlashBytes(parseIntelHex(built.hex, 32 * 1024))
@@ -2598,6 +2596,21 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             throw e;
         }
 
+        if (restartFirmwareCircuit) {
+            const destroy = lwTarget.destroy.bind(lwTarget);
+            let released = false;
+            lwTarget.destroy = () => {
+                if (released) return;
+                released = true;
+                try { destroy(); }
+                finally { lwAdapter.sim.free(); }
+            };
+            if (runBoardUnavailable() || !checkMediaLaunch()) {
+                lwTarget.destroy();
+                return null;
+            }
+        }
+
         // The tier's two standing caveats, stated on every attach because both
         // are properties of the ENGINE, not of this bench — see
         // bw-board/LABWIRED-BRIDGE.md §4 and §4c, each measured against the
@@ -2626,7 +2639,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         ]);
         if (!checkMediaLaunch()) {
             lwTarget.destroy();
-            lwAdapter.sim.free();
+            if (!restartFirmwareCircuit) lwAdapter.sim.free();
             return null;
         }
         runner.microbitTft = true;
@@ -5129,6 +5142,17 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         return checkMediaLaunch() && !runBoardUnavailable();
     }
 
+    function prepareRestartableFirmwareCircuit(wiredBoard, restart) {
+        restartFirmwareCircuit = Boolean(wiredBoard && restart);
+        if (!restartFirmwareCircuit) return true;
+        // A slave interrupted during ACK can keep SDA low after the MCU
+        // releases its pads. Recreate the simulated devices before rebooting.
+        board.reset();
+        if (runBoardUnavailable()) return false;
+        board.setNetlist(board.getParts(), board.getNets());
+        return !runBoardUnavailable();
+    }
+
     function releaseRunBoard() {
         const runtime = vm?.runtime;
         const publication = runtime && runBoardOwners.get(runtime);
@@ -5137,7 +5161,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (runtime.bwRunBoard !== publication.board) return;
         runBoardPublication = null;
         delete runtime.bwRunBoard;
-        releaseAvrFirmwarePins?.();
+        if (restartFirmwareCircuit) {
+            for (const {pin, mode} of publication.board.getPinStates()) {
+                if (runBoardOwners.has(runtime)) break;
+                if (mode !== 'input') publication.board.setPin(pin, 'input', false);
+            }
+        } else {
+            releaseAvrFirmwarePins?.();
+        }
         if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
     }
 
@@ -5583,20 +5614,24 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 runToController.cancel();
                 activeRunTo = null;
             }
-            if (session && !runBoardUnavailable()) session.stop();
+            if (session && !restartFirmwareCircuit && !runBoardUnavailable()) session.stop();
             if (basicStartup) {
                 basicStartup.reset();
                 serialLines = [];
             }
             clearGlow();
-            if (restartAvrLesson && session) {
-                // Restart the AVR and its peripheral registers from a new
-                // adapter when Start is pressed again.
+            if (restartFirmwareCircuit && session) {
+                // Start will attach a fresh MCU to the same circuit.
                 sourceDebug?.dispose();
                 sourceDebug = null;
                 session.destroy();
                 target?.destroy?.();
                 session = target = null;
+                disposeTerminal?.();
+                disposeTerminal = null;
+                terminalFrame = null;
+                delete runner.terminal;
+                delete runner.sendSerial;
             }
             // The run board dies with the run — fall back to the designer's.
             releaseRunBoard();

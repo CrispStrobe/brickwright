@@ -394,14 +394,25 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         const card = cardsById.get(`crisplib-${part}-stop`);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
-            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno']);
+            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno', 'pico', 'pico2']);
             for (const [device, bench] of [['arduino-uno', 'uno'], ['arduino-nano', 'nano']]) {
                 const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
                 assert.equal(route.example.benches[device], `crisplib-avr-${part}/${bench}.json`);
                 assert.match(route.example.files.rom, new RegExp(`^crisplib-avr-${part}-stop/.*\\.hex$`));
                 assert.equal(route.example.restartCircuitOnStart, true);
             }
-            const hosted = resolveCrispLibGalleryChoice(card, {device: 'pico', variant: variant.id});
+            for (const [device, extension] of [['pico', 'uf2'], ['pico2', 'elf']]) {
+                const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
+                const {path} = resolveExampleBench(route.example, device, route.example.authored);
+                assert.equal(path, `crisplib-${device}-${part}/circuit.json`);
+                assert.ok(route.example.files.rom.startsWith(`crisplib-${device}-${part}-stop/`));
+                assert.ok(route.example.files.rom.endsWith(`.${extension}`));
+                assert.equal(route.example.firmwareChip, device === 'pico2' ? 'rp2350' : undefined);
+                assert.equal(route.example.restartCircuitOnStart, true);
+                assert.equal(artwork.circuits[route.example.id].source, path);
+                await readFile(new URL(route.example.files.rom, root));
+            }
+            const hosted = resolveCrispLibGalleryChoice(card, {device: 'microbit', variant: variant.id});
             assert.equal(hosted.example, card);
             assert.ok(variant.codeExample.crispLibCircuitRepeat);
         }
