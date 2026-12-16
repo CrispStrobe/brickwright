@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#define _POSIX_C_SOURCE 200809L
 #include "host.h"
 #include "values.h"
 
 #include <SDL.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <float.h>
 #include <inttypes.h>
 #include <math.h>
@@ -11,6 +14,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = ARCADE_AUDIO_RATE, FRAME_PERIOD_MS = 20 };
@@ -2968,6 +2973,8 @@ static unsigned finish_cursor_frame;
 static void end_arcade_run(void);
 static void begin_ending_effect(enum arcade_effect effect);
 
+#include "score-store.inc"
+
 bool game_has_ended(void) {
     return hud.game_over;
 }
@@ -2993,12 +3000,7 @@ void game_finish(bool win) {
     finish_score_set = hud.score_set;
     finish_score = hud.score;
     finish_show_best = win && finish_score_set && finish_scoring != ARCADE_SCORE_NONE;
-    if (finish_show_best) {
-        const bool better = finish_scoring == ARCADE_SCORE_LOW ? finish_score < best_score : finish_score > best_score;
-        finish_new_best = !best_score_set || better;
-        if (finish_new_best) best_score = finish_score;
-        best_score_set = true;
-    }
+    if (finish_show_best) finish_new_best = record_arcade_best(finish_score);
     begin_ending_effect(finish_effects[win]);
     memset(music_voices, 0, sizeof(music_voices));
     music_ready_count = 0;
@@ -4451,7 +4453,9 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     if (hud.game_over) fputs(",\"gameOver\":true", stdout);
     if (show_finish) {
         printf(",\"win\":%s", finish_win ? "true" : "false");
-        if (finish_show_best) printf(",\"bestScore\":%" PRId32, best_score);
+        if (finish_score_set) printf(",\"score\":%" PRId32, finish_score);
+        if (finish_show_best) printf(",\"bestScore\":%" PRId32 ",\"newBest\":%s",
+            best_score, finish_new_best ? "true" : "false");
         if (restart_requested) fputs(",\"restartRequested\":true", stdout);
     }
     if (music_used) {
@@ -4525,6 +4529,7 @@ int main(int argc, char **argv) {
         const long value = strtol(inherited_score, &end, 10);
         if (!*end && value >= INT32_MIN && value <= INT32_MAX) {
             best_score_set = true;
+            score_needs_session = true;
             best_score = (int32_t)value;
         }
     }
@@ -4613,7 +4618,9 @@ int main(int argc, char **argv) {
     SDL_DestroyWindow(window);
     if (restart_args) {
         char saved_score[32] = "";
-        if (best_score_set) snprintf(saved_score, sizeof(saved_score), "%" PRId32, best_score);
+        if (best_score_set && score_needs_session) {
+            snprintf(saved_score, sizeof(saved_score), "%" PRId32, best_score);
+        }
         if (SDL_setenv("BW_ARCADE_RESTART_BEST", saved_score, 1) != 0) fail("Keep Arcade session best score");
         fflush(stdout);
         SDL_Quit();

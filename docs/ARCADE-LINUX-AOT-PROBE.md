@@ -223,7 +223,7 @@ The corpus report and per-project transition report are under
 - **Game services.** Extend the qualified startup and button dialogs to
   timed callbacks and nested control flow. Preserve locals across suspension,
   and qualify dismissal, cancellation and repeated opening against pinned
-  PXT. Qualify multiplayer ranking and best-score storage across launches.
+  PXT. Qualify multiplayer ranking and result panels.
   Extension-owned services need a project with exact dependency identity
   and a repeatable input schedule before they count as qualified.
 
@@ -588,7 +588,7 @@ button press after 900 ms. That press restarts the Linux application.
 A countdown or life reaching zero uses the same loss sequence when no
 handler is registered.
 
-The panel shows the current score when present and also shows the session
+The panel shows the current score when present and also shows the game's
 best score on a scored win. `game.setGameOverScoringType` selects high
 score, low score or no ranking. `game.setGameOverMessage` customizes the
 result message. `game.setGameOverPlayable` selects an inline melody, tone,
@@ -606,9 +606,18 @@ Previous-scene particles stop when the ending begins. Only their pixels
 from the captured frame remain visible. Ending effects run in screen
 coordinates, independent of the previous scene's camera.
 
-The best score persists through in-app restarts within the current
-session. Cross-launch persistence and multiplayer result panels remain
-open qualification gaps.
+Ranked wins save the best score across restarts and separate launches.
+`info.highScore()` reads that record and returns zero before a record
+exists. High-score and low-score modes compare against the same record,
+as in MakeCode. Losses and unranked runs leave it alone.
+
+Linux stores one score per authored game in the SDL preferences directory
+under `Brickwright/Arcade`, using `$XDG_DATA_HOME` or the user's local data
+directory. Moving or rebuilding an unchanged game retains its score.
+Source or asset changes start a new score record. The runner locks and
+replaces each record atomically so concurrent wins keep the better score.
+If storage is unavailable, the best score remains available during the
+session. Multiplayer result panels remain open for qualification.
 
 Run the dedicated proofs with the SDL2 and pinned Chromium environment
 used by the other replays:
@@ -617,6 +626,7 @@ used by the other replays:
 node scripts/probes/arcade-linux-aot/verify-dialogs.mjs /tmp/arcade-linux-dialogs-proof
 node scripts/probes/arcade-linux-aot/verify-ending.mjs /tmp/arcade-linux-ending-proof
 node scripts/probes/arcade-linux-aot/verify-ending-effects.mjs /tmp/arcade-linux-ending-effects-proof
+node scripts/probes/arcade-linux-aot/verify-persistent-scores.mjs /tmp/arcade-linux-scores-proof
 ```
 
 ## Periodic updates

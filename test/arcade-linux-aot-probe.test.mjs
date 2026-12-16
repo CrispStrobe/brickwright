@@ -994,6 +994,23 @@ test('Arcade game over terminates callbacks and propagates through authored proc
     assert.match(generated, /if \(game_has_ended\(\)\) goto arcade_script_end;/);
 });
 
+test('Arcade score identity follows authored inputs and can be read in gameplay', () => {
+    const source = 'info.setScore(info.highScore())';
+    const identity = game => /arcade_score_id\[65\] = "([a-f0-9]{64})"/.exec(game)?.[1];
+    const game = lowerArcadeProbe(source, 'game.ts');
+    assert.match(game, /game_info_best_score\(\)/);
+    assert.ok(identity(game));
+    assert.equal(identity(game), identity(lowerArcadeProbe(source, 'renamed.ts')));
+    assert.notEqual(identity(game), identity(lowerArcadeProbe(source + '\ninfo.changeScoreBy(1)')));
+    const first = {'main.ts': source, 'images.g.jres': '{}'};
+    const equivalent = {'images.g.jres': '{}', 'main.ts': source};
+    assert.equal(identity(lowerArcadeProbe(source, 'main.ts', first)),
+        identity(lowerArcadeProbe(source, 'main.ts', equivalent)));
+    equivalent['images.g.jres'] = '{"asset":{"data":"edited"}}';
+    assert.notEqual(identity(lowerArcadeProbe(source, 'main.ts', first)),
+        identity(lowerArcadeProbe(source, 'main.ts', equivalent)));
+});
+
 test('Arcade countdown callbacks stop lowering after an unconditional game over', () => {
     const source = `
         info.onCountdownEnd(function () {

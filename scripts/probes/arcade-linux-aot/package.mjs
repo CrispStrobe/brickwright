@@ -9,7 +9,7 @@ import {gzipSync} from 'node:zlib';
 import {captureBuildInputs, compilerIdentity, elfMetadata, fileIdentity, glibcRequirement, inspectLinuxDependencies,
     run, sha256, sorted} from './package-support.mjs';
 
-import {legacyRuntimeFiles, packagePaths, previousRuntimeFiles, runtimeFiles} from './package-layout.mjs';
+import {endingRuntimeFiles, legacyRuntimeFiles, packagePaths, previousRuntimeFiles, runtimeFiles} from './package-layout.mjs';
 
 export {inspectLinuxDependencies};
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,9 +22,11 @@ const legacyCompilerPaths = ['build.mjs', 'host.c', 'host.h', 'lower.mjs', 'lowe
     'package.mjs', 'package-support.mjs', 'values.h'].sort();
 const previousCompilerPaths = [...new Set([...legacyCompilerPaths, ...previousRuntimeFiles,
     'lower-music.mjs', 'package-layout.mjs', 'project.mjs'])].sort();
-const compilerPaths = [...new Set([...previousCompilerPaths, ...runtimeFiles, 'lower-movement.mjs'])].sort();
+const endingCompilerPaths = [...new Set([...previousCompilerPaths, ...endingRuntimeFiles, 'lower-movement.mjs'])].sort();
+const compilerPaths = [...new Set([...endingCompilerPaths, ...runtimeFiles])].sort();
 const packageLayouts = [
     {runtime: runtimeFiles, compiler: compilerPaths},
+    {runtime: endingRuntimeFiles, compiler: endingCompilerPaths},
     {runtime: previousRuntimeFiles, compiler: previousCompilerPaths},
     {runtime: legacyRuntimeFiles, compiler: legacyCompilerPaths}
 ].map(layout => ({...layout, paths: packagePaths(layout.runtime)}));
@@ -103,7 +105,13 @@ display, create a separate frames directory and run:
     SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./arcade-probe --probe frames right a left
 
 The probe writes raw 160 by 120 RGB frames and JSON observations. It does not
-prove physical audio playback. A new process starts a fresh game.
+prove physical audio playback.
+
+Ranked wins keep the best score for this source in the player's SDL preferences
+directory under Brickwright/Arcade. Moving or rebuilding the same source
+preserves the record. The deterministic probe uses session scores by default.
+Set BW_ARCADE_PROBE_PERSIST_SCORES=1 and an isolated XDG_DATA_HOME to test
+persistence headlessly.
 `;
 
 // Hash verification is integrity checking, not an authenticity signature or a

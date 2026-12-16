@@ -465,10 +465,25 @@ overrides and old-particle cleanup against PXT at 16 points per fixture.
 Evidence is under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-default-ending-effects/`.
 
+## Persistent best scores
+
+A ranked Linux Arcade win stores a signed best score in the player's SDL
+preferences directory. The host identifies the record from the authored
+source and project files, so relocation and rebuilding preserve scores.
+`info.highScore()` can read the previous result at startup. High and low
+ranking use the one MakeCode record, while losses and unranked runs
+skip the save. Atomic replacement under a per-game lock protects
+records when two processes finish at the same time.
+
+The headless check runs a packaged executable across separate launches,
+tests the ordinary launch route, isolates scores by authored game, and
+exercises concurrent wins, unreadable storage and invalid records.
+Evidence is under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-persistent-scores/`.
+
 ## Remaining work
 
-- Qualify multiplayer result panels and best-score storage across
-  separate launches.
+- Qualify multiplayer result panels.
 - `elliotjangell/railcart-rush` is an invalid Cycle 112 source snapshot.
   Its only main statement is `game.splash(text);`, and the pinned
   MakeCode compiler reports `Cannot find name 'text'.` A corrected

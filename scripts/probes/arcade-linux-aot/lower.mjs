@@ -150,6 +150,13 @@ const LAYER_ALIGNMENTS = new Map([
 ]);
 
 export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = null) {
+    // Source and project assets identify the score file independently of the
+    // compiler version, the binary's location and the authored file path.
+    const projectIdentity = projectFiles ? Object.keys(projectFiles).sort()
+        .map(name => [name, name === 'main.ts' ? source : projectFiles[name]]) : [];
+    const scoreId = createHash('sha256')
+        .update(JSON.stringify(['brickwright-arcade-score-v1', source, projectIdentity]))
+        .digest('hex');
     const segments = [];
     let combined = '';
     for (const entry of arcadeProjectSources(source, filename, projectFiles)) {
@@ -865,6 +872,10 @@ game_continue_after_tile_move(${resume});`));
             call(form, 0);
             const [functionName, field, type] = infoValue;
             return {type, code: functionName + '(ARCADE_INFO_' + field + ')'};
+        }
+        if (api === 'info.highScore') {
+            call(form, 0);
+            return {type: 'number', code: 'game_info_best_score()'};
         }
         const infoColor = /^info\.(border|background|font)Color$/.exec(api);
         if (infoColor) {
@@ -2429,7 +2440,7 @@ arcade_resume_${step}:;`);
     startup.push(functionCode('arcade_start', dispatch([
         ...trackSpriteBindings, ...registerGlyphs, ...finishDefaults, ...start.slice(0, startupWaits[0]?.next)
     ])));
-    return ['#include "host.h"\n#include "values.h"', ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
+    return ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`, ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         ...generatedFrame(),
