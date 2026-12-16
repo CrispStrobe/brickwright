@@ -82,6 +82,16 @@ const BUTTONS = new Map(
         ['controller.anyButton', 'any_button']]
 );
 
+const CONTROLLER_BUTTONS = new Map([
+    ['Left', 'left'], ['Right', 'right'], ['Up', 'up'], ['Down', 'down'], ['A', 'a'], ['B', 'b']
+]);
+
+function buttonTarget (path) {
+    if (BUTTONS.has(path)) return {player: 1, button: BUTTONS.get(path)};
+    const match = /^controller\.player([1-4])\.(left|right|up|down|A|B)$/.exec(path);
+    return match && {player: Number(match[1]), button: match[2].toLowerCase()};
+}
+
 const CENTER_ROUNDING = new Map([
     ['Math.floor', 'ARCADE_FLOOR'], ['Math.ceil', 'ARCADE_CEIL'], ['Math.round', 'ARCADE_ROUND']
 ]);
@@ -832,6 +842,8 @@ game_continue_after_tile_move(${resume});`));
                     `${accessor}(${tileLocation(form.expression, scope)}, ${field === 'column' || field === 'x'}, __FILE__, __LINE__)`};
             }
             const screenProperty = name(form);
+            const controllerConnected = /^controller\.player([1-4])\.connected$/.exec(screenProperty);
+            if (controllerConnected) return {type: 'boolean', code: `game_player_connected(${controllerConnected[1]})`};
             const playerNumber = /^info\.player([1-4])\.number$/.exec(screenProperty);
             if (playerNumber) return {type: 'number', code: playerNumber[1]};
             if (enumValues.has(screenProperty)) return {type: 'number', code: enumValues.get(screenProperty)};
@@ -1009,11 +1021,15 @@ game_continue_after_tile_move(${resume});`));
             call(form, 0);
             return {type: 'number', code: 'arcade_checked_number(game_runtime_ms(), __FILE__, __LINE__)'};
         }
-        const button = api.endsWith('.isPressed') ? BUTTONS.get(api.slice(0, -'.isPressed'.length)) : undefined;
-        if (button) {
+        const controllerRead = /^controller\.player([1-4])\.isPressed$/.exec(api);
+        if (controllerRead) {
+            const [member] = call(form, 1);
+            return readControllerButton(Number(controllerRead[1]), controllerButtonMember(member));
+        }
+        const targetButton = api.endsWith('.isPressed') && buttonTarget(api.slice(0, -'.isPressed'.length));
+        if (targetButton) {
             call(form, 0);
-            return {type: 'boolean', code: button === 'any_button' ? 'game_any_button_pressed()' :
-                `game_button_pressed(ARCADE_BUTTON_${button.toUpperCase()})`};
+            return readControllerButton(targetButton.player, targetButton.button);
         }
         if (target?.member === 'tileKindAt') {
             const [direction, image] = call(form, 2);
@@ -1095,6 +1111,20 @@ game_continue_after_tile_move(${resume});`));
         mapDefinitions.push(map);
         return map;
     };
+    function controllerButtonMember (node) {
+        const match = /^ControllerButton\.([A-Za-z]+)$/.exec(name(node));
+        const button = match && CONTROLLER_BUTTONS.get(match[1]);
+        if (!button) refuse(node, 'Use an admitted Arcade ControllerButton member.');
+        return button;
+    }
+
+    function readControllerButton (player, button) {
+        if (button === 'any_button') return {type: 'boolean', code: 'game_any_button_pressed()'};
+        const member = 'ARCADE_BUTTON_' + button.toUpperCase();
+        return {type: 'boolean', code: player === 1 ? `game_button_pressed(${member})` :
+            `game_player_button_pressed(${player}, ${member})`};
+    }
+
     const effectKinds = new Map([
         ['none', 'NONE'], ['spray', 'SPRAY'], ['trail', 'TRAIL'], ['fountain', 'FOUNTAIN'],
         ['fire', 'FIRE'], ['warmRadial', 'WARM_RADIAL'], ['coolRadial', 'COOL_RADIAL'],
@@ -1360,7 +1390,8 @@ game_continue_after_tile_move(${resume});`));
             return kinds.map(kind => ref ? `game_stop_ref_${kind}_animation(${ref}, __FILE__, __LINE__);` :
                 `game_stop_${kind}_animation(${slot});`).join(' ');
         }
-        if (api === 'controller.moveSprite' || api === 'controller.player1.moveSprite') {
+        const controllerMove = /^controller(?:\.player([1-4]))?\.moveSprite$/.exec(api);
+        if (controllerMove) {
             if (contact) refuse(form, `Change sprite velocity outside the synchronous ${contact.kind} callback.`);
             if (form.arguments.length < 1 || form.arguments.length > 3) {
                 refuse(form, 'Expected a sprite and optional horizontal and vertical speeds.');
@@ -1368,14 +1399,18 @@ game_continue_after_tile_move(${resume});`));
             const [sprite, x, y] = call(form, form.arguments.length);
             const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
                 namedSprite(sprite, 'Expected a named Arcade sprite for controller movement.', true, scope);
-            return orderedIntegers([x, y], scope, args => `game_control_sprite(${slot}, ${args.join(', ')})`, [100, 100]) + ';';
+            const player = Number(controllerMove[1] || 1);
+            const prefix = player === 1 ? 'game_control_sprite(' : `game_control_player_sprite(${player}, `;
+            return orderedIntegers([x, y], scope, args => `${prefix}${slot}, ${args.join(', ')})`, [100, 100]) + ';';
         }
-        if (api === 'controller.player1.stopControllingSprite') {
+        const stopController = /^controller\.player([1-4])\.stopControllingSprite$/.exec(api);
+        if (stopController) {
             if (contact) refuse(form, `Change sprite control outside the synchronous ${contact.kind} callback.`);
             const [sprite] = call(form, 1);
             const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
                 namedSprite(sprite, 'Expected a named Arcade sprite or null for controller movement.', true, scope);
-            return `game_stop_control(${slot});`;
+            const player = Number(stopController[1]);
+            return player === 1 ? `game_stop_control(${slot});` : `game_stop_player_control(${player}, ${slot});`;
         }
         if (api === 'sprites.destroyAllSpritesOfKind') {
             if (contact?.kind === 'tile overlap') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
@@ -1755,19 +1790,13 @@ game_continue_after_tile_move(${resume});`));
             if (intervals.length === 8) refuse(form, 'This probe supports up to eight periodic callbacks.');
             if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless periodic callback.');
             intervals.push({period: integer(period, 1, 60000), block: callback.body, ready: registerDispatch(statement)});
-        } else if (api.endsWith('.onEvent') && BUTTONS.has(api.slice(0, -'.onEvent'.length))) {
-            const button = BUTTONS.get(api.slice(0, -'.onEvent'.length));
-            const [event, handler] = call(form, 2);
-            const type = name(event);
-            if (type !== 'ControllerButtonEvent.Pressed' && type !== 'ControllerButtonEvent.Released') {
-                refuse(event, 'Use a Pressed or Released controller event.');
-            }
-            const registration = type === 'ControllerButtonEvent.Pressed' ? button : button + '_released';
-            if (handlers.has(registration) || !syncCallback(handler)) {
-                refuse(form, `Add one synchronous ${type.split('.').at(-1)} callback per supported button.`);
-            }
-            handlers.set(registration, {block: handler.body, ready: registerDispatch(statement)});
         } else {
+            const button = api.endsWith('.onEvent') && buttonTarget(api.slice(0, -'.onEvent'.length));
+            const player = /^controller\.player([1-4])\.(onEvent|onButtonEvent)$/.exec(api);
+            if (button || player) {
+                registerControllerEvent(form, statement, button, player);
+                continue;
+            }
             const operation = visualCall(form, globals);
             if (!operation) refuse(form, `Arcade operation ${api} is outside this probe.`);
             startupMove(statement, form, operation);
@@ -1777,6 +1806,34 @@ game_continue_after_tile_move(${resume});`));
         procedure.scope = new Map(globals);
         procedure.parameters = procedure.definition.parameters.map(node => values.parameter(node, procedure.scope));
         procedure.moves = tileWaits && containsOperation(procedure.definition.body, isExplicitMove);
+    }
+
+    function registerControllerEvent (form, statement, direct, playerEvent) {
+        let registration, handler, label;
+        if (playerEvent?.[2] === 'onEvent') {
+            const [event, callback] = call(form, 2);
+            const type = /^ControllerEvent\.(Connected|Disconnected)$/.exec(name(event))?.[1];
+            if (!type) refuse(event, 'Use an Arcade Connected or Disconnected controller event.');
+            registration = `player${playerEvent[1]}_${type.toLowerCase()}`;
+            label = type;
+            handler = callback;
+        } else {
+            const [member, event, callback] = direct ? [null, ...call(form, 2)] : call(form, 3);
+            const player = direct?.player || Number(playerEvent[1]);
+            const button = direct?.button || controllerButtonMember(member);
+            const type = name(event);
+            if (type !== 'ControllerButtonEvent.Pressed' && type !== 'ControllerButtonEvent.Released') {
+                refuse(event, 'Use a Pressed or Released controller event.');
+            }
+            const pressed = type === 'ControllerButtonEvent.Pressed';
+            label = pressed ? 'Pressed' : 'Released';
+            registration = (player === 1 ? '' : `player${player}_`) + button + (pressed ? '' : '_released');
+            handler = callback;
+        }
+        if (handlers.has(registration) || !syncCallback(handler)) {
+            refuse(form, `Add one synchronous ${label} callback per supported controller event.`);
+        }
+        handlers.set(registration, {block: handler.body, ready: registerDispatch(statement)});
     }
 
     function addContact (handlers, api, kind, callback, statement, image) {
@@ -2345,7 +2402,24 @@ arcade_resume_${step}:;`);
         code.push(functionCode(symbol, [...active, `if (game_button_event_enter(&${queue})) ${entry}();`]));
         return code;
     };
-    const controllerHandlers = [...BUTTONS.values()].flatMap(button => [button, button + '_released']).flatMap(lowerButton);
+    const primaryEvents = [...BUTTONS.values()].flatMap(button => [button, button + '_released']);
+    const playerEvents = [...handlers.keys()].filter(event => event.startsWith('player'));
+    const controllerHandlers = [...primaryEvents, ...playerEvents].flatMap(lowerButton);
+    const playerRows = [];
+    for (let player = 1; player <= 4; player++) {
+        const prefix = `player${player}_`;
+        const fields = [];
+        for (const [field, suffix] of [['pressed', ''], ['released', '_released']]) {
+            const events = [...CONTROLLER_BUTTONS.values()].filter(button => handlers.has(prefix + button + suffix));
+            if (events.length) fields.push(`.${field} = {${events.map(button =>
+                `[ARCADE_BUTTON_${button.toUpperCase()}] = arcade_${prefix + button + suffix}`).join(', ')}}`);
+        }
+        for (const event of ['connected', 'disconnected']) {
+            if (handlers.has(prefix + event)) fields.push(`.${event} = arcade_${prefix + event}`);
+        }
+        if (fields.length) playerRows.push(`    [${player - 1}] = {${fields.join(', ')}}`);
+    }
+    const controllerTable = playerRows.length ? `{\n${playerRows.join(',\n')}\n}` : '{0}';
     const spriteCallback = (definition, symbol, deferred = false, status = false) => {
         const resumes = deferred && containsOperation(definition.body, node =>
             isPause(node) || isDialog(node) || blocksOnMusic(node) || (tileWaits && maySuspendOnMotion(node)));
@@ -2486,6 +2560,7 @@ arcade_resume_${step}:;`);
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         ...generatedFrame(),
-        ...controllerHandlers
+        ...controllerHandlers,
+        `const struct arcade_player_input arcade_player_inputs[ARCADE_PLAYERS] = ${controllerTable};`
     ].join('\n\n') + '\n';
 }

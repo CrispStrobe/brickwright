@@ -62,10 +62,11 @@ Extract this archive, then open a terminal in arcade-app and run:
 
     ./arcade-probe
 
-Left, Right and Space send the admitted controller events. Escape closes the
-window. When a game ends, wait for the restart prompt, then press a controller
-button to begin a fresh run. The program executes native compiled code; running it needs neither
-Brickwright, Node.js, TypeScript, Python nor a compiler.
+Arrow keys, Space and X control Player 1. The Linux runner assigns up to
+four SDL-mapped gamepads to the first free player slots. Use the D-pad or
+left stick and the A and B face buttons. Escape closes the window.
+When the restart prompt appears, press a controller button to start again.
+The executable runs directly with the system libraries listed below.
 If the program uses extra MakeCode dialog glyphs, generated/game.c includes
 their font notices and records the source digest.
 

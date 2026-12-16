@@ -19,8 +19,11 @@ export async function createGameplayReplay (script) {
         pixel => Buffer.from(frame.palette[parseInt(pixel, 16)], 'hex')));
 
     function buttonEdge (input) {
-        const key = input.slice(1);
-        return {button: key.length === 1 ? key.toUpperCase() : key, down: input[0] === '+'};
+        const match = /^(?:pad([1-4]):)?([+-])(left|right|up|down|a|b)$/.exec(input);
+        assert.ok(match, `Unknown Arcade replay input ${input}`);
+        const [, player, edge, key] = match;
+        return {button: key.length === 1 ? key.toUpperCase() : key, down: edge === '+',
+            ...(player && {player: Number(player)})};
     }
 
     function replay (name, source, frameCount, events = {}, sampleFrames = null, projectFiles = null) {

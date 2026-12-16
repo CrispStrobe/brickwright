@@ -94,7 +94,11 @@ async function recordOne(browser, port, code, schedule, {seconds, fps, seed, ent
         let now = 0, error = null;
         for (let k = 0; k < times.length; k++) {
             for (const edge of schedule.edgesAt(k)) {
-                await page.evaluate(({button, down}) => window.__bwPxtRuntime.board.setButton(button, down), {button: PXT_BUTTON[edge.button], down: edge.down});
+                await page.evaluate(({button, down, player}) => {
+                    const board = window.__bwPxtRuntime.board;
+                    if (player > 1) board.handleKeyEvent(button, down, player - 1);
+                    else board.setButton(button, down);
+                }, {button: PXT_BUTTON[edge.button], down: edge.down, player: edge.player});
             }
             if (times[k] > now) { await page.clock.runFor(times[k] - now); now = times[k]; }
             const snap = await page.evaluate(globals => window.__bwSnapshot(globals), globalsOf);

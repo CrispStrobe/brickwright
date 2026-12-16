@@ -75,10 +75,10 @@ static struct arcade_sprite {
     // Sprite centers use the pinned Arcade Fx8 coordinate resolution.
     int64_t x_fp, y_fp;
     int32_t vx_fp, vy_fp, ax_fp, ay_fp, fx_fp, fy_fp;
-    struct {
+    struct arcade_sprite_control {
         int32_t x, y;
         bool registered, had_input;
-    } control;
+    } controls[ARCADE_PLAYERS];
     const unsigned char *pixels;
     unsigned char *effect_image;
     uint64_t generation;
@@ -191,7 +191,7 @@ static int last_hz;
 static uint64_t frame_millis, clock_millis, scene_millis;
 static uint32_t random_state;
 
-enum { HUD_Z = 100, MAX_SCORE_HANDLERS = 16, MAX_SCORE_CALLBACK_DEPTH = 32, ARCADE_PLAYERS = 4 };
+enum { HUD_Z = 100, MAX_SCORE_HANDLERS = 16, MAX_SCORE_CALLBACK_DEPTH = 32 };
 struct arcade_player_score {
     int32_t value;
     bool set, score_hidden, marker_set, marker_visible;
@@ -1732,37 +1732,52 @@ void game_write_coordinate(unsigned slot, enum arcade_coordinate coordinate, dou
     move_sprite(slot, horizontal ? center : sprite->x_fp, horizontal ? sprite->y_fp : center);
 }
 
-void game_control_sprite(unsigned slot, int32_t x, int32_t y) {
+void game_control_player_sprite(unsigned player, unsigned slot, int32_t x, int32_t y) {
     if (slot >= MAX_SPRITES || !sprites[slot].alive) return;
     struct arcade_sprite *sprite = &sprites[slot];
-    if (sprite->control.x && !x) sprite->vx_fp = 0;
-    if (sprite->control.y && !y) sprite->vy_fp = 0;
-    sprite->control.x = checked_speed(x);
-    sprite->control.y = checked_speed(y);
-    sprite->control.registered = true;
+    struct arcade_sprite_control *control = &sprite->controls[player - 1];
+    if (control->x && !x) sprite->vx_fp = 0;
+    if (control->y && !y) sprite->vy_fp = 0;
+    control->x = checked_speed(x);
+    control->y = checked_speed(y);
+    control->registered = true;
+}
+
+void game_control_sprite(unsigned slot, int32_t x, int32_t y) {
+    game_control_player_sprite(1, slot, x, y);
+}
+
+void game_stop_player_control(unsigned player, unsigned slot) {
+    if (slot < MAX_SPRITES) sprites[slot].controls[player - 1] = (struct arcade_sprite_control){0};
 }
 
 void game_stop_control(unsigned slot) {
-    if (slot < MAX_SPRITES) memset(&sprites[slot].control, 0, sizeof(sprites[slot].control));
+    game_stop_player_control(1, slot);
 }
 
 static void update_controlled_sprites(void) {
-    const int x = game_button_pressed(ARCADE_BUTTON_RIGHT) - game_button_pressed(ARCADE_BUTTON_LEFT);
-    const int y = game_button_pressed(ARCADE_BUTTON_DOWN) - game_button_pressed(ARCADE_BUTTON_UP);
-    const int diagonal = 181; // Arcade truncates 256 / sqrt(2) for digital input.
-    for (unsigned index = 0; index < draw_count; index++) {
-        struct arcade_sprite *sprite = &sprites[creation_order[index]];
-        const int32_t horizontal = sprite->control.x, vertical = sprite->control.y;
-        if (!sprite->control.registered) continue;
-        if (sprite->control.had_input) {
-            if (horizontal) sprite->vx_fp = 0;
-            if (vertical) sprite->vy_fp = 0;
-        }
-        sprite->control.had_input = x || y;
-        if (sprite->control.had_input) {
-            const int scale = horizontal && vertical && x && y ? diagonal : SUBPIXELS;
-            if (horizontal) sprite->vx_fp = x * scale * horizontal;
-            if (vertical) sprite->vy_fp = y * scale * vertical;
+    // When several players control one sprite, PXT applies them in player order.
+    for (unsigned player = 1; player <= ARCADE_PLAYERS; player++) {
+        const int x = game_player_button_pressed(player, ARCADE_BUTTON_RIGHT) -
+            game_player_button_pressed(player, ARCADE_BUTTON_LEFT);
+        const int y = game_player_button_pressed(player, ARCADE_BUTTON_DOWN) -
+            game_player_button_pressed(player, ARCADE_BUTTON_UP);
+        const int diagonal = 181; // Arcade truncates 256 / sqrt(2) for digital input.
+        for (unsigned index = 0; index < draw_count; index++) {
+            struct arcade_sprite *sprite = &sprites[creation_order[index]];
+            struct arcade_sprite_control *control = &sprite->controls[player - 1];
+            if (!control->registered) continue;
+            const int32_t horizontal = control->x, vertical = control->y;
+            if (control->had_input) {
+                if (horizontal) sprite->vx_fp = 0;
+                if (vertical) sprite->vy_fp = 0;
+            }
+            control->had_input = x || y;
+            if (control->had_input) {
+                const int scale = horizontal && vertical && x && y ? diagonal : SUBPIXELS;
+                if (horizontal) sprite->vx_fp = x * scale * horizontal;
+                if (vertical) sprite->vy_fp = y * scale * vertical;
+            }
         }
     }
 }
@@ -4373,29 +4388,37 @@ static const struct controller_button {
     [ARCADE_BUTTON_DOWN] = {"down", SDLK_DOWN, SDL_CONTROLLER_BUTTON_DPAD_DOWN, arcade_down, arcade_down_released},
     [ARCADE_BUTTON_B] = {"b", SDLK_x, SDL_CONTROLLER_BUTTON_B, arcade_b, arcade_b_released}
 };
-static bool keyboard_held[ARCADE_BUTTON_COUNT], gamepad_held[ARCADE_BUTTON_COUNT];
+static unsigned keyboard_buttons;
+static struct arcade_gamepad {
+    SDL_GameController *device;
+    SDL_JoystickID id;
+    unsigned buttons, stick;
+} gamepads[ARCADE_PLAYERS];
+static SDL_Joystick *probe_gamepads[ARCADE_PLAYERS];
 
-static SDL_GameController *gamepad;
-static SDL_JoystickID gamepad_id = -1;
+static unsigned input_mask(unsigned index) {
+    return gamepads[index].buttons | gamepads[index].stick | (index == 0 ? keyboard_buttons : 0);
+}
 
-static bool raw_button_pressed(enum arcade_button button) {
-    return keyboard_held[button] || gamepad_held[button];
+bool game_player_button_pressed(unsigned player, enum arcade_button button) {
+    return (input_mask(player - 1) & (1u << button)) != 0;
+}
+
+bool game_player_connected(unsigned player) {
+    return gamepads[player - 1].device != NULL;
 }
 
 bool game_button_pressed(enum arcade_button button) {
-    return raw_button_pressed(button);
+    return game_player_button_pressed(1, button);
 }
 
 bool game_any_button_pressed(void) {
-    for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
-        if (game_button_pressed(index)) return true;
-    }
-    return false;
+    return input_mask(0) != 0;
 }
 
 static void update_dialog_input(void) {
-    const bool advance = raw_button_pressed(ARCADE_BUTTON_A) ||
-        (!dialog.splash && raw_button_pressed(ARCADE_BUTTON_DOWN));
+    const bool advance = game_button_pressed(ARCADE_BUTTON_A) ||
+        (!dialog.splash && game_button_pressed(ARCADE_BUTTON_DOWN));
     if (advance && !dialog.advance_latched) {
         bool next = false;
         if (!dialog.splash) {
@@ -4436,53 +4459,100 @@ static void update_dialog_input(void) {
         }
     }
     dialog.advance_latched = advance;
-    const bool back = raw_button_pressed(ARCADE_BUTTON_UP);
+    const bool back = game_button_pressed(ARCADE_BUTTON_UP);
     if (!dialog.splash && back && !dialog.back_latched && dialog.page) dialog.page--;
     dialog.back_latched = back;
 }
 
-static void set_button(unsigned index, bool *held, bool down) {
-    const bool was_pressed = raw_button_pressed(index);
-    held[index] = down;
-    if (was_pressed == raw_button_pressed(index)) return;
-    if (hud.game_over) {
-        if (down && show_finish && clock_millis - finish_opened_at >= ENDING_INPUT_MS) restart_requested = true;
-        return;
+static void dispatch_input_changes(unsigned index, unsigned before) {
+    const unsigned after = input_mask(index);
+    const unsigned changes = before ^ after;
+    for (unsigned button = 0; button < ARCADE_BUTTON_COUNT; button++) {
+        const unsigned bit = 1u << button;
+        if (!(changes & bit)) continue;
+        const bool down = (after & bit) != 0;
+        if (hud.game_over) {
+            if (down && show_finish && clock_millis - finish_opened_at >= ENDING_INPUT_MS) restart_requested = true;
+            continue;
+        }
+        if (dialog_busy()) continue;
+        // The Arcade event bus delivers the wildcard before the named button.
+        if (down) arcade_any_button();
+        else arcade_any_button_released();
+        void (*callback)(void) = index == 0 ?
+            (down ? buttons[button].pressed : buttons[button].released) :
+            (down ? arcade_player_inputs[index].pressed[button] : arcade_player_inputs[index].released[button]);
+        if (callback) callback();
     }
-    if (dialog_busy()) return;
-    // The pinned event bus dispatches a wildcard value before a specific button value.
-    if (down) {
-        arcade_any_button();
-        buttons[index].pressed();
-    } else {
-        arcade_any_button_released();
-        buttons[index].released();
+}
+
+static void set_button(unsigned index, unsigned *mask, unsigned button, bool down) {
+    const unsigned before = input_mask(index);
+    const unsigned bit = 1u << button;
+    if (down) *mask |= bit;
+    else *mask &= ~bit;
+    dispatch_input_changes(index, before);
+}
+
+static void set_stick_axis(unsigned index, SDL_GameControllerAxis axis, Sint16 value) {
+    enum { STICK_PRESS = 16000, STICK_RELEASE = 12000 };
+    if (axis != SDL_CONTROLLER_AXIS_LEFTX && axis != SDL_CONTROLLER_AXIS_LEFTY) return;
+    const unsigned negative = 1u << (axis == SDL_CONTROLLER_AXIS_LEFTX ? ARCADE_BUTTON_LEFT : ARCADE_BUTTON_UP);
+    const unsigned positive = 1u << (axis == SDL_CONTROLLER_AXIS_LEFTX ? ARCADE_BUTTON_RIGHT : ARCADE_BUTTON_DOWN);
+    const unsigned before = input_mask(index);
+    unsigned *stick = &gamepads[index].stick;
+    const int low = *stick & negative ? -STICK_RELEASE : -STICK_PRESS;
+    const int high = *stick & positive ? STICK_RELEASE : STICK_PRESS;
+    *stick &= ~(negative | positive);
+    if (value <= low) *stick |= negative;
+    else if (value >= high) *stick |= positive;
+    dispatch_input_changes(index, before);
+}
+
+static unsigned gamepad_slot(SDL_JoystickID id) {
+    for (unsigned index = 0; index < ARCADE_PLAYERS; index++) {
+        if (gamepads[index].device && gamepads[index].id == id) return index;
     }
+    return ARCADE_PLAYERS;
+}
+
+static unsigned available_gamepad_slot(SDL_JoystickID id) {
+    for (unsigned index = 0; index < ARCADE_PLAYERS; index++) {
+        if (probe_input) {
+            if (probe_gamepads[index] && SDL_JoystickInstanceID(probe_gamepads[index]) == id) return index;
+        } else if (!gamepads[index].device) return index;
+    }
+    return ARCADE_PLAYERS;
 }
 
 static void open_gamepad(int device) {
-    if (gamepad || !SDL_IsGameController(device) || (probe_input && !SDL_JoystickIsVirtual(device))) return;
-    gamepad = SDL_GameControllerOpen(device);
-    if (!gamepad) return;
-    gamepad_id = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(gamepad));
-    for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
-        set_button(index, gamepad_held, SDL_GameControllerGetButton(gamepad, buttons[index].pad) != 0);
+    if (!SDL_IsGameController(device)) return;
+    const SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(device);
+    if (id < 0 || gamepad_slot(id) < ARCADE_PLAYERS) return;
+    const unsigned index = available_gamepad_slot(id);
+    if (index >= ARCADE_PLAYERS || gamepads[index].device) return;
+    SDL_GameController *controller = SDL_GameControllerOpen(device);
+    if (!controller) return;
+    gamepads[index] = (struct arcade_gamepad){.device = controller, .id = id};
+    if (!hud.game_over && !dialog_busy() && arcade_player_inputs[index].connected) {
+        arcade_player_inputs[index].connected();
     }
+    for (unsigned button = 0; button < ARCADE_BUTTON_COUNT; button++) {
+        set_button(index, &gamepads[index].buttons, button, SDL_GameControllerGetButton(controller, buttons[button].pad) != 0);
+    }
+    set_stick_axis(index, SDL_CONTROLLER_AXIS_LEFTX, SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTX));
+    set_stick_axis(index, SDL_CONTROLLER_AXIS_LEFTY, SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTY));
 }
 
-static void remove_gamepad(void) {
-    SDL_GameControllerClose(gamepad);
-    gamepad = NULL;
-    gamepad_id = -1;
-    bool released[ARCADE_BUTTON_COUNT];
-    for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
-        released[index] = gamepad_held[index] && !keyboard_held[index];
-        gamepad_held[index] = false;
+static void remove_gamepad(unsigned index) {
+    const unsigned before = input_mask(index);
+    SDL_GameControllerClose(gamepads[index].device);
+    gamepads[index] = (struct arcade_gamepad){0};
+    dispatch_input_changes(index, before);
+    if (!hud.game_over && !dialog_busy() && arcade_player_inputs[index].disconnected) {
+        arcade_player_inputs[index].disconnected();
     }
-    for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
-        if (released[index]) buttons[index].released();
-    }
-    for (int device = 0; device < SDL_NumJoysticks() && !gamepad; device++) open_gamepad(device);
+    for (int device = 0; device < SDL_NumJoysticks(); device++) open_gamepad(device);
 }
 
 static bool dispatch(void) {
@@ -4492,31 +4562,44 @@ static bool dispatch(void) {
             case SDL_QUIT:
                 return false;
             case SDL_WINDOWEVENT:
-                if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) memset(keyboard_held, 0, sizeof(keyboard_held));
+                if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+                    const unsigned before = input_mask(0);
+                    keyboard_buttons = 0;
+                    dispatch_input_changes(0, before);
+                }
                 break;
             case SDL_CONTROLLERDEVICEADDED:
                 open_gamepad(event.cdevice.which);
                 break;
-            case SDL_CONTROLLERDEVICEREMOVED:
-                if (gamepad && event.cdevice.which == gamepad_id) remove_gamepad();
+            case SDL_CONTROLLERDEVICEREMOVED: {
+                const unsigned index = gamepad_slot(event.cdevice.which);
+                if (index < ARCADE_PLAYERS) remove_gamepad(index);
                 break;
+            }
             case SDL_CONTROLLERBUTTONDOWN:
-            case SDL_CONTROLLERBUTTONUP:
-                if (!gamepad || event.cbutton.which != gamepad_id) break;
-                for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
-                    if (event.cbutton.button == buttons[index].pad) {
-                        set_button(index, gamepad_held, event.type == SDL_CONTROLLERBUTTONDOWN);
+            case SDL_CONTROLLERBUTTONUP: {
+                const unsigned index = gamepad_slot(event.cbutton.which);
+                if (index >= ARCADE_PLAYERS) break;
+                for (unsigned button = 0; button < ARCADE_BUTTON_COUNT; button++) {
+                    if (event.cbutton.button == buttons[button].pad) {
+                        set_button(index, &gamepads[index].buttons, button, event.type == SDL_CONTROLLERBUTTONDOWN);
                         break;
                     }
                 }
                 break;
+            }
+            case SDL_CONTROLLERAXISMOTION: {
+                const unsigned index = gamepad_slot(event.caxis.which);
+                if (index < ARCADE_PLAYERS) set_stick_axis(index, event.caxis.axis, event.caxis.value);
+                break;
+            }
             case SDL_KEYDOWN:
             case SDL_KEYUP:
                 if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) return false;
                 if (event.key.repeat) break;
                 for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
                     if (event.key.keysym.sym == buttons[index].key) {
-                        set_button(index, keyboard_held, event.type == SDL_KEYDOWN);
+                        set_button(0, &keyboard_buttons, index, event.type == SDL_KEYDOWN);
                         break;
                     }
                 }
@@ -4534,28 +4617,32 @@ static void queue_probe_key(SDL_Keycode key, bool down) {
     if (SDL_PushEvent(&edge) != 1) fail("Queue probe key edge");
 }
 
-static SDL_Joystick *probe_gamepad;
-
-static void disconnect_probe_gamepad(void) {
-    if (!probe_gamepad) return;
-    const SDL_JoystickID instance = SDL_JoystickInstanceID(probe_gamepad);
+static void disconnect_probe_gamepad(unsigned index) {
+    SDL_Joystick *pad = probe_gamepads[index];
+    if (!pad) return;
+    const SDL_JoystickID instance = SDL_JoystickInstanceID(pad);
     for (int device = 0; device < SDL_NumJoysticks(); device++) {
         if (SDL_JoystickGetDeviceInstanceID(device) != instance) continue;
         if (SDL_JoystickDetachVirtual(device) < 0) fail("Detach Arcade probe gamepad");
         break;
     }
-    SDL_JoystickClose(probe_gamepad);
-    probe_gamepad = NULL;
+    SDL_JoystickClose(pad);
+    probe_gamepads[index] = NULL;
 }
 
-static void queue_probe_pad(SDL_GameControllerButton button, bool down) {
-    if (!probe_gamepad) {
+static SDL_Joystick *connect_probe_gamepad(unsigned index) {
+    if (!probe_gamepads[index]) {
         const int device = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER,
             SDL_CONTROLLER_AXIS_MAX, SDL_CONTROLLER_BUTTON_MAX, 0);
-        if (device < 0 || !(probe_gamepad = SDL_JoystickOpen(device))) fail("Attach Arcade probe gamepad");
-        if (!dispatch() || !gamepad) fail("Activate Arcade probe gamepad");
+        if (device < 0 || !(probe_gamepads[index] = SDL_JoystickOpen(device))) fail("Attach Arcade probe gamepad");
+        if (!dispatch() || !gamepads[index].device) fail("Activate Arcade probe gamepad");
     }
-    if (SDL_JoystickSetVirtualButton(probe_gamepad, button, down) < 0) fail("Queue Arcade probe gamepad edge");
+    return probe_gamepads[index];
+}
+
+static void queue_probe_pad(unsigned index, SDL_GameControllerButton button, bool down) {
+    SDL_Joystick *pad = connect_probe_gamepad(index);
+    if (SDL_JoystickSetVirtualButton(pad, button, down) < 0) fail("Queue Arcade probe gamepad edge");
     SDL_JoystickUpdate();
 }
 
@@ -4718,33 +4805,57 @@ int main(int argc, char **argv) {
             }
             if (strncmp(command, "wait=", 5) == 0) {
                 millis += parse_probe_wait(command + 5, command);
-            } else if (strcmp(command, "pad:disconnect") == 0) {
-                disconnect_probe_gamepad();
             } else {
-                const bool pad = strncmp(command, "pad:", 4) == 0;
-                if (pad) command += 4;
-                const bool down = command[0] == '+';
-                const bool up = command[0] == '-';
-                const char *name = command + (down || up);
-                const char *suffix = strchr(name, '@');
-                const size_t length = suffix ? (size_t)(suffix - name) : strlen(name);
-                unsigned button = 0;
-                while (button < ARCADE_BUTTON_COUNT) {
-                    const char *candidate = buttons[button].name;
-                    if (strlen(candidate) == length && strncmp(name, candidate, length) == 0) break;
-                    button++;
-                }
-                if (button == ARCADE_BUTTON_COUNT) {
-                    SDL_SetError("Expected an Arcade button or wait=MILLISECONDS; received %s", command);
-                    fail("Read Arcade probe input");
-                }
-                if (suffix) millis += parse_probe_wait(suffix + 1, command);
+                const bool pad = strncmp(command, "pad:", 4) == 0 ||
+                    (strncmp(command, "pad", 3) == 0 && command[3] >= '1' && command[3] <= '4' && command[4] == ':');
+                unsigned player = 0;
                 if (pad) {
-                    if (!up) queue_probe_pad(buttons[button].pad, true);
-                    if (!down) queue_probe_pad(buttons[button].pad, false);
+                    if (command[3] != ':') player = (unsigned)(command[3] - '1');
+                    command += command[3] == ':' ? 4 : 5;
+                }
+                const char *suffix = strchr(command, '@');
+                const size_t width = suffix ? (size_t)(suffix - command) : strlen(command);
+                if (suffix) millis += parse_probe_wait(suffix + 1, command);
+                clock_millis = millis;
+                if (pad && width == 10 && strncmp(command, "disconnect", width) == 0) {
+                    disconnect_probe_gamepad(player);
+                } else if (pad && width == 7 && strncmp(command, "connect", width) == 0) {
+                    connect_probe_gamepad(player);
+                } else if (pad && (strncmp(command, "x=", 2) == 0 || strncmp(command, "y=", 2) == 0)) {
+                    const char *number = command + 2;
+                    char *end;
+                    const long value = strtol(number, &end, 10);
+                    if (end == number || end != command + width || value < INT16_MIN || value > INT16_MAX) {
+                        SDL_SetError("Expected an SDL axis value from -32768 through 32767");
+                        fail("Read Arcade probe input");
+                    }
+                    const int axis = command[0] == 'x' ? SDL_CONTROLLER_AXIS_LEFTX : SDL_CONTROLLER_AXIS_LEFTY;
+                    if (SDL_JoystickSetVirtualAxis(connect_probe_gamepad(player), axis, (Sint16)value) < 0) {
+                        fail("Queue Arcade probe gamepad axis");
+                    }
+                    SDL_JoystickUpdate();
                 } else {
-                    if (!up) queue_probe_key(buttons[button].key, true);
-                    if (!down) queue_probe_key(buttons[button].key, false);
+                    const bool down = command[0] == '+';
+                    const bool up = command[0] == '-';
+                    const char *name = command + (down || up);
+                    const size_t length = width - (down || up);
+                    unsigned button = 0;
+                    while (button < ARCADE_BUTTON_COUNT) {
+                        const char *candidate = buttons[button].name;
+                        if (strlen(candidate) == length && strncmp(name, candidate, length) == 0) break;
+                        button++;
+                    }
+                    if (button == ARCADE_BUTTON_COUNT) {
+                        SDL_SetError("Expected an Arcade button or wait=MILLISECONDS; received %s", command);
+                        fail("Read Arcade probe input");
+                    }
+                    if (pad) {
+                        if (!up) queue_probe_pad(player, buttons[button].pad, true);
+                        if (!down) queue_probe_pad(player, buttons[button].pad, false);
+                    } else {
+                        if (!up) queue_probe_key(buttons[button].key, true);
+                        if (!down) queue_probe_key(buttons[button].key, false);
+                    }
                 }
             }
             probe_frame(renderer, argv[2], (unsigned)(index - 2), millis);
@@ -4771,8 +4882,10 @@ int main(int argc, char **argv) {
     }
 
     for (unsigned index = 0; index < MAX_FIBERS; index++) release_fiber(&fibers[index]);
-    disconnect_probe_gamepad();
-    if (gamepad) SDL_GameControllerClose(gamepad);
+    for (unsigned index = 0; index < ARCADE_PLAYERS; index++) {
+        disconnect_probe_gamepad(index);
+        if (gamepads[index].device) SDL_GameControllerClose(gamepads[index].device);
+    }
     SDL_CloseAudioDevice(audio);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

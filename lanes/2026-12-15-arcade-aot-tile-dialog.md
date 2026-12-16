@@ -498,9 +498,23 @@ checks high and low ranking, ties, losses, unranked runs, explicit wins
 and score thresholds. Evidence is under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-multiplayer-results/`.
 
+## Player-specific SDL controllers
+
+The Linux host routes up to four mapped SDL gamepads to separate players.
+Hotplug keeps occupied slots stable and releases buttons from a removed
+device. Player 1 shares input with the keyboard. Digital directions
+combine the D-pad and left stick with hysteresis at the stick threshold.
+
+The compiler admits player-specific button methods, connection events
+and sprite movement. A shared sprite follows the pinned player order.
+Headless checks compare the four-player and shared-sprite replays with
+PXT and exercise SDL virtual device connections, axes and unplugging.
+Evidence is under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-player-controllers/`.
+
 ## Remaining work
 
-- Qualify multiple physical player controllers and distinct player life APIs.
+- Qualify physical controller models and distinct player life APIs.
 - `elliotjangell/railcart-rush` is an invalid Cycle 112 source snapshot.
   Its only main statement is `game.splash(text);`, and the pinned
   MakeCode compiler reports `Cannot find name 'text'.` A corrected

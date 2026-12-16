@@ -209,6 +209,8 @@ int32_t game_sprite_motion_rate(unsigned slot, bool horizontal, bool friction);
 int32_t game_sprite_velocity(unsigned slot, bool horizontal, const char *source, int line);
 int32_t game_sprite_velocity_rounded(unsigned slot, bool horizontal, enum arcade_rounding rounding);
 void game_control_sprite(unsigned slot, int32_t x, int32_t y);
+void game_control_player_sprite(unsigned player, unsigned slot, int32_t x, int32_t y);
+void game_stop_player_control(unsigned player, unsigned slot);
 void game_stop_control(unsigned slot);
 void game_move(unsigned slot, int64_t dx, int64_t dy);
 enum { ARCADE_AUDIO_RATE = 48000 };
@@ -316,7 +318,18 @@ enum arcade_button {
     ARCADE_BUTTON_UP, ARCADE_BUTTON_DOWN, ARCADE_BUTTON_B, ARCADE_BUTTON_COUNT
 };
 
+enum { ARCADE_PLAYERS = 4 };
+struct arcade_player_input {
+    void (*pressed[ARCADE_BUTTON_COUNT])(void);
+    void (*released[ARCADE_BUTTON_COUNT])(void);
+    void (*connected)(void);
+    void (*disconnected)(void);
+};
+extern const struct arcade_player_input arcade_player_inputs[ARCADE_PLAYERS];
+
 bool game_button_pressed(enum arcade_button button);
+bool game_player_button_pressed(unsigned player, enum arcade_button button);
+bool game_player_connected(unsigned player);
 bool game_any_button_pressed(void);
 void arcade_any_button(void);
 void arcade_any_button_released(void);

@@ -630,8 +630,8 @@ win, equal scores go to the lowest-numbered player. The winner's score
 updates the saved best. `game.gameOverPlayerWin(player)` gives the
 trophy to the selected player, even without a score, and leaves the
 saved best unchanged. Win messages can use the SDK's winner tokens.
-These APIs cover scores and results. The native runner's input still
-uses its existing one-controller contract.
+Player-specific input comes from the same numbered controllers described
+in the controller section below.
 
 Run the dedicated proofs with the SDL2 and pinned Chromium environment
 used by the other replays:
@@ -1417,13 +1417,28 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-cont
 The verifier compares Linux SDL frames and sprite poses with pinned PXT and
 checks the expected positions from the authored handlers. Unsupported
 controller events, duplicate registrations and invalid replay buttons produce
-diagnostics. The standalone host clears held keyboard state on focus loss. It also
-accepts one SDL-mapped gamepad at a time. Use the directional pad and the
-A and B face buttons. Keyboard and gamepad contribute to the same Arcade
-button state. Unplugging a gamepad clears its contribution and releases
-buttons that the keyboard is no longer holding.
+diagnostics.
 
-The controller verifier runs the same replay through a virtual SDL gamepad,
-then exercises a held button shared with the keyboard, removal and
-reconnection. In an ELF probe replay, prefix an input with `pad:` to send
-it through that virtual gamepad. Use `pad:disconnect` to remove it.
+The Linux runner accepts up to four SDL-mapped gamepads. The first
+available slot takes a newly connected gamepad. Connected gamepads retain
+their slots when another is unplugged. Use the directional pad or left
+stick and the A and B face buttons. The stick sends digital directions
+with separate press and release thresholds. The keyboard shares Player
+1's slot. Releasing one input source keeps a button pressed if another
+source still holds it. Losing window focus clears keyboard state.
+
+`controller.player1` through `controller.player4` support button reads,
+Pressed and Released handlers, connection callbacks, and sprite control
+with `moveSprite` and `stopControllingSprite`. Multiple players can steer
+the same sprite in player order. Player 1 dismisses shared dialogs. Any
+player can request a restart from the result panel.
+
+The headless verifier runs SDL virtual gamepads through the same input
+handler as physical devices. Use `pad:` or `pad1:` for Player 1, and
+`pad2:` through `pad4:` for other players. Commands such as
+`pad3:+right@20`, `pad3:x=18000@20` and `pad3:disconnect` exercise
+button edges, analog axes and hotplug.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-player-controllers.mjs /tmp/arcade-linux-player-controls-proof
+```

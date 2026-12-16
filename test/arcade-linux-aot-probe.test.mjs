@@ -1359,6 +1359,31 @@ test('Arcade lowers spatial expressions while retaining checked integer bindings
     assert.throws(() => lowerArcadeProbe('const number = 1.25', 'gameplay.ts'), /signed 32-bit integer literal/);
 });
 
+test('Arcade binds numbered controller reads, movement, and events to the same player', () => {
+    const source = `
+        const ship = sprites.create(img\`55\`, SpriteKind.Player)
+        controller.player4.moveSprite(ship, 45, 70)
+        controller.player4.onEvent(ControllerEvent.Disconnected, () => {
+            controller.player4.stopControllingSprite(ship)
+        })
+        controller.player4.onButtonEvent(ControllerButton.A, ControllerButtonEvent.Pressed, () => {
+            if (controller.player4.connected && controller.player4.isPressed(ControllerButton.A)) {
+                controller.player2.moveSprite(ship)
+            }
+        })
+    `;
+    const c = lowerArcadeProbe(source);
+    assert.match(c, /game_control_player_sprite\(4, 0, 45, 70\)/);
+    assert.match(c, /game_stop_player_control\(4, 0\)/);
+    assert.match(c, /game_player_connected\(4\)/);
+    assert.match(c, /game_player_button_pressed\(4, ARCADE_BUTTON_A\)/);
+    assert.match(c, /game_control_player_sprite\(2, 0, 100, 100\)/);
+    assert.match(c, /\[3\] = \{\.pressed = \{\[ARCADE_BUTTON_A\] = arcade_player4_a\}, \.disconnected = arcade_player4_disconnected\}/);
+    assert.throws(() => lowerArcadeProbe(source +
+        'controller.player4.A.onEvent(ControllerButtonEvent.Pressed, () => {})'),
+    /Add one synchronous Pressed callback/);
+});
+
 test('Arcade queues controller events for handlers that suspend on music or dialogs', () => {
     const source = `
         controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
