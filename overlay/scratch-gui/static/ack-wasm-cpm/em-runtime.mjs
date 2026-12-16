@@ -131,7 +131,8 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
     onLineStop(stop) {
       lineStop = {events: stop.events, instructionsExecuted: stop.instructionsExecuted, line: stop.line,
         file: stop.file, frame: stop.frame, nextPC: stop.nextPC,
-        ...(stop.locals ? {locals: stop.locals} : {})};
+        ...(stop.locals ? {locals: stop.locals} : {}),
+        ...(stop.arguments ? {arguments: stop.arguments} : {})};
     },
     preRun: [instance => {
       // Do not expose host environment values to the guest program.
@@ -142,6 +143,9 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
   if (!initialized) throw failure('PACKAGE_ERROR', 'EM interpreter did not initialize');
   if (request.lineStop?.locals && module._em_frame_local_inspection?.() !== 1) {
     throw failure('UNSUPPORTED_OPTION', 'The EM interpreter does not support frame local inspection');
+  }
+  if (request.lineStop?.arguments && module._em_frame_argument_inspection?.() !== 1) {
+    throw failure('UNSUPPORTED_OPTION', 'The EM interpreter does not support frame argument inspection');
   }
   module.FS.mkdir('/work');
   module.FS.chdir('/work');

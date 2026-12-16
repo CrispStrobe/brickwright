@@ -74,6 +74,20 @@ function normalizeFrameLocals(value) {
   return {offset, length};
 }
 
+function normalizeFrameArguments(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 3 ||
+      !['offset', 'length', 'extent'].every(key => Object.hasOwn(value, key))) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop.arguments must be an {offset, length, extent} record');
+  }
+  const {offset, length, extent} = value;
+  integer(length, EM_LIMITS.frameLocalBytes, 'lineStop.arguments.length');
+  integer(extent, 0xffffffff, 'lineStop.arguments.extent');
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > extent - length) {
+    throw failure('RangeError', 'INVALID_REQUEST', 'lineStop.arguments must lie within the declared argument extent');
+  }
+  return {offset, length, extent};
+}
+
 /* {after, breakpoints, step, frame, locals}: stop at the first line event (one
  * executed LIN or LNI; an immediate repeat of the same line is not a new
  * event) after `after` events that is a breakpoint line or
@@ -85,7 +99,7 @@ function lineStopOptions(value) {
     throw failure('TypeError', 'INVALID_REQUEST', 'lineStop must be an object');
   }
   for (const key of Object.keys(value)) {
-    if (!['after', 'breakpoints', 'step', 'frame', 'locals'].includes(key)) {
+    if (!['after', 'breakpoints', 'step', 'frame', 'locals', 'arguments'].includes(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported lineStop option: ${key}`);
     }
   }
@@ -112,18 +126,20 @@ function lineStopOptions(value) {
   const points = [];
   for (let i = 0; i < breakpoints.length; i++) points.push(normalizeBreakpoint(breakpoints[i]));
   const locals = value.locals === undefined ? null : normalizeFrameLocals(value.locals);
-  return {after, breakpoints: points, step, frame, locals};
+  const args = value.arguments === undefined ? null : normalizeFrameArguments(value.arguments);
+  return {after, breakpoints: points, step, frame, locals, ...(args ? {arguments: args} : {})};
 }
 
 /** em_int options for a normalized lineStop. */
 export function lineStopArguments(lineStop) {
   if (!lineStop) return [];
-  const {after, breakpoints, step, frame, locals} = lineStop;
+  const {after, breakpoints, step, frame, locals, arguments: args} = lineStop;
   const points = breakpoints.map(point =>
     typeof point === 'number' ? '-B' + point : `-B${point.line}:${point.file}`);
   return ['-E' + after, ...new Set(points),
     ...(step ? ['-S' + STEP_MODES[step] + (frame ?? '')] : []),
-    ...(locals ? [`-V${-locals.offset}:${locals.length}`] : [])];
+    ...(locals ? [`-V${-locals.offset}:${locals.length}`] : []),
+    ...(args ? [`-A${args.offset}:${args.length}:${args.extent}`] : [])];
 }
 
 function deadline(value) {
@@ -167,6 +183,10 @@ function normalize(request) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION',
       `EM load image is ${word}/${pointer}; this runner supports EM22 (2/2) and EM44 (4/4)`);
   }
+  const lineStop = lineStopOptions(request.lineStop);
+  if (lineStop?.arguments && word !== 4) {
+    throw failure('RangeError', 'UNSUPPORTED_OPTION', 'Argument inspection requires an EM44 image');
+  }
   // rd_header() reads eight 16-bit fields and eight pointer-sized fields.
   if (artifact.length < 16 + 8 * pointer) {
     throw failure('TypeError', 'INVALID_REQUEST', 'EM load image header is truncated');
@@ -209,7 +229,7 @@ function normalize(request) {
       EM_LIMITS.maximumOutputBytes, 'maxOutputBytes'),
     instructionLimit: request.instructionLimit === undefined ? null
       : integer(request.instructionLimit, EM_LIMITS.maximumInstructions, 'instructionLimit'),
-    lineStop: lineStopOptions(request.lineStop),
+    lineStop,
   };
 }
 

@@ -1,11 +1,11 @@
 {
   "repository": "https://github.com/CrispStrobe/ack",
-  "revision": "9d377c85326fb50e0194d81d3a62c42b79a94cb2",
+  "revision": "5423311c9e29103bf0f3c75a0d2b97d18b37049c",
   "patchSha256": "e416789b7a5e5703d8e53be3dc1b3541dd71d853979352284583cb0fe38b3922",
   "toolchain": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
   "assets": {
-    "stage-em-int.mjs": "f75b6802a687ca40c1321a657e912a5e7b1c08e302feefda6e17c112efcb317b",
-    "stage-em-int.wasm": "b5e972e4e08e18cbc5305396fabc28231cdcde9077158303a6d356c316f13149",
+    "stage-em-int.mjs": "2e74727e5b16bc4c409561b494d60598387e3f60c82cc37f47ae2f695d83d993",
+    "stage-em-int.wasm": "44de65fed84bc77b1b4b1fd0252e450906107b3b53db52696f50415995bef7b2",
     "ACK-Copyright.txt": "c3669c8f94270a0e373b99179c926e90bbb557a29a98a424b38ff71ec196eede"
   }
 }

@@ -191,7 +191,7 @@ function normalizeRequest(request) {
     throw failure('TypeError', 'INVALID_REQUEST', 'files must map relative paths to source text or bytes');
   }
   const supported = new Set(['files', 'entrypoints', 'language', 'target', 'output', 'optimize', 'defines',
-    'model', 'runtime', 'pascalProvider', 'circuitProvider', 'lineNumbers']);
+    'model', 'runtime', 'pascalProvider', 'circuitProvider', 'lineNumbers', 'debugSymbols']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported compiler option: ${key}`);
@@ -324,8 +324,20 @@ function normalizeRequest(request) {
   if (typeof lineNumbers !== 'boolean' || (lineNumbers && external)) {
     throw failure('TypeError', 'UNSUPPORTED_OPTION', 'lineNumbers is a boolean for source languages');
   }
+  const debugSymbols = request.debugSymbols ?? false;
+  if (typeof debugSymbols !== 'boolean' || (debugSymbols &&
+      (language !== 'pascal' || target !== 'em44' || !lineNumbers || optimize !== 0 ||
+        entrypoints.filter(path => sourceLanguage(path) === 'pascal').length !== 1))) {
+    throw failure('TypeError', 'UNSUPPORTED_OPTION',
+      'debugSymbols requires one EM44 Pascal entrypoint with lineNumbers: true and optimize: 0');
+  }
+  if (debugSymbols && entrypoints.some(path =>
+    collidesWithInput(path.split('/').at(-1).replace(/\.[^.]+$/, '.k')))) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'Debug compilation must not overwrite supplied compact EM');
+  }
   return { files, entrypoints: [...entrypoints], language, target, output, optimize, defines,
     ...(lineNumbers ? { lineNumbers } : {}),
+    ...(debugSymbols ? {debugSymbols} : {}),
     ...(external ? { model: request.model, runtime: request.runtime } : {}),
     ...(provider ? {pascalProvider: provider} : {}),
     ...(circuitProvider ? {circuitProvider} : {}) };
