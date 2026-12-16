@@ -316,6 +316,16 @@ boots. Use **Save floppy** to download the current revision or select
 permission applies to the displayed revision.
 [Floppy write guard usage](https://github.com/CrispStrobe/bw-board/blob/1c1fef6e5a097ef41b48d97cd31f41988bfc82f3/packages/pc-emulator/README.md#browser-player)
 
+Version 0.18 protects pending or unsaved ATA hard-disk writes when
+starting another guest. Finish the guest's disk activity and use
+**Save hard disk**, or explicitly allow the hard-disk writes to be discarded.
+[Hard-disk write guard usage](https://github.com/CrispStrobe/bw-board/blob/7534ad01d5f3d2921ef8f8309b3a376754817096/packages/pc-emulator/README.md#browser-player)
+
+Version 0.19 keeps the current guest until a replacement Worker starts.
+A failed setup restores the guest's run or pause state and retains its
+console and mounted media.
+[Replacement boot behavior](https://github.com/CrispStrobe/bw-board/blob/6c7d630f8e89f559166fb9d60da6c23ce8463c47/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
