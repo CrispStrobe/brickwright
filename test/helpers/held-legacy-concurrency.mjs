@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {assertReviewedConcurrency, reviewedPolicy} from './reviewed-concurrency-projections.mjs';
+import {workflowBeforeDraftGuard} from './reviewed-draft-guard.mjs';
 
 // Preserve the exact historical model/cycle policy as a predecessor control.
 // Current workflow source must first pass isolated-policy admission below.
@@ -18,7 +19,9 @@ export const assertHeldLegacyConcurrency = source => {
     assert.equal(block, heldLegacyPolicy, 'exact held workflow/ref policy with a closed mapping');
 };
 
+// The template predates the reviewed draft-PR skip too; invert its exact hunks.
 export const modelWorkflowBeforeHeldLegacyConcurrency = source => {
+    source = workflowBeforeDraftGuard('model-measurements', source);
     assertHeldLegacyConcurrency(source);
     const boundary = '  actions: read\n' + heldLegacyPolicy + '\njobs:\n';
     assert.equal(source.split(boundary).length, 2, 'one exact held model policy at its original boundary');
