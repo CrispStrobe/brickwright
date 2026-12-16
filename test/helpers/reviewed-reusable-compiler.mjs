@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {workflowBeforeDraftGuard} from './reviewed-draft-guard.mjs';
 import {hddBeforeConfControl} from './reviewed-i80386-conf-control.mjs';
 import {hddBeforeForwardConfControl} from './reviewed-i80386-forward-conf-control.mjs';
 
@@ -9,7 +10,10 @@ const callFollowers = Object.freeze({crispbasic: 'push', 'ack-z80-cpm': 'workflo
 // A reusable workflow receives the caller's github.workflow. Keep each callee
 // separate while retaining the exact reviewed event/ref cancellation policy.
 // Project only the literal callee prefix; the older controls judge the rest.
+// It is also the sealed HDD control's one raw-workflow bridge, so it first
+// inverts the later reviewed draft-guard hunks of any reviewed workflow.
 export const compilerWorkflowBeforeReusableGroup = (name, source) => {
+    source = workflowBeforeDraftGuard(name, source);
     if (!reusableCompilerNames.includes(name)) return source;
     const before = 'concurrency:\n  group: ${{ github.workflow }}';
     const after = `concurrency:\n  group: ${name}-` + '${{ github.workflow }}';
