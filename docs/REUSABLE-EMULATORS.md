@@ -331,6 +331,11 @@ starts the replacement Worker. The current guest returns to its prior
 run or pause state.
 [Boot cancellation usage](https://github.com/CrispStrobe/bw-board/blob/6fbc0250a4b8d52dcad7facbe33f8d73627a45a2/packages/pc-emulator/README.md#browser-player)
 
+Version 0.21 adds a **Speed** selector to the 386 browser player. The
+scheduler uses elapsed frame time and offers 0.5×, 1×, 2× and 4× pacing
+with a bounded amount of guest work per display frame.
+[Portable player speed control](https://github.com/CrispStrobe/bw-board/blob/e97123019fd49e2bcd73cadb2618bec779f22f40/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
