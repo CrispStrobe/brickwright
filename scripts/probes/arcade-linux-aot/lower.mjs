@@ -286,17 +286,21 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums);
     const playerVisibility = (node, scope) => {
         if (!ts.isBinaryExpression(node)) return null;
-        const match = /^info\.player([1-4])\.(showPlayer|showScore)$/.exec(name(node.left));
+        const match = /^info\.player([1-4])\.(showPlayer|showScore|showLife)$/.exec(name(node.left));
         if (!match) return null;
-        if (node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) refuse(node, 'Assign Arcade score visibility with =.');
-        return `game_player_show(${match[1]}, ${match[2] === 'showPlayer'}, ${booleanCondition(node.right, scope)});`;
+        if (node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) refuse(node, 'Assign Arcade HUD visibility with =.');
+        const [, player, field] = match;
+        const visible = booleanCondition(node.right, scope);
+        return field === 'showLife' ? `game_player_show_life(${player}, ${visible});` :
+            `game_player_show(${player}, ${field === 'showPlayer'}, ${visible});`;
     };
     const isFinishCall = node => ts.isCallExpression(node) &&
         ['game.gameOver', 'game.over', 'game.gameOverPlayerWin'].includes(name(node.expression));
     const hasFinishCall = node => isFinishCall(node) ||
         Boolean(ts.forEachChild(node, child => hasFinishCall(child) || undefined));
     const authoredFinish = hasFinishCall(file);
-    const implicitFinishCalls = new Set(['info.setLife', 'info.changeLifeBy', 'info.startCountdown', 'info.changeCountdownBy']);
+    const implicitFinishCalls = new Set(['info.setLife', 'info.changeLifeBy', 'info.player1.setLife',
+        'info.player1.changeLifeBy', 'info.startCountdown', 'info.changeCountdownBy']);
     const hasImplicitFinish = node => (ts.isCallExpression(node) && implicitFinishCalls.has(name(node.expression))) ||
         Boolean(ts.forEachChild(node, child => hasImplicitFinish(child) || undefined));
     const located = (node, statement) => {
@@ -844,6 +848,8 @@ game_continue_after_tile_move(${resume});`));
             const screenProperty = name(form);
             const controllerConnected = /^controller\.player([1-4])\.connected$/.exec(screenProperty);
             if (controllerConnected) return {type: 'boolean', code: `game_player_connected(${controllerConnected[1]})`};
+            const playerLifeVisible = /^info\.player([1-4])\.showLife$/.exec(screenProperty);
+            if (playerLifeVisible) return {type: 'boolean', code: `game_player_life_visible(${playerLifeVisible[1]})`};
             const playerNumber = /^info\.player([1-4])\.number$/.exec(screenProperty);
             if (playerNumber) return {type: 'number', code: playerNumber[1]};
             if (enumValues.has(screenProperty)) return {type: 'number', code: enumValues.get(screenProperty)};
@@ -899,12 +905,13 @@ game_continue_after_tile_move(${resume});`));
             call(form, 0);
             return {type: 'number', code: playerNumber[1]};
         }
-        const playerScore = /^info\.player([1-4])\.(score|hasScore)$/.exec(api);
-        if (playerScore) {
+        const playerInfo = /^info\.player([1-4])\.(score|life|hasScore|hasLife)$/.exec(api);
+        if (playerInfo) {
             call(form, 0);
-            const [, player, method] = playerScore;
-            return method === 'score' ? {type: 'number', code: `game_player_score(${player})`} :
-                {type: 'boolean', code: `game_player_has_score(${player})`};
+            const [, player, member] = playerInfo;
+            const presence = member.startsWith('has');
+            const method = presence ? 'has_' + member.slice(3).toLowerCase() : member;
+            return {type: presence ? 'boolean' : 'number', code: `game_player_${method}(${player})`};
         }
         if (api === 'info.highScore') {
             call(form, 0);
@@ -1419,18 +1426,14 @@ game_continue_after_tile_move(${resume});`));
                 ([group, time]) => `game_destroy_sprites_effect(${group}, ${effectKind(animation)}, ${time})`, [0, 0]) + ';';
             return `game_destroy_sprites(${integerExpression(kind, scope)});`;
         }
-        const playerScore = /^info\.player([1-4])\.(setScore|changeScoreBy)$/.exec(api);
-        if (playerScore) {
-            const [, player, method] = playerScore;
-            const [amount] = call(form, 1);
-            return `game_set_player_score(${player}, ${integerExpression(amount, scope)}, ${method === 'changeScoreBy'});`;
-        }
-        const infoWrite = INFO_VALUE_WRITES.get(api);
+        const playerInfo = /^info\.player([1-4])\.(\w+)$/.exec(api);
+        const infoWrite = INFO_VALUE_WRITES.get(playerInfo ? 'info.' + playerInfo[2] : api);
         if (infoWrite) {
             const [amount] = call(form, 1);
             const [field, relative] = infoWrite;
             const value = !relative && bareCountdown(amount) ? 'game_info_countdown(ARCADE_TRUNC, __FILE__, __LINE__)' :
                 integerExpression(amount, scope);
+            if (playerInfo) return `game_set_player_${field.toLowerCase()}(${playerInfo[1]}, ${value}, ${relative});`;
             return 'game_info_set(ARCADE_INFO_' + field + ', ' + value + ', ' + relative + ');';
         }
         const infoShow = /^info\.show(Score|Life|Countdown)$/.exec(api);
@@ -1742,8 +1745,8 @@ game_continue_after_tile_move(${resume});`));
             }
             const kind = integerExpression(args[0], globals);
             start.push(located(statement, `game_register_status(${kind}, ARCADE_STATUS_${comparison}, ${percentage}, ${threshold}, ${symbol});`));
-        } else if (/^info\.(?:player[1-4]\.)?onScore$/.test(api) ||
-                api === 'info.onLifeZero' || api === 'info.onCountdownEnd') {
+        } else if (/^info\.(?:player[1-4]\.)?on(?:Score|LifeZero)$/.test(api) ||
+                api === 'info.onCountdownEnd') {
             const player = /^info\.player([1-4])\./.exec(api)?.[1];
             const scoreEvent = api.endsWith('.onScore');
             const args = call(form, scoreEvent ? 2 : 1);
@@ -1753,7 +1756,7 @@ game_continue_after_tile_move(${resume});`));
             infoEvents.push({callback, symbol});
             const prefix = player ? `game_player_on_score(${player}, ` : 'game_info_on_score(';
             const registration = scoreEvent ? prefix + integerExpression(args[0], globals) :
-                'game_info_on_end(' + (api === 'info.onCountdownEnd');
+                player ? `game_player_on_life_zero(${player}` : 'game_info_on_end(' + (api === 'info.onCountdownEnd');
             start.push(located(statement, registration + ', ' + symbol + ');'));
         } else if (api === 'scene.onHitWall') {
             if (wallHits.length === 16) refuse(form, 'Use up to 16 wall hit registrations.');

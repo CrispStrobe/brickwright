@@ -512,9 +512,24 @@ PXT and exercise SDL virtual device connections, axes and unplugging.
 Evidence is under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-player-controllers/`.
 
+## Per-player life and elimination
+
+The Linux host tracks life separately for all four players. Multiplayer
+banners render each life count alongside the score, with the shared
+custom heart image when one is set. Eliminated players display zero
+while `hasLife()` returns false. Life-zero callbacks run once per
+elimination in player order and can revive the player. Single-player
+automatic loss remains available through the Player 1 aliases.
+
+The headless replay compares corner placement, custom hearts, hidden
+life, callback ordering, revival and explicit winners with PXT. Native
+assertions cover signed 32-bit life arithmetic and continued play after
+an unhandled multiplayer elimination. Evidence is under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-player-lives/`.
+
 ## Remaining work
 
-- Qualify physical controller models and distinct player life APIs.
+- Qualify physical controller models.
 - `elliotjangell/railcart-rush` is an invalid Cycle 112 source snapshot.
   Its only main statement is `game.splash(text);`, and the pinned
   MakeCode compiler reports `Cannot find name 'text'.` A corrected

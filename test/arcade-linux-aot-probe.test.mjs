@@ -1034,6 +1034,28 @@ test('Arcade lowers multiplayer score reads, writes, visibility and terminal win
     assert.throws(() => lowerArcadeProbe('game.gameOverPlayerWin(5)'), /Integer must be between 1 and 4/);
 });
 
+test('Arcade lowers life, visibility and zero callbacks for each numbered player', () => {
+    const source = `
+        info.player2.onLifeZero(() => {
+            if (!info.player2.hasLife()) game.gameOverPlayerWin(info.player4.number)
+        })
+        info.player1.setLife(3)
+        info.player2.changeLifeBy(-1)
+        info.player3.setLife(info.player2.life())
+        info.player4.showLife = !info.player4.showLife
+    `;
+    const generated = lowerArcadeProbe(source);
+    assert.match(generated, /game_player_on_life_zero\(2, arcade_info_event_0\)/);
+    assert.match(generated, /game_player_has_life\(2\)/);
+    assert.match(generated, /game_set_player_life\(1, 3, false\)/);
+    assert.match(generated, /game_set_player_life\(2, .*true\)/);
+    assert.match(generated, /game_set_player_life\(3, game_player_life\(2\), false\)/);
+    assert.match(generated, /game_player_show_life\(4, .*game_player_life_visible\(4\)/);
+    assert.throws(() => lowerArcadeProbe('info.player2.onLifeZero(value => {})'),
+        /Expected a synchronous, parameterless Arcade HUD callback/);
+    assert.throws(() => lowerArcadeProbe('info.player2.setLifeBy(4)'), /outside this probe/);
+});
+
 test('Arcade countdown callbacks stop lowering after an unconditional game over', () => {
     const source = `
         info.onCountdownEnd(function () {

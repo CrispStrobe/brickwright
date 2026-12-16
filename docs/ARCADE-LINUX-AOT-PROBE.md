@@ -633,6 +633,17 @@ saved best unchanged. Win messages can use the SDK's winner tokens.
 Player-specific input comes from the same numbered controllers described
 in the controller section below.
 
+Each player also supports `life()`, `hasLife()`, `setLife()`,
+`changeLifeBy()`, `onLifeZero()` and the `showLife` property. A first
+read starts that player at three lives. In multiplayer, reaching zero
+clears the live value and fires the player's callback once. The HUD
+continues to show zero while `hasLife()` returns false. Call `setLife()`
+to revive the player. When several players reach zero in one frame,
+callbacks run in player order. Register synchronous life-zero handlers at
+startup. Hiding a life count leaves its callback active. An unhandled multiplayer elimination leaves the match running.
+Player 1 retains the single-player automatic loss when the game uses
+the single-player HUD.
+
 Run the dedicated proofs with the SDL2 and pinned Chromium environment
 used by the other replays:
 
@@ -642,6 +653,7 @@ node scripts/probes/arcade-linux-aot/verify-ending.mjs /tmp/arcade-linux-ending-
 node scripts/probes/arcade-linux-aot/verify-ending-effects.mjs /tmp/arcade-linux-ending-effects-proof
 node scripts/probes/arcade-linux-aot/verify-persistent-scores.mjs /tmp/arcade-linux-scores-proof
 node scripts/probes/arcade-linux-aot/verify-multiplayer-results.mjs /tmp/arcade-linux-multiplayer-proof
+node scripts/probes/arcade-linux-aot/verify-player-lives.mjs /tmp/arcade-linux-player-lives-proof
 ```
 
 ## Periodic updates
