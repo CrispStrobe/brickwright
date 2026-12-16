@@ -110,9 +110,14 @@ stop pulse using `TECHNIC_LEFT_NEUTRAL_US` and `TECHNIC_RIGHT_NEUTRAL_US`
 compiler flags. Both start at 1500 µs. A request timeout of 400 ms sends
 neutral to both servos. Connect in the Brickwright app with
 `connect technic servo360 via esp32`, or use the wheel buttons in Safari.
-The [desktop Python example](examples/servo-rover-wifi.py) drives the same
-rover over Wi-Fi while refreshing the motion command. The gallery includes a
-[Pseudocode program for the bridge](../../overlay/scratch-gui/examples/servo-rover/program-wifi.bw).
+Run the same course over Wi-Fi with [desktop Python](examples/servo-rover-wifi.py)
+or the [Pseudocode program](../../overlay/scratch-gui/examples/servo-rover/program-wifi.bw).
+For MicroPython on a Pico W or a second ESP32, copy
+[`servo_rover_wifi.py`](examples/micropython/servo_rover_wifi.py) and
+[`wifi_bridge.py`](examples/micropython/wifi_bridge.py) to the board. Set
+`SSID` and `PASSWORD` in `servo_rover_wifi.py`, then run that file. It checks
+the rover profile, refreshes the motion command every 100 ms, and sends
+neutral between movements.
 
 To flash the ESP32, use the same compile command with `--upload --port PORT`
 and substitute the board’s USB serial port for `PORT`.
@@ -173,8 +178,8 @@ curl -H 'X-Brickwright-Control: 1' -H 'Content-Type: text/plain' \
 
 The client must refresh a moving vector faster than the 400 ms stop timeout.
 The local page refreshes it every 100 ms while a button is held. On command
-timeout, the ESP32 sends neutral on the MK 4.0 radio or opens the CaDA switches.
-This is a stand-alone controller in the Brickwright firmware tree.
+timeout, the ESP32 sends neutral on the MK 4.0 radio, opens the CaDA switches,
+or sends the calibrated stop pulse to each rover servo.
 
 ## Blocks and Pseudocode
 
@@ -210,10 +215,11 @@ remain functions of the real firmware.
 On the bridge, GPIO16 is hardware UART RX at 115200 baud, 8N1. Share ground
 and use a 3.3 V signal. See the [Uno level-divider circuit](examples/arduino-bridge/wiring.uno.json)
 and [Pico circuit](examples/arduino-bridge/wiring.pico.json). Send `TB\n`
-for MK binding. After roughly a second, send `TD`, the same four or five
-characters used by HTTP, then LF. For example, `TDKHHH\n` moves MK port A at
-3 out of 7. Refresh the vector every 100 ms and send neutral on release.
-With the CaDA configuration there is no bind step. Use one command source
+for MK binding. After roughly a second, send `TD`, the same vector used by
+HTTP, then LF. For example, `TDKHHH\n` moves MK port A at 3 out of 7.
+CaDA and the servo rover accept motion immediately. For the rover,
+`TDKK\n` drives both wheels forward and `TDHH\n` stops them.
+Refresh the vector every 100 ms and send neutral on release. Use one command source
 at a time.
 
 The MK 4.0 box has no documented IR receiver. For the CaDA auxiliary link,

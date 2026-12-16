@@ -1,4 +1,4 @@
-"""MicroPython client for an MK 4.0 ESP32 bridge on its private Wi-Fi."""
+"""Connect to the Technic ESP32 bridge, or run the MK 4.0 demo."""
 import network
 import socket
 import time
@@ -6,6 +6,8 @@ import time
 # Fill in the bridge SSID and password printed at startup.
 SSID = ""
 PASSWORD = ""
+POST_STATUS = {"/bind": b"202", "/drive": b"204"}
+
 
 def request(path, body=None):
     stream = socket.socket()
@@ -20,23 +22,35 @@ def request(path, body=None):
                    % (method, path, len(payload)))
         stream.write(headers.encode() + payload)
         status = stream.readline()
-        expected = b"202" if path == "/bind" else b"204"
+        expected = b"200" if body is None else POST_STATUS[path]
         if status.split()[1:2] != [expected]:
             raise OSError("bridge request failed: %s" % status)
+        if body is None:
+            while True:
+                header = stream.readline()
+                if header == b"\r\n":
+                    return stream.read(32)
+                if not header:
+                    raise OSError("bridge response ended before the body")
     finally:
         stream.close()
 
-def demo():
-    if not SSID:
+
+def connect(ssid, password):
+    if not ssid:
         raise ValueError("set the bridge SSID and password")
     wifi = network.WLAN(network.STA_IF)
     wifi.active(True)
-    wifi.connect(SSID, PASSWORD)
+    wifi.connect(ssid, password)
     started = time.ticks_ms()
     while not wifi.isconnected():
         if time.ticks_diff(time.ticks_ms(), started) >= 10000:
             raise OSError("bridge Wi-Fi connection timed out")
         time.sleep_ms(100)
+
+
+def demo():
+    connect(SSID, PASSWORD)
     request("/bind", b"")
     time.sleep_ms(1300)
     try:
