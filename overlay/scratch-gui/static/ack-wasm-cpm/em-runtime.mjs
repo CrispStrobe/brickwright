@@ -5,6 +5,7 @@ import {assetURL, loadFactory, readBytes, sha256, verifiedAsset} from './cpm-run
 const INTERPRETER = '/ack/lib/ack/em_int';
 const IMAGE = 'program.out';
 const STANDALONE_KIND = 'ack-full-em-runner-wasm';
+const FILE_STORAGE_LIMIT = EM_LIMITS.fileBytes + EM_LIMITS.maximumOutputBytes;
 
 function failure(code, message, details = {}) {
   return Object.assign(new Error(message), {name: 'EmHostError', code}, details);
@@ -21,7 +22,7 @@ export function snapshotFiles(FS) {
     if (!EM_FILE_NAME.test(name)) throw failure('FILE_PATH', 'EM program created an unsupported filename');
     const {mode, size} = FS.lstat('/work/' + name);
     if (!FS.isFile(mode)) throw failure('FILE_PATH', 'EM program created a non-regular file');
-    if (!Number.isSafeInteger(size) || size < 0 || size > EM_LIMITS.fileBytes + EM_LIMITS.maximumOutputBytes - total) {
+    if (!Number.isSafeInteger(size) || size < 0 || size > FILE_STORAGE_LIMIT - total) {
       throw failure('FILE_LIMIT', 'EM working directory exceeds its storage limit');
     }
     total += size;
@@ -29,6 +30,71 @@ export function snapshotFiles(FS) {
   const files = Object.create(null);
   for (const name of names) files[name] = FS.readFile('/work/' + name);
   return files;
+}
+
+function guardFileStorage(FS, names, stopHost) {
+  const workingDirectory = FS.lookupPath('/work').node;
+  const image = FS.lookupPath('/work/' + IMAGE).node;
+  const files = new Set();
+  const isLinked = node => node.parent.contents?.[node.name] === node;
+  const isDiagnostic = node => node.parent === workingDirectory && node.name === 'int.mess' && isLinked(node);
+  const sizeOf = node => node.node_ops.getattr(node).size;
+
+  function liveFiles() {
+    // An unlinked file still owns storage until its last descriptor closes.
+    const open = new Set(FS.streams.filter(Boolean).map(stream => stream.node));
+    for (const node of files) {
+      if (!isLinked(node) && !open.has(node)) files.delete(node);
+    }
+    return files;
+  }
+
+  function checkResize(node, size) {
+    if (node === image) stopHost('FILE_PATH', 'The loaded EM image is read-only');
+    const growth = size - sizeOf(node);
+    if (growth <= 0) return;
+    let available = FILE_STORAGE_LIMIT;
+    for (const file of liveFiles()) available -= sizeOf(file);
+    if (growth > available) stopHost('FILE_LIMIT', 'EM working directory exceeds its storage limit');
+  }
+
+  function guardWrites(node) {
+    const operations = node.stream_ops;
+    node.stream_ops = {...operations, write(stream, buffer, offset, length, position, canOwn) {
+      // MEMFS sees the actual offset after Emscripten resolves append writes.
+      if (length) checkResize(node, position + length);
+      return operations.write(stream, buffer, offset, length, position, canOwn);
+    }};
+  }
+
+  guardWrites(image);
+  for (const name of names) {
+    const node = FS.lookupPath('/work/' + name).node;
+    files.add(node);
+    guardWrites(node);
+  }
+
+  const create = FS.mknod.bind(FS);
+  FS.mknod = (path, mode, dev) => {
+    if (!FS.isFile(mode)) return create(path, mode, dev);
+    const parent = FS.lookupPath(path, {parent: true}).node;
+    const diagnostic = parent === workingDirectory && path.split('/').at(-1) === 'int.mess';
+    const live = liveFiles();
+    const regularCount = [...live].filter(node => !isDiagnostic(node)).length;
+    if (live.size >= EM_LIMITS.files + 1 || (!diagnostic && regularCount >= EM_LIMITS.files)) {
+      stopHost('FILE_LIMIT', 'EM working directory exceeds 128 files');
+    }
+    const node = create(path, mode, dev);
+    files.add(node);
+    guardWrites(node);
+    return node;
+  };
+
+  const truncate = FS.doTruncate.bind(FS);
+  FS.doTruncate = (stream, node, size) => {
+    if (files.has(node) || node === image) checkResize(node, size);
+    return truncate(stream, node, size);
+  };
 }
 
 /* onFatal reports a host limit immediately, so the parent can terminate the
@@ -83,15 +149,18 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
   let trapped = null;
   let instructionStop = null;
   let lineStop = null;
+  const stopHost = (code, message) => {
+    if (!trapped) {
+      trapped = failure(code, message);
+      flushStdout();
+      onFatal(trapped);
+    }
+    throw trapped;
+  };
   const capture = destination => byte => {
     if (byte === undefined || byte === null) return;
     if (outputBytes === request.maxOutputBytes) {
-      if (!trapped) {
-        trapped = failure('OUTPUT_LIMIT', `EM console output exceeded ${request.maxOutputBytes} bytes`);
-        flushStdout();
-        onFatal(trapped);
-      }
-      throw trapped;
+      stopHost('OUTPUT_LIMIT', `EM console output exceeded ${request.maxOutputBytes} bytes`);
     }
     outputBytes++;
     destination.push(byte & 255);
@@ -147,10 +216,14 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
   if (request.lineStop?.arguments && module._em_frame_argument_inspection?.() !== 1) {
     throw failure('UNSUPPORTED_OPTION', 'The EM interpreter does not support frame argument inspection');
   }
+  if (request.clockMs !== undefined && module._em_fixed_clock_supported?.() !== 1) {
+    throw failure('UNSUPPORTED_OPTION', 'The EM interpreter does not support a fixed guest clock');
+  }
   module.FS.mkdir('/work');
   module.FS.chdir('/work');
   module.FS.writeFile('/work/' + IMAGE, request.artifact);
   for (const [name, bytes] of Object.entries(request.files)) module.FS.writeFile('/work/' + name, bytes);
+  guardFileStorage(module.FS, Object.keys(request.files), stopHost);
   let exitCode = 1;
   const details = () => ({stdout: Uint8Array.from(stdout), stderr: Uint8Array.from(stderr), exitCode});
   onProgress({event: 'start', stage: 'em_int'});
@@ -158,7 +231,8 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
     try {
       const budget = request.instructionLimit ? ['-n' + request.instructionLimit] : [];
       const lines = lineStopArguments(request.lineStop);
-      const status = module.callMain([...budget, ...lines, IMAGE, ...request.args]);
+      const clock = request.clockMs === undefined ? [] : ['-T' + request.clockMs];
+      const status = module.callMain([...budget, ...lines, ...clock, IMAGE, ...request.args]);
       exitCode = Number.isInteger(status) ? status : 0;
     } catch (error) {
       if (error?.name === 'ExitStatus' && Number.isInteger(error.status)) exitCode = error.status;

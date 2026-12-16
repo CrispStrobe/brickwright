@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-REVISION = "5423311c9e29103bf0f3c75a0d2b97d18b37049c"
+REVISION = "559681efab2e6b0349c1aa2354eebab2e740bcd3"
 REPOSITORY = "https://github.com/CrispStrobe/ack"
 ROOT = Path(__file__).resolve().parent
 PATCH = ROOT / "patches/ack-em22-console.patch"
