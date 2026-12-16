@@ -121,10 +121,18 @@ Take them in order; T1–T3 finish the programme, the rest are follow-ups.
 - DoD: branch gone; worktree removed (`git worktree remove`).
 
 ### T11 — Owner decision: required status checks on main
-- Context: with none, `gh pr merge --auto` merges at once (it did for #2663).
-  Requiring `Build (permissive base)` would let PRs auto-merge on green, but the
-  Build workflow skips most jobs on narrow PRs and runs on demand (`ci:*` labels),
-  so the right required set needs care.
-- Do: ask the owner (interview-style, with a recommendation) before changing branch
-  protection. Do not change it unasked.
-- DoD: decision recorded here; protection configured if approved.
+
+On 2026-12-15 the owner approved requiring the Build check after verifying that
+it reports on both code and docs-only PRs. The `Build (permissive base)` workflow
+reports its combined PR verdict under the check name `full CI requested`. That
+job verifies change scope, the default source checks for code, and every
+additional tier selected by the PR's labels.
+
+The code path passed on [Robot Lab #2798](https://github.com/CrispStrobe/brickwright/pull/2798).
+The docs-only path reported a passing check with the source and build tiers skipped
+in [runs 48723986732](https://github.com/CrispStrobe/brickwright/actions/runs/48723986732)
+and [48730891912](https://github.com/CrispStrobe/brickwright/actions/runs/48730891912).
+The current workflow's admission and tier selection tests also passed.
+
+Main now requires `full CI requested` from GitHub Actions. Existing administrator
+bypass and merge freshness settings were preserved.
