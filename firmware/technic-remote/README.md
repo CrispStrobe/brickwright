@@ -22,13 +22,19 @@ Apple's peripheral API exposes local name and service UUIDs for advertising.
 
 Sources for the telehandler are [Double Eagle's set page](https://www.doubleeagle-group.com/cada-bricks/moc-telehandler-c61051w)
 and the [set's electronics list](https://visincorp.com.pe/producto-descripcion/119_manipulador-telescpico-de-bloques-a-control-remoto-cada).
-A 2021 Double Eagle FCC family report explicitly covers the C61051W and
-describes GFSK over 49 channels spaced 1 MHz apart, from 2426 to 2474 MHz.
-A different 2022 handset filing lists the C61051W in its model family and
-gives 2402–2480 MHz GFSK. Neither filing establishes a Bluetooth profile or
-identifies which revision is in a particular box.
-[2021 radio report](https://device.report/m/ea45dedaad60a6f8a04842cab227addf9cbccb70f2df57fd200e1232ad4ad8db)
-[2022 handset report](https://device.report/m/98490e115af835c017bbc77d1c3c84d73f190923ed39f91b6403a2a92d976b24)
+The two FCC filings list the C61051W in their model families. Both
+reports used the C51072W test model, and the manuals supplied with
+the filings name a JV8026 handset.
+
+| Handset FCC ID | GFSK band | Filing and handset evidence |
+| --- | --- | --- |
+| `2AAFASY-C51072W-04` (2021) | 2426–2474 MHz, 49 channels at 1 MHz spacing | [Radio report](https://device.report/m/ea45dedaad60a6f8a04842cab227addf9cbccb70f2df57fd200e1232ad4ad8db) · [JV8026 instructions](https://device.report/manual/1778508) · [Internal photos](https://fccid.io/2AAFASY-C51072W-04/Internal-Photos/internal-photo-5456892) |
+| `2AAFASY-C51072W-03` (2022) | 2402–2480 MHz | [Radio report](https://device.report/m/98490e115af835c017bbc77d1c3c84d73f190923ed39f91b6403a2a92d976b24) · [Family declaration](https://fcc.report/FCC-ID/2AAFASY-C51072W-03/6004460.pdf) · [JV8026 instructions](https://device.report/manual/3783551) · [Internal photos](https://fccid.io/2AAFASY-C51072W-03/Internal-Photos/Internal-Photos-6004480) |
+
+Match the identifier printed on the handset before using either band
+for a capture. The exact chip and packet format in the listed JV8011,
+JV8008 and JV1031 hardware remain unverified. The handset-contact bridge
+works through the original transmitter and retains its radio behavior.
 
 The JV8008 handset is also listed as 2.4 GHz, and the JV8008/JV4009
 pair is listed as 2.4 GHz in another CaDA set. That conflicts with the
