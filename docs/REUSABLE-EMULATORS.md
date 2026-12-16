@@ -237,6 +237,25 @@ motion, short clicks, and button release when focus left the player. A guest
 that has yet to enable the mouse can still receive keyboard input.
 [PS/2 player usage and tests](https://github.com/CrispStrobe/bw-board/blob/d49ad607ba27fb2fad9a2c45331bc66ed321f960/packages/pc-emulator/README.md#browser-player)
 
+Version 0.5 adds ATA hard disk export to the player, Worker API and CLI.
+The Worker reuses the stopped and idle snapshot checks. The browser test
+verified that an active transfer produces no download and that a completed
+guest write is present in the exported image. CLI output requires a new file.
+[ATA disk export usage](https://github.com/CrispStrobe/bw-board/blob/7ef13daeb27a461a9b26c5ea412e8cce26872699/docs/PORTABLE-386-PC-RUNNER.md)
+
+Version 0.6 accepts an explicit heads-by-sectors layout for raw ATA disks
+and derives cylinders from the image size. In VGA mode the BIOS receives
+that geometry. Custom-layout downloads record the layout in the filename.
+Bochs BIOS booted and read sectors with 8x32 and 16x63 layouts and booted
+the exported 8x32 image again.
+[ATA layout usage and BIOS fixture](https://github.com/CrispStrobe/bw-board/blob/2391dc3ad7b1ae54cdf2f07af4a150627939bafa/docs/PORTABLE-386-PC-RUNNER.md#bios-layout-check)
+
+Version 0.7 adds **Run demo** in the standalone player and `--demo` in
+the CLI. Both boot an original AT/CGA ROM without local media. The guest
+renders a keyboard scan-code display and echoes COM1 input. The browser
+probe verified that reset boots the same demo again.
+[Built-in 386 demo usage](https://github.com/CrispStrobe/bw-board/blob/91e14dcd4540795bdb6e56eec8e56e31430584a8/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
