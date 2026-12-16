@@ -391,6 +391,11 @@ immediate ADD. WASM checks each effective address at execution. The
 decoder defers calculations that depend on values read from guest memory.
 [Portable 386 address arithmetic and measurements](https://github.com/CrispStrobe/bw-board/blob/102defbcb1226dbdc37b41b20853c862e556e310/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.32 projects immediate AND, OR, SHL and SHR when selecting RAM
+pages for later loads in a 386 WASM block. The dispatcher verifies the
+actual read address when the block runs.
+[Portable 386 mask and shift batching measurements](https://github.com/CrispStrobe/bw-board/blob/0b38e3ee0a80199617f7f18ca1d99f0bfbb6fc49/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
