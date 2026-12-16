@@ -559,6 +559,25 @@ The audit and checksummed receipts are under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-tilemaps-extension-qualification/`
 on the VPS.
 
+### Cycle 112 after controller repeats and indexed WorldMaps
+
+The full 1,199-entry replay retained **250 Linux smoke passes
+(20.9%)**. All 250 earlier passes preserved their sampled RGB frame
+hashes, and ten projects advanced to different diagnostics. The
+21-project targeted audit includes the Tilemaps v1.12.0 cohort and
+projects whose first refusal was repeated input or the earlier registration
+limit. There are still 266 project refusals, 514 source-lowering
+refusals, 167 empty programs and two runtime failures.
+
+The differential checks matched 88 controller frames, 17 WorldMap frames
+and 50 tile-contact frames. The controller replay includes simultaneous
+wildcard and named handlers. The tile-contact replay exercises the
+64-handler mask across a suspended callback.
+
+The audit and checksummed receipts are under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-controller-repeat-qualification/`
+on the VPS.
+
 ## Backend decision
 
 Retain direct lowering as the first AOT implementation candidate and use
