@@ -390,11 +390,12 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             assert.match(await readFile(new URL(schematic.artwork, artworkRoot), 'utf8'), /<svg/);
         }
     }
+    const {labwiredFirmwareImage} = await import('../overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js');
     for (const part of ['pcf8574', 'ds3231', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo']) {
         const card = cardsById.get(`crisplib-${part}-stop`);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
-            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno', 'pico', 'pico2', 'stm32f030', 'stm32g030']);
+            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno', 'microbit', 'pico', 'pico2', 'stm32f030', 'stm32g030']);
             for (const [device, bench] of [['arduino-uno', 'uno'], ['arduino-nano', 'nano']]) {
                 const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
                 assert.equal(route.example.benches[device], `crisplib-avr-${part}/${bench}.json`);
@@ -403,17 +404,26 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             }
             for (const [device, prefix, extension] of [
                 ['pico', 'pico', 'uf2'], ['pico2', 'pico2', 'elf'],
-                ['stm32f030', 'stm32', 'bin'], ['stm32g030', 'stm32g030', 'bin']
+                ['stm32f030', 'stm32', 'bin'], ['stm32g030', 'stm32g030', 'bin'], ['microbit', 'microbit-v2', 'hex']
             ]) {
                 const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
                 const {path} = resolveExampleBench(route.example, device, route.example.authored);
                 assert.equal(path, `crisplib-${prefix}-${part}/circuit.json`);
                 assert.ok(route.example.files.rom.startsWith(`crisplib-${prefix}-${part}-stop/`));
                 assert.ok(route.example.files.rom.endsWith(`.${extension}`));
-                assert.equal(route.example.firmwareChip, device === 'pico2' ? 'rp2350' : undefined);
+                const firmwareChip = {pico2: 'rp2350', microbit: 'nrf52833'}[device];
+                assert.equal(route.example.firmwareChip, firmwareChip);
                 assert.equal(route.example.restartCircuitOnStart, true);
                 assert.equal(artwork.circuits[route.example.id].source, path);
                 const image = await readFile(new URL(route.example.files.rom, root));
+                if (device === 'microbit') {
+                    const {image: flash, address} = labwiredFirmwareImage({bytes: image}, 'microbit_v2');
+                    const vectors = new DataView(flash.buffer, flash.byteOffset, flash.byteLength);
+                    assert.equal(address, 0);
+                    assert.equal(vectors.getUint32(0, true), 0x20020000);
+                    const resetVector = vectors.getUint32(4, true);
+                    assert.ok((resetVector & 1) && resetVector < flash.length);
+                }
                 if (extension === 'bin') {
                     const f030 = device === 'stm32f030';
                     assert.ok(image.length >= 8 && image.length <= (f030 ? 16384 : 32768));
@@ -423,7 +433,7 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
                         resetVector < 0x08000000 + image.length);
                 }
             }
-            const hosted = resolveCrispLibGalleryChoice(card, {device: 'microbit', variant: variant.id});
+            const hosted = resolveCrispLibGalleryChoice(card, {device: 'arduino-mega', variant: variant.id});
             assert.equal(hosted.example, card);
             assert.ok(variant.codeExample.crispLibCircuitRepeat);
         }

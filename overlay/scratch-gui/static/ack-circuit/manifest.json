@@ -14,8 +14,8 @@
     },
     {
       "path": "basic-firmware.json",
-      "bytes": 446987,
-      "sha256": "2daf2af6affc3688672eeba09f7c53c8f141d8e5135ebbcde63b286dc10964b6"
+      "bytes": 447557,
+      "sha256": "0708b5c311e82b0aea2aee69991d9f17070fe82ba446e6d6d9e2b4f2486e3704"
     },
     {
       "path": "compiler-runtime.mjs",
@@ -125,7 +125,7 @@
   ],
   "sources": {
     "crisplib": {
-      "revision": "49ea3c52d48cf5af7fda3a6ed63cc600a023abb6",
+      "revision": "6ac3bc4f23bf4618435bd4b20a70b13fcbd9f15a",
       "license": "MIT"
     },
     "ackInterpreter": {

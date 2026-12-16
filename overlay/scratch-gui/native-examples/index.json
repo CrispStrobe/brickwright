@@ -36434,5 +36434,885 @@
       "introDE": "crisplib-stm32-peripheral-stop/intro.de.md"
     },
     "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-stop-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · Stop · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574-stop/ack-basic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-stop-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · Stop · CrispBASIC",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574-stop/crispbasic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-stop-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · Stop · CrispLogo",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574-stop/logo.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-stop-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · Stop · Cowgol",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574-stop/cowgol.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-pcf8574-stop-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 PCF8574 expander · Stop · ACK Pascal",
+      "de": "CrispLib micro:bit V2 PCF8574-Portexpander · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-pcf8574/circuit.json",
+      "rom": "crisplib-microbit-v2-pcf8574-stop/pascal.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-stop-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · Stop · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231-stop/ack-basic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-stop-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · Stop · CrispBASIC",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231-stop/crispbasic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-stop-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · Stop · CrispLogo",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231-stop/logo.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-stop-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · Stop · Cowgol",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231-stop/cowgol.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ds3231-stop-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 DS3231 clock · Stop · ACK Pascal",
+      "de": "CrispLib micro:bit V2 DS3231-Uhr · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
+      "rom": "crisplib-microbit-v2-ds3231-stop/pascal.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp3008-stop-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP3008 ADC · Stop · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 MCP3008 ADC · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp3008/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp3008-stop/ack-basic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp3008-stop-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP3008 ADC · Stop · CrispBASIC",
+      "de": "CrispLib micro:bit V2 MCP3008 ADC · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp3008/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp3008-stop/crispbasic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp3008-stop-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP3008 ADC · Stop · CrispLogo",
+      "de": "CrispLib micro:bit V2 MCP3008 ADC · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp3008/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp3008-stop/logo.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp3008-stop-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP3008 ADC · Stop · Cowgol",
+      "de": "CrispLib micro:bit V2 MCP3008 ADC · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp3008/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp3008-stop/cowgol.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-mcp3008-stop-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 MCP3008 ADC · Stop · ACK Pascal",
+      "de": "CrispLib micro:bit V2 MCP3008 ADC · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-mcp3008/circuit.json",
+      "rom": "crisplib-microbit-v2-mcp3008-stop/pascal.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bh1750-stop-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 BH1750 light sensor · Stop · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 BH1750 Lichtsensor · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bh1750/circuit.json",
+      "rom": "crisplib-microbit-v2-bh1750-stop/ack-basic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bh1750-stop-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 BH1750 light sensor · Stop · CrispBASIC",
+      "de": "CrispLib micro:bit V2 BH1750 Lichtsensor · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bh1750/circuit.json",
+      "rom": "crisplib-microbit-v2-bh1750-stop/crispbasic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bh1750-stop-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 BH1750 light sensor · Stop · CrispLogo",
+      "de": "CrispLib micro:bit V2 BH1750 Lichtsensor · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bh1750/circuit.json",
+      "rom": "crisplib-microbit-v2-bh1750-stop/logo.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bh1750-stop-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 BH1750 light sensor · Stop · Cowgol",
+      "de": "CrispLib micro:bit V2 BH1750 Lichtsensor · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bh1750/circuit.json",
+      "rom": "crisplib-microbit-v2-bh1750-stop/cowgol.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bh1750-stop-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 BH1750 light sensor · Stop · ACK Pascal",
+      "de": "CrispLib micro:bit V2 BH1750 Lichtsensor · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bh1750/circuit.json",
+      "rom": "crisplib-microbit-v2-bh1750-stop/pascal.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-as5600-stop-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 AS5600 angle sensor · Stop · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 AS5600 Winkelsensor · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-as5600/circuit.json",
+      "rom": "crisplib-microbit-v2-as5600-stop/ack-basic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-as5600-stop-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 AS5600 angle sensor · Stop · CrispBASIC",
+      "de": "CrispLib micro:bit V2 AS5600 Winkelsensor · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-as5600/circuit.json",
+      "rom": "crisplib-microbit-v2-as5600-stop/crispbasic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-as5600-stop-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 AS5600 angle sensor · Stop · CrispLogo",
+      "de": "CrispLib micro:bit V2 AS5600 Winkelsensor · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-as5600/circuit.json",
+      "rom": "crisplib-microbit-v2-as5600-stop/logo.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-as5600-stop-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 AS5600 angle sensor · Stop · Cowgol",
+      "de": "CrispLib micro:bit V2 AS5600 Winkelsensor · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-as5600/circuit.json",
+      "rom": "crisplib-microbit-v2-as5600-stop/cowgol.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-as5600-stop-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 AS5600 angle sensor · Stop · ACK Pascal",
+      "de": "CrispLib micro:bit V2 AS5600 Winkelsensor · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-as5600/circuit.json",
+      "rom": "crisplib-microbit-v2-as5600-stop/pascal.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ssd1306-stop-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED display · Stop · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Anzeige · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ssd1306/circuit.json",
+      "rom": "crisplib-microbit-v2-ssd1306-stop/ack-basic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ssd1306-stop-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED display · Stop · CrispBASIC",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Anzeige · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ssd1306/circuit.json",
+      "rom": "crisplib-microbit-v2-ssd1306-stop/crispbasic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ssd1306-stop-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED display · Stop · CrispLogo",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Anzeige · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ssd1306/circuit.json",
+      "rom": "crisplib-microbit-v2-ssd1306-stop/logo.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ssd1306-stop-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED display · Stop · Cowgol",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Anzeige · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ssd1306/circuit.json",
+      "rom": "crisplib-microbit-v2-ssd1306-stop/cowgol.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-ssd1306-stop-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED display · Stop · ACK Pascal",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Anzeige · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-ssd1306/circuit.json",
+      "rom": "crisplib-microbit-v2-ssd1306-stop/pascal.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-stop-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · Stop · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280-stop/ack-basic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-stop-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · Stop · CrispBASIC",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280-stop/crispbasic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-stop-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · Stop · CrispLogo",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280-stop/logo.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-stop-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · Stop · Cowgol",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280-stop/cowgol.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-stop-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · Stop · ACK Pascal",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280-stop/pascal.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-stop-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · Stop · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 RC-Servo · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo-stop/ack-basic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-stop-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · Stop · CrispBASIC",
+      "de": "CrispLib micro:bit V2 RC-Servo · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo-stop/crispbasic.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-stop-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · Stop · CrispLogo",
+      "de": "CrispLib micro:bit V2 RC-Servo · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo-stop/logo.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-stop-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · Stop · Cowgol",
+      "de": "CrispLib micro:bit V2 RC-Servo · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo-stop/cowgol.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-stop-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · Stop · ACK Pascal",
+      "de": "CrispLib micro:bit V2 RC-Servo · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo-stop/pascal.hex",
+      "intro": "crisplib-microbit-peripheral-stop/intro.md",
+      "introDE": "crisplib-microbit-peripheral-stop/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "restartCircuitOnStart": true
   }
 ]
