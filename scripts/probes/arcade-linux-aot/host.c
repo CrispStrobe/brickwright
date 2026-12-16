@@ -562,6 +562,14 @@ void game_set_tilemap(struct arcade_tilemap *map) {
     if (map) current_tile_size = map->size;
 }
 
+int32_t game_tilemap_dimension(bool columns) {
+    return tilemap ? (columns ? tilemap->width : tilemap->height) : 0;
+}
+
+int32_t game_tilemap_width(void) {
+    return tilemap ? tilemap->size : 0;
+}
+
 void game_set_fresh_tilemap(struct arcade_tilemap *map, const unsigned char *cells, const unsigned char *walls, int image_count) {
     const size_t count = (size_t)map->width * (size_t)map->height;
     memcpy(map->cells, cells, count);

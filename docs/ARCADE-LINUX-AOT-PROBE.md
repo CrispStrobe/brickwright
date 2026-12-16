@@ -335,13 +335,42 @@ and image arrays, sprite following, and qualification of their use in
 callbacks. First prove storing null, assigning a literal or asset image,
 and reading a constant array element into `setImage`; then test the
 game's enemy-follow path against the pinned simulator. The next
-dependency group remains Tilemaps. Cycle 112 contains 18 projects declaring
-Microsoft's `pxt-tilemaps`, including 13 pinned to v1.12.0. Start with
-`issue4th/makecode-car-racer`, which uses this version without additional
-extensions. Compare `createMap` and `loadMap` with the pinned implementation
-before admitting them. Replay placement, a tile change and movement across
-the changed region against PXT, then inspect other v1.12.0 projects for
-distinct map-connection and map-load event behavior before adding those APIs.
+dependency work continues in the Tilemaps section below.
+
+#### Tilemaps v1.12.0
+
+Brickwright vendors Microsoft's `pxt-tilemaps` from commit
+`cbf18fad3ff0542b4d2c43eaf4b4b743f3e50fff` for offline MakeCode
+compilation and simulator comparisons. The Linux probe accepts the
+explicit `"tilemaps": "github:microsoft/pxt-tilemaps#v1.12.0"` dependency.
+
+The Linux subset supports `tiles.createMap`, `tiles.createSmallMap`,
+and `tiles.loadMap` with an inline constructor or a top-level
+`const tiles.WorldMap` binding. Wrapping a declared TileMapData shares
+its data. Named world maps keep their tile edits when revisited.
+Loading removes sprites of the extension's cover kind. The probe also
+supports `tiles.destroySpritesOfKind`, `tiles.tileWidth`,
+`tiles.tilemapRows`, and `tiles.tilemapColumns`.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-tilemaps-extension.mjs /tmp/arcade-worldmaps
+```
+
+Set `BW_ARCADE_TILEMAPS_ARCHIVE_PROJECT` to the Cycle 112 file map
+`projects/00980c197774a2a5300d552c/files.json` to add the archived
+`arseniIPF/test` replay. The authored test checks movement across a changed
+tile, cover-sprite cleanup, a switch to an 8-pixel map, dimension reads, and
+reloading the edited map.
+
+The next archived milestones are `issue4th/makecode-car-racer` and
+`issue4th/on-the-run`. Their first blockers are repeated button events and
+the 16 tile-overlap registration limit respectively. Both also store maps
+in arrays. Qualify held and released input across the repeat boundary, then
+replay constructing a small array of WorldMaps and revisiting an edited
+map through a computed index. Map connections and load/unload listeners
+need their own replay. `tiles.loadMap(null)` currently produces a positioned
+diagnostic because the pinned simulator clears the active map while
+leaving its old render layer visible.
 
 ### Cycle 112 after the particle batch
 

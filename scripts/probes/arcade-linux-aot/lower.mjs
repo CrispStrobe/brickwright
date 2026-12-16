@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {arcadeValues, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {lowerMovementPath} from './lower-movement.mjs';
-import {ARCADE_TEXT_SPEC, arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
+import {ARCADE_TEXT_SPEC, ARCADE_TILEMAPS_SPEC, arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
 import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-tilemap.mjs';
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
@@ -258,6 +258,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const enumValues = new Map();
     const numericEnums = new Set();
     const tilemaps = new Map();
+    const worldmaps = new Map();
     const mapDefinitions = [];
     const emittedImages = new Map();
     const animationFrames = [];
@@ -404,6 +405,9 @@ game_continue_after_tile_move(${resume});`));
     const projectDependencies = projectFiles?.['pxt.json'] ? JSON.parse(projectFiles['pxt.json']).dependencies : null;
     const arcadeText = projectDependencies?.['arcade-text'] === ARCADE_TEXT_SPEC;
     if (arcadeText) spriteKinds.set('SpriteKind.Text', nextKind++);
+    const arcadeTilemaps = projectDependencies?.tilemaps === ARCADE_TILEMAPS_SPEC;
+    const coverSpriteKind = arcadeTilemaps ? nextKind++ : null;
+    if (arcadeTilemaps) spriteKinds.set('SpriteKind._TileSprite', coverSpriteKind);
     const statusKinds = new Map(['Health', 'Energy', 'Magic', 'EnemyHealth'].map((kind, index) =>
         ['StatusBarKind.' + kind, index + 1]));
     let nextStatusKind = 5;
@@ -1095,6 +1099,13 @@ game_continue_after_tile_move(${resume});`));
             call(form, 0);
             return {type: 'number', code: 'game_background_color()'};
         }
+        if (api === 'tiles.tileWidth' || api === 'tiles.tilemapRows' || api === 'tiles.tilemapColumns') {
+            requireArcadeTilemaps(form);
+            call(form, 0);
+            const dimension = api === 'tiles.tileWidth' ? 'game_tilemap_width()' :
+                `game_tilemap_dimension(${api === 'tiles.tilemapColumns'})`;
+            return {type: 'number', code: dimension};
+        }
         if (api === 'tiles.getTileLocation') {
             return {type: TILE_LOCATION,
                 code: orderedIntegers(call(form, 2), scope, args => `game_tile_location(${args.join(', ')})`)};
@@ -1223,6 +1234,29 @@ game_continue_after_tile_move(${resume});`));
         mapDefinitions.push(map);
         return map;
     };
+    function requireArcadeTilemaps (form) {
+        if (!arcadeTilemaps) refuse(form, 'Declare the pinned Tilemaps v1.12.0 dependency in pxt.json.');
+    }
+
+    const isWorldmap = form => form && ts.isCallExpression(form) &&
+        ['tiles.createMap', 'tiles.createSmallMap'].includes(name(form.expression));
+    const createWorldmap = (form, fresh) => {
+        requireArcadeTilemaps(form);
+        if (!isWorldmap(form)) refuse(form, 'Expected a declared tiles.WorldMap or an inline tiles.createMap or tiles.createSmallMap.');
+        const [map] = call(form, 1);
+        if (!ts.isIdentifier(map)) return createTilemap(map, fresh);
+        const reference = tilemaps.get(map.text);
+        if (!reference) refuse(map, 'Expected a declared Arcade tilemap.');
+        return reference;
+    };
+    const activateTilemap = reference => {
+        reference.used = true;
+        const {symbol, imageCount} = reference;
+        return reference.fresh ?
+            `game_set_fresh_tilemap(&${symbol}, ${symbol}_cells_initial, ${symbol}_walls_initial, ${imageCount});` :
+            `game_set_tilemap(&${symbol});`;
+    };
+
     function controllerButtonMember (node) {
         const match = /^ControllerButton\.([A-Za-z]+)$/.exec(name(node));
         const button = match && CONTROLLER_BUTTONS.get(match[1]);
@@ -1430,11 +1464,23 @@ game_continue_after_tile_move(${resume});`));
             if (map.kind === ts.SyntaxKind.NullKeyword) return 'game_set_tilemap(0);';
             const reference = ts.isIdentifier(map) ? tilemaps.get(map.text) : createTilemap(map, true);
             if (!reference) refuse(map, 'Expected a declared Arcade tilemap.');
-            reference.used = true;
-            const {symbol, imageCount} = reference;
-            return reference.fresh ?
-                `game_set_fresh_tilemap(&${symbol}, ${symbol}_cells_initial, ${symbol}_walls_initial, ${imageCount});` :
-                `game_set_tilemap(&${symbol});`;
+            return activateTilemap(reference);
+        }
+        if (api === 'tiles.loadMap') {
+            requireArcadeTilemaps(form);
+            if (contact) refuse(form, `Switch the tilemap outside the synchronous ${contact.kind} callback.`);
+            const [map] = call(form, 1);
+            const cleanup = `game_destroy_sprites(${coverSpriteKind});`;
+            if (map.kind === ts.SyntaxKind.NullKeyword) refuse(map, 'Unloading a Tilemaps world can retain its rendered layer and is outside this profile.');
+            const reference = ts.isIdentifier(map) ? worldmaps.get(map.text) : createWorldmap(map, true);
+            if (!reference) refuse(map, 'Expected a declared tiles.WorldMap.');
+            return cleanup + ' ' + activateTilemap(reference);
+        }
+        if (api === 'tiles.destroySpritesOfKind') {
+            requireArcadeTilemaps(form);
+            if (contact?.kind === 'tile overlap') refuse(form, 'Destroy sprites outside the synchronous tile overlap callback.');
+            const [kind] = call(form, 1);
+            return `game_destroy_sprites(${integerExpression(kind, scope)});`;
         }
         if (api === 'tiles.placeOnRandomTile') {
             if (contact) refuse(form, `Move sprites outside the synchronous ${contact.kind} callback.`);
@@ -1758,16 +1804,18 @@ game_continue_after_tile_move(${resume});`));
                 reserved.add(animationName);
                 continue;
             }
-            if (isProjectMap(initializer) ||
+            const initializesWorldmap = isWorldmap(initializer);
+            if (initializesWorldmap || isProjectMap(initializer) ||
                 (initializer && ts.isCallExpression(initializer) && name(initializer.expression) === 'tiles.createTilemap')) {
                 if (statement.modifiers || !(statement.declarationList.flags & ts.NodeFlags.Const) ||
                     statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(declaration.name) ||
-                    (declaration.type && name(declaration.type) !== 'tiles.TileMapData') ||
+                    (declaration.type && name(declaration.type) !== (initializesWorldmap ? 'tiles.WorldMap' : 'tiles.TileMapData')) ||
                     reserved.has(declaration.name.text) || globals.has(declaration.name.text)) {
                     refuse(statement, 'Declare each named tilemap in its own const statement.');
                 }
                 const mapName = declaration.name.text;
-                tilemaps.set(mapName, createTilemap(initializer));
+                if (initializesWorldmap) worldmaps.set(mapName, createWorldmap(initializer, false));
+                else tilemaps.set(mapName, createTilemap(initializer));
                 reserved.add(mapName);
                 continue;
             }

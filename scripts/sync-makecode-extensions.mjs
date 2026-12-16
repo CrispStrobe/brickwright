@@ -223,6 +223,17 @@ export const EXTENSIONS = [
         holder: 'Microsoft Corporation',
         target: 'arcade',
         usedBy: ['MakeCode approved list, preferred (Sprites, Gameplay)']
+    },
+    {
+        id: 'tilemaps',
+        spec: 'github:microsoft/pxt-tilemaps#v1.12.0',
+        repo: 'microsoft/pxt-tilemaps',
+        tag: 'v1.12.0',
+        commit: 'cbf18fad3ff0542b4d2c43eaf4b4b743f3e50fff',
+        licence: 'MIT',
+        holder: 'Microsoft Corporation',
+        target: 'arcade',
+        usedBy: ['Arcade Tilemaps v1.12.0 projects and Linux differential replays']
     }
 ];
 

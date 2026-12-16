@@ -1894,7 +1894,7 @@ with the app and reachable from the About dialog offline.
 
 ### MakeCode extensions (vendored source) — MIT
 
-Fourteen third-party MakeCode extensions ("packages") that MakeCode's own micro:bit
+Fifteen third-party MakeCode extensions ("packages") that MakeCode's own micro:bit
 documentation projects, the surveyed Arcade programs and the approved-extension list depend on, vendored as SOURCE so a project naming one
 compiles and simulates offline: `scripts/sync-makecode-extensions.mjs` fetches each
 at an exact commit, checks every file against the git blob sha in that commit's
@@ -1945,6 +1945,10 @@ compiler when a project's pxt.json names them. Unmodified:
 - **arcade-sprite-data** v0.2.1 — `microsoft/arcade-sprite-data` at
   `61a8caa503dcd83a192d935f6251f61013d60848`, for Arcade projects. MIT, Copyright (c) Microsoft Corporation.
 . Vendored for: MakeCode approved list, preferred (Sprites, Gameplay).
+
+- **pxt-tilemaps** v1.12.0 — `microsoft/pxt-tilemaps` at
+  `cbf18fad3ff0542b4d2c43eaf4b4b743f3e50fff`, for Arcade projects.
+  MIT, Copyright (c) Microsoft Corporation.
 
 Full texts: `overlay/scratch-gui/static/licenses/makecode-extensions.MIT.txt`,
 shipped with the app and reachable from the About dialog offline.

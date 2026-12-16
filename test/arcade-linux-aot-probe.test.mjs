@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {lowerArcadeProbe} from '../scripts/probes/arcade-linux-aot/lower.mjs';
-import {readArcadeProbeProject} from '../scripts/probes/arcade-linux-aot/project.mjs';
+import {ARCADE_TILEMAPS_SPEC, readArcadeProbeProject} from '../scripts/probes/arcade-linux-aot/project.mjs';
 import {encodeAnimationJres} from '../overlay/scratch-gui/src/lib/bw-makecode/animation-jres.js';
 
 const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/game.ts', import.meta.url), 'utf8');
@@ -810,6 +810,29 @@ test('Arcade project loader requires manifest-scoped local files', async t => {
     await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example'}), /supports only the bundled device, animation, controller and multiplayer dependencies/);
     await writeFile(join(directory, 'images.g.jres'), 'bad json');
     await assert.rejects(read(['main.ts', 'images.g.jres']), /images\.g\.jres:/);
+});
+
+test('pinned Tilemaps uses separate WorldMap bindings and aliases a declared TileMapData', async () => {
+    const source = [
+        'const map = tiles.createTilemap(hex`0100010000`, img`.`, [img`.`], TileScale.Four)',
+        'const room: tiles.WorldMap = tiles.createSmallMap(map)',
+        'tiles.loadMap(room)',
+        'let span = tiles.tilemapColumns() + tiles.tilemapRows() + tiles.tileWidth()',
+        'tiles.destroySpritesOfKind(SpriteKind._TileSprite)'
+    ].join('\n');
+    const read = version => readArcadeProbeProject('pxt.json', key => key === 'pxt.json' ?
+        JSON.stringify({files: ['main.ts'], dependencies: {device: '*', tilemaps: version}}) : source);
+    await assert.rejects(read('github:microsoft/pxt-tilemaps#v1.10.0'), /Tilemaps v1\.12\.0/);
+    const files = await read(ARCADE_TILEMAPS_SPEC);
+    const lower = code => lowerArcadeProbe(code, 'world-map.ts', {...files, 'main.ts': code});
+    const result = lower(source);
+    assert.match(result, /game_destroy_sprites\(1003\); game_set_tilemap\(&tilemap_0\)/);
+    assert.match(result, /game_tilemap_dimension\(true\)/);
+    assert.match(result, /game_tilemap_dimension\(false\)/);
+    assert.match(result, /game_tilemap_width\(\)/);
+    assert.throws(() => lower(source.replace('tiles.loadMap(room)', 'tiles.loadMap(map)')), /declared tiles\.WorldMap/);
+    assert.throws(() => lower(source.replace('tiles.loadMap(room)', 'tiles.loadMap(null)')), /retain its rendered layer/);
+    assert.throws(() => lowerArcadeProbe(source, 'world-map.ts'), /Declare the pinned Tilemaps v1\.12\.0/);
 });
 
 test('Arcade projects honor the active editor when both Python and TypeScript are present', async () => {
