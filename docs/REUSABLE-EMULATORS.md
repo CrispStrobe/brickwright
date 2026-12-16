@@ -386,6 +386,11 @@ from the known MOV values, and WASM checks the address when it executes
 the load.
 [Portable 386 MOV and load benchmarks](https://github.com/CrispStrobe/bw-board/blob/073455c58f7b3f152fb88cdf49317824362a5b78/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
+Version 0.31 also batches loads whose addresses come from scaled LEA or
+immediate ADD. WASM checks each effective address at execution. The
+decoder defers calculations that depend on values read from guest memory.
+[Portable 386 address arithmetic and measurements](https://github.com/CrispStrobe/bw-board/blob/102defbcb1226dbdc37b41b20853c862e556e310/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
