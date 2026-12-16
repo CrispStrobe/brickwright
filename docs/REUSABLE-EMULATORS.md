@@ -237,6 +237,12 @@ motion, short clicks, and button release when focus left the player. A guest
 that has yet to enable the mouse can still receive keyboard input.
 [PS/2 player usage and tests](https://github.com/CrispStrobe/bw-board/blob/d49ad607ba27fb2fad9a2c45331bc66ed321f960/packages/pc-emulator/README.md#browser-player)
 
+Version 0.5 adds ATA hard disk export to the player, Worker API and CLI.
+The Worker reuses the stopped and idle snapshot checks. The browser test
+verified that an active transfer produces no download and that a completed
+guest write is present in the exported image. CLI output requires a new file.
+[ATA disk export usage](https://github.com/CrispStrobe/bw-board/blob/7ef13daeb27a461a9b26c5ea412e8cce26872699/docs/PORTABLE-386-PC-RUNNER.md)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
