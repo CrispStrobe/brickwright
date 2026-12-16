@@ -1,6 +1,6 @@
 {
-  "package": "@crispstrobe/pc-emulator@0.21.0",
-  "commit": "e97123019fd49e2bcd73cadb2618bec779f22f40",
+  "package": "@crispstrobe/pc-emulator@0.22.0",
+  "commit": "61dc7fd493ee0bc261ccaeb5d9f3bb176ebb28c5",
   "files": {
     "LICENSE": "e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d",
     "NOTICE.md": "7faeb57533c07b9a21d2bc18cafdae8332b44648a7061f7d94c203d686d6ae04",
@@ -52,7 +52,7 @@
     "src/i80386-worker-session.js": "aa539340261a6e571c6966c28df6c1fd03a875d1f8639c6d25963e86c438246d",
     "src/i80386-worker.js": "c2218ca4bb12fd371a61b749982b50348d7dcadadcbc6d051b0b0b98d45901ba",
     "src/i8086-cga.js": "e7f4b59da9dcf834170e84258194d4df9711c95349dcfa601b4cb13c83822cf2",
-    "src/i8086-debug.js": "9aede19188d6332796aa419fed75fc6fc698a310ecc5ce2192f23c4c061e1a12",
+    "src/i8086-debug.js": "6cb651b4e40fe362b018a90d7f410bf2f33b136804f33ca59646853257552347",
     "src/i8086-disasm.js": "afc9aba2386d04670a83a77f447adcf5e4526a9fe85b7935bb364210bbb49c0c",
     "src/i8086-machine.js": "6b29be3fb8e6a9529fdd6b2f5214ab763541c56894f95e5943e00078edfe5a80",
     "src/i8086-ram-words.js": "5bfdcf9743a73d1fc37afe78949f045d2aeb2d3d7b71561a694af96a443da6c5",
