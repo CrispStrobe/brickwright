@@ -41,6 +41,42 @@
         "ACK platform": "eater65c02"
       }
     },
+    "ack-480819f-cpm8080-ack-basic": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "ddfa323a206afb0915c60f0b4b9c2400212d0f55"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "480819fb011f89ce9c3f94e59fb316f693c496e4"
+      },
+      "target": "cpm8080",
+      "recipes": [
+        "CrispLib/tools/build-z80-circuit.sh",
+        "CrispLib/tools/build-z80-l293d.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "cpm"
+      }
+    },
+    "ack-480819f-cpm8080-pascal": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "ddfa323a206afb0915c60f0b4b9c2400212d0f55"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "480819fb011f89ce9c3f94e59fb316f693c496e4"
+      },
+      "target": "cpm8080",
+      "recipes": [
+        "CrispLib/tools/build-z80-circuit.sh",
+        "CrispLib/tools/build-z80-l293d.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "cpm"
+      }
+    },
     "ack-avr-9d377c8": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -26836,8 +26872,8 @@
       "build": "ack-2540187-gpascal-pascal"
     },
     "crisplib-z80-74hc165/ack-basic.com": {
-      "bytes": 24974,
-      "sha256": "695707980931a812ceab0a9ffc09cf47a02f01bf4fc7efdb0828c861af308798",
+      "bytes": 16499,
+      "sha256": "fff14b9dfe6432958086a54f760381265d7ef3b01c11571d5af84d404d67fcf9",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -26845,7 +26881,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-74hc165/cowgol.com": {
       "bytes": 7765,
@@ -26887,8 +26924,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-74hc165/pascal.com": {
-      "bytes": 13423,
-      "sha256": "cfef68a61d62546b8aa4770ab15e2a973e2f0727cef04caa2b0dc66ca34eb2eb",
+      "bytes": 13577,
+      "sha256": "b7028e449be01a817409300efebc9304e9a2ab9c980744a2d0a66df37d0fed85",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26896,11 +26933,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-74hc595/ack-basic.com": {
-      "bytes": 25120,
-      "sha256": "a4c092595751a11ec6a83651b189df790f694c8beb57aba09b98247c868ac6a1",
+      "bytes": 16645,
+      "sha256": "45a495350b6273c5bc8d2ecced1731b80d9638ec9453ccd8741d6a5e005d6bf1",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -26908,7 +26946,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-74hc595/cowgol.com": {
       "bytes": 7881,
@@ -26950,8 +26989,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-74hc595/pascal.com": {
-      "bytes": 13477,
-      "sha256": "669cc11260f483012384d7b4f413cb0e05ad6c601e58d354622e35c4d3703395",
+      "bytes": 13631,
+      "sha256": "af40106c18c9cfa700891f11bea26f69926ceed085479a2d57ed40de3acddb02",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -26959,11 +26998,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-as5600-stop/ack-basic.com": {
-      "bytes": 17816,
-      "sha256": "2cd848c75cbcc643dc70fcb143a4186e997b904d48b53d9341ae005d8b7bdaf2",
+      "bytes": 18132,
+      "sha256": "766849ded039f58b2c25143477cda323481c20fb340a76f5f7671593465bc28a",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -26972,7 +27012,8 @@
           "circuit": "crisplib-z80-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-as5600-stop/cowgol.com": {
       "bytes": 9594,
@@ -27017,8 +27058,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-as5600-stop/pascal.com": {
-      "bytes": 15178,
-      "sha256": "07a6a90ef3943ffaf1a1b9f2fa0859812823c11dba57c935a1c971c643677f95",
+      "bytes": 15332,
+      "sha256": "6c025211af9eda30b3b3988417fa7ba9ff3e9a0d10ad5d11f6f6c608b8b6dc19",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27027,11 +27068,12 @@
           "circuit": "crisplib-z80-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-as5600/ack-basic.com": {
-      "bytes": 26489,
-      "sha256": "7cd0991c725510de84ba3f3f47bc759eb862841d41c0b77d18d5250314abc877",
+      "bytes": 18184,
+      "sha256": "ff6e84d96b67bc86c3b66b2d1006fa725f81f701f01075ab883cabf0da347c5d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27039,7 +27081,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-as5600/cowgol.com": {
       "bytes": 9622,
@@ -27081,8 +27124,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-as5600/pascal.com": {
-      "bytes": 15168,
-      "sha256": "1ecda144cd2ad9236396825546b55e4b0a1971cc135a88deccc3813585fda42b",
+      "bytes": 15344,
+      "sha256": "ee485843c5437db0f32776c2088f8330025fa66ba46b7eb7bc4f217178ed89d9",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27090,11 +27133,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-at24c02/ack-basic.com": {
-      "bytes": 25680,
-      "sha256": "1471ea7bd5e5b8669e4d7979719080e0bf82ad17090e05cc117706cfdf48bbbd",
+      "bytes": 17190,
+      "sha256": "f8e73e1462c26cea1f715c9c4a8203553d132de953fe8f5e17967aec7e178f0d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27102,7 +27146,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-at24c02/cowgol.com": {
       "bytes": 8607,
@@ -27144,8 +27189,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-at24c02/pascal.com": {
-      "bytes": 14619,
-      "sha256": "05bcb3534a57ccc177e6e0a57644681cf8b4b208a2ebc2549f93e7ab49af42bd",
+      "bytes": 14753,
+      "sha256": "7ec44a5880a7365caf112e465ac08136a36b691891dafd578b3fb3d5e699f5ec",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27153,11 +27198,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-bh1750-stop/ack-basic.com": {
-      "bytes": 17836,
-      "sha256": "008443ec44ad9bef2253fb678bf3c9e14bbc39655fb4475b22bb02b8d2d9fe64",
+      "bytes": 18152,
+      "sha256": "f91af31332686af5baca5afde41f028c0110285c301715da15dac253c517efb1",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27166,7 +27212,8 @@
           "circuit": "crisplib-z80-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-bh1750-stop/cowgol.com": {
       "bytes": 9710,
@@ -27211,8 +27258,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-bh1750-stop/pascal.com": {
-      "bytes": 15198,
-      "sha256": "0654897420a9d6041467d55be03f594472f7c3daf157742788a07426f2576418",
+      "bytes": 15352,
+      "sha256": "72bba909ceee5cb95e646ff52a7770bb02e4c77e58aafb43b7e0ad57102ac932",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27221,11 +27268,12 @@
           "circuit": "crisplib-z80-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-bh1750/ack-basic.com": {
-      "bytes": 26509,
-      "sha256": "66d8dea5a0369787ff530d0d0910008593e0bc9e0381d8c3aa2fadee37b556b6",
+      "bytes": 18204,
+      "sha256": "603a1e2f4cd6a54252b53cbc091d123e0270bf67d58757860bf349e75304d841",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27233,7 +27281,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-bh1750/cowgol.com": {
       "bytes": 9738,
@@ -27275,8 +27324,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-bh1750/pascal.com": {
-      "bytes": 15190,
-      "sha256": "4e5d2560af4d1b762c65761054fd8644c952d5f8b49239e53385442b4abc21b4",
+      "bytes": 15366,
+      "sha256": "fb91c57063ab668d096c8336f15230b0072125e536d0669c4932113eafe3c75a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27284,11 +27333,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-bmp280-stop/ack-basic.com": {
-      "bytes": 17119,
-      "sha256": "b19b6fd308ff8e2ccc5d16eeed503d5dd0fe00726b1c0d16256326c6564bcb4e",
+      "bytes": 17435,
+      "sha256": "34c7f4b48d872a4db9994163e07f42fc405ad613542f1dd381485aaed2e57398",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27297,7 +27347,8 @@
           "circuit": "crisplib-z80-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-bmp280-stop/cowgol.com": {
       "bytes": 9029,
@@ -27342,8 +27393,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-bmp280-stop/pascal.com": {
-      "bytes": 17096,
-      "sha256": "176d8fd26b86db7abc6cf6b1e048f5b468bb46e408cebd81c0f00c24953a7e2f",
+      "bytes": 17412,
+      "sha256": "0b1078d8bc16e0778d301a6e3530c7ffc97f6c1e627afc50569f9d398bcbd4f0",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27352,11 +27403,12 @@
           "circuit": "crisplib-z80-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-bmp280/ack-basic.com": {
-      "bytes": 17175,
-      "sha256": "881b47de1a26876a5672574e03a3154cde9dd5525f6d92e149836fb7af991c76",
+      "bytes": 17491,
+      "sha256": "b65a73880f86e91c111455be28e5b5d6b069b071542e0ff60aad6560fd75d7d9",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27364,7 +27416,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-bmp280/cowgol.com": {
       "bytes": 9059,
@@ -27406,8 +27459,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-bmp280/pascal.com": {
-      "bytes": 17126,
-      "sha256": "7e1bd2a68bf2bd0539fae496d599744f6ee534aeb2276be6df349477b7f4911e",
+      "bytes": 17442,
+      "sha256": "decc91900f008846f3f64560f1f0d39edb4639144ba0d4e67ed943e06a639edb",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27415,11 +27468,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-button-led/ack-basic.com": {
-      "bytes": 13520,
-      "sha256": "c2078f492f687f73a7586d2462d9c330f0535011b40a617cc2edbdea15538637",
+      "bytes": 13836,
+      "sha256": "bbad67e87fb711974153726e3d9a820f67435aed17496a0cc862544da9449a60",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27427,7 +27481,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-button-led/cowgol.com": {
       "bytes": 4817,
@@ -27469,8 +27524,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-button-led/pascal.com": {
-      "bytes": 10218,
-      "sha256": "795eee00ff55da443290888f35188d4ac26c04a25b7a94574756fb12989be5e7",
+      "bytes": 10372,
+      "sha256": "e62547745d0dad754c5ada4e17b4bd2155fb7d0ea0485a35cb43d7d7aeaa5794",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27478,11 +27533,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-ds3231-stop/ack-basic.com": {
-      "bytes": 16636,
-      "sha256": "8d7ce45e38e02967c6011f509121c219ed266d69860c595d2446c22ab33280e3",
+      "bytes": 16952,
+      "sha256": "8b51b0539d6c796cc825dcc316e53e4be0c2776038098562f1c627477faf29d3",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27491,7 +27547,8 @@
           "circuit": "crisplib-z80-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-ds3231-stop/cowgol.com": {
       "bytes": 8401,
@@ -27536,8 +27593,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-ds3231-stop/pascal.com": {
-      "bytes": 14463,
-      "sha256": "fbb71db0909f5f522a92acbc07318561c9ca04c877aeaa5a7695b4d1fcac3d71",
+      "bytes": 14617,
+      "sha256": "ceaa8885999e1194cbc15c3c722c211b2449fef471d2581a507c021d75616f67",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27546,11 +27603,12 @@
           "circuit": "crisplib-z80-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-ds3231/ack-basic.com": {
-      "bytes": 25494,
-      "sha256": "cfb1f2d8746f4e0889e49679e8b408a009471d5ba7a79e187990920d6e6d4d7f",
+      "bytes": 17004,
+      "sha256": "f2c57579b2658ccdbcd2c9f3697322c5388ac321ed2a016dd6861a27b62d23b1",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27558,7 +27616,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-ds3231/cowgol.com": {
       "bytes": 8429,
@@ -27600,8 +27659,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-ds3231/pascal.com": {
-      "bytes": 14495,
-      "sha256": "c732c7eb0098a5ef5d211dd734459f482194c3a1576db42181b26dd6d3389b91",
+      "bytes": 14629,
+      "sha256": "e6665fda3654a5aa65a1ab12b2cac3e574e00f84efbcc1e619d670b38a2036d3",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27609,11 +27668,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-gpio-input/ack-basic.com": {
-      "bytes": 13118,
-      "sha256": "6c2d7e548afdd0fed2c3917e75a9831f528096a518919fa5b68630e8c2cb047e",
+      "bytes": 13434,
+      "sha256": "df8ee0bfbeb66ee370334ee14ed7225afc00a8b8bcd15c1cc4e105b900ebaae9",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27621,7 +27681,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-gpio-input/cowgol.com": {
       "bytes": 4449,
@@ -27663,8 +27724,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-gpio-input/pascal.com": {
-      "bytes": 10084,
-      "sha256": "43286e21a7db6ec0f2e3c5f6a47eaa128f7a516bd5ec5d44a977dfe1285dde49",
+      "bytes": 10238,
+      "sha256": "2c1754d22edf6d917a0b61919acdd315191d90eabc059b3f72d8a7b9e4724657",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27672,11 +27733,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-gpio-motor/ack-basic.com": {
-      "bytes": 15262,
-      "sha256": "60e5735b0bd301c89ff8f53e7bccbcb0dca99983247ab854cdf7b66cda8c1a86",
+      "bytes": 15578,
+      "sha256": "d4037565b02a6ea54dd71cc7ad19c22001bb7858bfb3636ff781f134a185d1ea",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27684,7 +27746,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-gpio-motor/cowgol.com": {
       "bytes": 6309,
@@ -27735,11 +27798,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-gpio-output/ack-basic.com": {
-      "bytes": 12968,
-      "sha256": "6183e33676752e465feadcbd428d371c2d84aa75bfefe14d329cd9ed050467f0",
+      "bytes": 13284,
+      "sha256": "655502c3a82cf6513e3eda400c5338b33a35b33191b8f9947ff63670b6987642",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27747,7 +27811,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-gpio-output/cowgol.com": {
       "bytes": 4407,
@@ -27789,8 +27854,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-gpio-output/pascal.com": {
-      "bytes": 10050,
-      "sha256": "f1b3bcf71aa12ff426d91437eb87375bb5ed4a2a0ed3becc521401aa58e39ec7",
+      "bytes": 10204,
+      "sha256": "93d357d55506ea4bdc9c5dd46d1798de53ab34ee78f66cfc1a0276c39ecf23f5",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27798,11 +27863,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-gpio-peripherals/ack-basic.com": {
-      "bytes": 17345,
-      "sha256": "5ecff3f98af0c2ad63442300f78e14f31347e3f8daf7799ebda4cfab4f026397",
+      "bytes": 17661,
+      "sha256": "0b82822898446b5676b205389e48d07f95e4392674317df720673d6c2c1fa274",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27810,7 +27876,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-gpio-peripherals/cowgol.com": {
       "bytes": 8985,
@@ -27852,8 +27919,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-gpio-peripherals/pascal.com": {
-      "bytes": 10383,
-      "sha256": "7d986f8c66e375840b319ef57011e5e5c72a35065ea2787a298582d91ad006a6",
+      "bytes": 10267,
+      "sha256": "6dbf6095fa0928f17ef6fe897c8bb241984c801451d30913ca1c16874bb1048a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27861,11 +27928,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-gpio/ack-basic.com": {
-      "bytes": 13570,
-      "sha256": "1c3e22a423759b70122f1894a206578a632d0f98feade634ce4d5cc627a8a37a",
+      "bytes": 13886,
+      "sha256": "98b7b31f91707b35a22cf269a35a759e7474d82144684b118a02bc8ac7b92678",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27873,7 +27941,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-gpio/cowgol.com": {
       "bytes": 4845,
@@ -27915,8 +27984,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-gpio/pascal.com": {
-      "bytes": 10232,
-      "sha256": "df84725f610e7f18ad60a62009b140c5dbdc96dc6e7d795dbe6e5de5ca666760",
+      "bytes": 10386,
+      "sha256": "4f78c5feb8c2568fade5e2cf270fc8c6c5a052a3883afbbec94caca477050a11",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27924,11 +27993,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-hd44780/ack-basic.com": {
-      "bytes": 26082,
-      "sha256": "c349bfbc5c4d9efab1f6e4a529895c474b0e9e5ea4a0ecb087f7bd1cb926ab70",
+      "bytes": 17592,
+      "sha256": "16bf935973f7d288bb038163b82d90807383c2f0c136d89cdda0e4cd2339f771",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27936,7 +28006,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-hd44780/cowgol.com": {
       "bytes": 8727,
@@ -27978,8 +28049,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-hd44780/pascal.com": {
-      "bytes": 14985,
-      "sha256": "1422842db20a7ae3992eafa57f9a82a6f5e476cdba06fb3ddaff00854136fdd3",
+      "bytes": 15119,
+      "sha256": "70be677b1ced947a4c30c87130579c4637a3b1ad20c9c95447db43c69ddc6aa5",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -27987,11 +28058,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-i2c-peripherals/ack-basic.com": {
-      "bytes": 19432,
-      "sha256": "674dd43df5e25bbba85cad9e9d4cd16ee09a4181b1657d8b7bd7131375eb697b",
+      "bytes": 19738,
+      "sha256": "74674ea8fcbcbfb71c0adfab94d5095e602332324d94247f39426ec224cb539d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -27999,7 +28071,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-i2c-peripherals/cowgol.com": {
       "bytes": 10721,
@@ -28041,8 +28114,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-i2c-peripherals/pascal.com": {
-      "bytes": 16078,
-      "sha256": "bd8c7982a6c1c53ed742d4042a6bd7fed539ac26da29da9696251718ac172a53",
+      "bytes": 16121,
+      "sha256": "b0d1b1fc140d0383936fdef97852636099947c1d8ca75701350ed2e758167ec8",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28050,11 +28123,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-ina219/ack-basic.com": {
-      "bytes": 24502,
-      "sha256": "602520f6b4f0ffd874aab377454475bb915332229698deec208c95f865378b3a",
+      "bytes": 16027,
+      "sha256": "31a4055018f694e1628a13c21f287b0d7f5e13bb43ccbfdfaa0f82da9af37db2",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28062,7 +28136,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-ina219/cowgol.com": {
       "bytes": 7256,
@@ -28104,8 +28179,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-ina219/pascal.com": {
-      "bytes": 15262,
-      "sha256": "74d564117840594c5783a5cfc7b81e0c96c70a68970e82a42233d54ba55fee6a",
+      "bytes": 15578,
+      "sha256": "e1667c202bbc017f26048513345a57e70a9c48e9822b18083435457a4556312e",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28113,11 +28188,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-keypad/ack-basic.com": {
-      "bytes": 14421,
-      "sha256": "97baaae58faae4963e657922288d9f700370963648d5164a6a60bfdc88f58365",
+      "bytes": 14737,
+      "sha256": "693c4123700664dd68fcf5c83deaf19b5e0fe15295d594df8a7a6a0ad125cdb5",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28125,7 +28201,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-keypad/cowgol.com": {
       "bytes": 6136,
@@ -28167,8 +28244,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-keypad/pascal.com": {
-      "bytes": 8301,
-      "sha256": "1dca7f78ff6b0c4678c377b99f9a4a50b1f318334a1f8742c1136145a44c7e5e",
+      "bytes": 8195,
+      "sha256": "976b37afe2a8c8cb3bca9953b901883afa82586cc29fed31c79912344d042c3b",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28176,11 +28253,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-l293d/ack-basic.com": {
-      "bytes": 21655,
-      "sha256": "0c8abe0b5db84454230239ab5bca8cf168ad5439222622bad33baf9f67f3e9f1",
+      "bytes": 13074,
+      "sha256": "f7f63b2dc2b39961e43c377eb7d67b0d1f7d43d0b6e5881545ed0a5f1351b2e4",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28188,7 +28266,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-l293d/cowgol.com": {
       "bytes": 4157,
@@ -28230,8 +28309,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-l293d/pascal.com": {
-      "bytes": 6211,
-      "sha256": "e305b9b031d94afb155cb2795c7268d1084c61132cf31a748aede8731a0019ca",
+      "bytes": 6171,
+      "sha256": "3011ffedb3f42a5db749e27b4e86bde8a6bc921313aa57fd6e12d094e3b7f80e",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28239,11 +28318,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-lcd20/ack-basic.com": {
-      "bytes": 26784,
-      "sha256": "9f6827425bba409eeee1fe209a46723173e93bff82c2802e0e2b77fd12a9660a",
+      "bytes": 18294,
+      "sha256": "af9c08e238f9f954d73bbe56c5b4cca07b587b4dc32227e452edb34d969894b9",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28251,7 +28331,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-lcd20/cowgol.com": {
       "bytes": 9535,
@@ -28293,8 +28374,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-lcd20/pascal.com": {
-      "bytes": 15905,
-      "sha256": "98ed9590921afb53cf06a12441f02dfd1df98e2be0a77532dcb2846ffaa12945",
+      "bytes": 15935,
+      "sha256": "78bd49da366d422279f76cec999f7f557be2aa2ba7467469e827cc615b4f7ea9",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28302,11 +28383,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-max7219/ack-basic.com": {
-      "bytes": 27243,
-      "sha256": "f349102fae74cef96b37f4d3b33dd7e1294588e55c1a46e130192d97ffcb0309",
+      "bytes": 18938,
+      "sha256": "bd2268100b15261dfcf3480240247fb1db2114eac33d09a3dd30d3112936c41e",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28314,7 +28396,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-max7219/cowgol.com": {
       "bytes": 10202,
@@ -28356,8 +28439,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-max7219/pascal.com": {
-      "bytes": 15520,
-      "sha256": "5828d188e257c1c7f5193fdce3b3de5a58e4505fd6de1e204c1ce45e647f419e",
+      "bytes": 15696,
+      "sha256": "1b3a69b13c80ba3ebb86e440c762629c2fb869cac32899fe317f1294ff72891a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28365,11 +28448,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-mcp3008-stop/ack-basic.com": {
-      "bytes": 17728,
-      "sha256": "593a4861a6d2bdcc4dd5094c69d5bded2c7d59192d0e22bb8fb0e2b7b0192881",
+      "bytes": 18044,
+      "sha256": "f06a5c97f7f765d76bac5da851bdac33bb89d5e26bbc3e7683d0dca2bbfbc01b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28378,7 +28462,8 @@
           "circuit": "crisplib-z80-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-mcp3008-stop/cowgol.com": {
       "bytes": 9576,
@@ -28423,8 +28508,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-mcp3008-stop/pascal.com": {
-      "bytes": 15138,
-      "sha256": "7a2e91abdb7dc0fc61678d0331fd5ed6259eb64fcbcef5287c49eb4b65f078c6",
+      "bytes": 15292,
+      "sha256": "a3f56fbabac77b63c450aab3ee7627e8369477f03d8a4cc720568e7378f6854f",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28433,11 +28518,12 @@
           "circuit": "crisplib-z80-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-mcp3008/ack-basic.com": {
-      "bytes": 26401,
-      "sha256": "cce02ca16b354737f544dd72570b6f9808dcc17ca1e5a5372129362a1ada57ed",
+      "bytes": 18096,
+      "sha256": "51383267c1637114684a57d18d4fca3e5361ac4f0786e6a42b4614057a0b13ac",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28445,7 +28531,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-mcp3008/cowgol.com": {
       "bytes": 9604,
@@ -28487,8 +28574,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-mcp3008/pascal.com": {
-      "bytes": 15130,
-      "sha256": "0fa87b89ee416f2b529a15d1acb0a57e93ff6b9a57ad88cb3e9f0a3c0fb26e59",
+      "bytes": 15306,
+      "sha256": "5b2b3d6f681dd5368c17f8e8ae6581f6e1f2a64ea2621eeb3975b98399d05195",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28496,11 +28583,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-mcp4725/ack-basic.com": {
-      "bytes": 25470,
-      "sha256": "4a1deaeebc59dec4d7d53678d13f400f70ee8a959b2418c4ec82444abc67fe06",
+      "bytes": 16980,
+      "sha256": "d5bb2b710be5aca8f03112f978febe052c7eb23e567aced150082866c9c6643a",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28508,7 +28596,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-mcp4725/cowgol.com": {
       "bytes": 8323,
@@ -28550,8 +28639,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-mcp4725/pascal.com": {
-      "bytes": 14469,
-      "sha256": "4f49f80fc52c888441c2638652777eb1df6fc95d28c285d6e65476dd1e76c497",
+      "bytes": 14603,
+      "sha256": "8bda0fb0c3d675c3521d32d463938c7335c69b1c1ae3e9620c4480b6fb3591ba",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28559,11 +28648,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-mpu6050/ack-basic.com": {
-      "bytes": 24782,
-      "sha256": "690fb77da027aa7123b807cfb64a8c4c31762360f416ba27234cd0808fdd30c5",
+      "bytes": 16307,
+      "sha256": "86c3596d2be0dc05f5a4ad9511c62d7bdeba5be39f957b5b8270ee291d0244bf",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28571,7 +28661,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-mpu6050/cowgol.com": {
       "bytes": 7562,
@@ -28613,8 +28704,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-mpu6050/pascal.com": {
-      "bytes": 15412,
-      "sha256": "d74768e71ddb84ed2524d2ff90d4f30291ddeacde763d422b9be8a9f8b9e324d",
+      "bytes": 15728,
+      "sha256": "00ac1bc113f3c5c233cd851dc9df2e0114b3d71e1b7c54faa36ff5688b8896d0",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28622,11 +28713,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-oled-text/ack-basic.com": {
-      "bytes": 28625,
-      "sha256": "6ac3d6ae0490073be5b1bd537d33c9efe9385025c5e4041b3c0d6ced0311c4c1",
+      "bytes": 20263,
+      "sha256": "a0f6da1afe9e15e2c502ad3f01c39e67adb75210c43d69ce8d90604f7d47dcbf",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28634,7 +28726,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-oled-text/cowgol.com": {
       "bytes": 11639,
@@ -28676,8 +28769,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-oled-text/pascal.com": {
-      "bytes": 17957,
-      "sha256": "59a71e272d6e934eb0d21fc764358e8b265c209dd0193cb562e7aa1f16650626",
+      "bytes": 18003,
+      "sha256": "5a8bbe43dd2dd70bd09b8d85f1db7aee7789f88d2885c380b81134b2907bc312",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28685,11 +28778,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-pcf8574-stop/ack-basic.com": {
-      "bytes": 16608,
-      "sha256": "aa683820bf7228883f7c5252c6e9f0c47408dc0df91debb52c7b99204db1a4c3",
+      "bytes": 16924,
+      "sha256": "d08fcf4945857773a901bb3f997d48d53378aa76cee99b7b771e1f0244555564",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28698,7 +28792,8 @@
           "circuit": "crisplib-z80-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-pcf8574-stop/cowgol.com": {
       "bytes": 8293,
@@ -28743,8 +28838,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-pcf8574-stop/pascal.com": {
-      "bytes": 14435,
-      "sha256": "3ba0f64a7ca5e2825079827a6237bacab658cfdc2bd630434bde57d3f40998b9",
+      "bytes": 14589,
+      "sha256": "b7609233bd47d66cb2adb8c22103d17445d59ad1037c249e25630e1bdd0f1e28",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28753,11 +28848,12 @@
           "circuit": "crisplib-z80-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-pcf8574/ack-basic.com": {
-      "bytes": 25468,
-      "sha256": "de03b19a9b18a4c4c66e0d55e52aa15ea0445f5ba67b44147a8324303ffc8796",
+      "bytes": 16978,
+      "sha256": "aa8056b898615d3c3e657182e9520487d1a142c9a0446254c9b3b510f4d4d5f5",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28770,7 +28866,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-pcf8574/cowgol.com": {
       "bytes": 8321,
@@ -28827,8 +28924,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-pcf8574/pascal.com": {
-      "bytes": 14467,
-      "sha256": "f97c2c326d9f3de4f802d9086ddab416fbdb5745f21f2eaf20bdf5dfb6399069",
+      "bytes": 14601,
+      "sha256": "70a7affd478a4f1187b36d4a26bf786c3258f2ac0e76d2b7d2014ebcc6b6af7d",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28841,11 +28938,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-pwm-stop/ack-basic.com": {
-      "bytes": 12904,
-      "sha256": "a65826ca0bc60a85ea02118233305ac257a7d0c85cfb4d55dc2aaa489ac4795f",
+      "bytes": 13220,
+      "sha256": "92503827df3da6daec114c981f6a6c40fc2ec74fc58b5362e772e797cce588fc",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28853,7 +28951,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-pwm-stop/cowgol.com": {
       "bytes": 4421,
@@ -28895,8 +28994,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-pwm-stop/pascal.com": {
-      "bytes": 10030,
-      "sha256": "58a9c97c3d7a2322025ebf5f105592a37002b8703f34353c74085bc5dd5f6332",
+      "bytes": 10184,
+      "sha256": "c6c9c230926743157aa889554c2789c423b41827d5afef5b18ddec3b9b859745",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28904,11 +29003,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-pwm/ack-basic.com": {
-      "bytes": 12834,
-      "sha256": "7f9b11e4380a0abbb2807c6af0570257d30b1d2e00840f671b560b197cbf9f1e",
+      "bytes": 13150,
+      "sha256": "f682dac0e39ae372aa514734623b7f100aa2def85c9911032f75b9c8fe75c401",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28916,7 +29016,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-pwm/cowgol.com": {
       "bytes": 4277,
@@ -28958,8 +29059,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-pwm/pascal.com": {
-      "bytes": 10008,
-      "sha256": "a9bf7318fda8da1948a27a17cad6e0758633dbff8dc89a731a583a1b11e31aa9",
+      "bytes": 10162,
+      "sha256": "5c7f7bf7ad9e5f060760ac0e91634f48525a6655febbda495dc46a25f2bb21a8",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -28967,11 +29068,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-sensor-snapshots/ack-basic.com": {
-      "bytes": 19353,
-      "sha256": "75e8ffb312a973ae522877fab46654c2ec9041052d7dbd2fe1bbc367b8dc096f",
+      "bytes": 19675,
+      "sha256": "d21b3879928c29ed3ebc530106813ad6431a9f650282df8fef197de2ae26b89b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -28979,7 +29081,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-sensor-snapshots/cowgol.com": {
       "bytes": 10502,
@@ -29021,8 +29124,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-sensor-snapshots/pascal.com": {
-      "bytes": 17424,
-      "sha256": "4870c388c86a26df8f5d6ffd2462518d85ed11bc0ea59a505429b79eb3264a4b",
+      "bytes": 17646,
+      "sha256": "03e7937d80c1b8cf8a0b36131dc321e805b329c1f597bcc64d382cc8f73f4d62",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29030,11 +29133,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-servo-stop/ack-basic.com": {
-      "bytes": 12805,
-      "sha256": "5659b01a433fbe33545be24bb1407f787d09cf4e6cf5d5df1102e48dc7595909",
+      "bytes": 13121,
+      "sha256": "dd89b3e0d9743d15b8109c00f473bcb3af28f07d3f3e627da3bdc9da12a5b625",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29043,7 +29147,8 @@
           "circuit": "crisplib-z80-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-servo-stop/cowgol.com": {
       "bytes": 4404,
@@ -29098,11 +29203,12 @@
           "circuit": "crisplib-z80-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-servo/ack-basic.com": {
-      "bytes": 12859,
-      "sha256": "0fd358c4817b34ae8d9402bff110e9eb3b96439d3435aaa4f69dd504f8d2de94",
+      "bytes": 13175,
+      "sha256": "f53473e21b5e968365cf98c17ccc4881f0b07dd58229a774d35a158a43ff4c8d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29110,7 +29216,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-servo/cowgol.com": {
       "bytes": 4434,
@@ -29153,7 +29260,7 @@
     },
     "crisplib-z80-servo/pascal.com": {
       "bytes": 6578,
-      "sha256": "27da6a8d21afee6a136c06595b916716365a8f34353586f77188ff9756fb539c",
+      "sha256": "7cbe816583a96d8c4df3cc365a109d75602e33a2282240b965ba2ae26b3546c0",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29161,11 +29268,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-seven-segment/ack-basic.com": {
-      "bytes": 25412,
-      "sha256": "5d5860e62419f0985b6f600c57d45e37c4c7c67c0fad69754d85821ef58ef731",
+      "bytes": 16937,
+      "sha256": "742b9041f5e718676da692d7598fbff333498f2dec1fcd33066045252037c932",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29173,7 +29281,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-seven-segment/cowgol.com": {
       "bytes": 8281,
@@ -29215,8 +29324,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-seven-segment/pascal.com": {
-      "bytes": 13599,
-      "sha256": "8e6432747e311f0f8c824a26cb2592915f0a0eb1f53cefb96289972d67f38445",
+      "bytes": 13753,
+      "sha256": "ffb41dc5471624d53bbb957fd6b1cb3d31d0676ffb90abcfd7713ec02f0e6133",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29224,11 +29333,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-sgp30/ack-basic.com": {
-      "bytes": 24246,
-      "sha256": "1358f4c7c600d1827ca4f4b3ea1d2fd25f976e8cf6bfe6c2508f618eb818b482",
+      "bytes": 15771,
+      "sha256": "49a882cb70847a6ed1105342612bdcce69123e9ea0372021d5942bfaa69d08cc",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29236,7 +29346,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-sgp30/cowgol.com": {
       "bytes": 7006,
@@ -29278,8 +29389,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-sgp30/pascal.com": {
-      "bytes": 15114,
-      "sha256": "bed689623254a2c164cfc6f304cc935ae6998e3d470f3eaf4f8614f727ba9399",
+      "bytes": 15430,
+      "sha256": "49f2c9a4c18828aeb0b374a3ed1718e4519f5f88f861556e40b73d0640cfbe7a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29287,11 +29398,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-sh1106-text/ack-basic.com": {
-      "bytes": 28643,
-      "sha256": "3bdaed748ca4f00edfcf781f0f5f2c3bf8f7e4d6ffdc5e55fdf7df20d24ce1a8",
+      "bytes": 20281,
+      "sha256": "8440cbcf06db26296e3d3833288ae8da0b0a4d6973c52ada7f0a709d5420317f",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29299,7 +29411,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-sh1106-text/cowgol.com": {
       "bytes": 11645,
@@ -29341,8 +29454,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-sh1106-text/pascal.com": {
-      "bytes": 17963,
-      "sha256": "3543223d26bc153875ba1c0ff0e88365b749a307b9bd0d12247a72951ba3d61b",
+      "bytes": 18007,
+      "sha256": "230f6fb37e349d76751e85574e8865854d2695ddd2da0a4788182139a80601a1",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29350,11 +29463,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-shift-registers/ack-basic.com": {
-      "bytes": 16667,
-      "sha256": "d1ab2f0420084a0e4b57fed2328de72299027c9ea573b59af06b611998505ff4",
+      "bytes": 16983,
+      "sha256": "9179ff01ca86bfb64e5266b9ccd4bd0b8a5f7a6816bd8387f75cb352a6884ae5",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29362,7 +29476,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-shift-registers/cowgol.com": {
       "bytes": 8479,
@@ -29413,11 +29528,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-spi-sensors/ack-basic.com": {
-      "bytes": 31353,
-      "sha256": "4d8caa9e8a0b22849322bb6affc33a175e98aa8259d9cb20821a240f90c60856",
+      "bytes": 23626,
+      "sha256": "7e1349a4fd578543141f405fbcbcf0cf0949c4cb4e8a55bfb8f16460dbbb4656",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29425,7 +29541,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-spi-sensors/cowgol.com": {
       "bytes": 11836,
@@ -29467,8 +29584,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-spi-sensors/pascal.com": {
-      "bytes": 13139,
-      "sha256": "d4e9ed44d5c760b9d96e2d64f4b7a9c11e9b6ea756bf4047404ce907f19d4c40",
+      "bytes": 13701,
+      "sha256": "c9510513a502a10743f2a3056090e32b28f553b24c1951366329b0c0616d87ff",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29476,11 +29593,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-ssd1306-stop/ack-basic.com": {
-      "bytes": 18698,
-      "sha256": "48f95d42f928343a36f8656beb52d1c398145f49ea3e6905c466f9a03bf84378",
+      "bytes": 19014,
+      "sha256": "c7a43e42367fcca83d4c5deadfbe8548f412afe646ce7627a165d8dc6db0ae81",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29489,7 +29607,8 @@
           "circuit": "crisplib-z80-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-ssd1306-stop/cowgol.com": {
       "bytes": 10142,
@@ -29534,8 +29653,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-ssd1306-stop/pascal.com": {
-      "bytes": 15492,
-      "sha256": "cef655a4ff6abbad229cd8917d285bbdf2b185e81c41350f759c1163124be02d",
+      "bytes": 15646,
+      "sha256": "5efac2363e4d5aa4067e7ed8528703a7353f83797e9be7b040748f30102dda6b",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29544,11 +29663,12 @@
           "circuit": "crisplib-z80-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-ssd1306/ack-basic.com": {
-      "bytes": 27371,
-      "sha256": "00438af82f1e6a7782689ff32b195c257ef301ff19be03f1f8dd1c91ddf4119f",
+      "bytes": 19066,
+      "sha256": "9be8b20fb1525afffcabd0593653202e1fc4dd23a8a0949bc97935407acbe79e",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29556,7 +29676,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-ssd1306/cowgol.com": {
       "bytes": 10170,
@@ -29598,8 +29719,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-ssd1306/pascal.com": {
-      "bytes": 15482,
-      "sha256": "eb940f6aea812c43a024b20d70cbdf6e1389a8c07be5764af8dc1722775c5941",
+      "bytes": 15658,
+      "sha256": "b83f4c75a599303b2a51acd2e5bea1ea3ea890ec1924145fe99488361ce0edad",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29607,11 +29728,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-tcs34725/ack-basic.com": {
-      "bytes": 24614,
-      "sha256": "d32d6492e8448d558368c097b787f0e158aca864ef631147f23b2054a239c24c",
+      "bytes": 16139,
+      "sha256": "fadc1125bcf42fead24a7479ba777257b09684ee8d22e41449d7d85bf16bcfb4",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29619,7 +29741,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-tcs34725/cowgol.com": {
       "bytes": 7536,
@@ -29661,8 +29784,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-tcs34725/pascal.com": {
-      "bytes": 15322,
-      "sha256": "7f4072576239e22125845d69fcaf94d11dc852414c40fdc50db64b49afff0102",
+      "bytes": 15638,
+      "sha256": "1238d381035515ae79d15e385b9b1a19ed1589cf5266adb63d066f5806f7236d",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29670,11 +29793,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-tmp36/ack-basic.com": {
-      "bytes": 25430,
-      "sha256": "942230faa044711f637da271005bd482d76e79b883d96ed5c678e8fd6566420a",
+      "bytes": 16955,
+      "sha256": "e7886174beef7ed54e0c5c42ba9d2a3124fd2b435b435c35740caf892cc563f3",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29682,7 +29806,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-tmp36/cowgol.com": {
       "bytes": 8191,
@@ -29724,8 +29849,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-tmp36/pascal.com": {
-      "bytes": 13625,
-      "sha256": "08390d56d86b38c1dd0b77431c8073ed5b1925fb49412ebd2a9fa5f032bed010",
+      "bytes": 13779,
+      "sha256": "36ad6947a3c86dc84887d2c96fac24e75572fc8bfc0c9ab0a71e8282f841a5f9",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29733,11 +29858,12 @@
           "board": "z80",
           "circuit": "crisplib-z80-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     },
     "crisplib-z80-veml7700/ack-basic.com": {
-      "bytes": 24502,
-      "sha256": "72bda7557a87a0ffc3df863634eeefee7dd636dc61d7a5f4a3b21477011c330c",
+      "bytes": 16027,
+      "sha256": "1f37760cf39ab50a4568065fc2fff9a2ed819e3606d4a00e91dcaa67fc438194",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -29745,7 +29871,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-ack-basic"
     },
     "crisplib-z80-veml7700/cowgol.com": {
       "bytes": 7256,
@@ -29787,8 +29914,8 @@
       "build": "crisplogo-c45a2d4-cpm8080"
     },
     "crisplib-z80-veml7700/pascal.com": {
-      "bytes": 15262,
-      "sha256": "e85e94a3ff7d46d033a5eff1cf5ed4e4d6f4cc55ebb5f5b06d4228a37c6836d5",
+      "bytes": 15578,
+      "sha256": "7209de8478cbe15ddb4cd84a6b5f16264aa84c9279de0cace97751caaa12667a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -29796,7 +29923,8 @@
           "board": "z80",
           "circuit": "crisplib-z80-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-480819f-cpm8080-pascal"
     }
   },
   "circuits": {

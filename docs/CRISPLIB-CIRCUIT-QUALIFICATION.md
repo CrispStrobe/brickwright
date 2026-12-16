@@ -4221,3 +4221,35 @@ node scripts/verify-crisplib-via-i2c-device.mjs gpascal hd44780 /tmp/gpascal/hd4
 node scripts/verify-crisplib-native-stop.mjs eater6502 bmp280 ack-pascal /tmp/gpascal/bmp280-stop/pascal.rom
 node scripts/verify-crisplib-i2c-recovery.mjs eater6502 ack-basic /tmp/gpascal/pcf8574/ack-basic.rom
 ```
+
+## ACK EM BASIC and ACK Pascal rebuilds for Z80 CP/M
+
+All 92 COM files use ACK main `480819f` built for `cpm` and CrispLib
+`ddfa323`. The fresh ACK compiler build passed all 58 CP/M tests.
+The ACK-only recipes produce `ack-basic.com` and `pascal.com`.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Consumer | Images | Wired gallery routes | COM payload | BSS end addresses |
+| --- | ---: | ---: | ---: | --- |
+| ACK EM BASIC | 46 | 47 | 13,074–23,626 bytes | `$3908–$6B30` |
+| ACK Pascal | 46 | 47 | 6,171–18,007 bytes | `$254D–$57AD` |
+
+The COM files load at `$0100`. Both the last loaded byte and the
+BSS end address used by the ACK startup lie below the simulator's
+BDOS entry at `$FE00`. The two languages share 38 schematics. Each
+has contiguous CP/M RAM and a latch at port `$40`. Fixtures with
+an input buffer decode it at port `$41`.
+
+Both builders use a relative Pascal source filename so the
+diagnostic data stays stable across build directories. The default
+L293D, HD44780, and SPI workbench builds produced all five firmware
+variants and reproduced both ACK-only COM files. The wired replays
+use bw-board `fd54331` and bw-circuit-ui `dc30669`. All 94 routes
+passed, including Stop and the separate PCF8574 recovery fixture.
+
+```sh
+node scripts/verify-crisplib-motor-firmware.mjs z80-gallery /tmp/z80/l293d/ack-basic.com ack-basic
+node scripts/verify-crisplib-z80-i2c-device.mjs hd44780 /tmp/z80/hd44780/pascal.com
+node scripts/verify-crisplib-native-stop.mjs z80 bmp280 ack-pascal /tmp/z80/bmp280-stop/pascal.com
+node scripts/verify-crisplib-i2c-recovery.mjs z80 ack-basic /tmp/z80/pcf8574/ack-basic.com
+```

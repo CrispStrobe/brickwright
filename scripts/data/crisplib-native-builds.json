@@ -133,6 +133,138 @@
       "crisplib-via-veml7700/pascal.bin": "a05d391852fe289c0904fd1e399f49ac99e543db450584fd0c0cf4a2bc639a0a"
     }
   },
+  "ack-480819f-cpm8080-ack-basic": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "ddfa323a206afb0915c60f0b4b9c2400212d0f55"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "480819fb011f89ce9c3f94e59fb316f693c496e4"
+    },
+    "target": "cpm8080",
+    "recipes": [
+      "CrispLib/tools/build-z80-circuit.sh",
+      "CrispLib/tools/build-z80-l293d.sh"
+    ],
+    "supportTools": {
+      "ACK platform": "cpm"
+    },
+    "images": {
+      "crisplib-z80-74hc165/ack-basic.com": "fff14b9dfe6432958086a54f760381265d7ef3b01c11571d5af84d404d67fcf9",
+      "crisplib-z80-74hc595/ack-basic.com": "45a495350b6273c5bc8d2ecced1731b80d9638ec9453ccd8741d6a5e005d6bf1",
+      "crisplib-z80-as5600-stop/ack-basic.com": "766849ded039f58b2c25143477cda323481c20fb340a76f5f7671593465bc28a",
+      "crisplib-z80-as5600/ack-basic.com": "ff6e84d96b67bc86c3b66b2d1006fa725f81f701f01075ab883cabf0da347c5d",
+      "crisplib-z80-at24c02/ack-basic.com": "f8e73e1462c26cea1f715c9c4a8203553d132de953fe8f5e17967aec7e178f0d",
+      "crisplib-z80-bh1750-stop/ack-basic.com": "f91af31332686af5baca5afde41f028c0110285c301715da15dac253c517efb1",
+      "crisplib-z80-bh1750/ack-basic.com": "603a1e2f4cd6a54252b53cbc091d123e0270bf67d58757860bf349e75304d841",
+      "crisplib-z80-bmp280-stop/ack-basic.com": "34c7f4b48d872a4db9994163e07f42fc405ad613542f1dd381485aaed2e57398",
+      "crisplib-z80-bmp280/ack-basic.com": "b65a73880f86e91c111455be28e5b5d6b069b071542e0ff60aad6560fd75d7d9",
+      "crisplib-z80-button-led/ack-basic.com": "bbad67e87fb711974153726e3d9a820f67435aed17496a0cc862544da9449a60",
+      "crisplib-z80-ds3231-stop/ack-basic.com": "8b51b0539d6c796cc825dcc316e53e4be0c2776038098562f1c627477faf29d3",
+      "crisplib-z80-ds3231/ack-basic.com": "f2c57579b2658ccdbcd2c9f3697322c5388ac321ed2a016dd6861a27b62d23b1",
+      "crisplib-z80-gpio-input/ack-basic.com": "df8ee0bfbeb66ee370334ee14ed7225afc00a8b8bcd15c1cc4e105b900ebaae9",
+      "crisplib-z80-gpio-motor/ack-basic.com": "d4037565b02a6ea54dd71cc7ad19c22001bb7858bfb3636ff781f134a185d1ea",
+      "crisplib-z80-gpio-output/ack-basic.com": "655502c3a82cf6513e3eda400c5338b33a35b33191b8f9947ff63670b6987642",
+      "crisplib-z80-gpio-peripherals/ack-basic.com": "0b82822898446b5676b205389e48d07f95e4392674317df720673d6c2c1fa274",
+      "crisplib-z80-gpio/ack-basic.com": "98b7b31f91707b35a22cf269a35a759e7474d82144684b118a02bc8ac7b92678",
+      "crisplib-z80-hd44780/ack-basic.com": "16bf935973f7d288bb038163b82d90807383c2f0c136d89cdda0e4cd2339f771",
+      "crisplib-z80-i2c-peripherals/ack-basic.com": "74674ea8fcbcbfb71c0adfab94d5095e602332324d94247f39426ec224cb539d",
+      "crisplib-z80-ina219/ack-basic.com": "31a4055018f694e1628a13c21f287b0d7f5e13bb43ccbfdfaa0f82da9af37db2",
+      "crisplib-z80-keypad/ack-basic.com": "693c4123700664dd68fcf5c83deaf19b5e0fe15295d594df8a7a6a0ad125cdb5",
+      "crisplib-z80-l293d/ack-basic.com": "f7f63b2dc2b39961e43c377eb7d67b0d1f7d43d0b6e5881545ed0a5f1351b2e4",
+      "crisplib-z80-lcd20/ack-basic.com": "af9c08e238f9f954d73bbe56c5b4cca07b587b4dc32227e452edb34d969894b9",
+      "crisplib-z80-max7219/ack-basic.com": "bd2268100b15261dfcf3480240247fb1db2114eac33d09a3dd30d3112936c41e",
+      "crisplib-z80-mcp3008-stop/ack-basic.com": "f06a5c97f7f765d76bac5da851bdac33bb89d5e26bbc3e7683d0dca2bbfbc01b",
+      "crisplib-z80-mcp3008/ack-basic.com": "51383267c1637114684a57d18d4fca3e5361ac4f0786e6a42b4614057a0b13ac",
+      "crisplib-z80-mcp4725/ack-basic.com": "d5bb2b710be5aca8f03112f978febe052c7eb23e567aced150082866c9c6643a",
+      "crisplib-z80-mpu6050/ack-basic.com": "86c3596d2be0dc05f5a4ad9511c62d7bdeba5be39f957b5b8270ee291d0244bf",
+      "crisplib-z80-oled-text/ack-basic.com": "a0f6da1afe9e15e2c502ad3f01c39e67adb75210c43d69ce8d90604f7d47dcbf",
+      "crisplib-z80-pcf8574-stop/ack-basic.com": "d08fcf4945857773a901bb3f997d48d53378aa76cee99b7b771e1f0244555564",
+      "crisplib-z80-pcf8574/ack-basic.com": "aa8056b898615d3c3e657182e9520487d1a142c9a0446254c9b3b510f4d4d5f5",
+      "crisplib-z80-pwm-stop/ack-basic.com": "92503827df3da6daec114c981f6a6c40fc2ec74fc58b5362e772e797cce588fc",
+      "crisplib-z80-pwm/ack-basic.com": "f682dac0e39ae372aa514734623b7f100aa2def85c9911032f75b9c8fe75c401",
+      "crisplib-z80-sensor-snapshots/ack-basic.com": "d21b3879928c29ed3ebc530106813ad6431a9f650282df8fef197de2ae26b89b",
+      "crisplib-z80-servo-stop/ack-basic.com": "dd89b3e0d9743d15b8109c00f473bcb3af28f07d3f3e627da3bdc9da12a5b625",
+      "crisplib-z80-servo/ack-basic.com": "f53473e21b5e968365cf98c17ccc4881f0b07dd58229a774d35a158a43ff4c8d",
+      "crisplib-z80-seven-segment/ack-basic.com": "742b9041f5e718676da692d7598fbff333498f2dec1fcd33066045252037c932",
+      "crisplib-z80-sgp30/ack-basic.com": "49a882cb70847a6ed1105342612bdcce69123e9ea0372021d5942bfaa69d08cc",
+      "crisplib-z80-sh1106-text/ack-basic.com": "8440cbcf06db26296e3d3833288ae8da0b0a4d6973c52ada7f0a709d5420317f",
+      "crisplib-z80-shift-registers/ack-basic.com": "9179ff01ca86bfb64e5266b9ccd4bd0b8a5f7a6816bd8387f75cb352a6884ae5",
+      "crisplib-z80-spi-sensors/ack-basic.com": "7e1349a4fd578543141f405fbcbcf0cf0949c4cb4e8a55bfb8f16460dbbb4656",
+      "crisplib-z80-ssd1306-stop/ack-basic.com": "c7a43e42367fcca83d4c5deadfbe8548f412afe646ce7627a165d8dc6db0ae81",
+      "crisplib-z80-ssd1306/ack-basic.com": "9be8b20fb1525afffcabd0593653202e1fc4dd23a8a0949bc97935407acbe79e",
+      "crisplib-z80-tcs34725/ack-basic.com": "fadc1125bcf42fead24a7479ba777257b09684ee8d22e41449d7d85bf16bcfb4",
+      "crisplib-z80-tmp36/ack-basic.com": "e7886174beef7ed54e0c5c42ba9d2a3124fd2b435b435c35740caf892cc563f3",
+      "crisplib-z80-veml7700/ack-basic.com": "1f37760cf39ab50a4568065fc2fff9a2ed819e3606d4a00e91dcaa67fc438194"
+    }
+  },
+  "ack-480819f-cpm8080-pascal": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "ddfa323a206afb0915c60f0b4b9c2400212d0f55"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "480819fb011f89ce9c3f94e59fb316f693c496e4"
+    },
+    "target": "cpm8080",
+    "recipes": [
+      "CrispLib/tools/build-z80-circuit.sh",
+      "CrispLib/tools/build-z80-l293d.sh"
+    ],
+    "supportTools": {
+      "ACK platform": "cpm"
+    },
+    "images": {
+      "crisplib-z80-74hc165/pascal.com": "b7028e449be01a817409300efebc9304e9a2ab9c980744a2d0a66df37d0fed85",
+      "crisplib-z80-74hc595/pascal.com": "af40106c18c9cfa700891f11bea26f69926ceed085479a2d57ed40de3acddb02",
+      "crisplib-z80-as5600-stop/pascal.com": "6c025211af9eda30b3b3988417fa7ba9ff3e9a0d10ad5d11f6f6c608b8b6dc19",
+      "crisplib-z80-as5600/pascal.com": "ee485843c5437db0f32776c2088f8330025fa66ba46b7eb7bc4f217178ed89d9",
+      "crisplib-z80-at24c02/pascal.com": "7ec44a5880a7365caf112e465ac08136a36b691891dafd578b3fb3d5e699f5ec",
+      "crisplib-z80-bh1750-stop/pascal.com": "72bba909ceee5cb95e646ff52a7770bb02e4c77e58aafb43b7e0ad57102ac932",
+      "crisplib-z80-bh1750/pascal.com": "fb91c57063ab668d096c8336f15230b0072125e536d0669c4932113eafe3c75a",
+      "crisplib-z80-bmp280-stop/pascal.com": "0b1078d8bc16e0778d301a6e3530c7ffc97f6c1e627afc50569f9d398bcbd4f0",
+      "crisplib-z80-bmp280/pascal.com": "decc91900f008846f3f64560f1f0d39edb4639144ba0d4e67ed943e06a639edb",
+      "crisplib-z80-button-led/pascal.com": "e62547745d0dad754c5ada4e17b4bd2155fb7d0ea0485a35cb43d7d7aeaa5794",
+      "crisplib-z80-ds3231-stop/pascal.com": "ceaa8885999e1194cbc15c3c722c211b2449fef471d2581a507c021d75616f67",
+      "crisplib-z80-ds3231/pascal.com": "e6665fda3654a5aa65a1ab12b2cac3e574e00f84efbcc1e619d670b38a2036d3",
+      "crisplib-z80-gpio-input/pascal.com": "2c1754d22edf6d917a0b61919acdd315191d90eabc059b3f72d8a7b9e4724657",
+      "crisplib-z80-gpio-motor/pascal.com": "0352666f69c8ba0af9d60f7f79d727a4f6e67852a16c7788f9e5f876c15029f9",
+      "crisplib-z80-gpio-output/pascal.com": "93d357d55506ea4bdc9c5dd46d1798de53ab34ee78f66cfc1a0276c39ecf23f5",
+      "crisplib-z80-gpio-peripherals/pascal.com": "6dbf6095fa0928f17ef6fe897c8bb241984c801451d30913ca1c16874bb1048a",
+      "crisplib-z80-gpio/pascal.com": "4f78c5feb8c2568fade5e2cf270fc8c6c5a052a3883afbbec94caca477050a11",
+      "crisplib-z80-hd44780/pascal.com": "70be677b1ced947a4c30c87130579c4637a3b1ad20c9c95447db43c69ddc6aa5",
+      "crisplib-z80-i2c-peripherals/pascal.com": "b0d1b1fc140d0383936fdef97852636099947c1d8ca75701350ed2e758167ec8",
+      "crisplib-z80-ina219/pascal.com": "e1667c202bbc017f26048513345a57e70a9c48e9822b18083435457a4556312e",
+      "crisplib-z80-keypad/pascal.com": "976b37afe2a8c8cb3bca9953b901883afa82586cc29fed31c79912344d042c3b",
+      "crisplib-z80-l293d/pascal.com": "3011ffedb3f42a5db749e27b4e86bde8a6bc921313aa57fd6e12d094e3b7f80e",
+      "crisplib-z80-lcd20/pascal.com": "78bd49da366d422279f76cec999f7f557be2aa2ba7467469e827cc615b4f7ea9",
+      "crisplib-z80-max7219/pascal.com": "1b3a69b13c80ba3ebb86e440c762629c2fb869cac32899fe317f1294ff72891a",
+      "crisplib-z80-mcp3008-stop/pascal.com": "a3f56fbabac77b63c450aab3ee7627e8369477f03d8a4cc720568e7378f6854f",
+      "crisplib-z80-mcp3008/pascal.com": "5b2b3d6f681dd5368c17f8e8ae6581f6e1f2a64ea2621eeb3975b98399d05195",
+      "crisplib-z80-mcp4725/pascal.com": "8bda0fb0c3d675c3521d32d463938c7335c69b1c1ae3e9620c4480b6fb3591ba",
+      "crisplib-z80-mpu6050/pascal.com": "00ac1bc113f3c5c233cd851dc9df2e0114b3d71e1b7c54faa36ff5688b8896d0",
+      "crisplib-z80-oled-text/pascal.com": "5a8bbe43dd2dd70bd09b8d85f1db7aee7789f88d2885c380b81134b2907bc312",
+      "crisplib-z80-pcf8574-stop/pascal.com": "b7609233bd47d66cb2adb8c22103d17445d59ad1037c249e25630e1bdd0f1e28",
+      "crisplib-z80-pcf8574/pascal.com": "70a7affd478a4f1187b36d4a26bf786c3258f2ac0e76d2b7d2014ebcc6b6af7d",
+      "crisplib-z80-pwm-stop/pascal.com": "c6c9c230926743157aa889554c2789c423b41827d5afef5b18ddec3b9b859745",
+      "crisplib-z80-pwm/pascal.com": "5c7f7bf7ad9e5f060760ac0e91634f48525a6655febbda495dc46a25f2bb21a8",
+      "crisplib-z80-sensor-snapshots/pascal.com": "03e7937d80c1b8cf8a0b36131dc321e805b329c1f597bcc64d382cc8f73f4d62",
+      "crisplib-z80-servo-stop/pascal.com": "82690ff883e3f4912fe40cfc7973a22bbe20ddc1207c939d5b4e3a39b10d44be",
+      "crisplib-z80-servo/pascal.com": "7cbe816583a96d8c4df3cc365a109d75602e33a2282240b965ba2ae26b3546c0",
+      "crisplib-z80-seven-segment/pascal.com": "ffb41dc5471624d53bbb957fd6b1cb3d31d0676ffb90abcfd7713ec02f0e6133",
+      "crisplib-z80-sgp30/pascal.com": "49f2c9a4c18828aeb0b374a3ed1718e4519f5f88f861556e40b73d0640cfbe7a",
+      "crisplib-z80-sh1106-text/pascal.com": "230f6fb37e349d76751e85574e8865854d2695ddd2da0a4788182139a80601a1",
+      "crisplib-z80-shift-registers/pascal.com": "2fe683ba0810f96f0e67855cc331891657e7ba8502505223fc57c52a547553df",
+      "crisplib-z80-spi-sensors/pascal.com": "c9510513a502a10743f2a3056090e32b28f553b24c1951366329b0c0616d87ff",
+      "crisplib-z80-ssd1306-stop/pascal.com": "5efac2363e4d5aa4067e7ed8528703a7353f83797e9be7b040748f30102dda6b",
+      "crisplib-z80-ssd1306/pascal.com": "b83f4c75a599303b2a51acd2e5bea1ea3ea890ec1924145fe99488361ce0edad",
+      "crisplib-z80-tcs34725/pascal.com": "1238d381035515ae79d15e385b9b1a19ed1589cf5266adb63d066f5806f7236d",
+      "crisplib-z80-tmp36/pascal.com": "36ad6947a3c86dc84887d2c96fac24e75572fc8bfc0c9ab0a71e8282f841a5f9",
+      "crisplib-z80-veml7700/pascal.com": "7209de8478cbe15ddb4cd84a6b5f16264aa84c9279de0cace97751caaa12667a"
+    }
+  },
   "ack-avr-9d377c8": {
     "sdk": {
       "repository": "https://github.com/CrispStrobe/CrispLib",
