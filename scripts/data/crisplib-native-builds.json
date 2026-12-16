@@ -1,4 +1,138 @@
 {
+  "ack-179fe09-nrf52833-ack-basic": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "b25e2c14376e1e5db3f7da9cabc5188619f1f69b"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "179fe09a784592477a0f47beec7431979ff30422"
+    },
+    "target": "nrf52833",
+    "recipes": [
+      "CrispLib/tools/build-microbit-v2-circuit.sh"
+    ],
+    "supportTools": {
+      "ACK platform": "rp2040",
+      "arm-none-eabi-gcc": "13.2.1",
+      "arm-none-eabi-objcopy": "2.42"
+    },
+    "images": {
+      "crisplib-microbit-v2-74hc165/ack-basic.hex": "f0df050e9cfd29e2947653e95a002e234baacb177607b7a5f507552c01990cc2",
+      "crisplib-microbit-v2-74hc595/ack-basic.hex": "be080c430722351a30e9da01ec97e990459196674b23baa8ed0498c6686f8941",
+      "crisplib-microbit-v2-as5600-stop/ack-basic.hex": "00540b08f2bec4ddbed3675acd0fddd4ff7f2c95ef43cc9514cdff91e2163dc4",
+      "crisplib-microbit-v2-as5600/ack-basic.hex": "bba007774a9471285d3543d4f27c6d148b98411c32f16a89ec4be8ec9ede16f9",
+      "crisplib-microbit-v2-at24c02/ack-basic.hex": "c2d0e59b92c79af1752bd89366702161d789f80729fedcc80ac96c6dcfe3f55c",
+      "crisplib-microbit-v2-bh1750-stop/ack-basic.hex": "b85ab1249ea2de82b5d7afc121e1bb7dcfd14df5c54ec99c0adb17e4b817d2e0",
+      "crisplib-microbit-v2-bh1750/ack-basic.hex": "3deaadb130325c9d1ef48f4f285362544b5b2687a984c32bfe99c63fdffe3ef2",
+      "crisplib-microbit-v2-bmp280-stop/ack-basic.hex": "14c7758b931dc192c2136d75c8d4dc011899604f1e021450eeef1c0a7d2b16c4",
+      "crisplib-microbit-v2-bmp280/ack-basic.hex": "3167df00d0055c6035fe9ad412bfe1f589316635724e6c8b3472137c6a2a647f",
+      "crisplib-microbit-v2-button-led/ack-basic.hex": "528991263a438b97d9eac9b093f246054558e44adbe5705f2b203354cae877c0",
+      "crisplib-microbit-v2-ds3231-stop/ack-basic.hex": "3ed031d096c34f36b0ac5a9b7a284e2f770acae89a02ed8d524206c122ca788d",
+      "crisplib-microbit-v2-ds3231/ack-basic.hex": "7bc3e73a51ac09eb25c50a970ee71c37b912141fc08416d5c7cd6dc339d900cc",
+      "crisplib-microbit-v2-gpio-input/ack-basic.hex": "360698f0755fa62cb205354ee46fab8774f1c9d2b4fc907deb5fc630d7396661",
+      "crisplib-microbit-v2-gpio-motor/ack-basic.hex": "4a8cab667a66a0c3e5468b69ca2d8e91b9e136686d9e35c88a5940976ca97ef1",
+      "crisplib-microbit-v2-gpio-output/ack-basic.hex": "66e425418d6fe1301dbeb9820c87c38ec277a5970f369c7b1939aea48b733fa8",
+      "crisplib-microbit-v2-gpio-peripherals/ack-basic.hex": "658410eab4da6ab9eb21415bb7e95762113f9bc12e4a633ef872df7d100f3544",
+      "crisplib-microbit-v2-gpio/ack-basic.hex": "ef07cef0141bc3ad5091d099c41e473e00ea411c51ce3a9ef2ff461e32a6f2f8",
+      "crisplib-microbit-v2-hd44780/ack-basic.hex": "db3ddbea165287df46fa4cc503219a85658948ebc602b32766cde48a7c7e26cb",
+      "crisplib-microbit-v2-i2c-peripherals/ack-basic.hex": "80a1341bada33505550541a9f08eadd3b21b71caafff81380f0db7d236e7d8e9",
+      "crisplib-microbit-v2-ina219/ack-basic.hex": "65331fd81618fd276ee968148273a3c11388cb434414fa5af5df886b476ef2bf",
+      "crisplib-microbit-v2-keypad/ack-basic.hex": "30a43e64ddecc4edc481ab05ec071c0641d14612fd3c912a0e685c01da749dea",
+      "crisplib-microbit-v2-l293d/ack-basic.hex": "49a2d52dbfe5c10e979a60a46ffc70c44200b189f067fc69655fb9c723522afc",
+      "crisplib-microbit-v2-lcd20/ack-basic.hex": "cc3ecac874909a8cca8b43ab7ee3ed6c52c864b4c11ac3c28699e82de068ee42",
+      "crisplib-microbit-v2-max7219/ack-basic.hex": "f79f42c8439fba482cca848620b1c6c6b94fe05b199dac5e106b69f5a7562acb",
+      "crisplib-microbit-v2-mcp3008-stop/ack-basic.hex": "4d883799bdcdab0099966b8445d875e381b32224ee09ecf5113f402dac5676b0",
+      "crisplib-microbit-v2-mcp3008/ack-basic.hex": "2a2e74e33b5e4d6a1f1008f9db65ca32d9c9361ee9ca9a3ba06f04eee611c559",
+      "crisplib-microbit-v2-mcp4725/ack-basic.hex": "51ccdbc01fb470a709b612fc472aa5e62d1959f428ad0b92a99c55e5603fef16",
+      "crisplib-microbit-v2-mpu6050/ack-basic.hex": "e89d02508d407d37c1a76435cc83a941658f52d61fff9443c9a53592bbbadcab",
+      "crisplib-microbit-v2-oled-text/ack-basic.hex": "24fdbefd2299e7146a2e5609eae7136f6da0473741eb7d74355e6754f7007cba",
+      "crisplib-microbit-v2-pcf8574-stop/ack-basic.hex": "5d81930516fac3dc25d11d1e5a8a67ae54020286fb66fbc65d7f9f304fa86803",
+      "crisplib-microbit-v2-pcf8574/ack-basic.hex": "2139e5f23456bacfada22e86cf5dfe1b696ed8701951c5fbf5762c32abfd4a88",
+      "crisplib-microbit-v2-pwm-stop/ack-basic.hex": "1466f548062202b48aef137e99ebd4be01b4eefc6fff3cebe057bf77d4258652",
+      "crisplib-microbit-v2-pwm/ack-basic.hex": "8f621117b420db10cc2de281e2609681347a181c6bff76c0b0cfd3e95fdc95d2",
+      "crisplib-microbit-v2-sensor-snapshots/ack-basic.hex": "b72fa69498f3be384aa85b9c7b8843a2c0b433106fcd71abcf8f93290949f0f4",
+      "crisplib-microbit-v2-servo-stop/ack-basic.hex": "5a49240ced45ae4383690e911d8729fe80d24e953abdda276965b2168f2d1453",
+      "crisplib-microbit-v2-servo/ack-basic.hex": "82a0e3897eedd9a139ca119111cbd0e19497b80d18f747dec2f2573152fbeb42",
+      "crisplib-microbit-v2-seven-segment/ack-basic.hex": "cefebcb92219b556584d01b279d1518674b704c315d7d2a8f331c8a506ac1356",
+      "crisplib-microbit-v2-sgp30/ack-basic.hex": "5f4ace7329aad5bda24cafa958912e83ef0165289cc0cd4df6320b4a499a6e4c",
+      "crisplib-microbit-v2-sh1106-text/ack-basic.hex": "cfac565525131eb4df945ed490b2078db6c976f8b3fc32289c754ee99b990cca",
+      "crisplib-microbit-v2-shift-registers/ack-basic.hex": "2c83c92acde350c8e5f016044d71c2d2cdfb583fb5163e08953616fa9f047bbc",
+      "crisplib-microbit-v2-spi-sensors/ack-basic.hex": "3a58b13a5990d702a2e42bc4a0f2122a0a4f7c1ac5978a61e3bb947b59219d4e",
+      "crisplib-microbit-v2-ssd1306-stop/ack-basic.hex": "cd5ff177c2a014f52ffc19b9e4f93fbd0893e1f09fa35bf8f4857ad8a6b80a4b",
+      "crisplib-microbit-v2-ssd1306/ack-basic.hex": "22cf197b684465d95dabac81b11a36ae017b772951d6aea87fc2feb27a40982c",
+      "crisplib-microbit-v2-tcs34725/ack-basic.hex": "1ed291378380141e2ef3df8b04c1c5ca2c14cce11b77cc9155910f47df5e76bd",
+      "crisplib-microbit-v2-tmp36/ack-basic.hex": "c2b8d5c28590b45147e420e1bb1c722e618054b4d54e825d7884aa7973be4f9f",
+      "crisplib-microbit-v2-veml7700/ack-basic.hex": "3199c40fe10c2d9943026df4527ef517e2a15b11fd23924b9839eebd6edfa605"
+    }
+  },
+  "ack-179fe09-nrf52833-pascal": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "b25e2c14376e1e5db3f7da9cabc5188619f1f69b"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "179fe09a784592477a0f47beec7431979ff30422"
+    },
+    "target": "nrf52833",
+    "recipes": [
+      "CrispLib/tools/build-microbit-v2-circuit.sh"
+    ],
+    "supportTools": {
+      "ACK platform": "rp2040",
+      "arm-none-eabi-gcc": "13.2.1",
+      "arm-none-eabi-objcopy": "2.42"
+    },
+    "images": {
+      "crisplib-microbit-v2-74hc165/pascal.hex": "f3b4229803a968c637a7831639a0dddda2ce6518a2defda43d88ab98694d4e82",
+      "crisplib-microbit-v2-74hc595/pascal.hex": "4a7ca58373ccac51631a8cbd5566d8da41fbd3bb3605c3a6e2c80e0a7ece18c6",
+      "crisplib-microbit-v2-as5600-stop/pascal.hex": "7f0fd9ba95b74185acf3b4c3d7f1d2261881d196317e8ef6b8fb654f169e5c61",
+      "crisplib-microbit-v2-as5600/pascal.hex": "54a2aeb8e078e3a519dbb1731f613c01762bfc58836ca4ed47dd97df0dc7762d",
+      "crisplib-microbit-v2-at24c02/pascal.hex": "2204212ddbdf27efeaade3a6c2e624c6f80e40ffca29792dfa84aee0a49f5d76",
+      "crisplib-microbit-v2-bh1750-stop/pascal.hex": "9aeafdb098726fc1145b0581e6d26acde1eba54a37ac7ae8d6269bae486ac108",
+      "crisplib-microbit-v2-bh1750/pascal.hex": "3148b36c69cefde31b45102c3495ba94190ea0e141fbfb94f7f05d18a398dd1f",
+      "crisplib-microbit-v2-bmp280-stop/pascal.hex": "a2189a2f636e72c372584edc52612001517dcd7327ecceccc7a4cfff5c6c819b",
+      "crisplib-microbit-v2-bmp280/pascal.hex": "4c8cc81e4926efcef7387f88c7a5a9e597c86c7730caa377896bbc03a8bfa870",
+      "crisplib-microbit-v2-button-led/pascal.hex": "4dcef831179b6e69bb724902fc1e33b4a4b3304a734d3437340dbb103360e508",
+      "crisplib-microbit-v2-ds3231-stop/pascal.hex": "5c054a34b7652d908f4ace14e4a24b26498b317267e20a52112a02e237b9c49a",
+      "crisplib-microbit-v2-ds3231/pascal.hex": "0f789bb5ac9a58173b8951d157c9464cc486528bd017cc8f0e31f8184da732e6",
+      "crisplib-microbit-v2-gpio-input/pascal.hex": "0eb78ce298b2e94746168da08e407955097788b58332ea5eb88cd959eaa321a2",
+      "crisplib-microbit-v2-gpio-motor/pascal.hex": "c0e267de7a1cf46898914f3ed5d557570e57c2ecbf936a4cd7811cd1f0ea28ee",
+      "crisplib-microbit-v2-gpio-output/pascal.hex": "cf8433f2738b823f19ff272b354ad1d639edc173cff90edfbf6152e75ac10dd0",
+      "crisplib-microbit-v2-gpio-peripherals/pascal.hex": "cec5ef37efc1d6271b4152f0156aa5275fdf376960dd0bed09970ede5b64a5c4",
+      "crisplib-microbit-v2-gpio/pascal.hex": "bedfeb57d3c7746e6792e7c58557f9c133ce43d33d5a85dc9c0bc2c43e6ac7a5",
+      "crisplib-microbit-v2-hd44780/pascal.hex": "8424e78a3a37771f6486ceee9b5283e62c83500ffa88e033e2545ac68eace246",
+      "crisplib-microbit-v2-i2c-peripherals/pascal.hex": "6027cee1f8704da7876aac88a00b8217ea7bcf31702abb9fd37ac4c0bbbdf522",
+      "crisplib-microbit-v2-ina219/pascal.hex": "141d9fe265bae4ca832f9782b55f5feee936d00d070896f8a412482ba1fdada4",
+      "crisplib-microbit-v2-keypad/pascal.hex": "b328b72c64d4b6e17cf57049cf93cf89415c61122bfad4237da95b2acbec68c9",
+      "crisplib-microbit-v2-l293d/pascal.hex": "5332be0dde08f7e76dfb40008943958362eb71554e60dfcbe0cc32551eaae410",
+      "crisplib-microbit-v2-lcd20/pascal.hex": "409a09518aba38d0ecc3f4e6fad36c38d95eae7b3af141156fb8973056d78840",
+      "crisplib-microbit-v2-max7219/pascal.hex": "4a6b265909714018236153c3799c011aba3cf430a7ecfeba6735877f6991b4dc",
+      "crisplib-microbit-v2-mcp3008-stop/pascal.hex": "a4541b58c19404a0b565878e4325efcdbef8959a16f2946bf53aa14b12ceafb1",
+      "crisplib-microbit-v2-mcp3008/pascal.hex": "8dfb116b22177f9e44d2b85ea0e69eb72e62bac4f180f539a5bb790b38c44672",
+      "crisplib-microbit-v2-mcp4725/pascal.hex": "b93e692f8a75d1263c9b4171facdd0ba0848465b5e6bf1a9be5e3eb6f41f9bda",
+      "crisplib-microbit-v2-mpu6050/pascal.hex": "f22a6fbdd0a10f50beede7ca1799dcd7be45a1f6bd1505622ab92426649d202a",
+      "crisplib-microbit-v2-oled-text/pascal.hex": "75b07c36fd12d360ae9492485489f0a844647346ab79711d7a640aa556117bc5",
+      "crisplib-microbit-v2-pcf8574-stop/pascal.hex": "36d16f0f3a32f0d1868b0a7dddd753158b812a469284f48ab2b67cbfdb2aa900",
+      "crisplib-microbit-v2-pcf8574/pascal.hex": "85b14fcd71751e4a611e80e1ed924587115d74b24d3dfe3feddcf958a525898c",
+      "crisplib-microbit-v2-pwm-stop/pascal.hex": "607e9d81215c862779be8056be129f208e46f031472345cb3d28fbe4738dec56",
+      "crisplib-microbit-v2-pwm/pascal.hex": "4fe39f022532051d56fb9d30f0b609482daf4ff740c53fda7814f79d06cc82f3",
+      "crisplib-microbit-v2-sensor-snapshots/pascal.hex": "32a44bb62a0171437c3f8cf5b3e967a82093f1c73b0150ed96792fa38b615efd",
+      "crisplib-microbit-v2-servo-stop/pascal.hex": "1b4ec7d869671fbf2e5346f3bfa61261a7c4ffbd630827751fc51ee5c3c0a8ab",
+      "crisplib-microbit-v2-servo/pascal.hex": "be955a7ab109f49c74565555033af27ac3ffea7a250bb4ff2653a5a3a51166f3",
+      "crisplib-microbit-v2-seven-segment/pascal.hex": "08c9d3267d6979e9fc4aa717c2e83efbe146cc6fe43aaf1e6a40522d6fec448e",
+      "crisplib-microbit-v2-sgp30/pascal.hex": "3bfd65931479e8fbb3f7e278f9891d36f647878a1db6ad3ed686c12cb25d4f51",
+      "crisplib-microbit-v2-sh1106-text/pascal.hex": "6e035e16411679093632ae5ac1d3c1fea1ff47639d62ec6c6639d31c0ec04d3a",
+      "crisplib-microbit-v2-shift-registers/pascal.hex": "5e0b5d8774f9ecdcddb420579d67a0813351d863c28ac49213eb94bf1439a347",
+      "crisplib-microbit-v2-spi-sensors/pascal.hex": "25622c27954aff9aa983093c64faab6b1d3c8190d7f9af4cff6aa6fc68d7e601",
+      "crisplib-microbit-v2-ssd1306-stop/pascal.hex": "9b637a0249ad944e2847de1d351db6bc0fb83e340d349169fed83af7bd6892ea",
+      "crisplib-microbit-v2-ssd1306/pascal.hex": "549faa11a4955db5734fddd6fedaaeafb031b2c9a458ecbdbe51190447e4f652",
+      "crisplib-microbit-v2-tcs34725/pascal.hex": "1de1cff7bb7a2089cc0b63344d7cfc87fed1dc13042fdf9300a9903a0cc17f4d",
+      "crisplib-microbit-v2-tmp36/pascal.hex": "13e12336292c7ec69169128a9ac0f9bdceb04de59544593b5b9fc8756ab2c1da",
+      "crisplib-microbit-v2-veml7700/pascal.hex": "84623106bfd083ba4fe0aeb2fc380caec09790c7371d8f94820b7010cd0ebecd"
+    }
+  },
   "ack-2540187-gpascal-ack-basic": {
     "sdk": {
       "repository": "https://github.com/CrispStrobe/CrispLib",

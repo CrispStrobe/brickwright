@@ -3,6 +3,44 @@
   "assetBase": "../../examples/",
   "installedSources": "manifest.json#/sources",
   "builds": {
+    "ack-179fe09-nrf52833-ack-basic": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "b25e2c14376e1e5db3f7da9cabc5188619f1f69b"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "179fe09a784592477a0f47beec7431979ff30422"
+      },
+      "target": "nrf52833",
+      "recipes": [
+        "CrispLib/tools/build-microbit-v2-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "rp2040",
+        "arm-none-eabi-gcc": "13.2.1",
+        "arm-none-eabi-objcopy": "2.42"
+      }
+    },
+    "ack-179fe09-nrf52833-pascal": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "b25e2c14376e1e5db3f7da9cabc5188619f1f69b"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "179fe09a784592477a0f47beec7431979ff30422"
+      },
+      "target": "nrf52833",
+      "recipes": [
+        "CrispLib/tools/build-microbit-v2-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "rp2040",
+        "arm-none-eabi-gcc": "13.2.1",
+        "arm-none-eabi-objcopy": "2.42"
+      }
+    },
     "ack-2540187-gpascal-ack-basic": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -5470,7 +5508,8 @@
           "circuit": "crisplib-microbit-v2-74hc165/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-74hc165/cowgol.hex": {
       "bytes": 17396,
@@ -5525,7 +5564,8 @@
           "circuit": "crisplib-microbit-v2-74hc165/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-74hc595/ack-basic.hex": {
       "bytes": 97536,
@@ -5538,7 +5578,8 @@
           "circuit": "crisplib-microbit-v2-74hc595/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-74hc595/cowgol.hex": {
       "bytes": 17528,
@@ -5593,7 +5634,8 @@
           "circuit": "crisplib-microbit-v2-74hc595/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-as5600-stop/ack-basic.hex": {
       "bytes": 97384,
@@ -5607,7 +5649,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-as5600-stop/cowgol.hex": {
       "bytes": 17596,
@@ -5666,7 +5709,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-as5600/ack-basic.hex": {
       "bytes": 97384,
@@ -5679,7 +5723,8 @@
           "circuit": "crisplib-microbit-v2-as5600/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-as5600/cowgol.hex": {
       "bytes": 17684,
@@ -5734,11 +5779,12 @@
           "circuit": "crisplib-microbit-v2-as5600/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-at24c02/ack-basic.hex": {
       "bytes": 98176,
-      "sha256": "a75c67fee531171b5c7dba337ffd16e67d007310ae029c4a0019f1833f2f1361",
+      "sha256": "c2d0e59b92c79af1752bd89366702161d789f80729fedcc80ac96c6dcfe3f55c",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -5747,7 +5793,8 @@
           "circuit": "crisplib-microbit-v2-at24c02/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-at24c02/cowgol.hex": {
       "bytes": 19692,
@@ -5793,7 +5840,7 @@
     },
     "crisplib-microbit-v2-at24c02/pascal.hex": {
       "bytes": 98176,
-      "sha256": "04552034efe90121fed33154c316bd6b248cc0ee834e604a1721f258799667a4",
+      "sha256": "2204212ddbdf27efeaade3a6c2e624c6f80e40ffca29792dfa84aee0a49f5d76",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -5802,7 +5849,8 @@
           "circuit": "crisplib-microbit-v2-at24c02/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-bh1750-stop/ack-basic.hex": {
       "bytes": 97384,
@@ -5816,7 +5864,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-bh1750-stop/cowgol.hex": {
       "bytes": 17844,
@@ -5875,7 +5924,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-bh1750/ack-basic.hex": {
       "bytes": 97384,
@@ -5888,7 +5938,8 @@
           "circuit": "crisplib-microbit-v2-bh1750/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-bh1750/cowgol.hex": {
       "bytes": 17904,
@@ -5943,7 +5994,8 @@
           "circuit": "crisplib-microbit-v2-bh1750/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-bmp280-stop/ack-basic.hex": {
       "bytes": 96180,
@@ -5957,7 +6009,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-bmp280-stop/cowgol.hex": {
       "bytes": 16796,
@@ -6016,11 +6069,12 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-bmp280/ack-basic.hex": {
-      "bytes": 96216,
-      "sha256": "ea60bbce5accc9dccb6b2b8a14eeba52c425770c91189e1cd3db507458071585",
+      "bytes": 96180,
+      "sha256": "3167df00d0055c6035fe9ad412bfe1f589316635724e6c8b3472137c6a2a647f",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -6029,7 +6083,8 @@
           "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-bmp280/cowgol.hex": {
       "bytes": 16884,
@@ -6074,8 +6129,8 @@
       "build": "crisplogo-c45a2d4-nrf52833"
     },
     "crisplib-microbit-v2-bmp280/pascal.hex": {
-      "bytes": 96216,
-      "sha256": "c6df90f23e61df9d1dc5299276bff10dcdc29e9de288ce8796fc618aabc69dd3",
+      "bytes": 96180,
+      "sha256": "4c8cc81e4926efcef7387f88c7a5a9e597c86c7730caa377896bbc03a8bfa870",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -6084,11 +6139,12 @@
           "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-button-led/ack-basic.hex": {
-      "bytes": 93136,
-      "sha256": "e51d9089274cfe3043c476e1680a49e85f9b90c2b93fa08bfe7e479d91d210df",
+      "bytes": 93268,
+      "sha256": "528991263a438b97d9eac9b093f246054558e44adbe5705f2b203354cae877c0",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -6097,7 +6153,8 @@
           "circuit": "crisplib-microbit-v2-button-led/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-button-led/cowgol.hex": {
       "bytes": 4828,
@@ -6142,8 +6199,8 @@
       "build": "crisplogo-c45a2d4-nrf52833"
     },
     "crisplib-microbit-v2-button-led/pascal.hex": {
-      "bytes": 93136,
-      "sha256": "4ce50a63d5736a845f375c19e502726c326f89359b005c5c35e78221ca132200",
+      "bytes": 93268,
+      "sha256": "4dcef831179b6e69bb724902fc1e33b4a4b3304a734d3437340dbb103360e508",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -6152,7 +6209,8 @@
           "circuit": "crisplib-microbit-v2-button-led/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-ds3231-stop/ack-basic.hex": {
       "bytes": 98176,
@@ -6166,7 +6224,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-ds3231-stop/cowgol.hex": {
       "bytes": 19648,
@@ -6225,11 +6284,12 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-ds3231/ack-basic.hex": {
       "bytes": 98176,
-      "sha256": "19cad2268ebf75a92ea51791b74f6ab2cd42eeb741260336d475b8e1f05e764d",
+      "sha256": "7bc3e73a51ac09eb25c50a970ee71c37b912141fc08416d5c7cd6dc339d900cc",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -6238,7 +6298,8 @@
           "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-ds3231/cowgol.hex": {
       "bytes": 19736,
@@ -6284,7 +6345,7 @@
     },
     "crisplib-microbit-v2-ds3231/pascal.hex": {
       "bytes": 98176,
-      "sha256": "0bd4543fb499b1ce82632a303bd985d839e4816eee96ff6e062dcdd6b63cd77a",
+      "sha256": "0f789bb5ac9a58173b8951d157c9464cc486528bd017cc8f0e31f8184da732e6",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -6293,7 +6354,8 @@
           "circuit": "crisplib-microbit-v2-ds3231/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-gpio-input/ack-basic.hex": {
       "bytes": 94376,
@@ -6306,7 +6368,8 @@
           "circuit": "crisplib-microbit-v2-gpio-input/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-gpio-input/cowgol.hex": {
       "bytes": 15916,
@@ -6361,7 +6424,8 @@
           "circuit": "crisplib-microbit-v2-gpio-input/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-gpio-motor/ack-basic.hex": {
       "bytes": 94376,
@@ -6374,7 +6438,8 @@
           "circuit": "crisplib-microbit-v2-gpio-motor/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-gpio-motor/cowgol.hex": {
       "bytes": 19208,
@@ -6429,7 +6494,8 @@
           "circuit": "crisplib-microbit-v2-gpio-motor/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-gpio-output/ack-basic.hex": {
       "bytes": 94376,
@@ -6442,7 +6508,8 @@
           "circuit": "crisplib-microbit-v2-gpio-output/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-gpio-output/cowgol.hex": {
       "bytes": 15768,
@@ -6497,7 +6564,8 @@
           "circuit": "crisplib-microbit-v2-gpio-output/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-gpio-peripherals/ack-basic.hex": {
       "bytes": 97536,
@@ -6510,7 +6578,8 @@
           "circuit": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-gpio-peripherals/cowgol.hex": {
       "bytes": 19560,
@@ -6565,7 +6634,8 @@
           "circuit": "crisplib-microbit-v2-gpio-peripherals/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-gpio/ack-basic.hex": {
       "bytes": 94376,
@@ -6578,7 +6648,8 @@
           "circuit": "crisplib-microbit-v2-gpio/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-gpio/cowgol.hex": {
       "bytes": 16700,
@@ -6633,11 +6704,12 @@
           "circuit": "crisplib-microbit-v2-gpio/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-hd44780/ack-basic.hex": {
       "bytes": 98176,
-      "sha256": "a0072cb59a4ec374d1059cf5096a42eafada4645d3a35bd8e585f2ca165a44b0",
+      "sha256": "db3ddbea165287df46fa4cc503219a85658948ebc602b32766cde48a7c7e26cb",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -6646,7 +6718,8 @@
           "circuit": "crisplib-microbit-v2-hd44780/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-hd44780/cowgol.hex": {
       "bytes": 20220,
@@ -6692,7 +6765,7 @@
     },
     "crisplib-microbit-v2-hd44780/pascal.hex": {
       "bytes": 98176,
-      "sha256": "050fe783bfaec1c3f52a8384664aa9438679682e5ddc6bf653c57a9018ea3542",
+      "sha256": "8424e78a3a37771f6486ceee9b5283e62c83500ffa88e033e2545ac68eace246",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -6701,11 +6774,12 @@
           "circuit": "crisplib-microbit-v2-hd44780/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-i2c-peripherals/ack-basic.hex": {
-      "bytes": 100445,
-      "sha256": "557ece61746f71cd7608cba15e27ba31515fd04b38c75ec53b92e9d31f9cf805",
+      "bytes": 98176,
+      "sha256": "80a1341bada33505550541a9f08eadd3b21b71caafff81380f0db7d236e7d8e9",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -6714,7 +6788,8 @@
           "circuit": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-i2c-peripherals/cowgol.hex": {
       "bytes": 23704,
@@ -6759,8 +6834,8 @@
       "build": "crisplogo-c45a2d4-nrf52833"
     },
     "crisplib-microbit-v2-i2c-peripherals/pascal.hex": {
-      "bytes": 100445,
-      "sha256": "52df1c7cba9e1b6f2cbd08b573a3f7f7b385807a51bdac4a8dd6942878e34215",
+      "bytes": 98176,
+      "sha256": "6027cee1f8704da7876aac88a00b8217ea7bcf31702abb9fd37ac4c0bbbdf522",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -6769,7 +6844,8 @@
           "circuit": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-ina219/ack-basic.hex": {
       "bytes": 96260,
@@ -6782,7 +6858,8 @@
           "circuit": "crisplib-microbit-v2-ina219/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-ina219/cowgol.hex": {
       "bytes": 17140,
@@ -6837,7 +6914,8 @@
           "circuit": "crisplib-microbit-v2-ina219/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-keypad/ack-basic.hex": {
       "bytes": 95080,
@@ -6850,7 +6928,8 @@
           "circuit": "crisplib-microbit-v2-keypad/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-keypad/cowgol.hex": {
       "bytes": 15900,
@@ -6905,11 +6984,12 @@
           "circuit": "crisplib-microbit-v2-keypad/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-l293d/ack-basic.hex": {
-      "bytes": 93136,
-      "sha256": "d9bca83cda33e1696c17277d2a198d17cd3481592482c908110adfa01eb8922f",
+      "bytes": 93268,
+      "sha256": "49a2d52dbfe5c10e979a60a46ffc70c44200b189f067fc69655fb9c723522afc",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -6918,7 +6998,8 @@
           "circuit": "crisplib-microbit-v2-l293d/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-l293d/cowgol.hex": {
       "bytes": 5136,
@@ -6963,8 +7044,8 @@
       "build": "crisplogo-c45a2d4-nrf52833"
     },
     "crisplib-microbit-v2-l293d/pascal.hex": {
-      "bytes": 93136,
-      "sha256": "208bbaf68db3c8a76d7f94a7b440b7c116e73b6ebc35d28558430c0c85f3a89f",
+      "bytes": 93268,
+      "sha256": "5332be0dde08f7e76dfb40008943958362eb71554e60dfcbe0cc32551eaae410",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -6973,11 +7054,12 @@
           "circuit": "crisplib-microbit-v2-l293d/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-lcd20/ack-basic.hex": {
       "bytes": 98176,
-      "sha256": "18b0fbe2ca887079dce87045df1e6840a90d2c2fa3e5ea5125bc20b5358b01a7",
+      "sha256": "cc3ecac874909a8cca8b43ab7ee3ed6c52c864b4c11ac3c28699e82de068ee42",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -6986,7 +7068,8 @@
           "circuit": "crisplib-microbit-v2-lcd20/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-lcd20/cowgol.hex": {
       "bytes": 20324,
@@ -7032,7 +7115,7 @@
     },
     "crisplib-microbit-v2-lcd20/pascal.hex": {
       "bytes": 98176,
-      "sha256": "1ec57cb9a709734ee039291ae6b5bbde32b9d18ac7a945c6faa5953c65ead7d7",
+      "sha256": "409a09518aba38d0ecc3f4e6fad36c38d95eae7b3af141156fb8973056d78840",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -7041,7 +7124,8 @@
           "circuit": "crisplib-microbit-v2-lcd20/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-max7219/ack-basic.hex": {
       "bytes": 97384,
@@ -7054,7 +7138,8 @@
           "circuit": "crisplib-microbit-v2-max7219/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-max7219/cowgol.hex": {
       "bytes": 18460,
@@ -7109,7 +7194,8 @@
           "circuit": "crisplib-microbit-v2-max7219/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-mcp3008-stop/ack-basic.hex": {
       "bytes": 97384,
@@ -7123,7 +7209,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-mcp3008-stop/cowgol.hex": {
       "bytes": 17712,
@@ -7182,7 +7269,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-mcp3008/ack-basic.hex": {
       "bytes": 97384,
@@ -7195,7 +7283,8 @@
           "circuit": "crisplib-microbit-v2-mcp3008/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-mcp3008/cowgol.hex": {
       "bytes": 17780,
@@ -7250,11 +7339,12 @@
           "circuit": "crisplib-microbit-v2-mcp3008/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-mcp4725/ack-basic.hex": {
       "bytes": 98176,
-      "sha256": "2965bb41441cc5a2917f93df5f758ab0724a701d112c528ff6db410b483116e5",
+      "sha256": "51ccdbc01fb470a709b612fc472aa5e62d1959f428ad0b92a99c55e5603fef16",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -7263,7 +7353,8 @@
           "circuit": "crisplib-microbit-v2-mcp4725/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-mcp4725/cowgol.hex": {
       "bytes": 19584,
@@ -7309,7 +7400,7 @@
     },
     "crisplib-microbit-v2-mcp4725/pascal.hex": {
       "bytes": 98176,
-      "sha256": "e6c600f2862d0afba6a8ec25c8f83c7212490b8c975d17d9157279edcda8c821",
+      "sha256": "b93e692f8a75d1263c9b4171facdd0ba0848465b5e6bf1a9be5e3eb6f41f9bda",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -7318,7 +7409,8 @@
           "circuit": "crisplib-microbit-v2-mcp4725/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-mpu6050/ack-basic.hex": {
       "bytes": 96260,
@@ -7331,7 +7423,8 @@
           "circuit": "crisplib-microbit-v2-mpu6050/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-mpu6050/cowgol.hex": {
       "bytes": 17384,
@@ -7386,11 +7479,12 @@
           "circuit": "crisplib-microbit-v2-mpu6050/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-oled-text/ack-basic.hex": {
       "bytes": 97648,
-      "sha256": "b74661059aab2a6fed71d048fc7e3dfb217e389dbfcf48dd55b19465993e96e1",
+      "sha256": "24fdbefd2299e7146a2e5609eae7136f6da0473741eb7d74355e6754f7007cba",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -7399,7 +7493,8 @@
           "circuit": "crisplib-microbit-v2-oled-text/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-oled-text/cowgol.hex": {
       "bytes": 20104,
@@ -7445,7 +7540,7 @@
     },
     "crisplib-microbit-v2-oled-text/pascal.hex": {
       "bytes": 97648,
-      "sha256": "ebf3ea58032a461af4c14c5f5c6d4033c90a612a44f235a2fbc936484ecae60d",
+      "sha256": "75b07c36fd12d360ae9492485489f0a844647346ab79711d7a640aa556117bc5",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -7454,7 +7549,8 @@
           "circuit": "crisplib-microbit-v2-oled-text/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-pcf8574-stop/ack-basic.hex": {
       "bytes": 98176,
@@ -7468,7 +7564,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-pcf8574-stop/cowgol.hex": {
       "bytes": 19488,
@@ -7527,11 +7624,12 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-pcf8574/ack-basic.hex": {
       "bytes": 98176,
-      "sha256": "dcc79711b6b5944b910159202a1f84895e175d5dfb983d8b8d6ae5bc1c8cdb12",
+      "sha256": "2139e5f23456bacfada22e86cf5dfe1b696ed8701951c5fbf5762c32abfd4a88",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -7546,7 +7644,8 @@
           "circuit": "crisplib-microbit-v2-i2c-recovery/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-pcf8574/cowgol.hex": {
       "bytes": 19576,
@@ -7610,7 +7709,7 @@
     },
     "crisplib-microbit-v2-pcf8574/pascal.hex": {
       "bytes": 98176,
-      "sha256": "defa17bad972da9c0cac75db31f8232ab623d50953b7adccb6833ce13515f010",
+      "sha256": "85b14fcd71751e4a611e80e1ed924587115d74b24d3dfe3feddcf958a525898c",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -7625,7 +7724,8 @@
           "circuit": "crisplib-microbit-v2-i2c-recovery/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-pwm-stop/ack-basic.hex": {
       "bytes": 94376,
@@ -7638,7 +7738,8 @@
           "circuit": "crisplib-microbit-v2-pwm-stop/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-pwm-stop/cowgol.hex": {
       "bytes": 15820,
@@ -7693,7 +7794,8 @@
           "circuit": "crisplib-microbit-v2-pwm-stop/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-pwm/ack-basic.hex": {
       "bytes": 94376,
@@ -7706,7 +7808,8 @@
           "circuit": "crisplib-microbit-v2-pwm/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-pwm/cowgol.hex": {
       "bytes": 15540,
@@ -7761,11 +7864,12 @@
           "circuit": "crisplib-microbit-v2-pwm/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-sensor-snapshots/ack-basic.hex": {
-      "bytes": 98449,
-      "sha256": "fc7387185e65306070d0fb5c5305ba54d5ab7bcb782a3d37623de67ca26ac0f7",
+      "bytes": 96260,
+      "sha256": "b72fa69498f3be384aa85b9c7b8843a2c0b433106fcd71abcf8f93290949f0f4",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -7774,7 +7878,8 @@
           "circuit": "crisplib-microbit-v2-sensor-snapshots/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-sensor-snapshots/cowgol.hex": {
       "bytes": 21520,
@@ -7819,8 +7924,8 @@
       "build": "crisplogo-c45a2d4-nrf52833"
     },
     "crisplib-microbit-v2-sensor-snapshots/pascal.hex": {
-      "bytes": 98449,
-      "sha256": "53ff9ebc5edcc2f9042b45dc5e16a9c59d86858cf2bc953fd8ba600c82e24815",
+      "bytes": 96260,
+      "sha256": "32a44bb62a0171437c3f8cf5b3e967a82093f1c73b0150ed96792fa38b615efd",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -7829,7 +7934,8 @@
           "circuit": "crisplib-microbit-v2-sensor-snapshots/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-servo-stop/ack-basic.hex": {
       "bytes": 94192,
@@ -7843,7 +7949,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-servo-stop/cowgol.hex": {
       "bytes": 14244,
@@ -7902,11 +8009,12 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-servo/ack-basic.hex": {
       "bytes": 94192,
-      "sha256": "28a57f7b3af9328f16cb398e06d9047659450e51f0c8c69e7788f0fc05c3a263",
+      "sha256": "82a0e3897eedd9a139ca119111cbd0e19497b80d18f747dec2f2573152fbeb42",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -7915,7 +8023,8 @@
           "circuit": "crisplib-microbit-v2-servo/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-servo/cowgol.hex": {
       "bytes": 14316,
@@ -7961,7 +8070,7 @@
     },
     "crisplib-microbit-v2-servo/pascal.hex": {
       "bytes": 94192,
-      "sha256": "88606de2ba6b1bd41f2259cc70d51cdd91bc955039d83545cca626bdfd376cee",
+      "sha256": "be955a7ab109f49c74565555033af27ac3ffea7a250bb4ff2653a5a3a51166f3",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -7970,7 +8079,8 @@
           "circuit": "crisplib-microbit-v2-servo/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-seven-segment/ack-basic.hex": {
       "bytes": 97536,
@@ -7983,7 +8093,8 @@
           "circuit": "crisplib-microbit-v2-seven-segment/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-seven-segment/cowgol.hex": {
       "bytes": 18072,
@@ -8038,7 +8149,8 @@
           "circuit": "crisplib-microbit-v2-seven-segment/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-sgp30/ack-basic.hex": {
       "bytes": 96260,
@@ -8051,7 +8163,8 @@
           "circuit": "crisplib-microbit-v2-sgp30/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-sgp30/cowgol.hex": {
       "bytes": 16892,
@@ -8106,11 +8219,12 @@
           "circuit": "crisplib-microbit-v2-sgp30/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-sh1106-text/ack-basic.hex": {
       "bytes": 97648,
-      "sha256": "6b414b593e0cc9ce67ea7f7a160d888bca920233d6d9bdf27070d46372296f3e",
+      "sha256": "cfac565525131eb4df945ed490b2078db6c976f8b3fc32289c754ee99b990cca",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -8119,7 +8233,8 @@
           "circuit": "crisplib-microbit-v2-sh1106-text/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-sh1106-text/cowgol.hex": {
       "bytes": 20104,
@@ -8165,7 +8280,7 @@
     },
     "crisplib-microbit-v2-sh1106-text/pascal.hex": {
       "bytes": 97648,
-      "sha256": "a86a56baa2d946cc66831c3b3f81525c1d78ad885c8ca6efe04729a7468c03e2",
+      "sha256": "6e035e16411679093632ae5ac1d3c1fea1ff47639d62ec6c6639d31c0ec04d3a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -8174,7 +8289,8 @@
           "circuit": "crisplib-microbit-v2-sh1106-text/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-shift-registers/ack-basic.hex": {
       "bytes": 97536,
@@ -8187,7 +8303,8 @@
           "circuit": "crisplib-microbit-v2-shift-registers/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-shift-registers/cowgol.hex": {
       "bytes": 18284,
@@ -8242,11 +8359,12 @@
           "circuit": "crisplib-microbit-v2-shift-registers/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-spi-sensors/ack-basic.hex": {
-      "bytes": 99574,
-      "sha256": "7c8bac94f19aaaa3c6f22b349c19ba3858d02fb79dc5d227ec1ed19ebc99a0f9",
+      "bytes": 97384,
+      "sha256": "3a58b13a5990d702a2e42bc4a0f2122a0a4f7c1ac5978a61e3bb947b59219d4e",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -8255,7 +8373,8 @@
           "circuit": "crisplib-microbit-v2-spi-sensors/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-spi-sensors/cowgol.hex": {
       "bytes": 24136,
@@ -8300,8 +8419,8 @@
       "build": "crisplogo-c45a2d4-nrf52833"
     },
     "crisplib-microbit-v2-spi-sensors/pascal.hex": {
-      "bytes": 99574,
-      "sha256": "60992501e114305a884c1d2ad43061e258b61e0f996b684c8daf3a9f58e41876",
+      "bytes": 97384,
+      "sha256": "25622c27954aff9aa983093c64faab6b1d3c8190d7f9af4cff6aa6fc68d7e601",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -8310,7 +8429,8 @@
           "circuit": "crisplib-microbit-v2-spi-sensors/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-ssd1306-stop/ack-basic.hex": {
       "bytes": 97384,
@@ -8324,7 +8444,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-ssd1306-stop/cowgol.hex": {
       "bytes": 18116,
@@ -8383,7 +8504,8 @@
           "firmwareChip": "nrf52833",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-ssd1306/ack-basic.hex": {
       "bytes": 97384,
@@ -8396,7 +8518,8 @@
           "circuit": "crisplib-microbit-v2-ssd1306/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-ssd1306/cowgol.hex": {
       "bytes": 18176,
@@ -8451,7 +8574,8 @@
           "circuit": "crisplib-microbit-v2-ssd1306/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-tcs34725/ack-basic.hex": {
       "bytes": 96260,
@@ -8464,7 +8588,8 @@
           "circuit": "crisplib-microbit-v2-tcs34725/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-tcs34725/cowgol.hex": {
       "bytes": 17448,
@@ -8519,7 +8644,8 @@
           "circuit": "crisplib-microbit-v2-tcs34725/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-tmp36/ack-basic.hex": {
       "bytes": 97536,
@@ -8532,7 +8658,8 @@
           "circuit": "crisplib-microbit-v2-tmp36/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-tmp36/cowgol.hex": {
       "bytes": 18048,
@@ -8587,7 +8714,8 @@
           "circuit": "crisplib-microbit-v2-tmp36/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-microbit-v2-veml7700/ack-basic.hex": {
       "bytes": 96260,
@@ -8600,7 +8728,8 @@
           "circuit": "crisplib-microbit-v2-veml7700/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-ack-basic"
     },
     "crisplib-microbit-v2-veml7700/cowgol.hex": {
       "bytes": 17140,
@@ -8655,7 +8784,8 @@
           "circuit": "crisplib-microbit-v2-veml7700/circuit.json",
           "firmwareChip": "nrf52833"
         }
-      ]
+      ],
+      "build": "ack-179fe09-nrf52833-pascal"
     },
     "crisplib-pico-74hc165/ack-basic.uf2": {
       "bytes": 152064,

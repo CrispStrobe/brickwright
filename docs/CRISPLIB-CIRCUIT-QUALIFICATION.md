@@ -4253,3 +4253,40 @@ node scripts/verify-crisplib-z80-i2c-device.mjs hd44780 /tmp/z80/hd44780/pascal.
 node scripts/verify-crisplib-native-stop.mjs z80 bmp280 ack-pascal /tmp/z80/bmp280-stop/pascal.com
 node scripts/verify-crisplib-i2c-recovery.mjs z80 ack-basic /tmp/z80/pcf8574/ack-basic.com
 ```
+
+## ACK EM BASIC and ACK Pascal rebuilds for micro:bit V2
+
+All 92 Intel HEX images use ACK main `179fe09` and CrispLib `b25e2c1`.
+ACK was built for the `rp2040` target to supply its Thumb compiler
+and descriptor. The micro:bit recipe links the nRF52833 startup
+and uses Arm GNU GCC 13.2.1 and objcopy 2.42 for the provider.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Consumer | Images | Wired gallery routes | Flash image including padding | Provider |
+| --- | ---: | ---: | ---: | ---: |
+| ACK EM BASIC | 46 | 47 | 33,908–35,696 bytes | 1,140–2,928 bytes |
+| ACK Pascal | 46 | 47 | 33,908–35,696 bytes | 1,140–2,928 bytes |
+
+The Intel HEX checksums, address ranges, and decoded bytes match
+the corresponding raw images. The vector table is at flash address
+zero, with initial stack pointer `0x20020000`. The Thumb reset
+handler is in the ACK application window below `0x8000`. The
+provider occupies up to 8 KiB from `0x8000`. The stateful provider
+uses the reserved 2 KiB SRAM area at `0x20010000`. The standalone
+motor provider links with no static data.
+
+Pascal diagnostics use relative source filenames. The default
+L293D, HD44780, and PCF8574 Stop builds produced all five firmware
+variants and reproduced both ACK HEX files. A separate PCF8574
+CrispBASIC source override matched the gallery bytes.
+
+All 94 wired routes passed with bw-board `fd54331`, bw-circuit-ui
+`dc30669`, and LabWired `2edfa4d6`, including Stop and the separate
+PCF8574 recovery fixture.
+
+```sh
+node scripts/verify-crisplib-microbit-standalone-gpio.mjs l293d /tmp/microbit/l293d/ack-basic.hex
+node scripts/verify-crisplib-microbit-i2c-device.mjs hd44780 /tmp/microbit/hd44780/pascal.hex cold-boot-1
+node scripts/verify-crisplib-native-stop.mjs microbit bmp280 ack-pascal /tmp/microbit/bmp280-stop/pascal.hex
+node scripts/verify-crisplib-i2c-recovery.mjs microbit ack-basic /tmp/microbit/pcf8574/ack-basic.hex
+```
