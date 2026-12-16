@@ -433,6 +433,11 @@ The remaining motion stays ahead of later button events while it fits
 in the bounded input queue.
 [Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/07b11a49a8a2ffe9e4158a6b93227bce750cf0c9/packages/pc-emulator/README.md#browser-player)
 
+Version 0.36.0 lets guests in PS/2 Remote Mode read accumulated motion
+and current button state with the Read Data command. Pending samples
+survive a checkpoint restore or an 8042 reply queue refusal.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/dfd11e5b7214dd3642d226f962b1f2084e95bbb5/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
