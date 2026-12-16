@@ -146,12 +146,14 @@ export async function readArcadeProbeInput (manifestPath, readSource = path => r
         const python = projectFiles['main.py'].replace(/\r\n?/g, '\n');
         const result = await compile('arcade', {...projectFiles, 'pxt.json': JSON.stringify(pythonConfig),
             'main.py': python, 'main.ts': ''});
-        if (!result.success || typeof result.outfiles?.['main.ts'] !== 'string') {
+        // PXT emits just binary.js for whitespace-only Python. Preserve the
+        // empty entry without falling back to the saved TypeScript companion.
+        const generated = result.outfiles?.['main.ts'] ?? (python.trim() ? undefined : '');
+        if (!result.success || typeof generated !== 'string') {
             const details = (result.diagnostics || []).map(({file, line, column, message}) =>
                 `${file || 'main.py'}${Number.isInteger(line) ? `:${line + 1}:${(column ?? 0) + 1}` : ''}: ${message}`);
             throw new Error(`${manifestPath}: Pinned Arcade Python translation failed.${details.length ? '\n' + details.join('\n') : ''}`);
         }
-        const generated = result.outfiles['main.ts'];
         projectFiles['main.ts'] = generated;
         const validRange = (range, length) => Number.isInteger(range?.startPos) && Number.isInteger(range.endPos) &&
             range.startPos >= 0 && range.startPos < range.endPos && range.endPos <= length;

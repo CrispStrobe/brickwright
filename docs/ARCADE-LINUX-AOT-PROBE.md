@@ -366,6 +366,40 @@ That is an explicit part of qualifying the first multiplayer game.
 Full evidence is on the VPS under
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-corpus-rebaseline/`.
 
+### Cycle 112 after Python source selection
+
+The full 1,199-entry run completed **238 Linux smoke replays (19.8%)**,
+up 38. Fourteen additions use PXT-translated Python, 20 use the
+TypeScript saved by Blocks projects, and four use explicitly selected
+TypeScript. Both TypeScript groups carry inactive Python. All 38
+additions compiled with pinned PXT. All 200 previous passes retained
+their sampled RGB hashes. The archive input hashes all matched. The
+replay sampled a display change in 114 of the 238 passes.
+
+The full run and a follow-up check of all 12 whitespace-only Python
+entries give 302 project refusals, 491 lowering refusals, 166 empty
+programs and two runtime failures. Of the 59 entries declaring the
+Python editor, 14 passed, 24 reached the native lowering limit and 14
+were blocked by a dependency. The other seven include five empty
+programs, one missing `main.py`, and one Python program using an
+undeclared `adventure` API. PXT emits no TypeScript for whitespace-only
+Python. The probe treats that successful translation as an empty entry.
+
+Both runtime reports trace to null accesses in the original listings.
+`MiroTotev/demo_arcade` stops image animation on a null sprite.
+`issue4th/untitled` assigns `statusbar.value` during startup and creates
+that status bar later inside an interval. Keep these records visible in
+the corpus. Qualify runtime success using valid source.
+
+Dependency policy still blocks 258 entries. The largest source cohorts
+now include 105 namespace-member refusals and 97 expression refusals.
+The separate integer replay verifies `Math.clamp` and `Math.sign`, including
+inverted clamp bounds. All eight archived entries that mention either API
+still meet an earlier project or lowering blocker.
+
+The audit and replay receipts are on the VPS under
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-python-qualification/`.
+
 ## Backend decision
 
 Retain direct lowering as the first AOT implementation candidate and use

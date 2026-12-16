@@ -791,6 +791,10 @@ test('Arcade projects honor the active editor when both Python and TypeScript ar
     assert.equal(pythonOnly['main.ts'], compiled['main.ts']);
     const recursive = compiled['main.ts'].replace('scene.setBackgroundColor(7)', 'on_a_pressed()');
     assert.throws(() => lowerArcadeProbe(recursive), /synchronous Pressed callback/);
+    arcade['main.py'] = '\n';
+    const blank = await read('pyprj');
+    assert.equal(blank['main.ts'], '');
+    assert.doesNotMatch(lowerArcadeProbe(blank['main.ts'], 'main.ts', blank), /game_background\(8\)/);
 });
 
 test('Arcade project maps use the pinned gallery names and generate fresh inline loads', async () => {
