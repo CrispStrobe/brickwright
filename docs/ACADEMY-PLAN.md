@@ -5,7 +5,7 @@ For learner steps and progress recovery, see the [Academy Python walkthrough](LE
 Status: **full curriculum planned; bounded six-lesson trial authored with
 local execution evidence and a required hosted journey**. Owner-requested scope recorded 2026-11-29. "Academy" is a working
 product name, not a branding decision.
-This is the extension of [PLAN milestone 2](../PLAN.md#milestone-2--examples-become-guided-lessons),
+This is the extension of [PLAN milestone 2](../notes/academy.md#milestone-2--examples-become-guided-lessons),
 not a replacement for existing lessons, examples, the editor, or the runtime
 and simulator tracks. [Implementation PR #1875](https://github.com/CrispStrobe/brickwright/pull/1875)
 adds the bounded trial and complete legacy catalogue validation. The
