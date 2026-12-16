@@ -1,0 +1,21 @@
+SPRITE Controller:
+  WHEN flag clicked:
+    configure rf24 network sender channel 76 address "42334455"
+    configure rf24 network receiver channel 76 address "55334455"
+    open rf24 receive pipe 1 address "13334455"
+    open rf24 receive pipe 2 address "42334455"
+    queue rf24 reply "2A2B2C" on pipe 2
+    set rf24 destination to "42334455"
+    queue rf24 packet "0E" with ack
+    queue rf24 packet "0F01" without ack
+    start rf24 queue
+    set txStatus to rf24 queue status
+    repeat 15:
+      if txStatus = 0 then:
+        set txStatus to rf24 queue status
+    set reply to rf24 acknowledgement packet
+    set firstPacket to received rf24 packet
+    set firstPipe to rf24 received pipe
+    set secondPacket to received rf24 packet
+    set secondPipe to rf24 received pipe
+    abort rf24 queue

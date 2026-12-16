@@ -3731,6 +3731,10 @@ class SB3Creator {
         // `N pin@`. Distinct from the micro:bit `pin P<n> digital` reporter below
         // and the single-token STC `read <name>` rules (a numeric pin is neither).
         if (/^received\s+rf24\s+byte$/i.test(s.trim())) return B('rf24_receive', {}, {});
+        if (/^received\s+rf24\s+packet$/i.test(s.trim())) return B('rf24_receivePacket');
+        if (/^rf24\s+received\s+pipe$/i.test(s.trim())) return B('rf24_receivedPipe');
+        if (/^rf24\s+queue\s+status$/i.test(s.trim())) return B('rf24_txStatus');
+        if (/^rf24\s+acknowledgement\s+packet$/i.test(s.trim())) return B('rf24_ackPacket');
 
         if ((m = s.match(/^read\s+pin\s+(\d+)$/i))) {
             return B('bwgpio_readpin', {}, { PIN: [m[1], null] });
@@ -7176,13 +7180,38 @@ class SB3Creator {
             block[id].inputs.LIVES = val(match[1]);
             return ret(block);
         }
-        if ((match = matchTopLevel(line, /^configure\s+rf24\s+(sender|receiver)\s+channel\s+(.+?)\s+address\s+(.+?)\s*$/i))) {
-            const { id, block } = cmd('rf24_configure');
-            block[id].fields.ROLE = [match[1].toLowerCase(), null];
-            block[id].inputs.CHANNEL = val(match[2]);
-            block[id].inputs.ADDRESS = val(match[3]);
+        if ((match = matchTopLevel(line, /^configure\s+rf24\s+(network\s+)?(sender|receiver)\s+channel\s+(.+?)\s+address\s+(.+?)\s*$/i))) {
+            const { id, block } = cmd(match[1] ? 'rf24_configureNetwork' : 'rf24_configure');
+            block[id].fields.ROLE = [match[2].toLowerCase(), null];
+            block[id].inputs.CHANNEL = val(match[3]);
+            block[id].inputs.ADDRESS = val(match[4]);
             return ret(block);
         }
+        if ((match = matchTopLevel(line, /^open\s+rf24\s+receive\s+pipe\s+(.+?)\s+address\s+(.+?)\s*$/i))) {
+            const { id, block } = cmd('rf24_openPipe');
+            block[id].inputs.PIPE = val(match[1]);
+            block[id].inputs.ADDRESS = val(match[2]);
+            return ret(block);
+        }
+        if ((match = matchTopLevel(line, /^set\s+rf24\s+destination\s+to\s+(.+?)\s*$/i))) {
+            const { id, block } = cmd('rf24_destination');
+            block[id].inputs.ADDRESS = val(match[1]);
+            return ret(block);
+        }
+        if ((match = matchTopLevel(line, /^queue\s+rf24\s+packet\s+(.+?)\s+(with|without)\s+ack\s*$/i))) {
+            const { id, block } = cmd('rf24_queue');
+            block[id].inputs.PACKET = val(match[1]);
+            block[id].fields.ACK = [match[2].toLowerCase() + ' ack', null];
+            return ret(block);
+        }
+        if ((match = matchTopLevel(line, /^queue\s+rf24\s+reply\s+(.+?)\s+on\s+pipe\s+(.+?)\s*$/i))) {
+            const { id, block } = cmd('rf24_queueReply');
+            block[id].inputs.PACKET = val(match[1]);
+            block[id].inputs.PIPE = val(match[2]);
+            return ret(block);
+        }
+        if (/^start\s+rf24\s+queue\s*$/i.test(line)) return ret(cmd('rf24_startQueue').block);
+        if (/^abort\s+rf24\s+queue\s*$/i.test(line)) return ret(cmd('rf24_abortQueue').block);
         if ((match = matchTopLevel(line, /^send\s+rf24\s+byte\s+(.+?)\s*$/i))) {
             const { id, block } = cmd('rf24_send');
             block[id].inputs.BYTE = val(match[1]);
@@ -9926,6 +9955,10 @@ class SB3Creator {
             // micro:bit+ pin/button/radio reporters (decompile to dialect).
             case 'microbitplus_digitalread': return `pin ${f('PIN')} digital`;
             case 'rf24_receive': return 'received rf24 byte';
+            case 'rf24_receivePacket': return 'received rf24 packet';
+            case 'rf24_receivedPipe': return 'rf24 received pipe';
+            case 'rf24_txStatus': return 'rf24 queue status';
+            case 'rf24_ackPacket': return 'rf24 acknowledgement packet';
             case 'bwgpio_readpin': return `read pin ${f('PIN')}`;
             case 'microbitplus_analogread': return `analog value of pin ${f('PIN')}`;
             case 'microbitplus_isbutton': return `read button_${f('BTN')}`;
@@ -10334,7 +10367,21 @@ class SB3Creator {
             case 'microbitplus_setlife': return line(`set game life to ${v('VALUE')}`);
             case 'microbitplus_addlife': return line(`add game life ${v('LIVES')}`);
             case 'microbitplus_digitalwrite': return line(`set pin ${f('PIN')} to ${f('LEVEL')}`);
-            case 'rf24_configure': return line(`configure rf24 ${f('ROLE')} channel ${v('CHANNEL')} address ${v('ADDRESS')}`);
+            case 'rf24_configure':
+            case 'rf24_configureNetwork': {
+                const role = f('ROLE') || this.dmenu(b.inputs.ROLE, blocks, 'roles') || 'sender';
+                const network = b.opcode === 'rf24_configureNetwork' ? 'network ' : '';
+                return line(`configure rf24 ${network}${role} channel ${v('CHANNEL')} address ${v('ADDRESS')}`);
+            }
+            case 'rf24_openPipe': return line(`open rf24 receive pipe ${v('PIPE')} address ${v('ADDRESS')}`);
+            case 'rf24_destination': return line(`set rf24 destination to ${v('ADDRESS')}`);
+            case 'rf24_queue': {
+                const ack = f('ACK') || this.dmenu(b.inputs.ACK, blocks, 'acks') || 'with ack';
+                return line(`queue rf24 packet ${v('PACKET')} ${ack}`);
+            }
+            case 'rf24_queueReply': return line(`queue rf24 reply ${v('PACKET')} on pipe ${v('PIPE')}`);
+            case 'rf24_startQueue': return line('start rf24 queue');
+            case 'rf24_abortQueue': return line('abort rf24 queue');
             case 'rf24_send': return line(`send rf24 byte ${v('BYTE')}`);
             case 'rf24_motor': return line(`set rf24 receiver motor direction to ${v('VALUE')}`);
             case 'technic_connect': return line(`connect technic ${f('PROFILE')} via ${f('ROUTE')}`);

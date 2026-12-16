@@ -79,3 +79,74 @@ test('RF24 SPI delivers FIFO data only on the active address and channel', async
         runtime.emit('PROJECT_STOP_ALL');
     }
 });
+
+test('RF24 network Blocks round-trip through Pseudocode and exchange queued packets in the VM', async () => {
+    const creator = new SB3Creator();
+    creator.parse(await readFile(new URL('network.bw', example), 'utf8'));
+    const rebuilt = new SB3Creator();
+    rebuilt.parse(creator.decompile());
+    assert.deepEqual(rf24Opcodes(rebuilt), [
+        'rf24_abortQueue', 'rf24_ackPacket', 'rf24_configureNetwork', 'rf24_destination',
+        'rf24_openPipe', 'rf24_queue', 'rf24_queueReply', 'rf24_receivePacket',
+        'rf24_receivedPipe', 'rf24_startQueue', 'rf24_txStatus'
+    ]);
+    assert.ok(rebuilt.project.extensions.includes('rf24'));
+
+    const {board} = await makeCircuit();
+    const run = await runCreatedProgram(rebuilt, {frames: 24, circuitBoard: board});
+    try {
+        assert.deepEqual(run.errors, []);
+        const variables = Object.fromEntries(run.vm.runtime.targets.flatMap(
+            target => Object.values(target.variables).map(variable => [variable.name, variable.value])));
+        assert.equal(variables.txStatus, 1);
+        assert.equal(variables.reply, '2A2B2C');
+        assert.equal(variables.firstPacket, '0E');
+        assert.equal(variables.firstPipe, 2);
+        assert.equal(variables.secondPacket, '0F01');
+        assert.equal(variables.secondPipe, 2);
+    } finally {
+        run.vm.stopAll();
+    }
+});
+
+test('RF24 queue retains three entries after MAX_RT and drains them in order after the peer joins', async () => {
+    const {board} = await makeCircuit();
+    const runtime = Object.assign(new EventEmitter(), {circuitBoard: board});
+    const RF24 = loadExtensionClass(bundledExtensionIds().get('rf24'));
+    const extension = new RF24(runtime);
+    const configure = (ROLE, CHANNEL) => extension.configureNetwork({ROLE, CHANNEL, ADDRESS: '42334455'});
+    const queue = PACKET => extension.queue({PACKET, ACK: 'with ack'});
+    const status = () => {
+        board.advanceTo(board.getTime() + 5_000_000n);
+        return extension.txStatus();
+    };
+    try {
+        configure('sender', 76);
+        configure('receiver', 77);
+        for (const packet of ['01', '0203', '04']) queue(packet);
+        assert.throws(() => queue('05'), /slots are full/);
+        assert.equal(extension.txStatus(), 0);
+        assert.throws(() => extension.destination({ADDRESS: '55334455'}), /drain or abort/i);
+        extension.startQueue();
+        assert.equal(status(), -4);
+        assert.throws(() => queue('05'), /slots are full/);
+        assert.equal(extension.receivePacket(), '');
+
+        configure('receiver', 76);
+        extension.startQueue();
+        assert.equal(status(), 1);
+        assert.deepEqual([extension.receivePacket(), extension.receivePacket(), extension.receivePacket()], [
+            '01', '0203', '04'
+        ]);
+        assert.equal(extension.receivedPipe(), 0);
+        assert.equal(extension.receivePacket(), '');
+        assert.equal(extension.receivedPipe(), -1);
+        extension.openPipe({PIPE: 1, ADDRESS: '13334455'});
+        assert.throws(() => extension.openPipe({PIPE: 2, ADDRESS: '42554455'}), /share the final address/);
+        queue('05');
+        extension.abortQueue();
+        assert.equal(extension.txStatus(), 1);
+    } finally {
+        runtime.emit('PROJECT_STOP_ALL');
+    }
+});
