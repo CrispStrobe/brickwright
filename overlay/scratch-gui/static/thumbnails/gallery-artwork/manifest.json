@@ -18643,6 +18643,286 @@
       "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
       "artwork": "33cb14f9458dd6b64b39663bca696b5a07b0eaa287a40802f729d98fb06f2685.svg",
       "bytes": 5265
+    },
+    "crisplib-stc89-pcf8574-stop-ack-basic": {
+      "source": "crisplib-stc89-pcf8574/circuit.json",
+      "input": "f0d45ecace75e18aae8349c2a7c2680cc18e327e1004756cf206d34044b75eb2",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3bfd21d83689d38130c307cab62990b1a0b78cab6672925bfdc8fa91302b1e1a.svg",
+      "bytes": 15465
+    },
+    "crisplib-stc89-pcf8574-stop-crispbasic": {
+      "source": "crisplib-stc89-pcf8574/circuit.json",
+      "input": "f0d45ecace75e18aae8349c2a7c2680cc18e327e1004756cf206d34044b75eb2",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3bfd21d83689d38130c307cab62990b1a0b78cab6672925bfdc8fa91302b1e1a.svg",
+      "bytes": 15465
+    },
+    "crisplib-stc89-pcf8574-stop-logo": {
+      "source": "crisplib-stc89-pcf8574/circuit.json",
+      "input": "f0d45ecace75e18aae8349c2a7c2680cc18e327e1004756cf206d34044b75eb2",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3bfd21d83689d38130c307cab62990b1a0b78cab6672925bfdc8fa91302b1e1a.svg",
+      "bytes": 15465
+    },
+    "crisplib-stc89-pcf8574-stop-cowgol": {
+      "source": "crisplib-stc89-pcf8574/circuit.json",
+      "input": "f0d45ecace75e18aae8349c2a7c2680cc18e327e1004756cf206d34044b75eb2",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3bfd21d83689d38130c307cab62990b1a0b78cab6672925bfdc8fa91302b1e1a.svg",
+      "bytes": 15465
+    },
+    "crisplib-stc89-pcf8574-stop-pascal": {
+      "source": "crisplib-stc89-pcf8574/circuit.json",
+      "input": "f0d45ecace75e18aae8349c2a7c2680cc18e327e1004756cf206d34044b75eb2",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3bfd21d83689d38130c307cab62990b1a0b78cab6672925bfdc8fa91302b1e1a.svg",
+      "bytes": 15465
+    },
+    "crisplib-stc89-ds3231-stop-ack-basic": {
+      "source": "crisplib-stc89-ds3231/circuit.json",
+      "input": "e3bc3d048a1feddd6f20c7f82b27eb90567f87d89e97fe7577de609493d1cef4",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "4c287eb184f9c6591450dc71381b5618f4c3a5b3867aec2d669f8f0fb273f1bf.svg",
+      "bytes": 5297
+    },
+    "crisplib-stc89-ds3231-stop-crispbasic": {
+      "source": "crisplib-stc89-ds3231/circuit.json",
+      "input": "e3bc3d048a1feddd6f20c7f82b27eb90567f87d89e97fe7577de609493d1cef4",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "4c287eb184f9c6591450dc71381b5618f4c3a5b3867aec2d669f8f0fb273f1bf.svg",
+      "bytes": 5297
+    },
+    "crisplib-stc89-ds3231-stop-logo": {
+      "source": "crisplib-stc89-ds3231/circuit.json",
+      "input": "e3bc3d048a1feddd6f20c7f82b27eb90567f87d89e97fe7577de609493d1cef4",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "4c287eb184f9c6591450dc71381b5618f4c3a5b3867aec2d669f8f0fb273f1bf.svg",
+      "bytes": 5297
+    },
+    "crisplib-stc89-ds3231-stop-cowgol": {
+      "source": "crisplib-stc89-ds3231/circuit.json",
+      "input": "e3bc3d048a1feddd6f20c7f82b27eb90567f87d89e97fe7577de609493d1cef4",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "4c287eb184f9c6591450dc71381b5618f4c3a5b3867aec2d669f8f0fb273f1bf.svg",
+      "bytes": 5297
+    },
+    "crisplib-stc89-ds3231-stop-pascal": {
+      "source": "crisplib-stc89-ds3231/circuit.json",
+      "input": "e3bc3d048a1feddd6f20c7f82b27eb90567f87d89e97fe7577de609493d1cef4",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "4c287eb184f9c6591450dc71381b5618f4c3a5b3867aec2d669f8f0fb273f1bf.svg",
+      "bytes": 5297
+    },
+    "crisplib-stc89-mcp3008-stop-ack-basic": {
+      "source": "crisplib-stc89-mcp3008/circuit.json",
+      "input": "b86b7aa75cd3b3ebcba36b6b07cd5073aa54bab1c2df9f098ab4ea1621ba4166",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "8cb1adb4168b0a299a07f9a777c8bfecb3e6a975d5576ba01f4be3480701cac7.svg",
+      "bytes": 11049
+    },
+    "crisplib-stc89-mcp3008-stop-crispbasic": {
+      "source": "crisplib-stc89-mcp3008/circuit.json",
+      "input": "b86b7aa75cd3b3ebcba36b6b07cd5073aa54bab1c2df9f098ab4ea1621ba4166",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "8cb1adb4168b0a299a07f9a777c8bfecb3e6a975d5576ba01f4be3480701cac7.svg",
+      "bytes": 11049
+    },
+    "crisplib-stc89-mcp3008-stop-logo": {
+      "source": "crisplib-stc89-mcp3008/circuit.json",
+      "input": "b86b7aa75cd3b3ebcba36b6b07cd5073aa54bab1c2df9f098ab4ea1621ba4166",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "8cb1adb4168b0a299a07f9a777c8bfecb3e6a975d5576ba01f4be3480701cac7.svg",
+      "bytes": 11049
+    },
+    "crisplib-stc89-mcp3008-stop-cowgol": {
+      "source": "crisplib-stc89-mcp3008/circuit.json",
+      "input": "b86b7aa75cd3b3ebcba36b6b07cd5073aa54bab1c2df9f098ab4ea1621ba4166",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "8cb1adb4168b0a299a07f9a777c8bfecb3e6a975d5576ba01f4be3480701cac7.svg",
+      "bytes": 11049
+    },
+    "crisplib-stc89-mcp3008-stop-pascal": {
+      "source": "crisplib-stc89-mcp3008/circuit.json",
+      "input": "b86b7aa75cd3b3ebcba36b6b07cd5073aa54bab1c2df9f098ab4ea1621ba4166",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "8cb1adb4168b0a299a07f9a777c8bfecb3e6a975d5576ba01f4be3480701cac7.svg",
+      "bytes": 11049
+    },
+    "crisplib-stc89-bh1750-stop-ack-basic": {
+      "source": "crisplib-stc89-bh1750/circuit.json",
+      "input": "1dbc876883a1d984fbe74d52ca7708b18b63136f750b8dd0bb93cd838edd5908",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3432426c05ec55fa9e804d09da2a15bfa45f383779d666cfb97ba85c7a63ade9.svg",
+      "bytes": 9442
+    },
+    "crisplib-stc89-bh1750-stop-crispbasic": {
+      "source": "crisplib-stc89-bh1750/circuit.json",
+      "input": "1dbc876883a1d984fbe74d52ca7708b18b63136f750b8dd0bb93cd838edd5908",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3432426c05ec55fa9e804d09da2a15bfa45f383779d666cfb97ba85c7a63ade9.svg",
+      "bytes": 9442
+    },
+    "crisplib-stc89-bh1750-stop-logo": {
+      "source": "crisplib-stc89-bh1750/circuit.json",
+      "input": "1dbc876883a1d984fbe74d52ca7708b18b63136f750b8dd0bb93cd838edd5908",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3432426c05ec55fa9e804d09da2a15bfa45f383779d666cfb97ba85c7a63ade9.svg",
+      "bytes": 9442
+    },
+    "crisplib-stc89-bh1750-stop-cowgol": {
+      "source": "crisplib-stc89-bh1750/circuit.json",
+      "input": "1dbc876883a1d984fbe74d52ca7708b18b63136f750b8dd0bb93cd838edd5908",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3432426c05ec55fa9e804d09da2a15bfa45f383779d666cfb97ba85c7a63ade9.svg",
+      "bytes": 9442
+    },
+    "crisplib-stc89-bh1750-stop-pascal": {
+      "source": "crisplib-stc89-bh1750/circuit.json",
+      "input": "1dbc876883a1d984fbe74d52ca7708b18b63136f750b8dd0bb93cd838edd5908",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "3432426c05ec55fa9e804d09da2a15bfa45f383779d666cfb97ba85c7a63ade9.svg",
+      "bytes": 9442
+    },
+    "crisplib-stc89-as5600-stop-ack-basic": {
+      "source": "crisplib-stc89-as5600/circuit.json",
+      "input": "4e1331ffd0bb05e9dbb6f63f7fddbde18b7eacf66ea14c08740bf6bbcd9a03d6",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e9656942f9e4041385829b223f660b6bdb0b104d1b68a8259b40ecc3f8f88d3c.svg",
+      "bytes": 9431
+    },
+    "crisplib-stc89-as5600-stop-crispbasic": {
+      "source": "crisplib-stc89-as5600/circuit.json",
+      "input": "4e1331ffd0bb05e9dbb6f63f7fddbde18b7eacf66ea14c08740bf6bbcd9a03d6",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e9656942f9e4041385829b223f660b6bdb0b104d1b68a8259b40ecc3f8f88d3c.svg",
+      "bytes": 9431
+    },
+    "crisplib-stc89-as5600-stop-logo": {
+      "source": "crisplib-stc89-as5600/circuit.json",
+      "input": "4e1331ffd0bb05e9dbb6f63f7fddbde18b7eacf66ea14c08740bf6bbcd9a03d6",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e9656942f9e4041385829b223f660b6bdb0b104d1b68a8259b40ecc3f8f88d3c.svg",
+      "bytes": 9431
+    },
+    "crisplib-stc89-as5600-stop-cowgol": {
+      "source": "crisplib-stc89-as5600/circuit.json",
+      "input": "4e1331ffd0bb05e9dbb6f63f7fddbde18b7eacf66ea14c08740bf6bbcd9a03d6",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e9656942f9e4041385829b223f660b6bdb0b104d1b68a8259b40ecc3f8f88d3c.svg",
+      "bytes": 9431
+    },
+    "crisplib-stc89-as5600-stop-pascal": {
+      "source": "crisplib-stc89-as5600/circuit.json",
+      "input": "4e1331ffd0bb05e9dbb6f63f7fddbde18b7eacf66ea14c08740bf6bbcd9a03d6",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e9656942f9e4041385829b223f660b6bdb0b104d1b68a8259b40ecc3f8f88d3c.svg",
+      "bytes": 9431
+    },
+    "crisplib-stc89-ssd1306-stop-ack-basic": {
+      "source": "crisplib-stc89-ssd1306/circuit.json",
+      "input": "5fea77fe0eaeac05cdcefcd5f3a734323d4e9ae7d18ed0ad3c4d442957478ec9",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5a041fe6b2b2758704b2603c1458b3ae501d96ce53ce8b202c18498b36c7617c.svg",
+      "bytes": 9114
+    },
+    "crisplib-stc89-ssd1306-stop-crispbasic": {
+      "source": "crisplib-stc89-ssd1306/circuit.json",
+      "input": "5fea77fe0eaeac05cdcefcd5f3a734323d4e9ae7d18ed0ad3c4d442957478ec9",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5a041fe6b2b2758704b2603c1458b3ae501d96ce53ce8b202c18498b36c7617c.svg",
+      "bytes": 9114
+    },
+    "crisplib-stc89-ssd1306-stop-logo": {
+      "source": "crisplib-stc89-ssd1306/circuit.json",
+      "input": "5fea77fe0eaeac05cdcefcd5f3a734323d4e9ae7d18ed0ad3c4d442957478ec9",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5a041fe6b2b2758704b2603c1458b3ae501d96ce53ce8b202c18498b36c7617c.svg",
+      "bytes": 9114
+    },
+    "crisplib-stc89-ssd1306-stop-cowgol": {
+      "source": "crisplib-stc89-ssd1306/circuit.json",
+      "input": "5fea77fe0eaeac05cdcefcd5f3a734323d4e9ae7d18ed0ad3c4d442957478ec9",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5a041fe6b2b2758704b2603c1458b3ae501d96ce53ce8b202c18498b36c7617c.svg",
+      "bytes": 9114
+    },
+    "crisplib-stc89-ssd1306-stop-pascal": {
+      "source": "crisplib-stc89-ssd1306/circuit.json",
+      "input": "5fea77fe0eaeac05cdcefcd5f3a734323d4e9ae7d18ed0ad3c4d442957478ec9",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5a041fe6b2b2758704b2603c1458b3ae501d96ce53ce8b202c18498b36c7617c.svg",
+      "bytes": 9114
+    },
+    "crisplib-stc89-bmp280-stop-ack-basic": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
+    "crisplib-stc89-bmp280-stop-crispbasic": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
+    "crisplib-stc89-bmp280-stop-logo": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
+    "crisplib-stc89-bmp280-stop-cowgol": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
+    "crisplib-stc89-bmp280-stop-pascal": {
+      "source": "crisplib-stc89-bmp280/circuit.json",
+      "input": "08265e8fdc7627c6e729e2dfc369a7fd0ffd14a1a0f3deb0fe2cfaf07d811d5b",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7733b726e42145cf298087133f4c66f0f97ad1b4f32abe88bbb1f940b534c6d6.svg",
+      "bytes": 9791
+    },
+    "crisplib-stc89-servo-stop-ack-basic": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
+    },
+    "crisplib-stc89-servo-stop-crispbasic": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
+    },
+    "crisplib-stc89-servo-stop-logo": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
+    },
+    "crisplib-stc89-servo-stop-cowgol": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
+    },
+    "crisplib-stc89-servo-stop-pascal": {
+      "source": "crisplib-stc89-servo/circuit.json",
+      "input": "4ef60c8927c34ad4b38c2b873bdafbbb0e430616ae6d3eb3541f1ac72695e9af",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "ebfa2ccbcaf4fd97f36924f890ffdb189f4f34dc88b273e00dbd1eba7346998f.svg",
+      "bytes": 2727
     }
   }
 }

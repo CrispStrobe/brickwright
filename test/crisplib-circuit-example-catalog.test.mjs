@@ -8,6 +8,7 @@ import {codeExampleStage, crispLibCircuitExamples} from '../overlay/scratch-gui/
 import {codeExampleSurfaces, groupCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {circuitGalleryExample, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
+import {validate8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import {circuitExamplesWithArtwork} from '../overlay/scratch-gui/src/lib/gallery-artwork.js';
 import {crispLibExampleGallery, resolveCrispLibGalleryChoice} from '../overlay/scratch-gui/src/lib/crisplib-example-gallery.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
@@ -139,7 +140,8 @@ test('the STC89 gallery packages five native images and artwork for each wired b
         'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780', 'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
             'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']) {
         const prefix = `crisplib-stc89-${part}`;
-        const entries = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const entries = index.filter(row => row.id.startsWith(`${prefix}-`) &&
+            row.files?.rom?.startsWith(`${prefix}/`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         assert.equal(entries.length, languages.size);
         for (const row of entries) {
@@ -395,7 +397,7 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
         const card = cardsById.get(`crisplib-${part}-stop`);
         assert.equal(card.variants.length, 5);
         for (const variant of card.variants) {
-            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno', 'microbit', 'pico', 'pico2', 'stm32f030', 'stm32g030']);
+            assert.deepEqual(Object.keys(variant.nativeByDevice).sort(), ['arduino-nano', 'arduino-uno', 'microbit', 'pico', 'pico2', 'stc89c52rc', 'stm32f030', 'stm32g030']);
             for (const [device, bench] of [['arduino-uno', 'uno'], ['arduino-nano', 'nano']]) {
                 const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
                 assert.equal(route.example.benches[device], `crisplib-avr-${part}/${bench}.json`);
@@ -404,7 +406,8 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
             }
             for (const [device, prefix, extension] of [
                 ['pico', 'pico', 'uf2'], ['pico2', 'pico2', 'elf'],
-                ['stm32f030', 'stm32', 'bin'], ['stm32g030', 'stm32g030', 'bin'], ['microbit', 'microbit-v2', 'hex']
+                ['stm32f030', 'stm32', 'bin'], ['stm32g030', 'stm32g030', 'bin'],
+                ['microbit', 'microbit-v2', 'hex'], ['stc89c52rc', 'stc89', 'ihx']
             ]) {
                 const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
                 const {path} = resolveExampleBench(route.example, device, route.example.authored);
@@ -423,6 +426,12 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
                     assert.equal(vectors.getUint32(0, true), 0x20020000);
                     const resetVector = vectors.getUint32(4, true);
                     assert.ok((resetVector & 1) && resetVector < flash.length);
+                }
+                if (device === 'stc89c52rc') {
+                    const text = image.toString('utf8');
+                    validate8051Hex(text, 8192);
+                    const bytes = parseIntelHex(text, 8192);
+                    assert.ok(bytes[0] !== 0, `Missing reset instruction in ${route.example.files.rom}`);
                 }
                 if (extension === 'bin') {
                     const f030 = device === 'stm32f030';

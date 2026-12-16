@@ -1918,6 +1918,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // reached a board nobody was executing against (owner report,
         // 2026-08-25). Cleared in stop(), announced so the epoch bumps.
         if (!publishRunBoard()) return null;
+        if (!prepareRestartableFirmwareCircuit(wiredBoard, userFirmware?.restartCircuitOnStart)) return null;
         adapter.attachBoard(wiredBoard ? boardAtClockOrigin(board) : board);
 
         // Serial, both ways, as on the AVR (task B11). The 8051 path had

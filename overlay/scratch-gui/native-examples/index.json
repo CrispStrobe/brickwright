@@ -37314,5 +37314,725 @@
       "microbit"
     ],
     "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-pcf8574-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 PCF8574 expander · Stop · ACK EM BASIC",
+      "de": "CrispLib STC89 PCF8574-Portexpander · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pcf8574/circuit.json",
+      "rom": "crisplib-stc89-pcf8574-stop/ack-basic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-pcf8574-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 PCF8574 expander · Stop · CrispBASIC",
+      "de": "CrispLib STC89 PCF8574-Portexpander · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pcf8574/circuit.json",
+      "rom": "crisplib-stc89-pcf8574-stop/crispbasic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-pcf8574-stop-logo",
+    "title": {
+      "en": "CrispLib STC89 PCF8574 expander · Stop · CrispLogo",
+      "de": "CrispLib STC89 PCF8574-Portexpander · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pcf8574/circuit.json",
+      "rom": "crisplib-stc89-pcf8574-stop/logo.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-pcf8574-stop-cowgol",
+    "title": {
+      "en": "CrispLib STC89 PCF8574 expander · Stop · Cowgol",
+      "de": "CrispLib STC89 PCF8574-Portexpander · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pcf8574/circuit.json",
+      "rom": "crisplib-stc89-pcf8574-stop/cowgol.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-pcf8574-stop-pascal",
+    "title": {
+      "en": "CrispLib STC89 PCF8574 expander · Stop · ACK Pascal",
+      "de": "CrispLib STC89 PCF8574-Portexpander · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-pcf8574/circuit.json",
+      "rom": "crisplib-stc89-pcf8574-stop/pascal.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ds3231-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 DS3231 clock · Stop · ACK EM BASIC",
+      "de": "CrispLib STC89 DS3231-Uhr · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ds3231/circuit.json",
+      "rom": "crisplib-stc89-ds3231-stop/ack-basic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ds3231-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 DS3231 clock · Stop · CrispBASIC",
+      "de": "CrispLib STC89 DS3231-Uhr · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ds3231/circuit.json",
+      "rom": "crisplib-stc89-ds3231-stop/crispbasic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ds3231-stop-logo",
+    "title": {
+      "en": "CrispLib STC89 DS3231 clock · Stop · CrispLogo",
+      "de": "CrispLib STC89 DS3231-Uhr · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ds3231/circuit.json",
+      "rom": "crisplib-stc89-ds3231-stop/logo.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ds3231-stop-cowgol",
+    "title": {
+      "en": "CrispLib STC89 DS3231 clock · Stop · Cowgol",
+      "de": "CrispLib STC89 DS3231-Uhr · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ds3231/circuit.json",
+      "rom": "crisplib-stc89-ds3231-stop/cowgol.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ds3231-stop-pascal",
+    "title": {
+      "en": "CrispLib STC89 DS3231 clock · Stop · ACK Pascal",
+      "de": "CrispLib STC89 DS3231-Uhr · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ds3231/circuit.json",
+      "rom": "crisplib-stc89-ds3231-stop/pascal.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · Stop · ACK EM BASIC",
+      "de": "CrispLib STC89 MCP3008 ADC · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008-stop/ack-basic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · Stop · CrispBASIC",
+      "de": "CrispLib STC89 MCP3008 ADC · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008-stop/crispbasic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-stop-logo",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · Stop · CrispLogo",
+      "de": "CrispLib STC89 MCP3008 ADC · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008-stop/logo.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-stop-cowgol",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · Stop · Cowgol",
+      "de": "CrispLib STC89 MCP3008 ADC · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008-stop/cowgol.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-stop-pascal",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · Stop · ACK Pascal",
+      "de": "CrispLib STC89 MCP3008 ADC · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008-stop/pascal.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bh1750-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · Stop · ACK EM BASIC",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750-stop/ack-basic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bh1750-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · Stop · CrispBASIC",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750-stop/crispbasic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bh1750-stop-logo",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · Stop · CrispLogo",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750-stop/logo.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bh1750-stop-cowgol",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · Stop · Cowgol",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750-stop/cowgol.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bh1750-stop-pascal",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · Stop · ACK Pascal",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750-stop/pascal.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-as5600-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · Stop · ACK EM BASIC",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600-stop/ack-basic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-as5600-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · Stop · CrispBASIC",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600-stop/crispbasic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-as5600-stop-logo",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · Stop · CrispLogo",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600-stop/logo.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-as5600-stop-cowgol",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · Stop · Cowgol",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600-stop/cowgol.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-as5600-stop-pascal",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · Stop · ACK Pascal",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600-stop/pascal.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · Stop · ACK EM BASIC",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306-stop/ack-basic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · Stop · CrispBASIC",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306-stop/crispbasic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-stop-logo",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · Stop · CrispLogo",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306-stop/logo.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-stop-cowgol",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · Stop · Cowgol",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306-stop/cowgol.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-stop-pascal",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · Stop · ACK Pascal",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306-stop/pascal.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "kind": "circuit",
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bmp280-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · Stop · ACK EM BASIC",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · Stopp · ACK EM BASIC"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280-stop/ack-basic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bmp280-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · Stop · CrispBASIC",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · Stopp · CrispBASIC"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280-stop/crispbasic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bmp280-stop-logo",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · Stop · CrispLogo",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · Stopp · CrispLogo"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280-stop/logo.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bmp280-stop-cowgol",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · Stop · Cowgol",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · Stopp · Cowgol"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280-stop/cowgol.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-bmp280-stop-pascal",
+    "title": {
+      "en": "CrispLib STC89 BMP280 pressure and temperature · Stop · ACK Pascal",
+      "de": "CrispLib STC89 BMP280 Druck und Temperatur · Stopp · ACK Pascal"
+    },
+    "category": "sensing",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-bmp280/circuit.json",
+      "rom": "crisplib-stc89-bmp280-stop/pascal.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-servo-stop-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 RC servo · Stop · ACK EM BASIC",
+      "de": "CrispLib STC89 RC-Servo · Stopp · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo-stop/ack-basic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-servo-stop-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 RC servo · Stop · CrispBASIC",
+      "de": "CrispLib STC89 RC-Servo · Stopp · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo-stop/crispbasic.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-servo-stop-logo",
+    "title": {
+      "en": "CrispLib STC89 RC servo · Stop · CrispLogo",
+      "de": "CrispLib STC89 RC-Servo · Stopp · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo-stop/logo.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-servo-stop-cowgol",
+    "title": {
+      "en": "CrispLib STC89 RC servo · Stop · Cowgol",
+      "de": "CrispLib STC89 RC-Servo · Stopp · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo-stop/cowgol.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
+  },
+  {
+    "id": "crisplib-stc89-servo-stop-pascal",
+    "title": {
+      "en": "CrispLib STC89 RC servo · Stop · ACK Pascal",
+      "de": "CrispLib STC89 RC-Servo · Stopp · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stc89-servo/circuit.json",
+      "rom": "crisplib-stc89-servo-stop/pascal.ihx",
+      "intro": "crisplib-stc89-peripheral-stop/intro.md",
+      "introDE": "crisplib-stc89-peripheral-stop/intro.de.md"
+    },
+    "restartCircuitOnStart": true
   }
 ]

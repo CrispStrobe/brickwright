@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {createRequire, registerHooks} from 'node:module';
-import {pathToFileURL} from 'node:url';
-import {readFile} from 'node:fs/promises';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {mkdir, mkdtemp, readFile, rm, symlink} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, sep} from 'node:path';
 import {BoardImpl} from 'bw-board/board.js';
 import {registerAllDevices} from 'bw-board/register-all.js';
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
@@ -25,10 +27,11 @@ const servo = part === 'servo';
 const avr = ['uno', 'nano'].includes(platform);
 const stm32Kind = {stm32f030: 'stm32f0', stm32g030: 'stm32g0'}[platform];
 const microbit = platform === 'microbit';
-const prefix = avr ? 'avr' : microbit ? 'microbit-v2' : platform === 'stm32f030' ? 'stm32' : platform;
-assert.ok((avr || microbit || stm32Kind || ['pico', 'pico2'].includes(platform)) && (i2cMarker || spi || servo) &&
+const stc89 = platform === 'stc89c52rc';
+const prefix = avr ? 'avr' : stc89 ? 'stc89' : microbit ? 'microbit-v2' : platform === 'stm32f030' ? 'stm32' : platform;
+assert.ok((avr || microbit || stc89 || stm32Kind || ['pico', 'pico2'].includes(platform)) && (i2cMarker || spi || servo) &&
     ['ack-basic', 'ack-pascal', 'crispbasic', 'cowgol', 'logo'].includes(language),
-    'Usage: node scripts/verify-crisplib-native-stop.mjs uno|nano|pico|pico2|stm32f030|stm32g030|microbit DEVICE LANGUAGE');
+    'Usage: node scripts/verify-crisplib-native-stop.mjs uno|nano|pico|pico2|stm32f030|stm32g030|microbit|stc89c52rc DEVICE LANGUAGE');
 const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
 const catalog = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
 const suffix = !avr && language === 'ack-pascal' ? 'pascal' : language;
@@ -67,28 +70,30 @@ if (platform === 'pico') {
     )});
 }
 const restartCircuitOnStart = entry.restartCircuitOnStart;
-const targetKind = stm32Kind || (avr ? 'avr8js' : platform === 'pico' ? 'rp2040js' : 'labwired');
+const targetKind = stm32Kind || (stc89 ? 'emulator' : avr ? 'avr8js' : platform === 'pico' ? 'rp2040js' : 'labwired');
 const bootMedia = platform === 'pico' ? {
     kind: targetKind, slot: 'flash', bytes: image, wiredRp2040Board: board, restartCircuitOnStart
 } : undefined;
 const runner = createDebugRunner({vm: {runtime}, targetKind, bootMedia});
 if (!bootMedia) runner.setFirmware({
-    name: entry.files.rom, ...(avr ? {text: image.toString('utf8')} : {bytes: image}),
-    device: avr ? 'atmega328p' : platform, wiredBoard: board, restartCircuitOnStart
+    name: entry.files.rom, ...(avr || stc89 ? {text: image.toString('utf8')} : {bytes: image}),
+    device: avr ? 'atmega328p' : platform, wiredBoard: board, restartCircuitOnStart,
+    ...(stc89 && {fCpu: 22_118_400})
 });
 
 const trace = [];
 const pulses = [];
-const i2cPins = avr ? ['A5', 'A4'] : stm32Kind ? ['PA0', 'PA1'] : microbit ? ['P0', 'P1'] : ['GP5', 'GP4'];
+const i2cPins = stc89 ? ['P1.6', 'P1.7'] : avr ? ['A5', 'A4'] : stm32Kind ? ['PA0', 'PA1'] : microbit ? ['P0', 'P1'] : ['GP5', 'GP4'];
 const spiPins = avr ? {clk: 'D13', din: 'D11', dout: 'D12', csb: 'D9'} :
-    stm32Kind ? {clk: 'PA2', din: 'PA3', dout: 'PA4', csb: 'PA6'} :
+    stc89 ? {clk: 'P1.2', din: 'P1.3', dout: 'P1.4', csb: 'P1.6'} :
+        stm32Kind ? {clk: 'PA2', din: 'PA3', dout: 'PA4', csb: 'PA6'} :
         microbit ? {clk: 'P13', din: 'P15', dout: 'P14', csb: 'P16'} :
         {clk: 'GP18', din: 'GP19', dout: 'GP16', csb: 'GP20'};
-const servoPin = avr ? 'D9' : stm32Kind ? 'PA3' : microbit ? 'P8' : 'GP9';
+const servoPin = stc89 ? 'P1.0' : avr ? 'D9' : stm32Kind ? 'PA3' : microbit ? 'P8' : 'GP9';
 const makeAdcTrace = () => recordSpi(pin => board.readPin(spiPins[pin]), 'csb');
 let adc = spi ? makeAdcTrace() : null;
 const line = i2cMarker ? i2cPins[0] : spi ? spiPins.csb : servoPin;
-const pinName = pin => pin.split('.').at(-1).toUpperCase();
+const pinName = pin => pin.toUpperCase().match(stc89 ? /P[0-5]\.[0-7]$/ : /[^.]+$/)?.[0];
 const observe = ({type, detail}) => {
     if (type !== 'pin') return;
     const time = Number(board.getTime()) / 1000;
@@ -118,7 +123,17 @@ function cycles() {
     if (spi) return adc.frames.filter(frame => octets(frame.bits).join() === '1,128,0').length;
     return pulses.filter(pulse => pulse.high).length;
 }
+let wasmRoot;
 try {
+    if (stc89) {
+        // The browser build copies the pinned core into its static assets.
+        wasmRoot = await mkdtemp(join(tmpdir(), 'crisplib-stc89-stop-'));
+        const staticDir = join(wasmRoot, 'static');
+        await mkdir(staticDir);
+        const wasm = new URL('../overlay/scratch-gui/src/lib/emu8051/emu8051.wasm', import.meta.url);
+        await symlink(fileURLToPath(wasm), join(staticDir, 'emu8051.wasm'));
+        globalThis.document.baseURI = pathToFileURL(wasmRoot + sep).href;
+    }
     await runner.start();
     assert.equal(runner.state().phase, 'running', runner.state().message);
     assert.equal(runtime.bwRunBoard, board);
@@ -187,4 +202,5 @@ try {
 } finally {
     board.offChange(observe);
     runner.destroy();
+    if (wasmRoot) await rm(wasmRoot, {recursive: true, force: true});
 }
