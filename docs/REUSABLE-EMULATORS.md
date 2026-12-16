@@ -336,6 +336,12 @@ scheduler uses elapsed frame time and offers 0.5×, 1×, 2× and 4× pacing
 with a bounded amount of guest work per display frame.
 [Portable player speed control](https://github.com/CrispStrobe/bw-board/blob/e97123019fd49e2bcd73cadb2618bec779f22f40/packages/pc-emulator/README.md#browser-player)
 
+Version 0.22 fixes a missed breakpoint in the opt-in 386 WASM backend
+when a batch returns to the address where execution resumed. The functional
+Worker uses the interpreter directly for 16-bit guest code. The browser
+player keeps the interpreter default and supports ATA master export.
+[Portable 386 execution notes](https://github.com/CrispStrobe/bw-board/blob/61dc7fd493ee0bc261ccaeb5d9f3bb176ebb28c5/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
