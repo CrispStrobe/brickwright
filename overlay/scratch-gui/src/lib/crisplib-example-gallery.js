@@ -115,7 +115,12 @@ export function resolveCrispLibGalleryChoice (example, options = {}) {
     if (!variant.availableDevices.includes(device)) return {
         error: `This Circuit example has no ${variant.label} route for ${device}.`
     };
-    const selected = variant.nativeByDevice?.[device] || variant.circuitExample;
+    const native = variant.nativeByDevice?.[device];
+    if (!options.requireWired && native?.id === 'crisplib-avr-servo-crispbasic' &&
+        variant.codeExample?.machines.includes(device)) {
+        return {example, options: {...options, device, bench: undefined, variant: variant.id}};
+    }
+    const selected = native || variant.circuitExample;
     if (selected) {
         // Resolve the bench from the selected entry for either the authored
         // Pseudocode program or the selected native firmware.

@@ -43,9 +43,10 @@ const circuitOwner = (board, signal, owner) => new Promise((resolve, reject) => 
     window.dispatchEvent(new CustomEvent('bw-circuit-clock-owner', {detail: {board, signal, owner,
         ready: () => finish(resolve), reject: error => finish(reject, error)}}));
 });
+const matchesCircuit = (board, config) => [...config.drives, ...config.servos, ...config.sensors]
+    .every(({partId}) => board.parts?.some(part => part.id === partId));
 async function circuitReady(runtime, signal, config) {
-    const expected = [...config.drives, ...config.servos, ...config.sensors].map(item => item.partId);
-    const ready = () => runtime.circuitBoard && expected.every(id => runtime.circuitBoard.parts?.some(part => part.id === id));
+    const ready = () => runtime.circuitBoard && matchesCircuit(runtime.circuitBoard, config);
     if (signal.aborted) throw stoppedError();
     if (ready()) return runtime.circuitBoard;
     return new Promise((resolve, reject) => {
@@ -179,6 +180,11 @@ export function installCircuitCadBridge(vm) {
         const activeDesign = globalThis.__bwCad?.editor?.session?.state?.document?.id;
         if (!config?.enabled || config.cadDocumentId !== activeDesign) {
             if (config?.enabled) recordDiagnostic('cad', 'green flag bypassed coupling', {reason: 'different-design'});
+            return originalFlag.apply(this, args);
+        }
+        if (runtime.circuitBoard && !matchesCircuit(runtime.circuitBoard, config)) {
+            if (pending || session) shutdown();
+            recordDiagnostic('cad', 'green flag bypassed coupling', {reason: 'different-circuit'});
             return originalFlag.apply(this, args);
         }
         recordDiagnostic('cad', 'green flag starting coupling');
