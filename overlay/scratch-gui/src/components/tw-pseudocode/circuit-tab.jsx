@@ -1145,14 +1145,14 @@ class CircuitTab extends React.Component {
         const {vm} = this.props;
         const {stc, circuitData, machineBooted} = this.state;
         const coupling = vm?.runtime?.cadCircuitSimulation;
-        if (this._coupledBoard || ['preparing', 'compiling', 'running'].includes(coupling?.state().phase)) return;
+        if (['preparing', 'compiling', 'running'].includes(coupling?.state().phase)) return;
         const device = vm?.runtime?.bwDeviceId || stc?.device;
         const programBench = circuitData?.catalogProgramDevice &&
             circuitData.catalogProgramDevice === normalizeDeviceId(device);
-        if (vm && !window.dispatchEvent(new CustomEvent('bw-run-active-code', {
+        if (vm && !this._coupledBoard && !window.dispatchEvent(new CustomEvent('bw-run-active-code', {
             cancelable: true, detail: {editor: 'circuit'}
         }))) return;
-        if (!vm || machineBooted || (circuitData?.fileOnly && !programBench) ||
+        if (!vm || this._coupledBoard || machineBooted || (circuitData?.fileOnly && !programBench) ||
             !stcDrives(stc) || device === 'microbit' || device === 'calliopemini') {
             this.handleProjectStart();
             return;
