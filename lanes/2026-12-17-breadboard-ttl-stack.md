@@ -80,3 +80,9 @@ stack, music workstation and Z80 text terminal, with absent art, absent
 seating and unsupported-behavior failure categories, plus byte comparison
 against the editor's vendored parts when available. All P0 parts rows
 (PART-01 through PART-04) are now complete.
+
+
+Partial UI-04 progress: `bw-board` MC6845 `videoFrame()` now reports
+`fontMissing` whenever the fallback glyph table is in use, and
+`bw-circuit-ui` `VdpScreen` shows a visible "FONT ROM MISSING" badge for that
+frame (`test/vdp-keyboard.html?missingfont` regression).
