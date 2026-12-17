@@ -98,6 +98,20 @@ for (const machine of CIRCUIT_BASIC_DEVICES) {
                         assert.match(result.text, /Current mA:\s*-125/);
                         assert.match(result.text, /Bus power mW:\s*-600/);
                     }
+                    if (bench === 'as5600') {
+                        assert.match(result.text, /Magnet present:\s*1/);
+                        assert.match(result.text, /Angle from software zero in tenths:\s*1800/);
+                    }
+                    if (bench === 'bmp280') {
+                        assert.match(result.text, /Temperature in tenths of a degree C:\s*-125/);
+                        assert.match(result.text, /Pressure in tenths of a hPa:\s*9876/);
+                    }
+                    if (bench === 'tcs34725') assert.match(result.text, /Blue thousands:\s*65\s+Blue remainder:\s*535/);
+                    if (bench === 'veml7700') assert.match(result.text, /Ambient light lux:\s*2688/);
+                    if (bench === 'mpu6050') {
+                        assert.match(result.text, /Y acceleration mg:\s*-500/);
+                        assert.match(result.text, /X gyro in tenths of a degree per second:\s*-200/);
+                    }
                     assert.equal(board.powered, false);
                     assert.ok(board.getPinStates().every(pin => pin.mode === 'input'));
                 } finally {

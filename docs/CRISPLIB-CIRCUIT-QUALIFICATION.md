@@ -17,6 +17,19 @@ runs, set `CRISPLIB_CHECK_MEASUREMENTS=1` with
 `scripts/verify-crisplib-stc89-measurements.mjs` for the native STC89
 check.
 
+## Angle, motion, color and environmental readings
+
+The second measurement batch covers AS5600, BMP280, MPU6050, TCS34725
+and VEML7700. The editable lessons exercise angle with a software zero,
+signed temperature and motion, full 16-bit color counts, and nominal
+lux. The BMP280 fixture's legacy code of 2750 includes a 4000-count
+offset and the converted result is −12.5 °C.
+
+Use the same opt-in measurement suite for these parts on hosted Uno and
+Pico. The STC89 replay command accepts the five device IDs to build and
+run only this batch. The fixed-point conversions use the default ranges
+configured by the sensor initializers.
+
 ## Named peripheral APIs
 
 The 20 editable peripheral suites use named calls in the five Circuit
