@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 export const TILE_LOCATION = 'tile location';
-const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location'};
+export const SPRITE_REFERENCE = 'sprite reference';
+const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location',
+    [SPRITE_REFERENCE]: 'struct arcade_sprite_ref'};
 
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums) {
     const kinds = ts.SyntaxKind;
@@ -81,7 +83,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             const condition = requireType(node.condition, expression(node.condition, scope), 'boolean');
             const yes = expression(node.whenTrue, scope);
             const no = requireType(node.whenFalse, expression(node.whenFalse, scope), yes.type);
-            if (yes.type === TILE_LOCATION) refuse(node, 'Use number or boolean values in an Arcade conditional expression.');
+            if (yes.type === TILE_LOCATION || yes.type === SPRITE_REFERENCE) refuse(node, 'Use number or boolean values in an Arcade conditional expression.');
             return {type: yes.type, code: `((${condition}) ? (${yes.code}) : (${no}))`};
         }
         if (ts.isBinaryExpression(node)) {
@@ -107,6 +109,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                     const present = `(${(left.isNull ? right : left).code}).valid`;
                     return {type: 'boolean', code: equality.get(op) === '==' ? `!${present}` : present};
                 }
+                if (left.type === SPRITE_REFERENCE) refuse(node, 'Compare Arcade Sprite parameters only with null.');
                 return {type: 'boolean', code: orderedPair(([a, b]) => `((${a}) ${equality.get(op)} (${b}))`)};
             }
             if (logical.has(op)) {
@@ -149,11 +152,13 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return declare(statement.declarationList, scope);
     }
 
-    function parameter (node, scope) {
+    function parameter (node, scope, enumName = null) {
         if (!ts.isIdentifier(node.name) || node.dotDotDotToken || node.questionToken || node.initializer || node.modifiers) {
-            refuse(node, 'Use a required number, boolean or tiles.Location parameter.');
+            refuse(node, 'Use a required number, boolean, tiles.Location or Sprite parameter.');
         }
-        const value = {...binding(node.name, scope), type: declaredType(node.type, node), mutable: true};
+        const type = node.type?.getText(file) === 'Sprite' ? SPRITE_REFERENCE :
+            enumName && numericEnums.has(enumName) ? 'number' : declaredType(node.type, node);
+        const value = {...binding(node.name, scope), type, mutable: true};
         scope.set(value.name, value);
         return value;
     }

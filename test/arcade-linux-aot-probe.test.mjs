@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
-import {lowerArcadeProbe} from '../scripts/probes/arcade-linux-aot/lower.mjs';
+import {lowerArcadeProbe, lowerArcadeProbeResult} from '../scripts/probes/arcade-linux-aot/lower.mjs';
 import {ARCADE_TILEMAPS_SPEC, readArcadeProbeProject} from '../scripts/probes/arcade-linux-aot/project.mjs';
 import {encodeAnimationJres} from '../overlay/scratch-gui/src/lib/bw-makecode/animation-jres.js';
 
@@ -191,6 +191,43 @@ for (const [label, before, after, diagnostic] of [
             error => /^edited\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
     });
 }
+
+
+test('namespaced Arcade procedures use lexical helpers, typed Sprite references and exported enum members', () => {
+    const source = `
+namespace Motion {
+    export enum Axis { X, Y }
+    function privateMove(actor: Sprite, axis: Axis) {
+        if (actor !== null && axis === Axis.X) actor.x += 3
+    }
+    export function move(actor: Sprite, axis: Axis) {
+        privateMove(actor, axis)
+    }
+}
+const player = sprites.create(img\`5\`, SpriteKind.Player)
+Motion.move(player, Motion.Axis.X)
+`;
+    const c = lowerArcadeProbe(source, 'namespace.ts');
+    assert.match(c, /void arcade_procedure_0\(struct arcade_sprite_ref value_0, int32_t value_1\)/);
+    assert.match(c, /game_move\(game_resolve_sprite\(value_0, __FILE__, __LINE__\), 3, 0\);/);
+    assert.match(c, /arcade_procedure_1\(game_capture_sprite\(0\), 0\);/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Motion.move(player', 'Motion.privateMove(player')),
+        /Call a private Arcade procedure only inside its namespace/);
+    assert.throws(() => lowerArcadeProbe(source.replace('privateMove(actor, axis)', 'move(actor, axis)')),
+        /Arcade procedures cannot call themselves directly or through another procedure/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Motion.move(player', 'Motion.move(42')),
+        /Pass a named Arcade Sprite to this procedure/);
+});
+
+test('Arcade entry-point detection excludes extension declarations and keeps executable helpers and events', () => {
+    const extension = 'namespace Tutorial { export function paint() { scene.setBackgroundColor(12) } }';
+    const layout = {'pxt.json': JSON.stringify({files: ['helpers.ts', 'main.ts']}), 'helpers.ts': extension};
+    assert.equal(lowerArcadeProbeResult('', 'main.ts', layout).hasEntryPoint, false);
+    assert.equal(lowerArcadeProbeResult('Tutorial.paint()', 'main.ts', layout).hasEntryPoint, true);
+    assert.equal(lowerArcadeProbeResult('controller.A.onEvent(ControllerButtonEvent.Pressed, () => { Tutorial.paint() })',
+        'main.ts', layout).hasEntryPoint, true);
+    assert.equal(lowerArcadeProbeResult('', 'main.ts', {...layout, 'helpers.ts': extension + '\nTutorial.paint()'}).hasEntryPoint, true);
+});
 
 test('nested Arcade procedures emit callees before callers and reject an indirect cycle', () => {
     const source = `

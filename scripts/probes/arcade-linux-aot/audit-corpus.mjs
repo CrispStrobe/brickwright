@@ -5,7 +5,7 @@ import {mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join, relative, resolve, sep} from 'node:path';
 import {buildArcadeProbe, compileArcadeProbeHost} from './build.mjs';
-import {lowerArcadeProbe} from './lower.mjs';
+import {lowerArcadeProbeResult} from './lower.mjs';
 import {readArcadeProbeInput, verifyArcadeProbeCompanions} from './project.mjs';
 
 const [manifestPath, outputPath, ...flags] = process.argv.slice(2);
@@ -40,9 +40,6 @@ async function readEntry (name) {
     return readFile(path);
 }
 
-// Score IDs identify persisted records. They do not make a program executable.
-const programBody = c => c.replace(/^const char arcade_score_id\[65\] = "[a-f0-9]{64}";\n\n/m, '');
-const emptyProgram = programBody(lowerArcadeProbe(''));
 async function nativeRun (source, row, archiveFiles, preparedHost) {
     let files;
     const manifestName = row.file + '/pxt.json';
@@ -66,7 +63,7 @@ async function nativeRun (source, row, archiveFiles, preparedHost) {
         }
     }
     try {
-        if (programBody(lowerArcadeProbe(source, name, files)) === emptyProgram) return {stage: 'empty-program'};
+        if (!lowerArcadeProbeResult(source, name, files).hasEntryPoint) return {stage: 'empty-program'};
     } catch (error) {
         return {stage: 'lowering', diagnostic: error.message};
     }
