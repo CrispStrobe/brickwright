@@ -8,6 +8,7 @@ import {extname, resolve, sep} from 'node:path';
 import {chromium} from 'playwright';
 import {openRobotLabTab, tool} from './lib/sim-lab-toolbar-gate.mjs';
 import {openSimLabExamples} from './lib/sim-lab-open-examples.mjs';
+import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 
 const root = resolve(process.env.BW_ACCEPTANCE_BUILD || 'packages/scratch-gui/build');
 const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html',
@@ -47,6 +48,24 @@ async function robotReady (page, file) {
     }, file || null);
 }
 
+async function gesture (page, label, value) {
+    await page.getByTestId('bw-settings-menu-trigger').click();
+    const setting = page.getByLabel(label, {exact: true});
+    if (!await setting.isVisible()) await page.getByText('3D navigation', {exact: true}).click();
+    await setting.selectOption(value);
+}
+
+async function secondaryDrag (page, canvas) {
+    const box = await canvas.boundingBox();
+    const x = box.x + box.width * 0.35;
+    const y = box.y + box.height * 0.35;
+    await page.mouse.move(x, y);
+    await page.mouse.down({button: 'right'});
+    await page.mouse.move(x + 24, y + 15, {steps: 3});
+    await page.mouse.up({button: 'right'});
+    await frames(page);
+}
+
 async function camera (page) {
     await openRobotLabTab(page);
     await robotReady(page);
@@ -65,6 +84,15 @@ async function camera (page) {
             clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, cancelable: true});
         await frames(page);
         assert.ok((await cameraOf(page, build)).distance < panned.distance);
+        await gesture(page, 'Secondary-button drag', 'pan');
+        const beforeDrag = await cameraOf(page, build);
+        await secondaryDrag(page, canvas);
+        const afterDrag = await cameraOf(page, build);
+        assert.ok(changed(beforeDrag.target, afterDrag.target));
+        assert.ok(!changed(offset(beforeDrag), offset(afterDrag)));
+        await gesture(page, 'Secondary-button drag', 'orbit');
+        await secondaryDrag(page, canvas);
+        assert.ok(changed(offset(afterDrag), offset(await cameraOf(page, build))));
     }
     await page.getByRole('tab', {name: 'CAD', exact: true}).click();
     await page.waitForFunction(() => window.__bwCad?.editor);
@@ -75,6 +103,10 @@ async function camera (page) {
     await canvas.dispatchEvent('wheel', {deltaX: 32, deltaY: 15, cancelable: true});
     await frames(page);
     assert.ok(!before.equals(await canvas.screenshot()), 'a two-finger slide moves the CAD viewport');
+    await gesture(page, 'Secondary-button drag', 'pan');
+    const beforeDrag = await canvas.screenshot();
+    await secondaryDrag(page, canvas);
+    assert.ok(!beforeDrag.equals(await canvas.screenshot()), 'secondary drag pans CAD after changing the setting');
 }
 
 async function servo (page) {
@@ -111,13 +143,38 @@ async function electron (page) {
     await card.locator('[data-variant-id="electron-intro-basic-ii-standalone-en"]').click();
     await page.locator('[data-bw-stage-dock="controller"]').waitFor();
     assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'basic-ii');
-    await page.getByTestId('bw-code-actions-trigger').click();
+    await openCodeActions(page);
     await page.getByTestId('bw-open-circuit-debugger-menu').click();
     const debuggerPane = page.locator('[data-debugger-solo-pane]');
     const outline = debuggerPane.getByTestId('bw-code-outline-toggle');
     await outline.click();
     await debuggerPane.getByTestId('bw-code-outline').waitFor();
     assert.equal(await page.locator('.cm-editor').getByTestId('bw-code-language-tools').count(), 0);
+}
+
+async function electronLive (page) {
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await selectCodeLanguage(page, 'basic');
+    await page.getByTestId('bw-basic-profile').selectOption('electron6502');
+    const editor = page.locator('.cm-content');
+    await editor.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText('10 MODE 0\n20 PRINT "CONTROLLER SCREEN"\n30 GOTO 30');
+    await openCodeActions(page);
+    await page.getByTestId('bw-open-circuit-debugger-menu').click();
+    await page.locator('[data-debugger-solo-pane]').getByTestId('bw-6502-live').click();
+    const screen = page.getByTestId('bw-screen-face-electron').getByTestId('bw-screen-face-canvas');
+    await screen.waitFor();
+    await screen.evaluate(canvas => new Promise((resolve, reject) => {
+        let frames = 0;
+        const paint = () => {
+            const {data} = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+            if (data.some((value, i) => value > 0 && i % 4 !== 3)) resolve();
+            else if (++frames > 240) reject(new Error('Electron controller received no visible pixels'));
+            else requestAnimationFrame(paint);
+        };
+        requestAnimationFrame(paint);
+    }));
 }
 
 async function relatedRobot (page) {
@@ -139,7 +196,8 @@ async function relatedRobot (page) {
 try {
     browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
         args: ['--disable-dev-shm-usage', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader']});
-    const cases = {camera, servo, electron, relatedRobot};
+    const cases = {camera, servo, electron, electronLive, relatedRobot};
+    const failures = [];
     for (const [name, run] of Object.entries(cases)) {
         if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
         const page = await browser.newPage({locale: 'en-US', viewport: {width: 1560, height: 900}, serviceWorkers: 'block'});
@@ -156,12 +214,13 @@ try {
             assert.deepEqual(errors, []);
             console.log(`PASS ${name}`);
         } catch (error) {
-            if (errors.length) console.error(errors);
-            throw error;
+            console.error(`FAIL ${name}`, error, errors);
+            failures.push(name);
         } finally {
             await page.close();
         }
     }
+    assert.deepEqual(failures, [], 'Browser acceptance failures');
 } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));
