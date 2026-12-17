@@ -419,10 +419,14 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
                 record('i2c-transfer', {pins, address, output: Object.freeze(output), readCount,
                     result: Array.isArray(data) ? Object.freeze(data) : data});
             } else if (kind === 'spi') {
-                if (pins > 0xfffffff || header > 256) fail('invalid-level', 'Expected a two- or three-byte SPI frame');
-                const clk = pin(pins >>> 21), mosi = pin((pins >>> 14) & 127);
-                const cs = pin((pins >>> 7) & 127), miso = (pins & 127) === 127 ? null : pin(pins & 127);
-                const output = header === 256 ? [first, second] : [first, second, header];
+                // MISO equal to SCK is reserved for a write-only paired matrix frame.
+                const clock = pins >>> 21, receive = pins & 127;
+                const pairWrite = receive === clock && header >= 1 && header <= 15;
+                if (pins > 0xfffffff || header > 256) fail('invalid-level', 'Invalid SPI frame');
+                const clk = pin(clock), mosi = pin((pins >>> 14) & 127);
+                const cs = pin((pins >>> 7) & 127), miso = pairWrite || receive === 127 ? null : pin(receive);
+                const output = pairWrite ? [header, second, header, first] :
+                    (header === 256 ? [first, second] : [first, second, header]);
                 const pads = miso ? [clk, mosi, miso, cs] : [clk, mosi, cs];
                 data = await runSerial('pushpull', pads, io => transferSpi(io, clk, mosi, miso, cs, output));
                 record('spi-transfer', {pins, output: Object.freeze(output), result: Object.freeze(data)});

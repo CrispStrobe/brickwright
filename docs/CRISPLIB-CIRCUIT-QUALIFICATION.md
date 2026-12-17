@@ -2201,3 +2201,57 @@ done
 [5 V I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md) ·
 [SPI and I²C wiring and APIs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md) ·
 [Sensor snapshot APIs and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#use-the-examples)
+
+## Two MAX7219 matrices on Uno and Nano
+
+The two board-specific schematics originated in [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814).
+The five reproducible firmware images and editable Code examples supersede
+the original prebuilt examples on the qualification branch.
+
+Open **Circuit → Examples** and search for **Two MAX7219 matrices**.
+Choose **Arduino Uno** or **Arduino Nano**, then choose ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol, or ACK Pascal. In Sim mode, the first
+panel shows one pixel in its last row at intensity 4. The second panel
+shows two pixels in its first row and one in its last row at intensity 2.
+
+D11 feeds DIN on the first chip. Connect that chip's DOUT to the second
+chip's DIN. Both chips receive D13 on CLK and D10 on LOAD. The MAX7219
+shifts DOUT on CLK's falling edge so the next chip can sample it on the
+rising edge. Both chips latch their register words on LOAD's rising edge.
+[MAX7219 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX7219-MAX7221.pdf)
+
+All five gallery images now build from the [CrispLib sources and recipes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-spi-device-cards.md#two-max7219-matrices).
+Two independent builds reproduced each HEX file byte-for-byte. The wired
+replay checks both panels on each of ten Uno/Nano language routes. Ten
+more runs with DOUT disconnected check that the near panel keeps its pixels
+and the far panel stays in shutdown. The program reports `BUS OK`, or
+`BUS-OK` in CrispLogo, in both wiring states because the bus has no readback.
+
+The Code library opens editable source for all five languages and prepares
+the matching Circuit. The browser test compiled or interpreted all 40
+combinations using the wired GPIO provider across Uno, Nano, Mega, Pico,
+ESP8266, micro:bit, STM32F030, and STC89C52RC. It checked the independent
+pixel masks and brightness settings on both panels, as well as GPIO release.
+The existing five single-panel examples passed the same browser regression.
+Both Uno and Nano CrispBASIC firmware exports also rebuilt from edited
+library source and displayed the edited mask on the far panel.
+All checks used simulation.
+
+```sh
+node scripts/verify-crisplib-avr-max7219-chain.mjs
+node --test --test-name-pattern='drives two MAX7219|exercises max7219 through' scripts/verify-crisplib-circuit.mjs
+```
+
+The five gallery images use CrispLib `d1c840e` with the following
+compiler revisions and Intel HEX hashes. The Code examples and the native
+gallery were tested using bw-board `85696a9f` and bw-circuit-ui `a8e641fc`.
+
+| Language | Compiler revision | HEX SHA-256 |
+| --- | --- | --- |
+| ACK EM BASIC | `9d377c85` | `0154876bb3e3f2f1cfc57fcc925d75e600004fa88a1ba60258f917842b65404c` |
+| CrispBASIC | `73240a94` | `976b5061bdf86711c81ede4a8b72fc4e2d069a0462ede033ac46d8bfb05f7af0` |
+| CrispLogo | `a99d4520` | `90804eb813aa305107bd38ce4bebe31f81d4c005400e79c3807446383ac2b8ab` |
+| Cowgol | `c73d0ef5` | `cd10c4a77b9fb79674f34925319a49e9140ce98aaa3f17de86cd0ffbd1a94ab7` |
+| ACK Pascal | `9d377c85` | `1fe59be2d8a19809805601a1388335381f51b9b7a991213f222ae3bb520caa0d` |
+
+[Engine change and timing tests](https://github.com/CrispStrobe/bw-board/pull/892)

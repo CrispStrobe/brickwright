@@ -1263,6 +1263,41 @@
     }
   },
   "circuits": {
+    "crisplib-avr-max7219-chain-ack-basic": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
+    "crisplib-avr-max7219-chain-cowgol": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
+    "crisplib-avr-max7219-chain-crispbasic": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
+    "crisplib-avr-max7219-chain-logo": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
+    "crisplib-avr-max7219-chain-pascal": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
     "01-blink": {
       "source": "01-blink/circuit.stc12c5a60s2.json",
       "input": "0b462272e66fea05b2242481fe96ceebd31c8971cde84643cd5742bb5d5621be",

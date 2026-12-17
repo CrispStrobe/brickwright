@@ -82,6 +82,7 @@ before(async () => {
         assetDirectories: [
             ...['ack-circuit', 'ack-wasm-cpm', 'ack-em22', 'code-examples'].map(directory =>
                 [`/workbench/static/${directory}/`, resolve(gui, 'static', directory)]),
+            ['/workbench/examples/', resolve(gui, 'native-examples')],
             ['/workbench/static/cowgol-wasm/', resolve(gui, 'src/lib/cowgol-wasm/dist')]
         ]});
     await new Promise((done, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', done); });
@@ -117,6 +118,22 @@ after(async () => {
         }
     }
 });
+
+for (const language of languages) {
+    for (const board of crispLibCircuitAvailability('max7219-chain').targets) {
+        test(`${language} drives two MAX7219 panels from editable source on ${board}`, {timeout: 90000}, async () => {
+            const result = await page.evaluate(([lang, device]) =>
+                window.bench.runBench(lang, 'max7219-chain', false, null, device), [language, board]);
+            assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+            assert.match(result.text, /CIRCUIT[- ]OK/);
+            assert.deepEqual(result.matrixPair, [
+                {digits: [0, 0, 0, 0, 0, 0, 0, 2], intensity: 4, shutdown: false},
+                {digits: [65, 0, 0, 0, 0, 0, 0, 1], intensity: 2, shutdown: false}
+            ]);
+            assert.equal(result.released, true);
+        });
+    }
+}
 
 for (const language of languages) {
     test(`${language} makes both LED states visible in the PWM gallery example`, {timeout: 90000}, async () => {
