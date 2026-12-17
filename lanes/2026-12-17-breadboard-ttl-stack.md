@@ -72,3 +72,11 @@ buffer, 74HC374 output latch and the 9-terminal keyboard module), maps ACIA
 and rejects reversed buffer/latch bit order or a missing second buffer enable.
 The `ps2` sidecar note and diagram now explicitly identify the parallel
 keyboard interface rather than a raw PS/2 socket.
+
+
+`bw-parts` PART-01 is now recorded in `docs/BREADBOARD-WORKING-SET.md` and
+gated by `test/breadboard-working-set.js`: 22 required kinds across the TTL
+stack, music workstation and Z80 text terminal, with absent art, absent
+seating and unsupported-behavior failure categories, plus byte comparison
+against the editor's vendored parts when available. All P0 parts rows
+(PART-01 through PART-04) are now complete.
