@@ -783,6 +783,39 @@ node scripts/probes/arcade-linux-aot/verify-project-inputs.mjs /tmp/arcade-proje
 
 The audit, comparison and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-project-input-qualification/` on the VPS.
 
+### Cycle 112 after Arcade Timers
+
+Linux Arcade accepts Arcade Timers v1.1.0 at commit
+`f378fb8b9b7fadb4ad1a38ca91ada5f9b4efdf4c`. It schedules `timer.after`
+and `timer.background` independently of the caller. `timer.debounce`
+replaces a pending callback for the same literal key. `timer.throttle`
+runs its callback synchronously and suppresses calls with the same literal
+key until the delay expires. Timer bodies use the existing callback subset
+and global state. Throttle bodies must complete without waiting.
+
+Literal and named backdrop images can reach 160 × 160 pixels. The
+renderer keeps their original pixels and clips them at the viewport edge.
+Five replays matched 98 sampled RGB frames against pinned MakeCode.
+They cover callback order, cancellation and nested scheduling, delays
+under a dialog, and backdrop clipping. Existing speech and tile-handler
+replays matched another 118 frames. All 212
+probe tests and 4 vendoring checks passed.
+
+The full corpus finished with **308 headless smoke passes out of 1,199**.
+All 307 prior passes kept their sampled RGB hashes.
+Of 18 projects that declare this Timers version, 7
+now reach source lowering and 11 still require other
+packages. The 160 × 160 Timers case now reaches a scroller call. Pinned MakeCode
+also reports an undeclared scroller in that archived manifest.
+Pinned MakeCode also compiled the new smoke pass,
+`adriens/MakeCodeOPTGame`, which uses a backdrop taller than the display.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-timers.mjs /tmp/arcade-timers
+```
+
+The audit, comparison and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-timers-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -801,13 +834,19 @@ The audit, comparison and replay receipts are at `/mnt/storage/brickwright-corpo
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Arcade Timers.** Start with `github:microsoft/arcade-timers#v1.1.0`.
-  Its specification appears in 18 refused manifests and is the sole
-  unsupported dependency in seven. Trace the version's timer callbacks and
-  cancellation into the existing native scheduler. Compare callback order
-  and elapsed time against pinned MakeCode across pauses and scene changes.
-  Re-audit all 18 manifests and record the next blocker where another
-  dependency or language feature is required.
+- **Timers cohort source blockers.** Classify the seven projects that now
+  reach lowering by their first unsupported construct. The preceding
+  corpus audit identifies function declarations as the first refused
+  namespace member in 40 projects. Use
+  `EugeneRedwing8/arcade-sprite-basics` to scope exported namespace
+  procedures taking sprite arguments, including assignment through the
+  parameter and calls to exported procedures. The archived Sprite Basics
+  project already compiles in pinned MakeCode. Qualify order and mutation
+  with native and MakeCode replays. The archived `gooebrone/gyattlover9999`
+  project needs a manifest correction for its undeclared `scroller`. Keep
+  that archive verdict until a corrected manifest qualifies independently.
+  Re-audit the affected manifests and
+  record the next source blocker or a smoke pass.
 - **Legacy resource galleries.** Six projects were refused at a declared
   `.jres` file outside the existing `.g.jres` convention. Resolve an archived
   gallery and its matching authored helper in pinned PXT. Compare resource
