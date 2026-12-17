@@ -469,6 +469,11 @@ operator selects Reset. Reset proceeds after the write finishes or after
 the operator explicitly allows discarding it. Committed writes survive Reset.
 [Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/9297cbd4b6d3aaab10be61652c2efff7311f079a/packages/pc-emulator/README.md#browser-player)
 
+Version 0.36.8 focuses the guest display when entering full screen.
+Shift+Esc returns focus to the full-screen toggle. A normal mouse click
+preserves the position used to calculate the next movement packet.
+[Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/02282840c92c542537aa20c10d4c3fb58919062d/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
