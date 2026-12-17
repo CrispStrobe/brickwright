@@ -879,6 +879,41 @@ The audit and replay receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-scalar-procedure-qualification/`
 on the VPS.
 
+### Cycle 112 after namespace state
+
+The native compiler supports private and exported numeric and Boolean
+namespace variables. Initializers execute in source order. Private
+values belong to their own namespace declaration, while exports are
+shared across reopened declarations. State preserves `undefined`
+separately from zero and false. Read a value after checking or assigning
+it. Prefix and postfix updates preserve their result and left-to-right
+evaluation inside expressions.
+
+Three focused replays matched 69 sampled MakeCode frames. They
+cover lazy kind allocation, split namespace visibility, declaration
+order, and Boolean reset and increment behavior. The scalar and
+namespace procedure regressions matched another 74 frames.
+All 219 tests passed.
+
+The audit revisited 30 archived snapshots and changed 27 verdicts. There are 26
+lowering refusals, 2 empty programs and
+2 project refusals in that cohort.
+Conway's and Inventory now pass the namespace counter declarations. The
+next Conway's blocker is its function-valued state. Inventory next needs
+an inferred scalar result for its custom-kind factory.
+`greglamb/mkc-arcade-dev-template` declares only a literal debug flag
+and has an empty main program.
+
+The full corpus has **308 headless smoke passes out of 1,199**.
+All 308 continuing passes kept their
+previous sampled RGB hashes.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-namespace-state.mjs /tmp/arcade-namespace-state
+```
+
+The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-namespace-state-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -897,16 +932,18 @@ on the VPS.
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Namespace state.** Use `jwunderl/arcade-conways` and
-  `darzu/arcade-inventory` as fixtures for private numeric namespace
-  state. Their next blockers are uninitialized counters followed by
-  `=== undefined`. Preserve the supported declaration order and the
-  privacy of each reopened namespace block. Track an explicit
-  uninitialized state for declarations without an initializer and
-  compare lazy initialization, reassignment, and postfix increment
-  against pinned MakeCode. For `riknoll/arcade-platformer`, record its
-  object-typed state as the separate next blocker. Re-audit the
-  three archived manifests and compare the full corpus.
+- **Inferred scalar results.** Use `darzu/arcade-inventory` as a
+  fixture for an unannotated procedure that returns `nextKind++` and is
+  invoked from a namespace initializer. Infer compatible scalar results
+  before emitting callers and distinguish a function with no result
+  from an unsupported result type. Preserve declaration order and
+  signed integer checks. Compare at least one initializer and one later
+  call against pinned MakeCode, then re-audit the Inventory snapshot.
+- **Namespace handler state.** Use `jwunderl/arcade-conways` to trace
+  assignment of a callback into its private state slot and later
+  invocation at a generation update. Validate arity and argument types
+  at every assignment and call. Compare first registration, replacement,
+  and callback order against pinned MakeCode before re-auditing Conway's.
 - **Legacy resource galleries.** Six projects were refused at a declared
   `.jres` file outside the existing `.g.jres` convention. Resolve an archived
   gallery and its matching authored helper in pinned PXT. Compare resource
