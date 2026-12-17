@@ -793,6 +793,9 @@ jobs:
   build-web:
     if: github.event_name != 'workflow_dispatch' || (inputs.ios_audit_preflight_only != true && inputs.ios_audit_interface_only != true && inputs.ios_audit_interface_diagnostic != true && inputs.ios_audit_interface_manual_only != true && inputs.ios_audit_interface_inventory_only != true && inputs.ios_audit_directory_only != true)
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -803,6 +806,7 @@ jobs:
       - name: Build web bundle (vendor + integrate + webpack)
         env:
           BW_RELEASE_CRISPBASIC: 1
+          BW_BOARD_CI_TOKEN: ${{ github.token }}
           BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
           BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}
           BW_CRISPBASIC_ESP8266_ENDPOINT: ${{ vars.BW_CRISPBASIC_ESP8266_ENDPOINT }}
