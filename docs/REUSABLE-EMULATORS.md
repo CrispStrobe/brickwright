@@ -331,6 +331,112 @@ starts the replacement Worker. The current guest returns to its prior
 run or pause state.
 [Boot cancellation usage](https://github.com/CrispStrobe/bw-board/blob/6fbc0250a4b8d52dcad7facbe33f8d73627a45a2/packages/pc-emulator/README.md#browser-player)
 
+Version 0.21 adds a **Speed** selector to the 386 browser player. The
+scheduler uses elapsed frame time and offers 0.5×, 1×, 2× and 4× pacing
+with a bounded amount of guest work per display frame.
+[Portable player speed control](https://github.com/CrispStrobe/bw-board/blob/e97123019fd49e2bcd73cadb2618bec779f22f40/packages/pc-emulator/README.md#browser-player)
+
+Version 0.22 fixes a missed breakpoint in the opt-in 386 WASM backend
+when a batch returns to the address where execution resumed. The functional
+Worker uses the interpreter directly for 16-bit guest code. The browser
+player keeps the interpreter default and supports ATA master export.
+[Portable 386 execution notes](https://github.com/CrispStrobe/bw-board/blob/61dc7fd493ee0bc261ccaeb5d9f3bb176ebb28c5/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.23 adds **Execution → WASM blocks (experimental)** to the 386
+player's boot form. The CLI accepts `--native-blocks`. Both execution
+backends export the ATA master from a paused guest with an idle drive.
+WASM accelerates eligible 32-bit code. The interpreter remains the default.
+[Portable 386 WASM and export usage](https://github.com/CrispStrobe/bw-board/blob/da4e0058a024a069aeecfa9913f4cae11af371a1/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.24 shows actual WASM steps and batches in **Execution statistics**
+below the 386 screen. The CLI's `--report FILE` records the execution mode,
+WASM counters, elapsed simulated time, wall time and ratio to real time.
+[Portable 386 measurements](https://github.com/CrispStrobe/bw-board/blob/726187fc2755c31db993079b88c4e0a7e5256134/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.25 reads plain 386 option ROM, BIOS and extended RAM pages
+directly after resolving aliases. VGA and memory-mapped device reads
+retain their device behavior. The 16-bit VGA-profile register loop ran
+about 20% faster in the local interpreter benchmark.
+[Portable 386 interpreter measurements](https://github.com/CrispStrobe/bw-board/blob/9d84c08608bde8a2b8b6c414523fada0adb13efb/docs/PORTABLE-386-PC-RUNNER.md#interpreter-rom-and-ram-read-throughput)
+
+Version 0.26 invalidates cached WASM decode misses when the guest writes
+to the corresponding code page. CPU stores and native string copies both
+allow replacement instructions to enter WASM on the next visit.
+[Portable 386 code replacement and measurements](https://github.com/CrispStrobe/bw-board/blob/9df4f717f869ee72a7f8e85d4a31f9a9508f1f24/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.27 retries cached WASM decode misses when the guest remaps code
+and clears mapped misses on reset. Simultaneous native starts share the
+machine's WASM RAM. An asset read or compile failure can be retried after
+the asset is repaired.
+[Portable 386 remap and startup behavior](https://github.com/CrispStrobe/bw-board/blob/d0bffd522f7fc0a3274302d9f50350f92b29f59c/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.28 retries a supported WASM load when the interpreter fills its
+data translation or the operand moves to an eligible page. The 386
+interpreter remains responsible for page walks and precise faults.
+[Portable 386 data-page retry and measurements](https://github.com/CrispStrobe/bw-board/blob/e2e2d5ffd6edf012d5043b690e38d48b431c6fd7/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.29 extends a previously shortened 386 WASM block when its
+trailing read becomes eligible and preceding instructions preserve the
+address registers. Refreshing a block keeps other entries in a full cache.
+[Portable 386 block recovery and measurements](https://github.com/CrispStrobe/bw-board/blob/a68b08cf7a10588383130c011a4d246d9bf6276e/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.30 keeps loads in the same 386 WASM block when earlier MOVs
+establish their address registers. The dispatcher selects each RAM page
+from the known MOV values, and WASM checks the address when it executes
+the load.
+[Portable 386 MOV and load benchmarks](https://github.com/CrispStrobe/bw-board/blob/073455c58f7b3f152fb88cdf49317824362a5b78/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.31 also batches loads whose addresses come from scaled LEA or
+immediate ADD. WASM checks each effective address at execution. The
+decoder defers calculations that depend on values read from guest memory.
+[Portable 386 address arithmetic and measurements](https://github.com/CrispStrobe/bw-board/blob/102defbcb1226dbdc37b41b20853c862e556e310/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.32 projects immediate AND, OR, SHL and SHR when selecting RAM
+pages for later loads in a 386 WASM block. The dispatcher verifies the
+actual read address when the block runs.
+[Portable 386 mask and shift batching measurements](https://github.com/CrispStrobe/bw-board/blob/0b38e3ee0a80199617f7f18ca1d99f0bfbb6fc49/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.33 checks a shared RAM read guard once per 386 WASM batch when
+multiple loads use the same linear page and segment. Each load keeps its
+own address and width checks.
+[Portable 386 guard reuse and measurements](https://github.com/CrispStrobe/bw-board/blob/ec0cc63ee25865496af6696e712fa7bfead7b496/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.34 keeps unchanged prepared instructions in the WASM buffer
+between successive 386 batches. The dispatcher still validates code and
+RAM on each batch, and a runner checks that decoded blocks belong to its
+board.
+[Portable 386 instruction residency and measurements](https://github.com/CrispStrobe/bw-board/blob/34b736e6f556f25edb8e2ddec40403e424f8df7d/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.35 keeps the 386 CPU cycle total in JavaScript and adds the
+retired instruction and REP iteration counts from each WASM batch.
+Acceleration stays available past the former 32-bit cycle cutoff.
+[Portable 386 long-running cycle accounting and measurements](https://github.com/CrispStrobe/bw-board/blob/de22e514a6c1a104cfaa6a0fb604bfc62cdd133f/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+
+Version 0.35.1 retains newer PS/2 mouse motion and button events when
+the guest refuses a sample already in flight.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/00ca6c7205f3c9926b3d758b79e11cfacde8a722/packages/pc-emulator/README.md#browser-player)
+
+Version 0.35.2 retries PS/2 pointer packets when the guest's keyboard
+controller queue is temporarily full. A quick click keeps its press
+and release in order.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/7d2a257333872516e78b3c255ba837d5be66e96b/packages/pc-emulator/README.md#browser-player)
+
+Version 0.35.3 keeps serial and mouse input queued when a previously
+scheduled display frame arrives after Pause. After Resume, the next
+frame attempts serial delivery and the mouse release before advancing
+the guest.
+[Portable 386 player pause and resume](https://github.com/CrispStrobe/bw-board/blob/9805b1004950b1e0d5aedbb74eea7cabbb1a9e93/packages/pc-emulator/README.md#browser-player)
+
+Version 0.35.4 splits large pointer movements into ordered PS/2 packets.
+The remaining motion stays ahead of later button events while it fits
+in the bounded input queue.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/07b11a49a8a2ffe9e4158a6b93227bce750cf0c9/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.0 lets guests in PS/2 Remote Mode read accumulated motion
+and current button state with the Read Data command. Pending samples
+survive a checkpoint restore or an 8042 reply queue refusal.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/dfd11e5b7214dd3642d226f962b1f2084e95bbb5/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
