@@ -43,9 +43,13 @@ const pinCount = {
 };
 const packedBus = new Set([20, 21, 31, 36, 37]);
 
+export function crispLibCircuitSupplyMv (device) {
+    return Math.round(boards[device].voltage * 1000);
+}
+
 export function remapCrispLibArguments (device, service, args) {
     if (service === 51) return args.map(pin => pin - 2 + keypadPins[device]);
-    if (service === 52 && args[1] === 5000) return [args[0], Math.round(boards[device].voltage * 1000)];
+    if (service === 52 && args[1] === 5000) return [args[0], crispLibCircuitSupplyMv(device)];
     const map = boards[device].pin;
     const pin = value => map[value] ?? value;
     if (packedBus.has(service))

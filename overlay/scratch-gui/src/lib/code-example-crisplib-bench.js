@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {remapCrispLibArguments} from './code-example-crisplib-board.js';
+import {crispLibCircuitSupplyMv, remapCrispLibArguments} from './code-example-crisplib-board.js';
 import {circuitOperation, namedCircuitOperation} from './circuit-named-operations.js';
 
 // Every frontend runs the same device checks against the same physical nets.
@@ -84,14 +84,14 @@ const suites = [
         [51, [2, 4], -1, 'check'], [51, [2, 6], 10, 'sample'], setup(4, 10), [51, [2, 6], 0, 'check']
     ]},
     {id: 'tmp36', comment: 'TMP36 sensor voltage in millivolts',
-        observe: 'The program prints millivolts. Subtract 500 to get tenths of a degree Celsius.', checks: [
+        observe: 'The program prints temperature in tenths of a degree Celsius.', checks: [
         setup(22, 13, 11, 10, 12), [52, [0, 0], -1, 'check'], [52, [0, 5000], 747, 'sample'],
         setup(4, 10), [52, [0, 5000], 400, 'check']
     ]},
     {id: 'tcs34725', comment: 'TCS34725 color sensor',
         observe: 'Read clear, red, green and blue raw counts from one light sample.', checks: sensorChecks(1, 0x29, [50000, 256, 30219, 65535])},
     {id: 'ina219', comment: 'INA219 shunt and bus voltage',
-        observe: 'The first signed code is the shunt drop in 10 microvolt steps. The next is the raw bus register.', checks: sensorChecks(2, 0x40, [-1250, 9602])},
+        observe: 'This fixture has a 100 milliohm shunt. The program reports voltage, current and power.', checks: sensorChecks(2, 0x40, [-1250, 9602])},
     {id: 'mpu6050', comment: 'MPU6050 motion sample',
         observe: 'The snapshot supplies three acceleration axes, three angular-rate axes and temperature codes.', checks: [
         ...sensorChecks(3, 0x68, [4096, -8192, 16384, 20400, -2620, 6550, 0]),
@@ -183,7 +183,7 @@ const suites = [
         [25, [0, 0], 512, 'sample'], [25, [1, 0], 0, 'sample']
     ]},
     {id: 'bh1750', comment: 'BH1750 ambient light sensor',
-        observe: 'The sample prints the low byte, then the high byte. Low plus 256 times high gives lux.', checks: [
+        observe: 'Add thousands of lux and remaining lux to obtain the complete reading.', checks: [
         [26, [19, 18, 35], -3, 'check'], setup(26, 19, 18, 92), setup(27, 19, 18, 92),
         [28, [0], 64, 'sample'], [28, [1], 156, 'sample'],
         [27, [19, 18, 35], -3, 'check'], [28, [0], -1, 'check']
@@ -273,11 +273,41 @@ const cowgol = {
 // The Designer paints at 10 Hz and averages LED current over 20 ms.
 // Keep the 20 ms waveform in qualification, and give the gallery demo
 // enough time in each phase for the on and off states to be seen.
-const presentationChecks = (bench, checks, verify, repeat) => {
+const presentationChecks = (bench, checks, verify, repeat, device) => {
     if (verify) return checks;
     if (bench === 'pwm') return [setup(1, 13, 1),
         repeat ? setup(6, 13, 25, 800, 1) : setup(6, 13, 25, 3200, 3)];
     if (bench === 'keypad-4x4') return [[51, [2, 6], 10, 'sample'], setup(4, 100)];
+    const referenceMv = crispLibCircuitSupplyMv(device);
+    const namedStep = (name, args, expected = 0, label) => [null, args, expected, label ? 'sample' : undefined, label, name];
+    if (bench === 'mcp4725') {
+        const [scl, sda] = remapCrispLibArguments(device, 18, [19, 18]);
+        return [0.5, 0.75].flatMap(fraction => [
+            namedStep('DacWriteMillivolts', [scl, sda, 97, referenceMv * fraction, referenceMv]),
+            setup(4, 5),
+            namedStep('DacRead', [scl, sda, 97], 4096 * fraction, 'DAC code read back')
+        ]);
+    }
+    if (bench === 'mcp3008') {
+        return [checks[0], namedStep('AdcReadMillivolts', [0, referenceMv], referenceMv / 2, 'ADC input mV')];
+    }
+    if (bench === 'tmp36') {
+        return [checks[0], namedStep('Tmp36Temperature', [0, referenceMv], 247, 'Temperature in tenths of a degree C')];
+    }
+    if (bench === 'bh1750') {
+        return [checks[1], checks[2],
+            namedStep('LightKilolux', [], 40, 'Thousands of lux'),
+            namedStep('LightLuxRemainder', [], 0, 'Remaining lux')
+        ];
+    }
+    if (bench === 'ina219') {
+        return [...checks.slice(1, 3),
+            namedStep('Ina219BusMillivolts', [], 4800, 'Bus voltage mV'),
+            namedStep('Ina219ShuntTenthsMv', [], -125, 'Shunt voltage in tenths of a mV'),
+            namedStep('Ina219CurrentMilliamps', [100], -125, 'Current mA'),
+            namedStep('Ina219PowerMilliwatts', [100], -600, 'Bus power mW')
+        ];
+    }
     return checks;
 };
 
@@ -334,6 +364,35 @@ function describeOperands ({params, values}) {
     return params.map((param, index) => `${param.replaceAll('_', ' ')} = ${values[index]}`).join(', ');
 }
 
+const measurementBenches = new Set(['mcp4725', 'mcp3008', 'tmp36', 'bh1750', 'ina219']);
+
+const signedMeasurements = new Set([
+    'Tmp36Temperature', 'Ina219ShuntTenthsMv', 'Ina219CurrentMilliamps', 'Ina219PowerMilliwatts'
+]);
+
+function measurementOutput (language, name, label) {
+    const signed = signedMeasurements.has(name);
+    switch (language) {
+    case 'ack-basic':
+        return [signed ? 'IF RESULT% = -32768 THEN 9000' : 'IF RESULT% < 0 THEN 9000',
+            `PRINT "${label}: ";RESULT%`];
+    case 'pascal':
+        return [signed ? '  if result = -32768 then goto 900;' : '  if result < 0 then goto 900;',
+            `  writeln('${label}: ', result:1);`];
+    case 'logo':
+        return [`  if ${signed ? ':result < -32767' : ':result < 0'} [print "CIRCUIT-FAILED stop]`,
+            `  print "${label.replaceAll(' ', '-')}`, '  print :result'];
+    case 'cowgol':
+        return [`if measuredValue ${signed ? '== -32768' : '< 0'} then ExitWithError(); end if;`,
+            `print("${label}: ");`,
+            ...(signed ? ['if measuredValue < 0 then print("-"); measuredValue := -measuredValue; end if;'] : []),
+            'print_i16(measuredValue as uint16); print_nl();'];
+    default:
+        return [`IF result% ${signed ? '= -32768' : '< 0'} THEN`, '    PRINT "CIRCUIT FAILED"', '    END',
+            'ENDIF', `PRINT "${label}: ";result%`];
+    }
+}
+
 export function emCircuitBenchSource (language, bench, verify = false, repeat = false, device = 'arduino-uno') {
     if (bench === 'hd44780' && !verify && !repeat) return lcdTextExample(language, device);
     const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
@@ -352,17 +411,32 @@ export function emCircuitBenchSource (language, bench, verify = false, repeat = 
                 lines.push(format.comment('Code 2048 gives half VDD and 3072 gives three quarters. Watch VOUT.'));
             }
         }
-        for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
+        for (const [service, args, expected, mode, label, name] of presentationChecks(bench, checks, verify, repeat, device)) {
             if (mode === 'check' && !verify) continue;
-            const input = [service, ...remapCrispLibArguments(device, service, args), ...Array(4 - args.length).fill(0)];
-            const named = namedCircuitOperation(bench === 'max7219-scroll' ? 'max7219' : bench, service, input.slice(1));
+            const input = name ? null :
+                [service, ...remapCrispLibArguments(device, service, args), ...Array(4 - args.length).fill(0)];
+            const named = name ? circuitOperation(name, args) : namedCircuitOperation(bench === 'max7219-scroll' ? 'max7219' : bench, service, input.slice(1));
             if (!verify && named?.params.length && language !== 'ack-basic' && !described.has(named.name)) {
                 lines.push(format.comment(describeOperands(named)));
                 described.add(named.name);
             }
             if (language === 'pascal') declarations.add(named ? pascalDeclaration(named) :
                 'function clcircuit(service, a, b, c, d: integer): integer; extern;');
-            lines.push(...format.lines(input, expected, mode === 'sample' && (!verify || bench === 'tmp36'), named));
+            const operation = format.lines(input, expected, mode === 'sample' && (!verify || bench === 'tmp36'), named);
+            if (!label) lines.push(...operation);
+            else {
+                if (language === 'cowgol') {
+                    const expression = `Cl${named.name}(${named.values.join(', ')})`;
+                    if (!declarations.has('measurement')) {
+                        lines.push('var measuredValue: int16;');
+                        declarations.add('measurement');
+                    }
+                    lines.push(`measuredValue := ${expression};`);
+                } else {
+                    lines.push(...operation.slice(0, -1));
+                }
+                lines.push(...measurementOutput(language, name, label));
+            }
         }
     }
     if (repeat) lines.push(...stopLoop[language].close);
@@ -454,7 +528,7 @@ ENDPROC
     if (bench === 'mcp4725' && !verify) {
         lines.push('REM SCL is the I2C clock pin and SDA is the data pin',
             'REM address% is the unshifted 7-bit I2C address',
-            'REM code% is the 12-bit DAC setting from 0 to 4095',
+            'REM targetMv% is the requested VOUT in mV; referenceMv% is the DAC supply in mV',
             'REM 2048 gives half the DAC supply voltage and 3072 gives three quarters',
             'REM Read back the code to check the write; observe VOUT on the circuit');
     }
@@ -466,17 +540,17 @@ ENDPROC
     for (const {comment, observe, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${comment}`);
         if (!verify && bench !== 'mcp4725') lines.push(`REM ${observe}`);
-        for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
+        for (const [service, args, expected, mode, label, name] of presentationChecks(bench, checks, verify, repeat, device)) {
             // Invalid raw GPIO raises a BASIC diagnostic. The runtime
             // qualification exercises it independently of the bench lesson.
             if (mode === 'check' && (!verify || service === 3)) continue;
             const values = remapCrispLibArguments(device, service, args);
-            const named = service === 6 && expected < 0 ? null :
+            const named = name ? circuitOperation(name, args) : service === 6 && expected < 0 ? null :
                 namedCircuitOperation(library, service, [...values, ...Array(4 - values.length).fill(0)]);
             const callArgs = named?.values.map((value, index) => {
                 const param = named.params[index];
-                if (verify || !['scl', 'sda', 'address', 'code'].includes(param)) return value;
-                const variable = `${param}%`;
+                if (verify || !['scl', 'sda', 'address', 'code', 'target_mv', 'reference_mv', 'shunt_milliohms'].includes(param)) return value;
+                const variable = `${param.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())}%`;
                 if (argumentValues.get(variable) !== value) {
                     const literal = param === 'address' ? `&${value.toString(16).toUpperCase()}` : value;
                     lines.push(`${variable} = ${literal}`);
@@ -497,13 +571,16 @@ ENDPROC
             }
             lines.push(operation);
             if (!hasResult) continue;
-            if (!verify && bench === 'mcp4725' && mode === 'sample') {
-                lines.push('IF result% < 0 THEN ERROR 100, "DAC read failed"',
-                    'PRINT "DAC code read back: ";result%');
+            if (label) {
+                lines.push(...measurementOutput('basic', name, label));
                 continue;
             }
-            lines.push(mode === 'sample' && (!verify || bench === 'tmp36') ? 'PRINT ;result%' :
-                `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
+            if (!verify && measurementBenches.has(bench)) {
+                lines.push(`IF result% <> ${expected} THEN`, '    PRINT "CIRCUIT FAILED"', '    END', 'ENDIF');
+            } else {
+                lines.push(mode === 'sample' && (!verify || bench === 'tmp36') ? 'PRINT ;result%' :
+                    `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
+            }
         }
     }
     if (repeat && !holdForStop) lines.push('NEXT repeatCount%');
