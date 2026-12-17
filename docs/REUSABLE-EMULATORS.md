@@ -479,6 +479,16 @@ The controls below the display scroll independently when needed.
 Escape exits full screen when focus is on the full-screen toggle.
 [Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/7f1520ef5241373dd1053b2cbbf06edc0ccca537/packages/pc-emulator/README.md#browser-player)
 
+Version 0.36.10 forwards Num Lock, Scroll Lock, keypad digits and keypad
+operators as PC Set 1 scan codes. The guest distinguishes the keypad from
+the dedicated cursor keys.
+[Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/bc556f6959fd17de6a8f6c4b70974e8aab8745f9/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.11 accepts an explicit UTC guest clock at boot in the CLI
+and Worker API. The clock advances with simulated cycles, and Reset returns
+it to the configured start time.
+[Portable 386 clock options](https://github.com/CrispStrobe/bw-board/blob/d016175137a2897f5b8d02989307a3368a1cc45e/packages/pc-emulator/README.md)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions

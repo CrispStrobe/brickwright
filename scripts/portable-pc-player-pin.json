@@ -1,11 +1,11 @@
 {
-  "package": "@crispstrobe/pc-emulator@0.36.9",
-  "commit": "7f1520ef5241373dd1053b2cbbf06edc0ccca537",
+  "package": "@crispstrobe/pc-emulator@0.36.11",
+  "commit": "d016175137a2897f5b8d02989307a3368a1cc45e",
   "files": {
     "LICENSE": "e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d",
     "NOTICE.md": "7faeb57533c07b9a21d2bc18cafdae8332b44648a7061f7d94c203d686d6ae04",
     "player/index.html": "e39cfc80fd20c75290ebb3e6207579e2a45bb0471b86015ae318acf1976d728d",
-    "player/keyboard.js": "fbbe151d066ce6a5728de2d023d517a674d440048d0d18f4aec7a7008994d47d",
+    "player/keyboard.js": "e0897bc0929f92be7e477dcba537003c7eb14e97d51d9711a0ae242914e70319",
     "player/player.js": "190d36df8bd5b7eb33eb4698c9aa78c1717053b0c80d20cbd4e0ed57dffb2a6a",
     "player/pointer.js": "66502184a43049828a19f5f89ccd68026862bdd53ff712b7b2e6d6f235434ed9",
     "player/style.css": "ce1a20cfbbd3995585f1387e0df0f05069ebff65b6392e5205d191df80d0447d",
@@ -39,7 +39,7 @@
     "src/experimental/vga-memory.js": "966109bdc8c55992474175dae31dcff4a6d609a64a0cbf2db7b6976e16ee001a",
     "src/funscii-font.js": "b41f8a2b5dabcf17161898de257e0931bc87a90ed27640994fd922770bc173c6",
     "src/hercules-card.js": "6e3af9bce88edbc609b2f8a07dc464b8a1fb60ce5fd800a4d345dac61367752b",
-    "src/i80386-adapter.js": "1f76b3a46c3b3601ffe56a69e9cafa7bafc319649bb874a7ec557ad8ad2bf6c7",
+    "src/i80386-adapter.js": "a618c1b094cbba4e8ef37a1027dfbccb64d5610d8416eb844ad2e516963e19da",
     "src/i80386-ata-layout.js": "3792e1d33cc55255e7db10c9e03be9b0e595c88c5dc4423650ed8a1f715004ae",
     "src/i80386-blank-floppy.js": "6549b047ee33196c9af193e7a3e0404ab3b6634467e725aa09721f91e24fd2cd",
     "src/i80386-debug.js": "62416b1c328df9bba397448d85c04f97f0e156943af84184c9c0ab40969928ef",
