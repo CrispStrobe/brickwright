@@ -973,6 +973,40 @@ node scripts/probes/arcade-linux-aot/verify-namespace-handlers.mjs /tmp/arcade-n
 
 The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-namespace-handler-qualification/` on the VPS.
 
+### Cycle 112 after read-only Image procedure values
+
+A procedure can accept an `Image` and return a read-only reference to
+a literal or project-gallery image. Image results can be explicit or
+inferred, and callers can choose between references with a conditional.
+The native code can read `width`, `height`, and integer pixels, and can
+use a result for a sprite or a scene backdrop. Each consumer still
+checks its dimension limits. A sprite image update captures the
+receiver before an image argument can change its binding.
+
+These references use immutable program-lifetime storage. Null values,
+image allocation, clone, mutation, and identity comparisons are outside
+this route.
+
+All 210 probe tests passed. A 24-frame MakeCode replay covers helpers
+in a separate source file, a project-gallery asset, conditional image
+results, ordered pixel reads, out-of-bounds reads, and rebinding the
+sprite variable during an image update.
+
+A focused audit re-ran 91 snapshots. Conway's gets through
+`_lifeImage` and now reaches its `boolean[][][]` generation buffers.
+The first blocker in 23 other snapshots is now a declaration
+initialized with `null`, including multiple Falling Duck versions.
+
+The full corpus has **308 headless smoke passes out of 1,199**.
+All continuing passes retained their sampled RGB hashes. First blocker
+diagnostics changed for 58 snapshots, including 27 wording updates.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-image-procedures.mjs /tmp/arcade-image-procedures
+```
+
+The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-image-procedure-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -998,16 +1032,21 @@ The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-li
   and ordering of sprite references returned from a procedure, and check
   callbacks that capture those references before supporting timed pickup.
   Re-audit Inventory and record any remaining arithmetic or timer gaps.
-- **Image arguments and results.** Use `jwunderl/arcade-conways` to
-  qualify `_lifeImage(img: Image)` and pass its result through the existing
-  image consumers. Determine which consumers can preserve reference
-  identity with the current native image representation. Compare a
-  literal, a project-gallery image, a conditional choice, and a call
-  across files against pinned MakeCode. Where mutation or copying is
-  admitted, compare alias and clone behavior. Verify unsupported
-  ownership or mutation paths at the source diagnostic. Re-audit
-  Conway's and record its next blocker before extending the route to
-  optional image parameters or pixel operations.
+- **Nullable and mutable images.** Start with the `Image = null`
+  declarations in the Falling Duck snapshots and
+  `jwunderl/arcade-github-pages-messages`. Qualify guarded reads and
+  assignment into an empty slot. Then trace the live users of
+  `image.create`, `clone`, `fill`, and `setPixel`. Define ownership
+  for images held by variables and the renderer, and compare aliasing,
+  copying, out-of-bounds writes, and repeated replacement against PXT.
+  Re-audit the affected snapshots after each increment.
+- **Boolean generation buffers.** Use `jwunderl/arcade-conways` to
+  qualify `buffers = [[], []]` and indexed column and row initialization.
+  Preserve the aliases created by indexing the two generation buffers,
+  the order of writes through those aliases, and the distinction between
+  missing entries and false. Compare at least two generation swaps and a
+  reset against PXT, including a callback that writes the active buffer.
+  Re-audit Conway's and record the next blocker.
 - **Legacy resource galleries.** Six projects were refused at a declared
   `.jres` file outside the existing `.g.jres` convention. Resolve an archived
   gallery and its matching authored helper in pinned PXT. Compare resource
