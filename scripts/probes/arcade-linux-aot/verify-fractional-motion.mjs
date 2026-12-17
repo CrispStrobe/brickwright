@@ -62,4 +62,4 @@ controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
 })
 `, 37, {4: '+a', 5: '-a', 14: '+b', 15: '-b'});
 
-await writeFile(join(output, 'receipt.json'), JSON.stringify({motion, projectiles}, null, 2) + '\\n');
+await writeFile(join(output, 'receipt.json'), JSON.stringify({motion, projectiles}, null, 2) + '\n');

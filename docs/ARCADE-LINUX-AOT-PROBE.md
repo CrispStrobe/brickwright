@@ -1125,6 +1125,27 @@ The full corpus comparison, focused audit and headless receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-packed-images-scope-qualification/`
 on the VPS.
 
+### Cycle 112 after fractional motion and projectile launches
+
+The full audit increased from 315 to **316 native smoke passes out of
+1,199**. Every continuing pass retained all six sampled RGB hashes.
+`harui2019/SCP173sDailyClear` now uses fractional absolute distance
+checks and compiles in pinned MakeCode. Its original project matched 25
+frames, including sprite positions, under the recorded input schedule.
+All 220 probe tests passed. The new motion and projectile replays matched
+78 frames, and the existing velocity and projectile replays matched 13
+more. Both existing fixtures also produced SAMD51 UF2 images.
+
+`thrashman2015/blocky-boss-battle` now lowers the motion calculation and
+projectile launch. It reaches the fractional angle passed into
+`shootBulletFromSprite`. `jakoblexis/2dshooter` now reaches the dissolve
+ending effect. Pinned MakeCode rejects the static `Sprite.setVelocity`
+call in `3Y215/anikkaraine` with a type error.
+
+The audit and replay receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-fractional-motion-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -1165,6 +1186,33 @@ on the VPS.
   Cover storage captured by a callback and report invalid lengths at the
   authored location. Re-audit the original source and record whether
   `LightSource` classes or a graphics API are the next blocker.
+- **Dissolve on the ending screen.** Use `jakoblexis/2dshooter` and
+  `game.over(false, effects.dissolve)`. Trace the pinned effect's pixel
+  selection, timing and completion in the modal ending scene. Compare
+  the first effect frame, several seeded intermediate frames and final
+  score screen against PXT. Check that restart and ordinary ending
+  effects still work, then re-audit the original snapshot.
+- **Fractional procedure arguments and results.** Use
+  `thrashman2015/blocky-boss-battle` and the angle passed from
+  `enemyShootAimingPlayer` to `shootBulletFromSprite`. Track real numeric
+  values across call sites, nested calls and returned values while
+  retaining the checked integer path for integer-only procedures.
+  Compare mixed integer and fractional invocations, caller argument order,
+  a local parameter mutation, and the resulting aimed projectile against
+  pinned PXT. Re-audit the original archive after matching the replay.
+- **Sprite reference equality.** Use `lithawk007/fighting-game` and its
+  `attacker == player1` damage branch. Compare a typed Sprite parameter
+  with fixed and managed sprite bindings using object identity across
+  aliases, destruction and pool slot reuse. Retain the null comparisons.
+  Replay a successful attack and a miss with both players before
+  re-auditing the original snapshot.
+- **Fractional tile location inputs.** Trace `tiles.getTileLocation` and
+  its consumers in pinned PXT before changing the coordinate contract.
+  Use `joe-mills/makecode-summoner` where the column comes from
+  `summoner.x`. Compare positive and negative fractional inputs, tile
+  location readback, image queries and placement at nonintegral columns.
+  Preserve integer indexing and out-of-map behavior. Re-audit the archive
+  after the explicit parity checks.
 - **Parameter names shared with procedures.** Use the archived Python
   measurement converter where `text(choice, value)` shadows a top-level
   `value()` function. Apply lexical lookup to both Python-normalized and
@@ -1899,8 +1947,8 @@ outside the map edge, and manual camera repositioning after a map swap.
 
 ## Computed sprite coordinates
 
-Use integer expressions with `sprite.setPosition(x, y)`, or change one axis
-with `=`, `+=` or `-=`. Positions are in world coordinates and may be
+Pass integer or fractional values to `sprite.setPosition(x, y)`. Change one
+axis with `=`, `+=` or `-=`. Positions are in world coordinates and may be
 outside the viewport. An axis assignment preserves the other axis, including
 its fractional position after an image resize. `sprite.width` and
 `sprite.height` read the current image dimensions.
