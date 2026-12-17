@@ -61,6 +61,8 @@ jobs:
   # Build the web bundle once (it is identical across OSes) and share it, so the
   # per-platform Tauri jobs don't each rebuild scratch-gui (and hit its OOM 3×).
   build-web:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -72,6 +74,7 @@ jobs:
       - name: Build web bundle (vendor + integrate + webpack)
         # The webpack step OOMs marginally at times — retry once before failing.
         env:
+          GH_TOKEN: ${{ github.token }}
           BW_RELEASE_CRISPBASIC: 1
           BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
           BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}

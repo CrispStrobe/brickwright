@@ -783,6 +783,8 @@ jobs:
           retention-days: 7
 
   build-web:
+    permissions:
+      contents: read
     if: github.event_name != 'workflow_dispatch' || (inputs.ios_audit_preflight_only != true && inputs.ios_audit_interface_only != true && inputs.ios_audit_interface_diagnostic != true && inputs.ios_audit_interface_manual_only != true && inputs.ios_audit_interface_inventory_only != true && inputs.ios_audit_directory_only != true)
     runs-on: ubuntu-latest
     steps:
@@ -794,6 +796,7 @@ jobs:
         run: bash scripts/setup-crispbasic-emsdk.sh "$RUNNER_TEMP/crispbasic-emsdk" >> "$GITHUB_ENV"
       - name: Build web bundle (vendor + integrate + webpack)
         env:
+          GH_TOKEN: ${{ github.token }}
           BW_RELEASE_CRISPBASIC: 1
           BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
           BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}
