@@ -134,12 +134,18 @@ test('the wired catalog callback resolves targets with its own actions-module im
     }
 });
 
-test('the shown Code tab requests CodeMirror alongside the importer', () => {
+test('the shown Code tab paints its textarea before it requests CodeMirror (P21)', () => {
     const lazy = readFileSync(new URL('../overlay/scratch-gui/src/containers/lazy-pseudocode-importer.jsx',
         import.meta.url), 'utf8');
-    assert.match(lazy, /import\(\/\* webpackChunkName: "bw-codemirror" \*\/ '\.\.\/lib\/codemirror-editor\.jsx'\)/);
-    assert.match(lazy, /if \(this\.props\.isVisible && !previousProps\.isVisible\) preloadCodeEditor\(\);/);
+    assert.doesNotMatch(lazy, /webpackChunkName: "bw-codemirror"/,
+        'activating Code must not evaluate CodeMirror ahead of the importer');
     assert.match(importer, /import\(\/\* webpackChunkName: "bw-codemirror" \*\/ '\.\.\/\.\.\/lib\/codemirror-editor\.jsx'\)/);
+    assert.match(importer, /codeEditorReady: false/);
+    assert.match(importer, /\{this\.state\.revealed && this\.state\.codeEditorReady \? \(/);
+    const reveal = importer.slice(importer.indexOf('    _reveal () {'), importer.indexOf('    static getDerivedStateFromProps'));
+    assert.match(reveal, /this\.scheduleCodeEditor\(\);/);
+    assert.match(reveal, /requestAnimationFrame\(\(\) => setTimeout\(whenIdle, CODE_EDITOR_SETTLE_MS\)\)/,
+        'CodeMirror is requested only after the textarea has painted');
 });
 
 test('the debug runner loads other CPU families\' source machines only with their own boot', () => {

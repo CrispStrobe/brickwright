@@ -35,7 +35,7 @@ if (sdkPath) {
         'provider/basic-string.h': 'bindings/ack/basic-string.h'
     };
     for (const header of ['circuit_devices', 'gpio', 'circuit_gadgets', 'pcf8574', 'hd44780', 'circuit', 'i2c_peripherals',
-        'i2c_sensors', 'spi_peripherals', 'l293d_circuit', 'circuit_api', 'ssd1306_canvas']) {
+        'i2c_sensors', 'spi_peripherals', 'circuit_measurements', 'l293d_circuit', 'circuit_api', 'ssd1306_canvas']) {
         providerPaths[`provider/include/crisp/${header}.h`] = `include/crisp/${header}.h`;
     }
     const provider = Object.fromEntries(await Promise.all(Object.entries(providerPaths).sort()
@@ -73,6 +73,7 @@ if (sdkPath) {
         .filter(file => file.isFile() && /\.[chs]$/.test(file.name)).map(file => `${dir}/${file.name}`).sort();
     const common = await readFiles([
         'LICENSE', 'bindings/circuit/basic-native.json', 'bindings/basic/circuit-arguments.h',
+        'tools/prepare-circuit-logo.py',
         ...await sourcesIn('include/crisp'),
         ...['gpio.c', 'l293d_circuit.c', 'circuit_api.c', 'circuit_text.c', 'circuit_devices.c', 'i2c_gpio.c',
             'hd44780.c', 'pcf8574.c', 'i2c_peripherals.c', 'i2c_sensors.c', 'spi_peripherals.c',

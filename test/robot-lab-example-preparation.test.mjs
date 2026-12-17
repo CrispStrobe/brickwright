@@ -64,9 +64,10 @@ test('a Robot Lab model-plus-program open can be retried after its sprite change
     const loadExample = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
     const blocksStart = source.indexOf('    async loadBlocksExample (');
     const loadBlocksExample = source.slice(blocksStart, source.indexOf('\n    spikeLoaded', blocksStart));
-    const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${loadExample}, ${loadBlocksExample}});`)(
+    const methods = new Function('fetch', 'modelKey', 'window', 'CustomEvent',
+        `return ({${method}, ${galleryMethod}, ${loadExample}, ${loadBlocksExample}});`)(
         async path => ({ok: true, text: async () => path.endsWith('.ldr') ? 'model text' : '{"extensions":["legonxt"],"blocks":{"flag":{"opcode":"event_whenflagclicked"}}}'}),
-        entry => entry.file);
+        entry => entry.file, {dispatchEvent: event => event.detail.onComplete({ok: true})}, CustomEvent);
     const {p, events} = make();
     p.lib.MODELS[0].example = 'example.blocks.json';
     p.lib.vmBlocksOf = blocks => blocks;
@@ -86,6 +87,7 @@ test('a Robot Lab model-plus-program open can be retried after its sprite change
             })
         },
         shareBlocksToTarget: async (_blocks, target) => { events.push(target); },
+        toJSON: () => '{}',
         emitWorkspaceUpdate () {}
     };
     p.props.vm = vm;
@@ -2673,4 +2675,35 @@ test('bringing up a different VM retires its previous challenge setup and result
     assert.equal(pane.challengeRun, null);
     assert.equal(pane.state.challenge, null);
     assert.equal(pane.state.challengeResult, null);
+});
+
+test('opening a Blocks lesson waits for Code to accept the imported project', async () => {
+    const effects = [];
+    let acknowledge;
+    const dispatched = gate();
+    const snapshot = '{"targets":[]}';
+    const start = paneMethod('async loadExample (', '\n    /**', {CustomEvent, window: {
+        dispatchEvent: event => {
+            assert.equal(event.type, 'bw-load-pseudocode');
+            assert.equal(event.detail.lang, 'blocks');
+            assert.equal(event.detail.code, snapshot);
+            acknowledge = event.detail.onComplete;
+            dispatched.resolve();
+        }
+    }});
+    const entry = {file: 'lesson.ldr', example: 'lesson.blocks.json'};
+    const target = {};
+    const pane = {props: {vm: {editingTarget: target, toJSON: () => snapshot}}, state: {},
+        text: {exampleGoal: {}}, rcxHub: () => null, btProfile: () => null, radioHub: () => null,
+        setState (change, done) { applyState.call(this, change); done?.(); },
+        shippedModel: () => entry, withIntro: text => text,
+        loadBlocksExample: async () => { effects.push('blocks imported'); return true; }};
+    const opening = start.call(pane, {syncCode: true, preparedProgram: {code: '{}', target},
+        onReady: () => effects.push('ready')});
+    await dispatched.promise;
+    assert.deepEqual(effects, ['blocks imported']);
+    assert.equal(pane.state.programLoading, true);
+    acknowledge({ok: true});
+    assert.equal(await opening, true);
+    assert.deepEqual(effects, ['blocks imported', 'ready']);
 });

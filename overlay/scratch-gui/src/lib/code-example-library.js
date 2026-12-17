@@ -41,10 +41,26 @@ import boards from './code-example-board-gaps.js';
 import runtimes from './code-example-runtime-gaps.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
-import {isDrawingOnlyExample, normalizeDeviceId, resolveExampleBench} from './example-bench.js';
+import {circuitGalleryExample, isDrawingOnlyExample, normalizeDeviceId, resolveExampleBench} from './example-bench.js';
 import {resolveCodeTarget} from './code-source-document-record.js';
 import {pythonCodeProfiles} from './python-code-profiles.js';
+import {crispLibFirmwareEdition} from './crisplib-example-gallery.js';
 import {isCrispBasicConsoleRunProfile} from './crispbasic-compiler.js';
+
+export function describeCircuitFirmware (example) {
+    if (!example.files?.circuit || example.files.program) return example;
+    const edition = crispLibFirmwareEdition(example);
+    if (!edition) return example;
+    return {...example, groupId: `crisplib-${edition.family}`, groupTitle: edition.title,
+        firmwareLanguage: edition.language, firmwareLabel: edition.label};
+}
+
+/** The boards come from admitted example targets, including the authored bench. */
+export function codeExampleBoardChoices (variants) {
+    if (!variants.every(example => !example.sourceLocale && codeExampleSurfaces(example).includes('circuit'))) return [];
+    return [...new Set(variants.flatMap(example => example.files?.rom && !example.files?.program ?
+        circuitGalleryExample(example)?.targets || [] : codeExampleMachines(example)))];
+}
 
 const stringList = value => Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
 
@@ -139,6 +155,7 @@ export const codeExampleLanguages = example => codeExampleLanguagesForMachine(ex
 
 export function codeExampleLanguagesForMachine (example, machine) {
     const {language} = example;
+    if (example.firmwareLanguage) return [example.firmwareLanguage];
     if (!language) return example.files?.program && !isDrawingOnlyExample(example) ? ['pseudocode'] : [];
     const alternate = {python: 'micropython', micropython: 'python'}[language];
     if (!alternate) return [language];
@@ -162,7 +179,7 @@ export function matchesCodeExampleScope (example, {machine, language, tags = [],
         (riscvCompiler && example.riscvCompiler && example.riscvCompiler !== riscvCompiler) ||
         (runProfile && example.runProfile !== runProfile &&
             (example.runProfile || isCrispBasicConsoleRunProfile(runProfile)))) return false;
-    const requestedLanguage = includeBasicDialects && language === 'basic' && example.language === 'ack-basic' ?
+    const requestedLanguage = includeBasicDialects && language === 'basic' && (example.language || example.firmwareLanguage) === 'ack-basic' ?
         'ack-basic' : language;
     if (requestedLanguage && !codeExampleLanguagesForMachine(example, machine).includes(requestedLanguage)) return false;
 
@@ -189,14 +206,14 @@ export function codeExampleVariantKey (example) {
         stringList(example.routes).sort(), codeExampleSurfaces(example).sort(), example.files?.program, example.files?.circuit, example.files?.controller]);
 }
 
-export function groupCodeExamples (examples, getTitle) {
+export function groupCodeExamples (examples, getTitle, getGroupTitle = getTitle) {
     const groups = new Map();
     const seen = new Map();
     for (const example of examples) {
         const title = getTitle(example);
         const key = example.groupId || title.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
         if (!groups.has(key)) {
-            groups.set(key, {key, title, variants: []});
+            groups.set(key, {key, title: getGroupTitle(example), variants: []});
             seen.set(key, new Map());
         }
         const identity = example.key || example.id ? codeExampleVariantKey(example) : example;

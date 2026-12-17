@@ -292,6 +292,39 @@ test('A computing ACK guest reaches its instruction limit and releases the Circu
         {elapsedMs: 0, powered: false, released: true});
 });
 
+if (process.env.CRISPLIB_CHECK_MEASUREMENTS) {
+    const measurementLessons = {
+        mcp4725: [/DAC code read back:?\s*2048/, /DAC code read back:?\s*3072/],
+        mcp3008: [/ADC input mV:?\s*(2500|1650)/],
+        tmp36: [/Temperature in tenths of a degree C:?\s*(247|251)/],
+        bh1750: [/Thousands of lux:?\s*40/, /Remaining lux:?\s*0/],
+        ina219: [/Bus voltage mV:?\s*4800/, /Shunt voltage in tenths of a mV:?\s*-125/,
+            /Current mA:?\s*-125/, /Bus power mW:?\s*-600/]
+    };
+    for (const language of languages) {
+        for (const board of ['arduino-uno', 'pico']) {
+            for (const [bench, patterns] of Object.entries(measurementLessons)) {
+                test(`${language} reads ${bench} in physical units on ${board}`, {timeout: 150000}, async () => {
+                    const result = await page.evaluate(([lang, id, device]) =>
+                        window.bench.runBench(lang, id, false, null, device, null, 120000), [language, bench, board]);
+                    assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+                    assert.match(result.text, /CIRCUIT[- ]OK/);
+                    const output = language === 'logo' ? result.text.replace(/([a-z])-(?=[a-z])/gi, '$1 ') : result.text;
+                    for (const pattern of patterns) assert.match(output, pattern);
+                    if (bench === 'mcp4725') {
+                        const reference = board === 'pico' ? 3.3 : 5;
+                        const outputs = result.dacReadings.slice(-2).map(row => row[1]);
+                        assert.equal(outputs.length, 2);
+                        assert.ok(Math.abs(outputs[0] - reference / 2) < 0.01, JSON.stringify(outputs));
+                        assert.ok(Math.abs(outputs[1] - reference * 0.75) < 0.01, JSON.stringify(outputs));
+                    }
+                    assert.equal(result.released, true);
+                });
+            }
+        }
+    }
+}
+
 if (process.env.CRISPLIB_CHECK_EXAMPLE_SOURCE) {
     const cards = new Map(crispLibCircuitExamples().map(card => [card.id, card]));
     for (const language of languages) {
@@ -320,10 +353,10 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
     // Each number is the quick start's last printed value on the authored Uno fixture.
     const expectedConsole = {
         gpio: 0, pwm: 0, motor: 0, pcf8574: 254, hd44780: 0, ds3231: 0,
-        mcp4725: 2048, at24c02: 91, max7219: 0, mcp3008: 512, bh1750: 156,
+        mcp4725: 2048, at24c02: 91, max7219: 0, mcp3008: 2500, bh1750: 156,
         as5600: 32, ssd1306: 0, bmp280: 9876, servo: 0, tcs34725: 195,
-        ina219: 251, mpu6050: 16, veml7700: 156, sgp30: 38,
-        '74hc595': 0, '74hc165': 165, 'seven-segment': 0, 'keypad-4x4': 10, tmp36: 747
+        ina219: 4800, mpu6050: 16, veml7700: 156, sgp30: 38,
+        '74hc595': 0, '74hc165': 165, 'seven-segment': 0, 'keypad-4x4': 10, tmp36: 247
     };
     const fence = String.fromCharCode(96).repeat(3);
     for (const language of languages) {

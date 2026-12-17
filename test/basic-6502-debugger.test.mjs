@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import * as screenSession from '../overlay/scratch-gui/src/lib/screen-session.js';
 import * as nativeDialog from '../overlay/scratch-gui/src/lib/native-dialog.js';
 import * as live from '../overlay/scratch-gui/src/lib/basic-electron-live.js';
 import * as video from '../overlay/scratch-gui/src/lib/basic-electron-video.js';
@@ -24,7 +25,8 @@ const module = {exports: {}};
 new Function('require', 'module', 'exports', code)(
     name => name === '../../lib/basic-electron-video.js' ? video :
         name === '../../lib/basic-electron-live.js' ? live :
-            name === '../../lib/native-dialog.js' ? nativeDialog : gui(name), module, module.exports);
+            name === '../../lib/screen-session.js' ? screenSession :
+                name === '../../lib/native-dialog.js' ? nativeDialog : gui(name), module, module.exports);
 const Panel = module.exports.default;
 const text = node => typeof node === 'string' ? node : node.children.map(text).join('');
 

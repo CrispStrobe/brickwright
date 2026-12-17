@@ -49,9 +49,10 @@ export const VIEW_DIRECTIONS = {
  * middle button orbits too, the right button pans, the wheel zooms toward the
  * pointer. `MOUSE` is three's enum (passed in, so this module needs no three).
  */
-export const configureOrbitControls = (controls, MOUSE, preset = 'brickwright') => {
+export const configureOrbitControls = (controls, MOUSE, preset = 'brickwright', secondaryDrag) => {
     controls.mouseButtons = MOUSE_PRESETS[preset] === 'studio' ? {LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.ROTATE} :
         {LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.ROTATE, RIGHT: MOUSE.PAN};
+    if (secondaryDrag) controls.mouseButtons.RIGHT = secondaryDrag === 'pan' ? MOUSE.PAN : MOUSE.ROTATE;
     controls.zoomToCursor = true;
     controls.screenSpacePanning = true;
     controls.enableDamping = false;

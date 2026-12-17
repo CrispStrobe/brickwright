@@ -74,3 +74,39 @@ test('legacy x86 machine aliases share the canonical target in filtering and rou
     assert.equal(library.matchesCodeExampleScope(example, {machine: 'i8086'}), true);
     assert.equal(library.resolveCodeExampleTarget(example, '8086', 'z80'), 'i8086');
 });
+
+test('RC servo firmware and Pseudocode share a card and keep separate target assets', async () => {
+    const {readFile} = await import('node:fs/promises');
+    const manifest = JSON.parse(await readFile(new URL('../overlay/scratch-gui/native-examples/index.json', import.meta.url)));
+    const ids = ['crisplib-avr-servo-ack-basic', 'crisplib-stm32-servo-ack-basic', 'rc-servo-position'];
+    const examples = ids.map(id => library.describeCircuitFirmware(manifest.find(item => item.id === id)));
+    const [avr, stm32, position] = examples;
+    const groups = library.groupCodeExamples(examples, e => e.title.en, e => e.groupTitle.en);
+    assert.deepEqual(groups, [{key: 'crisplib-servo', title: 'CrispLib RC servo', variants: examples}]);
+    const choices = library.codeExampleBoardChoices(examples);
+    for (const board of ['arduino-nano', 'stm32f030', 'pico', 'stc12c5a60s2']) assert.ok(choices.includes(board), board);
+    assert.equal(library.codeExampleAcceptsTarget(avr, 'stm32f030'), false);
+    assert.equal(library.codeExampleAcceptsTarget(stm32, 'arduino-nano'), false);
+    assert.equal(library.codeExampleAcceptsTarget(position, 'arduino-nano'), true);
+    assert.equal(library.matchesCodeExampleScope(position, {machine: 'arduino-nano', language: 'pseudocode'}), true);
+    assert.equal(library.matchesCodeExampleScope(avr, {machine: 'arduino-nano', language: 'ack-basic'}), true);
+    assert.equal(library.resolveCodeExampleTarget(position, 'arduino-nano', 'pico'), 'arduino-nano');
+    const {resolveExampleBench} = await import('../overlay/scratch-gui/src/lib/example-bench.js');
+    const {default: SB3Creator} = await import('../overlay/scratch-gui/src/lib/sb3-creator.js');
+    const program = await readFile(new URL(`../overlay/scratch-gui/native-examples/${position.files.program}`, import.meta.url), 'utf8');
+    const source = new SB3Creator();
+    source.parse(program);
+    assert.deepEqual(source.warnings, []);
+
+    for (const board of library.codeExampleMachines(position)) {
+        if (board !== position.authored) {
+            const result = SB3Creator.retargetPseudocode(program, board);
+            assert.ok(result.ok, `${board}: ${result.reasons?.join(', ')}`);
+            assert.match(result.pseudocode, /set (?:arm|1) angle to 150/);
+        }
+        const {path, error} = resolveExampleBench(position, board);
+        assert.ifError(error);
+        const data = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/examples/${path}`, import.meta.url)));
+        assert.ok(data.parts.length);
+    }
+});

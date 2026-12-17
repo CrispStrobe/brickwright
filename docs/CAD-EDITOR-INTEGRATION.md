@@ -162,6 +162,15 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Exact kernel 0.1.18, freeform slice 2, STEP defeaturing, P21 picks & face plane picker (17 December 2026)
+
+Lite pins CrispCAD SDK `75c519f94f4bbf6204aa5f546dfdc47596183b04` (document version 77, `@crispcad/exact-kernel` **0.1.18**).
+Over the previous pin (`01f3c7cf`), this brings:
+- **`@crispcad/exact-kernel@0.1.18`** (`removeFillets` / `removeFaces`, `smlibwasm` unchanged) wired into STEP-to-features (P36b) to defeature 3-corner fillet patches and curved-edge rolling-ball/torus fillets back to parametric `exact-feature` fillets;
+- **Freeform modelling slice 2 (P12d)**: *From selection*, *Reach* soft-selection slider, *Curvature* per-vertex colour map, and *Show cage* toggle;
+- **Parameter sweep exact hole checks (P34)** and **agent asking follow-ups (P21)** (`pick: 'points' | 'sketch'` and CAD Script `variants`);
+- **Face plane picker in BrickWright's Send-to-CAD dialog (P14)** (`overlay/scratch-gui/src/components/gui/costume-precision.jsx`): when the CAD editor is mounted, the *Sketch plane* picker offers the tapped flat face (`editor.sketchFaceTarget()`) and flat faces of the selected body (`editor.sketchFaces()`) alongside `XY`, `XZ`, `YZ`.
+
 ## Modelling tools in the view, sheet metal, checked exact results; licences, LDraw, stable face names (15 December 2026)
 
 Lite pins CrispCAD SDK `0551414f449bfb91332976b431479801d0e8cf52` (previously `3d2cc5f`). No host code change besides the SDK

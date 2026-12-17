@@ -1,5 +1,22 @@
 # CrispLib wired Circuit qualification
 
+## Physical-unit measurement examples
+
+The MCP4725, MCP3008, TMP36, BH1750 and INA219 lessons use named calls
+for voltage, temperature, light, current and power. ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol and ACK Pascal were exercised against the
+same wired Uno fixture for each part. The MCP4725 check measures VOUT
+at both requested output levels. The INA219 check includes negative
+current and power. The BH1750 fixture reads 40,000 lux.
+
+The CrispBASIC lessons also passed on eight hosted MCU profiles and
+as five compiled programs in the native STC89 simulator. For repeat
+runs, set `CRISPLIB_CHECK_MEASUREMENTS=1` with
+`scripts/verify-crisplib-circuit.mjs`, or point
+`CRISPLIB_SDK_DIR` at CrispLib and run
+`scripts/verify-crisplib-stc89-measurements.mjs` for the native STC89
+check.
+
 ## Named peripheral APIs
 
 The 20 editable peripheral suites use named calls in the five Circuit
@@ -2295,3 +2312,23 @@ The replays use bw-board `32e0b1a2` and the pinned LabWired `2edfa4d6` WASM.
 | ACK Pascal | `829e5acf5034b8d670f783c71a3c462aaca88b658919db3919aa5e80fb3688cc` | `4bf8c9a3962a0f5214c8e2cbfa105774e69e72dcfb511fec7262d0434c1acb7f` |
 
 [Wiring, complete programs, build commands, and firmware sizes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-device-cards.md#two-max7219-matrices)
+
+## Two MAX7219 matrices on micro:bit V2 and STM32
+
+The **Two MAX7219 matrices** card also has native images for **micro:bit
+V2**, **STM32F030**, and **STM32G030** in ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal. These three circuit layouts have 5 V
+matrix rails and a 74HCT245 level shifter. The micro:bit drives LOAD,
+CLK, and DIN on P12, P13, and P15. Both STM32 boards use PA5, PA2, and PA3.
+
+Two builds from CrispLib 852fcea1 reproduced each of the 15 firmware
+images byte-for-byte. The wired replay checks all 15 chip and language
+choices through the same gallery resolver as the editor. It checks row
+data, brightness and shutdown in both panels, then repeats the run with
+the data link to the far panel open. The near pixels survive while the
+far panel stays in shutdown.
+
+    node scripts/sync-labwired-wasm.mjs
+    node scripts/verify-crisplib-cortex-max7219-chain.mjs
+
+[Device API and full programs](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-api/max7219.md)

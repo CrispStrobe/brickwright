@@ -1152,6 +1152,11 @@ const L10N = {
 };
 const pickLocale = loc => (loc && L10N[String(loc).slice(0, 2)] ? String(loc).slice(0, 2) : 'en');
 
+const BASIC_DIRECT_KEYS = {ArrowLeft: 136, ArrowRight: 137, ArrowDown: 138, ArrowUp: 139,
+    Enter: 13, Tab: 9, Backspace: 8, Delete: 127};
+const basicDirectKeyCode = key => Object.hasOwn(BASIC_DIRECT_KEYS, key) ? BASIC_DIRECT_KEYS[key] :
+    key.length === 1 && key.charCodeAt(0) < 256 ? key.charCodeAt(0) : 0;
+
 const CATALOG_BATCH_SIZE = 48;
 const CATALOG_PREFETCH_PX = 120;
 
@@ -1631,12 +1636,22 @@ const SUPPORTED = {
 };
 
 // ── CodeMirror 6 editor (lazy-loaded) ──────────────────────────────
-// The CM chunk (~600 KB) loads when this tab is first SHOWN — not when it
-// mounts. gui.jsx force-renders every TabPanel, so this component mounts on
-// every first paint; `isVisible` (the tab is selected) is what gates the
-// editor and the example sources. Until then the FallbackEditor textarea
-// stands in, so the tab's DOM exists for anything that looks for it.
+// The CM chunk (~600 KB with its shared core) loads when this tab is first
+// SHOWN — not when it mounts. gui.jsx force-renders every TabPanel, so this
+// component mounts on every first paint; `isVisible` (the tab is selected) is
+// what gates the editor and the example sources. Until then the FallbackEditor
+// textarea stands in, so the tab's DOM exists for anything that looks for it.
 // Blocks-only users never download either chunk.
+//
+// Even when shown, CodeMirror is an upgrade of the first paint, not part of it.
+// Measured on Linux (P21, 2026-12-15): requesting it together with the importer
+// put its evaluation (~35 ms) ahead of the importer's and its mount (~30 ms)
+// right behind the first commit, so the editable textarea appeared ~35 ms later
+// and the main thread stayed busy through the frames after it. The textarea is
+// therefore committed and painted first; CodeMirror is requested once the tab
+// has painted and settled (scheduleCodeEditor). The buffer lives in state, so
+// the swap keeps the text.
+const CODE_EDITOR_SETTLE_MS = 250;
 const CMEditor = React.lazy(() =>
     import(/* webpackChunkName: "bw-codemirror" */ '../../lib/codemirror-editor.jsx')
 );
@@ -1712,7 +1727,7 @@ class PseudocodeImporter extends React.Component {
         // One buffer per language tab. Editing the active tab clears the others so
         // switching tabs always re-derives them from the latest edit — you can never
         // end up with (say) pseudocode sitting in the Python tab.
-        this.state = {revealed: props.isVisible !== false, lang: 'pseudocode', importedPython: false,
+        this.state = {revealed: props.isVisible !== false, codeEditorReady: false, lang: 'pseudocode', importedPython: false,
             extraLangs: readExtraLangs(), langMenuOpen: false,
             kim1PartId: typeof window !== 'undefined' && window.__bwMachineExtracted?.kind === 'kim1'
                 ? window.__bwMachineExtracted.config.partId : null,
@@ -2380,7 +2395,7 @@ class PseudocodeImporter extends React.Component {
         // The SPIKE arena's "load reference solution" (spike-arena-pane.jsx):
         // the code replaces the pseudocode buffer and is built into blocks,
         // exactly as loading a gallery example does.
-        this._onLoadPseudocode = event => {
+        this._onLoadPseudocode = async event => {
             const detail = event?.detail;
             if (typeof detail?.code !== 'string') return;
             const {code, signal} = detail;
@@ -2394,11 +2409,27 @@ class PseudocodeImporter extends React.Component {
                 sourceIsCurrent();
             const lang = detail.lang === 'nqc' ? 'nqc' : 'pseudocode';
             const device = lang === 'nqc' ? detail.device : undefined;
-            const next = {...this.authoredCodeState(lang, code, device), output: null, status: ''};
+            let source = code;
+            if (detail.lang === 'blocks') {
+                try {
+                    const {default: SB3Creator} = await this.lib();
+                    if (!isCurrent() || vm.toJSON() !== code) { cancelled(); return; }
+                    source = new SB3Creator().decompile(JSON.parse(code));
+                } catch (error) {
+                    if (isCurrent()) complete?.({ok: false, message: error.message});
+                    else cancelled();
+                    return;
+                }
+            }
+            const robotExample = detail.source?.startsWith('sim-lab:');
+            const next = {...this.authoredCodeState(lang, source, device), output: null, status: '',
+                ...(robotExample && {libraryProgram: null, libraryTarget: null, picoBasicMachine: null,
+                    basicProfileDevice: null, codeExampleTitle: null})
+            };
             const finish = async () => {
                 if (!isCurrent() || this.state.buffers !== next.buffers || this.state.lang !== lang) { cancelled(); return; }
-                // The Robot Lab's RCX path compiles and downloads NQC itself.
-                if (lang === 'nqc') { complete?.({ok: true}); return; }
+                // RCX downloads NQC itself. A Blocks lesson has already installed its scripts.
+                if (lang === 'nqc' || detail.lang === 'blocks') { complete?.({ok: true}); return; }
                 this._animationImport = null;
                 this._makeCodeRequest = null;
                 this._codeArtwork = null;
@@ -2572,6 +2603,23 @@ class PseudocodeImporter extends React.Component {
         if (this._revealing) return;
         this._revealing = true;
         if (!this.state.revealed) this.setState({revealed: true});
+        this.scheduleCodeEditor();
+    }
+
+    /**
+     * Mount CodeMirror after the tab has painted with its textarea: one frame
+     * for the paint, a short settle for the work that follows a first commit,
+     * then the next idle period (bounded, so a busy page still gets it).
+     */
+    scheduleCodeEditor () {
+        if (this.state.codeEditorReady || this._codeEditorScheduled) return;
+        this._codeEditorScheduled = true;
+        const mount = () => {
+            if (!this._unmounted) this.setState({codeEditorReady: true});
+        };
+        const whenIdle = () => (typeof window.requestIdleCallback === 'function' ?
+            window.requestIdleCallback(mount, {timeout: 1000}) : mount());
+        requestAnimationFrame(() => setTimeout(whenIdle, CODE_EDITOR_SETTLE_MS));
     }
 
     static getDerivedStateFromProps (props, state) {
@@ -4147,6 +4195,7 @@ class PseudocodeImporter extends React.Component {
         this._electronPicker = this._electronRoms = this._electronPicture = this._electronTape = null;
         this._restoringResource?.abort();
         window.removeEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
+        this._codeDebuggerHost?.remove();
         this._codeBarObserver?.disconnect();
         this._ideSlotObserver?.disconnect();
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
@@ -5902,6 +5951,10 @@ class PseudocodeImporter extends React.Component {
         if (ownsCleanup()) retire(() => this.stopCrispBasicWasmBuild?.());
         if (ownsCleanup()) retire(() => this.stopRetroMachine?.());
         if (ownsCleanup()) retire(() => this.closeCrispBasicScreen?.());
+        if (ownsCleanup() && !retainBbcScreen) {
+            retire(() => this._electronScreenRelease?.());
+            this._electronScreenRelease = null;
+        }
         if (ownsCleanup()) retire(() => this._kim1BasicTerminal?.());
         if (ownsCleanup() && this._sqliteRequest) retire(() => this.stopInAppSql());
         if (disk?.controller) {
@@ -7081,7 +7134,7 @@ class PseudocodeImporter extends React.Component {
         const current = () => !this._unmounted && this._retroBasicRun === run && matchesSource();
         const finish = error => {
             if (!current()) return;
-            this.disposeCodeRun();
+            this.disposeCodeRun({retainBbcScreen: !error});
             this.setState({status: error ? this.L.stError(error.message) : '', output: error ? error.message : null});
         };
         this._electronPicker = null;
@@ -7103,7 +7156,19 @@ class PseudocodeImporter extends React.Component {
                 }
             });
             this._z80Sound = runner.sound;
-            const picture = this._electronPicture = {owner, source};
+            const frames = createFrameChannel();
+            const release = window.bwMountScreenSession?.({
+                face: 'electron', title: 'Acorn Electron', frames,
+                keyDown: key => {
+                    if (!current()) return false;
+                    const code = basicDirectKeyCode(key);
+                    if (code && !runner.feedKey(code)) this.setState({basicInputError: this.L.basicKeysFull});
+                    else if (code && this.state.basicInputError) this.setState({basicInputError: ''});
+                },
+                keyUp: () => {}
+            });
+            this._electronScreenRelease = release || null;
+            const picture = this._electronPicture = {owner, source, controller: Boolean(release)};
             this.setState({status: '', basicDirectKeys: true}, () => {
                 if (current()) this._electronCanvas?.focus({preventScroll: true});
             });
@@ -7117,11 +7182,15 @@ class PseudocodeImporter extends React.Component {
                         if (!current()) return;
                     }
                     const canvas = this._electronCanvas;
-                    if (canvas && (!result.waiting || !run.waiting || run.output !== result.output)) {
+                    if ((release || canvas) && (!result.waiting || !run.waiting || run.output !== result.output ||
+                        release && !frames.latest)) {
                         const {width, height, data} = runner.render();
-                        if (canvas.width !== width) canvas.width = width;
-                        if (canvas.height !== height) canvas.height = height;
-                        canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+                        if (release) frames.publish({width, height, pixels: data});
+                        else {
+                            if (canvas.width !== width) canvas.width = width;
+                            if (canvas.height !== height) canvas.height = height;
+                            canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+                        }
                     }
                     run.waiting = result.waiting;
                     run.output = result.output;
@@ -7160,9 +7229,7 @@ class PseudocodeImporter extends React.Component {
         if ((!live && (!run?.runner || run.cancelled)) || !this.state.basicDirectKeys ||
             event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent?.isComposing ||
             (event.key === 'Tab' && event.shiftKey)) return;
-        const codes = {ArrowLeft: 136, ArrowRight: 137, ArrowDown: 138, ArrowUp: 139,
-            Enter: 13, Tab: 9, Backspace: 8, Delete: 127};
-        const code = codes[event.key] ?? (event.key.length === 1 ? event.key.charCodeAt(0) : 0);
+        const code = basicDirectKeyCode(event.key);
         if (event.key !== 'Escape' && (!Number.isInteger(code) || !code || code > 255)) return;
         event.preventDefault();
         event.stopPropagation();
@@ -8682,6 +8749,20 @@ class PseudocodeImporter extends React.Component {
             onRunToCursor={this.runCodeIdeToCursor} />;
     }
 
+    codeDebuggerHost () {
+        if (!this._codeDebuggerHost) {
+            this._codeDebuggerHost = document.createElement('div');
+            this._codeDebuggerHost.dataset.bwCodeDebuggerHost = '';
+            const slot = [...(this._ideSlots || [])].find(node => node.hasAttribute('data-bw-code-debugger-slot'));
+            slot?.appendChild(this._codeDebuggerHost);
+        }
+        return this._codeDebuggerHost;
+    }
+
+    renderBasicCpuDebugger (cpu, panel) {
+        return cpu.machine === 'electron' ? createPortal(panel, this.codeDebuggerHost(), 'electron-debugger') : panel;
+    }
+
     /** Track every announced stepper slot; render into the newest visible one. */
     onCodeDebugSlot = event => {
         const slots = this._ideSlots || (this._ideSlots = new Set());
@@ -8722,6 +8803,11 @@ class PseudocodeImporter extends React.Component {
     pickCodeDebugSlot = () => {
         const live = [...(this._ideSlots || [])].filter(node => node.isConnected).reverse();
         const node = live.find(item => item.offsetParent !== null) || live[0] || null;
+        const debuggerSlot = live.find(item => item.hasAttribute('data-bw-code-debugger-slot'));
+        if (debuggerSlot) {
+            const host = this.codeDebuggerHost();
+            if (host.parentNode !== debuggerSlot) debuggerSlot.appendChild(host);
+        } else this._codeDebuggerHost?.remove();
         if (!this._unmounted && node !== this.state.ideDebugSlot) this.setState({ideDebugSlot: node});
     };
 
@@ -8908,12 +8994,13 @@ class PseudocodeImporter extends React.Component {
         const local = (en, german) => de ? german : en;
         const query = (exampleFilter || '').trim().toLowerCase();
         const activeId = activeMachine || 'stage';
-        const machine = full ? catalogMachineFilter || '' : activeId;
-        const language = full ? catalogLanguageFilter || '' : activeLanguage;
+        const searchAll = !full && Boolean(query);
+        const machine = full ? catalogMachineFilter || '' : searchAll ? '' : activeId;
+        const language = full ? catalogLanguageFilter || '' : searchAll ? '' : activeLanguage;
         const tags = full ? catalogSurfaceFilters || [] : [];
         const quickBasic = !full && language === 'basic' ? this.selectedBasicProfile() : null;
         const quickProfile = quickBasic?.id;
-        const quickRunProfile = quickProfile === 'crispbasic-sdl' || quickProfile === PYBADGE_BASIC_PROFILE ||
+        const quickRunProfile = searchAll || quickProfile === 'crispbasic-sdl' || quickProfile === PYBADGE_BASIC_PROFILE ||
             quickProfile === MICROBIT_BASIC_SOURCE_PROFILE ? undefined :
             language === 'cowgol' ? cowgolExampleRunProfile(runProfile) : runProfile;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
@@ -8924,8 +9011,8 @@ class PseudocodeImporter extends React.Component {
             LANG_LABEL[id] || names[id === 'cp1' ? 'kosmos-cp1' : id] || id;
         const surfaceNames = {stage: local('Scratch stage', 'Scratch-Bühne'), circuit: local('Circuit', 'Schaltung'),
             simulator: 'Simulator', cad: 'CAD', robots: local('Robots', 'Roboter')};
-        const title = example => typeof example.title === 'string' ? example.title :
-            example.title?.[locale] || example.title?.en || example.id;
+        const localizedTitle = value => typeof value === 'string' ? value : value?.[locale] || value?.en;
+        const title = example => localizedTitle(example.title) || example.id;
         const getMachines = example => library.codeExampleMachines(example);
         const getProfile = example => library.codeExampleBasicProfile(example);
         const getLanguages = example => library.codeExampleLanguages(example);
@@ -8955,6 +9042,7 @@ class PseudocodeImporter extends React.Component {
                 (example.language !== 'cowgol' || !example.compilerTarget || cowgolCompilerAvailable(example.compilerTarget))),
             ...library.existing,
             ...(catalog || []).filter(example => example.files?.program || example.files?.circuit)
+                .map(library.describeCircuitFirmware)
         ].filter(example => example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed())
             .filter(example => example.requires !== 'isolated-sdl' || crispBasicSdlAvailable()) : [];
         const machines = [...new Set([
@@ -8964,7 +9052,7 @@ class PseudocodeImporter extends React.Component {
             .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b)));
         const inScope = example => library.matchesCodeExampleScope(example, {
             machine, language, tags, basicProfile: quickProfile, runProfile: quickRunProfile, includeBasicDialects: full,
-            riscvCompiler: !full && activeMachine === 'riscv32' && language === 'c' ? this.state.riscvCRoute : undefined
+            riscvCompiler: !full && !searchAll && activeMachine === 'riscv32' && language === 'c' ? this.state.riscvCRoute : undefined
         });
         const candidates = available.filter(example => {
             const targets = getMachines(example);
@@ -8984,7 +9072,8 @@ class PseudocodeImporter extends React.Component {
                     ...library.codeExampleSurfaces(example).map(surface => surfaceNames[surface])
                 ]));
         });
-        const rows = library ? library.groupCodeExamples(candidates, title) : [];
+        const rows = library ? library.groupCodeExamples(candidates, title,
+            example => localizedTitle(example.groupTitle) || title(example)) : [];
         const visibleRows = rows.slice(0, catalogLimit || CATALOG_BATCH_SIZE);
         const filterCatalog = filters => {
             if (this.catalogScrollArea) this.catalogScrollArea.scrollTop = 0;
@@ -9001,7 +9090,7 @@ class PseudocodeImporter extends React.Component {
             data-catalog={codeExampleLibraryError ? 'error' : library ? 'ready' : 'loading'}
             data-bundled-examples={library?.bundledReady ? 'ready' : bundledExamplesStatus}
             style={{display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1, gap: 8}}>
-            {!full && <button type="button" onClick={() => this.openFullCatalog()} style={button}
+            {!full && <button type="button" onClick={() => this.openFullCatalog({query: exampleFilter})} style={button}
                 data-testid="bw-open-full-example-library" data-overflow-action>
                 <Icon name="open" />{label}<Icon name="chevronRight" size={12} />
             </button>}
@@ -9071,12 +9160,18 @@ class PseudocodeImporter extends React.Component {
                     onClick={() => this.loadCodeExampleLibrary()} data-testid="bw-code-example-library-retry"
                     title={this.L.catalogUnavailable(codeExampleLibraryError)}>{this.L.examplesRetry}</button> :
                     !library ? this.L.catalogLoading : visibleRows.length ? visibleRows.map(group => {
-                        const {key, variants} = group;
-                        const example = variants[0];
-                        const localized = variants.every(variant => variant.sourceLocale);
-                        const multiple = localized || variants.length > 1;
+                        const {key, variants: groupVariants} = group;
+                        const example = groupVariants[0];
+                        const localized = groupVariants.every(variant => variant.sourceLocale);
+                        const boards = full && machine ? [] : library.codeExampleBoardChoices(groupVariants);
+                        const chooseBoard = boards.length > 1;
+                        const remembered = this.state.catalogVariantKey === key && this.state.catalogVariantMachine;
+                        const selectedMachine = chooseBoard ?
+                            [remembered, activeId, ...boards].find(id => boards.includes(id)) : machine || null;
+                        const variants = chooseBoard ?
+                            groupVariants.filter(variant => library.codeExampleAcceptsTarget(variant, selectedMachine)) : groupVariants;
+                        const multiple = localized || groupVariants.length > 1 || chooseBoard;
                         const expanded = this.state.catalogVariantKey === key;
-                        const selectedMachine = machine || null;
                         const load = variant => this.selectCatalogVariant(async () => {
                             if (variant.asmStarter && this.state.lang === 'asm' && activeMachine === variant.machine) {
                                 return this.loadAsmExample(variant.id);
@@ -9088,8 +9183,8 @@ class PseudocodeImporter extends React.Component {
                         const describe = variant => {
                             const targets = getMachines(variant);
                             const surfaces = library.codeExampleSurfaces(variant);
-                            const device = machine && machine !== 'stage' ? machine : !machine && targets.length === 1 ? targets[0] : null;
-                            const target = machine ? machineLabel(machine) : targets.length > 1 ?
+                            const device = selectedMachine && selectedMachine !== 'stage' ? selectedMachine : !machine && targets.length === 1 ? targets[0] : null;
+                            const target = selectedMachine ? machineLabel(selectedMachine) : targets.length > 1 ?
                                 local(`${targets.length} machines`, `${targets.length} Maschinen`) :
                                 device ? machineLabel(device) : surfaces.includes('stage') ? this.L.noChips : null;
                             if (variant.sourceLocale) {
@@ -9101,19 +9196,22 @@ class PseudocodeImporter extends React.Component {
                             const ackRoute = ackPlatform && (device ? ackRouteFor(variant.language, device, ackPlatform) :
                                 ackInAppRoutes(variant.language).find(route => route.platform === ackPlatform));
                             return [
-                                ...(full ? getLanguages(variant).map(languageLabel) : []),
+                                ...(variant.firmwareLabel ? [variant.firmwareLabel, local('Firmware', 'Firmware')] :
+                                    full || multiple ? getLanguages(variant).map(languageLabel) : []),
                                 ackRoute && ackProfileLabel(ackRoute, locale),
                                 getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
                                 variant.language === 'cowgol' && variant.compilerTarget && cowgolCompilerLabel(
                                     cowgolEm22BootRoutes().find(route => variant.routes?.includes(route.profile))?.profile ||
                                         variant.compilerTarget),
-                                (full || multiple) && (!ackRoute || !device) && target,
+                                !chooseBoard && (full || multiple) && (!ackRoute || !device) && target,
                                 variant.riscvCompiler && (variant.riscvCompiler === 'server' ? 'GCC' : 'shecc'),
                                 ...surfaces.filter(id => id !== 'stage').map(id => surfaceNames[id])
                             ].filter(Boolean).join(' · ');
                         };
-                        const subtitle = localized ? [example.collection, example.summary?.[locale]].filter(Boolean).join(' · ') : multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
-                            .map(languageLabel).join(' · ') : '') :
+                        const subtitle = localized ? [example.collection, example.summary?.[locale]].filter(Boolean).join(' · ') : multiple ? [
+                            ...(full ? [...new Set(groupVariants.flatMap(getLanguages))].map(languageLabel) : []),
+                            chooseBoard && local(`${boards.length} machines`, `${boards.length} Maschinen`)
+                        ].filter(Boolean).join(' · ') :
                             (full ? describe(example) : '');
                         const descriptions = variants.map(variant => describe(variant));
                         const counts = descriptions.reduce((map, description) =>
@@ -9124,7 +9222,7 @@ class PseudocodeImporter extends React.Component {
                                 {minWidth: 0}}>
                             <button type="button" disabled={catalogPicking && !multiple} data-keep-open={multiple || undefined}
                                 aria-expanded={multiple ? expanded : undefined}
-                                onClick={() => multiple ? this.setState({catalogVariantKey: expanded ? null : key}) : load(example)}
+                                onClick={() => multiple ? this.setState({catalogVariantKey: expanded ? null : key, catalogVariantMachine: null}) : load(example)}
                                 style={{...button, width: '100%', flexDirection: subtitle ? 'column' : 'row',
                                     alignItems: subtitle ? 'flex-start' : 'center', height: 'auto', minHeight: 32,
                                     padding: '6px 8px', textAlign: 'left', whiteSpace: 'normal',
@@ -9141,6 +9239,15 @@ class PseudocodeImporter extends React.Component {
                                 ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1',
                                     gridTemplateColumns: localized ? 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' : undefined} :
                                     {paddingInlineStart: 12, marginBlock: 4})}}>
+                                {chooseBoard && <label style={{display: 'grid', gap: 4}}>
+                                    {local('Machine', 'Maschine')}
+                                    <select value={selectedMachine} style={field} data-testid="bw-catalog-variant-machine"
+                                        disabled={catalogPicking}
+                                        onChange={event => this.setState({catalogVariantMachine: event.target.value})}>
+                                        {boards.slice().sort((a, b) => machineLabel(a).localeCompare(machineLabel(b)))
+                                            .map(id => <option key={id} value={id}>{machineLabel(id)}</option>)}
+                                    </select>
+                                </label>}
                                 {localized ? <CodeExampleVariants title={group.title} variants={variants} describe={describe} load={load}
                                     disabled={catalogPicking} locale={locale} quick={!full}
                                     current={item => inScope(item) && (item.machine === activeId) &&
@@ -9208,11 +9315,11 @@ class PseudocodeImporter extends React.Component {
         );
     }
 
-    openFullCatalog ({machine = '', language = ''} = {}) {
+    openFullCatalog ({machine = '', language = '', query = ''} = {}) {
         if (!this.state.quickExamplesOpen) this.catalogOpener = document.activeElement;
         this.loadCodeExampleLibrary();
         this.setState({showCatalogFull: true, catalogMachineFilter: machine, catalogLanguageFilter: language,
-            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: '', catalogVariantKey: null,
+            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: query, catalogVariantKey: null,
             catalogPickError: '', actionsOpen: false, quickExamplesOpen: false});
     }
 
@@ -12025,7 +12132,7 @@ class PseudocodeImporter extends React.Component {
                         ) : null}
                     </div>;
                 })() : null}
-                {this.state.revealed ? (
+                {this.state.revealed && this.state.codeEditorReady ? (
                     <React.Suspense fallback={
                         <FallbackEditor
                         value={editorText}
@@ -12041,6 +12148,7 @@ class PseudocodeImporter extends React.Component {
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
                             sourceIdentity={this.ideEditorIdentity()}
+                            languageToolsHost={this.codeDebuggerHost()}
                             languageServiceContext={service}
                             locale={this.props.locale}
                             diagnostics={codeProblems}
@@ -12066,7 +12174,7 @@ class PseudocodeImporter extends React.Component {
                     />
                 )}
 
-                {inlineCpu &&
+                {inlineCpu && this.renderBasicCpuDebugger(inlineCpu, (
                     <React.Suspense fallback={null}>
                         <Basic6502Debugger key={standaloneProfile.id + (this._electronProject || 0)}
                             cpuLabel={inlineCpu.label} machine={inlineCpu.machine}
@@ -12095,7 +12203,7 @@ class PseudocodeImporter extends React.Component {
                             onLine={line => this.setHighlightedLine(line)}
                             onResume={(command, options) => this.resumeBasic6502(command, options)}
                             onStop={() => this.stopBasic6502()} />
-                    </React.Suspense>}
+                    </React.Suspense>))}
                 <CodeIdeProblems problems={codeProblems} locale={this.props.locale}
                     batchId={this.state.codeProblems?.ticket.generation} onSelect={this.revealCodeProblem} />
 
@@ -12248,7 +12356,7 @@ class PseudocodeImporter extends React.Component {
                         canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
                     }} />}
                 {this.state.lang === 'basic' && this.selectedBasicProfile()?.id === 'basic-ii' && this._electronPicture &&
-                    this._electronPicture.source === this.activeCode() && this._electronPicture.owner === this.state.basicEdition &&
+                    !this._electronPicture.controller && this._electronPicture.source === this.activeCode() && this._electronPicture.owner === this.state.basicEdition &&
                     <div style={{minHeight: 0, flex: '1 1 42%', display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
                         <canvas tabIndex={0} aria-label={german ? 'Electron-Bildschirm und Tastatur' : 'Electron screen and keyboard'}
                             data-testid="bw-electron-display" data-program={this._electronPicture.current}

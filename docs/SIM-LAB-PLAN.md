@@ -317,7 +317,7 @@ centered in an actual cylindrical bore of radius ~2.4 LDU… within epsilon).
 
 ### D5. The virtual-hub seam: fake Web Bluetooth, real protocol
 
-All BLE LEGO extensions call `navigator.bluetooth.requestDevice(...)`. The repo
+All BLE hub extensions call `navigator.bluetooth.requestDevice(...)`. The repo
 already ships one Web Bluetooth implementation over a different backend:
 `overlay/scratch-gui/src/lib/native-web-bluetooth.js` (Web Bluetooth over the
 in-process Scratch-Link server, for webviews that lack it). The virtual hub is
@@ -325,7 +325,7 @@ the same move with an in-memory backend: a `BluetoothDevice`/`GATTServer`/
 `Characteristic` object graph whose write/notify endpoints are a **protocol
 emulator** instead of a radio. Consequences:
 
-- The 20+ LEGO extensions need **zero changes**. They cannot tell the
+- The 20+ hub extensions need **zero changes**. They cannot tell the
   difference, which is the point.
 - The emulator's required scope is defined **by the traffic our extensions
   actually send**, enumerated from their source — not by implementing whole
@@ -369,7 +369,7 @@ A typical SPIKE driving base compiles to ~5 bodies and ~6 constraints.
 ## 2. Architecture at a glance
 
 ```
- Scratch blocks (unchanged LEGO extensions)
+ Scratch blocks (unchanged hub extensions)
         │  navigator.bluetooth
         ▼
  virtual-hub/web-bluetooth-shim ──── device chooser offers "Virtual SPIKE Prime" etc.

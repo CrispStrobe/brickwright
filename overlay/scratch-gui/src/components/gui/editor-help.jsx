@@ -150,7 +150,7 @@ const EditorHelp = ({editor, label, locale, inTabList = false}) => {
                     <div key={term}><dt>{term}</dt><dd>{detail}</dd></div>
                 ))}</dl>
                 {hasCamera && <React.Fragment>
-                    <h3>{de ? '3D-Navigation' : '3D navigation'}{editor === 'Robots' ? (de ? ' beim Bauen' : ' in Build') : ''}</h3>
+                    <h3>{de ? '3D-Navigation' : '3D navigation'}</h3>
                     <dl>
                         <div><dt>{de ? 'Zwei Finger bewegen' : 'Two-finger slide'}</dt>
                             <dd>{mode[camera.trackpadSlide]} · {de ? 'mit Umschalt' : 'with Shift'} {alternative(camera.trackpadSlide)}</dd></div>

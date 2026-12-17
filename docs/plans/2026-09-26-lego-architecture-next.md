@@ -1,4 +1,4 @@
-# LEGO architecture: plan to close the remaining gaps
+# Brick hub architecture (support for LEGO® hubs): plan to close the remaining gaps
 
 Status date: 2026-09-26. This plan is derived from executable code and tests, not from the
 August architecture snapshot. Each phase gets its own merged `LANES.md` claim before code.

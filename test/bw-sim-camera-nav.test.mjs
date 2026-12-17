@@ -91,14 +91,16 @@ test('OrbitControls: left and middle orbit, right pans, the wheel zooms toward t
 test('the browser camera proof sends the default orbit and pan buttons for each mode', () => {
     const buttonNumbers = {left: 0, middle: 1, right: 2};
     const {secondaryDrag} = getCameraPreferences();
-    const build = cameraProbeButtons(true);
+    const build = cameraProbeButtons();
     assert.equal(cameraPointerIntent({button: buttonNumbers[build.orbit]}, 'studio', false, secondaryDrag), 'orbit');
     assert.equal(cameraPointerIntent({button: buttonNumbers[build.pan]}, 'studio', false, secondaryDrag), 'pan');
 
-    const simulate = cameraProbeButtons(false);
-    const {mouseButtons} = configureOrbitControls({}, MOUSE);
+    const simulate = cameraProbeButtons();
+    const {mouseButtons} = configureOrbitControls({}, MOUSE, 'studio', secondaryDrag);
     assert.equal(mouseButtons[simulate.orbit.toUpperCase()], MOUSE.ROTATE);
     assert.equal(mouseButtons[simulate.pan.toUpperCase()], MOUSE.PAN);
+    assert.equal(configureOrbitControls({}, MOUSE, 'studio', 'pan').mouseButtons.RIGHT, MOUSE.PAN);
+    assert.equal(configureOrbitControls({}, MOUSE, 'studio', 'orbit').mouseButtons.RIGHT, MOUSE.ROTATE);
 });
 
 test('a named view frames a sphere whole from its side', () => {

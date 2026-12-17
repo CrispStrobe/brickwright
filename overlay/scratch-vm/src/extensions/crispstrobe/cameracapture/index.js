@@ -151,7 +151,7 @@ class CameraCapture {
                 {opcode: 'photoHeight', blockType: BlockType.REPORTER, text: t('photoHeight')},
                 {opcode: 'cameraStatus', blockType: BlockType.REPORTER, text: t('status')},
                 {opcode: 'beginScan', blockType: BlockType.COMMAND, text: t('beginScan'),
-                    arguments: {NAME: {type: ArgumentType.STRING, defaultValue: 'LEGO scan'}}},
+                    arguments: {NAME: {type: ArgumentType.STRING, defaultValue: 'brick scan'}}},
                 {opcode: 'saveFrame', blockType: BlockType.COMMAND, text: t('saveFrame')},
                 {opcode: 'scanFrameCount', blockType: BlockType.REPORTER, text: t('frameCount')},
                 {opcode: 'exportScan', blockType: BlockType.COMMAND, text: t('exportScan')},
