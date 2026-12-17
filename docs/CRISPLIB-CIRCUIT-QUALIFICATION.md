@@ -2249,6 +2249,8 @@ node --test --test-name-pattern='drives two MAX7219|exercises max7219 through' s
 The five gallery images use CrispLib `d1c840e` with the following
 compiler revisions and Intel HEX hashes. The Code examples and the native
 gallery were tested using bw-board `85696a9f` and bw-circuit-ui `a8e641fc`.
+The release pin `32e0b1a2` adds two 386 console test corrections.
+The board runtime, ROMs, and WASM are identical to the rendering test pin.
 
 | Language | Compiler revision | HEX SHA-256 |
 | --- | --- | --- |
