@@ -6,7 +6,7 @@ const filesOf = Object.freeze({'ack-basic': 'program.bas', pascal: 'program.p', 
 const importModule = url => import(/* webpackIgnore: true */ url);
 
 export async function compileCircuitProgram (language, source, {platform = 'em44', signal,
-    baseURL = globalThis.document?.baseURI, loadProvider, compileCowgol} = {}) {
+    baseURL = globalThis.document?.baseURI, loadProvider, compileCowgol, timeoutMs = 60000} = {}) {
     if (!Object.hasOwn(filesOf, language) || !['em22', 'em44'].includes(platform) ||
         typeof source !== 'string' || !source.trim()) {
         throw new TypeError('Expected an editable ACK BASIC, Pascal, Logo or Cowgol Circuit program');
@@ -53,7 +53,7 @@ export async function compileCircuitProgram (language, source, {platform = 'em44
     }
     const circuitProvider = {schemaVersion: 1, id: 'crisplib.circuit', model: platform,
         sources: Object.keys(files).filter(name => name.endsWith('.c'))};
-    const compiler = createCompiler({baseURL: relative('static/ack-wasm-cpm/'), timeoutMs: 60000});
+    const compiler = createCompiler({baseURL: relative('static/ack-wasm-cpm/'), timeoutMs});
     try {
         const result = await compiler.compile({language: compilerLanguage, target: platform,
             files: {...files, [entry]: program}, entrypoints: [entry], circuitProvider, ...extra}, {signal});

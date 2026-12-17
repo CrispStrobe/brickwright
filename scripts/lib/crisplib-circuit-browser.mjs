@@ -34,7 +34,7 @@ async function fixture(bench, target = 'arduino-uno') {
     }};
 }
 
-export async function runBench(language, bench, verify = true, source, target = 'arduino-uno', expectedController) {
+export async function runBench(language, bench, verify = true, source, target = 'arduino-uno', expectedController, compileTimeoutMs) {
     const {board, runtime} = await fixture(bench, target);
     const mapping = resolvePortableGpioController(board);
     const terminal = pin => mapping.pinMap.find(entry =>
@@ -201,7 +201,8 @@ export async function runBench(language, bench, verify = true, source, target = 
                 text = result.error ? JSON.stringify(result.error) : result.text;
             } finally { await runner.dispose(); }
         } else {
-            const image = await compileCircuitProgram(language, source ?? emCircuitBenchSource(language, bench, verify, false, target));
+            const image = await compileCircuitProgram(language,
+                source ?? emCircuitBenchSource(language, bench, verify, false, target), {timeoutMs: compileTimeoutMs});
             const result = await runAckCircuit('em44', image, {runtime});
             status = result.status;
             text = new TextDecoder().decode(result.bytes);

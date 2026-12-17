@@ -1,5 +1,22 @@
 # CrispLib wired Circuit qualification
 
+## Physical-unit measurement examples
+
+The MCP4725, MCP3008, TMP36, BH1750 and INA219 lessons use named calls
+for voltage, temperature, light, current and power. ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol and ACK Pascal were exercised against the
+same wired Uno fixture for each part. The MCP4725 check measures VOUT
+at both requested output levels. The INA219 check includes negative
+current and power. The BH1750 fixture reads 40,000 lux.
+
+The CrispBASIC lessons also passed on eight hosted MCU profiles and
+as five compiled programs in the native STC89 simulator. For repeat
+runs, set `CRISPLIB_CHECK_MEASUREMENTS=1` with
+`scripts/verify-crisplib-circuit.mjs`, or point
+`CRISPLIB_SDK_DIR` at CrispLib and run
+`scripts/verify-crisplib-stc89-measurements.mjs` for the native STC89
+check.
+
 ## Named peripheral APIs
 
 The 20 editable peripheral suites use named calls in the five Circuit

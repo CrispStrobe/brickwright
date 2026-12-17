@@ -13,7 +13,7 @@ const aliases = {l293d: 'motor', 'led-pwm': 'pwm', tcs34725: 'sensors', ina219: 
     '74hc595': 'gpio-peripherals', '74hc165': 'gpio-peripherals',
     'seven-segment': 'gpio-peripherals', 'keypad-4x4': 'gpio-peripherals', tmp36: 'mcp3008'};
 const initialize = {
-    bmp280: 'clBmpReady%=0', sensors: 'clSensorReady%=0:clSensorAllocated%=0',
+    bmp280: 'clBmpReady%=0', sensors: 'clSensorReady%=0:clSensorAllocated%=0:clSensorKind%=0',
     hd44780: 'clLcdReady%=0', bh1750: 'clCircuitLuxReady%=0',
     max7219: 'clCircuitSpiReady%=0', mcp3008: 'clCircuitSpiReady%=0'
 };
@@ -32,6 +32,7 @@ export function withCrispBasicCircuitLibraries (source) {
                 throw new Error(`Unknown CrispLib Circuit library "${name}"`);
             for (const dependency of dependencies[module] || []) modules.add(dependency);
             modules.add(module);
+            if (Object.hasOwn(CRISP_BASIC_CIRCUIT_API, module)) wrappers.add(module);
             if (Object.hasOwn(CRISP_BASIC_CIRCUIT_API, name)) wrappers.add(name);
         }
     }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {remapCrispLibArguments} from './code-example-crisplib-board.js';
+import {crispLibCircuitSupplyMv, remapCrispLibArguments} from './code-example-crisplib-board.js';
 import {circuitOperation, namedCircuitOperation} from './circuit-named-operations.js';
 
 // Every frontend runs the same device checks against the same physical nets.
@@ -56,68 +56,86 @@ const sensorChecks = (kind, address, words) => [
 ];
 
 const suites = [
-    {id: 'max7219-chain', comment: 'Draw different pixels on two chained MAX7219 panels', checks: [
+    {id: 'max7219-chain', comment: 'Draw different pixels on two chained MAX7219 panels',
+        observe: 'The near panel receives controller data first. Each row byte is an eight-pixel mask.', checks: [
         setup(circuitOperation('MatrixSelect', []).service, 13, 11, 10, 127),
         setup(circuitOperation('MatrixPairBegin', []).service, 4, 2),
         setup(circuitOperation('MatrixPairRow', []).service, 1, 0, 65),
         setup(circuitOperation('MatrixPairRow', []).service, 8, 2, 1)
     ]},
-    {id: '74hc595', comment: '74HC595 output shift register', checks: [
+    {id: '74hc595', comment: '74HC595 output shift register',
+        observe: 'Observe complementary output patterns: 165 is binary 10100101 and 90 is 01011010.', checks: [
         [48, [11, 13, 11, 165], -1, 'check'], setup(48, 11, 13, 10, 165), setup(4, 600),
         setup(48, 11, 13, 10, 90), setup(4, 600)
     ]},
-    {id: '74hc165', comment: '74HC165 input shift register', checks: [
+    {id: '74hc165', comment: '74HC165 input shift register',
+        observe: 'The load pin captures all eight inputs together. The fixture prints 165 (binary 10100101).', checks: [
         [49, [12, 12, 10], -1, 'check'], [49, [12, 13, 10], 165, 'sample']
     ]},
-    {id: 'seven-segment', comment: 'Hexadecimal digit through a 74HC595', checks: [
+    {id: 'seven-segment', comment: 'Hexadecimal digit through a 74HC595',
+        observe: 'Codes 0 through 15 show hexadecimal digits; 16 blanks the display.', checks: [
         setup(50, 11, 13, 10, 10), setup(4, 600),
         ...(Array.from({length: 16}, (_, digit) => [setup(50, 11, 13, 10, digit), setup(4, 1)]).flat()),
         [50, [11, 13, 10, 17], -1, 'check'],
         setup(50, 11, 13, 10, 16), setup(4, 600), setup(50, 11, 13, 10, 10), setup(4, 600)
     ]},
-    {id: 'keypad-4x4', comment: 'Matrix keypad', checks: [
+    {id: 'keypad-4x4', comment: 'Matrix keypad',
+        observe: 'The scan finds a closed switch at the intersection of one row and one column.', checks: [
         [51, [2, 4], -1, 'check'], [51, [2, 6], 10, 'sample'], setup(4, 10), [51, [2, 6], 0, 'check']
     ]},
-    {id: 'tmp36', comment: 'TMP36 sensor voltage in millivolts', checks: [
+    {id: 'tmp36', comment: 'TMP36 sensor voltage in millivolts',
+        observe: 'The program prints temperature in tenths of a degree Celsius.', checks: [
         setup(22, 13, 11, 10, 12), [52, [0, 0], -1, 'check'], [52, [0, 5000], 747, 'sample'],
         setup(4, 10), [52, [0, 5000], 400, 'check']
     ]},
-    {id: 'tcs34725', comment: 'TCS34725 color sensor', checks: sensorChecks(1, 0x29, [50000, 256, 30219, 65535])},
-    {id: 'ina219', comment: 'INA219 shunt and bus voltage', checks: sensorChecks(2, 0x40, [-1250, 9602])},
-    {id: 'mpu6050', comment: 'MPU6050 motion sample', checks: [
+    {id: 'tcs34725', comment: 'TCS34725 color sensor',
+        observe: 'Read clear, red, green and blue raw counts from one light sample.', checks: sensorChecks(1, 0x29, [50000, 256, 30219, 65535])},
+    {id: 'ina219', comment: 'INA219 shunt and bus voltage',
+        observe: 'This fixture has a 100 milliohm shunt. The program reports voltage, current and power.', checks: sensorChecks(2, 0x40, [-1250, 9602])},
+    {id: 'mpu6050', comment: 'MPU6050 motion sample',
+        observe: 'The snapshot supplies three acceleration axes, three angular-rate axes and temperature codes.', checks: [
         ...sensorChecks(3, 0x68, [4096, -8192, 16384, 20400, -2620, 6550, 0]),
         [37, [2450, 0x69, 3], -3, 'check'], [38, [0, 0], -1, 'check']
     ]},
-    {id: 'veml7700', comment: 'VEML7700 light sensor', checks: sensorChecks(4, 0x10, [40000, 25600])},
-    {id: 'sgp30', comment: 'SGP30 raw gas readings', checks: sensorChecks(5, 0x58, [0x2600, 0x1a00])},
-    {id: 'gpio', comment: 'Button and GPIO', checks: [
+    {id: 'veml7700', comment: 'VEML7700 light sensor',
+        observe: 'The ambient and white results are raw counts at the configured gain and integration time.', checks: sensorChecks(4, 0x10, [40000, 25600])},
+    {id: 'sgp30', comment: 'SGP30 raw gas readings',
+        observe: 'The two readings are raw hydrogen and ethanol signals from one sample.', checks: sensorChecks(5, 0x58, [0x2600, 0x1a00])},
+    {id: 'gpio', comment: 'Button and GPIO',
+        observe: 'The pull-up input is high when released and low when the switch connects it to ground.', checks: [
         setup(1, 13, 1), setup(1, 2, 2), [3, [2], 1, 'sample'],
         setup(2, 13, 1), setup(4, 10), [3, [2], 0, 'sample'], setup(2, 13, 0),
         [5, [0, 1, 3], 2], [5, [2, 0, 3], 0], [5, [4, 1, 3], 1],
         [3, [99], -1, 'check']
     ]},
-    {id: 'pwm', comment: 'LED PWM', checks: [
+    {id: 'pwm', comment: 'LED PWM',
+        observe: 'At 25 percent duty the LED is on for one quarter of each period; watch the LED or scope.', checks: [
         setup(1, 13, 1), [6, [13, 101, 20, 1], -1, 'check'], setup(6, 13, 25, 20, 3),
         [6, [13, 0, 20, 1], 0, 'check'], [6, [13, 100, 20, 1], 0, 'check']
     ]},
-    {id: 'motor', comment: 'L293D motor', checks: [
+    {id: 'motor', comment: 'L293D motor',
+        observe: 'Watch the motor turn forward, coast, reverse, brake, and finally coast again.', checks: [
         setup(1, 9, 1), setup(1, 4, 1), setup(1, 5, 1), [7, [9, 4, 5, 4], -1, 'check'], setup(7, 9, 4, 5, 1), setup(4, 200),
         setup(7, 9, 4, 5, 0), setup(4, 20), setup(7, 9, 4, 5, 2), setup(4, 220),
         setup(7, 9, 4, 5, 3), setup(4, 80), setup(7, 9, 4, 5, 0)
     ]},
-    {id: 'pcf8574', comment: 'PCF8574 expander', checks: [
+    {id: 'pcf8574', comment: 'PCF8574 expander',
+        observe: 'A 1 releases a pin for input. A 0 drives it low. Read back the levels at the pins.', checks: [
         setup(9, 19, 18, 32, 255), [8, [19, 18, 32], 254, 'sample'],
         setup(9, 19, 18, 32, 251), [8, [19, 18, 32], 250, 'sample'],
         [8, [19, 18, 33], -3, 'check']
     ]},
-    {id: 'bus-held', comment: 'I2C bus without pull-ups', checks: [[8, [19, 18, 32], -4]]},
-    {id: 'hd44780', comment: 'HD44780 display', checks: [
+    {id: 'bus-held', comment: 'I2C bus without pull-ups',
+        observe: 'The clock and data wires need pull-ups. This fixture checks for the held-bus error.', checks: [[8, [19, 18, 32], -4]]},
+    {id: 'hd44780', comment: 'HD44780 display',
+        observe: 'Look for CRISP on the first row and OK starting in column three on the second row.', checks: [
         [10, [19, 18, 38, 0], -3, 'check'], setup(10, 19, 18, 39, 0), [11, [2, 0], -1, 'check'],
         [12, [88], 0, 'check'], [10, [19, 18, 39, 0], 0, 'check'], setup(13), setup(11, 0, 0),
         ...Array.from('CRISP', char => setup(12, char.charCodeAt(0))),
         setup(11, 1, 2), setup(12, 79), setup(12, 75)
     ]},
-    {id: 'ds3231', comment: 'DS3231 real-time clock', checks: [
+    {id: 'ds3231', comment: 'DS3231 real-time clock',
+        observe: 'Watch the date roll from February 28 to 29 in the leap-year fixture.', checks: [
         [17, [19, 18, 0], 1, 'sample'], [17, [19, 18, 1], 471, 'sample'],
         setup(17, 19, 18, 2), [17, [19, 18, 0], 0, 'sample'],
         [16, [19, 18, 5, 13], -1, 'check'],
@@ -125,13 +143,15 @@ const suites = [
         setup(4, 1000), setup(14, 19, 18),
         ...[0, 0, 0, 4, 29, 2, 24].map((value, field) => [15, [field], value, 'sample'])
     ]},
-    {id: 'mcp4725', comment: 'MCP4725 digital-to-analog converter', checks: [
+    {id: 'mcp4725', comment: 'MCP4725 digital-to-analog converter',
+        observe: 'SCL is clock, SDA is data. I2C address 0x61 is unshifted (97).', checks: [
         [18, [19, 18, 97, 4096], -1, 'check'],
         [18, [19, 18, 96, 1234], -3, 'check'],
         setup(18, 19, 18, 97, 2048), setup(4, 5), [19, [19, 18, 97], 2048, 'sample'],
         setup(18, 19, 18, 97, 3072), setup(4, 5), [19, [19, 18, 97], 3072, 'sample']
     ]},
-    {id: 'at24c02', comment: 'AT24C02 EEPROM', checks: [
+    {id: 'at24c02', comment: 'AT24C02 EEPROM',
+        observe: 'Store bytes at offsets 7, 8 and 255, then check the three values read back.', checks: [
         [20, [2450, 80, 7], 255, 'check'], [21, [2450, 80, 256, 91], -1, 'check'],
         [20, [2450, 82, 7], -3, 'check'],
         setup(21, 2450, 80, 7, 91), setup(21, 2450, 80, 8, 166),
@@ -140,47 +160,55 @@ const suites = [
         [20, [2450, 80, 255], 195, 'sample'],
         setup(21, 2450, 81, 8, 90), [20, [2450, 81, 8], 255, 'sample']
     ]},
-    {id: 'max7219-scroll', comment: 'Move a lit row across the MAX7219', checks: [
+    {id: 'max7219-scroll', comment: 'Move a lit row across the MAX7219',
+        observe: 'Each step lights a whole row for 200 ms, clears it, then advances to the next row.', checks: [
         setup(22, 13, 11, 10, 127), setup(23, 7),
         ...Array.from({length: 8}, (_, row) => [
             setup(24, row + 1, 255), setup(4, 200), setup(24, row + 1, 0)
         ]).flat()
     ]},
-    {id: 'max7219', comment: 'MAX7219 LED matrix', checks: [
+    {id: 'max7219', comment: 'MAX7219 LED matrix',
+        observe: 'Each row takes a byte. A set bit lights one pixel; the eight masks draw an X.', checks: [
         [22, [13, 11, 11, 127], -1, 'check'], setup(22, 13, 11, 10, 127),
         [23, [16], -1, 'check'], setup(23, 7), [24, [11, 8], -1, 'check'],
         [24, [15, 1], 0, 'check'], [24, [15, 0], 0, 'check'],
         ...[129, 66, 36, 24, 24, 36, 66, 129].map((value, digit) => setup(24, digit + 1, value)),
         setup(4, 5)
     ]},
-    {id: 'mcp3008', comment: 'MCP3008 analog-to-digital converter', checks: [
+    {id: 'mcp3008', comment: 'MCP3008 analog-to-digital converter',
+        observe: 'The single-ended ADC result is 0 through 1023. A half-reference input reads about 512.', checks: [
         setup(22, 13, 11, 10, 12), [25, [8, 1], -1, 'check'],
         [25, [0, 1], 512, 'sample'], [25, [1, 1], 0, 'sample'], [25, [2, 1], 1023, 'sample'],
         [25, [3, 1], 767, 'sample'], [25, [7, 1], 1023, 'sample'],
         [25, [0, 0], 512, 'sample'], [25, [1, 0], 0, 'sample']
     ]},
-    {id: 'bh1750', comment: 'BH1750 ambient light sensor', checks: [
+    {id: 'bh1750', comment: 'BH1750 ambient light sensor',
+        observe: 'Add thousands of lux and remaining lux to obtain the complete reading.', checks: [
         [26, [19, 18, 35], -3, 'check'], setup(26, 19, 18, 92), setup(27, 19, 18, 92),
         [28, [0], 64, 'sample'], [28, [1], 156, 'sample'],
         [27, [19, 18, 35], -3, 'check'], [28, [0], -1, 'check']
     ]},
-    {id: 'as5600', comment: 'AS5600 magnetic angle sensor', checks: [
+    {id: 'as5600', comment: 'AS5600 magnetic angle sensor',
+        observe: 'Raw angle code 3072 represents 270 degrees. Other results report position, status, gain and magnitude.', checks: [
         [29, [19, 18, 5], -1, 'check'],
         ...[3072, 3072, 32, 128, 3000].map((value, selector) => [29, [19, 18, selector], value, 'sample'])
     ]},
-    {id: 'ssd1306', comment: 'SSD1306 OLED', checks: [
+    {id: 'ssd1306', comment: 'SSD1306 OLED',
+        observe: 'A page column stores eight vertical pixels. The program writes four columns in one page.', checks: [
         [30, [19, 18, 61], -3, 'check'], setup(30, 19, 18, 60),
         [31, [2450, 60, 1024, 17], -1, 'check'],
         ...[24, 36, 66, 129].map((value, index) => setup(31, 2450, 60, 380 + index, value)),
         setup(31, 2450, 60, 1023, 165)
     ]},
-    {id: 'bmp280', comment: 'BMP280 temperature and pressure', checks: [
+    {id: 'bmp280', comment: 'BMP280 temperature and pressure',
+        observe: 'Temperature 2750 is 27.50 C. Pressure 9876 is 98760 Pa.', checks: [
         [32, [19, 18, 118], -3, 'check'], [34, [0], -1, 'check'],
         setup(32, 19, 18, 119), setup(33, 19, 18, 119),
         [34, [0], 2750, 'sample'], [34, [1], 9876, 'sample'],
         [33, [19, 18, 118], -3, 'check'], [34, [1], -1, 'check']
     ]},
-    {id: 'servo', comment: 'RC servo', checks: [
+    {id: 'servo', comment: 'RC servo',
+        observe: 'One 20 ms frame contains a 1 ms or 2 ms high pulse. Watch the shaft change position.', checks: [
         setup(1, 9, 1), [35, [9, 3, 2], -1, 'check'],
         setup(35, 9, 1, 20), setup(35, 9, 2, 35)
     ]}
@@ -245,11 +273,41 @@ const cowgol = {
 // The Designer paints at 10 Hz and averages LED current over 20 ms.
 // Keep the 20 ms waveform in qualification, and give the gallery demo
 // enough time in each phase for the on and off states to be seen.
-const presentationChecks = (bench, checks, verify, repeat) => {
+const presentationChecks = (bench, checks, verify, repeat, device) => {
     if (verify) return checks;
     if (bench === 'pwm') return [setup(1, 13, 1),
         repeat ? setup(6, 13, 25, 800, 1) : setup(6, 13, 25, 3200, 3)];
     if (bench === 'keypad-4x4') return [[51, [2, 6], 10, 'sample'], setup(4, 100)];
+    const referenceMv = crispLibCircuitSupplyMv(device);
+    const namedStep = (name, args, expected = 0, label) => [null, args, expected, label ? 'sample' : undefined, label, name];
+    if (bench === 'mcp4725') {
+        const [scl, sda] = remapCrispLibArguments(device, 18, [19, 18]);
+        return [0.5, 0.75].flatMap(fraction => [
+            namedStep('DacWriteMillivolts', [scl, sda, 97, referenceMv * fraction, referenceMv]),
+            setup(4, 5),
+            namedStep('DacRead', [scl, sda, 97], 4096 * fraction, 'DAC code read back')
+        ]);
+    }
+    if (bench === 'mcp3008') {
+        return [checks[0], namedStep('AdcReadMillivolts', [0, referenceMv], referenceMv / 2, 'ADC input mV')];
+    }
+    if (bench === 'tmp36') {
+        return [checks[0], namedStep('Tmp36Temperature', [0, referenceMv], 247, 'Temperature in tenths of a degree C')];
+    }
+    if (bench === 'bh1750') {
+        return [checks[1], checks[2],
+            namedStep('LightKilolux', [], 40, 'Thousands of lux'),
+            namedStep('LightLuxRemainder', [], 0, 'Remaining lux')
+        ];
+    }
+    if (bench === 'ina219') {
+        return [...checks.slice(1, 3),
+            namedStep('Ina219BusMillivolts', [], 4800, 'Bus voltage mV'),
+            namedStep('Ina219ShuntTenthsMv', [], -125, 'Shunt voltage in tenths of a mV'),
+            namedStep('Ina219CurrentMilliamps', [100], -125, 'Current mA'),
+            namedStep('Ina219PowerMilliwatts', [100], -600, 'Bus power mW')
+        ];
+    }
     return checks;
 };
 
@@ -272,7 +330,7 @@ function lcdTextExample (language, device) {
         ['OK   ', 2]
     ];
     const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
-    const lines = [...format.begin];
+    const lines = [...format.begin, format.comment(suites.find(row => row.id === 'hd44780').observe)];
     if (language === 'pascal') {
         lines.splice(2, 1, 'type Message = packed array[1..5] of char;', 'var result: integer; text: Message;');
         lines.push(...new Set(operations.filter(operation => !Array.isArray(operation)).map(pascalDeclaration)),
@@ -302,24 +360,83 @@ function lcdTextExample (language, device) {
     return format.finish ? format.finish(lines) : lines.join('\n') + '\n';
 }
 
+function describeOperands ({params, values}) {
+    return params.map((param, index) => `${param.replaceAll('_', ' ')} = ${values[index]}`).join(', ');
+}
+
+const measurementBenches = new Set(['mcp4725', 'mcp3008', 'tmp36', 'bh1750', 'ina219']);
+
+const signedMeasurements = new Set([
+    'Tmp36Temperature', 'Ina219ShuntTenthsMv', 'Ina219CurrentMilliamps', 'Ina219PowerMilliwatts'
+]);
+
+function measurementOutput (language, name, label) {
+    const signed = signedMeasurements.has(name);
+    switch (language) {
+    case 'ack-basic':
+        return [signed ? 'IF RESULT% = -32768 THEN 9000' : 'IF RESULT% < 0 THEN 9000',
+            `PRINT "${label}: ";RESULT%`];
+    case 'pascal':
+        return [signed ? '  if result = -32768 then goto 900;' : '  if result < 0 then goto 900;',
+            `  writeln('${label}: ', result:1);`];
+    case 'logo':
+        return [`  if ${signed ? ':result < -32767' : ':result < 0'} [print "CIRCUIT-FAILED stop]`,
+            `  print "${label.replaceAll(' ', '-')}`, '  print :result'];
+    case 'cowgol':
+        return [`if measuredValue ${signed ? '== -32768' : '< 0'} then ExitWithError(); end if;`,
+            `print("${label}: ");`,
+            ...(signed ? ['if measuredValue < 0 then print("-"); measuredValue := -measuredValue; end if;'] : []),
+            'print_i16(measuredValue as uint16); print_nl();'];
+    default:
+        return [`IF result% ${signed ? '= -32768' : '< 0'} THEN`, '    PRINT "CIRCUIT FAILED"', '    END',
+            'ENDIF', `PRINT "${label}: ";result%`];
+    }
+}
+
 export function emCircuitBenchSource (language, bench, verify = false, repeat = false, device = 'arduino-uno') {
     if (bench === 'hd44780' && !verify && !repeat) return lcdTextExample(language, device);
     const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
     const lines = [...format.begin];
     const declarations = new Set();
+    const described = new Set();
     if (repeat) {
         if (language === 'pascal') lines[2] = 'var result, iteration: integer;';
         lines.push(...stopLoop[language].open(bench === 'max7219-scroll' ? 12 : 60));
     }
-    for (const {comment, checks} of suites.filter(row => row.id === bench)) {
+    for (const {comment, observe, checks} of suites.filter(row => row.id === bench)) {
         lines.push(format.comment(comment));
-        for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
+        if (!verify) {
+            lines.push(format.comment(observe));
+            if (bench === 'mcp4725') {
+                lines.push(format.comment('Code 2048 gives half VDD and 3072 gives three quarters. Watch VOUT.'));
+            }
+        }
+        for (const [service, args, expected, mode, label, name] of presentationChecks(bench, checks, verify, repeat, device)) {
             if (mode === 'check' && !verify) continue;
-            const input = [service, ...remapCrispLibArguments(device, service, args), ...Array(4 - args.length).fill(0)];
-            const named = namedCircuitOperation(bench === 'max7219-scroll' ? 'max7219' : bench, service, input.slice(1));
+            const input = name ? null :
+                [service, ...remapCrispLibArguments(device, service, args), ...Array(4 - args.length).fill(0)];
+            const named = name ? circuitOperation(name, args) : namedCircuitOperation(bench === 'max7219-scroll' ? 'max7219' : bench, service, input.slice(1));
+            if (!verify && named?.params.length && language !== 'ack-basic' && !described.has(named.name)) {
+                lines.push(format.comment(describeOperands(named)));
+                described.add(named.name);
+            }
             if (language === 'pascal') declarations.add(named ? pascalDeclaration(named) :
                 'function clcircuit(service, a, b, c, d: integer): integer; extern;');
-            lines.push(...format.lines(input, expected, mode === 'sample' && (!verify || bench === 'tmp36'), named));
+            const operation = format.lines(input, expected, mode === 'sample' && (!verify || bench === 'tmp36'), named);
+            if (!label) lines.push(...operation);
+            else {
+                if (language === 'cowgol') {
+                    const expression = `Cl${named.name}(${named.values.join(', ')})`;
+                    if (!declarations.has('measurement')) {
+                        lines.push('var measuredValue: int16;');
+                        declarations.add('measurement');
+                    }
+                    lines.push(`measuredValue := ${expression};`);
+                } else {
+                    lines.push(...operation.slice(0, -1));
+                }
+                lines.push(...measurementOutput(language, name, label));
+            }
         }
     }
     if (repeat) lines.push(...stopLoop[language].close);
@@ -380,7 +497,14 @@ export function crispBasicBenchSource (bench, verify = false, repeat = false, de
         const [scl, sda] = remapCrispLibArguments(device, 10, [19, 18]);
         return `REM USE CRISPLIB hd44780
 REM Write two lines on the HD44780
-PROCcheck(FNCircuitLcd16Begin(${scl}, ${sda}, 39, 0))
+REM Expect CRISP on row 1 and OK in columns 3 and 4 of row 2.
+scl% = ${scl}
+sda% = ${sda}
+address% = 39
+backlight% = 0
+REM SCL is the I2C clock pin. SDA is the data pin.
+REM 39 is the 7-bit address (hex 27). Backlight 0 turns it off.
+PROCcheck(FNCircuitLcd16Begin(scl%, sda%, address%, backlight%))
 PROCcheck(FNCircuitLcd16Clear)
 PROCcheck(FNCircuitLcd16Cursor(0, 0))
 PROCcheck(FNCircuitLcd16Text("CRISP"))
@@ -399,21 +523,46 @@ ENDPROC
     const dependencies = library === 'gpio' ? [] : ['gpio'];
     if (library === 'tmp36') dependencies.push('mcp3008');
     const lines = [`REM USE CRISPLIB ${[...dependencies, library].join(', ')}`];
+    const argumentValues = new Map();
+    const described = new Set();
+    if (bench === 'mcp4725' && !verify) {
+        lines.push('REM SCL is the I2C clock pin and SDA is the data pin',
+            'REM address% is the unshifted 7-bit I2C address',
+            'REM targetMv% is the requested VOUT in mV; referenceMv% is the DAC supply in mV',
+            'REM 2048 gives half the DAC supply voltage and 3072 gives three quarters',
+            'REM Read back the code to check the write; observe VOUT on the circuit');
+    }
     const matrixPair = bench === 'max7219-chain';
     if (matrixPair) lines.push('result% = 0');
     // Keep the display or servo state visible until the learner stops.
     const holdForStop = repeat && (bench === 'ssd1306' || bench === 'servo');
     if (repeat && !holdForStop) lines.push(`FOR repeatCount%=1 TO ${bench === 'max7219-scroll' ? 12 : 60}`);
-    for (const {comment, checks} of suites.filter(row => row.id === bench)) {
+    for (const {comment, observe, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${comment}`);
-        for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
+        if (!verify && bench !== 'mcp4725') lines.push(`REM ${observe}`);
+        for (const [service, args, expected, mode, label, name] of presentationChecks(bench, checks, verify, repeat, device)) {
             // Invalid raw GPIO raises a BASIC diagnostic. The runtime
             // qualification exercises it independently of the bench lesson.
             if (mode === 'check' && (!verify || service === 3)) continue;
             const values = remapCrispLibArguments(device, service, args);
-            const named = service === 6 && expected < 0 ? null :
+            const named = name ? circuitOperation(name, args) : service === 6 && expected < 0 ? null :
                 namedCircuitOperation(library, service, [...values, ...Array(4 - values.length).fill(0)]);
-            const signature = named && named.values.length ? `(${named.values.join(', ')})` : '';
+            const callArgs = named?.values.map((value, index) => {
+                const param = named.params[index];
+                if (verify || !['scl', 'sda', 'address', 'code', 'target_mv', 'reference_mv', 'shunt_milliohms'].includes(param)) return value;
+                const variable = `${param.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())}%`;
+                if (argumentValues.get(variable) !== value) {
+                    const literal = param === 'address' ? `&${value.toString(16).toUpperCase()}` : value;
+                    lines.push(`${variable} = ${literal}`);
+                    argumentValues.set(variable, value);
+                }
+                return variable;
+            });
+            if (!verify && named?.params.length && bench !== 'mcp4725' && !described.has(named.name)) {
+                lines.push(`REM ${describeOperands(named)}`);
+                described.add(named.name);
+            }
+            const signature = callArgs?.length ? `(${callArgs.join(', ')})` : '';
             const [operation, hasResult] = named ? [`result% = FNCircuit${named.name}${signature}`, true] :
                 basicOperation(service, values, expected);
             if (matrixPair) {
@@ -422,8 +571,16 @@ ENDPROC
             }
             lines.push(operation);
             if (!hasResult) continue;
-            lines.push(mode === 'sample' && (!verify || bench === 'tmp36') ? 'PRINT ;result%' :
-                `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
+            if (label) {
+                lines.push(...measurementOutput('basic', name, label));
+                continue;
+            }
+            if (!verify && measurementBenches.has(bench)) {
+                lines.push(`IF result% <> ${expected} THEN`, '    PRINT "CIRCUIT FAILED"', '    END', 'ENDIF');
+            } else {
+                lines.push(mode === 'sample' && (!verify || bench === 'tmp36') ? 'PRINT ;result%' :
+                    `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
+            }
         }
     }
     if (repeat && !holdForStop) lines.push('NEXT repeatCount%');
