@@ -5,6 +5,16 @@ Detail for the `circuits` lane. Open tasks with their definition of done are in
 were moved here verbatim from the old PLAN.md and ROADMAP.md (ROADMAP.md was removed on
 2026-12-15); they are context and evidence, and any status they state is as of their own date.
 
+## Breadboard computers and instruments
+
+Use the [build sequence and supplier map](../docs/BREADBOARD-ROADMAP.md)
+to choose an independent circuit change. Start with the 74LS193 footprint
+and c14/c15 seating, the W65C02 tone and glyph, or the Z80 MC6845 text
+fixture. The [laboratory list](../docs/BREADBOARD-LABS.md) gives input and
+acceptance criteria for each device. Keep the existing instrument regression
+and CrispLib work independently testable. Shared examples follow the
+[authoring and sync procedure](../docs/CIRCUIT-EXAMPLE-AUTHORING.md).
+
 ## Task detail (triage of 2026-12-15)
 
 The fuller wording of the tasks that PLAN.md condenses, as extracted from the

@@ -14,8 +14,6 @@ Rules for this file (read before editing):
 
 ## Code example matrix and wiring gate — [notes](notes/code-matrix-wiring-gate.md), [route plan](docs/CODE-ROUTE-REGRESSION-PLAN.md)
 
-- Land brickwright #2805 and #2781 after #2806 (the 6b54697e45 test fix) merges: merge main into each, then merge when green (#2781 before #2803). Land sb3-creator #308 after bw-board #889 (seed the transducer tone tracker from the coil's DC operating point) and a pin bump. Never `--auto`; `--merge` once every check is success, skipped or neutral.
-  *Done when:* all three are merged.
 - Repair the 25 byte-checked workflow tests broken by 6b54697e45 (#2806, `fix/workflow-byte-tests-6b54697`), keeping the draft guards and never editing sealed files.
   *Done when:* those 25 tests pass on main.
 - Adopt sb3-creator main with #308: sync script, pins, `LIVE_X86_SB3` in two tests, delete all speaker entries in `test/seated-part-matches-declared-name.test.mjs`, bw-circuit-ui pin at `fa996cfb` or later.
@@ -78,10 +76,8 @@ Rules for this file (read before editing):
 - Build separate browser packages for the Z80 and Xtensa CrispLLVM targets.
   *Done when:* both load in the browser and pass their checks in docs/LLVM-WASM-ROADMAP.md.
 
-## 386 machines — [notes](notes/386-machines.md)
+## 386 machines — [notes](notes/386-machines.md), [wired tasks](docs/BREADBOARD-ROADMAP.md#bb-pc)
 
-- Land the combined wired-386DX lessons PR (SRAM/POST, COM1 UART) with the exact supplier pins.
-  *Done when:* it is merged with green CI (verify whether done; see #2781 in the code-matrix lane).
 - Wire PIC and PIT register access and timer output, then interrupt acknowledge and bus ownership (W386 milestones).
   *Done when:* those milestones are qualified by lessons running on the edited circuit.
 - Compare accelerated wired execution with clock stepping; drive ISA, DOS and protected-mode exercises from the circuit.
@@ -133,6 +129,17 @@ Rules for this file (read before editing):
   *Done when:* persistence checks pass without host BDOS shortcuts and examples have browser, native and offline receipts.
 - SHEN-4 to SHEN-6: a drawn Z80ALL circuit lesson, then expansions and follow-on machines, each under its own revision contract.
   *Done when:* each has its own provenance gate, tests and fidelity label.
+
+## Breadboard computers and laboratory projects — [notes](notes/circuits.md#breadboard-computers-and-instruments), [tasks](docs/BREADBOARD-ROADMAP.md)
+
+- P0 · Publish TTL-01–02, MUSIC-01–02 and Z80-01–02 using the checked supplier revisions.
+  *Done when:* the seated stack and CALL/RET, playable music and text terminal examples pass their positive and broken-wire checks after reopening.
+- P1 · Deliver interchangeable Z80 cards, matrix and tile displays and EEPROM programming.
+  *Done when:* a verified image boots a second circuit, the edited card map resolves the serial conflict and the display tests pass.
+- P2–P3 · Qualify the 8088, 68000, ELF, 8-bit and banked computers, programmable TTL trainer and [laboratory projects](docs/BREADBOARD-LABS.md) per task.
+  *Done when:* each corresponding task has a reproducible measurement or guest trace and a discriminating failure case.
+- P4 · Complete the remaining processor, lab and graphics tasks and compare wired logic with exported HDL.
+  *Done when:* each named design passes its own reference and fault tests, and FPGA-03–05 record synthesis, trace parity and hardware results separately.
 
 ## Circuits, instruments and CrispLib peripherals — [notes](notes/circuits.md)
 

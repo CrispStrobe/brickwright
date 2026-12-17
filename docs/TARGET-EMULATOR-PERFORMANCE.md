@@ -243,9 +243,10 @@ clicked Run in the production bundle, then reopened the document with
 ROM D0 disconnected and checked the visible fault.
 [Circuit Editor PR](https://github.com/CrispStrobe/bw-circuit-ui/pull/232)
 
-The Brickwright candidate adds **Intel386 DX memory and POST** and
-**Intel386 DX COM1 echo** under **80386 → Wired circuit**. The functional
-386 AT BIOS keeps its separate launch. Both wired lessons load the
+Brickwright merged **Intel386 DX memory and POST** and
+**Intel386 DX COM1 echo** under **80386 → Wired circuit** on 16 December 2026.
+The [breadboard roadmap](BREADBOARD-ROADMAP.md#bb-pc) tracks the next wired exercises.
+The functional 386 AT BIOS keeps its separate launch. Both wired lessons load the
 editor's current circuit, and the COM1 terminal belongs to Controller.
 Hosted acceptance verified Machines filtering, UTF-8 echo in fullscreen,
 Stop, a cut UART wire, and reopening the POST lesson.
