@@ -8543,11 +8543,18 @@
       "artwork": "b7858ab4efcce08bc3e7e5cbedca1dab421bbfee8c6296c44713a700fb600da3.svg",
       "bytes": 14903
     },
+    "crisplib-max7219-scroll": {
+      "source": "static/code-examples/crisplib-max7219-bench.json",
+      "input": "ea37578c175d9185ddd4141fb84053f42b85689b8f9312cb8e855b6e3c7cf507",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "5b3ad2eda3c0c4d4d054125dbf17a94305334f57cd7b277aa33d2b43a4f94235.svg",
+      "bytes": 5951
+    },
     "crisplib-max7219-chain": {
       "source": "native-examples/crisplib-avr-max7219-chain/uno.json",
-      "input": "12ae921ef278cb6b8ddcb4deadc078c6e1ccbdfcead780274b3c85940e566c86",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
       "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
-      "artwork": "38788c05bb82cb62142c37d708616149fc0a68372178b03a11fb4cef9ac9c54d.svg",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
       "bytes": 8341
     }
   }

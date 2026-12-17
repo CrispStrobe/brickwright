@@ -86,11 +86,26 @@ export function crispLibExampleGallery (examples, editable) {
             devices, targets, transformRefused, variants
         });
     }
-    return [...examples.filter(example => !grouped.has(example)), ...codeCards.values()];
+    const authored = examples.filter(example => !grouped.has(example)).map(example => {
+        if (example.id !== 'disp-led-matrix') return example;
+        const codeCard = codeCards.get('crisplib-max7219-scroll');
+        if (!codeCard) return example;
+        codeCards.delete(codeCard.id);
+        return {
+            ...example,
+            devices: [...new Set([...example.devices, ...codeCard.targets])],
+            targets: [...new Set([...example.targets, ...codeCard.targets])],
+            variants: [
+                {id: 'pseudocode', label: 'Pseudocode', circuitExample: example, availableDevices: example.targets},
+                ...codeCard.variants.map(variant => ({...variant, availableDevices: codeCard.targets}))
+            ]
+        };
+    });
+    return [...authored, ...codeCards.values()];
 }
 
 export function resolveCrispLibGalleryChoice (example, options = {}) {
-    if (!example.variants?.some(variant => variant.nativeByDevice)) return {example, options};
+    if (!example.variants?.some(variant => variant.nativeByDevice || variant.circuitExample)) return {example, options};
     const device = normalizeDeviceId(options.device || example.authored);
     const variant = options.variant ? example.variants.find(item => item.id === options.variant) : example.variants[0];
     if (!variant) return {error: 'This Circuit example does not have the selected language.'};
@@ -98,17 +113,18 @@ export function resolveCrispLibGalleryChoice (example, options = {}) {
         error: example.transformRefused[device] || `This Circuit example has no ${device} route.`
     };
     if (!variant.availableDevices.includes(device)) return {
-        error: `This Circuit example has no ${variant.label} firmware for ${device}.`
+        error: `This Circuit example has no ${variant.label} route for ${device}.`
     };
-    const native = variant.nativeByDevice[device];
+    const native = variant.nativeByDevice?.[device];
     if (!options.requireWired && native?.id === 'crisplib-avr-servo-crispbasic' &&
         variant.codeExample?.machines.includes(device)) {
         return {example, options: {...options, device, bench: undefined, variant: variant.id}};
     }
-    if (native) {
-        // The selected entry owns both the bench and the image. An AVR
-        // entry can own two benches for its shared ATmega328P image.
-        return {example: native, options: {...options, device, bench: undefined, variant: undefined}};
+    const selected = native || variant.circuitExample;
+    if (selected) {
+        // Resolve the bench from the selected entry for either the authored
+        // Pseudocode program or the selected native firmware.
+        return {example: selected, options: {...options, device, bench: undefined, variant: undefined}};
     }
     return {example, options: {...options, device}};
 }

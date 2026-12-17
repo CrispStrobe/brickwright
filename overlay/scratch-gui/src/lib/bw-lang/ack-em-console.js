@@ -59,15 +59,40 @@ export async function runAckExternalEm (artifact, {signal, loadRunner = loadFull
  * An EM source debug session on the full EM interpreter. Runs replay the image
  * to each stop (em-source-session.js); release() ends the session and the runner.
  */
-export async function createAckEmDebugSession (artifact, {file, source, onChange, isAuthored,
+export async function createAckEmDebugSession (artifact, {file, source, onChange, isAuthored, pascalDebug,
     loadRunner = loadFullEmRunner} = {}) {
     const [{createEmRunner}, {createEmSourceSession}] = await Promise.all([loadRunner(),
         import('./em-source-session.js')]);
     const runner = createEmRunner({timeoutMs: 15000});
-    const session = createEmSourceSession({run: request => runner.run(request), artifact, file, source, onChange,
-        ...(isAuthored && {isAuthored})});
-    return {session, release () {
-        session.dispose();
+    try {
+        let run = request => runner.run(request);
+        let values;
+        if (pascalDebug) {
+            const {makePascalDebugMap, openPascalDebugReplay} = await import(/* webpackIgnore: true */
+                new URL('static/ack-wasm-cpm/pascal-debug-map.mjs',
+                    globalThis.document?.baseURI || globalThis.location?.href).href);
+            const {request, debugSymbols} = pascalDebug;
+            // Breakpoints come from the editor, so the map only binds the source and image.
+            const map = await makePascalDebugMap(request, artifact, {});
+            const replay = await openPascalDebugReplay({runner, request, artifact, map, debugSymbols});
+            run = ({lineStop}) => replay.run(lineStop);
+            values = {
+                readLocal: replay.readLocal,
+                readParameter: replay.readParameter,
+                scope (stop) {
+                    return debugSymbols.procedures.find(({startPC, endPC}) =>
+                        startPC <= stop.nextPC && stop.nextPC < endPC);
+                }
+            };
+        }
+        const session = createEmSourceSession({run, artifact, file, source, onChange, values,
+            ...(isAuthored && {isAuthored})});
+        return {session, release () {
+            session.dispose();
+            runner.dispose();
+        }};
+    } catch (error) {
         runner.dispose();
-    }};
+        throw error;
+    }
 }

@@ -24,6 +24,7 @@ export const EM_SOURCE_STEP_COMMANDS = Object.freeze({
 export const EM_SOURCE_STEP_KINDS = Object.freeze(Object.keys(EM_SOURCE_STEP_COMMANDS));
 
 const MAX_BREAKPOINTS = 64;
+const MAX_INSPECTION_VALUES = 8;
 // Consecutive stops outside the authored text, or still inside the starting
 // line, run on; past this many the stop is shown as it is rather than
 // replaying without bound.
@@ -40,20 +41,23 @@ const stepSatisfied = (step, frame, stopFrame) => step === 'into' ||
  * @param {string|Uint8Array} [options.stdin]
  * @param {string} options.file the authored file name the compiler recorded
  * @param {object} [options.source] {id, digest} of the editor text the image was built from
+ * @param {object} [options.values] optional replay readers for the current Pascal frame
  * @param {() => void} [options.onChange]
  * @param {(stop: object) => boolean} [options.isAuthored] is a line stop on the
  *   editor's text (default: in `file`)
  */
 export function createEmSourceSession ({run, artifact, stdin, file, source = null, onChange = () => {},
-    isAuthored = at => at.file === file}) {
+    isAuthored = at => at.file === file, values}) {
     if (typeof run !== 'function' || !(artifact instanceof Uint8Array) || typeof file !== 'string') {
         throw new TypeError('EM source debugging needs a runner, a load image and the authored file name');
     }
     let breakpoints = [];
     let stop = null;
+    let replayStop = null;
     let finished = null;
     let output = {stdout: new Uint8Array(), stderr: new Uint8Array()};
     let busy = false;
+    let reading = false;
     let stopSeq = 0;
     let disposed = false;
     let generation = 0;
@@ -79,9 +83,11 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
         const from = sameLine ? stop : null;
         if (disposed) return {unsupported: 'the debug session has ended'};
         if (busy) return {unsupported: 'the program is already running'};
+        if (reading) return {unsupported: 'frame inspection is in progress'};
         const mine = ++generation;
         busy = true;
         stop = null;
+        replayStop = null;
         onChange();
         try {
             let result = await run({artifact, ...(stdin === undefined ? {} : {stdin}),
@@ -99,6 +105,7 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
             output = {stdout: result.stdout, stderr: result.stderr};
             const at = result.lineStop;
             if (at) {
+                replayStop = at;
                 stop = Object.freeze({id: ++stopSeq, reason: describe(at), events: at.events,
                     executed: at.instructionsExecuted, nextPC: at.nextPC, location: location(at)});
                 finished = null;
@@ -125,7 +132,43 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
     const breakpointRun = after => breakpoints.length ?
         {after, breakpoints: [...breakpoints]} : null;
 
+    const inspect = read => async (current, ...args) => {
+        if (disposed || !stop || current !== stop || !stop.location.exact || busy || reading) {
+            throw Object.assign(new Error('Inspect a value at the current authored Pascal stop.'),
+                {code: 'INVALID_DEBUG_STOP'});
+        }
+        reading = true;
+        try {
+            return await read(replayStop, ...args);
+        } finally {
+            reading = false;
+        }
+    };
+
+    const inspectValues = async current => {
+        const scope = values.scope(current);
+        if (!scope) return null;
+        const names = [
+            ...scope.locals.map(({name}) => ({name, role: 'local', read: values.readLocal})),
+            ...(scope.parameters ?? []).map(({name}) => ({name, role: 'parameter', read: values.readParameter}))
+        ].filter(({read}) => typeof read === 'function');
+        const variables = [];
+        for (const {name, role, read} of names.slice(0, MAX_INSPECTION_VALUES)) {
+            try {
+                const {value} = await read(current, name);
+                variables.push({name, role, value, uninitialized: role === 'local' && value === null});
+            } catch (error) {
+                if (error?.code !== 'UNAVAILABLE_DEBUG_PARAMETER') throw error;
+                variables.push({name, role, value: null});
+            }
+        }
+        return {function: scope.emName, variables, omitted: names.length - variables.length};
+    };
+
     return {
+        ...(values?.scope && {inspectValues: inspect(inspectValues)}),
+        ...(typeof values?.readLocal === 'function' && {readLocal: inspect(values.readLocal)}),
+        ...(typeof values?.readParameter === 'function' && {readParameter: inspect(values.readParameter)}),
         get busy () { return busy; },
         get stop () { return stop; },
         get finished () { return finished; },
