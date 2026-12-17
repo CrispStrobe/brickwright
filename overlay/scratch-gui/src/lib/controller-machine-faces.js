@@ -55,16 +55,17 @@ export const addMicrobitSimFace = panel => addMachineFace(panel, 'microbit-sim',
 export const CODE_SCREEN_FACE = 'code-screen';
 // Face titles by locale (machine names are the same in both).
 const FACE_TITLES = Object.freeze({
-    en: Object.freeze({[CODE_SCREEN_FACE]: 'Program screen', cpc: 'Amstrad CPC 6128', c64: 'Commodore 64',
+    en: Object.freeze({[CODE_SCREEN_FACE]: 'Program screen', cpc: 'Amstrad CPC 6128', c64: 'Commodore 64', electron: 'Acorn Electron',
         zx: 'ZX Spectrum', pc: 'PC screen', tms9918: 'CP/M · TMS9918'}),
-    de: Object.freeze({[CODE_SCREEN_FACE]: 'Programmbildschirm', cpc: 'Amstrad CPC 6128', c64: 'Commodore 64',
+    de: Object.freeze({[CODE_SCREEN_FACE]: 'Programmbildschirm', cpc: 'Amstrad CPC 6128', c64: 'Commodore 64', electron: 'Acorn Electron',
         zx: 'ZX Spectrum', pc: 'PC-Bildschirm', tms9918: 'CP/M · TMS9918'})
 });
 const faceTitles = face => ({label: FACE_TITLES.en[face], labelDe: FACE_TITLES.de[face]});
 export const SCREEN_FACES = Object.freeze({
     [CODE_SCREEN_FACE]: Object.freeze(faceTitles(CODE_SCREEN_FACE)),
     cpc: Object.freeze(faceTitles('cpc')),
-    c64: Object.freeze(faceTitles('c64'))
+    c64: Object.freeze(faceTitles('c64')),
+    electron: Object.freeze(faceTitles('electron'))
 });
 export const SCREEN_WIDGET_HEIGHT = 360;
 export const isScreenFace = widget => widget.type === 'machine' &&

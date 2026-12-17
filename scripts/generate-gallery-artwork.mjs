@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createHash} from 'node:crypto';
-import {readFileSync, writeFileSync, mkdirSync, renameSync, rmSync} from 'node:fs';
+import {existsSync, readFileSync, writeFileSync, mkdirSync, renameSync, rmSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {dirname, join, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -63,7 +63,8 @@ if (args.editor === 'robots') {
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     candidates.push(
         ...native.filter(example => example.files?.circuit)
-            .map(example => ({key: example.id, file: example.files.circuit, directory: nativeRoot})),
+            .map(example => ({key: example.id, file: example.files.circuit,
+                directory: existsSync(sourcePath(nativeRoot, example.files.circuit)) ? nativeRoot : inputRoot})),
         ...crispLibCircuitExamples()
             .map(example => ({key: example.id, file: example.artworkSource, directory: staticSrc}))
     );

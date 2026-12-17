@@ -66,7 +66,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const EPS = 1e-6;
 const cameraOffset = camera => camera.position.map((position, axis) => position - camera.target[axis]);
 
-export const cameraProbeButtons = build => build ? {orbit: 'right', pan: 'middle'} : {orbit: 'left', pan: 'right'};
+export const cameraProbeButtons = () => ({orbit: 'right', pan: 'middle'});
 
 /** Every toolbar control now on screen (and in the open menu): test id, name, tooltip, shortcut. */
 const controlsOf = page => page.evaluate(() => [...document.querySelectorAll('[data-testid="bw-sim-lab-toolbar"] button, [data-testid="bw-sim-lab-toolbar"] select, [data-testid="bw-sim-lab-more-menu"] button, [data-testid="bw-sim-lab-more-menu"] select')]
@@ -155,7 +155,7 @@ export const cameraInteractions = async (page, {build}) => {
     await tool(page, 'view-home');
     await frames(page);
     const home = await cameraOf(page, build);
-    const {orbit, pan} = cameraProbeButtons(build);
+    const {orbit, pan} = cameraProbeButtons();
     const start = build ? await emptySpot(page, page.getByTestId(canvasId)) : [0.12, 0.2];
     const end = [start[0] + (start[0] <= 0.65 ? 0.25 : -0.25), start[1] + (start[1] <= 0.78 ? 0.12 : -0.12)];
     await dragOn(page, canvasId, start, end, {button: orbit});
@@ -175,6 +175,14 @@ export const cameraInteractions = async (page, {build}) => {
         const shifted = await cameraOf(page, build);
         assert.ok(dist(shifted.target, panned.target) > 0.005, `${where}: Shift+drag pans`);
     }
+    const beforeSlide = await cameraOf(page, build);
+    const canvas = page.getByTestId(canvasId);
+    await canvas.dispatchEvent('wheel', {deltaX: 16, deltaY: 9, deltaMode: 0, bubbles: true, cancelable: true});
+    await frames(page);
+    const afterSlide = await cameraOf(page, build);
+    assert.ok(dist(afterSlide.target, beforeSlide.target) > EPS, `${where}: a two-finger slide pans`);
+    assert.ok(dist(cameraOffset(afterSlide), cameraOffset(beforeSlide)) < EPS,
+        `${where}: a two-finger slide keeps the camera orientation and zoom`);
     // Zoom: the wheel, toward the pointer.
     const before = await cameraOf(page, build);
     const box = await page.getByTestId(canvasId).boundingBox();

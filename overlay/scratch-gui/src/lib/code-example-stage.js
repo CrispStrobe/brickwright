@@ -322,6 +322,7 @@ const circuitExample = (lesson, language, bench = lesson.id, repeat = false, pro
     return entry(lesson, language, source, 'arduino-uno', 'circuit', {
         circuitPath: peripheralFixtures[bench],
         crispLibCircuit: true,
+        groupId: `crisplib-${lesson.id}`,
         crispLibCircuitLesson: lesson.id,
         crispLibCircuitBench: bench,
         crispLibCircuitRepeat: repeat,

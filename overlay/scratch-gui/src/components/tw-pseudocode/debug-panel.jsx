@@ -2603,7 +2603,7 @@ class DebugPanel extends React.Component {
                         title={this.tx('controlsHelp')} onClick={() => this.debugControlsHelp?.showModal()}>?</button>
                 </div>
                 {/* Code's source stepper renders here (pseudocode-importer portals into it). */}
-                <div data-bw-code-debug-slot ref={this.announceCodeDebugSlot} />
+                <div data-bw-code-debug-slot data-bw-code-debugger-slot ref={this.announceCodeDebugSlot} />
                 <div data-debug-controls style={{display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center'}}>
                 <div data-debug-target-controls style={{display: 'flex', gap: 4, alignItems: 'center', flex: '1 1 180px', minWidth: 0}}>
                     {this.state.kinds && this.state.kinds.length > 1 ? (

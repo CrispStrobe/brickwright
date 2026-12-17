@@ -145,6 +145,8 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const classifier = source.indexOf('const classifyConversionWarnings = warnings => {');
     const classifyConversionWarnings = classifier < 0 ? undefined : new Function(`return ${
         source.slice(source.indexOf('warnings =>', classifier), source.indexOf('\n};\n', classifier) + 2)};`)();
+    const keyCode = source.match(/^const BASIC_DIRECT_KEYS = [\s\S]*?^const basicDirectKeyCode = [\s\S]*?;$/m);
+    const basicDirectKeyCode = keyCode ? new Function(`${keyCode[0]}\nreturn basicDirectKeyCode;`)() : undefined;
     const environment = {LLVM_PROFILES, llvmProfile, llvmSignatureAvailable, llvmNavigationAvailable, DEFAULT_LLVM_PROFILE, llvmPackRecord,
         ...documentApi, CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext, ROBOT_LAB_EVENTS,
         NO_CODE_PROBLEMS: Object.freeze([]),
@@ -152,6 +154,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         basicProfileChoices, basicProfileAvailable, compiledBoardBasicCanRun, ACK_BASIC_PROFILE,
         gwBasicProfile, crispBasicSdlAvailable,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
+        ...(basicDirectKeyCode ? {basicDirectKeyCode} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, codeLanguageAvailable, isRetroProfile,
         remoteToolchainsAllowed: () => false, RISCV_CC_ENDPOINT: null, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).

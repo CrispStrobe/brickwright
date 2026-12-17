@@ -12,18 +12,24 @@ export const inspectPixel = (frame, writes, selected) => {
     return {x, y, colour: frame.pixels[y * width + x], addr: electronAddress(frame, x, y)};
 };
 
+export const electronRgbaFrame = ({width, height, pixels}) => {
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < pixels.length; i++) {
+        const rgb = pixels[i];
+        rgba[i * 4] = rgb & 1 ? 255 : 0;
+        rgba[i * 4 + 1] = rgb & 2 ? 255 : 0;
+        rgba[i * 4 + 2] = rgb & 4 ? 255 : 0;
+        rgba[i * 4 + 3] = 255;
+    }
+    return {width, height, pixels: rgba};
+};
+
 export const paintDisplay = (canvas, frame) => {
     const context = canvas.getContext('2d');
     if (!context) return;
-    const {width, height, pixels} = frame;
+    const {width, height, pixels} = electronRgbaFrame(frame);
     const image = context.createImageData(width, height);
-    for (let i = 0; i < pixels.length; i++) {
-        const rgb = pixels[i];
-        image.data[i * 4] = rgb & 1 ? 255 : 0;
-        image.data[i * 4 + 1] = rgb & 2 ? 255 : 0;
-        image.data[i * 4 + 2] = rgb & 4 ? 255 : 0;
-        image.data[i * 4 + 3] = 255;
-    }
+    image.data.set(pixels);
     context.putImageData(image, 0, 0);
 };
 
