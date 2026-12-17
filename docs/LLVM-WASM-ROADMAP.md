@@ -4,6 +4,18 @@
 
 The [NES/Amiga roadmap](NES-AMIGA-ROADMAP.md) adds NES-01/07 to the existing MOS supplier, AMIGA-06 as an independently qualified M68k profile, RETRO-02 for the existing Code source maps/debugger and RETRO-04 for immutable intake. Eater W65C02 0.1.0 is released and remains distinct; select Ricoh 2A03 SDK/startup/linker/runtime and actual iNES artifacts, not its ROM with a new label. ACK leads the original-68000 bare and HUNK route, while LLVM M68k is an optional C/C++ feasibility/qualification path. Native-vs-offline bytes, guest observations and relocated debug metadata gate each new target; no change to current package pins or existing release claims.
 
+## Related strict permissive breadboard lane — 17 December 2026
+
+The [retro breadboard roadmap](BREADBOARD-ROADMAP.md#retrocomputer-and-console-breadboards)
+adds a distinct strict permissive profile (RB-LIC, RB-APP, RB-MACH).
+Start each wired target with original system-specific assembly. Qualify
+only permissive compiler/linker/runtime paths for this profile, including
+the exact Z80, MOS/2A03 and M68k profile artifacts and any later SM83 tool.
+Share LLVM-09/10, NES-01/07, AMIGA-06 and existing source-map work when
+applicable. SM83 is a separate CPU/ABI profile from Z80, and existing
+LLVM-MOS Eater support alone does not qualify 2A03. Do not change
+existing compiler releases or their qualification scope.
+
 ## Current scope
 
 Brickwright pins [CrispLLVM v0.4.0](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0)
