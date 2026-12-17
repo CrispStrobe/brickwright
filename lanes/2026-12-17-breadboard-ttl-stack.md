@@ -22,3 +22,13 @@ $7000 VIA), the 11,000-step reset fixture ($55, 13 glyph pixels, varying PCM vs
 the declared 440 Hz model), the VIA key-scan/sequencer row retune, and the A1
 MODE and bad-BDIR refusals. `bw-circuit-ui` also adds the flipped RET control-bit
 regression to C15.
+
+
+Another start: `bw-board` `test/z80-text-terminal.test.mjs` now extracts the
+Searle bench with an MC6845 at ports $00/$01 (framebuffer live in shared RAM at
+$F000), a 74HC244 PS/2 IN buffer at $40, and the ACIA at $80. The original Z80
+reset program programs 40 columns (320x200), writes `$41` to `$F000` with the
+redistributable FUNSCII font, keeps serial alive, and a PS/2-scanned key lands
+in RAM and replaces the glyph. Removing CRTC /CS refuses by pin name. The
+shared-RAM rendering approximation and the remaining BBC BASIC fixture are
+called out in the test/lane.
