@@ -653,7 +653,8 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                 {next && <button type="button" className="run" data-testid="bw-6502-next-workshop"
                     disabled={busy || cannotBuild} onClick={() => onWorkshop(next)}>{t.open} · {next.title[/^de/i.test(locale || '') ? 'de' : 'en']}</button>}
                 {command('continue', paused ? t.resume : t.run, 'F5')}
-                {electron && !paused && <button type="button" data-testid="bw-6502-live" title={t.playHint}
+                {electron && (!paused || (compiled && livePause && !liveDisplay)) &&
+                    <button type="button" data-testid="bw-6502-live" title={t.playHint}
                     disabled={busy || cannotBuild || !addresses || !watches} onClick={() => resume('live')}>{t.live}</button>}
                 {command('step', compiled ? t.cpuStep : t.step, 'F11')}
                 {command('basic', t.basic, 'F10')}

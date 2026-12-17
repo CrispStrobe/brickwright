@@ -586,6 +586,7 @@ for (const backend of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.match(text(find('status')), /Write.*&3000/);
         assert.match(text(find('pixel')), /&3000 = FF/);
         assert.throws(() => find('variables'));
+        assert.equal(find('live').props.disabled, false);
         click('continue');
         assert.equal(requests.pop()[0], 'continue');
         update({snapshot: {...frame, backend, reason: 'breakpoint', event: {kind: 'basic', line: 8, basicLine: 90, depth: 1},

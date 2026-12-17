@@ -881,7 +881,10 @@ async function compiledCollection (page) {
         await button(page, 'continue').click();
         const stop = page.locator('[data-testid="bw-6502-status"]:is([data-reason="paused"], [data-reason="end"])');
         await stop.waitFor();
-        if (await stop.getAttribute('data-reason') === 'paused') await button(page, 'continue').click();
+        if (await stop.getAttribute('data-reason') === 'paused') {
+            await button(page, 'live').click();
+            await showCodeDebugger(page);
+        }
         await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
         assert.match(await button(page, 'status').innerText(), /[1-9]\d* instructions/);
         console.log('PASS ' + target + ' · ' + lesson.title.en);
