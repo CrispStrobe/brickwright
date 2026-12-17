@@ -83,8 +83,11 @@ ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol and ACK Pascal.
 
 The wired replay checks both states of the decimal point, the LCD text and
 backlight, the MAX7219 row pattern after fill and clear, and the OLED pixels
-after sending a buffered frame. The five device quick starts also run from
-the source blocks published in CrispLib. On STM32F030 and STM32G030, the
+after sending a buffered frame. All 60 bench, language and target combinations
+passed on Uno and Pico. CrispBASIC passed all six benches on Nano, Mega,
+ESP8266, micro:bit, STM32F030 and STC89 as well. The scrolling MAX7219 example
+advanced through all eight rows on each hosted target. All 25 documentation
+quick starts ran directly from the published source blocks. On STM32F030 and STM32G030, the
 CrispBASIC toolchain compiled five new API exercises per controller. The
 wired native simulator checked the shift-register latch, the matrix rows,
 the LCD's last two cells and backpack output, and corner and clipped glyph
@@ -102,6 +105,10 @@ CRISPLIB_SDK_DIR=/path/to/CrispLib CRISPLIB_CHECK_DISPLAY_CONTROLS=1 \
   --test-name-pattern 'draws with named display controls|runs the (seven-segment|hd44780|max7219|ssd1306|sh1106) API quick start' \
   scripts/verify-crisplib-circuit.mjs
 ```
+The SH1106 and SSD1306 faces render the active board's framebuffer directly
+on the canvas. The native gallery check compares the rendered SVG pixels with
+the complete simulated framebuffer.
+
 Compile and replay the ten native exercises with ARM GCC and CrispBASIC installed.
 
 ```shell
