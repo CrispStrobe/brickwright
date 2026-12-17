@@ -749,6 +749,40 @@ An archived `kiddfu/hello-world` replay also matches 13 sampled frames.
 The audit, comparison and replay receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-animated-speech-qualification/` on the VPS.
 
+### Cycle 112 after project input fixes
+
+Linux Arcade now reaches **307 headless smoke passes (25.6%)**
+across the 1,199 archived projects. All 305 prior passes kept their
+sampled RGB hashes. Pinned MakeCode compiled both new passes,
+`jwunderl/dedup-tutorial-ext` and `MattLivingston/codeforce-coin-tutorial`.
+
+The project loader accepts declared root and nested Markdown files and
+MakeCode editor history as metadata. It also loads declared TypeScript
+helpers in subdirectories and keeps their order ahead of `main.ts`.
+The archive loader retains relative paths, including when a root file
+and a nested file share a filename. The local loader checks each resolved
+path against the project's manifest directory.
+
+The focused audit covered 32 metadata refusals. It found two smoke
+passes, 11 lowering refusals and 19 empty programs. The seven helper paths in
+`thomasqbrady/CamelCityTimeJam` now load. Its first remaining issue is in
+the image namespace in `src/images.ts`.
+
+Pinned MakeCode emitted identical simulator JavaScript with and without
+the test metadata. A nested-helper replay matched 10 sampled RGB frames,
+and an archived coin tutorial matched another 13. All 211 unit tests
+passed.
+
+The audit records exact unsupported package specifications per project
+and ranks them by affected project count in `unsupportedDependencyCounts`.
+It found 122 distinct specifications across 221 projects.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-project-inputs.mjs /tmp/arcade-project-inputs
+```
+
+The audit, comparison and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-project-input-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -759,24 +793,28 @@ The audit, comparison and replay receipts are at
   frames, then re-audit `GiovanniPanaino/spritekind`,
   `mjcipriano/makecode-testfourplayer`, and
   `pslib-cz/2020p2web-makecode-project-filcast019`.
-
-- **Declared documentation files.** The previous Cycle 112 audit stopped at
-  an unrecognized Markdown file in 29 projects. Verify how pinned PXT
-  handles root and nested documentation listed in `pxt.json`. Admit safe
-  relative Markdown paths while retaining manifest order and source
-  validation. Test declared root and nested Markdown, missing files and
-  parent-directory escapes. Re-audit the 29 projects and record the next
-  blocker or a smoke pass for each. Compile each new pass with pinned
-  PXT and compare the full corpus against the previous screen hashes.
-- **Versioned package gaps.** The previous audit refused 221 projects at
-  dependency validation. Group those projects by dependency ID and exact
-  version, separating unsupported packages from unqualified versions of
-  already integrated packages. For each admitted version, record its
-  resolved source and license, compare the APIs exercised by archived
-  projects against pinned PXT, and add differential fixtures for the
-  supported API. Keep other versions outside the allowlist. Re-audit the
-  projects that use the version and confirm PXT compilation for each new
-  Linux pass.
+- **Versioned package gaps.** Rank the exact dependency and version groups
+  in `unsupportedDependencyCounts`. Distinguish unsupported packages from
+  unqualified versions of already integrated packages. For each admitted
+  version, record its resolved source and license, compare the APIs
+  exercised by archived projects against pinned PXT, and add differential
+  fixtures for the supported API. Keep other versions outside the
+  allowlist. Re-audit the projects that use the version and confirm PXT
+  compilation for each new Linux pass.
+- **Arcade Timers.** Start with `github:microsoft/arcade-timers#v1.1.0`.
+  Its specification appears in 18 refused manifests and is the sole
+  unsupported dependency in seven. Trace the version's timer callbacks and
+  cancellation into the existing native scheduler. Compare callback order
+  and elapsed time against pinned MakeCode across pauses and scene changes.
+  Re-audit all 18 manifests and record the next blocker where another
+  dependency or language feature is required.
+- **Legacy resource galleries.** Six projects were refused at a declared
+  `.jres` file outside the existing `.g.jres` convention. Resolve an archived
+  gallery and its matching authored helper in pinned PXT. Compare resource
+  IDs, namespace prefixes and image or tile bytes before expanding the
+  loader. Keep authored helpers in execution order and keep generated
+  companion verification. Qualify an image and a tilemap replay, then
+  record the verdict for all six projects and compare the full corpus.
 
 ## Backend decision
 
