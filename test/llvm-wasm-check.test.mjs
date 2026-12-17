@@ -19,12 +19,12 @@ const diagnostic = {file: 'editor.c', line: 1, column, severity: 'error', messag
 
 test('the pin supplies the debug runtime and every analysis profile, without bundling the compiler', () => {
     const record = llvmPackRecord();
-    assert.equal(record.version, '0.6.2');
+    assert.equal(record.version, '0.7.0');
     assert.equal(record.adapterVersion, '0.8.0');
     assert.equal(route.llvmSignatureAvailable(record), true);
     assert.ok(route.llvmCxxAvailable(record, route.llvmProfile('wasm32-wasi-libcxx')));
-    assert.equal(record.integrity.manifest.sha256, 'ee5f8b34210a2b51d2ac4a3812f34c4cdf40fba01f467a401912913add3886e6');
-    assert.equal(record.files.length, 288);
+    assert.equal(record.integrity.manifest.sha256, 'b053515d8124500581e3f23cafc5c886e5eca5ce1179b108bf980e0ec3c84ea3');
+    assert.equal(record.files.length, 328);
     assert.equal(record.bundled, false);
     for (const profile of Object.values(route.LLVM_PROFILES)) assert.ok(record.targets.includes(profile.target));
     assert.ok(record.files.includes('runtime/stm32f103-console/include/bw_console.h'));
