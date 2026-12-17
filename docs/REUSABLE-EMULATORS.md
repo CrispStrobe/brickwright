@@ -456,6 +456,11 @@ when the layout field is blank. The player validates the layout against the
 image size, and a manual entry takes precedence.
 [Portable 386 player ATA disks](https://github.com/CrispStrobe/bw-board/blob/25ae8e557ff463b7c102d7a9a0b0cbedf1ba6d7a/packages/pc-emulator/README.md#browser-player)
 
+Version 0.36.5 guards a floppy write or format before the first sector
+commits. A boot attempt preserves the running guest unless the operator
+explicitly allows discarding the active write.
+[Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/3381291881fe558eb547f543682606efeb6bec12/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
