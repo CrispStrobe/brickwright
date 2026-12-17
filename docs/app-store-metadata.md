@@ -1840,6 +1840,22 @@ Dieses Update ergänzt den optionalen CAD-Editor und verbessert die Bedienung im
 
 Die vollständige Funktionsgleichheit mit Tinkercad Sim Lab ist weiterhin in Arbeit. Bitte nenne bei Problemen das Modell und die genauen Schritte.
 
+## What to Test — 0.1.35 en-US
+
+- Load Sumo Ring from the Code example library. Check that the Robots editor opens beside Code and that both Run buttons drive the robot.
+- Load CrispLib AVR RC servo in CrispBASIC for the Arduino Uno. Check the editor's target and watch the servo move when you run it.
+- Try the Pocket Calculator keys, including AC, and check that the OLED updates. Use the Controller toolbar to show or hide widget labels.
+- In Circuit, try seating Alarm Sounder on a breadboard and laying it out without one. In Robots, open the gallery and check its thumbnails. In CAD, scroll the Model Library to load more models.
+- On Mac, check that the bundled SPIKE Prime simulator starts.
+
+## What to Test — 0.1.35 de-DE
+
+- Lade Sumo Ring aus der Beispielbibliothek im Code-Editor. Prüfe, ob sich der Roboter-Editor daneben öffnet und der Roboter über beide Start-Schaltflächen fährt.
+- Lade CrispLib AVR RC servo in CrispBASIC für den Arduino Uno. Prüfe das Zielgerät im Editor und beobachte, ob sich der Servo beim Start bewegt.
+- Probiere die Tasten des Taschenrechners einschließlich AC aus und prüfe die OLED-Anzeige. Blende die Widget-Beschriftungen über die Controller-Werkzeugleiste ein oder aus.
+- Setze Alarm Sounder in Circuit auf ein Steckbrett und ordne die Schaltung anschließend ohne Steckbrett an. Öffne in Robots die Beispielgalerie und prüfe die Vorschaubilder. Scrolle in CAD durch die Modellbibliothek, um weitere Modelle zu laden.
+- Prüfe auf dem Mac, ob der mitgelieferte SPIKE-Prime-Simulator startet.
+
 ## What to Test — 0.1.34 en-US
 
 This update completes the CAD robot projects and adds CAD modelling blocks. Turn on the CAD Editor under Settings → Workspace.
