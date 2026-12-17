@@ -2,8 +2,9 @@
 
 export const TILE_LOCATION = 'tile location';
 export const SPRITE_REFERENCE = 'sprite reference';
+export const NUMBER_PAIR_HANDLER = 'number pair handler';
 const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location',
-    [SPRITE_REFERENCE]: 'struct arcade_sprite_ref'};
+    [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [NUMBER_PAIR_HANDLER]: 'arcade_number_pair_handler'};
 
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums, namespaceBinding) {
     const kinds = ts.SyntaxKind;
@@ -65,14 +66,19 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     function expression (node, scope) {
         if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope);
         const state = namespaceBinding(node, scope);
-        if (state) return {type: state.type, code: readBinding(state)};
+        if (state) {
+            if (state.type === NUMBER_PAIR_HANDLER) refuse(node, 'Use an Arcade handler in an assignment or call.');
+            return {type: state.type, code: readBinding(state)};
+        }
         if (isUpdate(node)) return {type: 'number', code: increment(node, scope)};
         if (ts.isBinaryExpression(node) && equality.has(node.operatorToken.kind)) {
             const candidate = undefinedValue(node.right, scope) ? node.left :
                 undefinedValue(node.left, scope) ? node.right : null;
             const binding = candidate && namespaceBinding(candidate, scope);
-            if (binding) return {type: 'boolean', code: equality.get(node.operatorToken.kind) === '==' ?
-                `!${binding.symbol}.defined` : `${binding.symbol}.defined`};
+            if (binding && binding.type !== NUMBER_PAIR_HANDLER) {
+                return {type: 'boolean', code: equality.get(node.operatorToken.kind) === '==' ?
+                    `!${binding.symbol}.defined` : `${binding.symbol}.defined`};
+            }
         }
         if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node) || ts.isIdentifier(node) || ts.isBinaryExpression(node)) {
             const result = arcadeExpression(node, scope);
@@ -80,6 +86,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         }
         if (ts.isIdentifier(node)) {
             const found = lookup(node, scope);
+            if (found.type === NUMBER_PAIR_HANDLER) refuse(node, 'Use an Arcade handler in an assignment or call.');
             return {type: found.type, code: found.symbol};
         }
         if (node.kind === kinds.NullKeyword) {
@@ -276,10 +283,20 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return {...value, initializer, inertInitializer};
     }
 
+    function handlerType (node) {
+        if (node.typeParameters || node.type.kind !== kinds.VoidKeyword || node.parameters.length !== 2 ||
+            !node.parameters.every(param => ts.isIdentifier(param.name) && param.type?.kind === kinds.NumberKeyword &&
+                !param.dotDotDotToken && !param.questionToken && !param.initializer && !param.modifiers)) {
+            refuse(node, 'Use a synchronous Arcade handler with two required number arguments and a void result.');
+        }
+        return NUMBER_PAIR_HANDLER;
+    }
+
     function parameterType (node, enumName = null) {
         if (!ts.isIdentifier(node.name) || node.dotDotDotToken || node.questionToken || node.initializer || node.modifiers) {
             refuse(node, 'Use a required number, boolean, tiles.Location or Sprite parameter.');
         }
+        if (node.type && ts.isFunctionTypeNode(node.type)) return handlerType(node.type);
         return node.type?.getText(file) === 'Sprite' ? SPRITE_REFERENCE :
             enumName && numericEnums.has(enumName) ? 'number' : declaredType(node.type, node);
     }
@@ -342,6 +359,6 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return ts.isBinaryExpression(node) && namespaceBinding(node.left, scope) ? assignment(node, scope) : null;
     }
 
-    return {expression, inferScalarResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType,
+    return {expression, inferScalarResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType,
         assignment, assignNamespace, update, isUpdate, tileIteratorBinding, cType: type => TYPES[type]};
 }

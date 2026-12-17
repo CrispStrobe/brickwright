@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {arcadeValues, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
+import {arcadeValues, NUMBER_PAIR_HANDLER, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {lowerMovementPath} from './lower-movement.mjs';
 import {ARCADE_TEXT_SPEC, ARCADE_TILEMAPS_SPEC, ARCADE_TIMERS_SPEC, arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
@@ -273,6 +273,9 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const globals = new Map();
     const publicNamespaceState = new Map(), privateNamespaceState = new WeakMap(), namespaceStates = [];
     let inertNamespaceStores = 0;
+    const handlerSlots = [];
+    const namedHandlerTargets = new Set();
+    const inlineHandlers = new Map();
     const enumValues = new Map();
     const numericEnums = new Set();
     const tilemaps = new Map();
@@ -402,8 +405,11 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         }
     }
     function procedureId (operation) {
-        const api = name(operation.expression);
-        const namespace = ts.isIdentifier(operation.expression) ? namespaceDeclaration(operation) : null;
+        return procedureReference(operation.expression);
+    }
+    function procedureReference (node) {
+        const api = name(node);
+        const namespace = ts.isIdentifier(node) ? namespaceDeclaration(node) : null;
         const own = namespace && namespacePrivate.get(namespace)?.get(api);
         if (own) return own;
         const scoped = namespace && namespace.name.text + '.' + api;
@@ -416,7 +422,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         if (activeProcedures.has(id)) refuse(node, 'Arcade procedures cannot call themselves directly or through another procedure.');
         if (procedureEffect.has(id)) return procedureEffect.get(id);
         activeProcedures.add(id);
-        const effects = {moves: false, waits: false, finishes: false};
+        const effects = {moves: false, waits: false, finishes: false, callees: new Set()};
         function visit (child) {
             if (isExplicitMove(child)) effects.moves = true;
             if (waitsInTileHandler(child)) effects.waits = true;
@@ -426,6 +432,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
             if (ts.isCallExpression(child)) {
                 const callee = procedureId(child);
                 if (procedureBodies.has(callee)) {
+                    effects.callees.add(callee);
                     const nested = analyzeProcedure(callee, child);
                     effects.moves ||= nested.moves;
                     effects.waits ||= nested.waits;
@@ -2022,8 +2029,18 @@ game_continue_after_tile_move(${resume});`));
         const exported = Boolean(member.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword));
         if (!privateNamespaceState.has(declaration)) privateNamespaceState.set(declaration, new Map());
         const privateMembers = privateNamespaceState.get(declaration);
-        const symbol = 'arcade_namespace_value_' + namespaceStates.length;
-        const value = values.stateDeclaration(member, globals, symbol);
+        const symbol = 'arcade_namespace_value_' + (namespaceStates.length + handlerSlots.length);
+        const item = member.declarationList.declarations[0];
+        let value;
+        if (item.type && ts.isFunctionTypeNode(item.type)) {
+            const type = values.handlerType(item.type);
+            if (member.declarationList.declarations.length !== 1 || !ts.isIdentifier(item.name) ||
+                !(member.declarationList.flags & ts.NodeFlags.Let) || item.exclamationToken || item.initializer ||
+                member.modifiers?.some(modifier => modifier.kind !== ts.SyntaxKind.ExportKeyword)) {
+                refuse(item, 'Declare one Arcade namespace handler with let and assign it separately.');
+            }
+            value = {name: item.name.text, symbol, type, mutable: true};
+        } else value = values.stateDeclaration(member, globals, symbol);
         const qualified = namespace + '.' + value.name;
         if (privateMembers.has(value.name) || namespacePrivate.get(declaration)?.has(value.name) ||
             publicNamespaceState.get(qualified)?.declaration === declaration ||
@@ -2031,10 +2048,12 @@ game_continue_after_tile_move(${resume});`));
             refuse(member, 'Declare a unique Arcade namespace value.');
         }
         if (exported) {
-            publicNamespaceState.set(qualified, {...value, declaration});
+            value.declaration = declaration;
+            publicNamespaceState.set(qualified, value);
             reserved.add(qualified);
         } else privateMembers.set(value.name, value);
-        namespaceStates.push(`static struct arcade_scalar_state ${symbol};`);
+        if (value.type === NUMBER_PAIR_HANDLER) handlerSlots.push(value);
+        else namespaceStates.push(`static struct arcade_scalar_state ${symbol};`);
         if (value.initializer) {
             start.push(located(member, value.initializer));
             if (value.inertInitializer) inertNamespaceStores++;
@@ -2188,7 +2207,7 @@ game_continue_after_tile_move(${resume});`));
             continue;
         }
         const form = expression(statement);
-        const update = assignWorldmapList(form) ?? values.assignNamespace(form, globals) ?? values.update(form, globals);
+        const update = assignWorldmapList(form) ?? assignHandler(form, globals) ?? values.assignNamespace(form, globals) ?? values.update(form, globals);
         if (update) {
             start.push(located(statement, update));
             continue;
@@ -2225,7 +2244,10 @@ game_continue_after_tile_move(${resume});`));
         if (!ts.isCallExpression(form)) refuse(form, 'Expected an Arcade call or a supported sprite assignment.');
         const api = name(form.expression);
         const preparesSong = music.preparesBackgroundSong(form);
-        if (startupProcedure(form) || blocksOnMusic(form)) {
+        const handler = invokeHandler(form, globals);
+        if (handler) {
+            start.push(located(statement, handler));
+        } else if (startupProcedure(form) || blocksOnMusic(form)) {
             startupScript(statement);
         } else if (preparesSong || isPauseUntil(form) || suspends(form)) {
             const resume = 'arcade_resume_start_' + startupWaits.length;
@@ -2398,10 +2420,94 @@ game_continue_after_tile_move(${resume});`));
         const args = nodes.map((node, index) => {
             const type = types[index];
             const code = type === SPRITE_REFERENCE ? spriteArgument(node, scope) :
-                values.requireType(node, values.expression(node, scope), type);
+                type === NUMBER_PAIR_HANDLER ? handlerValue(node, scope) :
+                    values.requireType(node, values.expression(node, scope), type);
             return {type, code};
         });
         return {nodes, args};
+    }
+
+    function unwrapHandler (node) {
+        while (ts.isParenthesizedExpression(node)) node = node.expression;
+        return node;
+    }
+
+    function handlerBinding (node, scope) {
+        node = unwrapHandler(node);
+        const value = namespaceBinding(node, scope) ?? (ts.isIdentifier(node) && scope.get(node.text));
+        if (value?.type !== NUMBER_PAIR_HANDLER) return null;
+        value.used = true;
+        return value;
+    }
+
+    function handlerValue (node, scope) {
+        node = unwrapHandler(node);
+        const bound = handlerBinding(node, scope);
+        if (bound) return bound.symbol;
+        if (syncCallback(node, 2)) {
+            if (inlineHandlers.has(node)) return inlineHandlers.get(node).symbol;
+            const ownNames = new Set(node.parameters.map(param => param.name.text));
+            if (node.parameters.some(param => !ts.isIdentifier(param.name) || param.dotDotDotToken ||
+                param.initializer || param.questionToken || (param.type && param.type.kind !== ts.SyntaxKind.NumberKeyword))) {
+                refuse(node, 'Use an Arcade handler with two required number arguments.');
+            }
+            if (containsOperation(node.body, child => {
+                if (!ts.isIdentifier(child) || ownNames.has(child.text) ||
+                    ts.isPropertyAccessExpression(child.parent) && child.parent.name === child) return false;
+                return (scope.has(child.text) && scope.get(child.text) !== globals.get(child.text)) ||
+                    callbackSprites.has(child.text) || contact?.name === child.text;
+            })) refuse(node, 'An Arcade namespace handler can retain globals and namespace state only.');
+            if (containsOperation(node.body, child => {
+                if (waitsInTileHandler(child) || isFinishCall(child) || (tileWaits && isExplicitMove(child))) return true;
+                if (!ts.isCallExpression(child)) return false;
+                const effects = procedureEffect.get(procedureId(child));
+                return implicitFinishCalls.has(name(child.expression)) ||
+                    effects && (effects.waits || effects.finishes || (tileWaits && effects.moves));
+            })) refuse(node, 'Use an Arcade namespace handler that completes without waiting or ending the game.');
+            const symbol = 'arcade_inline_handler_' + inlineHandlers.size;
+            inlineHandlers.set(node, {symbol, definition: node, resultType: null});
+            return symbol;
+        }
+
+        const procedure = functions.get(procedureReference(node));
+        const shadowed = ts.isIdentifier(node) && scope.has(node.text);
+        if (!procedure || shadowed ||
+            procedure.privateScope && (!ts.isIdentifier(node) || namespaceDeclaration(node) !== procedure.privateScope) ||
+            procedure.resultType || procedure.unsupportedResult ||
+            ![undefined, ts.SyntaxKind.VoidKeyword].includes(procedure.definition.type?.kind) ||
+            procedureParameterTypes(procedure).join(',') !== 'number,number') {
+            refuse(node, 'Use a synchronous Arcade handler with two required number arguments and a void result.');
+        }
+        const effects = procedureEffect.get(procedure.id);
+        if (effects.waits || effects.finishes || (tileWaits && effects.moves)) {
+            refuse(node, 'Use an Arcade namespace handler that completes without waiting or ending the game.');
+        }
+        namedHandlerTargets.add(procedure);
+        return procedure.symbol;
+    }
+
+    function assignHandler (node, scope) {
+        if (!ts.isBinaryExpression(node)) return null;
+        const target = handlerBinding(node.left, scope);
+        if (!target) return null;
+        if (node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) refuse(node, 'Assign an Arcade namespace handler with =.');
+        const reset = unwrapHandler(node.right);
+        const value = ts.isIdentifier(reset) && reset.text === 'undefined' && !scope.has(reset.text) &&
+            !namespaceBinding(reset, scope) ? 'NULL' : handlerValue(node.right, scope);
+        return `${target.symbol} = ${value};`;
+    }
+
+    function invokeHandler (form, scope) {
+        const target = unwrapHandler(form.expression);
+        const either = ts.isBinaryExpression(target) && target.operatorToken.kind === ts.SyntaxKind.BarBarToken;
+        const bound = handlerBinding(either ? target.left : target, scope);
+        if (!bound) return null;
+        const fallback = either ? handlerValue(target.right, scope) : 'NULL';
+        const [left, right] = call(form, 2).map(node => integerExpression(node, scope));
+        // Snapshot the callee before either argument can assign a replacement.
+        return `{ arcade_number_pair_handler chosen = ${bound.symbol}; if (!chosen) chosen = ${fallback};
+    int32_t first = ${left}; int32_t second = ${right};
+    arcade_call_number_pair_handler(chosen, first, second, __FILE__, __LINE__); }`;
     }
 
     function invokeProcedure (procedure, nodes, args) {
@@ -2735,7 +2841,9 @@ if (game_has_ended()) goto arcade_script_end;`;
         if (contact) contact = {...contact, name: null};
         procedureReturn = {type: procedure.resultType, exit: end ? `goto ${end};` : 'return;'};
         try {
-            return statements(procedure.definition.body, scope, false, false, false, fiber);
+            const lines = statements(procedure.definition.body, scope, false, false, false, fiber);
+            if (lines.some(line => line.includes('arcade_call_number_pair_handler('))) procedure.dispatchesHandler = true;
+            return lines;
         } finally {
             procedureReturn = previous;
             contact = callerContact;
@@ -2824,7 +2932,7 @@ if (game_has_ended()) goto arcade_script_end;`;
                 return located(statement, `if (${condition}) ${then}${otherwise}`);
             }
             const operation = expression(statement);
-            const update = assignWorldmapList(operation) ?? values.assignNamespace(operation, scope) ?? values.update(operation, scope);
+            const update = assignWorldmapList(operation) ?? assignHandler(operation, scope) ?? values.assignNamespace(operation, scope) ?? values.update(operation, scope);
             if (update) return located(statement, update);
             if (ts.isBinaryExpression(operation)) {
                 const visibility = playerVisibility(operation, scope);
@@ -2880,6 +2988,8 @@ arcade_resume_${step}:;`);
                     return located(statement, `${music.emit(operation, null, step, Boolean(fiber.musicUnderDialog))} goto arcade_fiber_return;
 arcade_resume_${step}:;`);
                 }
+                const handler = invokeHandler(operation, scope);
+                if (handler) return located(statement, handler);
                 const visual = visualCall(operation, scope);
                 if (visual) return located(statement, explicitMove(operation, visual, fiber));
                 const api = name(operation.expression);
@@ -3259,16 +3369,28 @@ arcade_resume_${step}:;`);
     }).reverse().flat();
     const frameCode = generatedFrame();
     const lifecycleHandlers = [], timerDeclarations = [], timerCode = [];
-    const timers = timerCallbacks.values();
-    // Lowering a callback may discover another registration of either kind.
+    const compiledHandlers = new Map();
+    const compiledTimers = new Set();
+    // Lowering one callback may discover another registration.
     for (let nextLifecycle = 0;;) {
         if (nextLifecycle < spriteEvents.length) {
             const {callback, symbol} = spriteEvents[nextLifecycle++];
             lifecycleHandlers.push(...spriteCallback(callback, symbol));
             continue;
         }
-        const {value: timer, done} = timers.next();
-        if (done) break;
+        const timer = [...timerCallbacks.values()].find(candidate => !compiledTimers.has(candidate));
+        if (!timer) {
+            const handler = [...inlineHandlers.values()].find(candidate => !compiledHandlers.has(candidate.symbol));
+            if (!handler) break;
+            const scope = new Map(globals);
+            const params = handler.definition.parameters.map(param => values.parameter(param, scope, 'number'));
+            const lines = procedureStatements(handler, scope);
+            compiledHandlers.set(handler.symbol, 'static ' + functionCode(handler.symbol, [
+                ...params.map(param => `(void)${param.symbol};`), ...lines, ...cleanup(lines)
+            ], params));
+            continue;
+        }
+        compiledTimers.add(timer);
         const {callback, method, symbol} = timer;
         const fiber = {fields: [], steps: 0, musicUnderDialog: true};
         const effects = statements(callback.body, new Map(globals), true, false, false, fiber);
@@ -3299,10 +3421,31 @@ arcade_resume_${step}:;`);
     ])));
     const hasEntryPoint = Boolean(start.length > inertNamespaceStores || handlers.size || intervals.length || updates.length ||
         overlaps.length || wallHits.length || tileOverlaps.length || statusEvents.length || infoEvents.length);
+    // A handler may replace its slot. Dispatching another handler could re-enter a
+    // procedure while its generated argument temporaries are still live.
+    for (const id of procedureEffect.keys()) {
+        const procedure = functions.get(id);
+        procedure.dispatchesHandler ||= [...procedureEffect.get(id).callees].some(callee =>
+            functions.get(callee).dispatchesHandler);
+    }
+    const rejectNestedHandlerDispatch = procedure => {
+        if (procedure.dispatchesHandler) refuse(procedure.definition, 'An Arcade namespace handler cannot dispatch another handler.');
+    };
+    for (const procedure of namedHandlerTargets) rejectNestedHandlerDispatch(procedure);
+    for (const handler of inlineHandlers.values()) {
+        handler.dispatchesHandler ||= containsOperation(handler.definition.body, node =>
+            ts.isCallExpression(node) && functions.get(procedureId(node))?.dispatchesHandler);
+        rejectNestedHandlerDispatch(handler);
+    }
+    const handlerDeclarations = [
+        ...handlerSlots.filter(slot => slot.used).map(slot => `static arcade_number_pair_handler ${slot.symbol};`),
+        ...[...namedHandlerTargets].map(({symbol}) => `void ${symbol}(int32_t, int32_t);`),
+        ...[...compiledHandlers.keys()].map(symbol => `static void ${symbol}(int32_t, int32_t);`)
+    ];
     const code = ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`, ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...worldmapLists.values()].map(({symbol}) => `static struct arcade_worldmap_list ${symbol};`), ...worldmapInitializers,
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags,
-        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...namespaceStates, ...lifecycleDeclarations, ...timerKeys, ...timerDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
+        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...namespaceStates, ...handlerDeclarations, ...lifecycleDeclarations, ...timerKeys, ...timerDeclarations, ...procedures, ...compiledHandlers.values(), ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         ...frameCode, ...timerCode,
         ...controllerHandlers,
         `const struct arcade_player_input arcade_player_inputs[ARCADE_PLAYERS] = ${controllerTable};`

@@ -16,6 +16,21 @@ static inline int32_t arcade_checked_number(int64_t value, const char *source, i
     return (int32_t)value;
 }
 
+typedef void (*arcade_number_pair_handler)(int32_t, int32_t);
+
+static inline void arcade_call_number_pair_handler(arcade_number_pair_handler handler,
+        int32_t first, int32_t second, const char *source, int line) {
+    static bool active;
+    if (!handler || active) {
+        fprintf(stderr, "%s:%d: %s Arcade namespace handler.\n", source, line,
+            handler ? "Re-entered an active" : "Called an unassigned");
+        exit(EXIT_FAILURE);
+    }
+    active = true;
+    handler(first, second);
+    active = false;
+}
+
 struct arcade_scalar_state {
     int32_t value;
     bool defined;

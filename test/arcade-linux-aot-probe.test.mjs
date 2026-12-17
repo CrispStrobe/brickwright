@@ -308,6 +308,53 @@ test('Arcade inferred results retain path, type and suspension checks', () => {
         'inferred.ts'));
 });
 
+test('Arcade namespace handlers pass through typed parameters and select fallbacks before arguments', () => {
+    const source = `
+namespace Life {
+    let updateHandler: (column: number, row: number) => void
+    let generation = 1
+    export function register(handler: (column: number, row: number) => void) {
+        updateHandler = handler
+    }
+    function fallback(column: number, row: number) { scene.setBackgroundColor(column + row) }
+    function next() { return generation++ }
+    export function step() { (updateHandler || fallback)(next(), next()) }
+}
+Life.step()
+Life.register((column, row) => { scene.setBackgroundColor(column - row + 7) })
+`;
+    const c = lowerArcadeProbe(source, 'handler.ts');
+    assert.match(c, /static arcade_number_pair_handler arcade_namespace_value_0;/);
+    assert.match(c, /void arcade_procedure_1\(int32_t, int32_t\);/);
+    assert.match(c, /arcade_namespace_value_0 = value_\d+;/);
+    assert.match(c, /chosen = arcade_namespace_value_0; if \(!chosen\) chosen = arcade_procedure_1;\s*int32_t first = arcade_procedure_2\(\); int32_t second = arcade_procedure_2\(\);/);
+    assert.match(c, /arcade_procedure_0\(arcade_inline_handler_0\)/);
+});
+
+test('Arcade namespace handlers reject mismatched signatures, suspension, scalar reads and stack captures', () => {
+    const scope = `
+namespace Life {
+    let updateHandler: (column: number, row: number) => void
+    export function register(handler: (column: number, row: number) => void) { updateHandler = handler }
+    export function invoke() { updateHandler(1, 2) }
+}
+`;
+    const cases = [
+        [scope.replace('column: number, row: number', 'column: number'), /two required number arguments/],
+        [scope + 'Life.register((column: boolean, row: number) => {})', /two required number arguments/],
+        [scope + 'Life.register((column, row) => { pause(1) })', /completes without waiting/],
+        [scope + 'function relay() { Life.invoke() }\nLife.register((x,y) => { relay() })', /cannot dispatch another handler/],
+        [scope + 'function relay(x: number, y: number) { Life.invoke() }\nLife.register(relay)',
+            /cannot dispatch another handler/],
+        [scope + 'function local(color: number) { Life.register((x,y) => { scene.setBackgroundColor(color) }) }',
+            /retain globals and namespace state only/],
+        [scope.replace('updateHandler(1, 2)', 'scene.setBackgroundColor(updateHandler)'),
+            /Use an Arcade handler in an assignment or call/],
+        [scope.replace('updateHandler(1, 2)', 'updateHandler(1)'), /Expected an Arcade call with 2 argument/]
+    ];
+    for (const [source, expected] of cases) assert.throws(() => lowerArcadeProbe(source, 'handler.ts'), expected);
+});
+
 test('Arcade namespace state retains undefined, scalar values, and qualified writes', () => {
     const source = `
 namespace Counter {
