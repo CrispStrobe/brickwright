@@ -6,7 +6,7 @@ import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename, join, resolve} from 'node:path';
 
-const source = 'f2a587e8d6761dfe307e648e82c70bd626cad719';
+const source = '2c25cc73ab34fa4574a61ad6254dcb53a2635379';
 const directory = new URL('../overlay/scratch-gui/static/ack-emvm/', import.meta.url);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const assets = ['emvm.wasm', 'ACK-Copyright.txt'];
