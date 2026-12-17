@@ -27,15 +27,17 @@ test('named CrispBASIC display and servo Stop examples keep the last output visi
 
 test('CrispLib Circuit checks are discoverable as editable Code examples', async () => {
     const rows = codeExampleStage.filter(example => example.crispLibCircuit);
-    assert.equal(rows.length, 176);
+    assert.equal(rows.length, 181);
     assert.equal(new Set(rows.map(example => example.id)).size, rows.length);
-    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 36);
+    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 37);
     for (const row of rows) {
         assert.equal(row.machine, 'arduino-uno');
         assert.ok(codeExampleSurfaces(row).includes('circuit'));
         assert.ok(row.source.trim());
         assert.ok(row.title.en.includes('CrispLib'));
-        const path = new URL(`../overlay/scratch-gui/static/code-examples/${row.circuitPath}`, import.meta.url);
+        const fixturePath = row.circuitPath.startsWith('examples/') ?
+            row.circuitPath.replace(/^examples\//, 'native-examples/') : `static/code-examples/${row.circuitPath}`;
+        const path = new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url);
         const fixture = JSON.parse(await readFile(path, 'utf8'));
         assert.ok(fixture.parts.some(part => part.kind === 'arduino_uno'));
         const wireIds = fixture.wires.map(wire => wire.id).filter(Boolean);
@@ -318,14 +320,21 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
                     assert.ok(variant.codeExample.machines.includes(device), `${card.id} / ${device}`);
                     continue;
                 }
-                assert.equal(choice.example, expected);
+                if (expected.id === 'crisplib-avr-servo-crispbasic') {
+                    assert.equal(choice.example, card);
+                    assert.equal(choice.options.variant, variant.id);
+                    assert.ok(variant.codeExample.machines.includes(device));
+                }
+                const wired = resolveCrispLibGalleryChoice(card, {device, variant: variant.id, requireWired: true});
+                assert.equal(wired.example, expected);
+                if (expected.id !== 'crisplib-avr-servo-crispbasic') assert.equal(choice.example, expected);
                 assert.equal(choice.options.bench, undefined);
                 assert.equal(choice.options.device, device);
-                const bench = resolveExampleBench(choice.example, device, choice.example.authored);
+                const bench = resolveExampleBench(wired.example, device, wired.example.authored);
                 assert.ok(bench.path, `${card.id} / ${device}`);
                 const fixture = JSON.parse(await readFile(new URL(bench.path, root), 'utf8'));
                 assert.ok(fixture.parts.length);
-                assert.ok((await readFile(new URL(choice.example.files.rom, root))).length);
+                assert.ok((await readFile(new URL(wired.example.files.rom, root))).length);
                 if (!visited.has(expected.id)) visited.set(expected.id, new Set());
                 visited.get(expected.id).add(device);
             }

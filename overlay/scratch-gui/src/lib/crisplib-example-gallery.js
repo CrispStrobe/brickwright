@@ -101,6 +101,10 @@ export function resolveCrispLibGalleryChoice (example, options = {}) {
         error: `This Circuit example has no ${variant.label} firmware for ${device}.`
     };
     const native = variant.nativeByDevice[device];
+    if (!options.requireWired && native?.id === 'crisplib-avr-servo-crispbasic' &&
+        variant.codeExample?.machines.includes(device)) {
+        return {example, options: {...options, device, bench: undefined, variant: variant.id}};
+    }
     if (native) {
         // The selected entry owns both the bench and the image. An AVR
         // entry can own two benches for its shared ATmega328P image.
