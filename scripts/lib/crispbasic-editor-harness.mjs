@@ -36,6 +36,7 @@ export function extractCrispBasicEditorMethods(sourceText) {
 export function createCrispBasicEditorHarness(sourceText) {
     const locale = extract(sourceText, 'const L10N = {', 'const pickLocale = ');
     const labels = extract(sourceText, 'const LANG_LABEL = ', '\n');
+    const directKeys = extract(sourceText, 'const BASIC_DIRECT_KEYS = ', 'const CATALOG_BATCH_SIZE = ');
     // The shell edits the same authored Code document as the full component.
     // Keep these adapters out of extractCrispBasicEditorMethods: its Node caller
     // already receives them from the shared codeDocumentEditorClass fixture.
@@ -129,6 +130,7 @@ const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
 const NO_CODE_PROBLEMS = Object.freeze([]);
 ${locale}
 ${labels}
+${directKeys}
 
 export default class CrispBasicEditorHarness extends React.Component {
     constructor(props) {
