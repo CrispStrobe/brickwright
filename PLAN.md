@@ -184,8 +184,8 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-stm32g030).
 - [x] Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for Pico. All 94 wired routes passed, including Stop and I²C recovery. The records cover the ROM boot stage, flash and SRAM bounds, compiler revisions, and image hashes.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-pico-rp2040).
-- Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for Pico 2.
-  *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record compiler and SDK revisions, the RP2350 ELF load and entry addresses, memory bounds, and image hashes.
+- [x] Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for Pico 2. All 94 wired routes passed, including Stop and I²C recovery. The records cover the RP2350 host and ACK guest load maps, flash and RAM bounds, companion UF2s, and image hashes.
+  *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-pico-2-rp2350).
 - Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for STC89C52RC.
   *Done when:* all 94 wired routes pass, including Stop and I²C recovery. Record compiler and SDK revisions, the Intel HEX load map and 8 KiB code limit, memory usage, and image hashes.
 - Integrate the two-panel MAX7219 Uno/Nano gallery card from [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814). The PR records ten passing wired routes and the expected contents on both displays.

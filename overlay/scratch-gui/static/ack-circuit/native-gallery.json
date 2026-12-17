@@ -276,6 +276,48 @@
         "ACK image writer": "aout2uf2"
       }
     },
+    "ack-d5360da-rp2350-ack-basic": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "109c27be8562a89155fa759e62ce897c0c99be8a"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "d5360da3cff54f16ae11ca272adb1e23cd9c7236"
+      },
+      "target": "rp2350",
+      "recipes": [
+        "CrispLib/tools/build-pico-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "rp2040",
+        "arm-none-eabi-gcc": "13.2.1",
+        "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+        "picotool": "2.2.0",
+        "arm-none-eabi-objcopy": "2.42"
+      }
+    },
+    "ack-d5360da-rp2350-pascal": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "109c27be8562a89155fa759e62ce897c0c99be8a"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "d5360da3cff54f16ae11ca272adb1e23cd9c7236"
+      },
+      "target": "rp2350",
+      "recipes": [
+        "CrispLib/tools/build-pico-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "rp2040",
+        "arm-none-eabi-gcc": "13.2.1",
+        "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+        "picotool": "2.2.0",
+        "arm-none-eabi-objcopy": "2.42"
+      }
+    },
     "cowgol-c73d0ef-atmega328p": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -11970,8 +12012,8 @@
       "build": "ack-d5360da-rp2040-pascal"
     },
     "crisplib-pico2-74hc165/ack-basic.elf": {
-      "bytes": 106236,
-      "sha256": "b822234a3e8213d5fe645d70a1cf012d710209a0833c45d211f1d1a8df91d786",
+      "bytes": 106604,
+      "sha256": "60373c3aab5d7d825766b28ea7ca7ced545b2cab5840647f8c793a3651edbaee",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -11980,7 +12022,8 @@
           "circuit": "crisplib-pico2-74hc165/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-74hc165/cowgol.elf": {
       "bytes": 44620,
@@ -12025,8 +12068,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-74hc165/pascal.elf": {
-      "bytes": 90164,
-      "sha256": "5a4d3e87b32648111a5d0aaddf46ed7776b4fced99c5ddb810c9a4cdfb51d343",
+      "bytes": 90124,
+      "sha256": "c289f4604a36c43c1482e982a205dcb7c27129a958cd80d15d0fd9d264d4afd8",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12035,11 +12078,12 @@
           "circuit": "crisplib-pico2-74hc165/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-74hc595/ack-basic.elf": {
-      "bytes": 106568,
-      "sha256": "6face9842b69970ee26c7c8142e9e1c7b3437e582511d720c42dc9606b824afa",
+      "bytes": 106936,
+      "sha256": "6df70978d602d20cff5df446b72d5d22187f3c757c81b8f11ebc73be5098cf66",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12048,7 +12092,8 @@
           "circuit": "crisplib-pico2-74hc595/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-74hc595/cowgol.elf": {
       "bytes": 44716,
@@ -12093,8 +12138,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-74hc595/pascal.elf": {
-      "bytes": 90244,
-      "sha256": "b90a634bf3f4703458b1e67fdd1c12862f737429266af367896f479763b6d0b3",
+      "bytes": 90204,
+      "sha256": "84f354d84adc8a3bbff94c238b4ca89642437775776574839935f2525026e8eb",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12103,11 +12148,12 @@
           "circuit": "crisplib-pico2-74hc595/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-as5600-stop/ack-basic.elf": {
-      "bytes": 106848,
-      "sha256": "c99a119e1c00e6ab10ddecf4d7a6a1c208d136b97351c1459045704829e3ecdc",
+      "bytes": 107256,
+      "sha256": "cd468821934b24a878fe0110adde38bf7f9344bd458463ce321eba51f010148b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12117,7 +12163,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-as5600-stop/cowgol.elf": {
       "bytes": 46712,
@@ -12166,7 +12213,7 @@
     },
     "crisplib-pico2-as5600-stop/pascal.elf": {
       "bytes": 86032,
-      "sha256": "b992a52a62fa0ceebec9bc04e5716d760495feae7620efbf59b7393c1370cbc5",
+      "sha256": "ab585ab089be9d8a61f28a6e4770592e578574acbf8e287001955f4b0dfbef4d",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12176,11 +12223,12 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-as5600/ack-basic.elf": {
-      "bytes": 106920,
-      "sha256": "619d7bbf8ae78bd98df84f482bbd56e51091c151a3e2b2e9544cbf70dd79b49e",
+      "bytes": 107288,
+      "sha256": "b7dd431ebf08495b8475bca4c07206d53e4a43687ef876ac0101ba2f32ec0fc7",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12189,7 +12237,8 @@
           "circuit": "crisplib-pico2-as5600/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-as5600/cowgol.elf": {
       "bytes": 46788,
@@ -12234,8 +12283,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-as5600/pascal.elf": {
-      "bytes": 86076,
-      "sha256": "4d080e7dca098c135c40bfbd294fab341f5eda560737c5ce97689bfc4a1566fc",
+      "bytes": 86036,
+      "sha256": "c6cebee3f8e13fc5f541577884df9966dae2339886ca92cd89672fa6cf40aab2",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12244,11 +12293,12 @@
           "circuit": "crisplib-pico2-as5600/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-at24c02/ack-basic.elf": {
-      "bytes": 106972,
-      "sha256": "f4a2464164079b47f157811fa9db99d154f7855fa12427bb70b03e1dd1d0d5cf",
+      "bytes": 107340,
+      "sha256": "2a961441c3648a88e25d815d9b9da64009de1d2193b8c90b39e2db4a86729c57",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12257,7 +12307,8 @@
           "circuit": "crisplib-pico2-at24c02/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-at24c02/cowgol.elf": {
       "bytes": 46648,
@@ -12302,8 +12353,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-at24c02/pascal.elf": {
-      "bytes": 85928,
-      "sha256": "dbf90245c06e081b63943d5d0558b0fd421735b236f2c63a814f13c7452ebacd",
+      "bytes": 85888,
+      "sha256": "7393bb02f63983c77122bbb704207c717a45f9f9ed833559d19f48025cd562fc",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12312,11 +12363,12 @@
           "circuit": "crisplib-pico2-at24c02/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-bh1750-stop/ack-basic.elf": {
-      "bytes": 107032,
-      "sha256": "f2f0413e549e3cce048831543250d6d4a7dd5dec8b9b7ee971236eb674fa5451",
+      "bytes": 107440,
+      "sha256": "083323e83ff63c5628d480c5495098bd739b56cde9df49884f7e144f8f8eb2e4",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12326,7 +12378,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-bh1750-stop/cowgol.elf": {
       "bytes": 46948,
@@ -12375,7 +12428,7 @@
     },
     "crisplib-pico2-bh1750-stop/pascal.elf": {
       "bytes": 86104,
-      "sha256": "a4820885019173adcea0dff11cf338ce62f9112c13f4ba46d50755d539a613ed",
+      "sha256": "c1c59e215ee05e66f2fc023657b29472494f1aff9d63a7f12d92c2bc11b89c7e",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12385,11 +12438,12 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-bh1750/ack-basic.elf": {
-      "bytes": 107104,
-      "sha256": "0e7386c84057de7bb996bed04494c1a8771a81ba9a799e014adbcde02f76c8a9",
+      "bytes": 107472,
+      "sha256": "6e40c30c9e3da4a4250f66299a0d83455aafed1e0ecc84bd98540ed18b6a5386",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12398,7 +12452,8 @@
           "circuit": "crisplib-pico2-bh1750/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-bh1750/cowgol.elf": {
       "bytes": 47016,
@@ -12443,8 +12498,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-bh1750/pascal.elf": {
-      "bytes": 86148,
-      "sha256": "ca2d65aee555e64c7ef6e3bbb76ab12fcedc61c99163c7987b8010c52836f12e",
+      "bytes": 86108,
+      "sha256": "d1aa609a06e7e122b87e8f912637f379e4c9f03113324a0a882ffd18c824ea8a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12453,11 +12508,12 @@
           "circuit": "crisplib-pico2-bh1750/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-bmp280-stop/ack-basic.elf": {
-      "bytes": 107008,
-      "sha256": "0c5c29ee82604dc19da9cd1e5e7696efd25354170e29bac4a6057fd0229b1b12",
+      "bytes": 107416,
+      "sha256": "85e715baaa8c7f01bd9fc6334e504161c99afe5cb22a55fd4e4e62f7da61ce1d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12467,7 +12523,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-bmp280-stop/cowgol.elf": {
       "bytes": 47068,
@@ -12516,7 +12573,7 @@
     },
     "crisplib-pico2-bmp280-stop/pascal.elf": {
       "bytes": 86232,
-      "sha256": "57091b98cc69391292d6e795ce4219166b27d52632183be2096ac6dc2554a46d",
+      "sha256": "762fd8bc2b9134a85457a380eebabac347fa178cb820e665ecbb490f43cdefe9",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12526,11 +12583,12 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-bmp280/ack-basic.elf": {
-      "bytes": 107116,
-      "sha256": "de1b51a1d00531aea1a2c33ca56d6c0d363e1481fe945f586bfd32509d9c734f",
+      "bytes": 107484,
+      "sha256": "3370f36fee0bc6484a477509ae84bedead4a1a2b1d4c169db9b377f34639466b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12539,7 +12597,8 @@
           "circuit": "crisplib-pico2-bmp280/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-bmp280/cowgol.elf": {
       "bytes": 47140,
@@ -12584,8 +12643,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-bmp280/pascal.elf": {
-      "bytes": 86256,
-      "sha256": "c13cc9dae7a3eff33fef70861916cf145bb50b307f6986d8b7a70b833574449b",
+      "bytes": 86244,
+      "sha256": "ac078889fb6821ce49ca26f22f8bc96a39554276e0a314d3bde8f1fe3ad036f3",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12594,11 +12653,12 @@
           "circuit": "crisplib-pico2-bmp280/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-button-led/ack-basic.elf": {
-      "bytes": 107960,
-      "sha256": "1489c963ff2e6be0b9c3f8e86a9ff086e10e931807b968fa73f9729714d64322",
+      "bytes": 108328,
+      "sha256": "9edfa90b07d9a9a9f52194020882493ab8721edc702518aafb42b29cab78fadb",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12607,7 +12667,8 @@
           "circuit": "crisplib-pico2-gpio/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-button-led/cowgol.elf": {
       "bytes": 45632,
@@ -12652,8 +12713,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-button-led/pascal.elf": {
-      "bytes": 90680,
-      "sha256": "d5c8c2d356574efeb5f5d468e7fa57473ce9a9488610de78ba47c89ac07405d2",
+      "bytes": 90640,
+      "sha256": "1040ae842ee3f01548319ab73c6433d39b8b2dc78dff0c52ef59c042ec960330",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12662,11 +12723,12 @@
           "circuit": "crisplib-pico2-gpio/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-ds3231-stop/ack-basic.elf": {
-      "bytes": 106704,
-      "sha256": "add961f90f41aed260ef4b364474ff00c85a343eaee96127128a45a5fb38262b",
+      "bytes": 107112,
+      "sha256": "0a91d147ed9a2793a193857424433d3db6fa66f5ed69948ca660eeb7b8ba0531",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12676,7 +12738,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-ds3231-stop/cowgol.elf": {
       "bytes": 46692,
@@ -12725,7 +12788,7 @@
     },
     "crisplib-pico2-ds3231-stop/pascal.elf": {
       "bytes": 85884,
-      "sha256": "a086b1b846d9fe5417527b7326a21a43af8e5bf1d26b565e32361376fcc8464b",
+      "sha256": "71211f81b8640b54ff967d1a6e2de7fbd7ae823b9a80d6a0cba089eec9cd93eb",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12735,11 +12798,12 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-ds3231/ack-basic.elf": {
-      "bytes": 106808,
-      "sha256": "2f0d147c898461a88aba7cd362dbf28de9cb1a1a9ff9a2fe81b5db2b8ea0e3c8",
+      "bytes": 107176,
+      "sha256": "a183962a6a65b0f93018534153d7f5aa2774ff384ef723d35e794a8dcadd7801",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12748,7 +12812,8 @@
           "circuit": "crisplib-pico2-ds3231/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-ds3231/cowgol.elf": {
       "bytes": 46768,
@@ -12793,8 +12858,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-ds3231/pascal.elf": {
-      "bytes": 85928,
-      "sha256": "c17b45dcdf8bd747d573e03e404f350bda49e9a67a1b7d029092c40f8e74dbf3",
+      "bytes": 85888,
+      "sha256": "17fa0f17a0a3b44ba3d9493778c1cf88302a6ac5b9b39eb196ac1df5bf9bea85",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12803,11 +12868,12 @@
           "circuit": "crisplib-pico2-ds3231/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-gpio-input/ack-basic.elf": {
-      "bytes": 107080,
-      "sha256": "108caca00bf08d1aeb039d56c8a3018c49d08f3084cd641b98356e3e09bacdbb",
+      "bytes": 107448,
+      "sha256": "68ba58c3a8b0fe8fe1d9319a054c8e3ebc8cb4d83b8c0b26fdfba9103f72cf6f",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12816,7 +12882,8 @@
           "circuit": "crisplib-pico2-gpio-input/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-gpio-input/cowgol.elf": {
       "bytes": 45220,
@@ -12861,8 +12928,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-gpio-input/pascal.elf": {
-      "bytes": 90476,
-      "sha256": "73880dae34dd1374f75036e4ae218f04cf49b1a1a630d63cd703979fdac41705",
+      "bytes": 90436,
+      "sha256": "235024e8c8d4a09021352ee3a5c16d0500e6f63758b1dcc3383df784cace5fc9",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12871,11 +12938,12 @@
           "circuit": "crisplib-pico2-gpio-input/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-gpio-motor/ack-basic.elf": {
-      "bytes": 100908,
-      "sha256": "bf8f72d0e9f47003cf542b6032b05d7ee5fedc7fd07356983638c241b788d483",
+      "bytes": 101276,
+      "sha256": "f8659f6fbb372d3a3f2f35f5573ddb7cc3b694f67b19c37d6cdda68a9a10686d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12884,7 +12952,8 @@
           "circuit": "crisplib-pico2-gpio-motor/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-gpio-motor/cowgol.elf": {
       "bytes": 46392,
@@ -12929,8 +12998,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-gpio-motor/pascal.elf": {
-      "bytes": 77872,
-      "sha256": "e2b87ac8a9a1c40e05d864d08db127962c2c2f8b2949ada589b155c1d6339713",
+      "bytes": 77832,
+      "sha256": "59ef0d8dba6c5d0ffe26c69703839b95c8a4dfb33d98117131bf62ad8c7ed046",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -12939,11 +13008,12 @@
           "circuit": "crisplib-pico2-gpio-motor/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-gpio-output/ack-basic.elf": {
-      "bytes": 106904,
-      "sha256": "98e6ee053398f87a8807de8f6ed7136eb7968ae433bf6d84b1526f5ef4701d06",
+      "bytes": 107272,
+      "sha256": "f62b7dd42df9078efd77cf2dc37100f77a28252973533f13edd72ea716a27cc4",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -12952,7 +13022,8 @@
           "circuit": "crisplib-pico2-gpio-output/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-gpio-output/cowgol.elf": {
       "bytes": 44984,
@@ -12997,8 +13068,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-gpio-output/pascal.elf": {
-      "bytes": 90284,
-      "sha256": "d8d4db1fabb4fb7fa3ca5b2b010a63fd60e1125960a403fc641aee0bb0319081",
+      "bytes": 90244,
+      "sha256": "0ab14019e8849a40924b9fa45b2038e541d437707b42f06155dab9d0c481c2c0",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13007,11 +13078,12 @@
           "circuit": "crisplib-pico2-gpio-output/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-gpio-peripherals/ack-basic.elf": {
-      "bytes": 110276,
-      "sha256": "f745bf4f7f92f310484adfddcfd8f6bfc63f7a73bf2c52ab52c88c7699b4e4b3",
+      "bytes": 110644,
+      "sha256": "6119a9fa2af6f95cb1e1dcd5ef2dc1fce1ead18eba0a38bc32800fa2f32be764",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13020,7 +13092,8 @@
           "circuit": "crisplib-pico2-gpio-peripherals/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-gpio-peripherals/cowgol.elf": {
       "bytes": 46120,
@@ -13065,8 +13138,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-gpio-peripherals/pascal.elf": {
-      "bytes": 90964,
-      "sha256": "d7aeccb46e28fdc57444f9647b0a0ee612fc8ae0ed6aefaa401657a659f99336",
+      "bytes": 90924,
+      "sha256": "a115abd88b202f31f8395cb4ad028303fc650180a8731e37a61945e32e6e2f32",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13075,11 +13148,12 @@
           "circuit": "crisplib-pico2-gpio-peripherals/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-gpio/ack-basic.elf": {
-      "bytes": 108024,
-      "sha256": "6d6109cee20aa9701f121c1a5cb188cfc9b35fd70d5b25d2ccddd6b15a0fab8e",
+      "bytes": 108392,
+      "sha256": "c2580b466b3c06da1731679ddb83cb58aa0b2d0203d207b84864810417ee41f7",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13088,7 +13162,8 @@
           "circuit": "crisplib-pico2-gpio/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-gpio/cowgol.elf": {
       "bytes": 45696,
@@ -13133,8 +13208,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-gpio/pascal.elf": {
-      "bytes": 90732,
-      "sha256": "ad187924d0c70adcf53656d98bd3541bb06f2831e5133a5fe56e0c415cb241f8",
+      "bytes": 90692,
+      "sha256": "df6d04674da146633a49503babde80250f9ee6dd448cc50a6d2be2cb6d6d5992",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13143,11 +13218,12 @@
           "circuit": "crisplib-pico2-gpio/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-hd44780/ack-basic.elf": {
-      "bytes": 108440,
-      "sha256": "b6869d265ebb8a61a3eb67e083839eff885c6677d63d0e886c46515dd5aad5b4",
+      "bytes": 108808,
+      "sha256": "3dd3d7b4dc05a3653ec4b07d5fe995b5fba983d6ba7b77e2f5133d7e042bce8b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13156,7 +13232,8 @@
           "circuit": "crisplib-pico2-hd44780/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-hd44780/cowgol.elf": {
       "bytes": 47872,
@@ -13201,8 +13278,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-hd44780/pascal.elf": {
-      "bytes": 87204,
-      "sha256": "02c10405bce1986a03c2c08ac22af9caae585821f1527be7fe0a2a25552d90e8",
+      "bytes": 87164,
+      "sha256": "57353da5a4feed40ad4096c0a84beba9270def7f4087d69ea1f491ffd8c21ad2",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13211,11 +13288,12 @@
           "circuit": "crisplib-pico2-hd44780/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-i2c-peripherals/ack-basic.elf": {
-      "bytes": 95004,
-      "sha256": "c4d35f43466b98bc5f8e4a74c75b2e699dacc6ceaa1c95bd6bdd8855035d5b59",
+      "bytes": 95372,
+      "sha256": "3c8da9efd450b6858984f46446a2a36ea47fd2bcb327139a6bc8781659a00296",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13224,7 +13302,8 @@
           "circuit": "crisplib-pico2-i2c-peripherals/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-i2c-peripherals/cowgol.elf": {
       "bytes": 47492,
@@ -13269,8 +13348,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-i2c-peripherals/pascal.elf": {
-      "bytes": 77204,
-      "sha256": "46c73da7ffbcc9ff96d793921119c2122eb5501a7a592af5ff868e5d43f18dc2",
+      "bytes": 77164,
+      "sha256": "a1fa0ece8939c723dfbb6421eaf62f62d88ca3942dfc5ec608b6c52a514ab749",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13279,11 +13358,12 @@
           "circuit": "crisplib-pico2-i2c-peripherals/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-ina219/ack-basic.elf": {
-      "bytes": 107312,
-      "sha256": "73617bdd3cb283f43ef738a15b3d77f3dc98bbe4e33efe895660e5a46cd38759",
+      "bytes": 107680,
+      "sha256": "96827beb8c9e077d8ee6026a31dea4c1e5943d40529d3979bb25386621c8628f",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13292,7 +13372,8 @@
           "circuit": "crisplib-pico2-ina219/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-ina219/cowgol.elf": {
       "bytes": 47196,
@@ -13337,8 +13418,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-ina219/pascal.elf": {
-      "bytes": 86600,
-      "sha256": "2294994240a6623a923d90936c323071343b96fe3933f2da931716e19255049b",
+      "bytes": 86560,
+      "sha256": "c3197e722e9ae6754a90d39fc9b38d5299dd47cbdf0072432d33b80f43d92006",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13347,11 +13428,12 @@
           "circuit": "crisplib-pico2-ina219/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-keypad/ack-basic.elf": {
-      "bytes": 106720,
-      "sha256": "e3cebeefca6dfb68b2a1d2be34ed70e46cd9f6fdbb547704700fdb49192797f2",
+      "bytes": 107088,
+      "sha256": "468584601740ff686641fe21f6750b842010224fddc69579f4292e761ed3e774",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13360,7 +13442,8 @@
           "circuit": "crisplib-pico2-keypad/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-keypad/cowgol.elf": {
       "bytes": 44952,
@@ -13405,8 +13488,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-keypad/pascal.elf": {
-      "bytes": 90364,
-      "sha256": "ca727715a2a207d1adcd9b56c5228bdbc0ed3e00b5cc5993a0eacb17ccd94dc9",
+      "bytes": 90324,
+      "sha256": "ab20c7fc2d6441f8776674a6583e28d62c9c7c05bc163156a84b47dc39f396ae",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13415,11 +13498,12 @@
           "circuit": "crisplib-pico2-keypad/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-l293d/ack-basic.elf": {
-      "bytes": 91716,
-      "sha256": "18cd149ec37ba8954e41fd039a9af381a3bd60b36bc9ff200c68e7dacf3c61df",
+      "bytes": 92084,
+      "sha256": "631cba43b304c42bbe27c5335567e2567147910af08dbc9a2e3db8d911881a49",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13428,7 +13512,8 @@
           "circuit": "crisplib-pico2-l293d/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-l293d/cowgol.elf": {
       "bytes": 45460,
@@ -13473,8 +13558,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-l293d/pascal.elf": {
-      "bytes": 83288,
-      "sha256": "797ba3366d68bbcbb15f7bff6d578c8b462b7c04cdbf8e823ecdf4f170659c80",
+      "bytes": 83248,
+      "sha256": "be66427139d59a3102633dd74b7c253cd681ae8906ab9d24ac9a80d6af90994b",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13483,11 +13568,12 @@
           "circuit": "crisplib-pico2-l293d/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-lcd20/ack-basic.elf": {
-      "bytes": 90140,
-      "sha256": "cb74df0917289a4f10cea69371e8e88f7963e08c4c5f6690e1bac4f0f7c659de",
+      "bytes": 90508,
+      "sha256": "7714587104194adbd72aa78af155c968d8b72a2031fee88e33c309a9ec39190b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13496,7 +13582,8 @@
           "circuit": "crisplib-pico2-lcd20/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-lcd20/cowgol.elf": {
       "bytes": 48156,
@@ -13541,8 +13628,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-lcd20/pascal.elf": {
-      "bytes": 77136,
-      "sha256": "42979d845d4e7532360c082c2b9f707b937e3a6b17e567de6cf85be8908330c7",
+      "bytes": 77124,
+      "sha256": "2c0f524740de165af2f0e82f56844b1befcba172be2e47d33b3f81fcc1a7fcd4",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13551,11 +13638,12 @@
           "circuit": "crisplib-pico2-lcd20/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-max7219/ack-basic.elf": {
-      "bytes": 108004,
-      "sha256": "42c82789de34fb98a526596933d87c4447065dbc0f24d81efaa41627f2e50720",
+      "bytes": 108372,
+      "sha256": "4e8c683311874fb39d535d08a71176361875a79b7b44f0d959f2d37d62757afb",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13564,7 +13652,8 @@
           "circuit": "crisplib-pico2-max7219/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-max7219/cowgol.elf": {
       "bytes": 45616,
@@ -13609,8 +13698,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-max7219/pascal.elf": {
-      "bytes": 86436,
-      "sha256": "702c043bb7a695b11443d85126cb1e01c91823cd3f1d362018901130eca1a0d0",
+      "bytes": 86396,
+      "sha256": "cedb1f486fa629929ca6f832bd98d2b03646ccb60a1a0ce967126261749aec3b",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13619,11 +13708,12 @@
           "circuit": "crisplib-pico2-max7219/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-mcp3008-stop/ack-basic.elf": {
-      "bytes": 106828,
-      "sha256": "26ca52c5bd5b9f6952da934973e4adb4e974a6f84ac750dc2b4a0c907c4ab88a",
+      "bytes": 107236,
+      "sha256": "eaf508edf0b7243b89f38d9cf8eb26e8258bfe00a290d7859276b3c6f2d451de",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13633,7 +13723,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-mcp3008-stop/cowgol.elf": {
       "bytes": 45060,
@@ -13682,7 +13773,7 @@
     },
     "crisplib-pico2-mcp3008-stop/pascal.elf": {
       "bytes": 86068,
-      "sha256": "76e49623d8f0a1b5457728a5f2cea510e0069813f6c839640bc4fa5e0b6d70d1",
+      "sha256": "3731e5352e28865688e33eeb31ac9ac5e044806091e03df03dc2336d10afb443",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13692,11 +13783,12 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-mcp3008/ack-basic.elf": {
-      "bytes": 106900,
-      "sha256": "80eb65227c0ac0e4e19d8aae73eb9558f3abca9abd7a9545aa5b9ad6084093e4",
+      "bytes": 107268,
+      "sha256": "0b804f67504cb5ef5de2bd53e535b651168bbd5e773a5a4b184a2156d01930f2",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13705,7 +13797,8 @@
           "circuit": "crisplib-pico2-mcp3008/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-mcp3008/cowgol.elf": {
       "bytes": 45132,
@@ -13750,8 +13843,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-mcp3008/pascal.elf": {
-      "bytes": 86116,
-      "sha256": "b106d76661590ce83259916111b60bcf3ed1de45ff51c5550dd2e5dea9db4e66",
+      "bytes": 86076,
+      "sha256": "fbc2ebc3e109ea4867555bfadf83e9b2c712813ccb2446ef22cdaea1697de3b7",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13760,11 +13853,12 @@
           "circuit": "crisplib-pico2-mcp3008/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-mcp4725/ack-basic.elf": {
-      "bytes": 106844,
-      "sha256": "c614222cb417d8d16d98121af985cb3c55ec4351dea8fe277fb09b2e2b2aaabd",
+      "bytes": 107212,
+      "sha256": "20421b58a86b5d108cf0ebe740ba59671624cfec3e806b880cd184a23a139341",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13773,7 +13867,8 @@
           "circuit": "crisplib-pico2-mcp4725/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-mcp4725/cowgol.elf": {
       "bytes": 46600,
@@ -13818,8 +13913,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-mcp4725/pascal.elf": {
-      "bytes": 85928,
-      "sha256": "10ff93c4a35c6368e0dbc6c83a528f1f18a345f6de7108e04cc2c0b09112b0dd",
+      "bytes": 85888,
+      "sha256": "c52b6b5258910fe10c91bdd7d5d778ec38f120d6074d7f562ce1980886d54de9",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13828,11 +13923,12 @@
           "circuit": "crisplib-pico2-mcp4725/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-mpu6050/ack-basic.elf": {
-      "bytes": 107312,
-      "sha256": "62fbb065d2a7b94129ce39141a34749d52df0c16e644bcb7221b8ae71bd30c9c",
+      "bytes": 107680,
+      "sha256": "8a344193dd4e84a5de8cebd94617b901bfc4f752c068699fdfb0141c68423877",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13841,7 +13937,8 @@
           "circuit": "crisplib-pico2-mpu6050/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-mpu6050/cowgol.elf": {
       "bytes": 47452,
@@ -13886,8 +13983,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-mpu6050/pascal.elf": {
-      "bytes": 86600,
-      "sha256": "b520e10423049711a6420fa8819fc8f059d9a87e39b847701286f35720462b53",
+      "bytes": 86560,
+      "sha256": "22d04f794ba0090d2e94393166b1a88ae0c61454d2f2b248b2436fc0f4cc319a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13896,11 +13993,12 @@
           "circuit": "crisplib-pico2-mpu6050/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-oled-text/ack-basic.elf": {
-      "bytes": 95052,
-      "sha256": "02b796ae8c03e20b43dbc4d1044c12d0b0b31e0c7c9a2720160a37301d823022",
+      "bytes": 95420,
+      "sha256": "b2c7ecc92702e3b987c179224e94c24767a1b522a6f075cc3afb74a0457c653f",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13909,7 +14007,8 @@
           "circuit": "crisplib-pico2-oled-text/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-oled-text/cowgol.elf": {
       "bytes": 50416,
@@ -13954,8 +14053,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-oled-text/pascal.elf": {
-      "bytes": 82076,
-      "sha256": "933a66dae329c1f4e9be41fc0666be550e11ca9ec1f19aa434b1ba54ff2c5777",
+      "bytes": 82064,
+      "sha256": "085c73cd64ba0ba98de6778b34f04f4727638dc879c07b678fe3bbda3e668bd1",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -13964,11 +14063,12 @@
           "circuit": "crisplib-pico2-oled-text/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-pcf8574-stop/ack-basic.elf": {
-      "bytes": 106724,
-      "sha256": "1f46c51598464a136186ffcaa9bb06d8625fa3921895be42ed7a272d6797b891",
+      "bytes": 107132,
+      "sha256": "e75c4970ecf83968a8968b41334c8c0ff082b41c8926e66ac0c8a47c81770f54",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -13978,7 +14078,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-pcf8574-stop/cowgol.elf": {
       "bytes": 46532,
@@ -14027,7 +14128,7 @@
     },
     "crisplib-pico2-pcf8574-stop/pascal.elf": {
       "bytes": 85872,
-      "sha256": "7a6aca9dcfb8da0e5aa557afd031448962e303dee8e37994d05d1062675576f5",
+      "sha256": "c2d8f9d9210f83bf09f1d3e9c6a9c5695d53fb9ff726abbefb15fded8ea55706",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14037,11 +14138,12 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-pcf8574/ack-basic.elf": {
-      "bytes": 106828,
-      "sha256": "aff793eb068a09c2ea431fac963df336492d837645b12d8532e994fde16d079a",
+      "bytes": 107196,
+      "sha256": "0bad7e0265fae08fed8785b50ea4a9ed8da3b4aa8c07a2a19022baaefc5f6268",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14056,7 +14158,8 @@
           "circuit": "crisplib-pico2-i2c-recovery/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-pcf8574/cowgol.elf": {
       "bytes": 46608,
@@ -14119,8 +14222,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-pcf8574/pascal.elf": {
-      "bytes": 85916,
-      "sha256": "1c6a8bd5a615cc922fe2319ca06edd7cc9f5a29d2238e54ea894e10495272838",
+      "bytes": 85876,
+      "sha256": "1e85e55e9d270b7f07c2dea2b1ad4fa9484fd95b39215843d475b45a4dfc5852",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14135,11 +14238,12 @@
           "circuit": "crisplib-pico2-i2c-recovery/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-pwm-stop/ack-basic.elf": {
-      "bytes": 106780,
-      "sha256": "ff48f05012472c49cc01ba93c59c8102e16a7b7526f40855edf78565ec39ba16",
+      "bytes": 107148,
+      "sha256": "7d84efce3365cdc7a1b4300a321807449cd829940b46c0b929d3520a8907ad16",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14148,7 +14252,8 @@
           "circuit": "crisplib-pico2-pwm-stop/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-pwm-stop/cowgol.elf": {
       "bytes": 45060,
@@ -14193,8 +14298,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-pwm-stop/pascal.elf": {
-      "bytes": 90256,
-      "sha256": "bcc1b194cd910c7059fc9f93640280a9f61201145cf66c42c1b36ff95f7c66bd",
+      "bytes": 90216,
+      "sha256": "4cafa96b0ff65196ab51d508f49c7938945ce0a6ddc77a437b4a83e74ba04072",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14203,11 +14308,12 @@
           "circuit": "crisplib-pico2-pwm-stop/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-pwm/ack-basic.elf": {
-      "bytes": 106676,
-      "sha256": "944d7ad45dc991fed62cf73c80b78ef7418776f3631394b014eb3ae11dc71d4b",
+      "bytes": 107044,
+      "sha256": "fabef989c646a2eeae7ef40a8d4ed4e8d1e9b1d9ce67864cc353dc377e35bf79",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14216,7 +14322,8 @@
           "circuit": "crisplib-pico2-pwm/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-pwm/cowgol.elf": {
       "bytes": 44832,
@@ -14261,8 +14368,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-pwm/pascal.elf": {
-      "bytes": 90212,
-      "sha256": "dca5ed09ca11fdbec8be21b434fac15f5369c52044fd31e186c2adffbba57ae6",
+      "bytes": 90172,
+      "sha256": "b358d45aa6e376bfbdb3bea80ac7e1a01d42b61222b8f15941a8ba8002098ba1",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14271,11 +14378,12 @@
           "circuit": "crisplib-pico2-pwm/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-sensor-snapshots/ack-basic.elf": {
-      "bytes": 110616,
-      "sha256": "9fedebc42a0d1104e2d2d1f95f966870e839f4fedd36782c96ebe593980b04f7",
+      "bytes": 110984,
+      "sha256": "fdca3f429f0f07bc4cf6fe644b3d52eef9ef41cc7d0a2cb10ad8b88ad84be9fe",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14284,7 +14392,8 @@
           "circuit": "crisplib-pico2-sensor-snapshots/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-sensor-snapshots/cowgol.elf": {
       "bytes": 49468,
@@ -14329,8 +14438,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-sensor-snapshots/pascal.elf": {
-      "bytes": 87940,
-      "sha256": "4cb752efe0f3f26aa72b1c3ebb1afb0d20c88c1ca2403ca60df965559b7402e2",
+      "bytes": 87900,
+      "sha256": "5f129b39d88b9f1286d55cbb544a0140a7fb548d7f6faffe40eba364b3e501ac",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14339,11 +14448,12 @@
           "circuit": "crisplib-pico2-sensor-snapshots/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-servo-stop/ack-basic.elf": {
-      "bytes": 106800,
-      "sha256": "b11ae3d3d43fdb65369abf59ea90ff7aa582adef971379bdbb6c25feeaa63198",
+      "bytes": 107208,
+      "sha256": "9705d63c98d0a7a4b96cafc9de60f97a789f5ab598473de487e922908ca5cff3",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14353,7 +14463,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-servo-stop/cowgol.elf": {
       "bytes": 44784,
@@ -14402,7 +14513,7 @@
     },
     "crisplib-pico2-servo-stop/pascal.elf": {
       "bytes": 86080,
-      "sha256": "0136cd75ef0f0b6bb45f4a1e3d55a77e8275edca110a8c4d73f6a4bf63df8800",
+      "sha256": "ee2c5f3d2417413fc8359e131ede270aef1fd7035a6635b65140043feaf3e69c",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14412,11 +14523,12 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-servo/ack-basic.elf": {
-      "bytes": 106908,
-      "sha256": "f71e14d4cf41be66fb7d144d7728035310e1e13f93a9a19a68c6f240890e0d9a",
+      "bytes": 107276,
+      "sha256": "87fa3d5643b8f50ac54d3003bc831b125b80b06a32b73e7f9e80ccd62e0926e2",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14425,7 +14537,8 @@
           "circuit": "crisplib-pico2-servo/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-servo/cowgol.elf": {
       "bytes": 44840,
@@ -14470,8 +14583,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-servo/pascal.elf": {
-      "bytes": 86108,
-      "sha256": "0b07e2fb12d7d535e38e0c8bdef24ea137241e05524c8d0deabb1f4eec00323f",
+      "bytes": 86096,
+      "sha256": "d60bb50249fda59871b0a2c144064246fbad97de83f3f59e6aed943146261638",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14480,11 +14593,12 @@
           "circuit": "crisplib-pico2-servo/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-seven-segment/ack-basic.elf": {
-      "bytes": 107172,
-      "sha256": "2594cebb7732627ddb29ac52c32e3aa80fa250c2bfc1fe8c492d3786e78847a1",
+      "bytes": 107540,
+      "sha256": "f9541d9ed533f4106a485a1a07cac12922d663f1fe631a107a2d98a5f38473fd",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14493,7 +14607,8 @@
           "circuit": "crisplib-pico2-seven-segment/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-seven-segment/cowgol.elf": {
       "bytes": 45180,
@@ -14538,8 +14653,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-seven-segment/pascal.elf": {
-      "bytes": 90416,
-      "sha256": "b895a7177c73ddc17946018b41e1d7944e68dd6782a7087ec37b83eed4851a88",
+      "bytes": 90376,
+      "sha256": "ac7b9e08d0382fbeaa249b1932972f3d7d673922e7d12edb034eefd12a5a403a",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14548,11 +14663,12 @@
           "circuit": "crisplib-pico2-seven-segment/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-sgp30/ack-basic.elf": {
-      "bytes": 107092,
-      "sha256": "0dedf7322944dfa779f2c3351145b4297b807a949d7b1e0523408ee2e2e818fc",
+      "bytes": 107460,
+      "sha256": "cef7e373d8803487938e77e07f92f0ded3da1d3841f320663c5bec7aeb7239ff",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14561,7 +14677,8 @@
           "circuit": "crisplib-pico2-sgp30/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-sgp30/cowgol.elf": {
       "bytes": 47048,
@@ -14606,8 +14723,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-sgp30/pascal.elf": {
-      "bytes": 86540,
-      "sha256": "c24813fdef93ff8b8eca2195a800266114002feeba9a2e3cb2bb16ba5aa904ec",
+      "bytes": 86500,
+      "sha256": "3e9fdb75f8d3163b80cb3f5dd77976e9371335a994cd71bc8fa0574e2fc50815",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14616,11 +14733,12 @@
           "circuit": "crisplib-pico2-sgp30/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-sh1106-text/ack-basic.elf": {
-      "bytes": 95096,
-      "sha256": "0bcf94d7442c956458063ab3717276613b780a2f9e638cd5a704670004b50335",
+      "bytes": 95464,
+      "sha256": "b4d1438db2414f55aed6a075fa425fda7a9b8ba892736ea347a7a14dd546e32c",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14629,7 +14747,8 @@
           "circuit": "crisplib-pico2-sh1106-text/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-sh1106-text/cowgol.elf": {
       "bytes": 50428,
@@ -14674,8 +14793,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-sh1106-text/pascal.elf": {
-      "bytes": 82080,
-      "sha256": "9a9566b6728be989e9e8258d4540b9a3aa68aee3add3aee075767c45df066182",
+      "bytes": 82068,
+      "sha256": "fc459a7e73f553fca37ffe41b9172a196fa7ad244ab8401e24b75ecf38af1be1",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14684,11 +14803,12 @@
           "circuit": "crisplib-pico2-sh1106-text/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-shift-registers/ack-basic.elf": {
-      "bytes": 107240,
-      "sha256": "2a3a0781ff3d8114fc9bba9e8d7cbdc8f320f6bdb445276a1cfec2bb1f17ad93",
+      "bytes": 107608,
+      "sha256": "34c48c625bb90d7e09456c84419f3b7e084d635d376387e53803a47ce56ddb7b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14697,7 +14817,8 @@
           "circuit": "crisplib-pico2-shift-registers/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-shift-registers/cowgol.elf": {
       "bytes": 45284,
@@ -14742,8 +14863,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-shift-registers/pascal.elf": {
-      "bytes": 90312,
-      "sha256": "27e9284d7ffeec0d2b9ed8de9ebc168ba53c41151a770e82335e4f22ca1833cd",
+      "bytes": 90272,
+      "sha256": "b033b18f686967c07654f7d86b7058902205219ae916300c3f6b2382410cbfec",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14752,11 +14873,12 @@
           "circuit": "crisplib-pico2-shift-registers/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-spi-sensors/ack-basic.elf": {
-      "bytes": 101980,
-      "sha256": "355995e6f3107b5d3429a6b1a005ef18e906d253569f33ed00d5123f38864780",
+      "bytes": 102348,
+      "sha256": "f3045e4f468e56a56bac3b08f04a871f7c70c51217d8c6ea604f1f3fe0577535",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14765,7 +14887,8 @@
           "circuit": "crisplib-pico2-spi-sensors/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-spi-sensors/cowgol.elf": {
       "bytes": 48220,
@@ -14810,8 +14933,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-spi-sensors/pascal.elf": {
-      "bytes": 78096,
-      "sha256": "ce816120d504511db7c9239455632d073ecbabfc4586ab3ef5a98017faf1e025",
+      "bytes": 78056,
+      "sha256": "d89559d4f9c399930d6efbddac8adc40e24ed3ae3d675541e0d3d432dd962868",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14820,11 +14943,12 @@
           "circuit": "crisplib-pico2-spi-sensors/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-ssd1306-stop/ack-basic.elf": {
-      "bytes": 108904,
-      "sha256": "46a8cda13f263b8216d62906482ae039e5555c384fe5073921afce4e1df04a3c",
+      "bytes": 109312,
+      "sha256": "e53e387e0802f42fea65852b1198874fa1106435b470e498fe53065845472ff4",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14834,7 +14958,8 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-ssd1306-stop/cowgol.elf": {
       "bytes": 47008,
@@ -14883,7 +15008,7 @@
     },
     "crisplib-pico2-ssd1306-stop/pascal.elf": {
       "bytes": 86348,
-      "sha256": "a0e77412aa9c306ad8263203ebdf3b387de339e5aa6b65fab3dbb3c0616757d3",
+      "sha256": "04e1cb70536cf921f64408db8af4e1ecb85128f6dad114df93481f53c9085bf7",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14893,11 +15018,12 @@
           "firmwareChip": "rp2350",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-ssd1306/ack-basic.elf": {
-      "bytes": 108976,
-      "sha256": "60d03bf88d3fa43a748ea46f1c4a67472a3761e2422dba4a158e7dc7c4bf6245",
+      "bytes": 109344,
+      "sha256": "2b9b495947116b89c957107399bdb596cd95d758739393fd44a371dd0630eaa1",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14906,7 +15032,8 @@
           "circuit": "crisplib-pico2-ssd1306/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-ssd1306/cowgol.elf": {
       "bytes": 47076,
@@ -14951,8 +15078,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-ssd1306/pascal.elf": {
-      "bytes": 86392,
-      "sha256": "1265281a0c8ca8ad99fce740b1bc3e585d8eaaf81e653739181928a1669913e0",
+      "bytes": 86352,
+      "sha256": "3dbd66852ee08a2cdfa0d344c089d6d44af5440248faccc1f9f3203b2007fc11",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -14961,11 +15088,12 @@
           "circuit": "crisplib-pico2-ssd1306/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-tcs34725/ack-basic.elf": {
-      "bytes": 107312,
-      "sha256": "04379c1d800a8189bfdf1e52d70c72218ebc19e05acff679ff05befeea74f751",
+      "bytes": 107680,
+      "sha256": "73ea4dc1779a342d6f250de60d38ee50616832cf72dba9bb68694c74e7099c59",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -14974,7 +15102,8 @@
           "circuit": "crisplib-pico2-tcs34725/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-tcs34725/cowgol.elf": {
       "bytes": 47488,
@@ -15019,8 +15148,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-tcs34725/pascal.elf": {
-      "bytes": 86600,
-      "sha256": "0b343855f78524b97da02cd2190827f1465906b39ae5645eb9f916f11cf6b514",
+      "bytes": 86560,
+      "sha256": "d93174a94a2c08730da59df70b89b2fdf5196bd4b435064b503e40484ac19fb5",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -15029,11 +15158,12 @@
           "circuit": "crisplib-pico2-tcs34725/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-tmp36/ack-basic.elf": {
-      "bytes": 107156,
-      "sha256": "f4cb42347d9a77d0d930d87f0fcd6cdfd954b9b5c4144d7dfbcb3068c4358f48",
+      "bytes": 107524,
+      "sha256": "95e0795a22eb4d59151254640cb03336fa2b3a1996ef8fc92368c4191465d21d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -15042,7 +15172,8 @@
           "circuit": "crisplib-pico2-tmp36/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-tmp36/cowgol.elf": {
       "bytes": 45160,
@@ -15087,8 +15218,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-tmp36/pascal.elf": {
-      "bytes": 90532,
-      "sha256": "5d446ed7458ffe06e3fa6c56130deacf38fb4c45adbd1e0248e48436fb4dbbf3",
+      "bytes": 90492,
+      "sha256": "a888d68eccca892ec8eb79c34583e79c3c72633521c8b8ef20cad3b64087de6f",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -15097,11 +15228,12 @@
           "circuit": "crisplib-pico2-tmp36/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-pico2-veml7700/ack-basic.elf": {
-      "bytes": 107312,
-      "sha256": "d1b254461adc43f7545934cf71c470d2e9fd69d2abc4bb65220cd0d55dc57b7c",
+      "bytes": 107680,
+      "sha256": "b879120cf21a2b4c911ed58c957ea9532606cb9cc3824fde3a6a83d0cab2579d",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -15110,7 +15242,8 @@
           "circuit": "crisplib-pico2-veml7700/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-ack-basic"
     },
     "crisplib-pico2-veml7700/cowgol.elf": {
       "bytes": 47208,
@@ -15155,8 +15288,8 @@
       "build": "crisplogo-c45a2d4-rp2350"
     },
     "crisplib-pico2-veml7700/pascal.elf": {
-      "bytes": 86600,
-      "sha256": "ea03bb3054b2faca0173cfdffef2825b85a6272736d00ed45cd52e49916d6764",
+      "bytes": 86560,
+      "sha256": "3b908667fb29b88bc41e16a127ff5cff4616da74165b337dc5bbb346220cbf77",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -15165,7 +15298,8 @@
           "circuit": "crisplib-pico2-veml7700/circuit.json",
           "firmwareChip": "rp2350"
         }
-      ]
+      ],
+      "build": "ack-d5360da-rp2350-pascal"
     },
     "crisplib-stc89-74hc165/ack-basic.ihx": {
       "bytes": 14474,

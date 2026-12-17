@@ -946,6 +946,144 @@
       "crisplib-pico-veml7700/pascal.uf2": "a5276b75312eb10a765f181d5e93427e8464606a83df88b73ef13192648f301a"
     }
   },
+  "ack-d5360da-rp2350-ack-basic": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "109c27be8562a89155fa759e62ce897c0c99be8a"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "d5360da3cff54f16ae11ca272adb1e23cd9c7236"
+    },
+    "target": "rp2350",
+    "recipes": [
+      "CrispLib/tools/build-pico-circuit.sh"
+    ],
+    "supportTools": {
+      "ACK platform": "rp2040",
+      "arm-none-eabi-gcc": "13.2.1",
+      "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+      "picotool": "2.2.0",
+      "arm-none-eabi-objcopy": "2.42"
+    },
+    "images": {
+      "crisplib-pico2-74hc165/ack-basic.elf": "60373c3aab5d7d825766b28ea7ca7ced545b2cab5840647f8c793a3651edbaee",
+      "crisplib-pico2-74hc595/ack-basic.elf": "6df70978d602d20cff5df446b72d5d22187f3c757c81b8f11ebc73be5098cf66",
+      "crisplib-pico2-as5600-stop/ack-basic.elf": "cd468821934b24a878fe0110adde38bf7f9344bd458463ce321eba51f010148b",
+      "crisplib-pico2-as5600/ack-basic.elf": "b7dd431ebf08495b8475bca4c07206d53e4a43687ef876ac0101ba2f32ec0fc7",
+      "crisplib-pico2-at24c02/ack-basic.elf": "2a961441c3648a88e25d815d9b9da64009de1d2193b8c90b39e2db4a86729c57",
+      "crisplib-pico2-bh1750-stop/ack-basic.elf": "083323e83ff63c5628d480c5495098bd739b56cde9df49884f7e144f8f8eb2e4",
+      "crisplib-pico2-bh1750/ack-basic.elf": "6e40c30c9e3da4a4250f66299a0d83455aafed1e0ecc84bd98540ed18b6a5386",
+      "crisplib-pico2-bmp280-stop/ack-basic.elf": "85e715baaa8c7f01bd9fc6334e504161c99afe5cb22a55fd4e4e62f7da61ce1d",
+      "crisplib-pico2-bmp280/ack-basic.elf": "3370f36fee0bc6484a477509ae84bedead4a1a2b1d4c169db9b377f34639466b",
+      "crisplib-pico2-button-led/ack-basic.elf": "9edfa90b07d9a9a9f52194020882493ab8721edc702518aafb42b29cab78fadb",
+      "crisplib-pico2-ds3231-stop/ack-basic.elf": "0a91d147ed9a2793a193857424433d3db6fa66f5ed69948ca660eeb7b8ba0531",
+      "crisplib-pico2-ds3231/ack-basic.elf": "a183962a6a65b0f93018534153d7f5aa2774ff384ef723d35e794a8dcadd7801",
+      "crisplib-pico2-gpio-input/ack-basic.elf": "68ba58c3a8b0fe8fe1d9319a054c8e3ebc8cb4d83b8c0b26fdfba9103f72cf6f",
+      "crisplib-pico2-gpio-motor/ack-basic.elf": "f8659f6fbb372d3a3f2f35f5573ddb7cc3b694f67b19c37d6cdda68a9a10686d",
+      "crisplib-pico2-gpio-output/ack-basic.elf": "f62b7dd42df9078efd77cf2dc37100f77a28252973533f13edd72ea716a27cc4",
+      "crisplib-pico2-gpio-peripherals/ack-basic.elf": "6119a9fa2af6f95cb1e1dcd5ef2dc1fce1ead18eba0a38bc32800fa2f32be764",
+      "crisplib-pico2-gpio/ack-basic.elf": "c2580b466b3c06da1731679ddb83cb58aa0b2d0203d207b84864810417ee41f7",
+      "crisplib-pico2-hd44780/ack-basic.elf": "3dd3d7b4dc05a3653ec4b07d5fe995b5fba983d6ba7b77e2f5133d7e042bce8b",
+      "crisplib-pico2-i2c-peripherals/ack-basic.elf": "3c8da9efd450b6858984f46446a2a36ea47fd2bcb327139a6bc8781659a00296",
+      "crisplib-pico2-ina219/ack-basic.elf": "96827beb8c9e077d8ee6026a31dea4c1e5943d40529d3979bb25386621c8628f",
+      "crisplib-pico2-keypad/ack-basic.elf": "468584601740ff686641fe21f6750b842010224fddc69579f4292e761ed3e774",
+      "crisplib-pico2-l293d/ack-basic.elf": "631cba43b304c42bbe27c5335567e2567147910af08dbc9a2e3db8d911881a49",
+      "crisplib-pico2-lcd20/ack-basic.elf": "7714587104194adbd72aa78af155c968d8b72a2031fee88e33c309a9ec39190b",
+      "crisplib-pico2-max7219/ack-basic.elf": "4e8c683311874fb39d535d08a71176361875a79b7b44f0d959f2d37d62757afb",
+      "crisplib-pico2-mcp3008-stop/ack-basic.elf": "eaf508edf0b7243b89f38d9cf8eb26e8258bfe00a290d7859276b3c6f2d451de",
+      "crisplib-pico2-mcp3008/ack-basic.elf": "0b804f67504cb5ef5de2bd53e535b651168bbd5e773a5a4b184a2156d01930f2",
+      "crisplib-pico2-mcp4725/ack-basic.elf": "20421b58a86b5d108cf0ebe740ba59671624cfec3e806b880cd184a23a139341",
+      "crisplib-pico2-mpu6050/ack-basic.elf": "8a344193dd4e84a5de8cebd94617b901bfc4f752c068699fdfb0141c68423877",
+      "crisplib-pico2-oled-text/ack-basic.elf": "b2c7ecc92702e3b987c179224e94c24767a1b522a6f075cc3afb74a0457c653f",
+      "crisplib-pico2-pcf8574-stop/ack-basic.elf": "e75c4970ecf83968a8968b41334c8c0ff082b41c8926e66ac0c8a47c81770f54",
+      "crisplib-pico2-pcf8574/ack-basic.elf": "0bad7e0265fae08fed8785b50ea4a9ed8da3b4aa8c07a2a19022baaefc5f6268",
+      "crisplib-pico2-pwm-stop/ack-basic.elf": "7d84efce3365cdc7a1b4300a321807449cd829940b46c0b929d3520a8907ad16",
+      "crisplib-pico2-pwm/ack-basic.elf": "fabef989c646a2eeae7ef40a8d4ed4e8d1e9b1d9ce67864cc353dc377e35bf79",
+      "crisplib-pico2-sensor-snapshots/ack-basic.elf": "fdca3f429f0f07bc4cf6fe644b3d52eef9ef41cc7d0a2cb10ad8b88ad84be9fe",
+      "crisplib-pico2-servo-stop/ack-basic.elf": "9705d63c98d0a7a4b96cafc9de60f97a789f5ab598473de487e922908ca5cff3",
+      "crisplib-pico2-servo/ack-basic.elf": "87fa3d5643b8f50ac54d3003bc831b125b80b06a32b73e7f9e80ccd62e0926e2",
+      "crisplib-pico2-seven-segment/ack-basic.elf": "f9541d9ed533f4106a485a1a07cac12922d663f1fe631a107a2d98a5f38473fd",
+      "crisplib-pico2-sgp30/ack-basic.elf": "cef7e373d8803487938e77e07f92f0ded3da1d3841f320663c5bec7aeb7239ff",
+      "crisplib-pico2-sh1106-text/ack-basic.elf": "b4d1438db2414f55aed6a075fa425fda7a9b8ba892736ea347a7a14dd546e32c",
+      "crisplib-pico2-shift-registers/ack-basic.elf": "34c48c625bb90d7e09456c84419f3b7e084d635d376387e53803a47ce56ddb7b",
+      "crisplib-pico2-spi-sensors/ack-basic.elf": "f3045e4f468e56a56bac3b08f04a871f7c70c51217d8c6ea604f1f3fe0577535",
+      "crisplib-pico2-ssd1306-stop/ack-basic.elf": "e53e387e0802f42fea65852b1198874fa1106435b470e498fe53065845472ff4",
+      "crisplib-pico2-ssd1306/ack-basic.elf": "2b9b495947116b89c957107399bdb596cd95d758739393fd44a371dd0630eaa1",
+      "crisplib-pico2-tcs34725/ack-basic.elf": "73ea4dc1779a342d6f250de60d38ee50616832cf72dba9bb68694c74e7099c59",
+      "crisplib-pico2-tmp36/ack-basic.elf": "95e0795a22eb4d59151254640cb03336fa2b3a1996ef8fc92368c4191465d21d",
+      "crisplib-pico2-veml7700/ack-basic.elf": "b879120cf21a2b4c911ed58c957ea9532606cb9cc3824fde3a6a83d0cab2579d"
+    }
+  },
+  "ack-d5360da-rp2350-pascal": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "109c27be8562a89155fa759e62ce897c0c99be8a"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "d5360da3cff54f16ae11ca272adb1e23cd9c7236"
+    },
+    "target": "rp2350",
+    "recipes": [
+      "CrispLib/tools/build-pico-circuit.sh"
+    ],
+    "supportTools": {
+      "ACK platform": "rp2040",
+      "arm-none-eabi-gcc": "13.2.1",
+      "pico-sdk": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+      "picotool": "2.2.0",
+      "arm-none-eabi-objcopy": "2.42"
+    },
+    "images": {
+      "crisplib-pico2-74hc165/pascal.elf": "c289f4604a36c43c1482e982a205dcb7c27129a958cd80d15d0fd9d264d4afd8",
+      "crisplib-pico2-74hc595/pascal.elf": "84f354d84adc8a3bbff94c238b4ca89642437775776574839935f2525026e8eb",
+      "crisplib-pico2-as5600-stop/pascal.elf": "ab585ab089be9d8a61f28a6e4770592e578574acbf8e287001955f4b0dfbef4d",
+      "crisplib-pico2-as5600/pascal.elf": "c6cebee3f8e13fc5f541577884df9966dae2339886ca92cd89672fa6cf40aab2",
+      "crisplib-pico2-at24c02/pascal.elf": "7393bb02f63983c77122bbb704207c717a45f9f9ed833559d19f48025cd562fc",
+      "crisplib-pico2-bh1750-stop/pascal.elf": "c1c59e215ee05e66f2fc023657b29472494f1aff9d63a7f12d92c2bc11b89c7e",
+      "crisplib-pico2-bh1750/pascal.elf": "d1aa609a06e7e122b87e8f912637f379e4c9f03113324a0a882ffd18c824ea8a",
+      "crisplib-pico2-bmp280-stop/pascal.elf": "762fd8bc2b9134a85457a380eebabac347fa178cb820e665ecbb490f43cdefe9",
+      "crisplib-pico2-bmp280/pascal.elf": "ac078889fb6821ce49ca26f22f8bc96a39554276e0a314d3bde8f1fe3ad036f3",
+      "crisplib-pico2-button-led/pascal.elf": "1040ae842ee3f01548319ab73c6433d39b8b2dc78dff0c52ef59c042ec960330",
+      "crisplib-pico2-ds3231-stop/pascal.elf": "71211f81b8640b54ff967d1a6e2de7fbd7ae823b9a80d6a0cba089eec9cd93eb",
+      "crisplib-pico2-ds3231/pascal.elf": "17fa0f17a0a3b44ba3d9493778c1cf88302a6ac5b9b39eb196ac1df5bf9bea85",
+      "crisplib-pico2-gpio-input/pascal.elf": "235024e8c8d4a09021352ee3a5c16d0500e6f63758b1dcc3383df784cace5fc9",
+      "crisplib-pico2-gpio-motor/pascal.elf": "59ef0d8dba6c5d0ffe26c69703839b95c8a4dfb33d98117131bf62ad8c7ed046",
+      "crisplib-pico2-gpio-output/pascal.elf": "0ab14019e8849a40924b9fa45b2038e541d437707b42f06155dab9d0c481c2c0",
+      "crisplib-pico2-gpio-peripherals/pascal.elf": "a115abd88b202f31f8395cb4ad028303fc650180a8731e37a61945e32e6e2f32",
+      "crisplib-pico2-gpio/pascal.elf": "df6d04674da146633a49503babde80250f9ee6dd448cc50a6d2be2cb6d6d5992",
+      "crisplib-pico2-hd44780/pascal.elf": "57353da5a4feed40ad4096c0a84beba9270def7f4087d69ea1f491ffd8c21ad2",
+      "crisplib-pico2-i2c-peripherals/pascal.elf": "a1fa0ece8939c723dfbb6421eaf62f62d88ca3942dfc5ec608b6c52a514ab749",
+      "crisplib-pico2-ina219/pascal.elf": "c3197e722e9ae6754a90d39fc9b38d5299dd47cbdf0072432d33b80f43d92006",
+      "crisplib-pico2-keypad/pascal.elf": "ab20c7fc2d6441f8776674a6583e28d62c9c7c05bc163156a84b47dc39f396ae",
+      "crisplib-pico2-l293d/pascal.elf": "be66427139d59a3102633dd74b7c253cd681ae8906ab9d24ac9a80d6af90994b",
+      "crisplib-pico2-lcd20/pascal.elf": "2c0f524740de165af2f0e82f56844b1befcba172be2e47d33b3f81fcc1a7fcd4",
+      "crisplib-pico2-max7219/pascal.elf": "cedb1f486fa629929ca6f832bd98d2b03646ccb60a1a0ce967126261749aec3b",
+      "crisplib-pico2-mcp3008-stop/pascal.elf": "3731e5352e28865688e33eeb31ac9ac5e044806091e03df03dc2336d10afb443",
+      "crisplib-pico2-mcp3008/pascal.elf": "fbc2ebc3e109ea4867555bfadf83e9b2c712813ccb2446ef22cdaea1697de3b7",
+      "crisplib-pico2-mcp4725/pascal.elf": "c52b6b5258910fe10c91bdd7d5d778ec38f120d6074d7f562ce1980886d54de9",
+      "crisplib-pico2-mpu6050/pascal.elf": "22d04f794ba0090d2e94393166b1a88ae0c61454d2f2b248b2436fc0f4cc319a",
+      "crisplib-pico2-oled-text/pascal.elf": "085c73cd64ba0ba98de6778b34f04f4727638dc879c07b678fe3bbda3e668bd1",
+      "crisplib-pico2-pcf8574-stop/pascal.elf": "c2d8f9d9210f83bf09f1d3e9c6a9c5695d53fb9ff726abbefb15fded8ea55706",
+      "crisplib-pico2-pcf8574/pascal.elf": "1e85e55e9d270b7f07c2dea2b1ad4fa9484fd95b39215843d475b45a4dfc5852",
+      "crisplib-pico2-pwm-stop/pascal.elf": "4cafa96b0ff65196ab51d508f49c7938945ce0a6ddc77a437b4a83e74ba04072",
+      "crisplib-pico2-pwm/pascal.elf": "b358d45aa6e376bfbdb3bea80ac7e1a01d42b61222b8f15941a8ba8002098ba1",
+      "crisplib-pico2-sensor-snapshots/pascal.elf": "5f129b39d88b9f1286d55cbb544a0140a7fb548d7f6faffe40eba364b3e501ac",
+      "crisplib-pico2-servo-stop/pascal.elf": "ee2c5f3d2417413fc8359e131ede270aef1fd7035a6635b65140043feaf3e69c",
+      "crisplib-pico2-servo/pascal.elf": "d60bb50249fda59871b0a2c144064246fbad97de83f3f59e6aed943146261638",
+      "crisplib-pico2-seven-segment/pascal.elf": "ac7b9e08d0382fbeaa249b1932972f3d7d673922e7d12edb034eefd12a5a403a",
+      "crisplib-pico2-sgp30/pascal.elf": "3e9fdb75f8d3163b80cb3f5dd77976e9371335a994cd71bc8fa0574e2fc50815",
+      "crisplib-pico2-sh1106-text/pascal.elf": "fc459a7e73f553fca37ffe41b9172a196fa7ad244ab8401e24b75ecf38af1be1",
+      "crisplib-pico2-shift-registers/pascal.elf": "b033b18f686967c07654f7d86b7058902205219ae916300c3f6b2382410cbfec",
+      "crisplib-pico2-spi-sensors/pascal.elf": "d89559d4f9c399930d6efbddac8adc40e24ed3ae3d675541e0d3d432dd962868",
+      "crisplib-pico2-ssd1306-stop/pascal.elf": "04e1cb70536cf921f64408db8af4e1ecb85128f6dad114df93481f53c9085bf7",
+      "crisplib-pico2-ssd1306/pascal.elf": "3dbd66852ee08a2cdfa0d344c089d6d44af5440248faccc1f9f3203b2007fc11",
+      "crisplib-pico2-tcs34725/pascal.elf": "d93174a94a2c08730da59df70b89b2fdf5196bd4b435064b503e40484ac19fb5",
+      "crisplib-pico2-tmp36/pascal.elf": "a888d68eccca892ec8eb79c34583e79c3c72633521c8b8ef20cad3b64087de6f",
+      "crisplib-pico2-veml7700/pascal.elf": "3b908667fb29b88bc41e16a127ff5cff4616da74165b337dc5bbb346220cbf77"
+    }
+  },
   "cowgol-c73d0ef-atmega328p": {
     "sdk": {
       "repository": "https://github.com/CrispStrobe/CrispLib",

@@ -4409,3 +4409,45 @@ node scripts/verify-crisplib-pico-i2c-device.mjs hd44780 /tmp/pico/hd44780/pasca
 node scripts/verify-crisplib-native-stop.mjs pico bmp280 ack-pascal /tmp/pico/bmp280-stop/pascal.uf2
 node scripts/verify-crisplib-i2c-recovery.mjs pico ack-basic /tmp/pico/pcf8574/ack-basic.uf2
 ```
+
+## ACK EM BASIC and ACK Pascal rebuilds for Pico 2 RP2350
+
+The 92 ARM ELFs use [ACK `d5360da`](https://github.com/CrispStrobe/ack/commit/d5360da3cff54f16ae11ca272adb1e23cd9c7236)
+and [CrispLib `109c27b`](https://github.com/CrispStrobe/CrispLib/commit/109c27be8562a89155fa759e62ce897c0c99be8a).
+The standalone recipe uses ACK's installed `rp2040` Thumb compiler
+with a Pico 2 descriptor. The RP2350 startup uses Pico SDK
+`a1438dff1d38bd9c65dbd693f0e5db4b9ae91779`, Arm GNU GCC 13.2.1, and
+objcopy 2.42. Picotool 2.2.0 produces each companion UF2.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Consumer | ELFs | Wired routes | XIP flash span | ACK payload | ACK initialized data and BSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ACK EM BASIC | 46 | 47 | 124,828–145,304 bytes | 59,292–79,768 bytes | 1,912–5,984 bytes |
+| ACK Pascal | 46 | 47 | 111,444–125,244 bytes | 45,908–59,708 bytes | 2,488–4,304 bytes |
+
+The Cortex-M33 host loads at `0x10000000` with Thumb entry
+`0x1000014d`. Brickwright's RP2350 ARM loader accepted the SDK
+`IMAGE_DEF` on every ELF. The host initializes clocks and UART and
+hands off to ACK's separately linked image at `0x10010000`. Its
+Thumb reset vector is `0x10010041` and its initial stack pointer
+is `0x20080000`. ACK data and BSS start at `0x20010000`.
+They fit before the stack and avoid the host's linked SRAM ranges.
+
+The ACK payload bytes match the linked guest in every ELF. Each
+RP2350 ARM UF2 contains the same flash load bytes as its ELF within
+the 4 MiB Pico 2 flash range. The stock and shared SDK host builds
+produced identical ELF and UF2 files for both languages in the
+I²C peripherals, GPIO peripherals, and shift-register workbenches.
+Brickwright loads the ELF. Physical Pico 2 testing is pending.
+
+All 94 wired routes passed with bw-board `9398cf3`, bw-circuit-ui
+`38a6d81`, and LabWired `2edfa4d6`. These covered motor, display,
+GPIO and sensor fixtures, including Stop and the separate PCF8574
+I²C recovery circuit.
+
+```sh
+node scripts/verify-crisplib-l293d-firmware.mjs /tmp/pico2/l293d/ack-basic.elf pico2
+node scripts/verify-crisplib-pico-i2c-device.mjs hd44780 /tmp/pico2/hd44780/pascal.elf cold-boot-1
+node scripts/verify-crisplib-native-stop.mjs pico2 bmp280 ack-pascal /tmp/pico2/bmp280-stop/pascal.elf
+node scripts/verify-crisplib-i2c-recovery.mjs pico2 ack-basic /tmp/pico2/pcf8574/ack-basic.elf
+```
