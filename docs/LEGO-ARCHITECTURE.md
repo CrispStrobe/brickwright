@@ -1,11 +1,11 @@
-# LEGO architecture — one measured round-trip slice and the remaining gaps
+# Brick hub architecture (support for LEGO® hubs) — one measured round-trip slice and the remaining gaps
 
 *Internal technical doc, English-only (per the bilingual rule: user-facing getting-started
 docs are EN/DE, implementation contracts stay English). Written 2026-08-19.*
 
 ## What already exists (so we don't rebuild it)
 
-A complete, MPL-2.0, CrispStrobe-authored LEGO extension suite lives in
+A complete, MPL-2.0, CrispStrobe-authored suite of hub extensions for LEGO hubs lives in
 `overlay/scratch-vm/src/extensions/crispstrobe/`:
 
 | Hub | Extensions | Transport | Deliverable (codegen) |
@@ -29,7 +29,7 @@ its emitter distinguishes a `simulator` mode from an `ondevice` mode, and `ondev
 
 *Added 2026-09-21. The rest of this document predates it by a month and describes a family
 of hubs reached over BLE or serial, each handed source that something else compiles. The
-RCX breaks that shape in three ways, and anyone reasoning about "the LEGO extensions" as a
+RCX breaks that shape in three ways, and anyone reasoning about "the hub extensions" as a
 set will be wrong about this one.*
 
 **It compiles here, not elsewhere.** Every other row in the table emits source and leaves
@@ -114,7 +114,7 @@ Old projects migrate at load through
 in the extension manager, for the paths that do not go through the project
 loader.
 
-## Gap 1 (highest priority) — pseudocode ⇄ Scratch-with-LEGO-blocks (partial)
+## Gap 1 (highest priority) — pseudocode ⇄ Scratch-with-hub-blocks (partial)
 
 **Measured status on 2026-08-31.** The two worlds now meet for a deliberately bounded
 `spikeprime` dialect. sb3-creator `bcc65cde` emits and decompiles 30 canonical opcodes; its real
@@ -136,8 +136,8 @@ says which of their opcodes became which.
 - `.bw` (BrickWright dialect) transpiles to `c | micropython | python | sb3` via
   `bw` in the separate `sb3-creator` repository, or via `brickwright convert` in
   this repository (see the [CLI guide](CLI.md)). Only the canonical SPIKE slice
-  produces measured LEGO blocks.
-- The LEGO extensions transpile *Scratch-with-LEGO-blocks* ⇄ *hub code*.
+  produces measured hub blocks.
+- The hub extensions transpile *Scratch-with-hub-blocks* ⇄ *hub code*.
 
 There is not yet a general edge for EV3, NXT, Boost, WeDo, Powered Up, the other SPIKE schemas,
 or the 29 canonical learner-facing SPIKE operations outside the current dialect.
@@ -187,7 +187,7 @@ pseudocode matters more than hand-editing the generated hub code.
 ## Gap 3 — a stateful brick + world model behind the faces (partial for SPIKE)
 
 The generic faces remain a **view**, not a family-wide simulation. But the earlier blanket
-statement that there is no LEGO brick model is obsolete: SPIKE has one under
+statement that there is no hub (brick) model is obsolete: SPIKE has one under
 `overlay/scratch-gui/src/lib/virtual-hub/`. `VirtualSpikeHubState` holds display, six motors,
 six sensor ports, IMU, buttons, battery and connection state. The panel edits the world;
 the BLE and classic adapters expose that same state to the real bundled extension; commands
@@ -200,7 +200,7 @@ render binding (`matrix | lcd | level | needle`) is also not yet a view over the
 
 The pattern to follow already exists on the STC12 side: `stc12SimulatorDriver` in
 `sb3Creator.js` turns the emitted program into a **simulated board** ("boundary A"), attached
-via `bw_board`. A LEGO brick sim is the same idea with a richer model.
+via `bw_board`. A hub (brick) sim is the same idea with a richer model.
 
 **What a real simulation needs:**
 
@@ -237,7 +237,7 @@ kinds and ranges must be derived from the same device descriptors used by Gap 1.
 
 ## Priority order
 
-1. **Gap 1** — the pseudocode ⇄ LEGO-blocks joint (connects the whole stack).
+1. **Gap 1** — the pseudocode ⇄ hub-blocks joint (connects the whole stack).
 2. **Gap 3** — extend SPIKE API coverage and calibration, extract the contract, then add EV3 and LPF2 family sims.
 3. **Gap 2** — the NXC / hub-API editor (nice-to-have; `.py` already covers the Python
    deliverables).
@@ -266,3 +266,8 @@ bear on are worth stating so nobody looks for work that is not there:
   simulation, and the RP2040 port has never been compiled. Those are the first things a
   person with the hardware should check, and they are recorded as unverified rather than
   implied in `docs/RCX-IR-TOWER-FIRMWARE.md`.
+
+---
+
+LEGO®, MINDSTORMS, SPIKE, WeDo, BOOST, Powered Up and Technic are trademarks of the LEGO Group,
+which does not sponsor, authorize or endorse this project.

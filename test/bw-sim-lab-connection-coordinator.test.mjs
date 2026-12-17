@@ -329,7 +329,7 @@ test('Connect reports a missing runtime opcode table as a rejected admission', a
     const f = fixture(t);
     await selected(f);
     f.state.vm = {runtime: {}};
-    await assert.rejects(f.coordinator.connect(), /Load a program using the matching LEGO extension/);
+    await assert.rejects(f.coordinator.connect(), /Load a program using the matching hub extension/);
     assert.equal(f.coordinator.snapshot().status, 'idle');
     assert.equal(f.state.calls, 0);
 });

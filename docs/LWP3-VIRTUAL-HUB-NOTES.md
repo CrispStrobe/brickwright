@@ -3,7 +3,7 @@
 The Robot Lab simulates the LEGO hubs that a program reaches over Bluetooth Low Energy — the
 BOOST Move Hub, the Powered Up (City) Hub, the Technic (Control+) Hub and the SPIKE Essential hub
 (LEGO Wireless Protocol 3, "LWP3"), and the WeDo 2.0 Smart Hub (its own GATT service) — so that the
-**real** LEGO extensions are what runs: `legopoweredup`, `legoboostunified`, `wedo2unified` (and
+**real** hub extensions are what runs: `legopoweredup`, `legoboostunified`, `wedo2unified` (and
 scratch-vm's own `boost`, `wedo2`), unchanged. Their transport is swapped underneath them
 (docs/ROBOT-LAB-HUBS-PLAN.md, Design). This file says what the virtual hubs implement, from which
 source, and what they do not.
@@ -50,7 +50,7 @@ source, and what they do not.
 | 3.8 | Hub Attached I/O | every port with a device and every internal device, 15-byte Attached messages, when the host subscribes to 0x1624 |
 | 3.9 | Generic Error | Command NOT recognized (0x05) for an unimplemented message type or sub command; Invalid use (0x06) for a port without a device or a command a motor cannot take; Buffer Overflow (0x03) |
 | 3.17, 3.23, 3.21 | Port Input Format Setup (Single) → Port Input Format (Single) → Port Value (Single) | the handshake echoes mode, delta, notification; the current value follows; then one Port Value whenever the value moved by the Delta Interval (or by 1 for delta 0), sent once per physics batch |
-| 3.26, 3.27 | Port Output Command | StartPower (as WriteDirectModeData mode 0, §6.1), SetAccTime, SetDecTime, StartSpeed, StartSpeedForTime, StartSpeedForDegrees, GotoAbsolutePosition, PresetEncoder (WriteDirectModeData mode 2; and 0x14 with one Int32 on one port — the form the LEGO extensions send, see Findings), WriteDirectModeData to the hub LED |
+| 3.26, 3.27 | Port Output Command | StartPower (as WriteDirectModeData mode 0, §6.1), SetAccTime, SetDecTime, StartSpeed, StartSpeedForTime, StartSpeedForDegrees, GotoAbsolutePosition, PresetEncoder (WriteDirectModeData mode 2; and 0x14 with one Int32 on one port — the form the hub extensions send, see Findings), WriteDirectModeData to the hub LED |
 | 3.32, 4 | Port Output Command Feedback, buffering | with the feedback bit: Busy/Empty (0x01) for a command that runs, Idle + completed (0x0A) when it completes or at once for an instantaneous one; Discarded (0x04) when an execute-immediately command interrupts one; Busy/Full (0x10) for a buffered one (one slot) |
 
 **Not implemented**: Port Information and Port Mode Information (§3.15, 3.16, 3.19, 3.20), combined modes

@@ -30,8 +30,9 @@ Brickwright Lite is free and open source. It combines the last permissively
 licensed Scratch codebase with Brickwright's own editors, circuit engine,
 simulators, debuggers, lessons, device runtimes, and native shell. It is not a
 TurboWarp fork and is not affiliated with Scratch, MIT, the LEGO Group, STC,
-Arduino, or Raspberry Pi. LEGO®, SPIKE™ and Technic™ are trademarks of the LEGO
-Group, which does not sponsor, authorize or endorse Brickwright.
+Arduino, or Raspberry Pi. LEGO®, MINDSTORMS, SPIKE, WeDo, BOOST, Powered Up and
+Technic are trademarks of the LEGO Group, which does not sponsor, authorize or
+endorse this project.
 
 ## TestFlight app description — de-DE
 
@@ -63,9 +64,9 @@ Brickwright Lite ist kostenlos und quelloffen. Es verbindet die letzte frei
 lizenzierte Scratch-Codebasis mit Brickwrights eigenen Editoren, Schaltungs-
 engine, Simulatoren, Debuggern, Lernpfaden, Gerätelaufzeiten und nativer App-Hülle.
 Es ist kein TurboWarp-Fork und steht in keiner Verbindung zu Scratch, MIT, der
-LEGO Gruppe, STC, Arduino oder Raspberry Pi. LEGO®, SPIKE™ und Technic™ sind
-Marken der LEGO Gruppe, die Brickwright weder unterstützt noch autorisiert oder
-empfiehlt.
+LEGO Gruppe, STC, Arduino oder Raspberry Pi. LEGO®, MINDSTORMS, SPIKE, WeDo,
+BOOST, Powered Up und Technic sind Marken der LEGO Gruppe, die dieses Projekt
+weder sponsert noch autorisiert oder unterstützt.
 
 ## App Store description — en-US
 
@@ -112,9 +113,10 @@ native shell. It is not a TurboWarp fork.
 
 Brickwright is not affiliated with or endorsed by Scratch, MIT, the LEGO Group,
 STC, Arduino, or Raspberry Pi, nor by the makers of the circuit file formats it
-imports and exports (KiCad, EasyEDA, EAGLE, LTspice). LEGO®, SPIKE™ and
-Technic™ are trademarks of the LEGO Group, which does not sponsor, authorize or
-endorse Brickwright. All other trademarks belong to their owners.
+imports and exports (KiCad, EasyEDA, EAGLE, LTspice). LEGO®, MINDSTORMS, SPIKE,
+WeDo, BOOST, Powered Up and Technic are trademarks of the LEGO Group, which does
+not sponsor, authorize or endorse this project. All other trademarks belong to
+their owners.
 
 ## App Store description — de-DE
 
@@ -163,9 +165,10 @@ nativer App-Hülle. Es ist kein TurboWarp-Fork.
 Brickwright steht in keiner Verbindung zu Scratch, MIT, der LEGO Gruppe, STC,
 Arduino oder Raspberry Pi und wird von diesen nicht unterstützt, ebenso wenig
 von den Herstellern der Schaltungs-Dateiformate, die es importiert und
-exportiert (KiCad, EasyEDA, EAGLE, LTspice). LEGO®, SPIKE™ und Technic™ sind
-Marken der LEGO Gruppe, die Brickwright weder unterstützt noch autorisiert oder
-empfiehlt. Alle anderen Marken gehören ihren jeweiligen Inhabern.
+exportiert (KiCad, EasyEDA, EAGLE, LTspice). LEGO®, MINDSTORMS, SPIKE, WeDo,
+BOOST, Powered Up und Technic sind Marken der LEGO Gruppe, die dieses Projekt
+weder sponsert noch autorisiert oder unterstützt. Alle anderen Marken gehören
+ihren jeweiligen Inhabern.
 
 ## What to Test — 0.1.5 en-US
 
@@ -1748,7 +1751,7 @@ three-value policy is visible in About and in `brickwright-build.json`.
 | --- | --- | --- |
 | Subtitle | Code, Circuits & Machines | Code, Schaltungen, Maschinen |
 | Promotional text | Build circuits, program machines, and learn by measuring and debugging what really happens. | Baue Schaltungen, programmiere Maschinen und lerne, indem du misst und Fehler mit Belegen findest. |
-| Keywords | electronics,circuits,coding,blocks,debugger,LEGO,simulation,oscilloscope,STEM | Elektronik,Schaltungen,Code,Bloecke,Debugger,LEGO,Simulation,Oszilloskop,MINT |
+| Keywords | electronics,circuits,coding,blocks,debugger,robotics,simulation,oscilloscope,STEM | Elektronik,Schaltungen,Code,Bloecke,Debugger,Robotik,Simulation,Oszilloskop,MINT |
 | Support URL | https://github.com/CrispStrobe/brickwright | https://github.com/CrispStrobe/brickwright |
 | Privacy policy URL | https://crispstrobe.github.io/brickwright-privacy.html | https://crispstrobe.github.io/brickwright-privacy.html |
 

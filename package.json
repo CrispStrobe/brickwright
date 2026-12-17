@@ -1,7 +1,7 @@
 {
     "name": "brickwright",
     "private": true,
-    "description": "Brickwright visual computing workbench: circuits, emulated machines, blocks⇄code⇄Python/JS and LEGO extensions. Component licenses are recorded in THIRD-PARTY-NOTICES.md.",
+    "description": "Brickwright visual computing workbench: circuits, emulated machines, blocks⇄code⇄Python/JS and extensions for LEGO® hubs. Component licenses are recorded in THIRD-PARTY-NOTICES.md.",
     "license": "BSD-3-Clause",
     "bin": {
         "brickwright": "bin/bwlite.mjs",

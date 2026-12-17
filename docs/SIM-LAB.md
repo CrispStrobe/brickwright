@@ -363,7 +363,7 @@ See [connections and buttons](ROBOT-LAB-CONNECTIONS-AND-BUTTONS.md) for endpoint
 
 ## Powered Up, BOOST and WeDo 2.0 hubs
 
-The Lab simulates the LEGO hubs a program reaches over Bluetooth Low Energy, and the **real** LEGO extensions
+The Lab simulates the LEGO hubs a program reaches over Bluetooth Low Energy, and the **real** hub extensions
 drive them, unchanged: their transport is swapped underneath (docs/LWP3-VIRTUAL-HUB-NOTES.md has the protocol
 coverage and every source).
 
@@ -374,7 +374,7 @@ coverage and every source).
 | Powered Up Hub (City), SPIKE Essential | 28738, 67351c01 | `legopoweredup` | — (parts and hubs; build your own) |
 | WeDo 2.0 Smart Hub | 19071 | **LEGO WeDo 2.0** (`wedo2unified`), scratch-vm's *LEGO Education WeDo 2.0* | *WeDo 2.0 rover with motion sensor* — drives until the sensor sees the wall |
 
-- **Run** connects the program's LEGO extension to the scene's hub — the extension's own *connect* (its block's
+- **Run** connects the program's hub extension to the scene's hub — the extension's own *connect* (its block's
   function), over whatever connection it is set to: *Web Bluetooth* reaches the hub through the Web Bluetooth shim,
   *Scratch Link* through a Scratch Link double that answers only while the Lab connects (a real Scratch Link is used
   any other time) — then presses the green flag. The hubs speak the hub's own bytes: LWP3 for the Powered Up family
@@ -675,7 +675,7 @@ Adding a part: add it to `parts.json` (measure it with `bw-sim/ldraw/ldraw-geome
 
 ## Geometry and licence
 
-Part geometry is a curated subset of the official **LDraw Parts Library** (CC BY 4.0, some files dual CC BY 2.0 / 4.0), vendored unmodified in `overlay/scratch-gui/static/ldraw/` with its licence texts; see `THIRD-PARTY-NOTICES.md`. Physics is **Jolt** (MIT). LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.
+Part geometry is a curated subset of the official **LDraw Parts Library** (CC BY 4.0, some files dual CC BY 2.0 / 4.0), vendored unmodified in `overlay/scratch-gui/static/ldraw/` with its licence texts; see `THIRD-PARTY-NOTICES.md`. Physics is **Jolt** (MIT). LEGO®, MINDSTORMS, SPIKE, WeDo, BOOST, Powered Up and Technic are trademarks of the LEGO Group, which does not sponsor, authorize or endorse this project.
 
 ## Checks
 

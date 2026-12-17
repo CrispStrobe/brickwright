@@ -229,7 +229,7 @@ test('picker registration and iOS privacy strings describe the feature without P
 
     for (const name of ['Info.plist', 'Info.ios.plist']) {
         const plist = readFileSync(new URL(`../apps/tauri/src-tauri/${name}`, import.meta.url), 'utf8');
-        assert.match(plist, /<key>NSCameraUsageDescription<\/key>[\s\S]*LEGO scanners/);
+        assert.match(plist, /<key>NSCameraUsageDescription<\/key>[\s\S]*brick-built scanners/);
         assert.doesNotMatch(plist, /NSPhotoLibrary(?:Add)?UsageDescription/,
             `${name} must not request Photos access when captures stay inside the project`);
     }
