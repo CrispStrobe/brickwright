@@ -1,8 +1,8 @@
+// SPDX-License-Identifier: BSD-3-Clause
 import {isDrawingOnlyExample} from '../../overlay/scratch-gui/src/lib/example-bench.js';
 import {exampleControllerNames, installControllerLayout, retireExampleController} from '../../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {diagnosticErrorFields, recordDiagnostic} from '../../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 import {ROBOT_LAB_EVENTS} from '../../overlay/scratch-gui/src/lib/robot-lab-events.js';
-// SPDX-License-Identifier: BSD-3-Clause
 // Source-method fixtures use the production document implementation and the
 // importer's actual adapter methods. Only their external VM/transport edges
 // belong to the individual fixture; no replacement document model lives here.
@@ -127,6 +127,9 @@ const adapterSignatures = [
 ];
 
 export const codeDocumentLabels = Object.fromEntries(documentApi.CODE_DOCUMENT_LANGUAGES.map(lang => [lang, lang]));
+
+export const codeCompileSignature = `async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent,
+        exampleSelection = null} = {}) {`;
 
 export const codeEditorMethod = (source, signature) => {
     const at = source.indexOf(signature);

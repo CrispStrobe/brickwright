@@ -2404,8 +2404,8 @@ class PseudocodeImporter extends React.Component {
                 this._codeArtwork = null;
                 let receipt;
                 try {
-                    const selection = robotExample && detail.applySource && this._codeExampleSelection?.robotLab ?
-                        this._codeExampleSelection : null;
+                    const selection = detail.source?.startsWith('sim-lab:') && detail.applySource &&
+                        this._codeExampleSelection?.robotLab ? this._codeExampleSelection : null;
                     receipt = await this.compile({strict: Boolean(complete), sourceIsCurrent: isCurrent,
                         exampleSelection: selection});
                 } catch (error) {

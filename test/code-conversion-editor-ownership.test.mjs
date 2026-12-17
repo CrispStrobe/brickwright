@@ -3,7 +3,7 @@
 // edges are fakes; these are not rendered UI, compiler or guest qualifications.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
+import {codeCompileSignature, codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
@@ -14,7 +14,7 @@ const extract = (start, end) => {
     assert.ok(a >= 0 && b > a, `Actual method boundaries: ${start}`);
     return original.slice(a, b);
 };
-const methods = extract('    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {',
+const methods = extract('    ' + codeCompileSignature,
     '    // Read the running project into all languages at once.') +
     extract('    async loadAsmExample (id) {', '    openArtefactFile (file) {') +
     extract('    publishAppliedDevice (stc) {',
