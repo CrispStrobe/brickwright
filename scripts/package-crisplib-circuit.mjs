@@ -35,7 +35,7 @@ if (sdkPath) {
         'provider/basic-string.h': 'bindings/ack/basic-string.h'
     };
     for (const header of ['circuit_devices', 'gpio', 'circuit_gadgets', 'pcf8574', 'hd44780', 'circuit', 'i2c_peripherals',
-        'i2c_sensors', 'spi_peripherals', 'circuit_measurements', 'l293d_circuit', 'circuit_api', 'ssd1306_canvas']) {
+        'i2c_sensors', 'spi_peripherals', 'circuit_measurements', 'circuit_digital', 'l293d_circuit', 'circuit_api', 'ssd1306_canvas']) {
         providerPaths[`provider/include/crisp/${header}.h`] = `include/crisp/${header}.h`;
     }
     const provider = Object.fromEntries(await Promise.all(Object.entries(providerPaths).sort()
@@ -49,7 +49,7 @@ if (sdkPath) {
         gpio: 'gpio-debounce', pwm: 'gpio-pwm', motor: 'gpio-motor', pcf8574: 'pcf8574', hd44780: 'hd44780',
         ds3231: 'ds3231', mcp4725: 'mcp4725', at24c02: 'at24c02', max7219: 'max7219', mcp3008: 'mcp3008',
         bh1750: 'bh1750', as5600: 'as5600', ssd1306: 'ssd1306', bmp280: 'bmp280', servo: 'servo',
-        sensors: 'i2c-sensors', 'gpio-peripherals': 'gpio-peripherals'
+        sensors: 'i2c-sensors', 'digital-controls': 'digital-controls', 'gpio-peripherals': 'gpio-peripherals'
     }).map(async ([key, file]) => [key, await read(`bindings/basic/${file}.bas`)])));
     for (const transport of ['i2c-transfer', 'spi-transfer']) {
         basicModules[transport] = await read(`bindings/basic/${transport}.bas`);

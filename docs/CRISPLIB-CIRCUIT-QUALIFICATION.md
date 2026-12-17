@@ -30,6 +30,50 @@ Pico. The STC89 replay command accepts the five device IDs to build and
 run only this batch. The fixed-point conversions use the default ranges
 configured by the sensor initializers.
 
+## Digital input and output examples
+
+The GPIO, PCF8574, 74HC595, 74HC165 and 4×4 keypad examples use named
+CrispLib calls with ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol and ACK
+Pascal. The wired fixtures check the pressed-low button event, PCF8574
+pin readback and output latch while P0 is held low, the 74HC595 output
+pattern and LED current, captured 74HC165 input bits, and the keypad
+position and character code. C contract tests also cover input bounce,
+hold, separate button states, and ambiguous keypad scans.
+
+All 190 hosted device, language, and board combinations passed.
+The hosted tests run on Uno, Nano, Mega, Pico, STM32F030 and STC89.
+GPIO, PCF8574 and both shift registers also run on the micro:bit and
+ESP8266 hosted profiles. The portable keypad fixture needs two groups
+of four consecutive GPIO pins. Native boards can use their
+board-specific keypad wiring.
+
+Run the named gallery programs and the API quick starts from the same
+CrispLib checkout.
+
+```shell
+CRISPLIB_SDK_DIR=/path/to/CrispLib CRISPLIB_CHECK_DIGITAL_CONTROLS=1 \
+  CRISPLIB_CHECK_API_DOCS=1 node --test \
+  --test-name-pattern 'uses named digital controls|(gpio|pcf8574|74hc595|74hc165|keypad-4x4) API quick start' \
+  scripts/verify-crisplib-circuit.mjs
+```
+
+The native test compiles the five CrispBASIC programs for STC89C52RC,
+STM32F030 and STM32G030. Fifteen wired CPU replays check the button
+event, the expander and shift-register latches, the captured bits and
+the keypad result. The test uses each target's own pin map and UART.
+
+```sh
+CRISPLIB_SDK_DIR=/path/to/CrispLib node scripts/verify-crisplib-native-digital.mjs
+```
+
+Set `CRISPLIB_DIGITAL_BOARD` to `stc89c52rc`, `stm32f030` or `stm32g030`
+to run on one target.
+
+The new PCF8574 latch and bit calls also passed in native ACK EM BASIC
+and ACK Pascal programs on both Uno and Nano. The verified firmware
+updated P2 while P0 was held low, read the pins separately from the
+output latch, and confirmed the expected NACK at the unused address.
+
 ## Named peripheral APIs
 
 The 20 editable peripheral suites use named calls in the five Circuit
