@@ -133,7 +133,7 @@
       "toolchain": "Emscripten 4.0.23"
     },
     "ackCompilerPackage": {
-      "revision": "f2a587e8d6761dfe307e648e82c70bd626cad719",
+      "revision": "2c25cc73ab34fa4574a61ad6254dcb53a2635379",
       "path": "../ack-wasm-cpm/manifest.json"
     },
     "crisplogoCompiler": {
