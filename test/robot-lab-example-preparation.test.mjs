@@ -1080,8 +1080,10 @@ const guiSource = readFileSync(new URL('../overlay/scratch-gui/src/components/gu
 const guiStart = guiSource.indexOf('        const onOpen = event => {\n            const detail');
 const guiListener = guiSource.slice(guiStart, guiSource.indexOf('        window.addEventListener(ROBOT_LAB_OPEN_EVENT, onOpen)', guiStart));
 const guiListeners = new Function('props', 'setRobotLabWanted', 'robotLabIndex',
-    'queueRobotLabExample', 'takeRobotLabExample', `const runtime = props.vm?.runtime; ${guiListener} return {onOpen, onError};`);
-const makeGuiListeners = (...args) => guiListeners(...args, queueRobotLabExample, takeRobotLabExample);
+    'queueRobotLabExample', 'takeRobotLabExample', 'robotExampleIsCurrent', 'setCircuitView',
+    `const runtime = props.vm?.runtime; ${guiListener} return {onOpen, onError};`);
+const makeGuiListeners = (props, wanted, index, setCircuitView = () => {}) =>
+    guiListeners(props, wanted, index, queueRobotLabExample, takeRobotLabExample, robotExampleIsCurrent, setCircuitView);
 const makeGuiListener = (...args) => makeGuiListeners(...args).onOpen;
 
 for (const paneFirst of [true, false]) {
@@ -1645,6 +1647,7 @@ for (const paneFirst of [true, false]) {
         const result = gate();
         const activated = [];
         const wanted = [];
+        const views = [];
         let opens = 0;
         const pane = Object.assign(new RequestedExampleHost(), {
             api: {}, props: {vm},
@@ -1657,17 +1660,19 @@ for (const paneFirst of [true, false]) {
                 return loaded.promise;
             }
         });
-        const gui = makeGuiListener({vm, onActivateTab: tab => activated.push(tab)}, value => wanted.push(value), 5);
+        const gui = makeGuiListener({vm, onActivateTab: tab => activated.push(tab)}, value => wanted.push(value), 5,
+            value => views.push(value));
         for (const listener of paneFirst ? [pane.openRequestedCodeExample, gui] : [gui, pane.openRequestedCodeExample]) {
             host.addEventListener('bw-open-robot-lab', listener);
         }
         const event = new CustomEvent('bw-open-robot-lab', {cancelable: true, detail: {
-            example: 'driving-base.ldr', onResult: result.resolve
+            example: 'driving-base.ldr', dock: 'robots', onResult: result.resolve
         }});
         assert.equal(host.dispatchEvent(event), false);
         assert.equal(opens, 1);
         assert.equal(vm.runtime.bwRobotLabCodeExample, undefined);
         assert.deepEqual(wanted, [true]);
+        assert.deepEqual(views, [{fullWidth: true, dock: 'robots'}]);
         assert.deepEqual(activated, []);
         loaded.resolve(true);
         assert.deepEqual(await result.promise, {ok: true});

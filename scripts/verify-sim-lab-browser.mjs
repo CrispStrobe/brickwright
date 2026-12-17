@@ -1303,8 +1303,21 @@ try {
         const su = await browser.newPage({viewport: {width: 1600, height: 1050}, serviceWorkers: 'block'});
         su.on('pageerror', error => errors.push(error.stack || error.message));
         su.on('dialog', dialog => dialog.accept());
-        await openSimLab(su, {program: null});
-        await su.getByTestId('bw-sim-lab-model').selectOption('sumo');
+        await su.addInitScript(() => {
+            localStorage.setItem('bw-starter-v1-complete', '1');
+            localStorage.setItem('bw-right-pane-hidden', '1');
+            localStorage.setItem('bw-debug-dock', 'top');
+        });
+        await su.goto(url, {waitUntil: 'domcontentloaded'});
+        const codeTab = su.getByRole('tab', {name: 'Code', exact: true});
+        await codeTab.click();
+        await su.getByTestId('bw-code-examples-trigger').click();
+        const picker = su.getByTestId('bw-code-examples-picker');
+        await picker.getByTestId('bw-catalog-search').fill('Sumo ring');
+        await picker.getByRole('button', {name: /^Sumo ring/}).click();
+        const robots = su.locator('[data-bw-stage-dock=robots]').getByTestId('bw-sim-lab');
+        await robots.waitFor();
+        assert.equal(await codeTab.getAttribute('aria-selected'), 'true');
         await su.waitForFunction(() => window.__bwSimLab.status === 'ready' && window.__bwSimLab._pane.state.shipped === 'sumo' &&
             window.__bwSimLab._pane.session, null, {timeout: 60000});
 
@@ -1341,13 +1354,28 @@ try {
                 rec.t = s.time - rec.start;
             });
         });
-        await su.getByTestId('bw-sim-lab-run').click();
+        await su.getByTestId('bw-code-primary-run').click();
         await su.waitForFunction(() => window.__bwSumo.t >= 20000, null, {timeout: wallBudget(20000)});
         const sumo = await su.evaluate(() => window.__bwSumo);
         assert.ok(sumo.maxR < 0.385, `the robot left the ring: ${JSON.stringify(sumo)}`);
         assert.ok(sumo.entries >= 2, `it drove to the band only ${sumo.entries} times in 20 s: ${JSON.stringify(sumo)}`);
         console.log(`PASS the Sumo example keeps the robot in the ring for 20 s simulated: at most ${(sumo.maxR * 1000).toFixed(1)} mm from the centre, ` +
             `${sumo.entries} drives to the band, ${sumo.travel.toFixed(3)} m travelled, axle at (${sumo.axle[0].toFixed(4)}, ${sumo.axle[2].toFixed(4)}) at ${(sumo.t / 1000).toFixed(3)} s`);
+        await robots.getByTestId('bw-sim-lab-pause').click();
+        await su.waitForFunction(() => window.__bwSimLab.status === 'paused');
+        const paused = await su.evaluate(() => {
+            const session = window.__bwSimLab._pane.session;
+            return session.core.bodyPose(session.bridge.hubBody).position;
+        });
+        await robots.getByTestId('bw-sim-lab-run').click();
+        await su.waitForFunction(previous => {
+            const lab = window.__bwSimLab;
+            if (lab.status !== 'running') return false;
+            const session = lab._pane.session;
+            const position = session.core.bodyPose(session.bridge.hubBody).position;
+            return Math.hypot(position[0] - previous[0], position[2] - previous[2]) > 0.02;
+        }, paused, {timeout: wallBudget(5000)});
+        assert.equal(await codeTab.getAttribute('aria-selected'), 'true');
         await su.close();
         }
     }

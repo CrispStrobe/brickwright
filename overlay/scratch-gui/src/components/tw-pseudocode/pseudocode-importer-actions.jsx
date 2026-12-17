@@ -10,6 +10,7 @@ import {diagnosticErrorFields, recordDiagnostic} from '../../lib/bw-diagnostic-l
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../../lib/distribution-policy.js';
 import {showDebuggerOnStage} from '../../lib/bw-debug/show-debugger-on-stage.js';
 import {usesScratchStage} from './code-example-view.js';
+import {ROBOT_LAB_EVENTS} from '../../lib/robot-lab-events.js';
 import {sameCodeProblemContext} from '../../lib/code-problems.js';
 import {LLVM_PRODUCER, LLVM_FILENAME, llvmProblemValue} from '../../lib/llvm-wasm/llvm-route.js';
 import {compileAvrWithLlvm} from '../../lib/llvm-wasm/llvm-avr.js';
@@ -5112,9 +5113,22 @@ ${pseudo}`;
             const ownerNames = exampleControllerNames(runtime, example);
             const controllerLayout = ownerNames.length ? serializeControllerPanel(runtime.controllerPanel) : runtime.stc?.controller;
             const hasController = Boolean(controllerLayout?.widgets?.length);
-            const applied = await this.compile({strict: true, scratchExample: !device && !hasController});
+            const robotExample = this.activeRobotLabCodeExample?.();
+            const applied = await this.compile({strict: true, scratchExample: !robotExample && !device && !hasController});
             if (!applied?.isCurrent()) {
                 recordDiagnostic('code', 'Pseudocode launch superseded');
+                return;
+            }
+            if (robotExample) {
+                const isCurrent = () => applied.isCurrent() && this.activeRobotLabCodeExample() === robotExample;
+                if (!isCurrent()) return;
+                setCircuitView({fullWidth: true, dock: 'robots'});
+                const result = await requestExampleHandoff(window, ROBOT_LAB_EVENTS.runCode, {
+                    vm: this.props.vm, example: robotExample.id, isCurrent
+                }, 'onResult', 'Open the Robots pane before running this example.');
+                if (!result.ok && !result.cancelled && isCurrent()) {
+                    this.setState({status: this.L.stError(result.error || 'The robot program did not start.')});
+                }
                 return;
             }
             const arcade = hasArcadeConsole(applied.stc?.device || device);
@@ -7138,8 +7152,8 @@ ${document.code}` : document.code;
             }
             if (example.origin === 'robots') {
                 request.robotLab = true;
-                const outcome = await requestExampleHandoff(window, 'bw-open-robot-lab', {
-                    example: example.id, device: exampleMachine, signal, isCurrent,
+                const outcome = await requestExampleHandoff(window, ROBOT_LAB_EVENTS.open, {
+                    example: example.id, device: exampleMachine, signal, isCurrent, dock: 'robots',
                     applySource: async (patch, ownsRobotScene) => {
                         const applied = await this.applyCodeExamplePatch(request, {
                             ...patch, codeExampleTitle: title, libraryTarget: null, libraryProgram: null,
@@ -7160,7 +7174,10 @@ ${document.code}` : document.code;
                 if (outcome.error) throw new Error(outcome.error);
                 if (!outcome.ok) return false;
                 request.robotLab = false;
-                window.dispatchEvent(new CustomEvent('bw-open-robot-lab'));
+                if (this.state.lang === 'pseudocode') {
+                    this._robotLabCodeExample = {id: example.id, title, vm: this.props.vm,
+                        runtime: this.props.vm?.runtime, target: this.state.codeDocument?.target};
+                }
                 return true;
             }
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {

@@ -15,6 +15,8 @@ export const ROBOT_LAB_EVENTS = {
     owner: 'bw-robot-lab-owner',
     /** Show the Robot Lab tab (it takes the hub). */
     open: 'bw-open-robot-lab',
+    /** Run the current Code program on its already opened simulation. */
+    runCode: 'bw-run-robot-lab-code',
     /** The arena wants the hub back: the Robot Lab closes its session. */
     release: 'bw-robot-lab-release'
 };
