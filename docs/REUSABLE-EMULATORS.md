@@ -464,6 +464,11 @@ Version 0.36.6 restores the guest's prior run or pause state when a floppy
 or ATA export is refused. A successful export still leaves the guest paused.
 [Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/c783832239f7eb59d446f4eb2e601e3aedcb448d/packages/pc-emulator/README.md#browser-player)
 
+Version 0.36.7 protects active floppy and hard-disk writes when the
+operator selects Reset. Reset proceeds after the write finishes or after
+the operator explicitly allows discarding it. Committed writes survive Reset.
+[Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/9297cbd4b6d3aaab10be61652c2efff7311f079a/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
