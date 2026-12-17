@@ -5,7 +5,7 @@ export const SPRITE_REFERENCE = 'sprite reference';
 const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', [TILE_LOCATION]: 'struct arcade_tile_location',
     [SPRITE_REFERENCE]: 'struct arcade_sprite_ref'};
 
-export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums) {
+export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums, namespaceBinding) {
     const kinds = ts.SyntaxKind;
     const arithmetic = new Map([[kinds.PlusToken, '+'], [kinds.MinusToken, '-'], [kinds.AsteriskToken, '*']]);
     const compound = new Map([[kinds.PlusEqualsToken, '+'], [kinds.MinusEqualsToken, '-'],
@@ -37,9 +37,26 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     }
 
     function lookup (node, scope) {
-        if (!scope.has(node.text)) refuse(node, `Arcade value “${node.text}” is outside this scope.`);
-        return scope.get(node.text);
+        const value = namespaceBinding(node, scope) ?? (ts.isIdentifier(node) ? scope.get(node.text) : null);
+        if (!value) refuse(node, `Arcade value “${node.getText(file)}” is outside this scope.`);
+        return value;
     }
+
+    function undefinedValue (node, scope) {
+        if (ts.isParenthesizedExpression(node)) return undefinedValue(node.expression, scope);
+        return ts.isIdentifier(node) && node.text === 'undefined' && !scope.has(node.text) && !namespaceBinding(node, scope);
+    }
+
+    function readBinding (value) {
+        if (!value.state) return value.symbol;
+        const read = `arcade_read_state(&${value.symbol}, __FILE__, __LINE__)`;
+        return value.type === 'boolean' ? `((bool)(${read}))` : read;
+    }
+
+    function writeBinding (value, code) {
+        return value.state ? `arcade_write_state(&${value.symbol}, ${code});` : `${value.symbol} = ${code};`;
+    }
+
 
     const checked = (left, op, right) => `arcade_checked_number((int64_t)(${left}) ${op} (${right}), __FILE__, __LINE__)`;
 
@@ -47,6 +64,16 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
 
     function expression (node, scope) {
         if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope);
+        const state = namespaceBinding(node, scope);
+        if (state) return {type: state.type, code: readBinding(state)};
+        if (isUpdate(node)) return {type: 'number', code: increment(node, scope)};
+        if (ts.isBinaryExpression(node) && equality.has(node.operatorToken.kind)) {
+            const candidate = undefinedValue(node.right, scope) ? node.left :
+                undefinedValue(node.left, scope) ? node.right : null;
+            const binding = candidate && namespaceBinding(candidate, scope);
+            if (binding) return {type: 'boolean', code: equality.get(node.operatorToken.kind) === '==' ?
+                `!${binding.symbol}.defined` : `${binding.symbol}.defined`};
+        }
         if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node) || ts.isIdentifier(node) || ts.isBinaryExpression(node)) {
             const result = arcadeExpression(node, scope);
             if (result) return result;
@@ -152,6 +179,29 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return declare(statement.declarationList, scope);
     }
 
+    function stateDeclaration (statement, scope, symbol) {
+        const {declarations, flags} = statement.declarationList;
+        const [node] = declarations;
+        const mutable = Boolean(flags & ts.NodeFlags.Let);
+        if (declarations.length !== 1 || !(flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
+            !ts.isIdentifier(node.name) || node.exclamationToken ||
+            statement.modifiers?.some(modifier => modifier.kind !== kinds.ExportKeyword)) {
+            refuse(statement, 'Declare one Arcade namespace number or boolean using let or const.');
+        }
+        const uninitialized = !node.initializer || undefinedValue(node.initializer, scope);
+        if (uninitialized && (!mutable || !node.type)) {
+            refuse(node, 'Declare an uninitialized Arcade namespace variable with an explicit number or boolean type.');
+        }
+        const initial = uninitialized ? null : expression(node.initializer, scope);
+        const type = declaredType(node.type) ?? initial.type;
+        if (type !== 'number' && type !== 'boolean') refuse(node, 'Use a number or boolean for Arcade namespace state.');
+        const value = {name: node.name.text, symbol, type, mutable, state: true};
+        const initializer = initial ? writeBinding(value, requireType(node.initializer, initial, type)) :
+            node.initializer ? `${symbol}.defined = false;` : null;
+        const inertInitializer = !initial || /^(?:-?\d+|INT32_MIN|true|false)$/.test(initial.code);
+        return {...value, initializer, inertInitializer};
+    }
+
     function parameterType (node, enumName = null) {
         if (!ts.isIdentifier(node.name) || node.dotDotDotToken || node.questionToken || node.initializer || node.modifiers) {
             refuse(node, 'Use a required number, boolean, tiles.Location or Sprite parameter.');
@@ -172,30 +222,52 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return value;
     }
 
-    function update (node, scope) {
-        if ((!ts.isPrefixUnaryExpression(node) && !ts.isPostfixUnaryExpression(node)) ||
-            (node.operator !== kinds.PlusPlusToken && node.operator !== kinds.MinusMinusToken)) return null;
-        if (!ts.isIdentifier(node.operand)) refuse(node, 'Increment or decrement a named integer value.');
+    function isUpdate (node) {
+        return (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+            (node.operator === kinds.PlusPlusToken || node.operator === kinds.MinusMinusToken);
+    }
+
+    function increment (node, scope, statement = false) {
+        if (!ts.isIdentifier(node.operand) && !namespaceBinding(node.operand, scope)) {
+            refuse(node, 'Increment or decrement a named integer value.');
+        }
         const value = mutableValue(node.operand, scope);
         if (value.type !== 'number') refuse(node, 'Increment or decrement a named integer value.');
-        const op = node.operator === kinds.PlusPlusToken ? '+' : '-';
-        return `${value.symbol} = ${checked(value.symbol, op, '1')};`;
+        const increasing = node.operator === kinds.PlusPlusToken;
+        if (statement && !value.state) return `${value.symbol} = ${checked(value.symbol, increasing ? '+' : '-', '1')}`;
+        const target = value.state ? `${value.symbol}.value` : value.symbol;
+        const postfix = !statement && ts.isPostfixUnaryExpression(node);
+        const update = `arcade_update_number(&${target}, ${increasing ? 1 : -1}, ${postfix}, __FILE__, __LINE__)`;
+        return value.state ? `((void)${readBinding(value)}, ${update})` : update;
+    }
+
+    function update (node, scope) {
+        return isUpdate(node) ? increment(node, scope, true) + ';' : null;
     }
 
     function assignment (node, scope) {
         const value = mutableValue(node.left, scope);
         const op = node.operatorToken.kind;
+        if (op === kinds.EqualsToken && value.state && undefinedValue(node.right, scope)) {
+            return `${value.symbol}.defined = false;`;
+        }
         const right = expression(node.right, scope);
-        if (op === kinds.EqualsToken) return `${value.symbol} = ${requireType(node.right, right, value.type)};`;
+        if (op === kinds.EqualsToken) return writeBinding(value, requireType(node.right, right, value.type));
         if (compound.has(op)) {
             if (value.type !== 'number') refuse(node.left, 'An arithmetic assignment needs an integer value.');
-            const rhs = requireType(node.right, right, 'number');
+            requireType(node.right, right, 'number');
             const symbol = compound.get(op);
-            const result = symbol === '%' ? remainder(value.symbol, rhs) : checked(value.symbol, symbol, rhs);
-            return `${value.symbol} = ${result};`;
+            const result = sequence([node.left, node.right], [{type: 'number', code: readBinding(value)}, right],
+                ([left, rhs]) => symbol === '%' ? remainder(left, rhs) : checked(left, symbol, rhs));
+            return writeBinding(value, result);
         }
         refuse(node, 'Use =, +=, -=, *= or %= for value assignments.');
     }
 
-    return {expression, requireType, declaration, declare, parameter, parameterType, assignment, update, tileIteratorBinding, cType: type => TYPES[type]};
+    function assignNamespace (node, scope) {
+        return ts.isBinaryExpression(node) && namespaceBinding(node.left, scope) ? assignment(node, scope) : null;
+    }
+
+    return {expression, requireType, declaration, declare, stateDeclaration, parameter, parameterType,
+        assignment, assignNamespace, update, isUpdate, tileIteratorBinding, cType: type => TYPES[type]};
 }

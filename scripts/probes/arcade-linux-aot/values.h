@@ -16,6 +16,30 @@ static inline int32_t arcade_checked_number(int64_t value, const char *source, i
     return (int32_t)value;
 }
 
+struct arcade_scalar_state {
+    int32_t value;
+    bool defined;
+};
+
+static inline int32_t arcade_read_state(const struct arcade_scalar_state *state, const char *source, int line) {
+    if (!state->defined) {
+        fprintf(stderr, "%s:%d: Read an undefined Arcade namespace value.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    return state->value;
+}
+
+static inline void arcade_write_state(struct arcade_scalar_state *state, int32_t value) {
+    state->value = value;
+    state->defined = true;
+}
+
+static inline int32_t arcade_update_number(int32_t *target, int delta, bool postfix, const char *source, int line) {
+    const int32_t previous = *target;
+    *target = arcade_checked_number((int64_t)previous + delta, source, line);
+    return postfix ? previous : *target;
+}
+
 static inline int32_t arcade_remainder(int32_t value, int32_t divisor, const char *source, int line) {
     if (!divisor) {
         fprintf(stderr, "%s:%d: Arcade remainder by zero is outside the integer subset.\n", source, line);

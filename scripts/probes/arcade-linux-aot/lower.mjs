@@ -271,6 +271,8 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     let tileLoopCount = 0;
     let spriteLocalCount = 0;
     const globals = new Map();
+    const publicNamespaceState = new Map(), privateNamespaceState = new WeakMap(), namespaceStates = [];
+    let inertNamespaceStores = 0;
     const enumValues = new Map();
     const numericEnums = new Set();
     const tilemaps = new Map();
@@ -295,16 +297,17 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         }
         return randomness.get(node);
     };
-    const hasScalarCall = node => (ts.isCallExpression(node) && functions.get(procedureId(node))?.resultType) ||
-        Boolean(ts.forEachChild(node, child => hasScalarCall(child) || undefined));
+    const hasEvaluationEffect = node => values.isUpdate(node) ||
+        (ts.isCallExpression(node) && functions.get(procedureId(node))?.resultType) ||
+        Boolean(ts.forEachChild(node, child => hasEvaluationEffect(child) || undefined));
     const sequence = (nodes, operands, emit) => {
         const codes = operands.map(operand => operand.code);
         // C sequences comma operands but leaves the order of call arguments and most operators
         // unspecified. Save the original operands before invoking any callback-capable host call.
-        const scalarEffect = codes.length > 1 && nodes.some(node => node && hasScalarCall(node));
+        const orderedEffect = codes.length > 1 && nodes.some(node => node && hasEvaluationEffect(node));
         const randomEffect = nodes.some(node => node && drawsRandom(node)) &&
             codes.filter(code => !/^-?[A-Za-z0-9_]+$/.test(String(code))).length >= 2;
-        if (!scalarEffect && !randomEffect) return emit(codes);
+        if (!orderedEffect && !randomEffect) return emit(codes);
         const slots = operands.map(({type}) => {
             const slot = 'arcade_argument_' + sequenceSlots.length;
             sequenceSlots.push(`static ${values.cType(type)} ${slot};`);
@@ -312,7 +315,24 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         });
         return `(${slots.map((slot, index) => `(${slot} = (${codes[index]}))`).join(', ')}, ${emit(slots)})`;
     };
-    const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums);
+    function namespaceBinding (node, scope) {
+        if (ts.isParenthesizedExpression(node)) return namespaceBinding(node.expression, scope);
+        if (ts.isIdentifier(node)) {
+            const variable = scope.get(node.text);
+            if ((variable && variable !== globals.get(node.text)) ||
+                callbackSprites.has(node.text) || contact?.name === node.text) return null;
+            const declaration = namespaceDeclaration(node);
+            if (!declaration) return null;
+            return privateNamespaceState.get(declaration)?.get(node.text) ??
+                publicNamespaceState.get(declaration.name.text + '.' + node.text);
+        }
+        if (ts.isPropertyAccessExpression(node) && !node.questionDotToken &&
+            ts.isIdentifier(node.expression) && !scope.has(node.expression.text)) {
+            return publicNamespaceState.get(node.expression.text + '.' + node.name.text);
+        }
+        return null;
+    }
+    const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums, namespaceBinding);
     const playerVisibility = (node, scope) => {
         if (!ts.isBinaryExpression(node)) return null;
         const match = /^info\.player([1-4])\.(showPlayer|showScore|showLife)$/.exec(name(node.left));
@@ -1984,6 +2004,29 @@ game_continue_after_tile_move(${resume});`));
         }
         return null;
     };
+    function declareNamespaceState (member, declaration, namespace) {
+        const exported = Boolean(member.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword));
+        if (!privateNamespaceState.has(declaration)) privateNamespaceState.set(declaration, new Map());
+        const privateMembers = privateNamespaceState.get(declaration);
+        const symbol = 'arcade_namespace_value_' + namespaceStates.length;
+        const value = values.stateDeclaration(member, globals, symbol);
+        const qualified = namespace + '.' + value.name;
+        if (privateMembers.has(value.name) || namespacePrivate.get(declaration)?.has(value.name) ||
+            publicNamespaceState.get(qualified)?.declaration === declaration ||
+            (exported && (reserved.has(qualified) || functions.has(qualified)))) {
+            refuse(member, 'Declare a unique Arcade namespace value.');
+        }
+        if (exported) {
+            publicNamespaceState.set(qualified, {...value, declaration});
+            reserved.add(qualified);
+        } else privateMembers.set(value.name, value);
+        namespaceStates.push(`static struct arcade_scalar_state ${symbol};`);
+        if (value.initializer) {
+            start.push(located(member, value.initializer));
+            if (value.inertInitializer) inertNamespaceStores++;
+        }
+    }
+
     function alwaysReturns (statement) {
         if (ts.isReturnStatement(statement)) return true;
         if (ts.isBlock(statement)) return statement.statements.some(alwaysReturns);
@@ -2034,7 +2077,11 @@ game_continue_after_tile_move(${resume});`));
             for (const member of statement.body.statements) {
                 if (ts.isFunctionDeclaration(member)) declareProcedure(member, namespace);
                 else if (ts.isEnumDeclaration(member)) declareEnum(member, namespace);
-                else if (ts.isVariableStatement(member)) declareImage(member, namespace);
+                else if (ts.isVariableStatement(member)) {
+                    if (member.declarationList.declarations.some(item => isImageInitializer(item.initializer))) {
+                        declareImage(member, namespace);
+                    } else declareNamespaceState(member, statement, namespace);
+                }
                 else refuse(member, 'Use procedures, exported numeric enums or exported const images in an Arcade namespace.');
             }
             continue;
@@ -2126,7 +2173,7 @@ game_continue_after_tile_move(${resume});`));
             continue;
         }
         const form = expression(statement);
-        const update = assignWorldmapList(form) ?? values.update(form, globals);
+        const update = assignWorldmapList(form) ?? values.assignNamespace(form, globals) ?? values.update(form, globals);
         if (update) {
             start.push(located(statement, update));
             continue;
@@ -2762,7 +2809,7 @@ if (game_has_ended()) goto arcade_script_end;`;
                 return located(statement, `if (${condition}) ${then}${otherwise}`);
             }
             const operation = expression(statement);
-            const update = assignWorldmapList(operation) ?? values.update(operation, scope);
+            const update = assignWorldmapList(operation) ?? values.assignNamespace(operation, scope) ?? values.update(operation, scope);
             if (update) return located(statement, update);
             if (ts.isBinaryExpression(operation)) {
                 const visibility = playerVisibility(operation, scope);
@@ -3235,12 +3282,12 @@ arcade_resume_${step}:;`);
     startup.push(functionCode('arcade_start', dispatch([
         ...trackSpriteBindings, ...registerGlyphs, ...finishDefaults, ...start.slice(0, startupWaits[0]?.next)
     ])));
-    const hasEntryPoint = Boolean(start.length || handlers.size || intervals.length || updates.length ||
+    const hasEntryPoint = Boolean(start.length > inertNamespaceStores || handlers.size || intervals.length || updates.length ||
         overlaps.length || wallHits.length || tileOverlaps.length || statusEvents.length || infoEvents.length);
     const code = ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`, ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...worldmapLists.values()].map(({symbol}) => `static struct arcade_worldmap_list ${symbol};`), ...worldmapInitializers,
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags,
-        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...timerKeys, ...timerDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
+        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...namespaceStates, ...lifecycleDeclarations, ...timerKeys, ...timerDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         ...frameCode, ...timerCode,
         ...controllerHandlers,
         `const struct arcade_player_input arcade_player_inputs[ARCADE_PLAYERS] = ${controllerTable};`

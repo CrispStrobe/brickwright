@@ -223,6 +223,13 @@ test('Arcade entry-point detection excludes extension declarations and keeps exe
     const extension = 'namespace Tutorial { export function paint() { scene.setBackgroundColor(12) } }';
     const layout = {'pxt.json': JSON.stringify({files: ['helpers.ts', 'main.ts']}), 'helpers.ts': extension};
     assert.equal(lowerArcadeProbeResult('', 'main.ts', layout).hasEntryPoint, false);
+    const configuration = 'namespace Config { export let debug = false }';
+    const withConfiguration = {...layout, 'helpers.ts': extension + '\n' + configuration};
+    assert.equal(lowerArcadeProbeResult('', 'main.ts', withConfiguration).hasEntryPoint, false);
+    assert.equal(lowerArcadeProbeResult('if (Config.debug) Tutorial.paint()', 'main.ts', withConfiguration).hasEntryPoint, true);
+    const activeInitializer = 'function initialize(): number { scene.setBackgroundColor(4); return 1 }' +
+        '\nnamespace Config { export let level = initialize() }';
+    assert.equal(lowerArcadeProbeResult('', 'main.ts', {...layout, 'helpers.ts': activeInitializer}).hasEntryPoint, true);
     assert.equal(lowerArcadeProbeResult('Tutorial.paint()', 'main.ts', layout).hasEntryPoint, true);
     assert.equal(lowerArcadeProbeResult('controller.A.onEvent(ControllerButtonEvent.Pressed, () => { Tutorial.paint() })',
         'main.ts', layout).hasEntryPoint, true);
@@ -257,6 +264,50 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
     assert.match(c, /bool arcade_procedure_2\(void\)/);
     assert.match(c, /arcade_argument_\d+ = \(value_0\)\), \(arcade_argument_\d+ = \(arcade_procedure_1\(3\)\)\)/);
     assert.match(c, /if \(arcade_procedure_2\(\)\)/);
+});
+
+test('Arcade namespace state retains undefined, scalar values, and qualified writes', () => {
+    const source = `
+namespace Counter {
+    let next: number
+    export let clean = true
+    export const reservedColor = 3
+    export function allocate(): number {
+        if (next === undefined) next = 1
+        return next++ + ++next
+    }
+}
+Counter.clean = false
+scene.setBackgroundColor(Counter.allocate())
+`;
+    const c = lowerArcadeProbe(source, 'namespace-state.ts');
+    assert.match(c, /static struct arcade_scalar_state arcade_namespace_value_0;/);
+    assert.match(c, /if \(!arcade_namespace_value_0\.defined\)/);
+    assert.match(c, /arcade_write_state\(&arcade_namespace_value_0, 1\)/);
+    assert.match(c, /arcade_update_number\(&arcade_namespace_value_0\.value, 1, true/);
+    assert.match(c, /arcade_update_number\(&arcade_namespace_value_0\.value, 1, false/);
+    assert.match(c, /arcade_write_state\(&arcade_namespace_value_1, false\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Counter.clean = false', 'Counter.reservedColor = 4')),
+        /“reservedColor” is a const value/);
+
+    const otherDeclaration = source + `
+namespace Counter {
+    export function get(): number {
+        return next
+    }
+}
+`;
+    assert.throws(() => lowerArcadeProbe(otherDeclaration), /Arcade value “next” is outside this scope/);
+});
+
+test('Arcade ordinary scalar updates are sequenced in nested expressions', () => {
+    const source = `
+let count = 2
+let amount = count++ + ++count
+scene.setBackgroundColor(amount)
+`;
+    const c = lowerArcadeProbe(source, 'scalar-update.ts');
+    assert.match(c, /arcade_argument_\d+ = \(arcade_update_number\(&value_0, 1, true,[^)]+\)\)\), \(arcade_argument_\d+ = \(arcade_update_number\(&value_0, 1, false/);
 });
 
 test('reopened Arcade namespaces preserve one private helper per declaration', () => {
