@@ -849,6 +849,36 @@ The audit and replay receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-namespace-procedure-qualification/`
 on the VPS.
 
+### Cycle 112 after scalar procedure results
+
+The Linux compiler now accepts synchronous procedures with explicit
+`number` or `boolean` results. It checks each return's type and requires
+a return on every terminating path. Startup code and callbacks can
+consume results in nested expressions, with left-to-right argument and
+operand evaluation. Namespaces can span files. Private helpers remain
+scoped to their own namespace declaration, and exported procedures can
+call each other across declarations.
+
+The focused audit advanced all ten original scalar-result blockers.
+Nine projects reached a subsequent lowering blocker.
+`UnsignedArduino/ColorBlock` is an extension with an empty entry
+program. Its original helper matched 14 MakeCode frames when called
+from a small test program. The unchanged archival project remains
+classified as empty.
+
+The full corpus remains at **308 headless smoke passes out of 1,199**.
+All 308 kept their previous sampled RGB hashes. Three scalar replays
+matched 46 frames, and the namespace and nested-procedure regression
+replays matched another 42. All 217 tests passed.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-scalar-procedures.mjs /tmp/arcade-scalar
+```
+
+The audit and replay receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-scalar-procedure-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -867,18 +897,16 @@ on the VPS.
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Scalar procedure results.** Eight projects in the focused cohort
-  first fail at a number-returning procedure and two fail at a
-  Boolean-returning procedure, including Sprite Basics. Resolve procedure
-  signatures before lowering expressions and support non-suspending
-  scalar returns in global and namespace functions. Check every return
-  branch against its declared type. Preserve left-to-right argument
-  evaluation and the existing recursive-call diagnostic. Compare nested
-  calls, Sprite parameters and conditional returns with pinned MakeCode.
-  Re-audit the 10 archives in `namespace-result-gaps.json` and classify
-  their remaining blockers. Keep the archived `gooebrone/gyattlover9999`
-  verdict tied to its undeclared `scroller` dependency until a corrected
-  manifest qualifies independently.
+- **Namespace state.** Use `jwunderl/arcade-conways` and
+  `darzu/arcade-inventory` as fixtures for private numeric namespace
+  state. Their next blockers are uninitialized counters followed by
+  `=== undefined`. Preserve the supported declaration order and the
+  privacy of each reopened namespace block. Track an explicit
+  uninitialized state for declarations without an initializer and
+  compare lazy initialization, reassignment, and postfix increment
+  against pinned MakeCode. For `riknoll/arcade-platformer`, record its
+  object-typed state as the separate next blocker. Re-audit the
+  three archived manifests and compare the full corpus.
 - **Legacy resource galleries.** Six projects were refused at a declared
   `.jres` file outside the existing `.g.jres` convention. Resolve an archived
   gallery and its matching authored helper in pinned PXT. Compare resource
