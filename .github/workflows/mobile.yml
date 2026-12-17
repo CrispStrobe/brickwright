@@ -794,6 +794,7 @@ jobs:
         run: bash scripts/setup-crispbasic-emsdk.sh "$RUNNER_TEMP/crispbasic-emsdk" >> "$GITHUB_ENV"
       - name: Build web bundle (vendor + integrate + webpack)
         env:
+          GH_TOKEN: ${{ github.token }}
           BW_RELEASE_CRISPBASIC: 1
           BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
           BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}

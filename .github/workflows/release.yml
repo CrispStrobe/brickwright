@@ -72,6 +72,7 @@ jobs:
       - name: Build web bundle (vendor + integrate + webpack)
         # The webpack step OOMs marginally at times — retry once before failing.
         env:
+          GH_TOKEN: ${{ github.token }}
           BW_RELEASE_CRISPBASIC: 1
           BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
           BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}
