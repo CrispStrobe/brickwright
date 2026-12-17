@@ -3981,10 +3981,10 @@
     },
     "crisplib-seven-segment": {
       "source": "static/code-examples/crisplib-seven-segment-bench.json",
-      "input": "f7f30628b0c06a3fb5c7a4243c62382c332ad0fbad03ba588b98fef98bde5541",
-      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
-      "artwork": "3179f2d6d17951913d038a4a3a581b6f0ea46604e79cb9070f73ae0a99c43c55.svg",
-      "bytes": 20283
+      "input": "dd128cd14638e673cb6f96e87456f6beea9f19b2ea7cb17dac2fcb70ffef54e2",
+      "renderer": "fbd0116a93fbd0f78895e212b8e105023e72155834505865ebc54746857117f5",
+      "artwork": "f37ca6c19051177efa19fb2c9c6f47a1e09acf4b2d60585edcc4acac857a6a51.svg",
+      "bytes": 22289
     },
     "crisplib-sgp30": {
       "source": "static/code-examples/crisplib-sensor-snapshots-bench.json",
@@ -8661,6 +8661,20 @@
       "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
       "artwork": "68a525d21911713b307f17c0cc30b481e6878d9e8bfcb4fbe1435ecfa80fe7c9.svg",
       "bytes": 15011
+    },
+    "crisplib-lcd20": {
+      "source": "static/code-examples/crisplib-lcd20-bench.json",
+      "input": "6d17fee556aef3afe59bfda30746bf443e11d7ab278e2f24dd3e76b300491035",
+      "renderer": "fbd0116a93fbd0f78895e212b8e105023e72155834505865ebc54746857117f5",
+      "artwork": "2ec77ee05e7aae72d3e669d536d8edcf1bebeb3f0c8fd96326bd09816913fb37.svg",
+      "bytes": 15455
+    },
+    "crisplib-sh1106-text": {
+      "source": "static/code-examples/crisplib-sh1106-bench.json",
+      "input": "219da25f8729f839626637c3ce1c030bd4e283f7d0fdb8c3202599b90caa88de",
+      "renderer": "fbd0116a93fbd0f78895e212b8e105023e72155834505865ebc54746857117f5",
+      "artwork": "6bc5898bc0de8b69bfa6b0aa5bb10c41380e63f07ba7228858cbf0e18e922884.svg",
+      "bytes": 6388
     }
   }
 }

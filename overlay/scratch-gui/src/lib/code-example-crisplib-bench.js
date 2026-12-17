@@ -18,6 +18,7 @@ export const peripheralFixtures = Object.freeze({
     motor: 'crisplib-motor-bench.json',
     pcf8574: 'crisplib-i2c-bench.json',
     hd44780: 'crisplib-i2c-bench.json',
+    lcd20: 'crisplib-lcd20-bench.json',
     ds3231: 'crisplib-i2c-peripherals-bench.json',
     mcp4725: 'crisplib-i2c-peripherals-bench.json',
     at24c02: 'crisplib-i2c-peripherals-bench.json',
@@ -28,6 +29,7 @@ export const peripheralFixtures = Object.freeze({
     bh1750: 'crisplib-i2c-sensors-bench.json',
     as5600: 'crisplib-i2c-sensors-bench.json',
     ssd1306: 'crisplib-i2c-sensors-bench.json',
+    sh1106: 'crisplib-sh1106-bench.json',
     bmp280: 'crisplib-i2c-sensors-bench.json',
     servo: 'crisplib-servo-bench.json',
     '74hc595': 'crisplib-74hc595-bench.json',
@@ -315,6 +317,17 @@ const presentationChecks = (bench, checks, verify, repeat, device) => {
             namedStep('Keypad4Debounce', [0, previousReading, 1], 10, 'Key position'),
             namedStep('Keypad4KeyAscii', [previousReading], 56, 'Key character code'), setup(4, 100)];
     }
+    if (bench === 'seven-segment' && !repeat) {
+        const pins = remapCrispLibArguments(device, 50, [11, 13, 10]);
+        return [namedStep('Segment595Show', [...pins, 10, 1]), setup(4, 600),
+            namedStep('Segment595Show', [...pins, 10, 0]), setup(4, 600)];
+    }
+    if (bench === 'max7219' && !repeat) {
+        return [checks[1], checks[3], namedStep('MatrixFill', [255]), setup(4, 200),
+            namedStep('MatrixClear', []), setup(4, 200),
+            namedStep('MatrixRowWithPixel', [0, 2, 1], 4, 'Updated row mask'),
+            namedStep('MatrixRow', [1, previousReading]), setup(4, 200)];
+    }
     if (bench === 'mcp4725') {
         const [scl, sda] = remapCrispLibArguments(device, 18, [19, 18]);
         return [0.5, 0.75].flatMap(fraction => [
@@ -391,41 +404,88 @@ const stopLoop = {
         close: ['iteration := iteration + 1;', 'end loop;']}
 };
 
-function lcdTextExample (language, device) {
+const textDisplays = new Set(['hd44780', 'lcd20', 'ssd1306', 'sh1106']);
+
+function displaySteps (bench, device) {
     const [scl, sda] = remapCrispLibArguments(device, 10, [19, 18]);
-    const operations = [
-        circuitOperation('Lcd16Begin', [scl, sda, 39, 0]),
-        circuitOperation('Lcd16Clear', []),
-        circuitOperation('Lcd16Cursor', [0, 0]),
-        ['CRISP', 5],
-        circuitOperation('Lcd16Cursor', [2, 1]),
-        ['OK   ', 2]
-    ];
-    const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
-    const lines = [...format.begin, format.comment(suites.find(row => row.id === 'hd44780').observe)];
-    if (language === 'pascal') {
-        lines.splice(2, 1, 'type Message = packed array[1..5] of char;', 'var result: integer; text: Message;');
-        lines.push(...new Set(operations.filter(operation => !Array.isArray(operation)).map(pascalDeclaration)),
-            'function ClLcd16Text(var text: Message; length: integer): integer; extern;', 'begin');
+    const call = circuitOperation;
+    if (bench === 'ssd1306' || bench === 'sh1106') {
+        return [
+            call(bench === 'sh1106' ? 'Sh1106Begin' : 'Ssd1306Begin',
+                bench === 'sh1106' ? [scl, sda, 60, 2] : [scl, sda, 60]),
+            call('OledClear', []), call('OledPixel', [127, 0, 1]),
+            {message: 'CRISP', position: [44, 24, 1]}, {message: 'AB', position: [124, 60, 1]},
+            call('OledShow', []), call('DelayMs', [1200])
+        ];
     }
-    lines.push(format.comment('Write two lines on the HD44780'));
-    for (const operation of operations) {
-        if (!Array.isArray(operation)) {
-            lines.push(...format.lines(null, 0, false, operation));
+    const lcd = bench === 'lcd20' ? 'Lcd20' : 'Lcd16';
+    return [
+        call(lcd + 'Begin', [scl, sda, 39, 0]), call(lcd + 'Clear', []),
+        call('LcdBacklight', [1]),
+        call(lcd + 'Cursor', [0, 0]), {message: 'CRISP'},
+        call(lcd + 'Cursor', bench === 'lcd20' ? [18, 3] : [2, 1]), {message: 'OK'}
+    ];
+}
+
+function displayTextExample (language, bench, device) {
+    const steps = displaySteps(bench, device);
+    const oled = bench === 'ssd1306' || bench === 'sh1106';
+    const lcd = bench === 'lcd20' ? 'Lcd20' : 'Lcd16';
+    const functionName = oled ? 'OledText' : lcd + 'Text';
+    const guidance = oled ? 'Draw CRISP and a corner pixel. Text at the lower right clips to the visible area.' :
+        bench === 'lcd20' ? 'Write CRISP on row 1 and OK in the last two columns of row 4.' :
+            'Write CRISP on row 1 and OK starting in column 3 of row 2.';
+    if (language === 'basic') {
+        const module = oled ? bench : 'hd44780';
+        const lines = [`REM USE CRISPLIB gpio, ${module}`, `REM ${guidance}`];
+        for (const step of steps) {
+            if (step.message) {
+                const args = [...(step.position || []), JSON.stringify(step.message)].join(', ');
+                lines.push(`PROCcheck(FNCircuit${functionName}(${args}), "${functionName}")`);
+            } else {
+                if (step.params.length) lines.push(`REM ${describeOperands(step)}`);
+                const args = step.values.length ? `(${step.values.join(', ')})` : '';
+                lines.push(`PROCcheck(FNCircuit${step.name}${args}, "${step.name}")`);
+            }
+        }
+        lines.push('PRINT "CIRCUIT OK"', 'END', '', 'DEF PROCcheck(status%, operation$)',
+            'IF status% THEN ERROR 100, operation$ + " returned " + STR$(status%)', 'ENDPROC', '');
+        return lines.join('\n');
+    }
+    const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
+    const lines = [...format.begin, format.comment(guidance)];
+    if (language === 'pascal') {
+        const maximum = Math.max(...steps.filter(step => step.message).map(step => step.message.length));
+        lines.splice(2, 1, `type DisplayText = packed array[1..${maximum}] of char;`,
+            'var result: integer; message: DisplayText;');
+        lines.push(...new Set(steps.filter(step => step.name).map(pascalDeclaration)),
+            `function Cl${functionName}(${oled ? 'x, y, ink: integer; ' : ''}var message: DisplayText; length: integer): integer; extern;`,
+            'begin');
+    }
+    for (const step of steps) {
+        if (step.name) {
+            if (step.params.length) lines.push(format.comment(describeOperands(step)));
+            lines.push(...format.lines(null, 0, false, step));
             continue;
         }
-        const [text, length] = operation;
+        const {message, position = []} = step;
         if (language === 'ack-basic') {
-            lines.push(`TEXT$="${text.trimEnd()}"`, 'CALL clblcd16text(TEXT$, RESULT%)', checkBasic(0, false));
+            if (oled) lines.push(`X%=${position[0]}: Y%=${position[1]}: INK%=${position[2]}`);
+            lines.push(`MESSAGE$="${message}"`,
+                `CALL clb${oled ? 'oled' : lcd.toLowerCase()}text(${oled ? 'X%, Y%, INK%, ' : ''}MESSAGE$, RESULT%)`,
+                checkBasic(0, false));
         } else if (language === 'pascal') {
-            lines.push(`  text := '${text}';`, `  result := ClLcd16Text(text, ${length});`,
+            const maximum = Math.max(...steps.filter(action => action.message).map(action => action.message.length));
+            lines.push(`  message := '${message.padEnd(maximum)}';`,
+                `  result := Cl${functionName}(${[...position, 'message', message.length].join(', ')});`,
                 '  if result <> 0 then goto 900;');
         } else if (language === 'logo') {
-            lines.push(...format.lines(null, 0, false, circuitOperation('LcdCapture', [])),
-                `  print "${text.trimEnd()}`,
-                ...format.lines(null, 0, false, circuitOperation('LcdRestore', [])));
+            lines.push(...format.lines(null, 0, false, circuitOperation(oled ? 'OledCapture' : 'LcdCapture', position)),
+                `  print "${message}`,
+                ...format.lines(null, 0, false, circuitOperation(oled ? 'OledRestore' : 'LcdRestore', [])));
         } else {
-            lines.push(`if ClLcd16Text("${text.trimEnd()}") != 0 then ExitWithError(); end if;`);
+            const args = [...position, JSON.stringify(message)].join(', ');
+            lines.push(`if Cl${functionName}(${args}) != 0 then ExitWithError(); end if;`);
         }
     }
     lines.push(...format.done);
@@ -469,7 +529,7 @@ function measurementOutput (language, name, label) {
 }
 
 export function emCircuitBenchSource (language, bench, verify = false, repeat = false, device = 'arduino-uno') {
-    if (bench === 'hd44780' && !verify && !repeat) return lcdTextExample(language, device);
+    if (!verify && !repeat && textDisplays.has(bench)) return displayTextExample(language, bench, device);
     const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
     const lines = [...format.begin];
     const declarations = new Set();
@@ -572,31 +632,7 @@ result% = FNcllcdinit(lcdPins%, lcdAddress%, backlight%)`, true];
 }
 
 export function crispBasicBenchSource (bench, verify = false, repeat = false, device = 'arduino-uno') {
-    if (bench === 'hd44780' && !verify && !repeat) {
-        const [scl, sda] = remapCrispLibArguments(device, 10, [19, 18]);
-        return `REM USE CRISPLIB hd44780
-REM Write two lines on the HD44780
-REM Expect CRISP on row 1 and OK in columns 3 and 4 of row 2.
-scl% = ${scl}
-sda% = ${sda}
-address% = 39
-backlight% = 0
-REM SCL is the I2C clock pin. SDA is the data pin.
-REM 39 is the 7-bit address (hex 27). Backlight 0 turns it off.
-PROCcheck(FNCircuitLcd16Begin(scl%, sda%, address%, backlight%))
-PROCcheck(FNCircuitLcd16Clear)
-PROCcheck(FNCircuitLcd16Cursor(0, 0))
-PROCcheck(FNCircuitLcd16Text("CRISP"))
-PROCcheck(FNCircuitLcd16Cursor(2, 1))
-PROCcheck(FNCircuitLcd16Text("OK"))
-PRINT "CIRCUIT OK"
-END
-
-DEF PROCcheck(status%)
-IF status% THEN ERROR 100, "LCD error " + STR$(status%)
-ENDPROC
-`;
-    }
+    if (!verify && !repeat && textDisplays.has(bench)) return displayTextExample('basic', bench, device);
     const library = {'pwm': 'led-pwm', 'motor': 'l293d', 'bus-held': 'pcf8574',
         'max7219-chain': 'max7219', 'max7219-scroll': 'max7219'}[bench] || bench;
     const dependencies = library === 'gpio' ? [] : ['gpio'];

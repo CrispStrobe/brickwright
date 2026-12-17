@@ -368,6 +368,46 @@
           "cathode": "f36"
         }
       }
+    },
+    {
+      "id": "r7",
+      "kind": "resistor",
+      "x": 568,
+      "y": 349,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "f39",
+          "b": "f43"
+        }
+      }
+    },
+    {
+      "id": "led7",
+      "kind": "led",
+      "x": 652,
+      "y": 349,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "f45",
+          "cathode": "f46"
+        }
+      }
     }
   ],
   "wires": [
@@ -912,6 +952,27 @@
       "boardId": "bb1",
       "a": "g36",
       "b": "b-36",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_25",
+      "boardId": "bb1",
+      "a": "g9",
+      "b": "g39",
+      "color": "orange"
+    },
+    {
+      "ref": "bbw:bb1:gen_26",
+      "boardId": "bb1",
+      "a": "g43",
+      "b": "g45",
+      "color": "orange"
+    },
+    {
+      "ref": "bbw:bb1:gen_27",
+      "boardId": "bb1",
+      "a": "g46",
+      "b": "b-46",
       "color": "black"
     }
   ]

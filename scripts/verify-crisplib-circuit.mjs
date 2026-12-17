@@ -365,6 +365,47 @@ if (process.env.CRISPLIB_CHECK_DIGITAL_CONTROLS) {
     }
 }
 
+if (process.env.CRISPLIB_CHECK_DISPLAY_CONTROLS) {
+    const cards = new Map(crispLibCircuitExamples().map(card => [card.id, card]));
+    const displays = ['seven-segment', 'hd44780', 'lcd20', 'max7219', 'ssd1306', 'sh1106'];
+    for (const language of languages) {
+        for (const bench of displays) {
+            for (const board of crispLibCircuitAvailability(bench).targets) {
+                test(`${language} draws with named display controls for ${bench} on ${board}`, {timeout: 300000}, async () => {
+                    const lesson = bench === 'sh1106' ? 'sh1106-text' : bench;
+                    const card = cards.get(`crisplib-${lesson}`);
+                    const variant = card.variants.find(({codeExample}) =>
+                        codeExample.language === (language === 'crispbasic' ? 'basic' : language));
+                    assert.ok(variant, 'Missing the editable Circuit example');
+                    const source = board === 'arduino-uno' ? variant.codeExample.source : null;
+                    const result = await page.evaluate(([lang, id, code, target]) =>
+                        window.bench.runBench(lang, id, false, code, target, null, 180000),
+                    [language, bench, source, board]);
+                    assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+                    assert.match(result.text, /CIRCUIT[- ]OK/);
+                    assert.equal(result.released, true);
+                    if (bench === 'seven-segment') {
+                        assert.deepEqual(result.outputPatterns.filter(([value]) => value), [[247, 247], [119, 119]]);
+                    } else if (bench === 'hd44780' || bench === 'lcd20') {
+                        assert.equal(result.display.row1, 'CRISP');
+                        assert.ok(result.backlightLevels.includes(false), JSON.stringify(result.backlightLevels));
+                        assert.equal(result.backlightLevels.at(-1), true);
+                        assert.equal(bench === 'lcd20' ? result.display.row4End : result.display.row2, 'OK');
+                    } else if (bench === 'max7219') {
+                        assert.ok(result.matrixFills.includes(255), JSON.stringify(result));
+                        assert.deepEqual(result.matrix.digits, [0, 4, 0, 0, 0, 0, 0, 0]);
+                    } else {
+                        assert.equal(result.device.on, true);
+                        assert.equal(result.device.corner, 1);
+                        assert.equal(result.device.final, 0x30);
+                        assert.deepEqual(result.device.title, [28, 62, 99, 65, 65, 99, 34, 0]);
+                    }
+                });
+            }
+        }
+    }
+}
+
 if (process.env.CRISPLIB_CHECK_EXAMPLE_SOURCE) {
     const cards = new Map(crispLibCircuitExamples().map(card => [card.id, card]));
     for (const language of languages) {
@@ -394,13 +435,13 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
     const expectedConsole = {
         gpio: 1, pwm: 0, motor: 0, pcf8574: 0, hd44780: 0, ds3231: 0,
         mcp4725: 2048, at24c02: 91, max7219: 0, mcp3008: 2500, bh1750: 156,
-        as5600: 2700, ssd1306: 0, bmp280: 9876, servo: 0, tcs34725: 195,
+        as5600: 2700, ssd1306: 0, sh1106: 0, bmp280: 9876, servo: 0, tcs34725: 195,
         ina219: 4800, mpu6050: 1000, veml7700: 2688, sgp30: 38,
         '74hc595': 0, '74hc165': 1, 'seven-segment': 0, 'keypad-4x4': 56, tmp36: 247
     };
     const fence = String.fromCharCode(96).repeat(3);
     for (const language of languages) {
-        for (const device of libraries) {
+        for (const device of [...libraries, 'sh1106']) {
             test(`${language} runs the ${device} API quick start`, {timeout: 90000}, async () => {
                 const text = await readFile(resolve(process.env.CRISPLIB_SDK_DIR,
                     `docs/circuit-api/${pages[device] || device}.md`), 'utf8');
@@ -432,8 +473,8 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
                     assert.ok(Math.abs(volts - 2.5) < 0.01, JSON.stringify(result.dacReadings));
                 }
                 if (device === 'at24c02') assert.equal(result.eeprom[0], 91);
-                if (device === 'max7219') assert.equal(result.matrix.digits[0], 129);
-                if (device === 'ssd1306') assert.equal(result.firstOledByte, 255);
+                if (device === 'max7219') assert.deepEqual(result.matrix.digits, [0, 4, 0, 0, 0, 0, 0, 0]);
+                if (device === 'ssd1306' || device === 'sh1106') assert.equal(result.device.corner, 1);
                 if (device === 'servo') {
                     const highs = result.edges.flatMap(([time, high], index) => high ? [result.edges[index + 1][0] - time] : []);
                     assert.deepEqual(highs, [...Array(20).fill(1), ...Array(20).fill(2)]);

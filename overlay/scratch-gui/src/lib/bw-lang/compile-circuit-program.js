@@ -29,7 +29,7 @@ export async function compileCircuitProgram (language, source, {platform = 'em44
     if (language === 'logo') {
         const {compileLogo} = await importModule(relative('static/ack-circuit/logo/compile-logo.mjs'));
         program = await compileLogo(withCircuitLogoLibrary(source), {profile: 'c89', filename: 'program.lgo', signal});
-        if (/\bcllcd(?:capture|restore)\b/i.test(source)) {
+        if (/\bcl(?:lcd|oled)(?:capture|restore)\b/i.test(source)) {
             program = '#include <stdio.h>\n' +
                 'extern int crisp_circuit_fputc(int, FILE *);\n' +
                 'extern int crisp_circuit_fputs(const char *, FILE *);\n' +
